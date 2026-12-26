@@ -115,7 +115,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Verts.Add(cell + p);
                 data.Colors.Add(new Color(col.r, col.g, col.b * shade, col.a));
                 data.Uvs.Add(new Vector2(tile.xMin + (fr.x * tile.width), tile.yMin + (fr.y * tile.height)));
-                data.SkyUv.Add(new Vector2(c.Sky[dir], mode));
+                data.SkyUv.Add(new Vector2(c.SkyAt(dir, place), mode));
                 data.LeafUv.Add(leaf);
                 c.AddBlockLight(data, dir, place);
             }
@@ -136,7 +136,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A strip, corner or cap with the streams <see cref="EmitBevel"/> gives a cube's.</summary>
         private static void AddStepCut(ChunkMeshData data, in MeshCell cell, in TerrainStepMesh.Cut cut, DeviceCell c, float mode, Vector4 leaf)
         {
-            float sky = 0f;
             Vector3 light = Vector3.zero, lightDir = Vector3.zero;
             for (int f = 0; f < 6; f++)
             {
@@ -145,7 +144,6 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                sky = Mathf.Max(sky, c.Sky[f]);
                 if (c.Light[f].sqrMagnitude > light.sqrMagnitude)
                 {
                     light = c.Light[f];
@@ -169,7 +167,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Colors.Add(col);
                 data.Uvs.Add(new Vector2(cell.Uv.xMin + (u * cell.Uv.width), cell.Uv.yMin + (v * cell.Uv.height)));
                 data.Tangents.Add(new Vector4(tan.x, tan.y, tan.z, -1f));
-                data.SkyUv.Add(new Vector2(sky, mode));
+                data.SkyUv.Add(new Vector2(CutSky(c, cut.Faces, new Vector3(q.X, q.Y, q.Z)), mode));
                 data.LeafUv.Add(leaf);
                 data.BlockLight.Add(light);
                 data.BlockLightDir.Add(lightDir);

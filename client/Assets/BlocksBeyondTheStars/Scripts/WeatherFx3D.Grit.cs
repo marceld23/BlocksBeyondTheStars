@@ -72,8 +72,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>This frame's grit colours: the world's look (re-made on another planet or when the air freezes), lit by
-        /// the world light; also refreshes <see cref="GritWash"/>.</summary>
-        private void UpdateGritColours(WorldEnvironment env)
+        /// the world light — or left unlit where the shader does that (<paramref name="litByShader"/>); also refreshes
+        /// <see cref="GritWash"/>.</summary>
+        private void UpdateGritColours(WorldEnvironment env, bool litByShader)
         {
             string biome = env.Biome ?? string.Empty;
             bool frozen = env.Temperature <= WindGrit.FreezingAir;
@@ -89,8 +90,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Color light = WorldLight();
-            _gritA = Lit(new Color(_gritLook.R, _gritLook.G, _gritLook.B), light);
-            _gritB = Lit(new Color(_gritLook.R2, _gritLook.G2, _gritLook.B2), light);
+            Color onGrain = litByShader ? Color.white : light;
+            _gritA = Lit(new Color(_gritLook.R, _gritLook.G, _gritLook.B), onGrain);
+            _gritB = Lit(new Color(_gritLook.R2, _gritLook.G2, _gritLook.B2), onGrain);
             Color lightSrgb = light.gamma; // the IMGUI wash is composed in sRGB
             GritWash = new Color(_gritLook.R * lightSrgb.r, _gritLook.G * lightSrgb.g, _gritLook.B * lightSrgb.b);
         }
@@ -132,10 +134,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Grain <paramref name="i"/>'s colour this frame: its mix of the two grit colours and its own opacity,
         /// faded in after it spawned, at the edge of the pool and near the camera, and by the whole effect's envelope.</summary>
-        private Color GritColour(int i, Vector3 p, Vector3 camPos)
+        private Color GritColour(int i, Vector3 p, in DropFrame f)
         {
             Color c = Color.Lerp(_gritA, _gritB, WindGrit.GrainMix(i));
-            c.a = WindGrit.GrainAlpha(i) * WindGrit.GrainFade(_age[i], Vector3.Distance(p, camPos), KillRadius) * _envelope;
+            float own = f.Look != null ? WeatherBitRules.GrainAlpha(i) : WindGrit.GrainAlpha(i);
+            c.a = own * WindGrit.GrainFade(_age[i], Vector3.Distance(p, f.CamPos), KillRadius) * _envelope;
             return c;
         }
     }

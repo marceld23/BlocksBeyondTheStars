@@ -392,9 +392,7 @@ namespace BlocksBeyondTheStars.Client
             float y = 0f;
             UiKit.AddText(_detail, 8, y, 620, 32, L("ui.crew.title"), 24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 44f;
-            UiKit.AddText(_detail, 8, y, 620, 340, L("ui.crew.about"), 17, UiKit.TextCol, TextAnchor.UpperLeft);
-            y += 350f;
-            return y;
+            return AddWrappedDetailLine(L("ui.crew.about"), y, 26f, 17, UiKit.TextCol) + 10f;
         }
 
         private float DetailAlliances()
@@ -412,9 +410,7 @@ namespace BlocksBeyondTheStars.Client
             float y = 0f;
             UiKit.AddText(_detail, 8, y, 620, 32, L("ui.alliance.title"), 24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 44f;
-            UiKit.AddText(_detail, 8, y, 620, 260, L("ui.alliance.about"), 17, UiKit.TextCol, TextAnchor.UpperLeft);
-            y += 270f;
-            return y;
+            return AddWrappedDetailLine(L("ui.alliance.about"), y, 26f, 17, UiKit.TextCol) + 10f;
         }
 
         /// <summary>The radio pane (Alliances → Radio). #2567: comms work only with a radio WORN in a module slot (#2110) —

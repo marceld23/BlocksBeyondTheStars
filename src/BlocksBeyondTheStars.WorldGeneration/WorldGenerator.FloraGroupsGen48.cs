@@ -32,6 +32,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// </list>
 /// Stateless and deterministic: hashes of the seed, the wrapped column and the wrapped cell, plus the torus noise. Nothing here
 /// runs below <see cref="WorldDescription.GroupedFloraGeneration"/>, so every older world keeps its plants bit for bit.
+/// From generation 62 on the cells, the discs and the species stay, but which cells hold a group and how thickly each zone is
+/// planted come from the stands (WorldGenerator.LandGroupsGen62.cs).
 /// </summary>
 public sealed partial class WorldGenerator
 {
@@ -103,11 +105,13 @@ public sealed partial class WorldGenerator
             return FloraForSurface(planet, biome, seed, worldX, worldZ, surfaceOverride);
         }
 
-        int zone = FloraZoneAt(seed, worldX, worldZ, out int groupX, out int groupZ);
+        int zone = FloraZoneAt(seed, worldX, worldZ, planet, out int groupX, out int groupZ);
         double raw = RawFloraDensity(planet, biome, baseDensity, seed, worldX, worldZ);
-        density = GroupedFloraDensity(raw, zone);
+        bool stands = LandStandsActive;
+        density = stands ? StandFloraDensity(raw, zone) : GroupedFloraDensity(raw, zone);
         // A ring column belongs to its group only where the ring carries the group's cut-off growth.
-        bool member = zone == FloraZoneInside || (zone == FloraZoneRing && raw * FloraGroupInsideFactor > FloraDensityCap);
+        double inside = raw * (stands ? LandZoneFactor[FloraZoneInside] : FloraGroupInsideFactor);
+        bool member = zone == FloraZoneInside || (zone == FloraZoneRing && inside > FloraDensityCap);
         if (member && Noise.Value01(seed + FloraGroupSpeciesRollSalt, WorldConstants.WrapX(worldX, _circumference), 19,
                 Wz(worldZ)) < FloraGroupSpeciesShare)
         {
@@ -152,10 +156,12 @@ public sealed partial class WorldGenerator
     /// (q = d² / r² ≤ 1) wins; else the ring of the nearest group (1 &lt; q ≤ ring scale²). Looks at the column's cell and its
     /// eight neighbours only: a ring reaches at most <see cref="FloraGroupReach"/> = 6.6 blocks from its centre, which sits at
     /// least 1.6 blocks inside its cell, so a centre two cells away is at least 1.2 cell widths ≥ 9.6 blocks off and can never
-    /// reach the column. Allocation-free.</summary>
-    private int FloraZoneAt(long seed, int worldX, int worldZ, out int groupX, out int groupZ)
+    /// reach the column. The larger groups of generation 62 stay below that as well (<see cref="LandGroupReach"/> = 8.1).
+    /// Allocation-free.</summary>
+    private int FloraZoneAt(long seed, int worldX, int worldZ, PlanetType? planet, out int groupX, out int groupZ)
     {
         groupX = groupZ = 0;
+        var land = LandStandsActive ? LandStandsFor(seed, planet) : null; // generation 62: the stands decide which cells hold one
         int lat = LatPeriod;
         int cellsX = System.Math.Max(1, _circumference / FloraGroupCell);
         int cellsZ = System.Math.Max(1, lat / FloraGroupCell);
@@ -173,11 +179,14 @@ public sealed partial class WorldGenerator
             {
                 int gi = ((cx + di) % cellsX + cellsX) % cellsX;
                 int gj = ((cz + dj) % cellsZ + cellsZ) % cellsZ;
-                double q = FloraGroupQ(seed, gi, gj, wx, wz, edge, cellW, cellH);
+                double q = land is null
+                    ? FloraGroupQ(seed, gi, gj, wx, wz, edge, cellW, cellH, FloraGroupMinRadius, FloraGroupRadiusSpan, FloraGroupReach)
+                    : FloraGroupQ(seed, gi, gj, wx, wz, edge, cellW, cellH, LandGroupMinRadius, LandGroupRadiusSpan, LandGroupReach);
                 bool improvesInside = q <= 1.0 && q < bestInside;
                 bool improvesRing = q > 1.0 && q <= FloraGroupRingScale * FloraGroupRingScale && q < bestRing
                     && bestInside == double.MaxValue;
-                if ((!improvesInside && !improvesRing) || !FloraGroupCellHolds(seed, gi, gj, cellW, cellH, lat))
+                if ((!improvesInside && !improvesRing)
+                    || !(land is null ? FloraGroupCellHolds(seed, gi, gj, cellW, cellH, lat) : LandCellHolds(land, gi, gj, cellW, cellH, lat)))
                 {
                     continue; // the clearing mask runs only for a cell that would change the answer
                 }
@@ -196,28 +205,38 @@ public sealed partial class WorldGenerator
             }
         }
 
-        return bestInside != double.MaxValue ? FloraZoneInside : bestRing != double.MaxValue ? FloraZoneRing : FloraZoneOpen;
+        return bestInside != double.MaxValue ? FloraZoneInside
+            : bestRing != double.MaxValue ? FloraZoneRing
+            : land is not null && LandStandAt(land, worldX, worldZ, LandPlantCore) >= 0.5 ? FloraZoneGap : FloraZoneOpen;
     }
 
     /// <summary>The column's relative squared distance q = d² / r² to the centre of group cell (gi, gj), with the column's
     /// ragged edge applied to the radius; <see cref="double.MaxValue"/> beyond the widest ring (no radius hash then).</summary>
-    private double FloraGroupQ(long seed, int gi, int gj, int wx, int wz, double edge, double cellW, double cellH)
+    private double FloraGroupQ(long seed, int gi, int gj, int wx, int wz, double edge, double cellW, double cellH,
+        double minRadius, double radiusSpan, double reach)
     {
-        double gx = (gi + FloraGroupJitterMin + FloraGroupJitterSpan * Noise.Value01(seed + FloraGroupJitterXSalt, gi, 0, gj)) * cellW;
-        double gz = (gj + FloraGroupJitterMin + FloraGroupJitterSpan * Noise.Value01(seed + FloraGroupJitterZSalt, gi, 0, gj)) * cellH;
+        FloraGroupCentre(seed, gi, gj, cellW, cellH, out double gx, out double gz);
         double dx = WorldConstants.WrapDeltaX(gx - wx, _circumference);
         double dz = WorldConstants.WrapDeltaZ(gz - wz, _circumference);
         double d2 = dx * dx + dz * dz;
-        if (d2 > FloraGroupReach * FloraGroupReach)
+        if (d2 > reach * reach)
         {
             return double.MaxValue;
         }
 
-        double r = FloraGroupMinRadius + FloraGroupRadiusSpan * Noise.Value01(seed + FloraGroupRadiusSalt, gi, 0, gj) + edge;
+        double r = minRadius + radiusSpan * Noise.Value01(seed + FloraGroupRadiusSalt, gi, 0, gj) + edge;
         return d2 / (r * r);
     }
 
-    /// <summary>Whether a group cell holds a group: its chance follows the clearing mask at the cell's corner.</summary>
+    /// <summary>The middle of a group cell's group; <paramref name="gz"/> counts from the latitude seam, in [0, lat).</summary>
+    private static void FloraGroupCentre(long seed, int gi, int gj, double cellW, double cellH, out double gx, out double gz)
+    {
+        gx = (gi + FloraGroupJitterMin + FloraGroupJitterSpan * Noise.Value01(seed + FloraGroupJitterXSalt, gi, 0, gj)) * cellW;
+        gz = (gj + FloraGroupJitterMin + FloraGroupJitterSpan * Noise.Value01(seed + FloraGroupJitterZSalt, gi, 0, gj)) * cellH;
+    }
+
+    /// <summary>Whether a group cell holds a group below generation 62: its chance follows the clearing mask at the cell's corner.
+    /// From 62 on <see cref="LandCellHolds"/> answers.</summary>
     private bool FloraGroupCellHolds(long seed, int gi, int gj, double cellW, double cellH, int lat)
     {
         double m = FbmT(seed + FloraGroupClearingSalt, gi * cellW, gj * cellH - lat / 2, FloraGroupClearingScale, octaves: 2);
@@ -230,11 +249,11 @@ public sealed partial class WorldGenerator
     /// <summary>Test seam: the group cell the column lies inside, or null outside every group — a ring counts as outside (on any
     /// generation — the rule itself, not its gate).</summary>
     internal (int X, int Z)? FloraGroupAtForTest(long seed, int worldX, int worldZ)
-        => FloraZoneAt(seed, worldX, worldZ, out int gx, out int gz) == FloraZoneInside ? (gx, gz) : null;
+        => FloraZoneAt(seed, worldX, worldZ, null, out int gx, out int gz) == FloraZoneInside ? (gx, gz) : null;
 
-    /// <summary>Test seam: the column's zone (<see cref="FloraZoneOpen"/>, <see cref="FloraZoneRing"/> or
-    /// <see cref="FloraZoneInside"/>).</summary>
-    internal int FloraZoneForTest(long seed, int worldX, int worldZ) => FloraZoneAt(seed, worldX, worldZ, out _, out _);
+    /// <summary>Test seam: the column's zone (<see cref="FloraZoneOpen"/>, <see cref="FloraZoneRing"/>,
+    /// <see cref="FloraZoneInside"/> or, from generation 62 on, <see cref="FloraZoneGap"/>).</summary>
+    internal int FloraZoneForTest(long seed, int worldX, int worldZ) => FloraZoneAt(seed, worldX, worldZ, null, out _, out _);
 
     /// <summary>Test seam: the uncapped group factor of a column where no cap bites (<see cref="FloraGroupInsideFactor"/> inside a
     /// group, <see cref="FloraGroupOutsideFactor"/> on a ring and the open ground).</summary>

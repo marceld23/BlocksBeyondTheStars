@@ -44,6 +44,13 @@ public sealed partial class GameServer
     /// <summary>Seconds a running tray or pot needs to ripen again (the crop's regrow) — one harvest per this while away.</summary>
     private const double CatchUpHarvestSeconds = 30.0;
 
+    /// <summary>The seconds between two harvests of a tray or pot while away: a crystal group on it is as slow as anywhere, or a pot
+    /// of it would be a mine that works at night.</summary>
+    private double CatchUpHarvestSecondsOf(ServerCrystalCell c) => CatchUpHarvestSecondsAt(new Shared.Geometry.Vector3i(c.Cell.X, c.Cell.Y + 1, c.Cell.Z));
+
+    internal double CatchUpHarvestSecondsAt(Shared.Geometry.Vector3i plant)
+        => IsMineralGrowth(plant, _world.GetBlock(plant).Value) ? Shared.World.GrowthForms.MineralRegrowSeconds : CatchUpHarvestSeconds;
+
     /// <summary>A running machine's network is taken as "still running" this long after it was last ON (a clock between ticks).</summary>
     private const double CrystalRanWindowSeconds = 30.0;
 
@@ -139,7 +146,7 @@ public sealed partial class GameServer
                 CrystalDeviceKind.DrillLaser => (int)Math.Min(credit / CrystalNetRules.DrillLaserBeat, CrystalNetRules.DrillLaserDepth),
                 CrystalDeviceKind.Fabricator => (int)Math.Min(credit / CrystalNetRules.MoveBeatSeconds, CrystalNetRules.CatchUpMaxCrafts),
                 CrystalDeviceKind.MatterSender => (int)Math.Min(credit / CrystalNetRules.MoveBeatSeconds, CrystalNetRules.CatchUpMaxShots),
-                CrystalDeviceKind.HydroTray or CrystalDeviceKind.FlowerPot => (int)Math.Min(credit / CatchUpHarvestSeconds, CrystalNetRules.CatchUpMaxHarvests),
+                CrystalDeviceKind.HydroTray or CrystalDeviceKind.FlowerPot => (int)Math.Min(credit / CatchUpHarvestSecondsOf(c), CrystalNetRules.CatchUpMaxHarvests),
                 _ => 0,
             };
             if (steps > 0)

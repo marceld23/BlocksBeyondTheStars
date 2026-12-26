@@ -22,6 +22,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The plant bodies draw nothing (the crossed pictures stay): <c>plants=off</c>.</summary>
         public static bool PlantsOff;
 
+        /// <summary>The growth forms (<c>data/growth.json</c>: crystal groups, ball plants, corals, vines …) draw no near body: <c>growthforms=off</c>.
+        /// For a measurement only: near the eye the shader hides their flat pictures, so a gap stays where they stand.</summary>
+        public static bool GrowthFormsOff;
+
         /// <summary>The short felt on furry animals draws nothing: <c>felt=off</c>.</summary>
         public static bool FeltOff;
 
@@ -63,6 +67,18 @@ namespace BlocksBeyondTheStars.Client
         /// (<c>GameLook.Near.cs</c>): <c>neardetail=off</c>.</summary>
         public static bool NearDetailOff;
 
+        /// <summary>Medium draws the world with the short shader versions of Low (blocks, water, models, far land, sky and clouds, all
+        /// without what starts at Medium), which tells what the long ones cost together: <c>fineblocks=off</c>. Not for High: the
+        /// short version is not built together with the traced light.</summary>
+        public static bool FineBlocksOff;
+
+        /// <summary>Giant trees are cut where the drawn chunks end, as before: <c>treeedge=off</c>.</summary>
+        public static bool TreeEdgeOff;
+
+        /// <summary>The trees of the far land lie evenly over it, as before, instead of where the woods are: <c>fargroves=off</c>. A change
+        /// builds the far patches anew.</summary>
+        public static bool FarGrovesOff;
+
         /// <summary>Shallow water as before: <c>shallows=off</c>.</summary>
         public static bool ShallowsOff;
 
@@ -73,6 +89,17 @@ namespace BlocksBeyondTheStars.Client
         /// <c>bigplanet=off</c>.</summary>
         public static bool BigPlanetOff;
 
+        /// <summary>The small discs of a planet's sky as opaque globes (<see cref="GreatSkyBody.IsSmall"/>): <c>smallmoons=off</c>.</summary>
+        public static bool SmallMoonsOff;
+
+        /// <summary>A new animal faces north until it moves, and its "z z z" hangs at a height guessed from its size:
+        /// <c>sleepers=off</c>. The way it faces is read when the animal appears.</summary>
+        public static bool SleepersOff;
+
+        /// <summary>The mouth of a rolled animal as one board, and bristles on its bare skin too (<see cref="CreatureMouth"/>):
+        /// <c>faces=off</c>. Read when an animal is built.</summary>
+        public static bool FacesOff;
+
         /// <summary>Switches one part of the picture off by its token; false for a token this class does not know.</summary>
         public static bool SwitchOff(string part)
         {
@@ -81,6 +108,7 @@ namespace BlocksBeyondTheStars.Client
                 case "crowns": CrownsOff = true; return true;
                 case "clumps": ClumpsOff = true; return true;
                 case "plants": PlantsOff = true; return true;
+                case "growthforms": GrowthFormsOff = true; return true;
                 case "felt": FeltOff = true; return true;
                 case "nearshadows": NearShadowsOff = true; return true;
                 case "dof": FocusBlurOff = true; return true;
@@ -91,15 +119,24 @@ namespace BlocksBeyondTheStars.Client
                 case "edgelight": EdgeLightOff = true; return true;
                 case "figurelight": FigureLightOff = true; return true;
                 case "neardetail": NearDetailOff = true; return true;
+                case "surfaceforms": SurfaceForms.Off = true; return true;
+                case "fineblocks": FineBlocksOff = true; return true;
+                case "treeedge": TreeEdgeOff = true; return true;
+                case "fargroves": FarGrovesOff = true; return true;
                 case "shallows": ShallowsOff = true; return true;
                 case "animals": AnimalsOff = true; return true;
                 case "bigplanet": BigPlanetOff = true; return true;
+                case "smallmoons": SmallMoonsOff = true; return true;
+                case "sleepers": SleepersOff = true; return true;
+                case "faces": FacesOff = true; return true;
                 case "coolshade": GameLook.CoolShadeOff = true; return true;
                 case "meltlight": GameLook.MeltLightOff = true; return true;
                 case "highlights": GameLook.HighlightsOff = true; return true;
                 case "space": SpaceLook.Off = true; return true;
                 case "hand": HeldHandLook.Off = true; return true; // the first-person hand as plain boxes
                 case "cabin": CabinLook.Off = true; return true;   // the heal tank's capsule and the full selection frame
+                case "cabinlamps": CabinLamps.LampsOff = true; return true;   // a parked ship's cabin by its baked light alone
+                case "cabinstrips": CabinLamps.StripsOff = true; return true; // ... without the light line at the foot of its walls
                 case "calmcorners": SsaoResolution.FormerPattern = true; return true; // the ambient occlusion with its grain
                 case "brightglows": GameLook.BrightGlowsOff = true; return true;
                 case "calmjoints": GameLook.CalmJointsOff = true; return true;
@@ -107,12 +144,16 @@ namespace BlocksBeyondTheStars.Client
                 case "metalwear": GameLook.MetalWearOff = true; return true;
                 case "growth": GameLook.GrowthOff = true; return true;
                 case "push": GameLook.PushOff = true; return true;
+                case "critters": CritterFineBodies.Off = true; return true; // the small animals as boxes, the lights as sprites
+                case "weatherbits": WeatherBits.Off = true; return true; // the weather's particles as soft dots and bars
                 case "cleanair": AirLook.AirOff = true; return true;
                 case "rangelayers": AirLook.RangeLayersOff = true; return true;
                 case "cloudlight": AirLook.CloudLightOff = true; return true;
                 case "thinglow": AirLook.ThinGlowOff = true; return true;
                 case "nightrim": AirLook.NightRimOff = true; return true;
                 case "water": WaterLook.SurfaceOff = true; return true;
+                case "lakeice": WaterLook.LakeIceOff = true; return true;
+                case "frostpoints": WaterLook.FrostPointsOff = true; return true;
                 default: return false;
             }
         }

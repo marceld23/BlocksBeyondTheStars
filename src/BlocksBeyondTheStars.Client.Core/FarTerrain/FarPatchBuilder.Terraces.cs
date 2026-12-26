@@ -30,10 +30,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         {
             var mesh = NewMesh(0);
             var colors = VertexColors(colorOf);
+            var rocks = RockColors(colorOf, colors);
             for (int j = 0; j < _n; j++)
                 for (int i = 0; i < _n; i++)
                 {
-                    AddCell(mesh, i, j, colors);
+                    AddCell(mesh, i, j, colors, rocks);
                 }
 
             var geo = new FarPatchGeometry
@@ -63,10 +64,36 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             return colors;
         }
 
+        /// <summary>What a steep side shows at every corner: the rock under a thin cover of snow, elsewhere the ground itself (then it
+        /// is <paramref name="colors"/>, not a copy).</summary>
+        private uint[] RockColors(Func<FarSample, bool, FarEditTop, uint> colorOf, uint[] colors)
+        {
+            int vs = _n + 1;
+            uint[] rocks = colors;
+            for (int j = 0; j < vs; j++)
+                for (int i = 0; i < vs; i++)
+                {
+                    int s = PointIndex(i, j);
+                    if (_samples[s].Under == 0 || _edited[s])
+                    {
+                        continue;
+                    }
+
+                    if (ReferenceEquals(rocks, colors))
+                    {
+                        rocks = (uint[])colors.Clone();
+                    }
+
+                    rocks[(j * vs) + i] = colorOf(new FarSample(_samples[s].Top, FarSurface.Ground, _samples[s].Under), false, default);
+                }
+
+            return rocks;
+        }
+
         private int PointIndex(int i, int j) => ((j + 1) * _side) + (i + 1);
 
         /// <summary>One cell: a single top where all its columns stand level, otherwise a top per column; then the sides.</summary>
-        private void AddCell(FloatMesh mesh, int i, int j, uint[] colors)
+        private void AddCell(FloatMesh mesh, int i, int j, uint[] colors, uint[] rocks)
         {
             float offset = FarTerrainLayout.HeightOffset(Key.Level);
             float width = (float)_cell / ColumnsPerCell;
@@ -82,7 +109,8 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                 AddTop(mesh, i, j, 0f, 0f, 1f, level + offset, colors);
             }
 
-            uint side = Shade(SideColor(i, j, colors), RiserShade);
+            int high = HighestCorner(i, j);
+            uint cover = SideOf(colors[high]), rock = SideOf(rocks[high]);
             for (int b = 0; b < ColumnsPerCell; b++)
                 for (int a = 0; a < ColumnsPerCell; a++)
                 {
@@ -94,16 +122,17 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
 
                     float x0 = (i * _cell) + (a * width), z0 = (j * _cell) + (b * width);
                     float x1 = x0 + width, z1 = z0 + width, y = top + offset;
-                    if (SideFoot(i, j, a, b, -1, 0, top, out float west)) { mesh.Quad((x0, west + offset, z0), (x0, west + offset, z1), (x0, y, z1), (x0, y, z0), (-1f, 0f, 0f), side); }
-                    if (SideFoot(i, j, a, b, 1, 0, top, out float east)) { mesh.Quad((x1, east + offset, z0), (x1, y, z0), (x1, y, z1), (x1, east + offset, z1), (1f, 0f, 0f), side); }
-                    if (SideFoot(i, j, a, b, 0, -1, top, out float south)) { mesh.Quad((x0, south + offset, z0), (x0, y, z0), (x1, y, z0), (x1, south + offset, z0), (0f, 0f, -1f), side); }
-                    if (SideFoot(i, j, a, b, 0, 1, top, out float north)) { mesh.Quad((x0, north + offset, z1), (x1, north + offset, z1), (x1, y, z1), (x0, y, z1), (0f, 0f, 1f), side); }
+                    if (SideFoot(i, j, a, b, -1, 0, top, out float west, out float drop)) { mesh.Quad((x0, west + offset, z0), (x0, west + offset, z1), (x0, y, z1), (x0, y, z0), (-1f, 0f, 0f), SideColor(cover, rock, drop)); }
+                    if (SideFoot(i, j, a, b, 1, 0, top, out float east, out drop)) { mesh.Quad((x1, east + offset, z0), (x1, y, z0), (x1, y, z1), (x1, east + offset, z1), (1f, 0f, 0f), SideColor(cover, rock, drop)); }
+                    if (SideFoot(i, j, a, b, 0, -1, top, out float south, out drop)) { mesh.Quad((x0, south + offset, z0), (x0, y, z0), (x1, y, z0), (x1, south + offset, z0), (0f, 0f, -1f), SideColor(cover, rock, drop)); }
+                    if (SideFoot(i, j, a, b, 0, 1, top, out float north, out drop)) { mesh.Quad((x0, north + offset, z1), (x1, north + offset, z1), (x1, y, z1), (x0, y, z1), (0f, 0f, 1f), SideColor(cover, rock, drop)); }
                 }
         }
 
         /// <summary>Where the side of a column toward its neighbour (da, db) ends: at the neighbour's top — and a skirt lower at the
-        /// patch's border, where the ground beyond may be another level's or not there yet. False when nothing is to be drawn.</summary>
-        private bool SideFoot(int i, int j, int a, int b, int da, int db, float top, out float foot)
+        /// patch's border, where the ground beyond may be another level's or not there yet. <paramref name="drop"/> = how deep it goes down
+        /// without that skirt. False when nothing is to be drawn.</summary>
+        private bool SideFoot(int i, int j, int a, int b, int da, int db, float top, out float foot, out float drop)
         {
             int na = a + da, nb = b + db, ni = i, nj = j;
             if (na < 0) { ni--; na = ColumnsPerCell - 1; }
@@ -112,6 +141,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             if (nb >= ColumnsPerCell) { nj++; nb = 0; }
 
             foot = ColumnTop(ni, nj, na, nb);
+            drop = top - foot;
             if (ni < 0 || nj < 0 || ni >= _n || nj >= _n)
             {
                 foot = Math.Min(foot, top) - (_cell * 1.5f) - 8f;
@@ -163,8 +193,31 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             return result;
         }
 
-        /// <summary>The colour of a cell's highest corner without its flag: the sides belong to the land, not to the sea at its foot.</summary>
-        private uint SideColor(int i, int j, uint[] colors)
+        /// <summary>The colour of a side that goes <paramref name="drop"/> blocks down. The steps of a gentle slope are snow all over; the
+        /// higher a side, the more of it is the rock under the snow. (White from top to foot, a far mountain was a pale slab.)</summary>
+        private uint SideColor(uint cover, uint rock, float drop)
+        {
+            float step = StepHeight(Key.Level);
+            if (cover == rock || drop <= step)
+            {
+                return cover;
+            }
+
+            uint result = 0;
+            for (int shift = 0; shift < 24; shift += 8)
+            {
+                float snow = (cover >> shift) & 0xFF, stone = (rock >> shift) & 0xFF;
+                result |= (uint)(stone + ((snow - stone) * (step / drop)) + 0.5f) << shift;
+            }
+
+            return result;
+        }
+
+        /// <summary>A ground colour as the side of a step wears it, without its flag: the sides belong to the land, not to the sea at its foot.</summary>
+        private static uint SideOf(uint color) => Shade(color & 0x00FFFFFFu, RiserShade);
+
+        /// <summary>The place of a cell's highest corner in the vertex colours: its ground is what the cell's sides are made of.</summary>
+        private int HighestCorner(int i, int j)
         {
             int best = 0;
             for (int k = 1; k < 4; k++)
@@ -175,7 +228,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                 }
             }
 
-            return colors[((j + (best >> 1)) * (_n + 1)) + i + (best & 1)] & 0x00FFFFFFu;
+            return ((j + (best >> 1)) * (_n + 1)) + i + (best & 1);
         }
 
         /// <summary>A floating slab as rock that hangs: under its upper part it narrows in two stages toward the sides that face

@@ -14,8 +14,8 @@ namespace BlocksBeyondTheStars.Client
     /// the same philosophy as <see cref="AmbientParticles"/>: each client renders its own, they never attack, and nothing
     /// is synced.
     ///
-    /// A pooled set of small bodies (<see cref="CritterBodies"/>; the lights stay camera-facing sprites) is kept populated
-    /// around the player. WHAT lives here is decided by Client.Core's rules, which the headless tests pin: the world's
+    /// A pooled set of small bodies (<see cref="CritterBodies"/>; the lights stay camera-facing sprites. Desktop Medium and
+    /// High: <see cref="CritterFineBody"/>, the lights too) is kept populated around the player. WHAT lives here is decided by Client.Core's rules, which the headless tests pin: the world's
     /// habitat from its planet type's data (<see cref="MicroFaunaRules"/>, #4147), day/night, rain and frost for the land
     /// and the air, and the zone, depth and light of a water cell for the water (<see cref="MicroFaunaWater"/>, #4149).
     /// Light-weight motion models drive them (this class's Motion and Water parts). Every individual rolls its own size
@@ -158,6 +158,11 @@ namespace BlocksBeyondTheStars.Client
             _underwater = HeadInWater();
             RefreshPlanetSeed(dt);
             RefreshWaterCells(dt);
+            if (_alive.Count > 0 && (_alive[0].Fine != null) != CritterFineBodies.Wanted)
+            {
+                ClearAll(); // the preset has changed: all of them in the new form, never two forms side by side
+            }
+
             if (!Game.WorldPaused)
             {
                 MaintainPopulation(surfaceOk, enclosed); // no critter pops into existence behind the pause menu
@@ -336,29 +341,59 @@ namespace BlocksBeyondTheStars.Client
             c.HasAccent = kindIdx == _honeyKind && _faunaPalette.Length == 0;
             c.Accent = _honeyAccent;
 
+            Dress(c);
+            c.Go.SetActive(true);
+            _alive.Add(c);
+            return c;
+        }
+
+        /// <summary>What a new critter is drawn as: the fine form on desktop Medium and High, else a small body of boxes, else (the six
+        /// lights) a sprite.</summary>
+        private void Dress(Critter c)
+        {
+            Color? accent = c.HasAccent ? c.Accent : (Color?)null;
+            c.Fine = null;
+            c.Body = false;
+            if (CritterFineBodies.Wanted)
+            {
+                c.Fine = new CritterFineBody(c.Mr, BodyMesh(c), new CritterFineBody.Birth
+                {
+                    KindIndex = c.KindIndex,
+                    Tint = c.Tint,
+                    Accent = accent,
+                    Chosen = c.HasAccent || (_faunaPalette.Length > 0 && !c.Kind.Glow),
+                    SizeScale = c.SizeScale,
+                    Phase = c.FlapPhase,
+                    World = _planetKey,
+                    ToCeiling = c.BaseY + CeilingGap - c.WorldPos.y + HigherCeiling(c),
+                });
+                return;
+            }
+
             // A small body in place of the sprite, for every kind that is one (the lights stay sprites).
-            var bodyMaterial = GameLook.CritterBodiesOn && CritterBodies.Has(kind) ? CritterBodies.Material() : null;
+            var bodyMaterial = GameLook.CritterBodiesOn && CritterBodies.Has(c.Kind) ? CritterBodies.Material() : null;
             c.Body = bodyMaterial != null;
             if (c.Body)
             {
-                if (c.Mesh == null)
-                {
-                    c.Mesh = new Mesh { name = "critter_body" };
-                    c.Mf.sharedMesh = c.Mesh;
-                }
-
-                CritterBodies.Fill(c.Mesh, kind, c.Tint, c.FlapPhase, c.HasAccent ? c.Accent : (Color?)null);
+                CritterBodies.Fill(BodyMesh(c), c.Kind, c.Tint, c.FlapPhase, accent);
                 c.Mr.sharedMaterial = bodyMaterial;
             }
             else
             {
                 BuildQuad(c);
-                c.Mr.sharedMaterial = kind.Glow ? _matGlow : _matAlpha;
+                c.Mr.sharedMaterial = c.Kind.Glow ? _matGlow : _matAlpha;
+            }
+        }
+
+        private static Mesh BodyMesh(Critter c)
+        {
+            if (c.Mesh == null)
+            {
+                c.Mesh = new Mesh { name = "critter_body" };
+                c.Mf.sharedMesh = c.Mesh;
             }
 
-            c.Go.SetActive(true);
-            _alive.Add(c);
-            return c;
+            return c.Mesh;
         }
 
         /// <summary>A new critter's tint. Glowing kinds keep their full saturated colour (additive). For the rest the tint is
@@ -659,6 +694,7 @@ namespace BlocksBeyondTheStars.Client
             public float VertVel;      // vertical velocity while a hopper is mid-arc
             public bool Airborne;      // hopper state: mid-hop vs sitting
             public bool Body;          // Drawn as a small body (CritterBodies), not as a sprite
+            public CritterFineBody Fine; // Desktop Medium and High: its fine form, gait and lamp (null on every other preset)
             public bool HasAccent;     // #4271: the world's honey insect — its body takes Accent as its dark tone
             public Color Accent;
             public bool HiveBound;     // #4271: circles a beehive (the Hives part) instead of roaming

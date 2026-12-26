@@ -216,8 +216,7 @@ namespace BlocksBeyondTheStars.Client
             bool can = ready && ResearchOkNow();
             if (ready && !ResearchOkNow())
             {
-                UiKit.AddText(_detail, 8, y, 620, 26, NeedStationText("research"), 18, new Color(1f, 0.8f, 0.4f), TextAnchor.UpperLeft);
-                y += 30f;
+                y = AddWrappedDetailLine(NeedStationText("research"), y, 26f, 18, new Color(1f, 0.8f, 0.4f)) + 4f;
             }
 
             var btn = UiKit.AddButton(_detail, 8, y, 280, 56, already ? L("ui.tech.unlocked") : L("ui.action.unlock"), () => { Game.Network.SendUnlock(bp.Key); });

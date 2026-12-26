@@ -255,8 +255,12 @@ public sealed class CraftingConsistencyTests
     {
         // plant_seed / crystal_seed were dead (placeable but unobtainable); a hand recipe now sources them.
         // berry_seed (#627) joins them: sown from berries so a player can start their own greenhouse bed.
-        // grain_seed / shroom_seed (#1204): the two further crops, sown the same way.
-        foreach (var seed in new[] { "plant_seed", "crystal_seed", "berry_seed", "grain_seed", "shroom_seed" })
+        // grain_seed / shroom_seed (#1204): the two further crops, sown the same way. Then the growth forms (generation 62).
+        foreach (var seed in new[]
+        {
+            "plant_seed", "crystal_seed", "berry_seed", "grain_seed", "shroom_seed",
+            "orb_seed", "tuft_seed", "ledgevine_cutting", "coral_fragment", "blossomvine_cutting",
+        })
         {
             Assert.Contains(_c.Recipes.Values, r => r.Outputs.Any(o => o.Item == seed));
         }

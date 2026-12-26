@@ -353,8 +353,7 @@ namespace BlocksBeyondTheStars.Client
                     {
                         // #2140: scan the body the ship is at right from the module; other bodies via the star map.
                         y = AddPlanetScanSection(y, string.Empty); // "" = where the ship is (server-resolved, also in the interior)
-                        UiKit.AddText(_detail, 8, y, 620, 26, L("ui.planetscan.map_hint"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
-                        y += 34f;
+                        y = AddWrappedDetailLine(L("ui.planetscan.map_hint"), y, 26f, 18, UiKit.CyanDim) + 8f;
                     }
 
                     if (!m.Removable)
@@ -367,8 +366,7 @@ namespace BlocksBeyondTheStars.Client
 
                     if (!ShipBuildOkNow())
                     {
-                        UiKit.AddText(_detail, 8, y, 620, 26, NeedStationText("shipbuild"), 18, new Color(1f, 0.8f, 0.4f), TextAnchor.UpperLeft);
-                        y += 30f;
+                        y = AddWrappedDetailLine(NeedStationText("shipbuild"), y, 26f, 18, new Color(1f, 0.8f, 0.4f)) + 4f;
                     }
 
                     string pct = Mathf.RoundToInt(BlocksBeyondTheStars.Shared.Definitions.ShipModuleDefinition.SalvageRate * 100f).ToString();
@@ -396,8 +394,7 @@ namespace BlocksBeyondTheStars.Client
                 bool can = ready && ShipBuildOkNow();
                 if (ready && !ShipBuildOkNow())
                 {
-                    UiKit.AddText(_detail, 8, y, 620, 26, NeedStationText("shipbuild"), 18, new Color(1f, 0.8f, 0.4f), TextAnchor.UpperLeft);
-                    y += 30f;
+                    y = AddWrappedDetailLine(NeedStationText("shipbuild"), y, 26f, 18, new Color(1f, 0.8f, 0.4f)) + 4f;
                 }
 
                 var btn = UiKit.AddButton(_detail, 8, y, 280, 56, L("ui.action.build"), () => { Game.Network.SendBuildModule(m.Key); });

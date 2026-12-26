@@ -20,6 +20,9 @@ public sealed partial class WorldGenerator
     /// type's flora and tree density, a pure function of the planet seed.</summary>
     private double FloraMulFor(long seed) => (0.8 + 0.8 * Noise.Value01(seed + 0xF10A, 11, 23, 37)) * _floraFactor;
 
+    /// <summary>The most <see cref="FloraMulFor"/> gives without the world option.</summary>
+    private const double FloraMulMost = 1.6;
+
     /// <summary>The tree density a planet grows (a small automatic one on a flora world without its own value).</summary>
     private static double TreeDensityFor(PlanetType planet, bool flora, double floraMul)
         => (planet.TreeDensity ?? (flora ? 0.012 : 0.0)) * floraMul;

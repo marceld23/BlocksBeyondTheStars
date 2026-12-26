@@ -272,9 +272,10 @@ public sealed partial class GameServer
                 bool toxic = flora.Toxic && !(_scanCell is { } aimed && IsFestivalDeposit(aimed));
                 readout.Kind = "flora";
                 readout.InfoKey = hasDrops ? string.Empty : "ui.scan.flora_harvest";
-                readout.ThreatKey = toxic ? "ui.scan.threat.toxic" : "ui.scan.threat.edible";
+                bool mineral = GrowthForms.IsMineral(subjectKey); // a crystal group is a stone among the plants: no food, no poison
+                readout.ThreatKey = mineral ? "ui.scan.threat.inert" : toxic ? "ui.scan.threat.toxic" : "ui.scan.threat.edible";
                 readout.LegacyInfo = hasDrops ? $"Yields: {readout.LegacyInfo}" : "Harvestable flora.";
-                readout.LegacyThreat = toxic ? "Toxic" : "Edible";
+                readout.LegacyThreat = mineral ? "Inert" : toxic ? "Toxic" : "Edible";
                 readout.Display = string.IsNullOrEmpty(flora.Name) ? subjectKey : flora.Name;
             }
             else if (Shared.Definitions.FloraCatalog.IsCultivated(subjectKey) || Shared.Definitions.FloraCatalog.IsAuthored(subjectKey))

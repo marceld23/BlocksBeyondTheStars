@@ -201,9 +201,6 @@ namespace BlocksBeyondTheStars.Client
             return !string.IsNullOrEmpty(text) && text != key ? text : L("ui.map.kind_station");
         }
 
-        /// <summary>#3615: the height of the travel screen's giant wreck paragraph (600 wide, 18 px: seven lines).</summary>
-        private const float GiantWreckDetailH = 150f;
-
         // The shared display-name helper (#927) owns the base-key strip + modifier suffixes; the resolver
         // names player-designed forms after their creator's label instead of the generic "own form".
         private string ItemName(string item)
@@ -230,12 +227,12 @@ namespace BlocksBeyondTheStars.Client
         /// reason names the ship's module, where it is built and that the block in the ship is decoration — two lines, which
         /// a fixed one-line box let run off the pane's right edge. The box grows with its text like
         /// <see cref="AddDetailDescription"/>, so the rows below move down. Returns the y just below the text.</summary>
-        private float AddWrappedDetailLine(string text, float y, float lineHeight, int size, Color color)
+        private float AddWrappedDetailLine(string text, float y, float lineHeight, int size, Color color, float x = 8f, float width = 620f)
         {
-            var t = UiKit.AddText(_detail, 8, y, 620, lineHeight, text, size, color, TextAnchor.UpperLeft);
+            var t = UiKit.AddText(_detail, x, y, width, lineHeight, text, size, color, TextAnchor.UpperLeft);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             float height = Mathf.Max(lineHeight, t.preferredHeight);
-            t.rectTransform.sizeDelta = new Vector2(620f, height);
+            t.rectTransform.sizeDelta = new Vector2(width, height);
             return y + height;
         }
 

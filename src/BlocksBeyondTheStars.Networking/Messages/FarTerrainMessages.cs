@@ -21,6 +21,10 @@ public sealed class FarTerrainWorldInfo
     /// character. Additive: an older server leaves it false.</summary>
     public bool StartBody { get; set; }
 
+    /// <summary>Whether the world was made with the option for plant life off: no tree stands anywhere, so none may show on the
+    /// horizon. Additive: an older server leaves it false.</summary>
+    public bool NoPlants { get; set; }
+
     /// <summary>A void world (station, ship interior) has no terrain: the far view switches off.</summary>
     public bool Void { get; set; }
 

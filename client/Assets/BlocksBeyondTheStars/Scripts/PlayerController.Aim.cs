@@ -12,7 +12,8 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// What the crosshair points at: the held tool's fluid aim, the aimed-cell outline (<see cref="AimOutlineCell"/>),
     /// doors and their how-to hint (<see cref="TryAimDoor(out Vector3Int)"/>, <see cref="ShowDoorHowTo"/>) and the block
-    /// march behind mining and placing (<see cref="AimTarget"/>, <see cref="AimBlock"/>) with its fluid helpers.
+    /// aim behind mining and placing (<see cref="AimTarget"/>, <see cref="AimBlock"/>) with its fluid helpers. The walk
+    /// along the ray itself is <see cref="AimWalk"/> (Client.Core), tested headless.
     /// </summary>
     public sealed partial class PlayerController
     {
@@ -129,10 +130,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // A wall, a hull or the ground in front of the door wins — only a door the ray reaches first counts.
-            if (AimTarget(out var solid, out _, out _, FluidAim.None))
+            if (WalkAim(new AimCells(this, FluidAim.None, ships: true, fluidsAreBlocks: false), out var solid, out _)
+                && AimCellInReach(solid.X, solid.Y, solid.Z))
             {
-                float solidDist = RayBox.Entry(o.x, o.y, o.z, dir.x, dir.y, dir.z,
-                    solid.x, solid.y, solid.z, solid.x + 1f, solid.y + 1f, solid.z + 1f);
+                // The tip of a tall plant stands outside the plant's own cell: there the walk's own distance counts.
+                float solidDist = solid.OutsideCell ? solid.Distance : RayBox.Entry(o.x, o.y, o.z, dir.x, dir.y, dir.z,
+                    solid.X, solid.Y, solid.Z, solid.X + 1f, solid.Y + 1f, solid.Z + 1f);
                 if (solidDist < doorDist)
                 {
                     doorId = 0;
@@ -203,8 +206,31 @@ namespace BlocksBeyondTheStars.Client
         /// that mines lava but not water still aims through a pond to the seabed.</summary>
         private bool AimTarget(out Vector3Int hitCell, out Vector3Int placeCell, out LandedShipModel ship, FluidAim fluidSurfaces = FluidAim.None)
         {
-            hitCell = default;
-            placeCell = default;
+            bool found = WalkAim(new AimCells(this, fluidSurfaces, ships: true, fluidsAreBlocks: false), out var hit, out ship);
+            hitCell = new Vector3Int(hit.X, hit.Y, hit.Z);
+            placeCell = new Vector3Int(hit.PlaceX, hit.PlaceY, hit.PlaceZ);
+            return found && AimCellInReach(hit.X, hit.Y, hit.Z);
+        }
+
+        /// <summary>Ray-marches the voxel grid (Amanatides &amp; Woo) along the aim ray and returns the first
+        /// targetable block within <see cref="Reach"/> — <paramref name="hitCell"/> is the block to mine, and
+        /// <paramref name="placeCell"/> the empty cell just before its hit face (where a placed block goes).
+        /// Fluids (water/lava) are passed through, matching the collider (which excludes them). Cells are in the
+        /// same space the dig intents use; the server + <see cref="ClientWorld"/> both wrap X, so the seam is fine.
+        /// The part of a growth form drawn outside its cell counts as the plant (<see cref="AimWalk"/>).</summary>
+        private bool AimBlock(out Vector3Int hitCell, out Vector3Int placeCell, bool includeFluids = false)
+        {
+            bool found = WalkAim(new AimCells(this, FluidAim.None, ships: false, includeFluids), out var hit, out _);
+            hitCell = new Vector3Int(hit.X, hit.Y, hit.Z);
+            placeCell = new Vector3Int(hit.PlaceX, hit.PlaceY, hit.PlaceZ);
+            return found && AimCellInReach(hit.X, hit.Y, hit.Z);
+        }
+
+        /// <summary>One walk along the aim ray over <paramref name="cells"/>; <paramref name="ship"/> is the parked ship the hit
+        /// cell belongs to. False without a world or a camera, and when nothing stops the ray.</summary>
+        private bool WalkAim(AimCells cells, out AimHit hit, out LandedShipModel ship)
+        {
+            hit = default;
             ship = null;
             if (Game?.World == null || Camera == null)
             {
@@ -213,102 +239,65 @@ namespace BlocksBeyondTheStars.Client
 
             Vector3 o = Camera.transform.position;
             Vector3 dir = Camera.transform.forward;
-            int x = Mathf.FloorToInt(o.x), y = Mathf.FloorToInt(o.y), z = Mathf.FloorToInt(o.z);
-            int px = x, py = y, pz = z;
-
-            int sx = dir.x >= 0 ? 1 : -1, sy = dir.y >= 0 ? 1 : -1, sz = dir.z >= 0 ? 1 : -1;
-            float invx = Mathf.Abs(dir.x) > 1e-6f ? 1f / Mathf.Abs(dir.x) : float.PositiveInfinity;
-            float invy = Mathf.Abs(dir.y) > 1e-6f ? 1f / Mathf.Abs(dir.y) : float.PositiveInfinity;
-            float invz = Mathf.Abs(dir.z) > 1e-6f ? 1f / Mathf.Abs(dir.z) : float.PositiveInfinity;
-            float tMaxX = float.IsInfinity(invx) ? float.PositiveInfinity : (dir.x > 0 ? (x + 1 - o.x) : (o.x - x)) * invx;
-            float tMaxY = float.IsInfinity(invy) ? float.PositiveInfinity : (dir.y > 0 ? (y + 1 - o.y) : (o.y - y)) * invy;
-            float tMaxZ = float.IsInfinity(invz) ? float.PositiveInfinity : (dir.z > 0 ? (z + 1 - o.z) : (o.z - z)) * invz;
-
-            bool prevFluid = IsFluidBlock(Game.World.GetBlock(x, y, z)); // the eye's own cell: swimming → pass through
-            float t = 0f, rayLength = AimRayLength; // #4027: in third person the ray runs past the figure, the reach is the body's
-            for (int i = 0; i < 80 && t <= rayLength; i++)
-            {
-                var id = Game.World.GetBlock(x, y, z);
-                var fluidKind = id.IsAir ? FluidAim.None : FluidKindOf(id);
-                bool fluid = fluidKind != FluidAim.None;
-                if (!id.IsAir && !fluid)
-                {
-                    hitCell = new Vector3Int(x, y, z);
-                    placeCell = new Vector3Int(px, py, pz);
-                    return AimCellInReach(x, y, z);
-                }
-
-                if (fluid && (fluidSurfaces & fluidKind) != 0 && !prevFluid)
-                {
-                    hitCell = new Vector3Int(x, y, z);
-                    placeCell = hitCell; // into the fluid cell itself — the server displaces it (#851)
-                    return AimCellInReach(x, y, z);
-                }
-
-                if (!Game.LandedShipBlockAt(x, y, z, out var s, out _).IsAir)
-                {
-                    hitCell = new Vector3Int(x, y, z);
-                    placeCell = new Vector3Int(px, py, pz);
-                    ship = s;
-                    return AimCellInReach(x, y, z);
-                }
-
-                prevFluid = fluid;
-                px = x; py = y; pz = z;
-                if (tMaxX <= tMaxY && tMaxX <= tMaxZ) { x += sx; t = tMaxX; tMaxX += invx; }
-                else if (tMaxY <= tMaxZ) { y += sy; t = tMaxY; tMaxY += invy; }
-                else { z += sz; t = tMaxZ; tMaxZ += invz; }
-            }
-
-            return false;
+            // #4027: in third person the ray runs past the figure, the reach is the body's.
+            var ray = new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength);
+            bool found = AimWalk.March(ref cells, ray, Game.Circumference, out hit);
+            ship = found ? cells.Ship : null;
+            return found;
         }
 
-        /// <summary>Ray-marches the voxel grid (Amanatides &amp; Woo) along the aim ray and returns the first
-        /// targetable block within <see cref="Reach"/> — <paramref name="hitCell"/> is the block to mine, and
-        /// <paramref name="placeCell"/> the empty cell just before its hit face (where a placed block goes).
-        /// Fluids (water/lava) are passed through, matching the collider (which excludes them). Cells are in the
-        /// same space the dig intents use; the server + <see cref="ClientWorld"/> both wrap X, so the seam is fine.</summary>
-        private bool AimBlock(out Vector3Int hitCell, out Vector3Int placeCell, bool includeFluids = false)
+        /// <summary>The world as the aim ray sees it. <c>surfaces</c> = the fluids whose surface is a target, <c>ships</c> = the cells of
+        /// parked ships count, <c>fluidsAreBlocks</c> = every fluid stops the ray like a block.</summary>
+        private struct AimCells : IAimCells
         {
-            hitCell = default;
-            placeCell = default;
-            if (Game?.World == null || Camera == null)
+            private readonly PlayerController _player;
+            private readonly FluidAim _surfaces;
+            private readonly bool _ships;
+            private readonly bool _fluidsAreBlocks;
+
+            public AimCells(PlayerController player, FluidAim surfaces, bool ships, bool fluidsAreBlocks)
             {
-                return false;
+                _player = player;
+                _surfaces = surfaces;
+                _ships = ships;
+                _fluidsAreBlocks = fluidsAreBlocks;
+                Ship = null;
             }
 
-            Vector3 o = Camera.transform.position;
-            Vector3 dir = Camera.transform.forward;
-            int x = Mathf.FloorToInt(o.x), y = Mathf.FloorToInt(o.y), z = Mathf.FloorToInt(o.z);
-            int px = x, py = y, pz = z;
+            /// <summary>The parked ship the cell asked last belongs to: once the walk has ended there, the one it hit.</summary>
+            public LandedShipModel Ship { get; private set; }
 
-            int sx = dir.x >= 0 ? 1 : -1, sy = dir.y >= 0 ? 1 : -1, sz = dir.z >= 0 ? 1 : -1;
-            float invx = Mathf.Abs(dir.x) > 1e-6f ? 1f / Mathf.Abs(dir.x) : float.PositiveInfinity;
-            float invy = Mathf.Abs(dir.y) > 1e-6f ? 1f / Mathf.Abs(dir.y) : float.PositiveInfinity;
-            float invz = Mathf.Abs(dir.z) > 1e-6f ? 1f / Mathf.Abs(dir.z) : float.PositiveInfinity;
-            // Parametric distance to the first cell boundary on each axis.
-            float tMaxX = float.IsInfinity(invx) ? float.PositiveInfinity : (dir.x > 0 ? (x + 1 - o.x) : (o.x - x)) * invx;
-            float tMaxY = float.IsInfinity(invy) ? float.PositiveInfinity : (dir.y > 0 ? (y + 1 - o.y) : (o.y - y)) * invy;
-            float tMaxZ = float.IsInfinity(invz) ? float.PositiveInfinity : (dir.z > 0 ? (z + 1 - o.z) : (o.z - z)) * invz;
-
-            float t = 0f, rayLength = AimRayLength; // #4027
-            for (int i = 0; i < 80 && t <= rayLength; i++)
+            public AimCell At(int x, int y, int z, bool fromFluid)
             {
-                var id = Game.World.GetBlock(x, y, z);
-                if (!id.IsAir && (includeFluids || !IsFluidBlock(id)))
+                Ship = null;
+                var id = _player.Game.World.GetBlock(x, y, z);
+                var fluid = id.IsAir ? FluidAim.None : _player.FluidKindOf(id);
+                if (!id.IsAir && (_fluidsAreBlocks || fluid == FluidAim.None))
                 {
-                    hitCell = new Vector3Int(x, y, z);
-                    placeCell = new Vector3Int(px, py, pz);
-                    return AimCellInReach(x, y, z);
+                    return AimCell.Block;
                 }
 
-                px = x; py = y; pz = z;
-                if (tMaxX <= tMaxY && tMaxX <= tMaxZ) { x += sx; t = tMaxX; tMaxX += invx; }
-                else if (tMaxY <= tMaxZ) { y += sy; t = tMaxY; tMaxY += invy; }
-                else { z += sz; t = tMaxZ; tMaxZ += invz; }
+                if ((_surfaces & fluid) != 0 && !fromFluid)
+                {
+                    return AimCell.Surface;
+                }
+
+                if (_ships && !_player.Game.LandedShipBlockAt(x, y, z, out var ship, out _).IsAir)
+                {
+                    Ship = ship;
+                    return AimCell.Block;
+                }
+
+                return fluid != FluidAim.None ? AimCell.Fluid : AimCell.Open;
             }
 
-            return false;
+            public bool IsFluid(int x, int y, int z) => _player.IsFluidBlock(_player.Game.World.GetBlock(x, y, z));
+
+            public string KeyAt(int x, int y, int z)
+            {
+                var id = _player.Game.World.GetBlock(x, y, z);
+                return id.IsAir ? null : _player.Game.Content?.BlockById(id)?.Key;
+            }
         }
 
         /// <summary>#4027: how far the aim ray runs from the camera — <see cref="Reach"/> in first person; in third person the

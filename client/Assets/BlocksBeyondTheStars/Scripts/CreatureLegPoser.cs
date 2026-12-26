@@ -44,13 +44,13 @@ namespace BlocksBeyondTheStars.Client
     /// chose (near), or on the flat ground of the gait (further away, or while there is no world to probe) — so the feet stay
     /// put while the body leans, dips and rocks above them. The older pose turned the hip by an angle instead: away from the
     /// planner the legs then ran backwards, and each time a planted foot passed under its hip the whole leg turned round.
-    /// <para>In the air the legs do what the body plan says (<see cref="LegsInAir"/>); lying down they fold as they always
-    /// did, because the builder measured the lying body with that fold.</para>
+    /// <para>In the air the legs do what the body plan says (<see cref="LegsInAir"/>); lying down the feet stay on the ground, a
+    /// little out from under the hips (<see cref="CreatureRestPose.FootShift"/>), and the legs fold as the body comes
+    /// down.</para>
     /// </summary>
     public sealed class CreatureLegPoser
     {
-        private const float LieHip = 70f;   // the classic lying pose — CreatureRestPose's limit was measured with it
-        private const float LieFold = 105f;
+        private const float StickLieDeg = 70f; // a leg without a knee is laid along the body
 
         private readonly Transform _root;
         private readonly LegRig[] _legs;
@@ -159,6 +159,11 @@ namespace BlocksBeyondTheStars.Client
             var parent = leg.Hip.parent;
             var local = parent.InverseTransformPoint(_root.TransformPoint(sole)) - leg.HipRestPos;
             local = Quaternion.Inverse(leg.HipRest) * local;
+            if (m.Rest > 0f)
+            {
+                local.z += CreatureRestPose.FootShift(m.Rest, leg.Length, -local.y, leg.KneeSign);
+            }
+
             var pose = CreatureLegSolve.At(local.x, local.y, local.z, leg.UpperLen, leg.LowerLen, leg.KneeSign);
             if (_air > 0.001f)
             {
@@ -169,12 +174,6 @@ namespace BlocksBeyondTheStars.Client
             if (scratch > 0f)
             {
                 pose = pose.Toward(Scratching(leg, m), scratch);
-            }
-
-            if (m.Rest > 0f)
-            {
-                float fold = leg.Rows <= 1 ? LieHip : leg.Row == 0 ? -LieHip : LieHip;
-                pose = pose.Toward(new CreatureLegSolve(0f, fold, leg.KneeSign * LieFold), m.Rest);
             }
 
             leg.Hip.localRotation = leg.HipRest * Quaternion.AngleAxis(pose.RollDeg, Vector3.forward) * Quaternion.AngleAxis(pose.PitchDeg, Vector3.right);
@@ -194,8 +193,7 @@ namespace BlocksBeyondTheStars.Client
             var step = Step(leg, m);
             float walk = m.Walk * (1f - _air);
             float pitch = (-step.SwingDeg * walk) - (35f * _air);
-            float fold = leg.Rows <= 1 ? LieHip : leg.Row == 0 ? -LieHip : LieHip;
-            pitch = Mathf.Lerp(pitch, fold, m.Rest);
+            pitch = Mathf.Lerp(pitch, leg.Rows > 1 && leg.Row == 0 ? -StickLieDeg : StickLieDeg, m.Rest);
             float outward = leg.Side == 0 ? -m.SplayDeg : m.SplayDeg;
             leg.Hip.localRotation = leg.HipRest * Quaternion.AngleAxis(outward, Vector3.forward) * Quaternion.AngleAxis(pitch, Vector3.right);
             leg.Hip.localPosition = leg.HipRestPos + new Vector3(0f, (step.Lift01 * walk * leg.Length * 0.12f) + m.Hop, 0f);

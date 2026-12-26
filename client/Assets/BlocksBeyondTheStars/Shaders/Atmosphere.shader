@@ -34,6 +34,8 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "AtmosphereCommon.hlsl" // #4089: the haze range (_Sc_Fog) and colour (BbtsHazeColor) of the sky veil
             #include "FarAir.hlsl" // the far ranges: where land stands (FarRanges.cs) and the mist they share with the last land

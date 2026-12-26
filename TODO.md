@@ -27,6 +27,61 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🖼️ Look, third round: surfaces, water, rooms, the smallest things (#4649–#4653, #4658–#4664, epic #4665) — ✅ built 2026-12-26 (client + Client.Core + tests + docs; display only)
+
+- **Why:** the walk through round two showed faults one sees at once (squares of window light on walls, tiles on crystal ground, clouds as grey slabs in the lake), and the
+  close-up patterns were calculated noise that read as grain and not as sand, rock or bark.
+- ✅ **Ten surface forms** (Medium and High on the desktop): sand, earth, rock, layered rock, coarse rock, snow, ice, crystal, bark and wood have a height picture of their own near the
+  player instead of calculated noise (`client/SurfaceForms`, made with `tools/ai-assets/surface_forms`; nine generated, crystal calculated). Form only: the colour stays the block's, and a
+  tile that tells its block by its picture (ore, grass, tainted ground) keeps it. Not in the browser build.
+- ✅ **Water**: a cloud's mirror image breaks into streaks, the bed runs out in soft steps, the shore has no hard cut (Medium and High).
+- ✅ **Sky and distance**: the great planet has a day and a shaded side (Low, Potato and the browser keep theirs), far snow mountains show rock on their steep sides.
+- ✅ **Rooms**: lamp and window light lies on walls without squares, and so does the daylight on the ground under palms and loose crowns; a ship's ceiling lamps are a third
+  smaller, a window post looks like metal (Medium and High).
+- ✅ **Life**: a sleeping worm lies in one piece, a lying animal rests on the ground and faces its own way, the "z z z" floats just above it (all tiers); a mouth is a fine line and
+  snout and ears carry short fur (Medium and High). A giant tree's far picture meets the near one.
+- ✅ **Cabin**: the ceiling lamps near the player light floor, walls, furniture and figures, a cool strip of light runs along the foot of the walls (Medium and High).
+- ✅ **Ice**: a frozen lake has snow drifts, dark clear ice and angular cracks; snow and ice carry fine points of frost that glint while walking (Medium and High).
+- ✅ **Small moons** are drawn like the great body's moon and stand one before the other in the right order (Medium and High).
+- ✅ **Far shore**: ground exactly at sea level is dry shore from afar too, as it is up close (all tiers).
+- ✅ **The smallest creatures** (butterflies, beetles, snails, small fish, floating lights) are modelled little bodies with a gait of their own instead of boxes and sprites; kinds, numbers
+  and behaviour stay (Medium and High).
+- ✅ **The weather's particles**: snow as flakes, hail as cut ice, ash as crumbs, rain as slim long streaks, drops that splash; measured to show as strongly as before, by day and by night
+  (Medium and High). Spores rise from the ground, so a spore bloom is seen on flat land too (all tiers). No new weather, nothing new in the air.
+- ✅ **Menus**: the time and temperature box and the hint under the planet scan keep their text inside.
+- ✅ **Speed**: Low and Potato draw six shaders in the short version instead of one; on every tier, work that adds nothing to a pixel is skipped. The step from Medium to High is judged
+  by a cost factor measured anew (2.2).
+- **Measured** on a laptop with 8 GB, Medium, 1920×1080, graphics card per frame against v2026.12.26: outdoors 14.1 → 12.8 ms, walking 12.6 → 11.7 ms, aboard 8.9 → 8.2 ms (the new
+  world's more open land has a part in the first).
+- ⏳ Open: how Medium and High run on other graphics cards; Linux, macOS and the browser have not been looked at, nor the weather in the game.
+
+### 🌿 Growth forms: six wild plants that fill the foreground (#4654, #4655, epic #4665) — ✅ built 2026-12-26 (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 62; save version 31)
+
+- **Why:** every ground plant was a small thing in one cell, so the foreground of a world stayed empty.
+- ✅ **Six new wild blocks** on new worlds: crystal cluster, orb plant and thick grass tuft (`flora_prismcluster`, `flora_orbcluster`, `flora_bigtuft`) are the hearts of the plant groups, one
+  block is one bundle up to 1.45 blocks tall; the ledge vine (`flora_ledgevine`) hangs in curtains on rock walls, the finger coral (`flora_fingercoral`) stands on warm shores, on the
+  sea floor and beside lava, the blossom vine (`flora_blossomvine`) hangs from tree crowns. What grows where and how much is `data/growth.json`.
+- ✅ **Harvest per area stays about equal:** small plants make room for the bundles and pay for the vines (each world type within a few percent; crystal rises a little on the savanna).
+  See docs/developer/WORLD_GENERATION.md §79.
+- ✅ **Planting:** each form has a seed or cutting with a hand recipe; it stands or hangs on any solid block, and VEGA says once when it will not grow back there.
+- ✅ **Soft glow** of crystals, coral tips and vine blossoms at night, on worlds that have glowing plants. ✅ **Aiming** at the part of a plant above its cell takes the plant.
+- **Generation time** of a surface chunk, mean of 31 world types: 2.7 → 3.1 ms among its neighbours, 4.9 → 7.1 ms alone.
+- ⏳ Open: a look at it on every tier, the generation time in the browser, the crystal worlds (a later step). `data/growth.json` is frozen once released.
+
+### 🏞️ Land in groups: stands, open ground, eye-catchers (#4656, #4657, epic #4665) — ✅ built 2026-12-26 (world generation + server + Client.Core + tests + docs; terrain generation 62, the same new worlds; one additive message field)
+
+- **Why:** plants, boulders, crystals and dead trees lay evenly over the land, so there was no view, no thicket and nothing to walk to.
+- ✅ **One mask for everything that stands on the ground:** plant groups, stones, crystals, dead trees and giant plants gather in stands with open ground between; shores are
+  greener. Mountains, plains, rivers, seas and climate zones are what they were.
+- ✅ **Trees in groups:** outside the great woods trees stand in groups with open land between, woods have clearings, long stretches of lake shore are open, oases have their palms.
+  Crowns, kinds and the amount of wood stay, a jungle stays closed. See docs/developer/WORLD_GENERATION.md §81.
+- ✅ **Far trees follow the woods** on worlds of every generation, cold worlds have far woods at last (Medium and High on the desktop).
+- ✅ **Where the land suggests it:** stones at the foot of walls, crystals at rock edges and on bare rock, cairns on the highest spot; in a thicket a boulder is a group of stones.
+- ✅ **Eye-catchers:** about every 200 blocks a lone great tree, a tall rock or a crystal group, mostly on open land and never in a hollow. A pad, a shrine or a town on the spot leaves the place empty.
+- ✅ **What a hectare gives stays about equal**, and every older world stays bit for bit. See docs/developer/WORLD_GENERATION.md §80.
+- ✅ **The option for plant life**: a world made with it off has no vines, corals or great trees, on the horizon neither; the crystal groups stay.
+- ⏳ Open: the generation time in the browser. The rules are frozen once released.
+
 ### 🖼️ Look, second round: picture, tools and animals (#4626–#4645, epic #4645) — ✅ merged 2026-12-25, released in v2026.12.26, PR #4646 (`ef841469`) (client + Client.Core + data + tests + docs; display only: no protocol, save-version or world-generation change)
 
 - **Why:** the first round was judged with pictures of a capture camera that has no traced light and no MSAA. Looked at through the player's own camera, High

@@ -33,6 +33,11 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             generator.SetContinentsEnabled(info.ContinentsEnabled);
             generator.SetLavaCoreVolcanoes(info.LavaCoreVolcanoes);
             generator.SetTerrainGeneration(info.TerrainGeneration);
+            if (info.NoPlants)
+            {
+                generator.SetWorldOptionFactors(floraFactor: 0.0, oreFactor: 1.0); // how far the option is turned otherwise, the far view does not know
+            }
+
             generator.SetStartBody(info.StartBody ? info.LocationId : null); // #4550
             generator.SetWorldMode(info.Circumference > 0 ? info.Circumference : WorldConstants.Circumference,
                 info.Cratered, FarTerrainSource.UnpackPads(info.Pads), string.IsNullOrEmpty(info.LocationId) ? null : info.LocationId,

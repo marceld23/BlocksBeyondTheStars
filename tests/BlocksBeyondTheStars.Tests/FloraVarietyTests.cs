@@ -236,7 +236,8 @@ public sealed class FloraVarietyTests
         var expected = new HashSet<string>(TreeFoliage.Keys);
         foreach (var sp in FloraCatalog.All)
         {
-            if (!sp.Solid && !accepted.Contains(sp.Key))
+            // The growth forms (generation 62) have a body; their tile is a picture that came with its own cut, like the sapling's.
+            if (!sp.Solid && !sp.Growth && !accepted.Contains(sp.Key))
             {
                 expected.Add(sp.Key);
             }

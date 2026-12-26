@@ -6,20 +6,20 @@ using BlocksBeyondTheStars.Shared.Definitions;
 
 namespace BlocksBeyondTheStars.Client
 {
-    /// <summary>The materials whose faces show a fine relief right before the player. The numbers are written into the atlas'
+    /// <summary>The materials whose faces show a form of their own near the player (<see cref="SurfaceFormMaps"/>). The numbers are written into the atlas'
     /// tile card and read by <c>NearSurface.hlsl</c> (<c>BBTS_NEAR_*</c>), so they stay as they are.</summary>
     public enum NearSurface : byte
     {
         /// <summary>No relief of its own: everything built, glowing, wet, painted or alive. Bare metal shows its wear here.</summary>
         None = 0,
 
-        /// <summary>Loose grains: dents and the wind's ripples.</summary>
+        /// <summary>Loose grains: the wind's ripples.</summary>
         Sand = 1,
 
-        /// <summary>Earth: crumbs with gaps between them.</summary>
+        /// <summary>Earth: clods and crumbs.</summary>
         Soil = 2,
 
-        /// <summary>Rock: rough on top, laid down in layers on its walls.</summary>
+        /// <summary>Rock: cracked plates on every side.</summary>
         Rock = 3,
 
         /// <summary>Snow: soft drifts.</summary>
@@ -34,7 +34,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Sawn wood: fibres along the board.</summary>
         Plank = 7,
 
-        /// <summary>Rock with an ore's grains, which are the picture: no layers across them.</summary>
+        /// <summary>Rock with an ore's grains, which are the picture: a faint form, and the tile stays as it is.</summary>
         Ore = 8,
 
         /// <summary>Earth under grass, moss or threads: only its humps show between the blades.</summary>
@@ -42,10 +42,22 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A picture, like the front of a machine: no relief, and no brush or scratches of worn metal across it.</summary>
         Picture = 10,
+
+        /// <summary>Ice: thawed hollows and a few cracks.</summary>
+        Ice = 11,
+
+        /// <summary>Crystal: large flat facets.</summary>
+        Crystal = 12,
+
+        /// <summary>Rock laid down in layers: they show on its walls, its tops are those of <see cref="Rock"/>.</summary>
+        LayeredRock = 13,
+
+        /// <summary>Coarse rock: lumps and pits, for lava rock, the lowest rock and grown stone.</summary>
+        CoarseRock = 14,
     }
 
     /// <summary>
-    /// Which fine relief a block's faces show close to the player, from what its definition says: a new terrain, ore or
+    /// Which form a block's faces show close to the player, from what its definition says: a new terrain, ore or
     /// wood block gets a fitting one without a line here. Only what the category cannot tell is named by key. Unity-free, so the
     /// headless suite checks it against the real content.
     /// </summary>
@@ -71,7 +83,7 @@ namespace BlocksBeyondTheStars.Client
             string key = def.Key ?? string.Empty;
             return def.Category switch
             {
-                "ore" => key == "crystal" ? NearSurface.None : NearSurface.Ore, // the cut stone has facets of its own
+                "ore" => key == "crystal" ? NearSurface.Crystal : NearSurface.Ore,
                 "terrain" => Terrain(def, key),
                 "building" => Wood(key),
                 _ => NearSurface.None,
@@ -86,6 +98,14 @@ namespace BlocksBeyondTheStars.Client
                 ? NearSurface.Soil
                 : NearSurface.None;
 
+        /// <summary>How far a tile's own light and dark may step back where its material's form stands, for the tile card (alpha; 255 = as far
+        /// as the material allows, <c>BbtsFormStep</c>). A tile that tells the block by a second colour or by black patches keeps most of its
+        /// picture, and one half of which has another hue all of it: evened out, its mean would shift.</summary>
+        public static byte StepBackCode(string key)
+            => key.StartsWith("tainted_", StringComparison.Ordinal) || key.StartsWith("face_", StringComparison.Ordinal) ? (byte)0
+                : key is "moss_stone" or "coral_rock" or "granite" or "bedrock" ? (byte)76
+                : (byte)255;
+
         /// <summary>A tile whose colours were multiplied by <paramref name="factor"/> (as painted, in sRGB), for the tile card: the
         /// shader divides the light by it, so the step is taken in linear light.</summary>
         public static byte ToneCode(float factor)
@@ -96,13 +116,15 @@ namespace BlocksBeyondTheStars.Client
             switch (key)
             {
                 case "snow": return NearSurface.Snow;
-                case "salt": return NearSurface.Sand;
-                case "bedrock": case "coral_rock": return NearSurface.Rock; // rock that needs no drill
-                case "ice":
+                case "ice": return NearSurface.Ice;
+                case "salt": case "scree": return NearSurface.Sand; // loose, though they do not fall
+                case "sandstone": case "red_rock": case "sulfur_stone": case "dripstone": return NearSurface.LayeredRock;
+                case "basalt": case "bedrock": case "coral_rock": case "moss_stone": return NearSurface.CoarseRock;
                 case "water":
                 case "lava":
                 case "tar":
                 case "bone":
+                case "obsidian": // glass: smooth, and it mirrors
                 case "alien_slime": // drawn in ways of their own, or smooth
                 case "scrap_pile":
                 case "scrap_metal":

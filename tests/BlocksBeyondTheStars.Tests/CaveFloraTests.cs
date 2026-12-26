@@ -84,9 +84,9 @@ public sealed class CaveFloraTests
     {
         foreach (var sp in FloraCatalog.All)
         {
-            if (sp.Fruit)
+            if (sp.Fruit || (sp.Growth && sp.Hanging))
             {
-                continue; // #2038: a fruit hangs from a leaf, and a leaf is no ground — never a FloraHost, never in a cave
+                continue; // #2038: a fruit hangs from a leaf, and a leaf is no ground — never a FloraHost, never in a cave; the vines of generation 62 neither
             }
 
             foreach (var host in sp.CaveHosts)

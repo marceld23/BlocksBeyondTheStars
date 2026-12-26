@@ -1,0 +1,75 @@
+{
+  // The growth forms (terrain generation 62, docs/developer/WORLD_GENERATION.md "Generation 62"): crystal groups, ball plants, thick
+  // grass tufts and finger corals as the hearts of the plant groups, ledge vines before walls, blossom vines under crowns. One
+  // bundle = one block. FROZEN once released: a change moves the plants of every world of generation 62, so later tuning needs a new
+  // generation.
+
+  // The share of the plant groups that get a heart (a hectare = 100 x 100 blocks has about 50 groups), and the share of a group's
+  // small plants that always stays around it.
+  "hearts": 0.90,
+  "smallPlantsKept": 0.25,
+
+  // min/max = bundles of the form in one heart, rim = the form at its edge; search = how far (blocks) the heart leaves the middle of
+  // its group to lean on something; places = how much the form likes each place (open, rock, wall, shore, lava, tree), best wins.
+  // Of the vines only min/max count: how many columns wide a curtain is, how many strands hang under one crown.
+  "forms": [
+    { "block": "flora_prismcluster", "min": 1, "max": 4, "rim": "flora_bigtuft", "rimMin": 0, "rimMax": 2, "search": 6,
+      "places": { "open": 0.2, "rock": 1.0, "wall": 1.5, "lava": 1.2 } },
+    { "block": "flora_orbcluster",   "min": 2, "max": 4, "rim": "flora_bigtuft", "rimMin": 1, "rimMax": 3, "search": 3,
+      "places": { "open": 0.6, "wall": 0.7, "shore": 1.2, "tree": 1.0 } },
+    { "block": "flora_bigtuft",      "min": 3, "max": 6, "rim": "", "rimMin": 0, "rimMax": 0, "search": 3,
+      "places": { "open": 0.7, "wall": 0.8, "shore": 1.0, "tree": 1.0 } },
+    { "block": "flora_ledgevine",    "min": 4, "max": 8 },
+    { "block": "flora_fingercoral",  "min": 2, "max": 4, "search": 6, "places": { "shore": 1.0, "lava": 1.0 } },
+    { "block": "flora_blossomvine",  "min": 3, "max": 7 }
+  ],
+
+  // Per planet type: the share of the hearts per form (prismcluster, orbcluster and bigtuft together at most 1; the rest of the groups
+  // stays as it is). The other three count their own places: fingercoral = the share of the hearts at the sea's edge and beside lava,
+  // ledgevine = the share of the stretches of wall (3 blocks and more) with a curtain, blossomvine = the share of the blossom, willow,
+  // jungle and umbrella trees that bear strands (more in the jungle: there most strands find no room between the crowns).
+  // seabed = the share of the plant groups on the sea floor that are coral.
+  // vineFibre, vineBerries = what every heart gives up on average for the vines of its world, so a hectare gives about what it gave
+  // (the highland has no vines: there it evens out the greener shores).
+  // crystalColumns = the share of the loose crystal columns that stay standing. A type that is not named grows none: airless and void
+  // worlds, asteroids, the Sol system, ice worlds and the worlds with a look of their own (flower fields, scrapyard, gamer hills, the
+  // authored planets).
+  "worlds": [
+    { "planet": "savanna",         "forms": { "flora_prismcluster": 0.17, "flora_orbcluster": 0.40, "flora_bigtuft": 0.43, "flora_ledgevine": 0.10, "flora_blossomvine": 0.25 }, "vineFibre": 1.5, "vineBerries": 1.2, "crystalColumns": 0.0 },
+
+    { "planet": "meadowlands",     "forms": { "flora_orbcluster": 0.10, "flora_bigtuft": 0.55, "flora_blossomvine": 0.25 }, "vineFibre": 1.5, "vineBerries": 0.5 },
+    { "planet": "river_lowlands",  "forms": { "flora_orbcluster": 0.20, "flora_bigtuft": 0.50, "flora_blossomvine": 0.25 }, "vineFibre": 3, "vineBerries": 1 },
+    { "planet": "varied",          "forms": { "flora_prismcluster": 0.06, "flora_orbcluster": 0.22, "flora_bigtuft": 0.42, "flora_ledgevine": 0.20, "flora_blossomvine": 0.25 }, "vineFibre": 3, "crystalColumns": 0.7 },
+    { "planet": "hollow_world",    "forms": { "flora_prismcluster": 0.12, "flora_orbcluster": 0.30, "flora_bigtuft": 0.30, "flora_ledgevine": 0.33, "flora_blossomvine": 0.25 }, "vineFibre": 6, "vineBerries": 0.5, "crystalColumns": 0.5 },
+    { "planet": "skylands",        "forms": { "flora_prismcluster": 0.08, "flora_orbcluster": 0.26, "flora_bigtuft": 0.36, "flora_ledgevine": 0.33, "flora_blossomvine": 0.25 }, "vineFibre": 3, "crystalColumns": 0.5 },
+    { "planet": "boreal",          "forms": { "flora_prismcluster": 0.10, "flora_bigtuft": 0.50 }, "crystalColumns": 0.9 },
+    { "planet": "tundra",          "forms": { "flora_prismcluster": 0.10, "flora_bigtuft": 0.35 }, "crystalColumns": 0.6 },
+
+    { "planet": "jungle",          "forms": { "flora_orbcluster": 0.24, "flora_bigtuft": 0.40, "flora_ledgevine": 0.33, "flora_fingercoral": 0.50, "flora_blossomvine": 0.40 }, "seabed": 0.30, "vineFibre": 9, "vineBerries": 5 },
+    { "planet": "swamp",           "forms": { "flora_orbcluster": 0.40, "flora_bigtuft": 0.36, "flora_ledgevine": 0.33, "flora_blossomvine": 0.25 }, "vineFibre": 2, "vineBerries": 2.5 },
+    { "planet": "karst",           "forms": { "flora_prismcluster": 0.10, "flora_orbcluster": 0.16, "flora_bigtuft": 0.40, "flora_ledgevine": 0.28, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.30, "vineFibre": 12, "vineBerries": 2, "crystalColumns": 0.5 },
+    { "planet": "pillar_world",    "forms": { "flora_prismcluster": 0.06, "flora_orbcluster": 0.28, "flora_bigtuft": 0.36, "flora_ledgevine": 0.26, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.30, "vineFibre": 12, "vineBerries": 3, "crystalColumns": 0.7 },
+    { "planet": "ocean",           "forms": { "flora_orbcluster": 0.14, "flora_bigtuft": 0.44, "flora_ledgevine": 0.33, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.30, "vineFibre": 1 },
+    { "planet": "archipelago",     "forms": { "flora_orbcluster": 0.24, "flora_bigtuft": 0.40, "flora_ledgevine": 0.33, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.40, "vineFibre": 3 },
+    { "planet": "coral_sea",       "forms": { "flora_orbcluster": 0.20, "flora_bigtuft": 0.42, "flora_ledgevine": 0.33, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.50, "vineFibre": 3, "vineBerries": 2.5 },
+    { "planet": "rainbow_sea",     "forms": { "flora_orbcluster": 0.24, "flora_bigtuft": 0.40, "flora_ledgevine": 0.33, "flora_fingercoral": 0.50, "flora_blossomvine": 0.25 }, "seabed": 0.40, "vineFibre": 5, "vineBerries": 2.5 },
+
+    { "planet": "fungal",          "forms": { "flora_orbcluster": 0.40, "flora_bigtuft": 0.36 } },
+    { "planet": "corrupted",       "forms": { "flora_prismcluster": 0.06, "flora_orbcluster": 0.42, "flora_bigtuft": 0.34, "flora_ledgevine": 0.33 }, "vineFibre": 4, "vineBerries": 2.5, "crystalColumns": 0.8 },
+
+    { "planet": "rocky",           "forms": { "flora_prismcluster": 0.18, "flora_bigtuft": 0.30 }, "crystalColumns": 0.0 },
+    { "planet": "highland",        "forms": { "flora_prismcluster": 0.20, "flora_bigtuft": 0.32 }, "vineFibre": 0.5, "crystalColumns": 0.5 },
+    { "planet": "tablelands",      "forms": { "flora_prismcluster": 0.18, "flora_orbcluster": 0.06, "flora_bigtuft": 0.32 }, "crystalColumns": 0.0 },
+    { "planet": "badlands",        "forms": { "flora_prismcluster": 0.13, "flora_bigtuft": 0.24 }, "crystalColumns": 0.3 },
+    { "planet": "arch_lands",      "forms": { "flora_prismcluster": 0.11, "flora_bigtuft": 0.30 }, "crystalColumns": 0.3 },
+    { "planet": "red_desert",      "forms": { "flora_prismcluster": 0.10, "flora_bigtuft": 0.24 }, "crystalColumns": 0.5 },
+    { "planet": "desert",          "forms": { "flora_prismcluster": 0.08, "flora_bigtuft": 0.26 }, "crystalColumns": 0.4 },
+    { "planet": "bone_desert",     "forms": { "flora_prismcluster": 0.06, "flora_bigtuft": 0.24 }, "crystalColumns": 0.6 },
+    { "planet": "sand_sea",        "forms": { "flora_prismcluster": 0.14, "flora_bigtuft": 0.20 }, "crystalColumns": 0.6 },
+    { "planet": "dust_bowl",       "forms": { "flora_prismcluster": 0.08, "flora_bigtuft": 0.26 }, "crystalColumns": 0.4 },
+
+    { "planet": "lava",            "forms": { "flora_prismcluster": 0.30, "flora_fingercoral": 0.50 }, "crystalColumns": 0.0 },
+    { "planet": "ashen",           "forms": { "flora_prismcluster": 0.28, "flora_bigtuft": 0.16, "flora_fingercoral": 0.50 }, "crystalColumns": 0.0 },
+    { "planet": "ashen_ocean",     "forms": { "flora_prismcluster": 0.17, "flora_fingercoral": 0.50 }, "crystalColumns": 0.0 }
+  ]
+}

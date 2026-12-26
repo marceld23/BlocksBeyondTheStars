@@ -221,14 +221,15 @@ public readonly record struct WorldHarmony
     /// in a <see cref="HarmonyScheme.Rainbow"/> one of six round the wheel; in a <see cref="HarmonyScheme.Monochrome"/>
     /// the crowns' own — with a few degrees of its own on top, so two species of one family still differ.
     /// <paramref name="saturationRoll"/> and <paramref name="valueRoll"/> (0..1, the species' own per-world rolls) place it
-    /// inside the mood's bands (<see cref="SpeciesBands"/>). Only meaningful while <see cref="Active"/>.</summary>
+    /// inside the mood's bands (<see cref="SpeciesBands"/>). The growth forms' family is set, not drawn (<see cref="GrowthColours"/>).
+    /// Only meaningful while <see cref="Active"/>.</summary>
     public (float R, float G, float B) Species(string? blockKey, bool crown, float saturationRoll, float valueRoll)
     {
         ulong k = StableHashing.Mix64(FloraTints.Hash(blockKey ?? string.Empty));
         float offset = 0f;
         if (!crown)
         {
-            offset = Scheme switch
+            offset = GrowthColours.HueOffset(blockKey, Scheme, _neighbour, _contrast) ?? Scheme switch
             {
                 HarmonyScheme.Monochrome => 0f,
                 HarmonyScheme.Rainbow => (int)(k % 6UL) / 6f,

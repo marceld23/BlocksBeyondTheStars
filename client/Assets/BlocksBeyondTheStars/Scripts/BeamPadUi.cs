@@ -91,7 +91,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (dests.Count == 0)
             {
-                AddRowGo(64f, go => UiKit.AddText(go.transform, 12f, 8f, 520f, 48f, L("ui.beam.none"), 18, UiKit.CyanDim, TextAnchor.MiddleLeft));
+                AddRowGo(64f, go => UiKit.AddText(go.transform, 12f, 8f, 520f, 48f, L("ui.beam.none"), 18, UiKit.CyanDim, TextAnchor.MiddleLeft).horizontalOverflow = HorizontalWrapMode.Wrap);
             }
             else
             {

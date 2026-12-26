@@ -18,6 +18,9 @@ public sealed class ClockChipsTests
     /// <summary>What TextMeshPro adds per character and em to a bold HUD line (see <see cref="StatusToastTextTests"/>).</summary>
     private const float BoldTrackingEm = 0.085f;
 
+    /// <summary>The same for a line of normal weight.</summary>
+    private const float TrackingEm = 0.005f;
+
     private readonly ITestOutputHelper _output;
 
     public ClockChipsTests(ITestOutputHelper output) => _output = output;
@@ -67,6 +70,26 @@ public sealed class ClockChipsTests
         Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 
-    private static float BoldWidth(string text, float size)
-        => text.EnumerateRunes().Sum(r => ((UiTextMeasure.Advance(r.Value) / 1000f) + BoldTrackingEm) * size);
+    [Fact]
+    public void TheSeason_FitsBesideTheDayBar_InEveryLanguage()
+    {
+        var failures = new List<string>();
+        foreach (var locale in Enum.GetValues<GameLocale>())
+        {
+            var loc = TestContent.Shared.CreateLocalizer(locale);
+            var texts = new[] { "wet", "dry" }.Select(s => loc.Get("ui.season." + s))
+                .Concat(new[] { "spring", "summer", "autumn", "winter" }.SelectMany(s => new[] { "north", "south" }
+                    .Select(h => loc.Get("ui.season." + s) + " · " + loc.Get("ui.season.hemi_short." + h))));
+            failures.AddRange(texts.Select(t => (Text: t, Width: LineWidth(t, ClockChips.SeasonMinFontSize, TrackingEm)))
+                .Where(t => t.Width > ClockChips.SeasonWidth)
+                .Select(t => $"{locale} | {t.Width:0} of {ClockChips.SeasonWidth} px | \"{t.Text}\""));
+        }
+
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    private static float BoldWidth(string text, float size) => LineWidth(text, size, BoldTrackingEm);
+
+    private static float LineWidth(string text, float size, float trackingEm)
+        => text.EnumerateRunes().Sum(r => ((UiTextMeasure.Advance(r.Value) / 1000f) + trackingEm) * size);
 }

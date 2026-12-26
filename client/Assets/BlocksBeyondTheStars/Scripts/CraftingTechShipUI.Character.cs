@@ -229,8 +229,8 @@ namespace BlocksBeyondTheStars.Client
                 if (idx < steps.Length - 1) { Game?.Network?.SendSetWorldRules(machineCatchUpMinutes: steps[idx + 1]); Invoke(nameof(RebuildList), 0.35f); }
             });
             y += 50f;
-            UiKit.AddText(_listContent, 16, y, 760, 30, L("ui.rules.machine_catchup.hint"), 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
-            y += 40f;
+            UiKit.AddMeasuredText(_listContent, 16, y + 4f, 760, L("ui.rules.machine_catchup.hint"), 15, UiKit.CyanDim, out float hintH);
+            y += Mathf.Max(30f, hintH + 4f) + 10f;
             return y;
         }
 
@@ -435,7 +435,7 @@ namespace BlocksBeyondTheStars.Client
                     Game?.Network?.SendSetWorldRules(frontierDanger: frontier ? "Off" : "On");
                     Invoke(nameof(RebuildList), 0.35f);
                 });
-                UiKit.AddText(frontierBtn.transform, 16, 0, 520, 78, L("ui.worldopt.frontier_danger"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UiKit.AddText(frontierBtn.transform, 16, 0, 520, 78, L("ui.worldopt.frontier_danger"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Wrap;
                 UiKit.AddText(frontierBtn.transform, 560, 0, 200, 78, frontier ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                     frontier ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
                 y += 96f;
@@ -454,7 +454,7 @@ namespace BlocksBeyondTheStars.Client
                     Game?.Network?.SendSetWorldRules(baseVisitors: visitors ? "Off" : "On");
                     Invoke(nameof(RebuildList), 0.35f);
                 });
-                UiKit.AddText(visitorsBtn.transform, 16, 0, 520, 78, L("ui.worldopt.base_visitors"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UiKit.AddText(visitorsBtn.transform, 16, 0, 520, 78, L("ui.worldopt.base_visitors"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Wrap;
                 UiKit.AddText(visitorsBtn.transform, 560, 0, 200, 78, visitors ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                     visitors ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
                 y += 96f;
@@ -477,7 +477,7 @@ namespace BlocksBeyondTheStars.Client
                     Game?.Network?.SendSetWorldRules(friendlyVisitors: friendly ? "Off" : "On");
                     Invoke(nameof(RebuildList), 0.35f);
                 });
-                UiKit.AddText(friendlyBtn.transform, 16, 0, 520, 78, L("ui.worldopt.friendly_visitors"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UiKit.AddText(friendlyBtn.transform, 16, 0, 520, 78, L("ui.worldopt.friendly_visitors"), 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Wrap;
                 UiKit.AddText(friendlyBtn.transform, 560, 0, 200, 78, friendly ? L("ui.toggle.on") : L("ui.toggle.off"), 22,
                     friendly ? UiKit.Ok : UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
                 y += 96f;

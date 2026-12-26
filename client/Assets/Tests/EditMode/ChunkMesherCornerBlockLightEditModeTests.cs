@@ -237,6 +237,193 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// The light agreed along the edges of two blocks, but the direction it comes from was one per face, and the shader makes
+        /// its brightness from both: the light of a window stood on the wall as squares. On Medium and High the direction agrees
+        /// at the corners as well. The light itself stays what it was, and on Low a face keeps its one direction.
+        /// </summary>
+        [Test]
+        public void TheLampsDirection_RunsOnFromBlockToBlock_AndTheLightStaysAsItWas()
+        {
+            var content = LoadContentOrIgnore();
+            var chunk = Floor(content, 0);
+            var lights = new List<(Vector3i Pos, int Rgb)> { (new Vector3i(7, FloorY + 3, 6), 0xFFB060) };
+            LogAssert.ignoreFailingMessages = true; // BlockTextureAtlas' per-tile Object.Destroy logs an error outside play mode
+            var atlas = new BlockTextureAtlas(content);
+            ChunkMeshData smooth = null, plain = null, low = null;
+            bool off = GameLook.BrightGlowsOff;
+            try
+            {
+                using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.Medium, true))
+                {
+                    GameLook.BrightGlowsOff = false;
+                    smooth = Build(chunk, content, atlas, lights);
+                    GameLook.BrightGlowsOff = true;
+                    plain = Build(chunk, content, atlas, lights);
+                }
+
+                GameLook.BrightGlowsOff = false;
+                using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.Low, true))
+                {
+                    low = Build(chunk, content, atlas, lights);
+                }
+
+                CollectionAssert.AreEqual(plain.Verts, smooth.Verts, "no vertex more, none moved");
+                CollectionAssert.AreEqual(plain.BlockLight, smooth.BlockLight, "the light itself is not touched");
+                Assert.That(WidestGap(smooth), Is.LessThan(1e-4f), "neighbouring faces must agree on the direction at a shared corner");
+                Assert.That(WidestGap(plain), Is.GreaterThan(0.1f), "with one direction per face they do not");
+                Assert.That(WidestGap(low), Is.GreaterThan(0.1f), "Low keeps the one direction per face");
+            }
+            finally
+            {
+                GameLook.BrightGlowsOff = off;
+                smooth?.Release();
+                plain?.Release();
+                low?.Release();
+                Object.DestroyImmediate(atlas.NormalTexture); // EditMode: Object.Destroy logs an error outside play mode
+                Object.DestroyImmediate(atlas.Texture);
+                LogAssert.ignoreFailingMessages = false;
+            }
+        }
+
+        /// <summary>
+        /// A slab read one cell for all its vertices, so an awning under a lit window changed its colour from block to block. On
+        /// Medium and High every vertex takes the light between the corners a plain cube has at that place; a slab with a block on
+        /// top stays as dark as it was.
+        /// </summary>
+        [Test]
+        public void ALitFloorOfSlabs_TakesTheCornerLightOfPlainCubes()
+        {
+            var content = LoadContentOrIgnore();
+            int slab = ShapeCode.Pack(BlockShape.Slab, 0);
+            var lights = new List<(Vector3i Pos, int Rgb)> { (new Vector3i(7, FloorY + 3, 6), 0xFFB060) };
+            var covered = new ChunkData(new ChunkCoord(0, 0, 0));
+            covered.Set(8, FloorY, 8, content.GetBlock("stone").NumericId);
+            covered.SetShape(8, FloorY, 8, slab);
+            covered.Set(8, FloorY + 1, 8, content.GetBlock("stone").NumericId);
+            var beside = new List<(Vector3i Pos, int Rgb)> { (new Vector3i(10, FloorY + 1, 8), 0xFFB060) };
+
+            LogAssert.ignoreFailingMessages = true; // BlockTextureAtlas' per-tile Object.Destroy logs an error outside play mode
+            var atlas = new BlockTextureAtlas(content);
+            ChunkMeshData cubes = null, slabs = null, under = null;
+            bool off = GameLook.BrightGlowsOff;
+            try
+            {
+                GameLook.BrightGlowsOff = false;
+                using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.Medium, true))
+                {
+                    cubes = Build(Floor(content, 0), content, atlas, lights);
+                    slabs = Build(Floor(content, slab), content, atlas, lights);
+                    under = Build(covered, content, atlas, beside);
+                }
+
+                var corners = new Dictionary<(int X, int Z), Vector3>();
+                for (int i = 0; i < cubes.Verts.Count; i++)
+                {
+                    if (InnerTop(cubes, i))
+                    {
+                        corners[(Mathf.RoundToInt(cubes.Verts[i].x), Mathf.RoundToInt(cubes.Verts[i].z))] = cubes.BlockLight[i];
+                    }
+                }
+
+                int lit = 0;
+                for (int i = 0; i < slabs.Verts.Count; i++)
+                {
+                    var v = slabs.Verts[i];
+                    if (v.x < 2f || v.x > WorldConstants.ChunkSize - 2f || v.z < 2f || v.z > WorldConstants.ChunkSize - 2f)
+                    {
+                        continue; // the rim
+                    }
+
+                    var expected = Between(corners, v.x, v.z);
+                    Assert.That((slabs.BlockLight[i] - expected).magnitude, Is.LessThan(1e-3f),
+                        $"slab floor at {v}: {slabs.BlockLight[i]}, the plain cubes give {expected}");
+                    lit += expected.magnitude > 0.05f ? 1 : 0;
+                }
+
+                Assert.That(lit, Is.GreaterThan(50), "the lamp must light the slab floor");
+
+                int below = 0;
+                for (int i = 0; i < under.Verts.Count; i++)
+                {
+                    if (under.Verts[i].y < FloorY + 0.9f)
+                    {
+                        below++;
+                        Assert.That(under.BlockLight[i].magnitude, Is.LessThan(1e-6f), "no light from beyond the block that stands on the slab");
+                    }
+                }
+
+                Assert.That(below, Is.GreaterThan(0), "the covered slab must be meshed");
+            }
+            finally
+            {
+                GameLook.BrightGlowsOff = off;
+                cubes?.Release();
+                slabs?.Release();
+                under?.Release();
+                Object.DestroyImmediate(atlas.NormalTexture); // EditMode: Object.Destroy logs an error outside play mode
+                Object.DestroyImmediate(atlas.Texture);
+                LogAssert.ignoreFailingMessages = false;
+            }
+        }
+
+        /// <summary>A stone floor one block thick, with <paramref name="shape"/> on every cell (0 = plain cubes).</summary>
+        private static ChunkData Floor(GameContent content, int shape)
+        {
+            var stone = content.GetBlock("stone");
+            Assert.IsNotNull(stone, "Block 'stone' missing from content.");
+            var chunk = new ChunkData(new ChunkCoord(0, 0, 0));
+            for (int x = 1; x < WorldConstants.ChunkSize - 1; x++)
+            {
+                for (int z = 1; z < WorldConstants.ChunkSize - 1; z++)
+                {
+                    chunk.Set(x, FloorY, z, stone.NumericId);
+                    if (shape != 0)
+                    {
+                        chunk.SetShape(x, FloorY, z, shape);
+                    }
+                }
+            }
+
+            return chunk;
+        }
+
+        /// <summary>Meshes one chunk that stands alone in the air.</summary>
+        private static ChunkMeshData Build(ChunkData chunk, GameContent content, BlockTextureAtlas atlas, List<(Vector3i Pos, int Rgb)> lights)
+        {
+            bool Inside(int x, int y, int z) => x >= 0 && y >= 0 && z >= 0
+                && x < WorldConstants.ChunkSize && y < WorldConstants.ChunkSize && z < WorldConstants.ChunkSize;
+            return ChunkMesher.BuildGeometry(chunk, content, (x, y, z) => Inside(x, y, z) ? chunk.Get(x, y, z) : BlockId.Air, atlas, null, null,
+                lights, (x, y, z) => Inside(x, y, z) ? chunk.GetShape(x, y, z) : 0);
+        }
+
+        /// <summary>The widest difference between the light directions that the faces meeting at one corner of the lit floor carry.</summary>
+        private static float WidestGap(ChunkMeshData data)
+        {
+            var first = new Dictionary<(int X, int Z), Vector3>();
+            float widest = 0f;
+            for (int i = 0; i < data.Verts.Count; i++)
+            {
+                if (!InnerTop(data, i) || data.BlockLight[i].magnitude < 0.05f)
+                {
+                    continue; // not the floor inside its rim, or no light there to come from anywhere
+                }
+
+                var key = (Mathf.RoundToInt(data.Verts[i].x), Mathf.RoundToInt(data.Verts[i].z));
+                if (first.TryGetValue(key, out var dir))
+                {
+                    widest = Mathf.Max(widest, (data.BlockLightDir[i] - dir).magnitude);
+                }
+                else
+                {
+                    first[key] = data.BlockLightDir[i];
+                }
+            }
+
+            Assert.That(first.Count, Is.GreaterThan(20), "the lamp must light the floor");
+            return widest;
+        }
+
         /// <summary>The value between the four corners of the floor cell around (x, z).</summary>
         private static Vector3 Between(Dictionary<(int X, int Z), Vector3> corners, float x, float z)
         {

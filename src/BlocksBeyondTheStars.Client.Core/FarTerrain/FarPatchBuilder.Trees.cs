@@ -13,7 +13,8 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
     /// chunks draw those, and the column mask hides the silhouettes where they stand.</summary>
     public sealed class FarTreePlan
     {
-        public FarTreePlan(double perColumn, IReadOnlyCollection<ushort> ground, uint crown, uint trunk, int seed, bool umbrellas = false)
+        public FarTreePlan(double perColumn, IReadOnlyCollection<ushort> ground, uint crown, uint trunk, int seed, bool umbrellas = false,
+            bool inWoods = false)
         {
             PerColumn = perColumn;
             Ground = new HashSet<ushort>(ground ?? throw new ArgumentNullException(nameof(ground)));
@@ -21,6 +22,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             Trunk = trunk;
             Seed = seed;
             Umbrellas = umbrellas;
+            InWoods = inWoods;
         }
 
         /// <summary>Trees per block column of growing ground (the generator's own density).</summary>
@@ -36,6 +38,10 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
 
         /// <summary>The wood is giant mushrooms: a wide cap on a tall bare stem instead of a leafy crown.</summary>
         public bool Umbrellas { get; }
+
+        /// <summary>The trees gather where the generator's woods and stands are. Otherwise they lie evenly over the land: on a mushroom
+        /// world, whose caps do not follow the woods, and with the look switch <c>fargroves=off</c>.</summary>
+        public bool InWoods { get; }
 
         public bool Any => PerColumn > 0.0 && Ground.Count > 0;
 
@@ -55,37 +61,96 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>At most this share of the fine cells carries a tree: a forest reads as one long before every tree stands.</summary>
         public const double MaxTreeShare = 0.55;
 
+        /// <summary>Trees a cell shows per tree on a column of growing ground, in the fine level: 0.7 for each of its 64 columns. In the
+        /// woods the coarse level uses the same number, so open land keeps its few trees where the levels meet and a grove there
+        /// stands for as much of a crown cover as the single trees of its cell.</summary>
+        private const double TreesPerCell = 64 * 0.7;
+
+        /// <summary>How much wider the crowns grow in the thick of a wood. A cell there holds far more trees than the one it may show,
+        /// and without this a closed wood turned thin where the real chunks end. No triangle more.</summary>
+        private const float WoodCrownSpread = 0.3f;
+
+        /// <summary>From this many times <see cref="MaxTreeShare"/> on a cell counts as the thick of a wood.</summary>
+        private const double ThickWood = 7.0;
+
+        private readonly FarTreePlan? _woodPlan; // the plan whose woods are sampled, null = the trees lie evenly
+        private readonly float[]? _woods;        // how much of the planet's tree density a cell has, 0 = no tree can stand there
+
+        /// <summary>Asks the generator how wooded a cell is, at the spot its tree would stand on: a group of trees is no wider than a
+        /// cell. Only a cell whose roll can win a tree asks.</summary>
+        private void SampleWood(FarTreePlan plan, int s)
+        {
+            int i = (s % _side) - 1, j = (s / _side) - 1;
+            uint roll = TreeRoll(plan, i, j);
+            if ((roll & 0xFFFF) >= MaxTreeShare * 65536.0)
+            {
+                return;
+            }
+
+            int x = Key.OriginX + (i * _cell), z = Key.OriginZ + (j * _cell);
+            double growth = _source.TreeGrowth(x, z, _samples[s], plan.Ground);
+            if (growth <= 0.0)
+            {
+                return;
+            }
+
+            int tx = x + (int)(SpotX(roll) * _cell), tz = z + (int)(SpotZ(roll) * _cell);
+            _woods![s] = (float)(growth * _source.TreeFactor(tx, tz, woodsOnly: Key.Level > 0));
+            if (Wins(roll, TreesWanted(plan, s)) && !_source.RootsAt(tx, tz, plan.Ground, detail: Key.Level == 0))
+            {
+                _woods[s] = 0f; // the cell's corner is land, the spot is a pond, a beach or a bare rock
+            }
+        }
+
+        private bool GrowsTrees(FarTreePlan plan, int s)
+            => _woods != null ? _woods[s] > 0f : _samples[s].Surface == FarSurface.Ground && plan.Ground.Contains(_samples[s].Block);
+
+        private uint TreeRoll(FarTreePlan plan, int i, int j) => Mix(Key.OriginX + (i * _cell), Key.OriginZ + (j * _cell), plan.Seed);
+
+        private static bool Wins(uint roll, double wanted) => (roll & 0xFFFF) < Math.Min(MaxTreeShare, wanted) * 65536.0;
+
+        private static float SpotX(uint roll) => ((roll >> 16) & 0xFF) / 256f;
+
+        private static float SpotZ(uint roll) => ((roll >> 24) & 0xFF) / 256f;
+
+        /// <summary>The trees a cell has room and reason for; more than <see cref="MaxTreeShare"/> are never drawn.</summary>
+        private double TreesWanted(FarTreePlan plan, int s)
+            => _woods != null ? plan.PerColumn * TreesPerCell * _woods[s] : plan.PerColumn * _cell * _cell * (Key.Level == 0 ? 0.7 : 0.12);
+
+        private float CrownSpread(double wanted)
+            => _woods == null ? 1f : 1f + (WoodCrownSpread * (float)Math.Max(0.0, Math.Min(1.0, ((wanted / MaxTreeShare) - 1.0) / (ThickWood - 1.0))));
+
         private void AppendTrees(FarPatchGeometry geo, FarTreePlan plan)
         {
             FloatMesh? mesh = null;
             bool fine = Key.Level == 0;
-            double share = Math.Min(MaxTreeShare, plan.PerColumn * _cell * _cell * (fine ? 0.7 : 0.12));
             for (int j = 0; j < _n; j++)
                 for (int i = 0; i < _n; i++)
                 {
                     int s = (j + 1) * _side + (i + 1);
-                    if (_edited[s] || _samples[s].Surface != FarSurface.Ground || !plan.Ground.Contains(_samples[s].Block))
+                    if (_edited[s] || !GrowsTrees(plan, s))
                     {
                         continue;
                     }
 
-                    uint roll = Mix(Key.OriginX + (i * _cell), Key.OriginZ + (j * _cell), plan.Seed);
-                    if ((roll & 0xFFFF) >= share * 65536.0 || TooSteep(s))
+                    uint roll = TreeRoll(plan, i, j);
+                    double wanted = TreesWanted(plan, s);
+                    if (!Wins(roll, wanted) || TooSteep(s))
                     {
                         continue;
                     }
 
                     mesh ??= NewMesh(geo.VertexCount);
-                    float fx = ((roll >> 16) & 0xFF) / 256f, fz = ((roll >> 24) & 0xFF) / 256f;
+                    float fx = SpotX(roll), fz = SpotZ(roll), spread = CrownSpread(wanted);
                     float y = GroundAt(s, fx, fz) + FarTerrainLayout.HeightOffset(Key.Level) - 0.6f;
                     uint look = Mix((int)roll, i, j);
                     if (fine)
                     {
-                        AddTree(mesh, (i + fx) * _cell, y, (j + fz) * _cell, look, plan);
+                        AddTree(mesh, (i + fx) * _cell, y, (j + fz) * _cell, look, plan, spread);
                     }
                     else
                     {
-                        AddGrove(mesh, (i + fx) * _cell, y, (j + fz) * _cell, look, plan);
+                        AddGrove(mesh, (i + fx) * _cell, y, (j + fz) * _cell, look, plan, spread);
                     }
                 }
 
@@ -112,10 +177,10 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             return near + ((far - near) * fz);
         }
 
-        private static void AddTree(FloatMesh mesh, float x, float y, float z, uint look, FarTreePlan plan)
+        private static void AddTree(FloatMesh mesh, float x, float y, float z, uint look, FarTreePlan plan, float spread)
         {
             float h = 6f + ((look & 0xF) * 0.3f);              // 6 … 10.5 blocks
-            float r = 2.1f + (((look >> 4) & 0xF) * 0.09f);   // the crown's half width
+            float r = (2.1f + (((look >> 4) & 0xF) * 0.09f)) * spread; // the crown's half width
             uint crown = Shade(plan.Crown, 0.82f + (((look >> 8) & 0xF) * 0.025f));
             uint top = Shade(crown, 1.14f);
             if (plan.Umbrellas)
@@ -140,10 +205,10 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             Box(mesh, x + lean, y + (h * 0.8f), z - lean, r * 0.62f, h * 0.22f, Shade(crown, 1.06f), top);
         }
 
-        private static void AddGrove(FloatMesh mesh, float x, float y, float z, uint look, FarTreePlan plan)
+        private static void AddGrove(FloatMesh mesh, float x, float y, float z, uint look, FarTreePlan plan, float spread)
         {
             uint crown = Shade(plan.Crown, 0.78f + (((look >> 8) & 0xF) * 0.025f));
-            float r = 5f + ((look & 0xF) * 0.5f);
+            float r = (5f + ((look & 0xF) * 0.5f)) * spread;
             float h = 5f + (((look >> 4) & 0xF) * 0.35f);
             Box(mesh, x, y, z, r, h * 0.7f, crown, Shade(crown, 1.12f));
             Box(mesh, x + (r * 0.2f), y + (h * 0.7f), z - (r * 0.15f), r * 0.6f, h * 0.45f, Shade(crown, 1.05f), Shade(crown, 1.16f)); // the taller middle

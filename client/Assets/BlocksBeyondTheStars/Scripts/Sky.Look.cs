@@ -30,6 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int LookPlantId = Shader.PropertyToID("_Sc_LookPlant");
         private static readonly int LookCoatId = Shader.PropertyToID("_Sc_LookCoat");
         private static readonly int LookWaterId = Shader.PropertyToID("_Sc_LookWater");
+        private static readonly int LookIceId = Shader.PropertyToID("_Sc_LookIce");
         private static readonly int LookGemId = Shader.PropertyToID("_Sc_LookGem");
         private static readonly int LookLeafId = Shader.PropertyToID("_Sc_LookLeaf");
         private static readonly int LookStyleId = Shader.PropertyToID("_Sc_LookStyle");
@@ -90,6 +91,7 @@ namespace BlocksBeyondTheStars.Client
             float clearShallows = HighDetails.DesktopClass && !LookProbe.ShallowsOff ? 1f : 0f;
             float web = 1f - (0.9f * Mathf.Clamp01(weatherIntensity) * clearShallows);
             Shader.SetGlobalVector(LookWaterId, new Vector4(WaterLook.Surface, web, WaterLook.GlitterLeft(weatherIntensity) * Mathf.Clamp(GameLook.WaterGlitterNow, 0f, 3f), clearShallows));
+            Shader.SetGlobalVector(LookIceId, WaterLook.Ice);
 
             // The gradient: full by day, gone at night (the stars keep their sky) and thinner under heavy weather.
             float gradient = plainSky

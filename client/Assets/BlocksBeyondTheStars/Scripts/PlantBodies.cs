@@ -28,6 +28,8 @@ namespace BlocksBeyondTheStars.Client
         public Vector3 Light;   // the placed block light reaching the cell
         public int Column;      // the world column's hash: a stacked strand keeps one turn and one individual up its cells
         public float Emission;  // the plant's own glow (0 = none)
+        public byte Step;       // a growth form's height step (GrowthForms.StepAt), which is its individual; 0 otherwise
+        public byte Wall;       // the ledge vine: the side its wall stands on (ChunkMesher.WallInto); 0 = none, it hangs free
         public byte Flags;      // the bits below
 
         public const byte Hanging = 1;   // it roots in the block above and grows down (the body is turned over)
@@ -189,7 +191,7 @@ namespace BlocksBeyondTheStars.Client
 
             // A chunk drawn for its shadow only (behind rock for the eye, but its shadow may reach the view) casts only.
             bool shadowsOnly = _chunkRenderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-            bool castsNear = distSq < (_shadowRange + 1f) * (_shadowRange + 1f);
+            bool castsNear = _shadowRange > 0f && distSq < (_shadowRange + 1f) * (_shadowRange + 1f); // 0 = none, not even the eye's own chunk
             if (shadowsOnly && !castsNear)
             {
                 return;
@@ -213,8 +215,12 @@ namespace BlocksBeyondTheStars.Client
                 var slot = _slots[i];
                 for (int b = 0; b < slot.Used; b++)
                 {
-                    slot.Batches[b].Draw(slot.Mesh, material, cast, layer);
-                    _frameBodies += slot.Batches[b].Count;
+                    if (!slot.Growth || !LookProbe.GrowthFormsOff)
+                    {
+                        slot.Batches[b].Draw(slot.Mesh, material, cast, layer);
+                    }
+
+                    _frameBodies += slot.Batches[b].Count; // a part taken away for a measurement still counts, or the range would grow meanwhile
                 }
             }
         }
@@ -298,7 +304,8 @@ namespace BlocksBeyondTheStars.Client
                 bool hanging = (cell.Flags & PlantCell.Hanging) != 0;
                 bool exact = (cell.Flags & PlantCell.Exact) != 0;
                 bool solid = (cell.Flags & PlantCell.Solid) != 0;
-                bool upright = solid || kind.Straight || kind.Family == PlantForms.Lily; // never rolled in size, never leaned
+                // Never rolled in size, never leaned (a growth form is built to its size; as a part of a bred plant it gets the part's).
+                bool upright = solid || kind.Straight || kind.Family == PlantForms.Lily || (PlantForms.IsGrowth(kind.Family) && !exact);
                 int variant = VariantOf(kind, cell, hash, column);
                 var built = kind.Meshes[variant];
                 if (built.Mesh == null)
@@ -308,18 +315,13 @@ namespace BlocksBeyondTheStars.Client
 
                 float size = InstanceSize(cell, exact, upright, built.Radius);
                 var turn = BodyTurn(kind, cell, hash, column, hanging, upright);
-                var root = _bakedPos + cell.Local + new Vector3(0.5f + cell.Jitter.x, 0f, 0.5f + cell.Jitter.y);
-                if (hanging)
-                {
-                    root.y += 1f; // it hangs from the cell's ceiling, turned over
-                    turn *= Quaternion.Euler(180f, 0f, 0f);
-                }
-
                 float phase = (((hash >> 19) & 0xFFu) / 256f) + ((cell.Flags & PlantCell.Aquatic) != 0 ? 2f : 0f);
                 BodyColours(cell, kind, phase, out var tint, out var accent, out float pick);
-                var batch = OpenBatch(SlotFor((cell.Block * PlantForms.Variants) + variant, built.Mesh));
+                var slot = SlotFor((cell.Block * PlantForms.WallVineVariants) + variant, built.Mesh);
+                slot.Growth = PlantForms.IsGrowth(kind.Family);
+                var batch = OpenBatch(slot);
                 var scale = solid ? new Vector3(cell.Width, cell.Size, cell.Width) : new Vector3(size, size, size);
-                batch.Add(Matrix4x4.TRS(root, turn, scale),
+                batch.Add(BodyPlace(kind, cell, turn, scale),
                     new Vector4(0f, 0f, cell.Sky, pick), tint,
                     new Vector4(cell.Light.x, cell.Light.y, cell.Light.z, cell.Emission), accent);
             }
@@ -330,12 +332,40 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Where a body stands: on the floor of its cell or, turned over, under its ceiling. A ledge vine is mirrored in every
+        /// other column, and one without a wall to hug hangs in the middle of its cell.</summary>
+        private Matrix4x4 BodyPlace(Kind kind, PlantCell cell, Quaternion turn, Vector3 scale)
+        {
+            var root = _bakedPos + cell.Local + new Vector3(0.5f + cell.Jitter.x, 0f, 0.5f + cell.Jitter.y);
+            if ((cell.Flags & PlantCell.Hanging) != 0)
+            {
+                root.y += 1f;
+                turn *= Quaternion.Euler(180f, 0f, 0f);
+            }
+
+            if (kind.Family == PlantForms.WallVine)
+            {
+                root -= cell.Wall == 0 ? turn * new Vector3(0f, 0f, PlantForms.WallVineDepth * scale.z) : Vector3.zero;
+                scale.x *= ChunkMesher.WallVineMirrored(cell.Column) ? -1f : 1f;
+            }
+
+            return Matrix4x4.TRS(root, turn, scale);
+        }
+
         /// <summary>The individual a plant is drawn as. A stacked strand: individuals 2 and 3 run through the cell, 0 and
-        /// 1 end in a tip; one individual and one turn per column, so the segments of a strand join.</summary>
+        /// 1 end in a tip; one individual and one turn per column, so the segments of a strand join. A growth form: the
+        /// one built to its cell's height.</summary>
         private static int VariantOf(Kind kind, PlantCell cell, uint hash, uint column)
-            => kind.Straight
+        {
+            if (PlantForms.IsGrowth(kind.Family))
+            {
+                return cell.Step % kind.Meshes.Length;
+            }
+
+            return kind.Straight
                 ? ((cell.Flags & PlantCell.Continues) != 0 ? 2 : 0) + (int)(column % 2u)
                 : (int)(hash % PlantForms.Variants);
+        }
 
         /// <summary>One size for the whole body (balls stay round), small enough to keep the plant inside its cell; an
         /// upright plant (solid, straight strand, lily) keeps its built size.</summary>
@@ -360,6 +390,10 @@ namespace BlocksBeyondTheStars.Client
             if (kind.Family == PlantForms.Bush)
             {
                 turn = Quaternion.Euler(0f, 90f * ((hash >> 9) & 3u), 0f); // its cubes stay square to the world
+            }
+            else if (kind.Family == PlantForms.WallVine)
+            {
+                turn = Quaternion.LookRotation(-ChunkMesher.WallInto(cell.Wall)); // its back to its wall
             }
             else if (kind.Straight)
             {
@@ -474,9 +508,9 @@ namespace BlocksBeyondTheStars.Client
                 {
                     Family = family,
                     Straight = family == PlantForms.Strand && PlantForms.StandsStraight(key),
-                    Meshes = new PlantForms.Built[PlantForms.Variants],
+                    Meshes = new PlantForms.Built[PlantForms.VariantsOf(family)],
                 };
-                for (int variant = 0; variant < PlantForms.Variants; variant++)
+                for (int variant = 0; variant < kind.Meshes.Length; variant++)
                 {
                     kind.Meshes[variant] = PlantForms.Build(family, key, FloraCatalog.IsTall(key), def.Accent,
                         fixedForm ? 0L : _worldSeed, fixedForm ? "fixed" : _location, variant);
@@ -491,9 +525,10 @@ namespace BlocksBeyondTheStars.Client
         /// (the individual and the turn the plant of that cell gets, by the mesher's <paramref name="hash"/>), on the body
         /// material, with the values a chunk hands every plant: the species' colour on this world or, for a plant that
         /// keeps its own (<paramref name="ownColour"/>), the colours of its tile; which accent colour it wears; the
-        /// cell's skylight; its own glow. The caller places, scales and destroys it; the mesh is shared and stays.
-        /// Null for a block without a body, and while bodies cannot be drawn.</summary>
-        public static GameObject CreateStandIn(BlockId block, int hash, Color speciesTint, bool ownColour, int accent, float sky, float glow)
+        /// cell's skylight; its own glow; a growth form's height step (<paramref name="step"/>). The caller places, scales
+        /// and destroys it; the mesh is shared and stays. Null for a block without a body, and while bodies cannot be drawn.</summary>
+        public static GameObject CreateStandIn(BlockId block, int hash, Color speciesTint, bool ownColour, int accent, float sky, float glow,
+            int step = 0)
         {
             if (!Ready)
             {
@@ -507,14 +542,16 @@ namespace BlocksBeyondTheStars.Client
             }
 
             uint h = (uint)hash;
-            var built = kind.Meshes[kind.Straight ? (int)(h & 1u) : (int)(h % PlantForms.Variants)];
+            var built = kind.Meshes[PlantForms.IsGrowth(kind.Family) ? step % kind.Meshes.Length
+                : kind.Straight ? (int)(h & 1u) : (int)(h % PlantForms.Variants)];
             if (built.Mesh == null)
             {
                 return null;
             }
 
             var go = new GameObject("PlantStandIn");
-            go.transform.localRotation = kind.Family == PlantForms.Bush
+            go.transform.localRotation = kind.Family == PlantForms.WallVine ? Quaternion.identity // the caller knows its wall
+                : kind.Family == PlantForms.Bush
                 ? Quaternion.Euler(0f, 90f * ((h >> 9) & 3u), 0f)
                 : Quaternion.Euler(0f, 360f * (((h >> 9) & 0x3FFu) / 1024f), 0f);
             go.AddComponent<MeshFilter>().sharedMesh = built.Mesh;
@@ -708,6 +745,7 @@ namespace BlocksBeyondTheStars.Client
         {
             public readonly List<Batch> Batches = new List<Batch>();
             public Mesh Mesh;
+            public bool Growth; // one of the growth forms (PlantForms.IsGrowth), for LookProbe.GrowthFormsOff
             public int Used;
             public Batch Current;
         }

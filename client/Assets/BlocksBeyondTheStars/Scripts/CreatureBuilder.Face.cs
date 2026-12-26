@@ -85,7 +85,7 @@ namespace BlocksBeyondTheStars.Client
         private void AddSnout(Built b, Skull s, List<BakedPart> above, List<BakedPart> below)
         {
             var face = b.Face;
-            var skin = _coat.Mat(face.Pale ? CoatPart.Belly : CoatPart.Jaw);
+            var skin = _coat.Bare(face.Pale ? CoatPart.Belly : CoatPart.Jaw);
             var dark = Lit(MouthColor, null);
             float u = b.Unit, line = s.H * 0.045f, jawTop = s.H * CreatureFaceKit.JawShare * 0.5f;
             float jawZ = s.Mid.z - (s.D * 0.44f);
@@ -97,15 +97,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float width = face.Width * u, depth = face.Depth * u, upper = face.Upper * u, lower = face.Lower * u;
-            float sunk = s.D * 0.25f, length = depth + sunk, z = s.Front - sunk + (length * 0.5f);
+            float sunk = s.D * CreatureMouth.Sunk, length = depth + sunk, z = s.Front - sunk + (length * 0.5f);
             above.Add(new BakedPart(new Vector3(0f, s.Mouth + (upper * 0.5f), z), new Vector3(width, upper, length), skin,
                 new PartForm(PartTaper.Front(face.TipWidth, face.TipHeight, -1f))));
             below.Add(new BakedPart(new Vector3(0f, jawTop - (lower * 0.5f), z - jawZ - (depth * 0.02f)), new Vector3(width * 0.94f, lower, length * 0.96f), skin,
                 new PartForm(PartTaper.Front(face.TipWidth, 0.8f, 1f))));
 
-            // The mouth: a dark board on the palate that is seen as a line, and a dark inset on the jaw that shows when it opens.
-            above.Add(new BakedPart(new Vector3(0f, s.Mouth, z + (0.004f * u)), new Vector3(width + (0.016f * u), line, length), dark,
-                new PartForm(PartTaper.Front(face.TipWidth, 1f))));
+            // The mouth: a dark line on the snout, and a dark inset on the jaw that shows when it opens.
+            AddMouthLine(b, s, dark, width, length, z, above);
             below.Add(new BakedPart(new Vector3(0f, jawTop, z - jawZ - (depth * 0.05f)), new Vector3(width * 0.74f, line * 0.6f, length * 0.86f), dark,
                 new PartForm(PartTaper.Front(face.TipWidth, 1f))));
             AddNose(b, s, skin, upper, width, depth, above);
@@ -115,6 +114,26 @@ namespace BlocksBeyondTheStars.Client
                 float high = s.H * 0.30f;
                 above.Add(new BakedPart(new Vector3(0f, s.Mouth + (high * 0.5f) + (0.01f * u), s.Mid.z + (s.D * 0.2f)), new Vector3(s.W * 1.12f, high, s.D * 0.42f), skin));
             }
+        }
+
+        /// <summary>The closed mouth: from Medium up on the desktop a fine line with raised corners (<see cref="CreatureMouth"/>),
+        /// and a dark palate behind it for the open one. Elsewhere one board is both.</summary>
+        private static void AddMouthLine(Built b, Skull s, Material dark, float width, float length, float z, List<BakedPart> above)
+        {
+            float u = b.Unit, thick = s.H * 0.045f;
+            var narrow = new PartForm(PartTaper.Front(b.Face.TipWidth, 1f));
+            if (LookProbe.FacesOff || !GameLook.Coats)
+            {
+                above.Add(new BakedPart(new Vector3(0f, s.Mouth, z + (0.004f * u)), new Vector3(width + (0.016f * u), thick, length), dark, narrow));
+                return;
+            }
+
+            above.Add(new BakedPart(new Vector3(0f, s.Mouth, z - (b.Face.Depth * u * 0.05f)), new Vector3(width * 0.8f, thick, length * 0.9f), dark, narrow));
+            var mouth = CreatureMouth.For(b.Face, b.Shape, GameLook.RoundShare);
+            var from = new Vector3(0f, s.Mouth, s.Front);
+            above.Add(new BakedPart(from + (Blocks(mouth.Line.At) * u), Blocks(mouth.Line.Size) * u, dark, new PartForm(mouth.Line.Taper)));
+            above.Add(new BakedPart(from + (Blocks(mouth.Corner.At) * u), Blocks(mouth.Corner.Size) * u, dark, new PartForm(mouth.Corner.Taper),
+                Quaternion.Euler(CreatureMouth.CornerDegrees, 0f, 0f)));
         }
 
         /// <summary>The nose on the tip of the snout: two nostrils on a broad one, else a pad — dark, or pink on a dark
@@ -252,7 +271,7 @@ namespace BlocksBeyondTheStars.Client
                 var plate = AddPlatePart(ear, "EarPlate", at, new Vector3(width, length, thick), PlateAxis.Z, outline, _coat.Mat(CoatPart.Wing), left);
                 var parts = new List<BakedPart>
                 {
-                    new BakedPart(at + new Vector3(0f, -length * 0.03f, thick * 0.34f), new Vector3(width * 0.6f, length * 0.66f, thick * 0.4f), _coat.Mat(CoatPart.Belly),
+                    new BakedPart(at + new Vector3(0f, -length * 0.03f, thick * 0.34f), new Vector3(width * 0.6f, length * 0.66f, thick * 0.4f), _coat.Bare(CoatPart.Belly),
                         Plate(PlateAxis.Z, outline, left)),
                 };
                 if (kind == CreatureEars.Tufted)

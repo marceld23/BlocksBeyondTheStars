@@ -24,7 +24,8 @@ namespace BlocksBeyondTheStars.Client
     /// disc before/behind its sphere), so terrain and clouds at any distance cover them. The ring discs moved from 3001
     /// to the end of the opaque queue (<see cref="RingBand.SkyRenderQueue"/>) so water is drawn over them too.</para>
     /// <para>One of them is drawn as the great body of this sky, 16 to 28 degrees wide on a low path, with one moon beside it
-    /// (<see cref="GreatBodyRules"/>, <see cref="GreatSkyBody"/>): only on the ground of a planet or moon.</para>
+    /// (<see cref="GreatBodyRules"/>, <see cref="GreatSkyBody"/>): only on the ground of a planet or moon. There the other discs are drawn
+    /// like that moon from Medium up on the desktop (<see cref="SmallDiscsLieInTheSky"/>).</para>
     /// </summary>
     public sealed class SkyBodiesView : MonoBehaviour
     {
@@ -52,7 +53,7 @@ namespace BlocksBeyondTheStars.Client
             public Transform Ring;       // the ring disc, held still while the sphere turns
             public MeshRenderer RingDraw;
             public MeshRenderer Draw;
-            public GreatSkyBody Great;   // set for the great body of this sky and the moon beside it
+            public GreatSkyBody Great;   // how it lies in the sky as seen from the ground (null with the great body switched off)
             public Quaternion RingBase;
             public BlocksBeyondTheStars.Shared.Definitions.PlanetType Planet;
         }
@@ -261,8 +262,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The great body of this sky and the moon beside it, by the same clock as the others. False where they are bodies like
-        /// the others: away from the ground of a planet or moon.</summary>
+        /// <summary>True where the small discs are drawn like the moon beside the great body. A black sky without air has nothing in it that
+        /// they could stand out against, and there they stay the globes they are elsewhere.</summary>
+        private bool SmallDiscsLieInTheSky
+            => !LookProbe.SmallMoonsOff && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium && !Game.Environment.SpaceSky;
+
+        /// <summary>A body as it lies in the sky over the ground of a planet or moon, by the same clock as the others. False where it is an
+        /// opaque globe: away from that ground, and a small one on the low presets.</summary>
         private bool DrawGreat(SkyBody b, Camera cam, bool ground, float drift, float dayLength, Vector3 sunDir)
         {
             if (b.RingDraw != null)
@@ -270,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
                 b.RingDraw.enabled = ground || b.Size >= LeastRingedSize; // a small disc wears no ring
             }
 
-            if (!ground)
+            if (!ground || (b.Great.IsSmall && !SmallDiscsLieInTheSky))
             {
                 b.Great.Leave(b.Draw, b.Mat, b.RingDraw, b.RingMat);
                 return false;
@@ -338,18 +344,25 @@ namespace BlocksBeyondTheStars.Client
             {
                 AddSkyBody(system, candidates[i], current, anchorId, i == great ? 1 : i == companion ? 2 : 0);
             }
+
+            GreatSkyBody.LineUp(_bodies.ConvertAll(b => b.Great));
         }
 
-        /// <summary>The great body's (<paramref name="part"/> 1) or its moon's (2) own drawing, null for every other body. The moon keeps
-        /// the bearing and the path it always had.</summary>
+        /// <summary>How the great body (<paramref name="part"/> 1), its moon (2) or a small disc (0) lies in the sky. All but the great
+        /// one keep the bearing and the path they always had, a small disc its size too.</summary>
         private static GreatSkyBody GreatPart(NetBody body, string anchorId, int part, float size, float bearing, int h)
         {
-            if (part == 0 || LookProbe.BigPlanetOff)
+            if (LookProbe.BigPlanetOff)
             {
                 return null;
             }
 
             float seen = GreatBodyRules.WidthOf(size);
+            if (part == 0)
+            {
+                return new GreatSkyBody(false, seen, bearing, SweepOf(h), PeakOf(h), small: true);
+            }
+
             if (part == 2)
             {
                 return new GreatSkyBody(false, GreatBodyRules.CompanionWidth(anchorId, body.Id, seen), bearing, SweepOf(h), PeakOf(h));
@@ -477,7 +490,11 @@ namespace BlocksBeyondTheStars.Client
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
-            var (ringMat, ringTint, ringTf) = AttachSkyRing(body, go, great != null ? LeastRingedSize : apparent, sunHue);
+            var (ringMat, ringTint, ringTf) = AttachSkyRing(body, go, great is { IsSmall: false } ? LeastRingedSize : apparent, sunHue);
+            if (great != null && ringTf != null)
+            {
+                great.Reach = 2f * PlanetRings.OuterRadius;
+            }
 
             _bodies.Add(new SkyBody
             {

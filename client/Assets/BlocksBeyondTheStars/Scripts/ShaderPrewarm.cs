@@ -17,7 +17,8 @@ namespace BlocksBeyondTheStars.Client
     /// expected. Variants a shader does not declare are skipped (the collection refuses them).
     /// <para>#3261: the desktop loading screen now warms the same collection a few variants per frame while it waits
     /// for the bundled server (<see cref="WarmUpSome"/>); <see cref="WarmUp"/> in GameBootstrap then only finishes what
-    /// is left — usually nothing. Caveat unchanged: on DX12/Vulkan a variant warm-up is not a full pipeline warm-up.</para>
+    /// is left — usually nothing. Caveat unchanged: on DX12/Vulkan a variant warm-up is not a full pipeline warm-up.
+    /// Low and Potato warm the full versions next to their short ones on purpose, so a step up to Medium costs no hitch.</para>
     /// <para>#4622: in a WebGL 2 tab one variant of a world shader takes the browser and its driver seconds to translate, so
     /// there the set holds only what the browser's presets can draw with (<see cref="WebGl2"/>), and the loading screen
     /// warms it one variant per frame.</para>
@@ -80,6 +81,15 @@ namespace BlocksBeyondTheStars.Client
             "BlocksBeyondTheStars/CreatureCoat",
         };
 
+        /// <summary>The shaders drawn from the first frame on that have a short version for Low and Potato
+        /// (<see cref="GameLook.PlainBlocks"/>). The far land, the sky and the clouds have one too, but are not warmed on any preset.</summary>
+        private static readonly string[] PlainShaders =
+        {
+            "BlocksBeyondTheStars/BlockAtlas",
+            "BlocksBeyondTheStars/BlockAtlasTransparent",
+            "BlocksBeyondTheStars/LitColor",
+        };
+
         /// <summary>#4518: the flame cards. One keyword of its own — the cheap path of Potato and the browser — and both
         /// paths are warmed, so neither the first torch in view nor a preset change costs a hitch.</summary>
         private const string FlameShader = "BlocksBeyondTheStars/BlockFlame";
@@ -92,6 +102,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly string[] DesktopPostShaders =
         {
             "BlocksBeyondTheStars/DistanceSoft",
+            "BlocksBeyondTheStars/WeatherBit", // not full-screen, but the same kind of pass: the first rain or snow costs no hitch
         };
 
         // Keyword axes as declared by the shaders' multi_compile lines (only the modes the game actually sets:
@@ -309,25 +320,28 @@ namespace BlocksBeyondTheStars.Client
             return added;
         }
 
-        /// <summary>Adds the shadow × soft-shadow variants of the block shader's short version, only where the blocks are drawn with it
-        /// (<see cref="GameLook.PlainBlocks"/>).</summary>
+        /// <summary>Adds the shadow × soft-shadow variants of the short version of <see cref="PlainShaders"/>, only where the world is
+        /// drawn with it (<see cref="GameLook.PlainBlocks"/>).</summary>
         private static int AddPlainBlocks(ShaderVariantCollection collection, List<string> keywords)
         {
-            var shader = GameLook.PlainBlocks ? Shader.Find("BlocksBeyondTheStars/BlockAtlas") : null;
-            if (shader == null)
-            {
-                return 0;
-            }
-
             int added = 0;
-            foreach (var shadow in Shadows)
+            foreach (var name in PlainShaders)
             {
-                keywords.Clear();
-                keywords.Add(GameLook.PlainBlocksKeyword);
-                keywords.AddRange(shadow);
-                if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                var shader = GameLook.PlainBlocks ? Shader.Find(name) : null;
+                if (shader == null)
                 {
-                    added++;
+                    continue;
+                }
+
+                foreach (var shadow in Shadows)
+                {
+                    keywords.Clear();
+                    keywords.Add(GameLook.PlainBlocksKeyword);
+                    keywords.AddRange(shadow);
+                    if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
+                    {
+                        added++;
+                    }
                 }
             }
 

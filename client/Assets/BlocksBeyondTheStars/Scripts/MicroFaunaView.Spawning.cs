@@ -170,6 +170,21 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        // A glow-worm hangs at least this far under its ceiling.
+        private const float CeilingGap = 0.4f;
+
+        /// <summary>How much higher the ceiling is over this glow-worm than over the first one of its group: its thread reaches up to it.</summary>
+        private float HigherCeiling(Critter c)
+        {
+            if (c.Kind.Motion != CritterMotion.Cling)
+            {
+                return 0f;
+            }
+
+            int own = CeilingY(Mathf.FloorToInt(c.WorldPos.x), Mathf.FloorToInt(c.WorldPos.z));
+            return own == int.MinValue ? 0f : Mathf.Max(0f, own - c.BaseY - CeilingGap);
+        }
+
         private bool SpawnCeilingGroup(int kindIdx, float wx, float wz)
         {
             int ceil = CeilingY(Mathf.FloorToInt(wx), Mathf.FloorToInt(wz));
@@ -179,7 +194,7 @@ namespace BlocksBeyondTheStars.Client
             for (int i = 0; i < n && _alive.Count < MaxAlive; i++)
             {
                 float jx = wx + Random.Range(-1.2f, 1.2f), jz = wz + Random.Range(-1.2f, 1.2f);
-                Spawn(kindIdx, new Vector3(jx, ceil - 0.4f - Random.Range(0f, 0.5f), jz), group, ceil - 0.4f);
+                Spawn(kindIdx, new Vector3(jx, ceil - CeilingGap - Random.Range(0f, 0.5f), jz), group, ceil - CeilingGap);
             }
 
             return true;

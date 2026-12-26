@@ -347,6 +347,7 @@ namespace BlocksBeyondTheStars.Client
             switch (name)
             {
                 case "Belly": zone = CoatForms.Belly; skip = CoatForms.FaceTop; return true;
+                case "WormNeck": zone = CoatForms.Tail; role = CoatPart.Tail; skip = CoatForms.FaceFront | CoatForms.FaceBack; return true; // one more link of the body
                 case "HeadUpper": zone = CoatForms.Head; role = CoatPart.Head; skip = CoatForms.FaceBottom; return true;
                 case "JawMesh": zone = CoatForms.Jaw; role = CoatPart.Head; skip = CoatForms.FaceTop; return true;
                 case "Thigh": zone = CoatForms.Thigh; role = CoatPart.Limb; skip = CoatForms.FaceBottom; return true;

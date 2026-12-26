@@ -606,8 +606,9 @@ their stripes ran along the neck instead of round it.
 round, long, drooping, sideways, tufted) chosen by build, temper and horns; a fish has only its mouth. A pair of horns stands
 where round and upright ears would, so a horned animal has sideways or drooping ones, and no ears if it has several heads.
 The skull's lower edge is level on every build (`SkullFor`), or a wedge would stay open above the jaw. The upper half of the snout
-is baked into the skull, the lower half into the jaw, so the face needs no renderer of its own; the dark board on the palate is the mouth
-line, and the inside of the mouth when the jaw opens. The ears are in the rig's `Ears`, left first. Peaceful animals get no
+is baked into the skull, the lower half into the jaw, so the face needs no renderer of its own. On Medium and High (desktop) the
+mouth is a fine line with raised corners (`CreatureMouth`) in front of a dark palate, which is seen when the jaw opens; elsewhere one dark
+board is both. The ears are in the rig's `Ears`, left first. Peaceful animals get no
 teeth, and hunters none either: a hunter is told by its build, its pointed ears and its snout.
 
 **On two legs** (`CreatureStance.Upright`). The trunk is an egg, deepest over the legs, and grows stouter rather than longer with
@@ -1039,7 +1040,9 @@ unit (at least 2 cm). The standard body measures before its coat is hung (hair m
 itself (`CreatureHeadRest`, `RigDescription.RestHeadPitch`): 34° where there is room, less on a flat animal, whose chin would
 otherwise hold the whole body up. Before #4419 the drop was the plain leg share, and `CreatureView.UpdateSleep` lowered the whole
 figure by another 12 % of its size — on long random legs the belly ended up a third of a block inside the ground. A
-sleeper breathes with a slow 2 % stretch of the body; the margin covers its low point.
+sleeper breathes with a slow 2 % stretch of the body; the margin covers its low point. Its "z z z" (`CreatureView.Sleep.cs`) floats just
+over the highest drawn part, measured once a second, and an animal the server has no heading for yet faces its own way
+(`CreatureStartHeading`).
 
 ## Level of detail
 

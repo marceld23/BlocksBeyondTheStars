@@ -118,6 +118,22 @@ public static class FloraThemes
             return weights;
         }
 
+        /// <summary>The share of this theme's trees that root in sand: palms, dead snags and saguaros on every world, from generation
+        /// 29 bottle, column and umbrella trees as well (the generator's rule, WorldGenerator.StampTrees).</summary>
+        public double SandShareFor(int generation)
+        {
+            int all = 0, sand = 0;
+            foreach (var w in WeightedPaletteFor(generation))
+            {
+                bool roots = w.Kind is TreeKind.Palm or TreeKind.Dead or TreeKind.Saguaro
+                    || (generation >= TreeVarietyGeneration && w.Kind is TreeKind.Bottle or TreeKind.Column or TreeKind.Umbrella);
+                all += w.Weight;
+                sand += roots ? w.Weight : 0;
+            }
+
+            return all == 0 ? 0.0 : (double)sand / all;
+        }
+
         /// <summary>The theme's tree density multiplier on a world of this generation (#2849: the fungal and crystal themes
         /// grow trees from generation 29).</summary>
         public double TreeMulFor(int generation) => generation >= TreeVarietyGeneration && TreeMulGen29 is { } m ? m : TreeMul;

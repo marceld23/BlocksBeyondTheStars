@@ -87,6 +87,8 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
 
             #include "AtmosphereCommon.hlsl" // atmosphere package (#2408): the shared haze + cloud shadows
 
@@ -96,7 +98,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             float4 _Sc_WaterTint; // #1758/#2415: the world's water colour (Sky.cs), read in mode 1
             float _Sc_WaterMode;  // 0 = the classic blue, 1 = tint, 2 = static rainbow bands by position
             #include "DesktopSwitch.hlsl"
-            BBTS_DESKTOP_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High
+            BBTS_FINE_SWITCH(float, _Sc_ScreenFx);   // 1 on Medium and High
             #include "LookSurface.hlsl" // the smooth 2D noise, the water's mirror and the sun's path on it
             #include "WaterSurface.hlsl" // the open surface of Medium and High, the same one the near water has
             #include "FloraAccent.hlsl" // the season's turn of the leaves
@@ -311,7 +313,12 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                         // cloud, and one that has ranges behind it no paler than they are: pale slabs looked pasted on. An island has none
                         // behind it and grows paler.
                         float3 far = BbtsRangeMist(hz.rgb, i.air.y);
-                        float dim = high > 0.0 ? lerp(0.90, 0.80, i.air.y) * BbtsCloudBehind(Vw, dot(hz.rgb, float3(0.2126, 0.7152, 0.0722))) : 1.0;
+                        float dim = 1.0;
+                        [branch] if (high > 0.0)
+                        {
+                            dim = lerp(0.90, 0.80, i.air.y) * BbtsCloudBehind(Vw, dot(hz.rgb, float3(0.2126, 0.7152, 0.0722)));
+                        }
+
                         haze = min(haze, lerp(1.0, lerp(0.78, 0.70, i.air.y), high));
                         hz.rgb = lerp(far, hz.rgb * dim, high);
                     }
@@ -330,7 +337,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                 {
                     float share = water * (1.0 - haze);
                     #ifdef BBTS_SEA_SURFACE
-                    [branch] if (openSea) { col = BbtsSeaFar(col, _Sc_Sky.rgb, Vw, wave, waterHue, light, sunDir, i.wp, _Time.y, eyeDist, share); } else
+                    [branch] if (openSea) { col = BbtsSeaFar(col, _Sc_Sky.rgb, Vw, wave, waterHue, light, sunDir, i.wp, _Time.y, eyeDist, share, cloudSun); } else
                     #endif
                     if (mirrors)
                     {

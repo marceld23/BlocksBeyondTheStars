@@ -327,6 +327,31 @@ public sealed class BlueprintTests : IDisposable
     }
 
     [Fact]
+    public void Paste_PutsAVineOnTheWallThatComesAfterItInTheCode()
+    {
+        using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "blueprint"));
+        using var serverTransport = new LoopbackServerTransport(NewLink(out var link));
+        using var client = new LoopbackClientTransport(link);
+        var results = Capture<BuildPasteResult>(client);
+        var server = new SvGameServer(Config(), _content, serverTransport, repo);
+        server.Start();
+        JoinAndDrain(server, client, "Builder");
+
+        var session = server.Sessions[1];
+        session.State.InstantBuild = true;
+        var p = session.State.Position;
+        int bx = (int)Math.Floor(p.X) + 4, by = (int)Math.Floor(p.Y) + 6, bz = (int)Math.Floor(p.Z);
+        var cells = new BlueprintCell[] { new() { Key = GrowthForms.LedgeVineKey }, new() { Key = "concrete" } };
+        string code = BlueprintCode.Encode(2, 1, 1, "Builder", "Vine", cells);
+        client.Send(NetCodec.Encode(new PasteBuildIntent { Code = code, X = bx, Y = by, Z = bz }), DeliveryMode.ReliableOrdered);
+        server.Tick(0.1);
+        client.Poll();
+
+        Assert.Equal(2, Assert.Single(results).Placed);
+        Assert.Equal(GrowthForms.LedgeVineKey, _content.BlockById(server.World.GetBlock(new Vector3i(bx, by, bz)))!.Key);
+    }
+
+    [Fact]
     public void Paste_RespectsAnotherPlayersBaseProtection()
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "blueprint"));

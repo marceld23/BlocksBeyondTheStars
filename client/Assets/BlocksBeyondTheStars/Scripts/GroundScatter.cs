@@ -44,7 +44,13 @@ namespace BlocksBeyondTheStars.Client
         private static readonly List<Matrix4x4> _tuftScratch = new List<Matrix4x4>();
         private static readonly List<Vector4> _lightScratch = new List<Vector4>();
 
-        private Matrix4x4[] _tufts;
+        // The points and their light as the mesher recorded them (copies: its lists go back to the mesh pool). They wait here for
+        // the first Draw: below Medium, and where the growth in groups stands in, that never comes, and the chunk used to pay for
+        // the matrices and a buffer on the graphics card all the same.
+        private readonly List<Vector4> _points = new List<Vector4>();
+        private readonly List<Vector4> _pointLight = new List<Vector4>();
+
+        private Matrix4x4[] _tufts; // null until the first Draw
         private MaterialPropertyBlock _props;
         private GpuInstances _gpu; // #4046: the same tufts on the graphics card
         private int _propsLength;
@@ -52,30 +58,44 @@ namespace BlocksBeyondTheStars.Client
         private Vector3 _bakedPos; // the chunk position the world matrices were baked at
         private bool _ready;
 
-        /// <summary>Rebuilds the instance matrices from a chunk's scatter points (local chunk space; xyz = cell-top
-        /// position, w = type) and their light (<paramref name="light"/>, same index: rgb = placed block light, a = skylight;
-        /// missing entries read as open sky without block light). Each point gets a deterministic yaw + scale + jitter from
-        /// its position, so the field looks natural yet is stable across remeshes. Empty input disables the component.</summary>
+        /// <summary>Takes a chunk's scatter points (local chunk space; xyz = cell-top position, w = type) and their light
+        /// (<paramref name="light"/>, same index: rgb = placed block light, a = skylight; missing entries read as open sky
+        /// without block light). The first <see cref="Draw"/> makes the instances of them. Empty input disables the
+        /// component.</summary>
         public void Setup(List<Vector4> points, List<Vector4> light = null)
         {
-            EnsureResources();
-            if (points == null || points.Count == 0 || _material == null)
+            _tufts = null;
+            ReleaseGpu();
+            _points.Clear();
+            _pointLight.Clear();
+            _ready = points != null && points.Count > 0;
+            if (!_ready)
             {
-                _tufts = null;
-                _ready = false;
-                ReleaseGpu();
                 return;
             }
 
+            _points.AddRange(points);
+            if (light != null)
+            {
+                _pointLight.AddRange(light);
+            }
+        }
+
+        /// <summary>Makes the instance matrices of the recorded points, and their buffer on the graphics card. Each point gets a
+        /// deterministic yaw + scale + jitter from its position, so the field looks natural yet is stable across remeshes. False
+        /// when there is nothing to draw.</summary>
+        private bool Bake()
+        {
+            EnsureResources();
             var tufts = _tuftScratch;
             var lights = _lightScratch;
-            Collect(points, light, transform.localToWorldMatrix, tufts, lights);
-            if (tufts.Count == 0)
+            Collect(_points, _pointLight, transform.localToWorldMatrix, tufts, lights);
+            _points.Clear();
+            _pointLight.Clear();
+            if (tufts.Count == 0 || _material == null)
             {
-                _tufts = null;
                 _ready = false;
-                ReleaseGpu();
-                return;
+                return false;
             }
 
             _tufts = tufts.ToArray();
@@ -102,7 +122,7 @@ namespace BlocksBeyondTheStars.Client
             _worldCenter = transform.TransformPoint(new Vector3(
                 WorldConstants.ChunkSize * 0.5f, WorldConstants.ChunkSize * 0.5f, WorldConstants.ChunkSize * 0.5f));
             _bakedPos = transform.position;
-            _ready = true;
+            return true;
         }
 
         /// <summary>True while the chunk holds tufts; the detail pass (GameBootstrap.Detail.cs) skips the chunk otherwise.</summary>
@@ -141,7 +161,7 @@ namespace BlocksBeyondTheStars.Client
                     Quaternion.Euler(0f, yaw, 0f),
                     Vector3.one * scale);
                 tufts.Add(l2w * local);
-                lights.Add(light != null && i < light.Count ? light[i] : new Vector4(0f, 0f, 0f, 1f));
+                lights.Add(i < light.Count ? light[i] : new Vector4(0f, 0f, 0f, 1f));
             }
         }
 
@@ -159,7 +179,7 @@ namespace BlocksBeyondTheStars.Client
         /// reach (#4046) — no <c>Update()</c> of its own.</summary>
         public void Draw()
         {
-            if (!_ready || !Enabled || _material == null || _tufts == null)
+            if (!_ready || !Enabled)
             {
                 return;
             }
@@ -176,7 +196,7 @@ namespace BlocksBeyondTheStars.Client
                 _cam = Camera.main;
             }
 
-            if (_cam == null)
+            if (_cam == null || (_tufts == null && !Bake()))
             {
                 return;
             }

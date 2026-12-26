@@ -81,6 +81,7 @@ namespace BlocksBeyondTheStars.Client
             "giant_ships/liner.json",
             "giant_ships/sample_hulk.json",
             "giant_ships/squid.json",
+            "growth.json", // the growth forms (terrain generation 62)
             "hud_frames.json", // #3317
             "incidents.json", // #4152: the random mini events
             "items.json",

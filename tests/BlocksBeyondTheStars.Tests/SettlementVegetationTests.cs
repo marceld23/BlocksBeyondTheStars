@@ -8,6 +8,7 @@ using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using Xunit;
@@ -89,6 +90,17 @@ public sealed class SettlementVegetationTests : IDisposable
         }
 
         Assert.True(boxes > 0, "no settlement was stamped across the seeds");
+    }
+
+    [Fact]
+    public void WhatHangsUnderACrown_GoesWithTheTree()
+    {
+        var server = Start(1, out var repo);
+        using (repo)
+        {
+            Assert.All(FloraCatalog.FruitKeys().Append(GrowthForms.BlossomVineKey), key => Assert.True(server.IsTreePartForTest(key), key));
+            Assert.False(server.IsTreePartForTest(GrowthForms.LedgeVineKey)); // it holds on to rock
+        }
     }
 
     [Fact]

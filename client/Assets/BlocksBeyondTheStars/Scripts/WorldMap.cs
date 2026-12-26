@@ -1092,7 +1092,7 @@ namespace BlocksBeyondTheStars.Client
             // Pings and VEGA's story marker (#2570, also flagged Ping) are not listed — with nothing else the hint stays.
             if (markers == null || System.Array.TrueForAll(markers, mk => mk == null || mk.Ping))
             {
-                UiKit.AddText(_markerPanel, 0, 0, 840, 60, L("ui.marker.none"), 15, UiKit.CyanDim, TextAnchor.UpperLeft);
+                UiKit.AddText(_markerPanel, 0, 0, 840, 60, L("ui.marker.none"), 15, UiKit.CyanDim, TextAnchor.UpperLeft).horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
             }
 

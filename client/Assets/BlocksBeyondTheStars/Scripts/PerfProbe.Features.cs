@@ -25,13 +25,14 @@ namespace BlocksBeyondTheStars.Client
     ///   <item><b>Pipeline</b> — <c>msaa=1|2|4</c>, <c>scale=0.5</c> (render scale: how much of the frame is bound by the
     ///   pixel count), <c>cascades=2</c>, <c>sunshadow=pipeline</c> (9 taps instead of desktop High's 16) or
     ///   <c>sunshadow=hard</c>, <c>post=off</c> (every post effect), <c>opaque=off</c> (the colour copy the water reads),
-    ///   <c>hudssao=off</c> (the visor's HUD camera on the renderer without ambient occlusion).</item>
+    ///   <c>hudssao=on</c> (the visor's HUD camera back on the renderer with ambient occlusion, as it was before
+    ///   <see cref="VisorUrpCompositor.KeepPlain"/>).</item>
     ///   <item><b>High details</b> — <c>relief</c>, <c>grass</c> (the carpet), <c>flowers</c>, <c>rooms</c> (room
     ///   reflections), <c>decals</c>, <c>volumetric</c>, <c>lampshadows</c>, <c>indirectlight</c> (the traced light,
     ///   #4361): the player's switches of the High preset.</item>
     ///   <item><b>The look's near drawers</b> — <c>crowns</c>, <c>clumps</c>, <c>plants</c>, <c>felt</c>,
-    ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>grassshadow=single</c>, <c>dof</c>,
-    ///   <c>glows</c>, <c>ranges</c>, <c>clouds</c>, <c>edgelight</c>, <c>figurelight</c>, <c>neardetail</c>, <c>shallows</c>, <c>bigplanet</c>,
+    ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>growthforms</c>, <c>surfaceforms</c>, <c>cabinlamps</c>, <c>cabinstrips</c>, <c>grassshadow=single</c>, <c>dof</c>,
+    ///   <c>glows</c>, <c>ranges</c>, <c>clouds</c>, <c>edgelight</c>, <c>figurelight</c>, <c>neardetail</c>, <c>shallows</c>, <c>bigplanet</c>, <c>smallmoons</c>,
     ///   <c>coolshade</c>, <c>meltlight</c>, <c>highlights</c>, <c>brightglows</c>, <c>calmjoints</c>, <c>patches</c>, <c>metalwear</c>, <c>growth</c>, <c>push</c>,
     ///   <c>water</c>, <c>cleanair</c>, <c>rangelayers</c>, <c>cloudlight</c>, <c>thinglow</c>, <c>nightrim</c>, <c>hand</c>, <c>cabin</c>, <c>calmcorners</c> (<see cref="SsaoResolution"/>), <c>space</c> (the flight view's <see cref="SpaceLook"/>; <see cref="LookProbe"/>).</item>
     ///   <item><b>World and screen</b> — <c>cloudshadow</c>, <c>fog</c>, <c>texsoft</c> (texture softening), <c>cloudsea</c>,
@@ -67,6 +68,40 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return tags;
+        }
+
+        /// <summary>The parts <c>-lookOff</c> took away, from what <see cref="LookProbe.SwitchOffFromCommandLine"/> says about them.</summary>
+        private static List<string> LookOffParts(string said)
+        {
+            var parts = new List<string>();
+            if (said.Length > 0)
+            {
+                Debug.Log($"[PerfProbe] look parts off: {said}");
+            }
+
+            foreach (string token in said.Split(','))
+            {
+                string part = token.Trim().ToLowerInvariant();
+                if (part.Length > 0 && !part.EndsWith("(unknown)", StringComparison.Ordinal))
+                {
+                    parts.Add(part);
+                }
+            }
+
+            return parts;
+        }
+
+        /// <summary>The run's tag with its <c>-lookOff</c> parts, so the files of a before/after pair do not share a name.</summary>
+        private string WithLookOff(string tag)
+        {
+            if (_lookOff.Count == 0)
+            {
+                return tag;
+            }
+
+            string parts = string.Join("-", _lookOff);
+            parts = "lookOff-" + (parts.Length <= 60 ? parts : _lookOff.Count + "parts"); // a file name has a limit; the log names them all
+            return string.IsNullOrEmpty(tag) ? parts : tag + "-" + parts;
         }
 
         /// <summary>A token of this file's set, applied once the world runs. False for a token nobody knows.</summary>
@@ -107,7 +142,14 @@ namespace BlocksBeyondTheStars.Client
                     return true;
                 case "hudssao":
                     var hud = GameObject.Find("HUD Camera");
-                    if (hud != null && hud.TryGetComponent<Camera>(out var hudCamera)) { hudCamera.GetUniversalAdditionalCameraData().SetRenderer(1); tags.Add("hudSsaoOff"); }
+                    if (string.Equals(val, "on", StringComparison.OrdinalIgnoreCase) && hud != null && hud.TryGetComponent<Camera>(out var hudCamera))
+                    {
+                        var hudData = hudCamera.GetUniversalAdditionalCameraData();
+                        hudData.SetRenderer(0);
+                        hudData.renderShadows = true;
+                        tags.Add("hudSsaoOn");
+                    }
+
                     return true;
                 default:
                     return false;

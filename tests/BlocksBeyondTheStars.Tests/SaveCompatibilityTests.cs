@@ -1028,6 +1028,7 @@ public sealed class SaveCompatibilityTests : IDisposable
         [28] = "8a57cdbe4cf27446", // the furnishings (#4332): the 8-bit form index (#4334) and 15 blocks — cushion, table/floor/ceiling/wall lamp + their _off twins, stove, fridge, wardrobe, toilet, sink, bathtub
         [29] = "49faab273a87a177", // the wreck signs (#4444, #4445): the five failing lamps (light_white/red/green_flicker, strip_light_warm/cyan_flicker) and alien_slime
         [30] = "10b18f3d5cf390c2", // the furnishings from the wishes (#4583, #4586, #4587): neon_tube, light_panel, ring_lamp + their _off twins, holo_computer(_lava/_paint/_gpt), light_switch
+        [31] = "9b9ace626351a94b", // the growth forms (terrain generation 62): flora_prismcluster, flora_orbcluster, flora_bigtuft, flora_ledgevine, flora_fingercoral, flora_blossomvine
     };
 
     [Fact]

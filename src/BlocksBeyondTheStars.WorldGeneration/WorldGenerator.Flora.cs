@@ -153,7 +153,7 @@ public sealed partial class WorldGenerator
         foreach (var sp in BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.All)
         {
             // A cave species that hangs (generation 11, the glow threads) roots in a cave ceiling, never under an island.
-            if (sp.Hanging && !sp.Fruit && sp.OnSurface && active.Contains(sp.Key) && _content.GetBlock(sp.Key) is { } hang)
+            if (sp.Hanging && !sp.Fruit && !sp.Growth && sp.OnSurface && active.Contains(sp.Key) && _content.GetBlock(sp.Key) is { } hang)
             {
                 _hangingFloraId = hang.NumericId;
                 break;
@@ -175,8 +175,9 @@ public sealed partial class WorldGenerator
         foreach (var sp in BlocksBeyondTheStars.Shared.Definitions.FloraCatalog.All)
         {
             // Aquatic flora are placed in submerged columns, hanging flora under islands, cave-only flora underground
-            // and the rainbow class in its own rare clusters (generation 11); inactive forms don't grow here at all.
-            if (sp.Aquatic || sp.Hanging || !sp.OnSurface || sp.Rainbow || !active.Contains(sp.Key)
+            // and the rainbow class in its own rare clusters (generation 11); inactive forms don't grow here at all. The
+            // growth forms (generation 62) stand in the hearts of their own pass (WorldGenerator.GrowthGen62.cs).
+            if (sp.Aquatic || sp.Hanging || !sp.OnSurface || sp.Rainbow || sp.Growth || !active.Contains(sp.Key)
                 || _content.GetBlock(sp.Key) is not { } flora)
             {
                 continue;
@@ -236,6 +237,44 @@ public sealed partial class WorldGenerator
     /// field (#2833, generation 28 — <see cref="WorldDescription.MixedFloraGeneration"/>): enough that a meadow mixes
     /// several species, few enough that the patches still read.</summary>
     internal const double MixedFloraShare = 0.4;
+
+    /// <summary>The small plant in the air cell over a column's ground, or Air: none under water or on a seep's tar (#2371), else
+    /// one by the biome's surface and a density roll. The flora pass plants it; the growth forms (generation 62) ask the same
+    /// question before they take a cell.</summary>
+    private BlockId GroundPlantAt(FillContext k, ColumnProfile col, int worldX, int worldZ)
+    {
+        if (!k.Flora || col.SeabedY + 1 <= col.WaterTop || col.OilSeepLo != int.MaxValue)
+        {
+            return BlockId.Air;
+        }
+
+        // On a beach the painted ground is the beach block, not the biome surface — grow that
+        // host's flora (sparse sand tufts), never grass plants standing in sand (#679).
+        // A generation-3 landmark paint likewise hosts its own flora (reeds on peat, lichen on a frost
+        // ridge's stone, ember blooms on a lava flow's basalt) — never on an older world. Generation 11: altitude
+        // snow and ice host their own flora too (frost flowers on a snow cap).
+        // Local density is modulated by a vegetation-richness mask (lush forest floors / meadows vs
+        // sparse open ground) + the per-biome density, so undergrowth gathers into thickets instead
+        // of an even sprinkle — and the same forest the trees cluster in is also carpeted with plants.
+        // Generation 48: the plants also stand in groups (WorldGenerator.FloraGroupsGen48.cs).
+        var floraId = GroupedSurfaceFlora(k.Planet, k.Biomes[col.BiomeIndex], k.FloraDensity, k.Seed, worldX, worldZ,
+            col.BeachHere || col.PaintedHost || FrozenFloraHost(col.SurfaceId, k.SnowId, k.IceId) ? col.SurfaceId : (BlockId?)null,
+            out double density);
+        if (floraId.IsAir)
+        {
+            return BlockId.Air;
+        }
+
+        // The cold factor (#476) thins growth toward the snow line and stops it at the ice — except, from
+        // generation 11, for the cold-adapted species, which grow on far into the frost.
+        density *= SurfaceFloraColdFactor(k.Calib, col.SurfaceY, floraId);
+        if (col.BeachHere)
+        {
+            density *= 0.35; // beaches read best mostly bare
+        }
+
+        return Noise.Value01(k.Seed + 9001, WorldConstants.WrapX(worldX, _circumference), 7, Wz(worldZ)) < density ? floraId : BlockId.Air;
+    }
 
     /// <summary>
     /// Picks the flora block for a biome's surface (Air = none). Selection is PATCHY (a low-frequency noise,

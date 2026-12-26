@@ -246,6 +246,7 @@ namespace BlocksBeyondTheStars.Client
             // you stand in a cloud or look down on the sea of clouds (CloudSea). The high cirrus stay.
             _lowFade = CloudSeaRules.DomeLowFade(camPos.y, env.CloudBaseY, env.CloudTopY);
             float t = Game.WorldTime; // the constant-rate lifecycle only — the drift is accumulated in the deck
+            _mirror.Look(Camera);
             for (int i = 0; i < MaxClouds; i++)
             {
                 PlaceCloud(i, camPos, t, look, opacity, sunDir);
@@ -615,7 +616,7 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>The cloud deck as still water shows it. The clouds are see-through cards, so the colour copy and the depth the
-    /// water's mirror is marched through do not know them; the eight that fill the most sky go to the water shader instead:
+    /// water's mirror is marched through do not know them; the eight that fill the most of the sky in view go to the water shader instead:
     /// where each stands, how large it looks, how dense it is, and the deck's two colours (<c>BbtsSeaSky</c> in
     /// WaterSurface.hlsl). Only on the presets whose water has a mirror.</summary>
     internal sealed class CloudMirror
@@ -634,6 +635,11 @@ namespace BlocksBeyondTheStars.Client
         private readonly Vector2[] _shape; // of every cloud: x = its silhouette (a slice of CloudShapes), y = where its flat base lies on the card
         private int _count;
         private bool _shown;
+        private Vector3 _ahead = Vector3.forward; // where the camera looks, level
+        private float _aside = Mathf.PI;          // how far to either side of that its picture reaches (radians)
+
+        /// <summary>Only the water of these presets mirrors the clouds: below, the list is not even gathered.</summary>
+        private static bool Runs => FxKit.Preset >= QualityPreset.Medium;
 
         /// <param name="clouds">How many clouds the deck has.</param>
         public CloudMirror(int clouds)
@@ -644,11 +650,42 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Which silhouette <paramref name="cloud"/> has and where its flat base lies (0..1 up the card).</summary>
         public void Shape(int cloud, int silhouette, float flatBase) => _shape[cloud] = new Vector2(silhouette, flatBase);
 
+        /// <summary>Where this frame's camera looks. The lower corners of its picture reach farthest to the side, and all around once
+        /// it looks at its own feet.</summary>
+        public void Look(Camera camera)
+        {
+            if (!Runs)
+            {
+                return;
+            }
+
+            Transform eye = camera.transform;
+            Vector3 way = eye.forward;
+            float level = Mathf.Sqrt((way.x * way.x) + (way.z * way.z));
+            float tall = Mathf.Tan(0.5f * camera.fieldOfView * Mathf.Deg2Rad);
+            _ahead = (way * level) - (eye.up * way.y);
+            _aside = Mathf.Atan2(tall * camera.aspect, level - (tall * Mathf.Abs(way.y)));
+        }
+
+        /// <summary>1 for a cloud whose image can lie in the picture, falling to a twentieth 20 degrees beside it. Ranked by size alone,
+        /// clouds behind the viewer took places in the mirror, and neighbours of the mirrored ones were missing from the lake.</summary>
+        private float InView(Vector3 dir, float halfWidth)
+        {
+            float level = Mathf.Max(Mathf.Sqrt((dir.x * dir.x) + (dir.z * dir.z)), 1e-3f);
+            float off = Mathf.Acos(Mathf.Clamp(((dir.x * _ahead.x) + (dir.z * _ahead.z)) / level, -1f, 1f));
+            return Mathf.Lerp(1f, 0.05f, (off - (halfWidth / level) - _aside) / 0.35f);
+        }
+
         /// <summary>One cloud of this frame: its direction from the camera, half its width and height over its distance, and
         /// its opacity.</summary>
         public void Add(int cloud, Vector3 dir, float halfWidth, float halfHeight, float alpha)
         {
-            float sky = halfWidth * halfHeight * alpha;
+            if (!Runs)
+            {
+                return;
+            }
+
+            float sky = halfWidth * halfHeight * alpha * InView(dir, halfWidth);
             int at = _count;
             while (at > 0 && _sky[at - 1] < sky)
             {
@@ -685,7 +722,7 @@ namespace BlocksBeyondTheStars.Client
         /// pops.</summary>
         public void Publish(Color lit, Color shade, Vector4 from)
         {
-            if (FxKit.Preset < QualityPreset.Medium)
+            if (!Runs)
             {
                 Clear();
                 return;

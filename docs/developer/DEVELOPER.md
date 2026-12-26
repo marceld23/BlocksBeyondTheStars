@@ -344,7 +344,9 @@ It runs these steps:
    `scripts/sync-velopack-libs.ps1` once (the in-app updater's runtime). It also copies `data/*` (blocks, items, recipes, locales, …)
    into `client/Assets/StreamingAssets/data/`, and the background-music library `client/Music/*.mp3`
    into `client/Assets/StreamingAssets/music/` (kept outside `Assets/` and streamed on demand by
-   `ClientMusic`, so the WebGL player data file no longer carries 164 MB of songs — #1167).
+   `ClientMusic`, so the WebGL player data file no longer carries 164 MB of songs — #1167). The surface forms
+   `client/SurfaceForms/*.bytes` go to `client/Assets/StreamingAssets/surface_forms/` the same way; `BuildScript` takes that
+   folder out of a WebGL build again.
 2. **Bundle the singleplayer server** (`scripts/publish-local-server.ps1`) — publishes a
    self-contained, single-file `BlocksBeyondTheStars.GameServer` into
    `client/Assets/StreamingAssets/server/`. "Singleplayer" in the game launches this
@@ -509,6 +511,7 @@ client/Build/Windows/
     └── StreamingAssets/
         ├── data/                             ← JSON content + locales
         ├── music/                            ← Suno track library (from client/Music, streamed on demand)
+        ├── surface_forms/                    ← height pictures of the near relief (from client/SurfaceForms, desktop only)
         └── server/                           ← bundled singleplayer server
 ```
 

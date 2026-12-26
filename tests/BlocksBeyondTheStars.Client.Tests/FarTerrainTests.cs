@@ -385,7 +385,7 @@ public sealed class FarTerrainTests
         int water = 0;
         for (int x = 0; x < 3000 && water < 5; x += 53)
         {
-            if (warm.GroundHeight(x, 0) <= warm.SeaLevel)
+            if (warm.GroundHeight(x, 0) < warm.SeaLevel)
             {
                 Assert.Equal(FarSurface.Water, warm.Sample(x, 0, detail: true).Surface);
                 water++;
@@ -393,6 +393,45 @@ public sealed class FarTerrainTests
         }
 
         Assert.True(water > 0, "the ocean world should have sea columns on the scanned line");
+    }
+
+    /// <summary>Ground exactly at sea level carries no water in the chunks, so the far land draws it as shore and not as sea.</summary>
+    [Fact]
+    public void GroundExactlyAtSeaLevel_IsDryShoreFromAfarToo()
+    {
+        var content = LoadContent();
+        var info = new FarTerrainWorldInfo
+        {
+            WorldId = 2,
+            LocationId = "sys0-p0",
+            PlanetType = "ocean",
+            Circumference = 6000,
+            TerrainGeneration = WorldDescription.CurrentTerrainGeneration,
+        };
+        var source = FarTerrainSource.Create(content, 424242, info)!;
+        var planet = content.GetPlanet("ocean")!;
+        var generator = new BlocksBeyondTheStars.WorldGeneration.WorldGenerator(424242, content);
+        generator.SetTerrainGeneration(WorldDescription.CurrentTerrainGeneration);
+        generator.SetWorldMode(6000, false, new List<BlocksBeyondTheStars.WorldGeneration.LandingPadFlatten>(), "sys0-p0");
+        ushort water = content.GetBlock("water")!.NumericId.Value;
+
+        int shore = 0;
+        for (int x = 0; x < 6000 && shore < 12; x += 7)
+            for (int z = -600; z < 600 && shore < 12; z += 61)
+            {
+                if (generator.SurfaceHeight(planet, x, z) != source.SeaLevel || generator.TryGetHighestBand(planet, x, z, out _))
+                {
+                    continue;
+                }
+
+                int above = source.SeaLevel + 1;
+                var chunk = generator.Generate(planet, new ChunkCoord(x >> 4, above >> 4, z >> 4));
+                Assert.NotEqual(water, chunk.Get(x & 15, above & 15, z & 15).Value);
+                Assert.Equal(FarSurface.Ground, source.Sample(x, z, detail: false).Surface);
+                shore++;
+            }
+
+        Assert.True(shore > 0, "the ocean world should have ground exactly at sea level in the scanned area");
     }
 
     [Fact]

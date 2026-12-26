@@ -75,6 +75,8 @@ namespace BlocksBeyondTheStars.Client
         //             looking along the player's heading, camPitch degrees below the horizon (negative = up)
         //   subject — the camera frames the creature that `subject` picks: on a third line, facing into the frame,
         //             subjectFill of the frame height, open land behind it
+        //   cabin   — aboard the parked ship (scene "cockpit"): from its rear hatch forward, camPitch degrees down (0 = 20); camHeight,
+        //             camSide and camBack move it from there
         public float camHeight;
         public float camBack;
         public float camSide;

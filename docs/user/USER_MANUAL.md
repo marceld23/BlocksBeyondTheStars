@@ -868,7 +868,9 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   way the grass sways and the clouds drift. The grit takes the colour of the world's ground (white spindrift on
   frozen worlds, reddish dust on the red deserts) and darkens at night. The clouds pick up speed and thicken or
   thin out over a few seconds when the weather changes, instead of jumping.
-- **Rain splashes** where drops meet the ground near you; rain, snow, hail and ash are soft drops and flakes. Nothing falls
+- **Rain splashes** where drops meet the ground near you. On Medium and High (Windows and Linux) snow falls as flakes with arms,
+  hail as cut grains of ice, ash as small grey and black crumbs, rain as slim long streaks, and a splash throws droplets and a ring (faint on land); on
+  the other settings and in the browser they are soft drops and flakes. Nothing falls
   through a roof or a ceiling, however thin it is — not even a meteor shower.
 - **Drops on your visor**: out in the open, beads of water gather and run down your visor in **rain** and **sleet**,
   thinner in a **drizzle**, and green in **acid rain**; they dry off when it stops. Snow, hail, ash and sand leave none.
@@ -981,7 +983,8 @@ frame rate and never changes a world's own colours or how the game plays.
   instead of one white glare. Over the cockpit desk, a little above eye height, floats a small **map of the star system you are
   in**: the star in its own colour, every planet on its orbit ring with its moons beside it, travelling slowly along
   the ring; the bright, bigger dot is where you are. Butterflies, beetles, fish and the other small creatures are small bodies with beating
-  wings.
+  wings; on Medium and High (desktop client) they have eyes, legs that walk and drawn wings, and fireflies, wisps and the
+  other little lights are small things with a lamp inside.
 - **On Medium and High (desktop client):** near you, grass grows as dense clumps of blades, bare sand and earth carry dry
   tufts and pebbles, and grass also grows under the plants; small plants are small bodies that sway in the wind (farther
   away they are pictures with the same outline); tree crowns are clusters of small cubes with gaps and leaves, conifers
@@ -3714,8 +3717,24 @@ worlds that already exist stay as they are. **Earth's big cities** can have one 
     whole **pictures out of flowers**. Picking a dyed flower gives you its dyed seed back and nothing grows in its place,
     so you can rearrange a picture freely.
   - **Bush cuttings**. A cutting plants this world's **wild bush** on grass at once.
+- **Big plants for your garden.** Craft these **by hand** and plant them; they stand at once, also in worlds that have none of their
+  own:
+
+  | You craft | from | it grows |
+  |---|---|---|
+  | **Crystal seed** | 1 crystal | a **crystal cluster** on soil, rock or sand (the small crystal plants of an older farm stay as they are) |
+  | **Orb plant seed** | 1 berry + 1 plant fibre | an **orb plant** on soil |
+  | **Thick grass seed** | 3 plant fibre | a **thick grass tuft** on soil or sand |
+  | **Coral fragment** | 2 salt | a **finger coral** on sand or rock, under water too |
+  | **Ledge vine cutting** (4) | 4 plant fibre | one piece of **ledge vine** beside any solid block |
+  | **Blossom vine cutting** | 1 berry + 1 plant fibre | a **blossom vine** under the leaves of a tree |
+
+  All of them but the ledge vine — it only needs a wall — also grow in a **flower pot** and on a **hydroponic tray** (the blossom
+  vine hangs below it). As **decoration** you may put them on any other solid block, steel too: they stay there for good, but
+  once picked they do not grow back in that place. VEGA says so the first time.
 - **Plants and lamps need something to stand on.** Dig away the block under a plant, a sapling, a torch or a
-  lantern — or the block a hanging plant or a fruit hangs from — and it falls: a wild plant is simply gone, while a
+  lantern — or the block a hanging plant or a fruit hangs from, or the wall beside a ledge vine — and it falls: a wild plant is
+  simply gone, while a
   fruit, a sapling, a bred plant (as its seedling), a torch or a lantern lies on the ground for you to pick up. A torch or
   lantern falls with the block it is fixed to: a torch on a wall when you dig away **that wall**, a standing one when
   you dig away its floor, a lantern hanging from the ceiling when you dig away the ceiling. (Torches and lanterns placed
@@ -3786,7 +3805,7 @@ worlds that already exist stay as they are. **Earth's big cities** can have one 
 - **The beehive** is a hollow log with two bands of plaited fibre and a flight hole. Build one **by hand** from
   **3 logs + 2 plant fibre + 1 nectar lure** (no blueprint) and put it down wherever you like.
 - **It fills by itself — if flowers are near.** A hive needs **flowers within 6 blocks** (and at most 3 blocks above or
-  below it): wild flowers, flowers you planted (marigolds count), flowers in a flower pot or on a hydroponic tray.
+  below it): wild flowers, flowers you planted (marigolds and blossom vines count), flowers in a flower pot or on a hydroponic tray.
   Out in the open it gathers **by day**, as long as it does **not rain or snow** and does **not freeze**. In a **sealed
   room of your base** — a greenhouse — it gathers at any hour and in any weather, even on a moon without air: there only
   the flowers count. About **5 minutes** of gathering fill a hive. The time runs on while you are somewhere else on
@@ -5625,7 +5644,7 @@ controls line at the bottom leaves out the quick-bar keys.
   campfire crackles, and your ship's hatch closes behind you with a soft pressure hiss.
 - **Beyond rain and snow** — drizzle, sleet, hail, ground fog and whiteout fog, gales, blizzards,
   heatwaves, and the genuinely alien: **acid rain** on toxic worlds, **ember fall** on volcanic ones,
-  **spore blooms** in jungles and swamps, and **ion storms** and **meteor showers** that even airless
+  **spore blooms** in jungles and swamps (the spores rise from the ground), and **ion storms** and **meteor showers** that even airless
   moons and asteroids get — those used to have no weather at all.
 - **Weather has consequences** — corrosive and falling weather drains your suit out in the open, so a
   roof is a real answer; rain waters planted flora so it regrows faster; scanners lose range in blown
@@ -5669,6 +5688,34 @@ controls line at the bottom leaves out the quick-bar keys.
   several species grow side by side, while a glade still has a plant that dominates it. The two berry plants give
   berries (toxic on a world whose species is toxic — scan before you eat), the others plant fiber. Older worlds keep
   the plants they always had.
+- **Big plants in the foreground** (worlds created from generation 62 on): many plant groups now have a heart of one to a few
+  **big bundles**, up to one and a half blocks tall. You walk through them, and one hit with the bare hand takes a whole bundle:
+  - the **crystal cluster** — cut stones at the foot of rocks, on bare rock and on volcanic worlds, a few on the savanna and in
+    the deserts. It gives one crystal and takes **ten minutes** to grow back. Dig its ground away and the crystal drops.
+  - the **orb plant** — round heads of many little balls, on savannas, swamps, mushroom and alien worlds. It gives a berry
+    (toxic where the species is — scan it) and plant fibre, and is back after half a minute.
+  - the **thick grass tuft** — on all soft ground. It gives two plant fibre and is back after half a minute.
+  - the **ledge vine** — a curtain of thin leafy strands before a rock wall of three blocks and more, on jungle, swamp, sea and
+    other wet worlds and now and then on the savanna. Every piece holds on to the block **beside** it: cut one and the others
+    stay, dig the wall away and the pieces on it fall. A piece gives one plant fibre and is back after half a minute.
+  - the **finger coral** — thick round fingers with pale tips at warm shores, on the sea floor and beside lava. It gives two
+    **salt**, is never toxic and takes **ten minutes** to grow back, under water too.
+  - the **blossom vine** — a strand of small blossoms under the crown of about every fourth blossom, willow, jungle or umbrella
+    tree, more often in the jungle. It gives a berry and plant fibre, is back after two minutes, and counts as a flower for the bees.
+
+  On worlds with glowing plants the crystals, the coral's tips and the blossoms of the vine shine softly at night; they do not light
+  the ground around them. Aim at any part of a big plant, its tip too, and you take that plant and not what stands behind it.
+
+  Fewer small plants stand around them, so a meadow gives about as much as before. You can grow all six yourself: see
+  "Big plants for your garden" above. In a world made without plants only the
+  crystal groups stand. Older worlds stay as they are.
+- **Open ground and thickets** (worlds created from generation 62 on): plants, boulders, crystals and dead trees no longer lie evenly
+  over the land. They stand together in groups, with open ground between them where you see far. Look for them where they fit:
+  **rocks** at the foot of a wall, **crystals** at rock edges and on bare rock, **dense green** along the water. All in all there is as
+  much to gather as before; you only walk from one group to the next instead of picking everywhere.
+- **Something to walk to** (the same worlds): every few hundred steps one thing stands out — a **lone great tree** on open land, a **tall
+  rock** on a hill, or a **crystal group** taller than you, whose crystals you can mine. Open plains have the most of them, high
+  mountains the fewest. They make good landmarks for finding your way back.
 - The glowing plants' colour (and every other wild plant's) is this world's own; harvested cave plants regrow on
   their rock like any other flora.
 - **Every planet's plants have their own shape, too:** the leaves of the trees, the conifers' needles, the palm
@@ -5687,6 +5734,10 @@ controls line at the bottom leaves out the quick-bar keys.
   jungle planet finally has its tall jungle trees, deserts grow palms, saguaros (now a real cactus) and bottle trees
   instead of mostly dead snags, fungal worlds grow mushroom trees and crystal worlds the odd crystal tree. Older worlds
   keep the trees they always had.
+- **Trees in groups** (worlds created from generation 62 on): between the great woods the trees stand together in small
+  groups with open land in between, so you see much farther; big woods have clearings, long stretches of many lake shores
+  are free of trees, and most oases in the desert have a ring of palms round the water. There are as many trees as before,
+  and a jungle stays a jungle.
 - **Bark and leaves vary on every world** (old saves included): trunks come in several barks (rough, smooth, striped,
   shaggy, plated), the leaves of a planet's trees are picked from a bigger set of shapes, and neighbouring groves differ
   gently in colour instead of every tree being the same copy.

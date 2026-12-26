@@ -77,7 +77,7 @@ public sealed partial class GameServer
             }
             // Regrow on a late host too, and — generation 11 — on the cave rock a species grows on underground.
             _floraHostIds[flora.NumericId.Value] = HostIds(sp.Hosts.Concat(sp.LateHosts).Concat(sp.CaveHosts).Distinct().ToArray());
-            if (sp.Hanging)
+            if (sp.Hanging && !sp.Clings) // a ledge vine roots beside it, neither above nor below (GameServerGrowthRoots)
             {
                 _floraHangingIds.Add(flora.NumericId.Value); // #1759: roots in the block ABOVE
             }
@@ -218,6 +218,11 @@ public sealed partial class GameServer
             return BredHostValid(pos) && BredAirOk(pos); // #2209
         }
 
+        if (ClingsToSide(floraId))
+        {
+            return HeldBesides(pos); // generation 62: any solid block beside it
+        }
+
         if (!_floraHostIds.TryGetValue(floraId, out var hosts))
         {
             return false;
@@ -255,8 +260,9 @@ public sealed partial class GameServer
     ///
     /// A reachable hole is only the void if the fall never lands: a stair shaft cut through a station deck has the
     /// floor below it a few cells down (#628), and treating that as open space would have barred crops from every
-    /// multi-deck hydroponics bay. The plant's OWN cell still demands solid ground directly beneath it.</summary>
-    private bool FloraCellOpensToVoid(System.Func<Vector3i, ushort> get, Vector3i flora)
+    /// multi-deck hydroponics bay. The plant's OWN cell still demands solid ground directly beneath it — but for a growth form
+    /// that hangs (<paramref name="hangs"/>, generation 62): its holder is above or beside it, so under it a room is enough.</summary>
+    private bool FloraCellOpensToVoid(System.Func<Vector3i, ushort> get, Vector3i flora, bool hangs)
     {
         bool Solid(Vector3i p)
         {
@@ -282,7 +288,7 @@ public sealed partial class GameServer
         }
 
         // The plant must stand on a solid floor; nothing under it is an immediate fall-through.
-        if (!Solid(new Vector3i(flora.X, flora.Y - 1, flora.Z)))
+        if (hangs ? OpensToSpace(flora) : !Solid(new Vector3i(flora.X, flora.Y - 1, flora.Z)))
         {
             return true;
         }
@@ -318,13 +324,13 @@ public sealed partial class GameServer
     /// <summary>On a void world (a space station floating in the void) flora may only sit fully INSIDE the hull, so
     /// the billboard plant (no opaque face, no collider) never shows the void behind it nor lets the player walk
     /// out into space. On normal worlds terrain always backs the plant, so this is a no-op there.</summary>
-    private bool IsFloraEnclosedForVoidWorld(Vector3i pos)
-        => !_world.Planet.Void || !FloraCellOpensToVoid(p => _world.GetBlock(p).Value, pos);
+    private bool IsFloraEnclosedForVoidWorld(Vector3i pos, ushort floraId = 0)
+        => !_world.Planet.Void || !FloraCellOpensToVoid(p => _world.GetBlock(p).Value, pos, IsHangingGrowth(floraId));
 
     /// <summary>Test seam: run the void-enclosure predicate against an arbitrary cell map, so the flood-fill /
     /// ledge logic can be unit-tested without boarding a full void world. Returns true if the cell opens to the void.</summary>
     public bool FloraCellOpensToVoidForTest(System.Func<int, int, int, ushort> get, int x, int y, int z)
-        => FloraCellOpensToVoid(p => get(p.X, p.Y, p.Z), new Vector3i(x, y, z));
+        => FloraCellOpensToVoid(p => get(p.X, p.Y, p.Z), new Vector3i(x, y, z), IsHangingGrowth(get(x, y, z)));
 
     /// <summary>Test/diagnostic: whether a flora block could be planted at a cell.</summary>
     public bool CanPlantFlora(string floraKey, int x, int y, int z)
@@ -429,7 +435,7 @@ public sealed partial class GameServer
             var (floraId, timer, tint) = _floraRegrow[pos];
             // #900: rain waters the ground. The regrow clock runs faster while it's actually raining on
             // this cell and slower through a dry season, a heatwave or corrosive rain.
-            timer -= dt * WeatherRegrowFactor(pos);
+            timer -= dt * (IsMineralGrowth(pos, floraId) ? 1.0 : WeatherRegrowFactor(pos)); // no rain hurries a stone
             if (timer > 0)
             {
                 _floraRegrow[pos] = (floraId, timer, tint);
@@ -460,8 +466,8 @@ public sealed partial class GameServer
             // (#628) the cell must additionally be sealed inside a hull — a plant regrowing in an open cell
             // out there would show the void through its billboard and let the player walk off into space.
             bool bred = IsBredPlant(floraId);
-            if (!ShipInteriorContains(new Vector3f(pos.X, pos.Y, pos.Z)) && _world.GetBlock(pos).IsAir
-                && IsValidFloraHost(floraId, pos) && IsFloraEnclosedForVoidWorld(pos)
+            if (!ShipInteriorContains(new Vector3f(pos.X, pos.Y, pos.Z)) && FloraMayRegrowInto(pos, floraId, out bool intoWater)
+                && IsValidFloraHost(floraId, pos) && IsFloraEnclosedForVoidWorld(pos, floraId)
                 && (!bred || BredSeedAt(pos) != 0))
             {
                 // #2209: a bred plant comes back as the species that stood here — colour and form from its genome.
@@ -476,6 +482,11 @@ public sealed partial class GameServer
                 // path); the regrowth puts the plant back there too, so the hull seen from outside keeps its garden.
                 MirrorStationCellDeferred(pos, new BlockId(floraId));
                 BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = floraId, Tint = tint, Glow = glow });
+                if (intoWater)
+                {
+                    UntrackFluid(pos); // the coral takes the water's cell, as a placed block does (AnnouncePlacedBlock)
+                    OnFluidRemoved(pos);
+                }
             }
             else if (bred)
             {

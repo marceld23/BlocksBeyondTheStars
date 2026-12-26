@@ -59,6 +59,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly Eye[] _eyes;
         private readonly int _necksPerHead;
         private readonly float _restPitch;
+        private readonly float _restAside;
+        private readonly float _drowsePitch;
         private float _lidShown = -1f;
 
         /// <summary>How this body gets its mouth to the ground.</summary>
@@ -82,6 +84,8 @@ namespace BlocksBeyondTheStars.Client
             _heads = heads;
             _neck = rig.Neck ?? System.Array.Empty<Transform>();
             _restPitch = rig.RestHeadPitch;
+            _restAside = rig.Upright ? CreatureHeadRest.NodAside : CreatureHeadRest.Aside;
+            _drowsePitch = rig.Upright ? CreatureHeadRest.Nod : 22f;
             _headRest = RestOf(_heads);
             _neckRest = RestOf(_neck);
             _lids = FindLids(rig.Eyelids);
@@ -115,13 +119,13 @@ namespace BlocksBeyondTheStars.Client
 
             if (m.Asleep)
             {
-                pitch = 22f + (Mathf.Sin((m.Time * 0.6f) + (index * 1.7f)) * 2f); // head low, slow breath
+                pitch = _drowsePitch + (Mathf.Sin((m.Time * 0.6f) + (index * 1.7f)) * 2f); // head low, slow breath
                 yaw = 0f;
                 roll = 0f;
             }
 
             pitch = Mathf.Lerp(pitch, _restPitch, m.Rest); // the builder measured the lying body with this pitch
-            yaw = Mathf.Lerp(yaw, 26f * m.RestSide, m.Rest);
+            yaw = Mathf.Lerp(yaw, _restAside * m.RestSide, m.Rest);
             roll *= 1f - m.Rest;
             head.localRotation = _headRest[index] * Quaternion.Euler(pitch, yaw, roll);
             if (index == 0)

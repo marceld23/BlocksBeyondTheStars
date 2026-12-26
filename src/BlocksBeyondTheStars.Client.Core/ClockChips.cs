@@ -20,6 +20,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A row's text size, and the smallest one it shrinks to (only the longest festival names need it).</summary>
         public const float FontSize = 14f, MinFontSize = 8f;
 
+        /// <summary>Room for the season beside the day bar, its text size and the smallest one it shrinks to ("wet season" is a
+        /// long word in Spanish, Russian and Ukrainian).</summary>
+        public const float SeasonWidth = 64f, SeasonFontSize = 12f, SeasonMinFontSize = 8f;
+
         /// <summary>The rows from top to bottom, without the empty ones. While doors wait and no festival is on, the
         /// calendar's name stands in the festival's place, so the note says which doors it means.</summary>
         public static IReadOnlyList<string> Rows(string? weather, string? festival, string? calendar, string? doors)

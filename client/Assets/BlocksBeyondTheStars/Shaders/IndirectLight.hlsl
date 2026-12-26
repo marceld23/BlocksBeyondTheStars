@@ -12,7 +12,7 @@
 // #4371: z = the share of the flat fills (sky ambient, indoor fill) that stays under the traced light, w = how much of
 // the mesher's edge shade the traced light is spared (0 = shaded in full, 1 = not at all).
 #include "DesktopSwitch.hlsl"
-BBTS_DESKTOP_SWITCH(float4, _Sc_IndirectLight);
+BBTS_FINE_SWITCH(float4, _Sc_IndirectLight);
 
 // The face normal of the pixel, rebuilt from its own depth: no pass needs another vertex input, and a block face is flat
 // anyway. `positionCS` is the fragment's SV_POSITION (pixel centre + device depth). The raw pixel position is turned back

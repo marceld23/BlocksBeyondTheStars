@@ -1,6 +1,6 @@
 // The open surface of the near water and of the far sea on Medium and High (BlockAtlasTransparent.shader, FarTerrain.shader):
 // its ripples, the sky and the clouds in its mirror, the sun's path with its sparkles, the hue of its depths and the foam at
-// its banks. Needs AtmosphereCommon.hlsl and LookSurface.hlsl before it. On while _Sc_LookWater.x is above 1.5 (WaterLook.cs);
+// its banks. The ice of a frozen lake (BlockAtlas.shader) mirrors the same sky. Needs AtmosphereCommon.hlsl and LookSurface.hlsl before it. On while _Sc_LookWater.x is above 1.5 (WaterLook.cs);
 // at 1 the functions of LookSurface.hlsl draw the surface as they did before. The browser never takes it and does not even
 // compile it: BBTS_SEA_SURFACE stays undefined there, for its shaders are built as the game starts.
 #ifndef BBTS_WATER_SURFACE_INCLUDED
@@ -41,9 +41,19 @@ float3 BbtsSeaSlope(float2 p, float t, float dist, float down)
     float finest = max(log2(row * 5.5 / 0.19) / 1.0703893, -1.6);
     float o = floor(finest);
     float f = finest - o;
-    float ruffled = smoothstep(0.22, 0.72, BbtsNoise2(float2(0.82 * p.x + 0.57 * p.y, -0.57 * p.x + 0.82 * p.y) / float2(64.0, 27.0) + float2(t * 0.006, t * 0.02)).x);
-    ruffled = lerp(ruffled, 0.5, smoothstep(2.0, 6.0, row)); // toward the horizon a patch is thinner than a pixel: rows of lines
-    float2 swell = BbtsRipple(p, 9.0, 1.7, t) * (1.8 * saturate(2.0 - row * 1.3));
+    float ruffled = 0.5; // toward the horizon a patch is thinner than a pixel: rows of lines
+    [branch] if (row < 6.0)
+    {
+        ruffled = smoothstep(0.22, 0.72, BbtsNoise2(float2(0.82 * p.x + 0.57 * p.y, -0.57 * p.x + 0.82 * p.y) / float2(64.0, 27.0) + float2(t * 0.006, t * 0.02)).x);
+        ruffled = lerp(ruffled, 0.5, smoothstep(2.0, 6.0, row));
+    }
+
+    float2 swell = float2(0.0, 0.0);
+    [branch] if (row * 1.3 < 2.0)
+    {
+        swell = BbtsRipple(p, 9.0, 1.7, t) * (1.8 * saturate(2.0 - row * 1.3));
+    }
+
     float2 q = p - swell * 6.0;
     float2 s = float2(0.0, 0.0);
     [unroll] for (int k = 0; k < 5; k++)
@@ -124,10 +134,11 @@ float3 BbtsMirrorAurora(float3 d)
 // What a mirrored ray is moved sideways by. At a flat view a ripple moves it up and down but hardly sideways, and the side of a cloud
 // or a bank stood on the lake as one straight upright cut. So the slope pushes the ray, and the side breaks up into level fingers,
 // as the eye expects it from water. The push goes the way the ripple turns the ray anyway (against it the two cancel some 20
-// degrees down, and the image stands still there) and ends where the ripple does enough by itself.
+// degrees down, and the image stands still there). It stays whole down to 40 degrees, where the ripple's own turn is still small:
+// a cloud whose crown stands higher than the picture has only its steep flank in the lake before the viewer's feet.
 float3 BbtsSeaPush(float2 slope, float3 Vw)
 {
-    return float3(slope.x, 0.0, slope.y) * -saturate(1.0 + 1.8 * Vw.y);
+    return float3(slope.x, 0.0, slope.y) * -saturate(1.5 + 0.8 * Vw.y);
 }
 
 // How far the ripples too small to see smear the mirrored sky (radians). Less than their full slope: smeared by all of it, the image
@@ -155,15 +166,23 @@ float4 BbtsSeaSky(float3 sky, float3 horizon, float3 d, float soft)
     float2 smear = float2(max(1.5 * soft - 0.012, 0.0), soft);
     float3 from = normalize(_Sc_CloudFrom.xyz + float3(0.0, 1e-4, 0.0));
     float fair = saturate(1.3 * (dot(_Sc_CloudLit.rgb, BBTS_SEA_LUM) / max(dot(horizon, BBTS_SEA_LUM), 1e-3) - 1.0)); // the sunny side outshines the sky: 0 under a closed deck by day. By night it is 1 as well, the sky being nearly black, and the shade below comes out close to the cloud's own
+    float sunny = fair * (1.0 - BbtsWaterNight());
+    float foot = smoothstep(0.0, 0.12, d.y); // the drawn cloud fades into the horizon as well, and the land hides its foot
     [unroll] for (int k = 0; k < BBTS_MIRROR_CLOUDS; k++)
     {
         float4 card = _Sc_CloudCard[k];
         float4 size = _Sc_CloudCardSize[k]; // z = the slice, w = where its flat base lies
         float along = dot(d, card.xyz);
+        float2 half2 = 1.0 / max(size.xy, 1e-3) + float2(0.0, soft);
+        [branch] if (card.w <= 0.0 || along <= 0.05 || along * along * (1.001 + dot(half2, half2)) < 1.0)
+        {
+            continue; // outside the circle around its card, as most of the sky is
+        }
+
         float3 right = normalize(float3(card.z, 1e-5, -card.x));
         float3 up = cross(card.xyz, right);
-        float2 q = float2(dot(d, right), dot(d, up)) * size.xy / max(along, 0.05);
-        [branch] if (card.w > 0.0 && along > 0.05 && abs(q.x) < 1.0 && abs(q.y) < 1.0 + soft * size.y)
+        float2 q = float2(dot(d, right), dot(d, up)) * size.xy / along;
+        [branch] if (abs(q.x) < 1.0 && abs(q.y) < 1.0 + soft * size.y)
         {
             float2 uv = 0.5 + 0.5 * float2(-q.x, q.y); // the card's own x runs against `right`
             float4 shape = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Sc_CloudShapes, sampler_Sc_CloudShapes, uv, size.z,
@@ -176,6 +195,11 @@ float4 BbtsSeaSky(float3 sky, float3 horizon, float3 d, float soft)
             // The bright lining of every round head on its side toward the sun. A line along the outline itself was a contour drawn on the lake.
             float toward = tn.y * dot(from, up) - tn.x * dot(from, right);
             lit = max(lit, smoothstep(0.40, 0.90, length(tn)) * smoothstep(-0.10, 0.55, toward) * smoothstep(0.05, 0.35, rise));
+            // In fair weather a lake shows a cloud's lit crown and hardly its shade. With all of its shade at one even tone and thin bright
+            // lines along its heads, the whole outline lay on the water as a grey slab. So the light rises evenly toward the crown, more on
+            // a cloud across from the sun, and the shade below lets the sky through (`cover`).
+            float crown = smoothstep(0.0, 1.0, rise) * lerp(0.55, 0.90, saturate(0.5 - 0.5 * dot(card.xyz, from)));
+            lit = lerp(lit, max(0.45 * lit, crown), sunny);
             // Its shade in the hue of the sky it hangs in, at its own brightness: the drawn one has that from the air before it, and a warm grey
             // over blue water is brown.
             float3 dim = lerp(_Sc_CloudShade.rgb, horizon * (dot(_Sc_CloudShade.rgb, BBTS_SEA_LUM) / max(dot(horizon, BBTS_SEA_LUM), 1e-3)), 0.60);
@@ -186,9 +210,9 @@ float4 BbtsSeaSky(float3 sky, float3 horizon, float3 d, float soft)
             hue = lerp(hue, horizon, (0.12 + 0.26 * (1.0 - saturate(card.y * 2.5))) * (1.0 - 0.6 * lit)); // the air before it, or its shade is brown on blue water
             // Smeared far, the outline no longer ends inside its card: it fades toward the border, or a card's edge stood on the lake.
             float2 room = saturate((float2(1.0, 1.0 + soft * size.y) - abs(q)) / (smear * size.xy + 0.02));
-            float cover = shape.a * room.x * room.y * saturate(card.w);
+            float cover = shape.a * room.x * room.y * saturate(card.w) * foot * (1.0 - 0.75 * sunny * (1.0 - smoothstep(0.0, 0.6, lit)));
             sky = lerp(sky, hue, cover);
-            bright = lerp(bright, max(lit, 0.42 * fair), cover);
+            bright = lerp(bright, lit, cover);
         }
     }
 
@@ -197,10 +221,11 @@ float4 BbtsSeaSky(float3 sky, float3 horizon, float3 d, float soft)
 
 // The mirror where it holds a sunlit cloud: more than its due. Looked down at, a true mirror gives a seventh of the cloud's light, and
 // over blue water that seventh of a white or an orange cloud is grey. In rain and by night the true mirror has to do, or a grey lid
-// lies on the lake.
-float BbtsSeaBright(float mirror, float bright)
+// lies on the lake. Before one's feet it is close to the true share again: lifted there as well, the pieces the ripples cut out of a
+// cloud lay on the dark water as scraps of paper.
+float BbtsSeaBright(float mirror, float bright, float facing)
 {
-    return lerp(mirror, max(mirror, 0.65), 0.70 * bright);
+    return lerp(mirror, max(mirror, 0.65), 0.70 * bright * (1.0 - 0.85 * smoothstep(0.22, 0.58, facing)));
 }
 
 // How much of the sky and the shore the surface mirrors, as BbtsWaterMirror but steeper: less where one looks into the water,
@@ -248,8 +273,9 @@ float BbtsSeaSparkle(float2 p, float2 sunWay, float2 eyeWay, float across, float
 }
 
 // The sun's path as a share of its light, as BbtsSunPath but broken by the crisp ripples and with sparkles in place of its
-// wide soft shimmer: a glittering column toward a low sun, single points of light on the water before a high one.
-float BbtsSeaGlitter(float3 toSun, float3 Vw, float3 wave, float facing, float2 p, float t, float dist)
+// wide soft shimmer: a glittering column toward a low sun, single points of light on the water before a high one. `cloudSun` =
+// BbtsCloudShade at this place, which the water's body has asked for already.
+float BbtsSeaGlitter(float3 toSun, float3 Vw, float3 wave, float facing, float2 p, float t, float dist, float cloudSun)
 {
     float moon = BbtsMoonUp();
     float up = moon > 0.0 ? moon : smoothstep(-0.02, 0.06, toSun.y);
@@ -269,14 +295,14 @@ float BbtsSeaGlitter(float3 toSun, float3 Vw, float3 wave, float facing, float2 
         path += 4.5 * BbtsSeaSparkle(p, sunWay, normalize(Vw.xz + float2(1e-4, 0.0)), across, across / max(abs(Vw.y), 0.02), t, chance);
     }
 
-    float open = 1.0 - saturate((1.0 - BbtsCloudShade(float3(p.x, 0.0, p.y))) * 4.0); // a cloud's shadow takes a quarter of the light at most, but all of the glitter
+    float open = 1.0 - saturate((1.0 - cloudSun) * 4.0); // a cloud's shadow takes a quarter of the light at most, but all of the glitter
     return path * up * open * lerp(0.10, 0.92, pow(1.0 - saturate(facing), 3.2));
 }
 
 // The far sea's whole mirror by the near water's functions, so no ring shows where the chunks end: `body` = its lit colour,
 // `horizon` = the sky's colour there, `share` = how much of the surface is sea and not veiled by the haze. The mirrored sun takes it
 // twice, as near by: once as a light in the haze, once with the whole mirror.
-float3 BbtsSeaFar(float3 body, float3 horizon, float3 Vw, float3 wave, float3 hue, float3 light, float3 toSun, float3 wp, float t, float dist, float share)
+float3 BbtsSeaFar(float3 body, float3 horizon, float3 Vw, float3 wave, float3 hue, float3 light, float3 toSun, float3 wp, float t, float dist, float share, float cloudSun)
 {
     float3 rn = normalize(float3(-wave.x, 1.0, -wave.y));
     float3 Rw = reflect(Vw, normalize(float3(-wave.x * 0.60, 1.0, -wave.y * 0.60)));
@@ -286,8 +312,8 @@ float3 BbtsSeaFar(float3 body, float3 horizon, float3 Vw, float3 wave, float3 hu
     float4 seen = BbtsSeaSky(BbtsMirrorSky(skyRay, horizon), horizon, BbtsSeaCloudRay(Rw, skyRay, BbtsSeaPush(wave.xy, Vw)), BbtsSeaSoft(wave.z));
     float3 mirrored = BbtsSeaTinted(seen.rgb, hue, facing);
     mirrored += light * (min(pow(saturate(dot(Rw, toSun)), 220.0) * 1.5, 1.5) * share);
-    float3 col = lerp(body, mirrored, BbtsSeaBright(BbtsSeaMirror(facing, 0.0, dist, 1.0), seen.a) * share);
-    return col + light * (BbtsSeaGlitter(toSun, Vw, wave, facing, wp.xz, t, dist) * _Sc_LookWater.z * share);
+    float3 col = lerp(body, mirrored, BbtsSeaBright(BbtsSeaMirror(facing, 0.0, dist, 1.0), seen.a, facing) * share);
+    return col + light * (BbtsSeaGlitter(toSun, Vw, wave, facing, wp.xz, t, dist, cloudSun) * _Sc_LookWater.z * share);
 }
 
 #ifdef BBTS_SEA_BANKS

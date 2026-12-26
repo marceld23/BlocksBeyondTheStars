@@ -30,6 +30,8 @@ namespace BlocksBeyondTheStars.Client
         private const int OutdoorClearHeight = 14;      // … and above the ground
         private const int OutdoorBlockedFeet = 100000;  // a spot whose own cells are taken is the last resort
 
+        private Vector3 _outdoorSpot; // where the player came to rest; the sweep ends when he is no longer there
+
         /// <summary>The outdoor phase's length from <c>-perfOutdoor</c>, 0 without the flag.</summary>
         private static float OutdoorSeconds()
         {
@@ -48,7 +50,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Puts the player onto free ground near the aim (an authoritative teleport — the solo player is the
         /// world's admin) and waits for the view to stream and mesh.</summary>
-        private static IEnumerator StandOutdoors(GameBootstrap boot, Vector3 spawn)
+        private IEnumerator StandOutdoors(GameBootstrap boot, Vector3 spawn)
         {
             int aimX = Mathf.FloorToInt(spawn.x), aimZ = Mathf.FloorToInt(spawn.z + OutdoorAheadBlocks);
             var source = boot.FarView != null ? boot.FarView.MainThreadSource : null;
@@ -56,6 +58,7 @@ namespace BlocksBeyondTheStars.Client
             Debug.Log($"[PerfProbe] Outdoor phase: standing at {x}, {y}, {z} ({(blocked < 0 ? "no far view to ask" : blocked + " cells in the way")}).");
             boot.Network.SendAdminCommand("teleport_to_location", x: x + 0.5f, y: y + 1f, z: z + 0.5f);
             yield return new WaitForSecondsRealtime(OutdoorSettleSeconds);
+            _outdoorSpot = boot.PlayerPosition;
         }
 
         /// <summary>The nearest column of solid land around the aim with free air, and its ground's top; without one, the

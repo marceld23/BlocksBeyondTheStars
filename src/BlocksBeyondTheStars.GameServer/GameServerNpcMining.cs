@@ -417,7 +417,7 @@ public sealed partial class GameServer
         }
 
         var below = _world.GetBlockIfLoaded(new Vector3i(cell.X, cell.Y - 1, cell.Z));
-        return _floraHangingIds.Contains(below.Value) || HoldsMountedLight(cell) // #2683: a wall torch, a hanging lantern
+        return _floraHangingIds.Contains(below.Value) || HoldsMountedLight(cell) || HoldsSidePlant(cell) // #2683: a wall torch, a hanging lantern
             || _repo.HasPlayerBlockEdits(_world.LocationId, aboveCell, aboveCell);
     }
 

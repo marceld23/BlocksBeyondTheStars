@@ -141,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
                 _urp = new VisorUrpCompositor(MainCamera, _shader);
                 ForgetUrpConstants(); // #4461: a fresh compositor has a fresh material with none of them set
                 _urp.SetHud(_rtHandle);
+                VisorUrpCompositor.KeepPlain(_hudCam);
                 CreateOrientationMarker();
             }
             else

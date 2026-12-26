@@ -538,7 +538,7 @@ public sealed partial class GameServer
                 // A plant that opens onto the void (no opaque face, no collider) would be see-through and let a
                 // boarder walk out into space — drop it rather than stamp it. Evaluated against the build's own
                 // cells, so the verdict is independent of how it was authored (editor palette, import, etc.).
-                if (IsFlora(kv.Value.Value) && FloraCellOpensToVoid(GetCell, kv.Key))
+                if (IsFlora(kv.Value.Value) && FloraCellOpensToVoid(GetCell, kv.Key, IsHangingGrowth(kv.Value.Value)))
                 {
                     continue;
                 }

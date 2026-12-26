@@ -461,7 +461,22 @@ namespace BlocksBeyondTheStars.Client
                     return big; // a titan's or a colossus' own picture (CreatureBuilder.BigCoat.cs); null for every other animal
                 }
 
-                string hide = _hides.For(part);
+                var m = Made(part, _hides.For(part));
+                _mats[part] = m;
+                return m;
+            }
+
+            /// <summary>The material of a part with bare skin (a snout, a belly, the inside of an ear). The bristle tile is a field
+            /// of thick stubs that wants the blades of the coat over it: without them it reads as scales, so there the skin
+            /// between bristles is short-haired. Not a big animal's: it wears one picture all over.</summary>
+            public Material Bare(CoatPart part)
+                => !LookProbe.FacesOff && GameLook.Coats && !WholeBody && _hides.For(part) == "bristles" && HideTex("fur") != null
+                    && !GameTextures.ShowsPaintedTile(CreatureHides.TileKey("bristles")) // the player's own picture stays
+                    ? Made(part, "fur")
+                    : Mat(part);
+
+            private Material Made(CoatPart part, string hide)
+            {
                 bool accent = part is CoatPart.Belly or CoatPart.Ornament;
                 var (own, mul) = accent ? (_belly, _bellyMul) : (_body, _bodyMul);
                 var coverage = CreatureCoat.Coverage(Pattern, part);
@@ -483,7 +498,6 @@ namespace BlocksBeyondTheStars.Client
                     _pinned.Add(m);
                 }
 
-                _mats[part] = m;
                 return m;
             }
 

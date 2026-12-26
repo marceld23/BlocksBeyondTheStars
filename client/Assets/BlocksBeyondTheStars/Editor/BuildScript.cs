@@ -64,6 +64,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             "BlocksBeyondTheStars/PlantBody",    // Small plants as bodies (PlantBodies)
             "BlocksBeyondTheStars/CreatureCoat", // Fur and feathers as geometry (CoatForms)
             "BlocksBeyondTheStars/CritterBody",  // The micro-fauna as small bodies (CritterBodies)
+            "BlocksBeyondTheStars/CritterFine",  // ... and as the fine forms of desktop Medium and High (CritterFineBodies)
             "BlocksBeyondTheStars/HeatHaze",
             "BlocksBeyondTheStars/LitColor",
             "BlocksBeyondTheStars/MeadowFlower", // #3056: the High preset's meadow flowers (GrassShells.Flowers)
@@ -72,6 +73,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             "BlocksBeyondTheStars/Particle",
             "BlocksBeyondTheStars/ParticleAlpha",
             "BlocksBeyondTheStars/ParticleSmoke", // #3274: sun-lit, eroding smoke puffs (FxKit Smoke/Plume)
+            "BlocksBeyondTheStars/WeatherBit",   // The weather's particles with forms (WeatherBits, Medium+ desktop)
             "BlocksBeyondTheStars/PlanetRing",
             "BlocksBeyondTheStars/PlanetLimb",   // #2400: the lit atmosphere rim of a planet seen from orbit
             "BlocksBeyondTheStars/ScatterLit",
@@ -230,6 +232,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             {
                 RemoveAutoFullscreen(outDir);
                 StripBundledServerFromWebGLOutput(outDir);
+                StripSurfaceFormsFromWebGLOutput(outDir);
                 // Baked into the player above; back to the committed value so a local WebGL build leaves
                 // ProjectSettings.asset unchanged.
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.NotAllowed;
@@ -245,21 +248,29 @@ namespace BlocksBeyondTheStars.Client.EditorTools
         /// (and a stray platform binary) that must not ride along in the web bundle. Only the build OUTPUT is
         /// touched; the source project is left intact so a later desktop Singleplayer build/run still finds it.</summary>
         private static void StripBundledServerFromWebGLOutput(string outDir)
+            => StripFromWebGLOutput(outDir, "server", "the bundled native server");
+
+        /// <summary>The surface forms are read on desktop Medium and High only (client/SurfaceForms, synced by the same
+        /// script for every build), so the browser bundle must not carry their 2.5 MB. Output only, as above.</summary>
+        private static void StripSurfaceFormsFromWebGLOutput(string outDir)
+            => StripFromWebGLOutput(outDir, "surface_forms", "the desktop surface forms");
+
+        private static void StripFromWebGLOutput(string outDir, string folder, string what)
         {
-            string serverDir = Path.Combine(outDir, "StreamingAssets", "server");
-            if (!Directory.Exists(serverDir))
+            string dir = Path.Combine(outDir, "StreamingAssets", folder);
+            if (!Directory.Exists(dir))
             {
                 return;
             }
 
             try
             {
-                Directory.Delete(serverDir, recursive: true);
-                Debug.Log($"WebGL: stripped the bundled native server from the build output ({serverDir}).");
+                Directory.Delete(dir, recursive: true);
+                Debug.Log($"WebGL: stripped {what} from the build output ({dir}).");
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"WebGL: could not strip the bundled native server at {serverDir}: {ex.Message}");
+                Debug.LogWarning($"WebGL: could not strip {what} at {dir}: {ex.Message}");
             }
         }
 

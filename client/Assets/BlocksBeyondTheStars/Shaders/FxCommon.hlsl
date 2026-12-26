@@ -52,7 +52,7 @@ float3 BbtsFxLights(float3 wp, float3 N, float3 albedo)
     return albedo * acc;
 }
 
-#if !defined(SHADER_API_GLES3) && !defined(SHADER_API_WEBGPU)
+#if !defined(SHADER_API_GLES3) && !defined(SHADER_API_WEBGPU) && !defined(BBTS_PLAIN_BLOCKS) // Medium and High (HullSkinLight.cs)
 #define BBTS_HULL_LIGHT 1
 
 // 0: xyz the hull's middle (world), w how much of the light it has (0 = no hull)   1: xyz 1 / its half size, w how round it is lit

@@ -344,7 +344,8 @@ worlds of the same planet type grow different species) by
 **Trees:** exactly **one tree species per world** (its own name + toxicity), growing in up to **5 form
 archetypes** (Broadleaf / Conifer / Palm / Jungle / Dead) — whichever the biome theme allows. Trees
 cluster via a forest mask (`TerrainScale × 2`): dense grove >0.62 → 9× local density, fringe 2×, open
-land 0.15×. Fungal/crystal themes grow no trees (giant mushrooms instead).
+land 0.15×; from **generation 62** the fringe and the open land gather theirs in groups and the groves have clearings (§81).
+Fungal/crystal themes grow no trees (giant mushrooms instead).
 
 All plant life on a world is re-tinted to one seeded **flora base hue** (green-dominant, with rarer
 brown/pink/violet/amber exotics).
@@ -4976,7 +4977,7 @@ The module, the waiter and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS
 **Why.** The tier I cyber parts get a place that sells them and puts them in: a small shop with a cyborg trader. It stands in
 about half of the cities, never in a town, a village or a hamlet; new worlds only.
 
-**The gate.** `WorldDescription.ImplantShopGeneration` = 61 = `CurrentTerrainGeneration`. Server-side stamps only: no chunk of
+**The gate.** `WorldDescription.ImplantShopGeneration` = 61. Server-side stamps only: no chunk of
 any generation changes, and a settlement that already stands replays its pinned plan. No new block, so no save-version change.
 
 **What is drawn.** The seventh city kits `city_grown_7` / `city_grid_7` (`minTerrainGeneration` 61; the sixth city kits:
@@ -4992,3 +4993,249 @@ The module, the trader and the counter are in [CITY_BUILDINGS.md](CITY_BUILDINGS
 
 **Tests.** `ImplantShopTests`, `ImplantShopGenerationPinTests` (generation 60 bit for bit as before), `CityBuildingsPlanTests`,
 `EarthCityBuildingsTests`, `CityPostsTests`, `CosyRoomsGenerationTests` (the generation pin).
+
+## 79. Generation 62 — the growth forms: crystal groups, ball plants, thick tufts, corals and vines (2026-12-25)
+
+**Why.** Every plant of the ground was a small thing in one cell, so the foreground of a world stayed empty. Six new wild plants
+are whole bundles, up to 1.7 blocks long: the **crystal group** (`flora_prismcluster`), the **ball plant** (`flora_orbcluster`) and
+the **thick grass tuft** (`flora_bigtuft`) are the hearts of the plant groups; the **finger coral** (`flora_fingercoral`), the
+**ledge vine** (`flora_ledgevine`) and the **blossom vine** (`flora_blossomvine`) have places of their own (below). New worlds only.
+
+**The gate.** `WorldDescription.GrowthFormsGeneration` = 62 = `CurrentTerrainGeneration`. Below it no bundle stands anywhere, on no
+planet of the save, and every chunk is bit for bit what it was. Six new blocks shift the block ids → **save version 31**.
+
+**One block = one bundle.** No multi-cell plant, no shape code, no colour of its own on the voxel. `GrowthForms`
+(`src/BlocksBeyondTheStars.Shared/World/GrowthForms.cs`) holds what server, world generation and client must agree on: which blocks
+they are, how tall the bundle in a cell is — one of four steps from the cell's canonical position (crystal group 0.95–1.45, ball plant
+0.6–1.1, tuft 0.7–1.1, coral 0.5–1.1 blocks) —, which of them hang (`Hangs`: the height is then the length drawn downward from the top
+of the cell; ledge vine always 1.0, so that cells below each other join, blossom vine 0.9–1.7), that the crystal group and the coral are
+minerals, and how long each takes to come back. The client builds one mesh per step; nothing is sent.
+
+**The species.** Six `FloraCatalog` rows with `Growth: true`, appended before the crops. The flag keeps them out of the ordinary
+scatter and out of the surface coverage rule (`FloraGenerator`): only their own pass plants them. They have a coined name per world like
+every wild plant; they roll toxic like the others, but the crystal group and the coral never do. In the roster of a world whose
+type the table does not name, or of an older world, they are not active.
+
+**Where they stand — `WorldGenerator.GrowthGen62.cs`, called after the singing meadows and before the rune shrines.**
+
+1. *The heart of a group.* The groups lie in the cells of generation 48 (§63), gathered in stands (§80). A cell that holds a group gets a
+   heart with the chance `hearts`; its form is rolled from the shares of the planet type.
+2. *The place.* The heart may leave the middle of its group by 3 or 6 blocks (`search`) for the place it likes best (`places`): bare
+   rock, the foot of a wall of two blocks, a shore, the edge of lava, the foot of a tree, open ground.
+3. *The bundles.* They fill the cells round that place from the middle outwards (at most two blocks away), some thick tufts at the rim.
+   A bundle needs dry ground its catalog row names, at most one block higher or lower than the heart. Rune shrines, reserved sites,
+   geysers, blowholes, tar, sand seas and cave mouths are kept clear; the landing pads clear their ground after the pass.
+4. *The payment.* A hectare must give about as much as before, so the small plants of the group make room: `GrowthRules.Settle` plants a
+   bundle only when the group's small plants can pay for its fibre, and then takes away those that bring fibre, berries and crystals
+   closest to even. `smallPlantsKept` of them always stay, and so does a plant that gives something of its own (the bellflower's blue
+   blossom, the gas bloom's gland, on a world without crystal groups also a plant that gives a crystal). A crystal group asks for no payment (it stands where nothing grows); on its
+   worlds the other hearts give up a crystal plant, and `crystalColumns` says how many of the loose crystal columns stay standing.
+   Vines hang where no small plant stands either, so every heart of their worlds gives up some more fibre and berries for them
+   (`vineFibre`, `vineBerries`: the average per heart). The coral's salt is new and is paid by nobody.
+
+A heart is a pure function of the seed and the group cell (`BuildGrowthHeart`), worked out once and remembered; every chunk it reaches
+writes its own part. The chunk only answers whether a cell is free: air, or one of the pass's own list of small wild plants (not
+`IsWildSmallPlant`, which belongs to the wild hives). Two hearts in one column: the higher rank has it, in every chunk.
+
+**The three with places of their own.** They are drawn apart from the hearts' shares, each from the seed and the world position alone:
+
+- *Finger coral* (`WorldGenerator.CoralGen62.cs`): the heart of a group becomes a coral group for its share when it finds the edge of the
+  sea or of lava within `search` — no river bank — and never stands higher than the column that leans on the water. A group whose middle
+  lies on open sea floor under at least two blocks of water is a **reef** with the chance `seabed`: two to four corals, written into the
+  water; nothing makes room, because no small plant stands there.
+- *Ledge vine* (`WorldGenerator.LedgeVineGen62.cs`): the world is laid out in **stretches of 22 columns** in both directions, wrapped
+  round the world and never in line with the chunks. A stretch's hash says whether it has a curtain, how wide it is (`min`–`max`) and
+  where it begins; its last column stays free, so no two curtains join. A column of a curtain asks its neighbour's `ColumnProfile`: ground three blocks and more above its own (and above the
+  water), or a band of rock (an island, a crown). The strand hangs from the top of that wall, one to four cells, and ends at least one
+  block above the ground. A band that is thinner than three blocks and an overhang that closes on the wall leave one cell. A cave mouth
+  in the wall ends the strand, and strands of two walls that would meet in one column are not both hung. Shrines, reserved sites and landing pads are left out. No block is read that another chunk owns, so a
+  curtain across a chunk's edge goes on behind it.
+- *Blossom vine* (`WorldGenerator.BlossomVineGen62.cs`): the technique of the tree fruit — a second recorder keeps the tree's whole
+  cell sequence, and only air under a leaf that was really written gets a strand, three blocks and more above the ground. Blossom,
+  willow, jungle and umbrella trees only; the crown itself stays bit for bit as it was. Giant trees, the trees on bands and those
+  the player grows bear none. Only leaves high enough over the ground are picked from, and in a thick wood twice as many, because
+  neighbouring crowns take most of the places. The strands are hung after every other pass that grows something, so they keep no leaf of a later tree
+  away.
+
+**The table — `data/growth.json`** (`GrowthTable`, checked by `GameContent.Validate`). `forms`: bundles per heart, rim, search, places.
+`worlds`: the shares per planet type — of the hearts for the first three (together at most 1), of their own places for the others,
+and `seabed`. A type that is not named grows none — airless and void worlds, asteroids, the Sol system, ice
+worlds, the crystal worlds (a later step) and the worlds with a look of their own. **Frozen once released:** a change moves the plants
+of every generation-62 world, so later tuning needs a new generation.
+
+**A world made without plants** (the option `FloraDensity` off, `WorldGenerator.PlantsOn`). The vines and the corals stay away, and ball
+plants and tufts find no small plant to pay for them. The crystal groups stay: they stand for the loose crystals the pass has taken.
+No lone great tree is an eye-catcher there (§80); the far view hears of it by `FarTerrainWorldInfo.NoPlants` and draws no trees.
+
+**The rules around them.** One hit of the bare hand takes a bundle; the same block grows back — the plants after 30 s, the blossom vine
+after two minutes, the crystal group and the coral after ten (`GrowthForms.RegrowSeconds`), whatever the weather, and a copy bred in the
+lab as slowly. A coral also grows back into the water that ran into its cell. When the ground is dug away a wild plant vanishes as ever,
+a crystal group drops its crystal. The scanner calls the crystal group inert, the ore scanner shows it, and wilderness gatherers leave
+the two minerals alone. None burns, and none lights its surroundings (their soft glow at night is the client's, LOOK.md); the
+blossom vine is a flower for the hives.
+
+**What holds a vine — `GameServerGrowthRoots.cs`.** `FloraCatalog.Clings` marks a plant that roots in the block **beside** it. Any solid
+block on one of its four sides holds it, by the rule of a wall torch (`PropShapes.HoldsLight`), so a vine never holds another and
+cutting one cell drops no other. The prop-support hook asks the four neighbours of a lost block; a cut cell whose last hold goes does
+not come back. The blossom vine roots in the block above it, like the other hanging plants.
+
+**Planted by the player.** An item per form with `placesBlock` and a hand recipe that costs about what picking the plant gives
+(`crystal_seed`, `orb_seed`, `tuft_seed`, `ledgevine_cutting`, `coral_fragment`, `blossomvine_cutting`). The crystal seed grew the small
+`flora_crystal` before; planted ones stay. The forms may stand on any solid block as decoration (`FloraMayStand`); they grow back only
+where their catalog row lets them, a pot and a hydro tray included, and VEGA says so once (`vega.hint.plant_stays_picked`). A bred copy
+always stands on soil, whatever its parent held on to.
+
+**Cost.** All six together, generation 61 against 62 on eight planet types (desktop, Release): 0–0.15 ms more per surface chunk where
+neighbouring chunks share their hearts and columns, 0–1.2 ms more for a lone one.
+
+**Tests.** `GrowthFormsTests` (heights, blocks, table, rules of a heart), `GrowthWorldTests` (fibre, berries and crystal per hectare,
+generation 61 against 62, on several worlds; 15–20 crystal groups a hectare of savanna; the same heart whichever chunk asks first; the
+ground, the water and the trees stay what they were), `GrowthPlacesTests` (what holds a ledge vine, how wide a curtain is and that no
+chunk's edge cuts it; corals at the sea, on its floor and beside lava; strands per tree), `GrowthServerTests` (picking, growing back,
+digging, scanning, gatherers, bred copies), `GrowthGardenTests` (planting all six, decoration, refusals, what holds a vine).
+
+## 80. Generation 62 — stands: things gather, open ground between, and eye-catchers (2026-12-25)
+
+**Why.** Every plant, boulder, crystal and dead tree was rolled on its own, column by column. Each roll was right, and the sum was an
+even scatter: no view, no thicket, nothing to walk to. Now one mask says where the land is full and where it is open. The terrain
+itself (mountains, plains, rivers, seas, climate, forests) does not change, and neither does the amount of things: what a hectare
+gives to pick stays about the same.
+
+**The gate.** The same as §79, `WorldDescription.GrowthFormsGeneration` = 62; no number was raised for it. Every chunk of generation 61
+and older stays bit for bit. No new block, nothing in the save, and on the wire one additive flag (`FarTerrainWorldInfo.NoPlants`, §79).
+
+**The mask — `WorldGenerator.LandGroupsGen62.cs`.** `LandStandAt(seed, x, z)` is 0 on open ground and 1 in the thick of a stand: one
+octave of the wrapped noise, cut symmetrically round its middle, so its mean is one half (`LandStandMean`) on every world. A stand is
+about 27 blocks wide, and so is the open ground between two. Calm landscapes (§76) have larger stands, exciting ones smaller ones; the
+share stays. `LandStandFactor(open)` turns it into a factor on a chance: `open` on open ground, more inside, 1 on average. **Everything
+that gathers asks this one mask**, so plants, stones and crystals stand together.
+
+**The small plants.** They keep the group cells of generation 48 (§63), with three differences:
+
+- Whether a cell holds a group is a roll against the mask (`LandCellOpenChance` … `LandCellStandChance`): nearly always in a stand,
+  hardly ever on open ground. The groups are larger (radius 2.4 to 4.8 blocks) and close up in the core of a stand.
+- *Water.* A cell beside open water holds a group with at least `LandShoreChance`, whatever the mask says: a shore is green. The strip
+  behind it, about 15 columns from the water, gets `LandBehindShoreShare` of its chance and so pays for the shore. Ice, lava, water
+  more than three blocks up or down and marshes do not count. Only the rolls that water could decide look at the land, the ring that
+  settles most of them first; the answer is remembered per cell.
+- *A fourth zone.* Besides open ground, ring and inside there is the **gap**, the ground between the groups of one stand. The density of
+  each zone is `LandZoneFactor`, balanced with the measured `LandZoneShare` so that the mean factor is 1; what the density cap cuts off
+  in a full zone goes to the next one (`StandFloraDensity`). Whoever changes the mask or the size of the groups must measure the shares
+  anew: the harvest hangs on them.
+
+**Set dressing and giant plants — `WorldGenerator.PropGroupsGen62.cs`.** The natural rows of the prop table (boulder, ice boulder, lava
+spatter, cairn, crystal shard, crystal cluster, dead tree, fallen log, termite mound, bone pile) and the giant flora carry a `PropStand`:
+
+- Their chance is multiplied with `LandStandFactor(PropOpenShare)`: a quarter on open ground, up to 1.75 times in the thick.
+- A rolled place **leans** on the best spot within four blocks: stones and bones lie at the foot of a wall or below a drop, crystals stand
+  at a rock edge or on bare rock, trunks one step off a wall, a cairn on the highest spot around.
+- In the thick a boulder becomes a group, one large stone with two or three small ones, and a crystal shard a few shards leaning
+  together. Fewer rolled places pay for that (`StoneGroupShare`, `ShardGroupShare`): the number of stones stays, the large ones hold
+  more blocks. Every column of a group is filled up from its own ground, so nothing hangs.
+- **Trunks, logs, mounds and giant plants stand in company.** In the thick about one of three rolled places is kept (`TrunkGroupShare`,
+  `GiantGroupShare`) and gets two or three of its kind round it, 3 to 7 blocks away, giant plants 5 to 7 (`CompanyOffset`). On open ground
+  single ones stay. A companion is a plant or a trunk of its own: it asks for its own ground, leans on its own and takes its shape from its
+  own column. It does not ask whether the first one found ground, so a chunk works out only those that can reach it, and the number per
+  hectare stays. Two giant plants never stand within three blocks of each other on both axes (`GiantRoom`; the one with the lower hash
+  falls away), so the arms of two cacti never touch. They leave an eye-catcher's foot free.
+- *The number per world* (`PropWorldShare`). None of these rows lies on a sand sea; the land round it bears their share, so such a world
+  has as many as before. The giant cacti alone still stand on it, hardly any other ground of that world is sand. And a prop now takes the
+  cell of a small plant instead of vanishing behind it. On lush worlds that hid up to a fifth of them, so the chance is lower there. The
+  rule ends at a plant chance of 0.55 (`PropPlantsMost`): on the flower fields (0.73) it took a sixth of the boulders and a quarter of
+  the crystal, now they keep all their boulders and 88 % of the crystal (424 hectares).
+
+*Measured*, generation 61 → 62. Clumping of one kind alone, its neighbours within 12 blocks over those of an even scatter on the same
+ground; in brackets the number per hectare. 90 to 340 hectares a type; the scarce things still swing by a tenth to a fifth:
+
+| Type | boulders | dead trees and logs | giant plants |
+|---|---|---|---|
+| savanna | 1.2 → 6.6 (9.6 → 9.4) | 1.2 → 5.0 (12.5 → 12.5) | 1.0 → 3.1 (7.1 → 7.4) |
+| desert | 1.1 → 5.8 (11.4 → 10.8) | 1.0 → 3.1 (23.2 → 23.2) | 1.0 → 2.3 (10.2 → 10.7) |
+| red desert | 1.0 → 5.4 (11.7 → 10.8) | 1.1 → 3.1 (23.3 → 23.6) | 1.0 → 2.3 (7.3 → 7.1) |
+| boreal | 1.3 → 7.5 (8.3 → 7.8) | 1.2 → 5.9 (10.2 → 9.2) | 1.0 → 1.5 (7.1 → 6.6) |
+| jungle | 1.1 → 7.8 (6.8 → 6.2) | 1.1 → 5.5 (9.5 → 9.1) | 1.0 → 1.6 (15.4 → 15.6) |
+| crystal | 1.0 → 5.1 (11.7 → 10.9) | – | 1.0 → 1.9 (33.5 → 32.0) |
+
+The giant ferns of a jungle's and a boreal world's mud stand so close anyway that a group hardly shows. A chunk column pays 0.02 to 0.05 ms
+more for the companions, once for all the chunks above each other.
+
+Finds and made things (monolith, stone circle, ruins, probe, rib cage, scrap) keep their even scatter: `PropStand.None`. A place is a
+pure function of the seed and the position, worked out once per chunk column with everything that can reach into it, and remembered.
+
+**Eye-catchers — `WorldGenerator.EyeCatchersGen62.cs`, `EyeCatcherShapes.cs`.** A grid of cells about 156 blocks wide holds at most one
+each. How many of them do depends on the landscape: 95 % on a wide plain, 50 % among great mountains, which catch the eye themselves. Of
+twelve places in the cell the one that is seen from farthest away is taken: raised over its surroundings, open, beside a stand. A place in a
+hollow is never taken (`EyeHollow`), so in broken country more cells stay empty.
+
+- **A lone great tree** — an ordinary giant tree with a place of its own (`LoneTreeAt`), so the trunk's site test and the streaming know
+  it without a second rule. The far view draws it too (`LoneGreatTreesIn`).
+- **A tor** — a weathered rock, rather on a hill, 5 to 9 blocks high, with a few loose stones at its foot.
+- **A crystal group** 4 to 6 blocks high, only on worlds that had loose crystals up to generation 61 (`CrystalPropsFor`).
+
+Dry and firm ground only: no water, tar, sand sea, geyser, blowhole or cave mouth, and nothing a tree or a Fifi plant would grow into; the
+giant mushrooms and the giant plants keep away from it by themselves (`EyeCatcherClaims`). A rune shrine, a landing pad or a reserved site
+on the chosen place **empties the cell**, so a settlement that reserves its ground later moves no eye-catcher elsewhere; the one exception
+is a site whose grade opens or closes a hollow or a pond right under a place. There are none on authored, mapped and city worlds, on types with a structure
+whitelist, on the scrap and the gaming planet, and in space.
+
+**Cost.** All of generation 62 (§79 and this section) against 61, averaged over 31 planet types on one desktop thread, Release: 2.5 → 2.7 ms
+per surface chunk in a field of neighbours, as streaming asks for them; the difference of a single type (−0.6 to +0.7 ms, once +1.9 that
+two repeats did not show) is mostly the measurement's own swing. A lone chunk far from the last one costs more, 4.6 → 6.5 ms, because the
+stands, props and eye-catchers that can reach into it are worked out for it alone. Not measured in the browser.
+
+**Tests.** `LandGroupsTests` (mean and seams of the mask, the zones' shares, things gather and are as many as before, trunks alone and giant
+plants alone stand in groups and no two giant plants in each other, the rolls of single rows, the places of the eye-catchers, pads and reserved sites, the same chunk whichever is asked first), `GrowthWorldTests` (what a
+hectare gives; what may differ from generation 61), `PropFootingTests` (no cell of a prop hangs), `WorldGenerationGoldenTests`.
+
+## 81. Generation 62 — the tree stands: groups, clearings, open shores, palms (2026-12-25)
+
+`WorldGenerator.TreeStandsGen62.cs`. Up to generation 61 a wood's fringe — almost a third of the land — held a tree every five to seven
+blocks, so nobody saw farther than a stone's throw on a savanna. From generation 62 on **the same number of trees gathers**. The great
+woods, the crowns, the kinds and their mix, the tree line and the amount of wood stay; only the factor on a column's tree chance is new:
+
+| Where (forest mask) | up to generation 61 | from generation 62 on |
+|---|---|---|
+| wood (> 0.62) | 9 | 9, and 0 in a **clearing** (about 7 % of a wood) |
+| fringe (> 0.52) | 2 | 9 in a **stand** (about a quarter of the fringe), 0.04 between them |
+| open land | 0.15 | 9 in a **small group** (one per cell of 46 blocks), 0.03 between them |
+| shore of a pond | as the land behind it | 0.15 on the **open stretches** |
+
+No column ever gets more than the 9 of a wood, so no place is denser than one was before.
+
+- **Stands** use the noise that also gathers the plants and boulders of the land (`StandNoise`, the noise behind `LandStandAt`), with a
+  threshold of their own (`TreeStandEdge`), so the plants' stands can be tuned without moving a tree. A second, broad noise
+  (`TreeStandSpread`) lets some stands merge and leaves others without trees: that opens longer views than an even spread would.
+- **Groups and clearings** lie on a jittered grid whose cells go round the world on both axes (`TreePatches`). A cell rolls four middles
+  for its group and takes the one deepest in a stand, so the groups stand with the bushes and hardly any place is without a tree
+  within 32 blocks. The edge of a patch wanders by up to 40 % of its radius; none is a disc.
+- **A jungle stays closed.** A type with a tree density of 0.04 and more keeps its open land as it was, and its fringe keeps 0.3
+  between the stands.
+- **Open shores** (`OpenShoreAt`): the land within about 13 blocks of the pond mask, and the steep dry ground inside the mask that has a
+  pond within about six blocks (`PondNear` looks for the water), where the coast mask lets the water lie open. That is 45–70 % of the
+  banks; the trees on the rest frame the water. Rivers and the sea keep their trees.
+- **Oases:** the ring of palms (#1647) asked for one palm in twelve columns, but only the columns that had already passed the desert's
+  thin forest roll got that far, so most oases stood bare. From 62 on the ring is asked first, and its grass carries a palm whatever
+  the desert is made of. Worlds of dead snags (the bone desert) and treeless ones keep their bare oases.
+
+**The order in `StampTrees`.** The column's roll comes first, against the densest wood there is, before any mask is read; that drops
+almost every column on every generation and changes no outcome. `TreeFactorAt` takes the factor the roll would need and leaves the shore
+out when it could not change the answer. `GrowthTreeAt` (§79) asks the same function, so the plants there still know where a tree
+stands. The blossom vines (§79) count a group as a wood: its crowns touch as they do there.
+
+**For the far picture** — `TreeFactorFor(planet, x, z, woodsOnly)`: the factor of a column on every generation. With `woodsOnly` it
+answers the measured mean of the wood, the fringe or the open land (`WoodMean`, `FringeMean`, `OpenMean`), for cells too large to show
+a stand.
+
+**Measured** (generation 61 against 62). The mean factor over the dry land of whole worlds moves by −2.5 to +1.1 % on 18 types with
+ponds, the jungle included; single windows of 384 blocks differ by up to 10 %. A free view of 45 degrees over 64 blocks, on the real
+ground: savanna 27 → 41 % of the places (67 % if there were no trees at all), meadowlands 51 → 66 % (82 %), river lowlands 13 → 49 %,
+jungle 9 → 12 %. Places on growing ground without a tree in 32 blocks: savanna 1.9 %, meadowlands 1.8 %. The rule
+costs no time that shows: against the old one on generation 62 a surface chunk differs by less than the noise of the machine
+(about 0.1 ms among neighbouring chunks when it is idle).
+
+**Frozen once released:** a change moves the trees of every generation-62 world. After a change to the noise, the ponds or the forest
+mask of this generation, measure `TreeStandEdge` and the three means again.
+
+**Tests.** `TreeStandsTests` (the old rule below 62, no column above a wood, the share of clearings, trees per hectare within 5 % and
+the far means, both seams, a chunk is the same whoever asks first, free views on savanna and meadow and a closed jungle, open shores,
+palms at the oases of a new world only).

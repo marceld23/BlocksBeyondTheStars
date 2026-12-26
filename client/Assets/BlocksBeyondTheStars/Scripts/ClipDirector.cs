@@ -831,6 +831,9 @@ namespace BlocksBeyondTheStars.Client
                 case "subject":
                     return TryFrameSubject(clip, out pos, out rot);
 
+                case "cabin":
+                    return ComputeCabinPose(clip, out pos, out rot); // ClipDirector.Cabin.cs
+
                 default:
                     return false; // static / yaw_sweep
             }

@@ -242,10 +242,17 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 ndl = lerp(ndl, dot(normalize(i.wn), normalize(_PhaseSunDir.xyz)), 0.75);
                 float3 pale = clamp(lerp(float3(1.0, 1.0, 1.0), ground / max(dot(mean, w), 0.02), 0.48), 0.25, 1.9);
                 pale *= lerp(float3(1.0, 1.0, 1.0), BbtsLowSunTint(_Sc_FogSunDir.y), 0.55) * lerp(float3(1.0, 1.0, 1.0), sky / max(level, 1e-3), 0.30);
-                float lit = smoothstep(-0.25, 0.85, ndl) * (1.0 + 0.55 * outward * outward * outward * outward); // its own air shines at the rim
+                float rim = outward * outward * outward * outward;
+                // Medium and High (the only ones with _Octaves): the light ends on the disc instead of thinning out over all of it. Past that line
+                // lies only the body's own air in the colour of the sky, a touch brighter toward the rim: the globe stays whole, and no
+                // part of it is darker than the sky.
+                bool shaded = _Octaves > 0.0;
+                float lit = shaded ? smoothstep(-0.20, 0.70, ndl) : smoothstep(-0.25, 0.85, ndl);
+                float3 hazy = shaded ? sky * ((0.06 + 0.12 * rim) * (1.0 - lit)) : float3(0.0, 0.0, 0.0);
+                lit *= 1.0 + 0.55 * rim; // its own air shines at the rim
                 // Under a dark day sky (a lava world, a storm) the same step would stand out twice as far, so there it is smaller.
                 float open = saturate(level * 5.0);
-                float3 day = pale * (lit * (level * (0.45 + 0.50 * open) + 0.04 * open));
+                float3 day = pale * (lit * (level * (0.45 + 0.50 * open) + 0.04 * open)) + hazy;
                 return half4((sky * _Vista.y + lerp(clear, day, _DayLight)) * seen, _Vista.y * seen);
             }
 

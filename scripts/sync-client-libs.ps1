@@ -8,7 +8,7 @@
   Run this after changing BlocksBeyondTheStars.Shared / WorldGeneration / Networking, then refresh
   the Unity Editor. DLLs land in client/Assets/Plugins; content lands in
   client/Assets/StreamingAssets/data; the music library (client/Music) lands in
-  client/Assets/StreamingAssets/music.
+  client/Assets/StreamingAssets/music, the surface forms (client/SurfaceForms) in .../surface_forms.
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -62,7 +62,14 @@ $music = Join-Path $repo 'client/Assets/StreamingAssets/music'
 New-Item -ItemType Directory -Force $music | Out-Null
 Copy-Item (Join-Path $repo 'client/Music/*.mp3') $music -Force
 
+# Copy the surface forms (client/SurfaceForms/*.bytes, tracked): raw height the desktop client reads on Medium and High.
+# Outside Assets/ for the same reason as the music; BuildScript takes the folder out of a WebGL build again.
+$forms = Join-Path $repo 'client/Assets/StreamingAssets/surface_forms'
+New-Item -ItemType Directory -Force $forms | Out-Null
+Copy-Item (Join-Path $repo 'client/SurfaceForms/*.bytes') $forms -Force
+
 Write-Host "Synced libraries to $plugins" -ForegroundColor Green
 Write-Host "Synced content to $streaming" -ForegroundColor Green
 Write-Host "Synced music to $music" -ForegroundColor Green
+Write-Host "Synced surface forms to $forms" -ForegroundColor Green
 Write-Host "Note: if Unity reports a duplicate of a System.* assembly it already ships, delete that DLL from Plugins." -ForegroundColor Yellow

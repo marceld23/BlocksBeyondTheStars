@@ -150,7 +150,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else
                 {
-                    baked.Add(Baked(belly, _coat.Mat(CoatPart.Belly)));
+                    baked.Add(Baked(belly, _coat.Bare(CoatPart.Belly)));
                 }
 
                 if (BackBand(b, i, proud, out var band, out string bandName))

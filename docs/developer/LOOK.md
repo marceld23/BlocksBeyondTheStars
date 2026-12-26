@@ -28,8 +28,8 @@ bit for bit.
   `Sky.GlowHaze.cs`, `Sky.Windows.cs`, `Sky.Space.cs`, and `AirLook.cs`) publish the values the shaders read as globals once a frame. The
   shared shader parts are in `Shaders/AtmosphereCommon.hlsl` (light, haze, lamps, night) and `Shaders/LookSurface.hlsl`
   (water, lava, frost, the mirrored sky, the tile mask). Shader branches are driven by those values, not by keywords.
-  The one exception is the block shader's short version for Low, Potato and phones (`BBTS_PLAIN_BLOCKS`, §4): a global of the
-  finer light that is 0 on those tiers must become a constant there, or Low pays for it.
+  The one exception is the short version of the world's shaders for Low and Potato (`BBTS_PLAIN_BLOCKS`, §4): a global that is
+  0 on those tiers must become a constant there, or Low pays for it.
 - **One light for everything.** Blocks, meadow, plant bodies, far terrain and models ask the same functions for the sun,
   the shade, the night and the lamps. A change to a light rule belongs in `AtmosphereCommon.hlsl`, or a seam shows
   between near and far ground.
@@ -61,7 +61,7 @@ What each tier gets:
 | Clean day air and day sky, the moon's side at night, the thin glow of airless worlds (§1) | yes | yes | no | no | no |
 | The great planet or moon in the sky (§1) | yes, a fine map and four sizes of noise on it | two sizes of noise, a map a quarter smaller | the same disc with the small map, no noise | as Low | as Low |
 | Edge light by its source, seam where rock touches melt (§4, §22), brighter highlights (§1) | yes | yes | no | no | no |
-| Fine relief up close, calm joints and soft patches on open ground, worn metal (§4) | every octave, scratches, brushed mirror; relief to 14 m, humps to 30 m | the relief's big octaves, to 14 m, and plainer wear; joints and patches as on High | no | no | no |
+| The forms of ground, rock, ice, crystal and wood up close, calm joints and soft patches on open ground, worn metal (§4) | forms run out between 12 and 30 m; scratches, brushed mirror | forms run out between 8 and 14 m, plainer wear; joints and patches as on High | no | no | no |
 | Cool shade, stronger melt and crystals under the traced light (§1, §22) | Windows | no | no | no | no |
 | Haze that grows evenly over the far land (§1), with the far view on | yes | yes | yes | yes | yes |
 | Longer reach of lava, crystal and glow-plant light | yes | yes | classic reach | classic reach | classic reach |
@@ -71,7 +71,7 @@ What each tier gets:
 | Depth of field in play | yes | yes | no | no | no |
 | Clouds (§10) | heaps that shade themselves, with small heads on them, ten more low ones | heaps that shade themselves | heaps, plain shading | as Low | as Low |
 | Water (§11) | clear shallows, depth, ripples, mirrored sky and shore | as High | own colour, more cover at a flat view, a sheen of sky | as Low | as Low |
-| Lava, ice, frost, ceiling lamps up close (§4) | plates, cracks, glints, a drawn lens | as High | slow waves of glow, the tile | as Low | as Low |
+| Lava, ice, frost, ceiling lamps up close (§4) | plates, cracks, glints, a drawn lens; a second, finer lattice of cracks in the ice of lakes | plates, cracks, glints, a drawn lens | slow waves of glow, the tile | as Low | as Low |
 | Glossy blocks and metal (§4) | mirror sky and ground, indoors the room | mirror sky and ground | one flat sky colour | as Low | as Low |
 | Grass clumps, cover under plants | 24 m | 12 m | no (not recorded) | no (not recorded) | no |
 | Small growth in groups (§5) | the leaders of a group 60 m, the rest 26 m, a dark foot to 32 m | about a third of the things, 24 m and 13 m, no foot | no; the even tufts of *Ground details* where they ran | as Low | as Low |
@@ -85,13 +85,16 @@ What each tier gets:
 | Shine of hides, armour, tools and furniture (§7, §8, §14) | yes | yes | no | no | no |
 | Furniture lit by its room (§14) | yes | no | no | no | no |
 | Figures, tools and critters in the light of their own place (§25) | yes, with a share of the traced light | yes | no | no | no |
+| The weather's particles (§26): flakes, ice grains, fine rain, splashes with a ring | yes | yes, 15 % fewer | soft dots and bars | as Low | as Low |
+| The smallest creatures (§7) | modelled forms with drawn wings and walking legs, small lamps with soft light | as High | bodies of boxes, the six lights as sprites | as Low | as Low |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset |
 | Drills in the hand and in other hands | every part | every part | three boxes | three boxes | three boxes |
 | First-person sleeve, cuff and glove (`hand=off`); light in the heal tank and the quiet selection frame beside a station (`cabin=off`) | yes | yes | plain boxes, capsule, full frame | as Low | as Low |
+| The lamps of a parked ship's cabin as lamps (`cabinlamps=off`), the light line at the foot of its walls (`cabinstrips=off`) (§15) | yes, mirrored in the picture of the room | yes, mirrored as calculated spots | no, the baked light | as Low | as Low |
 | Device forms | soft edges | soft edges | hard edges | hard edges | hard edges |
 | Soft edges of player forms and built-in bitmap furniture | yes | yes | no | no | no |
 | Terrain steps (§17) | yes | yes | no (not looked for) | no | no |
-| Far terrain (§19), with the far view on | steps, trees, rock caps on stems | as High | smooth slopes, rock caps on stems | as Low | as Low |
+| Far terrain (§19), with the far view on | steps, trees where the woods are, rock caps on stems | as High | smooth slopes, rock caps on stems | as Low | as Low |
 | Mountain ranges at the horizon (§20), with the far view on | four rows | three rows | no | no | no |
 | Space (§24) | drawn nebula (1024 px a face), 3600 stars, engine cores, navigation lights, two soft lights, drawn coasts, clouds and rings, round globes | as High, nebula 512 px a face, half the noise | painted clouds, 1500 stars, plain engine flames, one even light, plain globes | as Low | as Low |
 
@@ -188,7 +191,7 @@ world; the only fixed directions are that shade never turns green and that moonl
 - **The great body of the sky** (`Client.Core/Planets/GreatBodyRules.cs`, `Scripts/GreatSkyBody.cs`, `GreatBody` in
   `Shaders/SkyBodyPhase.shader`; every tier). By their true distances the other worlds of a system are dots. So the most prominent one is
   drawn 16 to 28 degrees wide, and the most prominent moon left (without a moon, another world) 4 to 6; one that already looks wider
-  keeps its size, a rock gets at most 8, all others stay as they were. Which one, how wide and how high follow from the world and the
+  keeps its size, a rock gets at most 8, all others keep the size and the path they had. Which one, how wide and how high follow from the world and the
   body, so a world keeps its sky. No body is invented, and only the picture knows: light, tides, star map and travel do not change.
   - *Path.* It peaks at 20 to 38 degrees and turns only 70 to 100 degrees along the horizon. Bearing and orbit clock are the ones it
     always had. Where the passage would meet the sun, the whole passage is turned by the smallest angle that keeps 5 degrees of sky
@@ -197,16 +200,23 @@ world; the only fixed directions are that shade never turns green and that moonl
     the end of a cycle, so nobody sees it move. A clock that is set while the body is up counts from its next passage on.
   - *By day* the disc is not painted over the sky, it only adds light to it (blend One, 1 − alpha, alpha 0). The shaded side is
     therefore exactly the sky and never a dark disc. The lit side is a pale version of its map; its foot melts into the haze, a low sun
-    warms it. By day the light comes from between the sun and the eye, because the true phase of a body beside the sun is a
-    thin crescent. Under a dark day sky (a lava world, a storm) the added light is a smaller share of the sky, or the disc would stand
+    warms it. On Medium and High the light comes from where the sun stands, so the disc has a shaded side with a faint veil in the
+    sky's own colour; only when the sun stands behind the body does the light swing round until nearly half of the disc is lit, because
+    the true phase there is a thin crescent. Low, Potato and the browser take the light from between the sun and the eye. Under a dark day sky (a lava world, a storm) the added light is a smaller share of the sky, or the disc would stand
     out twice as far there. Calculated over game pictures (display values, lit side against the sky beside it): 27 to 45 %
     brighter by day, about 50 % under a lava sky, the foot within 3 steps of 255 of the sky, nothing outside the disc.
   - *In the evening* the disc begins to cover the sky, so it draws the sky behind itself. `SkyBehind` therefore has every term of the
     dome's `SkyDome`, the sun's wide glow too: a term that is missing there is a dark disc in the afterglow. Change both.
   - *At night* the alpha comes with the stars: the disc covers them, shows its true phase and a faint earthshine. Worlds without
     air show that clear globe at every hour. Clouds, land, rain and fog cover it like every body of the sky.
-  - *Order.* It is drawn after the domes (queue 2500), the small moon first, then the great body 1.4 times farther away, then its ring.
-    `_Vista` = 0 on every other globe and in the space view: opaque, as before.
+  - *The small discs* (Medium and High on the desktop). An opaque globe in one flat tone looked like a paper dot pasted on the sky, so the
+    other bodies take the same drawing: by day a pale disc with a shaded side in the sky's own colour, at night a clear globe with its
+    true phase, 1.6 times brighter than the great one, so little darker than the globe was. By day they add their light to the sun like the
+    great moon does instead of covering it. Under a black sky without air, on Low and Potato, in the browser and with
+    `smallmoons=off` they stay the globes they were.
+  - *Order.* They are drawn after the domes (queue 2500), the nearest first, so that its depth keeps the ones behind it out of its disc: the
+    small discs, each just before the next wider one (`SkyDiscRow`), then the great body's moon, then the great body 1.4 times farther away,
+    then the rings, last the planet's own ring (`GreatSkyBody`'s orders). `_Vista` = 0 on every other globe and in the space view: opaque, as before.
 
   The log names it (`[SkyBodies] great body … degrees wide, bearing …`) and says for each passage where it stands and at which
   time of day it is highest, so that a test picture can be pointed at it. Not in a station and not in space. Lakes do not
@@ -260,7 +270,8 @@ world; the only fixed directions are that shade never turns green and that moonl
   of the light on a pale natural face is cut to one share for the whole land. The share follows the sun that level ground gets at
   this hour, not the light on the single face: a knee for each face alone brought the sunlit side of a step and its top to the same
   brightness. The face's plane and the mean of its tile are asked, so the pattern keeps its contrast. Shade, night, grass, red sand and
-  dark ground are untouched, snow keeps nearly all of its white, and in the evening next to nothing of it is left. Calculated with the
+  dark ground are untouched, snow keeps nearly all of its white (under a strongly coloured sun a little less, or the curve washes
+  the sun's colour out of it), and in the evening next to nothing of it is left. Calculated with the
   colour the desert's sand had in the picture (252, 224, 130): two thirds of the light, (250, 205, 15), and a step of a tenth in its
   pattern shows 5.5 levels instead of 3.4. Switch: `neardetail=off`.
 - **Depth of field** (`UrpScenePost.DriveFocusBlur`): URP's Gaussian depth of field (the menu blur shares the profile
@@ -380,7 +391,8 @@ because the calm one- and two-colour rocks read as flat paint.
   Creature hides are calmed separately when they load (`CreatureBuilder.CalmHide`, a fixed share toward the mean); where the light
   draws a hide (§7) its tile goes nearly flat instead.
   The texel's other channels tell the shader what the slot shows (`Scripts/BlockTextureAtlas.Surfaces.cs`): green = its
-  material for the relief up close (§4), blue = how much lighter or darker a ground variant is than its block's own tile.
+  material for the form up close (§4), blue = how much lighter or darker a ground variant is than its block's own tile, alpha = how far
+  the tile's own light and dark may step back for that form.
 - **Ground variants.** The three variants of a ground block (stone, dirt, sand, snow, basalt, deepslate, granite, mud)
   are, for a redrawn tile, the tile mirrored (left-right, top-bottom) with a small brightness step instead of the old
   cracks and speckles. A painted tile gets only the small brightness step, never mirrored, so a painted arrow or letter
@@ -455,13 +467,29 @@ round ceiling lamp has a lens in a steel ring.
 - **Metal and gloss** (Medium and High): a glossy face mirrors the sky above, its horizon and the lit ground below
   (`BbtsMirrorWorld` in `Shaders/LookSurface.hlsl`). The seams and rivets on the plates of built metal walls sink into
   the plate, less so right in front of it; a painted hull and a ship's cabin keep theirs.
-- **Ice** (`BbtsIceHill`, `BbtsIceLake`, Medium and High): blocks of ice are clear with frost on their top and edges;
-  the ice of a frozen sea shows cracks near the eye, leans to the slate blue of the far ice and has long veils of blown snow (the last two
-  belong to the switch `water`). `BbtsFrostGlint` lets frost and snow sparkle in the sun up to 25 m.
+- **Ice** (`BbtsIceHill`, `BbtsIceSheet`, Medium and High): blocks of ice are clear with frost on their top and edges. The ice of a
+  frozen sea is a dark, clear sheet in the slate blue of the far ice, and every point of it is either ice or snow:
+  - *Drifts* (`BbtsIceDrift`): white, dull snow on a fifth to a quarter of the sheet, blown out along one wind into long shapes with torn
+    ends. Four sizes of noise, each gone before it is finer than a pixel; their slope lights the side toward the sun and lays a thin shade
+    on the ice at the other.
+  - *Cracks* (`BbtsIceCrack`): the borders of a lattice of cells of some 8 m, up to 18 m from the eye: a line on the surface and the pale
+    plane that goes 40 cm down from it, seen through the ice. They are nearly straight, for a lattice bent more than a trace folds over
+    itself and draws arcs. High has a second lattice of cells of some 3 m within 8 m.
+  - *Mirror*: the sky with its clouds as paler reaches of the same cold blue. A cloud lifts the mirrored sky after its limit of 1, not
+    before: the limit holds the blue back first, and under a warm sun the cloud was a yellow-green stain in the ice. The mirror is there
+    once: the bonus that makes other ice look wet leaves out a lake. The joints between its blocks tilt less, or the mirror showed a floor
+    of planks.
+  - `lakeice=off` brings back the sheet before it (`BbtsIceLake`: thin veils of snow, bent cracks, clouds as soft blobs; its slate blue and its
+    veils belong to the switch `water`).
+- **Frost and snow sparkle** in the sun up to 25 m (`BbtsFrostPoint`, Medium and High): grains of 3.5 mm, never smaller than a pixel, in cells that
+  grow with what a pixel covers, so none falls between two pixels at a flat view. Bare ice has a tenth of it. `frostpoints=off` lights
+  whole cells of 5.5 cm again (`BbtsFrostGlint`), as the crystal hides of animals still do on purpose.
 - **Crystal blocks** (Medium and High) shine from inside: their upright faces are lighter toward the middle, their free
   edges only a step lighter than the face.
 - **A plain of crystal** (`gem` and `BbtsCrystalPlain`, Medium and High, on worlds whose whole ground is crystal): the tops drop
-  the tile, its joints and most of its relief and show clear and frosted areas of several metres instead; the light from within
+  most of the tile and its relief. Each block is clear or frosted as a whole, in areas of several metres; near the eye thin dark
+  clefts part the blocks and faint cuts show in the stone, and both run out with the distance (all of them at once were a raster,
+  none of them a sheet under clouds). The light from within
   takes a trace of shadow (none under a low sun, or the plain would jump in the moment it sets) and of the corners, and the frost
   sparkles in the sun. As a field of glowing tiles the land was
   one flat, glaring cyan floor. Switch: `neardetail=off`.
@@ -470,10 +498,11 @@ round ceiling lamp has a lens in a steel ring.
   (`BbtsLavaCrust`).
 - **Ceiling lamps** (`BbtsLampLens`, Medium and High): the lens and its steel ring are drawn at the screen's resolution
   instead of from the 64-texel tile. The lens is cut glass: a clear eye and eight steps with dark grooves and fine ribs,
-  which melt into their mean far away; the plate beside the ring catches a little of its light.
+  which melt into their mean far away; the plate beside the ring catches a little of its light. Aboard a ship the lens takes two
+  thirds of that width, because the lamps hang right over the head; the light in the room is the same.
 - **Dark rock** (`BbtsRockLift`): black stone and coal are lifted a little where they are darkest, never to one level,
   so a cliff keeps its pattern.
-- **Grain** (`BbtsLookGrain`): a fine grain on natural faces, gone between 10 and 28 m. Up close the relief below takes its
+- **Grain** (`BbtsLookGrain`): a fine grain on natural faces, gone between 10 and 28 m. Up close the forms below take its
   place on Medium and High, and behind it each of the grain's octaves ends where a pixel is too wide for it (`BbtsNearGrain`): fading
   by distance alone, it stood as a ring of speckle round the player.
 - **Sides** by day: upright faces toward the sun take more light and those turned away less, in the shade too, so form
@@ -487,31 +516,56 @@ crowns (§6) take their painted cubes' tilt instead of the block's form.
 it is driven by `_Sc_LookNear`; at 0 — every other tier, and `neardetail=off` — the shader takes the plain way with the plain
 numbers.
 
-Low, Potato and phones draw the blocks with a short version of the forward pass (`BBTS_PLAIN_BLOCKS`, set by
-`GameLook.PublishNearSurface`), in which `_Sc_LookEdge`, `_Sc_LookNear`, `_Sc_LookGround` and `_Sc_SpaceEdges` are constants of 0. A uniform of 0 is not
+Low and Potato draw the world with a short version of six shaders (`BBTS_PLAIN_BLOCKS`, set with the preset by
+`GameLook.PublishPlainBlocks`): blocks, water and glass, models (`LitColor`), far land, sky (`Atmosphere`) and clouds. In it everything
+that starts at Medium is a constant of 0. A uniform of 0 is not
 enough: the code behind the branch still claims its registers (47 instead of 37) and part of its sums (a fifth more
-instructions outside every branch), and a frame on Low took 1.1 ms longer for a picture that was the same. A new switch of the finer light
-that is 0 on those tiers is declared through `BBTS_FINE_SWITCH` (`Shaders/DesktopSwitch.hlsl`); one that is 0 in a browser only, or read by
+instructions outside every branch), and a frame on Low took 1.1 ms longer for a picture that was the same. A new switch
+that is 0 on both tiers is declared through `BBTS_FINE_SWITCH` (`Shaders/DesktopSwitch.hlsl`); one that is on for Low on the desktop, or read by
 other shaders alone, through `BBTS_DESKTOP_SWITCH` ([WEBCLIENT_FEASIBILITY.md](WEBCLIENT_FEASIBILITY.md) § "Shader size on WebGL 2"). `PlainBlocksShaderStripper` leaves out the combinations nothing draws.
 
+**Work whose result is nothing is behind a real branch** (`UNITY_BRANCH` or `[branch]`), on every tier. For a plain `if` or `? :` the compiler
+often works out both sides and picks one, and a texture read outside a branch is always paid. The big ones: the lamp
+light, the glow from below and the melt seam run only where block light or a glow reaches the face; the shadow map is not read on a face
+turned away from the sun or behind the shadow distance; an octave of the grain ends where it is smaller than a pixel; the headlamps stop at once when none
+is lit; the water asks only the cloud cards its mirrored ray can hit and reads the clouds' shadow once. A new part belongs behind the condition
+under which it shows, or every pixel of the ground pays for it.
+
 - **Which material.** `NearSurfaceRules.Of` (Client.Core) reads it from the block's definition: granular terrain is sand,
-  terrain that needs a drill rock, other terrain earth, an ore block ore; snow, the grass kinds, trunks and planks by key.
-  Fluids, ice, crystal, everything that glows, is metal or shows a picture has none; iron, copper and titanium ore have theirs in spite
+  terrain that needs a drill rock, other terrain earth, an ore block ore. By key: snow, ice, crystal, the grass kinds, trunks and planks;
+  salt and scree as sand; sandstone, red rock, sulfur stone and dripstone as layered rock; basalt, bedrock, coral rock and moss
+  stone as coarse rock. Obsidian is glass and stays smooth. Fluids, everything that glows, is metal or shows a picture has none; iron, copper and titanium ore have theirs in spite
   of their sheen. The atlas writes it into the tile card (§3), so no vertex carries it. A new terrain block needs no line of code.
-- **Fine relief** (`BbtsNearRelief`): dents, ripples and grain on sand, crumbs with dark gaps in earth, layers on the walls of
-  rock that run through a whole cliff at the same height, chips on its tops, drifts in snow, ridges in bark, fibres in planks. It
-  is made of the smooth noise with a slope (`BbtsNoise2`) on lattices that divide the 12.5 cm raster of the small cubes, so it has no
-  tile to repeat. The wind's ripples on sand (High) come in fields a few metres wide with smooth sand between them and change their
-  direction, spacing and strength within a field: even lines read as corduroy. The relief bends the normal, shades hollows and changes the tone a little; it never changes a hue. Each octave is whole
-  where its forms are six pixels wide and gone before they are two (`BbtsNearFit`), so nothing crawls. Small forms end between 6 and
-  14 m, humps and layers between 12 and 30 m (Medium: 5 to 10 and 8 to 14).
+- **The forms** (`BbtsNearRelief`): ten pictures of height, each 2 x 2 m and seamless — sand, earth, rock, layered rock, coarse rock,
+  snow, ice, crystal, bark, wood. They hold form only, no colour: the hue stays the tile's. The tracked files are
+  `client/SurfaceForms/form_<name>.bytes` (512 x 512, one byte a texel, bottom row first; how they are made:
+  `tools/ai-assets/surface_forms`), a desktop build carries them as `StreamingAssets/surface_forms`, a browser build does not.
+  `SurfaceFormMaps` (Client.Core) turns one into what the shader reads: slope along both axes, height about the mean, roughness as a whole.
+  The mips are the mean of the slopes, so a far form levels out by itself and nothing crawls; what the slopes of a mip have lost goes into
+  the width of the sun's glint. A form bends the normal, shades its hollows and changes the tone a little, never the hue. How strong
+  each material is stands in one table in the shader (`BbtsFormOf`); sand keeps 20 % and snow 25 % on a wall, for the wind lays them on the
+  ground. On a plain of crystal half of the form is left.
+  Forms run out between 12 and 30 m on High and between 8 and 14 m on Medium. The sheet of a frozen lake keeps 15 %.
+- **Loading** (`Scripts/SurfaceForms.cs`): a texture array of 14 MB on the graphics card, there only while the finer light runs, given back
+  after a change to Low. It is not packed: Unity packs no array at run time, and the packed formats leave a calm slope a handful of
+  steps. Files are read and worked out off the main thread, one layer is handed over a frame. Until the last one is there, and where a file is missing
+  or has another length (one warning in the log), the blocks show the painted tile with its old grain.
+- **No repeat to be seen** (`BbtsFormFree`): areas of several metres show the picture from another place each; where two meet, the higher stone
+  lies on top. The areas come from the sheet of cloud noise the shader has bound anyway. A cliff's layers are moved sideways only, so
+  they run through a whole cliff at the same height. Sand and snow ripple in fields: even lines everywhere read as corduroy.
+- **The painted tile steps back** where the form stands, or two patterns lie on each other (`BbtsFormStep`, `BbtsFormTile`): its light and dark go
+  to the tile's own mean, so a block keeps its brightness and its hue. A texel of another hue stays, and a tile that tells its block by a
+  second colour or by black patches (moss stone, coral rock, granite, bedrock) steps back by a third of that only
+  (`StepBackCode`). Tainted earth, the sides of the grass kinds, ore and grass do not step back at all: an ore is found by its grains. The parallax (High) goes with
+  the tile, because it is taken from the tile's light and dark: two patterns at two depths would slide over each other.
 - **Where the pattern lies.** On meshes that rest on the world's grid it follows the place in the world, so it runs on from block
-  to block; on wagons, lifts and ships it follows the place in the mesh (`BbtsNearRests`), or it would slide over them.
+  to block; walls that face along x are shifted, or every other corner would show the same picture mirrored; on wagons, lifts and ships it follows the place in the mesh (`BbtsNearRests`), or it would slide over them.
 - **Calm joints on open ground** (`BbtsNearJoint`): whole up to 2.5 m, almost nine tenths from 8 m on, half from 70 m, so the land stays a
   land of blocks and a far plain is not a tiled floor. (An eighth from 8 m on made it a smooth sheet.) Joints within a natural wall keep 85 %,
   about half from 40 m.
   Free edges, terrain steps, planks, cut stone, metal and everything painted are untouched. On flat ground the tone step
-  of the variant tiles is taken back between 4 and 10 m, and the printed picture of loose ground fades to about half between 8 and 26 m.
+  of the variant tiles is taken back between 4 and 10 m, and the printed picture of loose ground and of the tops of
+  layered rock fades to about half between 8 and 26 m.
 - **Ground patches** (`BbtsGroundPatches`): the soft patches of the far land (§19; noises of 37 m and 11 m) lie on the blocks as well, at half
   their strength around the player and with a trace of warm and cool, growing to the far land's own strength where the streamed
   blocks end. Both files must keep the same two noises, or a ring appears there (`NearSurfaceTests`). The place in the noise follows the
@@ -525,15 +579,26 @@ other shaders alone, through `BBTS_DESKTOP_SWITCH` ([WEBCLIENT_FEASIBILITY.md](W
 - **Rock's gloss**: single polished grains flash close to the eye; black rock on a lava world is glassy in patches. Neither these nor worn
   metal go above a gloss of 0.80 (`BbtsNearGloss`), or the sun's glint on them would blink.
 
-Tokens for a comparison: `neardetail` switches all of it off; `calmjoints`, `patches` and `metalwear` switch off one part each.
+Tokens for a comparison: `neardetail` switches all of it off; `surfaceforms`, `calmjoints`, `patches` and `metalwear` switch off one part each.
+With `surfaceforms=off` the blocks show the painted tile with its old grain; joints, patches and worn metal stay. All of them can be
+switched while the world runs and are parts of the sweep (`-perfSweep`, [CLIENT_TESTING.md](CLIENT_TESTING.md)).
 
 **Block light per corner.** The light of lamps, lava and crystals lies on every corner of a face, not on the face as a
 whole, so it runs smoothly over a wall. That holds for cubes, device forms (§12) and terrain forms (§17) on every preset
-(`Scripts/ChunkMesher.cs`: `Ao.FaceCornerBlockLight`; `FormCell.AddBlockLight` for the forms).
+(`Scripts/ChunkMesher.cs`: `Ao.FaceCornerBlockLight`; `FormCell.AddBlockLight` for the forms). On Medium and High the direction
+the light comes from is read at the corners too (`GameLook.SmoothLampLight`, `Ao.AddFaceLightDir`), and slabs, stairs and awnings take
+light and direction from the corners of the cell above them (`Scripts/ChunkMesher.LampLight.cs`); with one direction per face the light
+of a window stood on the wall as squares. Switch: `brightglows=off`.
+
+**Daylight per corner.** The skylight (`SkylightField`) was one value per face, so the ground under a palm or a loose crown, where open and
+covered columns alternate, stood in light and dark squares, most of all at night. On Medium and High each corner of a cube, a device form
+or a terrain form takes the mean of the open cells that meet there (`Scripts/ChunkMesher.SkyCorners.cs`, `MeshAo.FaceCornerSky`), by the
+rule of the block light. The strip along an edge takes the brighter of its two faces at each corner (`ChamferSky`). Slabs and stairs keep
+their one value. Same switch.
 
 **Files.** `Shaders/BlockAtlas.shader`, `Shaders/NearSurface.hlsl`, `Shaders/LookSurface.hlsl`, `Shaders/AtmosphereCommon.hlsl`,
-`Scripts/ChunkMesher.cs`, `Scripts/GameLook.Near.cs`, `Scripts/BlockTextureAtlas.Surfaces.cs`,
-`src/BlocksBeyondTheStars.Client.Core/NearSurfaceRules.cs`, `Scripts/Sky.Look.cs` (the globals), `Scripts/GameLook.cs`, `Scripts/GameLook.Style.cs` (what
+`Scripts/ChunkMesher.cs`, `Scripts/GameLook.Near.cs`, `Scripts/SurfaceForms.cs`, `Scripts/BlockTextureAtlas.Surfaces.cs`,
+`src/BlocksBeyondTheStars.Client.Core/NearSurfaceRules.cs`, `src/BlocksBeyondTheStars.Client.Core/SurfaceFormMaps.cs`, `Scripts/Sky.Look.cs` (the globals), `Scripts/GameLook.cs`, `Scripts/GameLook.Style.cs` (what
 the slider moves).
 
 **Tiers.** Rounded edges, creases, grain, sides and block light per corner: every tier and the browser. Clear ice,
@@ -571,7 +636,7 @@ a narrow foot, lower under a plant with leaves near the ground. Strands hang fro
   a mark in the leaf code. Near the camera `PlantBodies` draws the bodies as instanced copies per chunk. A plant changes
   from its picture to its body as a whole: each cell has its own distance within the last metres of the range
   (`BbtsPlantNearShare` in `AtmosphereCommon.hlsl`), so a field changes neither in a raster of dots nor along one ring
-  around the player. Eighteen build types cover every plant block. A species' form is rolled per world and species from
+  around the player. Twenty-four build types cover every plant block. A species' form is rolled per world and species from
   the seed (four individuals per species); crops and authored plants have the same form on every world. Colours come
   from the world's species colour, the cell's colour (dyed and bred plants, tree fruit) or the plant's own tile (crops,
   authored plants); the main colour takes its brightness from the leaves of the plant's tile. Hanging plants hang from
@@ -595,6 +660,39 @@ a narrow foot, lower under a plant with leaves near the ground. Strands hang fro
   so their far picture follows the body. Left out on purpose: the solid plants (their far stage is an opaque form in
   the chunk mesh: the one they collide with, or cut stones for the crystals, below) and the water lily (seen from the side a
   pad is a line).
+- **Growth forms** (`src/BlocksBeyondTheStars.Shared/World/GrowthForms.cs`, `GrowthColours.cs`, `Scripts/PlantForms.Growth.cs`,
+  `Scripts/ChunkMesher.Growth.cs`, `Scripts/GrowthOutline.cs`): the crystal group (0.95 to 1.45 blocks), the ball plant (0.6 to
+  1.1) and the thick grass tuft (0.7 to 1.1) are one block each and a whole bundle, up to half a block taller than the cell and
+  never wider. The height is one of four steps taken from the cell (`GrowthForms.StepAt`), and the step IS the individual: each
+  of the four bodies is built to exactly its height, stands upright in the middle of its cell and is only turned, never scaled,
+  leaned or shifted. The crossed picture has the same height, so nothing jumps when they swap and every preset shows the same
+  plant. The far picture is baked once per species, from the third step, and drawn at the cell's height (stretched by 0.74 to
+  1.13). The tiles, which Potato and the browser show, are exported from the same bodies in pale colours, because the shader
+  takes a saturated texel for a blossom (`BbtsBlossomMask`); `GrowthFormsEditModeTests` holds them to the bodies. A stone's crossed
+  picture carries the cutout code 2.9 instead of 3 and stands still in the wind. Colours: the tuft wears the grass's hue, the
+  crystal group the family of `flora_crystal`, the ball plant the side of the wheel opposite the grass on every world. No
+  collider; the selection frame and the cracks are as tall as the bundle. Triangles: 80 to 135, 890 to 944 and 480 to 576.
+  Aiming: the part outside the cell belongs to the plant. `AimWalk` (`src/BlocksBeyondTheStars.Client.Core/AimWalk.cs`), the block
+  march behind mining, placing and scanning, looks in every free cell on the ray for a form that rises out of the cell below or
+  hangs out of the cell above, and returns the plant's own cell; a block that really stands there wins. Tests: `AimWalkTests`.
+- **The soft glow of the growth forms** (`src/BlocksBeyondTheStars.Client.Core/GrowthGlow.cs`, `Scripts/ChunkMesher.GrowthGlow.cs`,
+  `FloraAccent.hlsl`, `PlantBody.shader`, `BlockAtlas.shader`): in the dark the crystal group, the finger coral's tips and the blossom
+  vine's blossoms shine by themselves, on the worlds that have glowing plants (`GlowRules`: none on four in ten, only the crystal and
+  weaker on three, all three forms on the rest). The client works the level out from the seed with the generator's own function.
+  The mesher writes it as emission below 0.25, a range no other plant uses: body, far picture and tile read the same number.
+  Under 0.08 it means that only tips or blossoms shine, at four times the number. By day, and in the shade by day, nothing shows,
+  and nothing around the plant gets brighter. Tests: `GrowthGlowTests`, `GrowthGlowEditModeTests`.
+- **Growth forms that hang, and the coral** (`Scripts/PlantForms.GrowthHanging.cs`, `Scripts/PlantForms.GrowthCoral.cs`,
+  `Scripts/ChunkMesher.Growth.cs`): the **finger coral** (0.5 to 1.1 blocks, round fingers, some forked, with light tips) is built
+  and drawn like the three above and stands still like the stone. The **blossom vine** hangs 0.9 to 1.7 blocks from the top of its
+  cell; its leaves wear the crown's hue, its blossoms are the block's accent. Within three blocks of one the crown vines, which are
+  display only, step back. The **ledge vine** hugs the first wall in the ladder's order (`ChunkMesher.WallVineAt`), by the rule the
+  server holds it with (`PropShapes.HoldsLight`), and a strand keeps the wall of the cell above it. Its individual is no height but
+  the piece of the curtain: two sets of strand lengths, goes on below or not, begins here or not - 8 meshes, every other column
+  mirrored. The strands stand at the same places in all of them, so they join from cell to cell. Its far picture is ONE card flat
+  before the wall, seen from the front only; in the lowest cell it is cut into a pointed strip per strand, as long as the body's.
+  A hanging plant's tile is painted as it hangs, its root in the top row, and the baked far pictures are turned over to match.
+  Triangles: ledge vine 624 to 816, coral 654 to 912, blossom vine 388 to 892.
 - **Crystals from afar** (`src/BlocksBeyondTheStars.Client.Core/CrystalFarForms.cs`, `Scripts/ChunkMesher.CrystalFar.cs`):
   `flora_crystal`, `flora_shardbloom` and `flora_emberbloom` collide as a cone, and that cone used to be their far picture on
   High and Medium and the whole plant on every other preset. The chunk mesh draws a few flat cut stones instead, in the
@@ -741,7 +839,10 @@ forest worlds at about a third more frame time.
 **What the player sees.** Furry animals have felt, bristles, shag or strands; feathered ones have wings of real
 feathers, a tail fan and a crest. Every box of every animal has rounded edges. Every rolled land animal has a build of its own (runner, grazer, hopper,
 lumberer, waddler, crawler, climber), a snout or a beak, ears, and feet that go with it (paws with toes, hooves, bird's
-feet, webs); how it is built is in [CREATURE_RIG.md](CREATURE_RIG.md), section "The standard body". Hides are calmer. In the sun an animal has a bright and a shaded side like the ground it stands on; its
+feet, webs); how it is built is in [CREATURE_RIG.md](CREATURE_RIG.md), section "The standard body". On Medium and High (desktop) a snout
+has a fine mouth line with raised corners (`CreatureMouth`), and a bristly animal's bare skin (snout, belly, inside of the ears) wears the
+short fur instead of the bristle tile, which without blades over it reads as scales (`faces=off`). On every tier a sleeper faces its own way,
+the same on every client (`CreatureStartHeading`), and its "z z z" floats just over the body as it lies (`sleepers=off`). Hides are calmer. In the sun an animal has a bright and a shaded side like the ground it stands on; its
 back is light, its belly and lower legs are darker, and a soft shade lies where a leg meets the belly. Fur lies in tufts, dark and
 rich between the hairs. Scales, plates and folds catch the sun, slime is wet, chitin polished, leather dull, crystal glitters.
 Eyes are clear in every light, with a point of light on the side it comes from. An animal in the shade keeps the colour of its
@@ -823,13 +924,19 @@ spore floaters, ember mites, glowing plankton) stay glowing sprites.
   (jelly, seahorse, shrimp, eel, puffer, ray, crab, star, #4149). The six lights stay sprites. Wings and tails move in
   the shader from the time and a value per animal, one material for all. The shader is in the always-included list
   (`Editor/BuildScript.cs`). Which kinds live where: [MICRO_FAUNA.md](MICRO_FAUNA.md).
+- **The smallest creatures up close** (`Scripts/CritterFineBodies*.cs`, `CritterFineForm.cs`, `CritterFineBody.cs`, `CritterGlows.cs`,
+  `Shaders/CritterFine.shader`; rules in `src/BlocksBeyondTheStars.Client.Core/MicroFauna/CritterLook.cs` and `CritterGait.cs`): on
+  desktop Medium and High all kinds are modelled, without a texture and without a colour of their own. Butterflies wear three
+  wing designs per world, legs step by the ground covered, fliers lean into their curves, and the six lights are small things with a
+  lamp in their own rhythm and a soft ball of light. How it is built: [MICRO_FAUNA.md](MICRO_FAUNA.md), "The fine forms".
 
 **Tiers.** Fur, feathers, toes and rounded creature boxes: desktop class on Medium and High (Medium: half the felt range
 and density). Low, Potato and the browser keep the plain boxes. The relief and the shine of hides, the sun through thin parts, the
-medusa's halo and inner strands and the contact patch by day: desktop class on Medium and High. Calmer hides, the shade of the
+medusa's halo and inner strands, the contact patch by day and the modelled small creatures: desktop class on Medium and High. Calmer hides, the shade of the
 whole body, the stronger sun (less of it on Low, in the browser and above all on Potato, which has no shadow map to tell whether an
-animal stands under a tree), the eyes, the kept coat colour and the critter bodies: every tier and the browser. Switch for all of
-it, with the bodies: `animals=off` (`LookProbe.AnimalsOff`). The far stage's swap distance is the whole-pixel one on Low
+animal stands under a tree), the eyes, the kept coat colour and the plain critter bodies: every tier and the browser. Switch for all of
+it, with the bodies: `animals=off` (`LookProbe.AnimalsOff`); for the modelled small creatures alone `critters=off`
+(`CritterFineBodies.Off`), which shows on the critters that appear after it. The far stage's swap distance is the whole-pixel one on Low
 and in the browser; on Potato figures and tools are plain boxes anyway (§8).
 
 **Known limits.** Coat meshes are built per species and never freed (long sessions over many worlds collect memory);
@@ -953,7 +1060,7 @@ weather dark ones, and a cloud grows out of its middle instead of fading in.
   brighter. Clouds behind 170 m take more of the air's colour. On High small round heads swell on the large ones
   (`HeapHeads`): they turn the light, never the outline, so the form of a cloud is the same everywhere. Switch:
   `cloudlight=off`.
-- **The water's copy**: on Medium and High the eight largest clouds are handed to the water with their silhouettes
+- **The water's copy**: on Medium and High the eight largest clouds in view are handed to the water with their silhouettes
   (`CloudMirror`, `CloudShapes`), and it mirrors them (`BbtsSeaSky`, §11).
 
 Clouds always stand behind all land, the far terrain included. Cloud shadows, the sea of clouds, weather and drift
@@ -994,6 +1101,9 @@ surface seen from above:
   mixed with blue at once is grey. Only blue water does that: green, violet or red water and a colour the planet's data names keep
   their hue at every depth. In water of every colour the light far from its own hue goes sooner from the second metre on, so a
   sandbank lies in blue water as a turquoise spot and not as a grey one. By night all water counts 0.9 m deeper, so it closes over the bed.
+  The bed goes down in whole blocks, and pale sand met deep blue in one hard cut. `BbtsShallowShore` softens it with the distance to the
+  bank, which the mesher hands over smooth across the blocks (`water.y`: 1 at the waterline, 0 three blocks out): on its way out the
+  sand turns turquoise before the step, and behind it, or under a steep bank, the deep begins lighter.
   The scene's copy is half as fine as the screen, so near the eye the bed is sharpened (`SharpBed`), less and less down to the 4 m where the blur begins. All of it measures the water along the eye's
   ray, not along the view axis as the plain rule does, so a spot keeps its colour while the player turns.
 - **The web of light** (`BbtsLightWeb`): six wavelets bend the sunlight on its way down, and where they squeeze it together
@@ -1026,7 +1136,8 @@ surface seen from above:
 - **The bed sways** (`BbtsSeaBend`): by the size the bent light has in the world, at most about half a metre. The rule before it was a step on
   the screen; close to the eye it reached fifty pixels and carried the colour of a bank out into the lake.
 - **The mirror** (`BbtsSeaMirror`): 5 % looking straight down by day, rising with the third power to 96 % at the flattest view, and
-  more where it holds a sunlit cloud (`BbtsSeaBright`): a true mirror's seventh of an orange cloud over blue water is grey. A cloud
+  more where it holds a sunlit cloud (`BbtsSeaBright`): a true mirror's seventh of an orange cloud over blue water is grey.
+  Before one's feet that addition runs out: there the pieces of a cloud lay on the dark water like scraps of paper. A cloud
   in rain gets hardly more than its due, one by night or behind the mirrored shore none. For the same reason the water tints its
   mirror by a tenth at most (`BbtsSeaTinted`).
   It shows the same sky as the dome (`BbtsMirrorSky`), at night the stars (`BbtsMirrorGlow`) and the aurora (`BbtsMirrorAurora`;
@@ -1035,12 +1146,14 @@ surface seen from above:
   They are lit from where the drawn deck is lit (`_Sc_CloudFrom`): the sun, at night the moon, in bad weather the whole sky, with the
   bright lining of each round head on its sunward side and a share of the air before them. Gotchas: without the lining the lake held
   brown smears, and drawn along the outline instead it was a white contour line. In fair weather the shaded side is drawn lighter than
-  the sky around it, for a seventh of its true grey over blue water is a stain. The unseen ripples smear a cloud (`BbtsSeaSoft`, three quarters of their slope: by all of it the level streaks were gone),
+  the sky around it, for a seventh of its true grey over blue water is a stain. By day and in fair weather the light rises evenly to the crown and the
+  shade lets the sky through down to a quarter: one even tone with thin bright lines lay on the lake as a grey slab. The unseen ripples smear a cloud (`BbtsSeaSoft`, three quarters of their slope: by all of it the level streaks were gone),
   by the texture's anisotropic filter: near the eye twice as far up and down as sideways, far out
   a little farther sideways. Gotcha: at a flat view a ripple moves the mirrored ray up and down but hardly sideways, and a cloud's
   side stood on the lake as a straight upright cut. `BbtsSeaPush` moves the ray sideways by the slope as well, for the clouds and
   for the shore, and the cover fades toward the card's border. The push has to go the way the ripple turns the ray anyway: with the
-  other sign the two cancel some 20 degrees down, and images stand there as stiff as posts.
+  other sign the two cancel some 20 degrees down, and images stand there as stiff as posts. It is whole down to just under 40 degrees: a cloud
+  whose crown stands above the picture has only its steep flank in the lake at the viewer's feet.
 - **The shore in the mirror** (`BbtsSeaShore`): a march of eight growing steps through the scene's depth, on the screen
   instead of in the world, closed in by five halvings. It is not searched for where it would not count: far out, and where one
   looks steeply into the water. There a dim image of the bank used to lie on the bed as a grey strip with a hard end.
@@ -1293,8 +1406,27 @@ inside, so one looks out at the landscape or the stars, and milky from outside; 
   lamps a third more than the walls do.
 - **Lamps that light the room** (`_Sc_LookEdge.z`; desktop on Medium and High): the pool under a lamp is up to half as
   bright again and warmer; between the lamps and in closed corners it is a little darker, never black. Metal
-  draws a lamp out into a wide, soft streak. The baked light has one direction for a whole face, which showed every plate's edge:
+  draws a lamp out into a wide, soft streak. The baked light had one direction for a whole face (it still has on Low), which showed every plate's edge:
   on a wall it has half its say, on floors and ceilings none, there the pool itself is the sheen. The picture of the room (High) is mirrored sharply enough to show the lamps. The rings of a ceiling lamp's lens have about a fifth of their former contrast.
+- **Lamps as lamps** (`Shaders/CabinLamps.hlsl`, `Scripts/CabinLamps.cs`, `CabinLampRules` in `Client.Core`; `_Sc_CabinLamps`, desktop on
+  Medium and High; token `cabinlamps`). The baked light knows no distance as a room does: it loses a ninth per cell and keeps only the strongest
+  lamp, so in a cabin of three by five blocks it is nearly even and mixes to brown. There the eight lamps nearest to the eye now light every point by
+  distance and direction, and 30 % of the baked light stay as what the walls throw back. In a cabin this takes the place of the two points above;
+  `cabinlamps=off`, Low, Potato and the browser still have them. What to know before changing it:
+  - A lamp is a block of the category `light` (or one with a player's glow) that hangs under a roof and has a free cell below. Light strips in a
+    wall, wing lights and a lamp on a table are none and keep their baked light: where a face has more of it than the lamps of the
+    list explain, it counts in full (`other` in `BlockAtlas.shader`).
+  - Walls stop the light without a ray: a point the lamp can see has at least the baked level this lamp alone would leave there
+    (`BbtsLampLevel`; a dyed lamp starts at its strongest channel, as the flood does). A lamp behind a wall can still shine through where a nearer lamp of the own room is brighter. Models (`LitColor.shader`)
+    have no baked level and ask for no wall.
+  - The new light goes into `bl`, so the soft limits for pale furniture and for the lamps' own faces see it. A light added beside `bl` burns
+    the furniture out.
+  - The mirrored spots are for the tier without a picture of the room; on High the picture shows the lamps, and the pads of the
+    stations mirror as much as the plates between them.
+  - Not in the flight view's cabin and not in bases: only a parked ship publishes its box.
+- **The light line** (token `cabinstrips`, same files): 5 cm of cool light, 5 cm over the deck, on upright bare steel, with a faint shine on the
+  wall and the deck. (The deck shines at every edge with corner shade, also beside a crate: a pixel does not know what stands next to it.) It goes by the height of the deck the eye is over (`CabinLampRules.Deck`). A wall a player dyed or painted has none; the
+  hull's own paint counts as bare. The light strips of the hull shine 15 % stronger beside it, which is as much as the lamp limit allows.
 - **The lamp limit** (`BbtsLookCabinLimit`): a soft knee, only for strongly glowing faces under a roof. It caps how
   bright a white texel of such a face can get, so a lamp no longer pours most of itself into the bloom over its
   neighbours; the lens and the rim keep their difference. `Scripts/LookCabinLight.cs` sets the value (`Cap` 1.5; a round
@@ -1306,7 +1438,7 @@ inside, so one looks out at the landscape or the stars, and milky from outside; 
   `MeshLight.LampBehindPane`), by day hardly. Dyed and painted panes keep their look.
 - Aboard, the bloom keeps its classic values (§1).
 
-**Tiers.** The cabin's light, the lamp limit, clear panes and lit windows: every tier and the browser. The steel frame
+**Tiers.** The cabin's light, the lamp limit, clear panes and lit windows: every tier and the browser. Lamps as lamps, the light line, the steel frame
 and windows that differ from room to room: Medium and High. The mirrored room: High.
 
 **Known limits.** The lamp limit also dims light strips, torches, lanterns, fire and lava under a roof, force fields,
@@ -1477,7 +1609,7 @@ step itself stays bare.
 | `SoftEdgeNow` | the width of the rounded edge, in tiles (§4) | 0.05 | 0.13 | 0.18 |
 | `JointNow` | how dark the crease between two blocks is | 0.2 | 0.55 | 0.6 |
 | `GrainNow` | the fine grain on natural faces | 1.35 | 1 | 0.55 |
-| `NearVector` (`_Sc_LookNear`) | up close: relief, calm joints of open ground, ground patches, worn metal (§4) | 1.25, 1, 0.6, 1.2 | 1, 1, 0.5, 1 | 0.25, 0.7, 0.4, 0.4 |
+| `NearVector` (`_Sc_LookNear`) | up close: the materials' forms, calm joints of open ground, ground patches, worn metal (§4) | 1.25, 1, 0.6, 1.2 | 1, 1, 0.5, 1 | 0.25, 0.7, 0.4, 0.4 |
 | `RimNow` | the light on edges and rims | 0.22 | 0.6 | 1.0 |
 | `AmbSatNow` | how much of the sky's hue the shade takes | 0.6 | 0.95 | 1 |
 | `AmbShareNow` / `SunShareNow` | shade and sun by day (§1) | 0.6 / 2 | 0.78 / 1.95 | 0.8 / 1.72 |
@@ -1522,13 +1654,36 @@ an edge.
 everything below goes into the patch's own mesh — no draw call of its own.
 
 - **Steps** (`FarPatchBuilder.Terraces.cs`): each cell is split into 2×2 columns with a flat top — 4 blocks wide near,
-  16 far — in steps of 2 or 4 blocks of height, with upright sides in a darker shade of the ground. Flat ground and the
+  16 far — in steps of 2 or 4 blocks of height, with upright sides in a darker shade of the ground. Under one block of snow a
+  side higher than one step shows the rock, the more of it the higher it is. Flat ground and the
   sea keep their exact height and one quad per cell. Floating islands get a belly (`AddHangingSlab`).
-- **Trees** (`FarPatchBuilder.Trees.cs`, `FarTreePlan`): silhouettes for the horizon, not the world's real trees.
+- **Trees** (`FarPatchBuilder.Trees.cs`, `FarTreePlan`): silhouettes for the horizon, not the world's real trees. A world made without
+  plants shows none (`FarTerrainWorldInfo.NoPlants`).
   `FarTerrainView.PrepareTrees` takes the planet's own tree density and the colour its crowns have near the player; they
-  stand on grass, earth, mud and alien grass (on mycelium worlds on mycelium too), never on a steep slope. In the near level a tree is two or three boxes on
+  stand on grass, earth, mud, alien grass and sand (on mycelium worlds on mycelium too), never on a steep slope. In the near level a tree is two or three boxes on
   a stem — on mycelium worlds a cap on a tall stem — in the far one a grove is two low boxes. Real chunks hide them
   where they are loaded.
+- **Woods on the horizon** (`FarPatchBuilder.SampleWood`, `FarTerrainSource.Woods.cs`): the trees gather where the generator's own woods
+  are, on worlds of every generation. They used to lie evenly, on more than half of the cells, whatever the land was like.
+  - *Where.* `WorldGenerator.TreeFactorFor` gives the factor on the tree chance: 9 in a wood, 2 on its fringe, 0.15 on open land, and from
+    generation 62 on the stands and clearings. The near level asks at the very spot the tree would stand on, because a stand is
+    no wider than a few cells; the far one asks for the mean round its 32-block cell.
+  - *What grows there.* The column's biome decides (`TreeGrowth`): its ground, its own tree density and its flora theme. Ground under
+    snow counts as what it is, down to the tree line of −4 °C. The far view used to read the snow, so the lowland woods of a cold world ended
+    where the chunks end. Sand bears the share of a theme's trees that root there: palms, dead snags, saguaros
+    (`FloraThemes.Theme.SandShareFor`).
+  - *Whether it can stand there.* A cell is sampled at its corner, its tree stands up to a cell away. A cell that won a tree
+    therefore asks for the very spot (`RootsAt`): no tree in a pond or a river, on a beach without palms or snags, on a bare rock cap.
+    The far level looks for the sea and the caps only; a grove there may still stand on a beach.
+  - *How many.* Open land shows a good half of the few trees it has. A wood has ten times more than a cell can show, so it stays at
+    `MaxTreeShare` as before and its crowns grow up to 30 % wider (`WoodCrownSpread`), without a triangle more.
+  - *Cost.* Only the cells whose roll can win a tree ask the generator, about 60 of a near patch's 256; without far trees nobody asks.
+  - Mushroom worlds keep the even scatter, their caps do not follow the woods. `fargroves=off` brings it back everywhere; the
+    switch is read when a patch is built, and a change builds them all again.
+- **Lone great trees** (`FarPatchBuilder.GreatTrees.cs`, terrain generation 62) are real ones: they stand where the generator roots them, at
+  their true size, because a player walks to them. Known limit: the far view learns only the highest block a player left, not what was
+  taken away. So a felled great tree still stands on the horizon, through a house on its spot too, and is gone when its chunks arrive. A test for
+  builds near it would take away trees that still stand and have a hut or a lamp at their foot.
 - **Rock caps and stems** (`FarPatchBuilder.Caps.cs`, `FarCap.cs`, `FarTerrainSource.Stems.cs`): a far cell reads one
   column and can meet a cap's overhang without the stem beside it. `FarTerrainSource.PlaceCaps` looks around the cap's
   middle for what carries it and notes a `FarCap` with up to two `FarStem`s; a small cap is drawn at its own size, a
@@ -1544,13 +1699,15 @@ everything below goes into the patch's own mesh — no draw call of its own.
   (`FarTerrainView._upload`), so it does not cost a long frame; a smooth one goes up at once.
 
 **Files.** As above, plus `Scripts/FarTerrainView.cs`. Tests: `FarTerrainStepsTests.cs`, `FarTerrainCapTests.cs`,
-`FarTerrainTests.cs` in `tests/BlocksBeyondTheStars.Client.Tests/`.
+`FarTerrainTests.cs`, `FarTerrainWoodsTests.cs` in `tests/BlocksBeyondTheStars.Client.Tests/`.
 
 **Tiers.** Steps, trees and bellies: desktop class on Medium and High (`FarTerrainView.RichNow`). Low, Potato and the
 browser keep the smooth height field. Rock caps, stems and the melting edge: wherever the far view runs. A preset change
 across Low builds every patch again.
 
-**Known limits.** Far trees do not stand where the real ones do, so a wood changes its trees when its chunks load.
+**Known limits.** The woods stand where the real ones do, but not each tree: a wood changes its trees when its chunks load, and
+hides about a third of its ground from above where the real one hides nearly all of it. The dead forests of snow, bare rock and
+mycelium (toxica_maxima, titas, badlands, hollow_world) are not on the horizon.
 
 ## 20. Mountain ranges at the horizon (#4599)
 
@@ -1836,7 +1993,7 @@ not where it comes from.
   the far side about a fifth, and less where the figure is brightly lit already. Over the last six cells of the box it
   all fades back to the picture without it.
 - **Who reads it.** `LitColor` (animals, avatars, robots, doors, tools, furniture) per pixel, with a soft patch of shine on
-  polished parts; `CreatureCoat` once per blade, at its root; `CritterBody` once per vertex; `PlantBody` only the
+  polished parts; `CreatureCoat` once per blade, at its root; `CritterBody` and `CritterFine` once per vertex; `PlantBody` only the
   direction, for it has the light already. Grass, clumps and tufts are left alone: they take their cell's light, and a
   direction on a blade would flicker.
 - **The figure's own daylight.** `_Sc_FigureShade` holds the models' light in a cave and under the open sky as multiples
@@ -1848,8 +2005,9 @@ not where it comes from.
   is brighter (melt, a sunlit wall), weakly where it is darker, so an animal in the shade stays readable. The lamps' own
   share is 0.65 there. Fur asks at the pixel of its root, because the coat is in no depth pass.
 - **Nothing twice.** Furniture with a picture of its room (§14) takes neither the lamps nor the traced light, only the
-  daylight of its place, so it is as bright as the people beside it. A parked ship's cabin takes no lamps either, the
-  previews nothing at all, and the bright fill of a station leaves the lamps about a third.
+  daylight of its place, so it is as bright as the people beside it. In a parked ship's cabin this field has no lamps: there
+  furniture, people and the hand ask the cabin's own (§15). The previews take nothing at all, and the bright fill of a station leaves the
+  lamps about a third.
 
 **Switch.** `LookProbe.FigureLightOff` turns all of it off, the traced share included.
 
@@ -1859,6 +2017,39 @@ browser it is not even compiled (`BBTS_FIGURE_LIGHT`).
 **Known limits.** Two lamps on two sides give one direction, that of the stronger or a mean of both. A figure throws no
 shadow in lamp light. Beyond about thirty metres figures look as they did before. A figure lights nobody: a lamp that
 an entity carries is no light source of the world.
+
+## 26. The weather's particles
+
+**What the player sees.** Snow falls as flakes with six arms and as small clumps that turn and sway; farther away they stay
+soft dots. Hail is cut ice that glints. Ash is irregular crumbs of dull grey and black char that come down calmly; right before
+the eye a thin edge still glows, and far away two in five stay the warm dots they were. Spores are small rough balls. Rain is slim and long, about half as wide as the old bars, with a
+bright head. Where a drop lands a few droplets jump and a ring runs outward, clear on water and faint on land. A sandstorm carries
+grains, fine lines and faint wisps. No weather has more particles than before, and nothing new is in the air.
+
+**As strong as before.** Finer drops must not make a weather look weak. In a preview of the real shader at 1920 × 1080 each
+kind changes the picture by 0.9 to 1.3 times as much as the old dots and bars did (sum of the luminance differences to the
+same scene without weather, looking level), and at night by 0.8 to 1.1 times; hail at night reaches just under 0.8. Looking down at
+the ground the finer drops are weaker, about 0.7 to 0.9 times. What a streak loses in width it gets back in length, opacity
+and a brighter core. The one exception is a drop within a metre of the eye: it used to be a broad smear over a large part of the
+picture and is now a slim streak that fades, by the nearest point of the line and not by its head. Acid rain, whose old bars were
+mostly such smears, therefore reaches only about half of the old sum. At night falling water, snow and hail keep `WeatherBitRules.NightLight` (0.85) of their light. The
+old ones took no light from the world at all, so with less a night's rain would have been gone.
+
+**How it works.** `WeatherFx3D` moves the drops, `WeatherBits` draws them; the rules, the forms and the shader are described in
+[VFX.md](VFX.md) (*Weather drops with forms*). The colours are the weather's own, or the world's for water and grit.
+
+**Switch.** `WeatherBits.Off` (`weatherbits=off`) draws the soft dots and bars again, with the straight swirl and the puff of a drop.
+
+**Tiers.** Desktop class on Medium and High; the density of the preset thins them as before. Low, Potato and the browser keep the
+old look, drawn as before, and never make the sheet of forms. Only the spores (next paragraph) changed there.
+
+**Spores on flat ground (every tier and the browser).** Spores are the one weather that rises, and they used to start 4 to 8 m below
+the eye. On flat ground that is inside the ground, so a spore bloom showed nothing there. Where the ground is higher than that
+start, a spore now rises from the ground or a crown on it (`SporeRise`, Client.Core); their number is the same.
+
+**Known limits.** The ring of a splash lies level, also on a slope. A form shows within a few metres; most of a snowfall is dots.
+The pale streaks of `WeatherFx` on the screen itself are as they were, and so are the ambient motes (`AmbientParticles`): on
+average fewer than one of them is close enough to show a form.
 
 ## Frame cost
 
@@ -1874,8 +2065,15 @@ Frame times on a laptop, preset High, 1600 × 900, median of three runs each, be
 
 Medium, Low, Potato and the browser were not measured. The material up close (§4), the clean air, the night's rim, the range layers, the thin glow and
 the finer cloud light (§1, §10, §20) came after this table and are not measured yet; `neardetail`, `cleanair`, `nightrim`, `rangelayers`,
-`thinglow`, `cloudlight` and `bigplanet` (the great body of the sky) switch each of them off for a comparison (`PerfProbe`, `-lookOff`). What High pays for on top of Medium and Low is in the table at
+`thinglow`, `cloudlight`, `weatherbits` (the weather's particles, §26), `critters` (the modelled small creatures, §7), `bigplanet` (the great body of the sky), `smallmoons` (the discs beside it) and `fargroves` (the far trees in their woods, §19)
+switch each of them off for a comparison (`PerfProbe`, `-lookOff`), and so do `lakeice` and `frostpoints` (§4). What High pays for on top of Medium and Low is in the table at
 the top of this doc; the cheap paths of Low, Potato and the browser are part of each section.
+`growthforms` takes away the bodies of the growth forms (`data/growth.json`), which `growth` (the ground cover in groups) and
+`plants` (every plant body) do not answer; it leaves gaps near the eye and is for measuring only. `nearshadows` now also keeps the
+camera's own chunk out of the shadow map, so it saves a little more than in older runs.
+
+⚠ The long sweep on High of the second look round (December 2026) counts only up to `clouds`: after it rain set in, night fell and a
+creature killed the player, so the later parts were measured in the ship's cabin. Since then a sweep holds its scene.
 
 The measurements below are older than the look package. They are kept because they show what the parts of a frame cost
 against each other and where the processor's time goes; read their absolute numbers with that in mind.
@@ -2056,7 +2254,9 @@ What the table says:
   effects together 2 ms.
 - The spot is a wood's edge: crowns in reach, little meadow. The carpet and the clumps therefore read as free here; on a
   meadow they are not, and that picture was not measured.
-- The visor's second camera is cheap (0.3 ms). A reading of the code had suggested it runs the full ambient-occlusion
-  pass; the measurement does not support that.
+- The visor's second camera is cheap (0.3 ms, the glow and the composite included). It did record the full
+  ambient-occlusion pass, since no renderer was set for it and the pipeline's default is the one of High, but over an
+  empty depth that pass costs next to nothing. Since 2026-12-25 it takes the renderer without ambient occlusion and looks
+  for no shadow casters (`VisorUrpCompositor.KeepPlain`).
 
 The options that follow, each a decision about the look and none built here, are listed on issue #4050.

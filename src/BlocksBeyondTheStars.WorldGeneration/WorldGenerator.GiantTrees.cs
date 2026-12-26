@@ -168,12 +168,13 @@ public sealed partial class WorldGenerator
         };
 
     /// <summary>The cheap first rejects of a giant-tree column: one noise read decides for 99.9 % of the columns, then the
-    /// memoised forest mask (giants are landmarks of the deep woods, never of the open land).</summary>
+    /// memoised forest mask (these giants are landmarks of the deep woods). Generation 62 adds the lone ones of the open land
+    /// (<see cref="LoneTreeAt"/>): the stamp and the streaming's tall-flora top both ask here, so both know them.</summary>
     private bool GiantTreeRollPasses(PlanetType planet, long seed, int wx, int wz)
     {
-        int cx = WorldConstants.WrapX(wx, _circumference);
-        return Noise.Value01(seed + 0x61A47, cx, 29, Wz(wz)) < GiantTreeDensity
-            && ForestMaskAt(planet, seed, wx, wz) > GiantTreeForestMask;
+        int cx = WorldConstants.WrapX(wx, _circumference), cz = Wz(wz);
+        return (Noise.Value01(seed + 0x61A47, cx, 29, cz) < GiantTreeDensity
+            && ForestMaskAt(planet, seed, wx, wz) > GiantTreeForestMask) || LoneTreeAt(planet, cx, cz);
     }
 
     /// <summary>The rest of the site test for a column that passed <see cref="GiantTreeRollPasses"/> (surface
@@ -250,6 +251,33 @@ public sealed partial class WorldGenerator
         }
     }
 
+    /// <summary>A giant tree's measures from its size factor — the builders and the far view read the same ones.</summary>
+    private static GreatTreeSize GiantTreeSizeOf(GiantTreeShape shape, double sizeF)
+    {
+        int trunk = System.Math.Clamp((int)System.Math.Round(sizeF), 3, 5), crownR;
+        switch (shape)
+        {
+            case GiantTreeShape.Conifer:
+                crownR = System.Math.Clamp((int)System.Math.Round(2.2 * sizeF), 7, 11);
+                return new GreatTreeSize(System.Math.Clamp((int)System.Math.Round(9.0 * sizeF), 27, 45), trunk, crownR, 0);
+            case GiantTreeShape.Jungle:
+                crownR = System.Math.Clamp((int)System.Math.Round(3.0 * sizeF), 9, 15);
+                return new GreatTreeSize(System.Math.Clamp((int)System.Math.Round(10.0 * sizeF), 30, 50), trunk, crownR,
+                    System.Math.Clamp((int)System.Math.Round(crownR * 0.45), 4, 7));
+            default:
+                crownR = System.Math.Clamp((int)System.Math.Round(2.6 * sizeF), 8, 13);
+                return new GreatTreeSize(System.Math.Clamp((int)System.Math.Round(7.0 * sizeF), 21, 35), trunk, crownR,
+                    System.Math.Max(4, (int)System.Math.Round(crownR * 0.7)));
+        }
+    }
+
+    private static GreatTreeForm FormOf(GiantTreeShape shape) => shape switch
+    {
+        GiantTreeShape.Conifer => GreatTreeForm.Conifer,
+        GiantTreeShape.Jungle => GreatTreeForm.Jungle,
+        _ => GreatTreeForm.Broadleaf,
+    };
+
     /// <summary>The thick trunk: a trunk×trunk square of logs from the root row to <paramref name="topY"/>, centred
     /// on the column (an even thickness sits one cell off-centre, like the baobab's 2×2).</summary>
     private static void GiantTrunk(int wx, int baseY, int wz, int trunk, int topY, BlockId logId,
@@ -313,10 +341,8 @@ public sealed partial class WorldGenerator
     private static void BuildGiantBroadleaf(int wx, int baseY, int wz, double sizeF, int shapeHash,
         BlockId logId, BlockId leafId, System.Action<int, int, int, BlockId, bool> set)
     {
-        int trunk = System.Math.Clamp((int)System.Math.Round(sizeF), 3, 5);
-        int height = System.Math.Clamp((int)System.Math.Round(7.0 * sizeF), 21, 35);
-        int crownR = System.Math.Clamp((int)System.Math.Round(2.6 * sizeF), 8, 13);
-        int crownRy = System.Math.Max(4, (int)System.Math.Round(crownR * 0.7));
+        var size = GiantTreeSizeOf(GiantTreeShape.Broadleaf, sizeF);
+        int trunk = size.Trunk, height = size.Height, crownR = size.CrownRadius, crownRy = size.CrownHalfHeight;
         int topY = baseY + height;
         GiantTrunk(wx, baseY, wz, trunk, topY, logId, set);
 
@@ -339,9 +365,8 @@ public sealed partial class WorldGenerator
     private static void BuildGiantConifer(int wx, int baseY, int wz, double sizeF, int shapeHash,
         BlockId logId, BlockId leafId, System.Action<int, int, int, BlockId, bool> set)
     {
-        int trunk = System.Math.Clamp((int)System.Math.Round(sizeF), 3, 5);
-        int height = System.Math.Clamp((int)System.Math.Round(9.0 * sizeF), 27, 45);
-        int crownR = System.Math.Clamp((int)System.Math.Round(2.2 * sizeF), 7, 11);
+        var size = GiantTreeSizeOf(GiantTreeShape.Conifer, sizeF);
+        int trunk = size.Trunk, height = size.Height, crownR = size.CrownRadius;
         int topY = baseY + height;
         GiantTrunk(wx, baseY, wz, trunk, topY, logId, set);
 
@@ -382,10 +407,8 @@ public sealed partial class WorldGenerator
     private static void BuildGiantJungle(int wx, int baseY, int wz, double sizeF, int shapeHash,
         BlockId logId, BlockId leafId, System.Action<int, int, int, BlockId, bool> set)
     {
-        int trunk = System.Math.Clamp((int)System.Math.Round(sizeF), 3, 5);
-        int height = System.Math.Clamp((int)System.Math.Round(10.0 * sizeF), 30, 50);
-        int crownR = System.Math.Clamp((int)System.Math.Round(3.0 * sizeF), 9, 15);
-        int crownRy = System.Math.Clamp((int)System.Math.Round(crownR * 0.45), 4, 7);
+        var size = GiantTreeSizeOf(GiantTreeShape.Jungle, sizeF);
+        int trunk = size.Trunk, height = size.Height, crownR = size.CrownRadius, crownRy = size.CrownHalfHeight;
         int topY = baseY + height;
         GiantTrunk(wx, baseY, wz, trunk, topY, logId, set);
 

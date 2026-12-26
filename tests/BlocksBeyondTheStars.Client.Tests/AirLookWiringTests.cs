@@ -58,15 +58,17 @@ public sealed class AirLookWiringTests
     }
 
     /// <summary>A WebGL 2 tab translates the code behind a uniform even when that uniform is always 0, and its first start is slow
-    /// enough (#4622): there these values are constants, so the compiler drops what stands behind them.</summary>
+    /// enough (#4622); Low and Potato pay for it with registers in every pixel. There these values are constants, so the compiler
+    /// drops what stands behind them.</summary>
     [Theory]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_AirLook")]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_NightLook")]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_NightAir")]
     [InlineData("AtmosphereCommon.hlsl", "_Sc_ThinGlow")]
     [InlineData("Cloud.shader", "_Sc_CloudLook")]
-    public void WebGl2_GetsTheDesktopSwitchesAsConstants(string file, string name)
-        => Assert.Contains($"BBTS_DESKTOP_SWITCH(float4, {name});", Read("Shaders", file));
+    [InlineData("FarAir.hlsl", "_Sc_RangeStyle")]
+    public void TheBrowser_LowAndPotato_GetTheSwitchesAsConstants(string file, string name)
+        => Assert.Contains($"BBTS_FINE_SWITCH(float4, {name});", Read("Shaders", file));
 
     /// <summary>With the globals at 0 the haze works with the numbers it had: the first value of every pair.</summary>
     [Theory]

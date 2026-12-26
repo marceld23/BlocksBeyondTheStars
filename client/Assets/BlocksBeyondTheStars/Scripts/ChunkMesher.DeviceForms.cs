@@ -78,6 +78,11 @@ namespace BlocksBeyondTheStars.Client
             public readonly Vector3[] CornerLightDir = new Vector3[24];
             public readonly bool[] Lit = new bool[6];
 
+            /// <summary>The skylight at a side's four corners, valid only where <see cref="SkyVaries"/> says that they differ
+            /// from the side's one value.</summary>
+            public readonly float[] CornerSky = new float[24];
+            public readonly bool[] SkyVaries = new bool[6];
+
             /// <summary>The side whose block light a face takes: its own, or the open one a closed side borrows from
             /// (<c>ShareTerrainLight</c>).</summary>
             public readonly int[] LightSide = new int[6];
@@ -93,6 +98,7 @@ namespace BlocksBeyondTheStars.Client
                 LightDir[f] = lightDir;
                 Ao[f] = ao;
                 Lit[f] = false;
+                SkyVaries[f] = false;
                 LightSide[f] = f;
             }
 
@@ -112,6 +118,21 @@ namespace BlocksBeyondTheStars.Client
                 Vector2 at = CubeFaceFraction(side, p);
                 data.BlockLight.Add(CornerValue(CornerLight, side * 4, at));
                 data.BlockLightDir.Add(CornerValue(CornerLightDir, side * 4, at));
+            }
+
+            /// <summary>The skylight for a vertex at <paramref name="p"/> of a face that looks along <paramref name="dir"/>, read
+            /// at the place of <see cref="AddBlockLight"/>.</summary>
+            public float SkyAt(int dir, Vector3 p)
+            {
+                int side = LightSide[dir];
+                if (!SkyVaries[side])
+                {
+                    return Sky[dir];
+                }
+
+                Vector2 at = CubeFaceFraction(side, p);
+                int c = side * 4;
+                return CornerAo(new Vector4(CornerSky[c], CornerSky[c + 1], CornerSky[c + 2], CornerSky[c + 3]), at);
             }
 
             /// <summary>The tile and quarter turns each cube face shows — the cube loop's choice, restated: the cap tile on
@@ -258,7 +279,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Colors.Add(new Color(col.r, col.g, col.b * shade, col.a));
                 data.Uvs.Add(new Vector2(tile.xMin + (fr[i].x * tile.width), tile.yMin + (fr[i].y * tile.height)));
                 data.Tangents.Add(tv);
-                data.SkyUv.Add(new Vector2(c.Sky[dir], mode));
+                data.SkyUv.Add(new Vector2(c.SkyAt(dir, p), mode));
                 data.LeafUv.Add(leaf);
                 c.AddBlockLight(data, dir, p);
             }

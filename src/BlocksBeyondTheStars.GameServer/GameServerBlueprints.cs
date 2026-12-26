@@ -132,10 +132,11 @@ public sealed partial class GameServer
         var pool = new MaterialPool(_content, session.State, _ship);
         int placed = 0, skippedMaterials = 0, skippedProtected = 0, skippedSpecial = 0;
 
-        for (int x = 0; x < sx; x++)
+        for (int step = 0; step < 2 * sx; step++) // twice, the plants last: what a vine holds on to may come after it in the code
             for (int y = 0; y < sy; y++)
                 for (int z = 0; z < sz; z++)
                 {
+                    int x = step % sx;
                     var cell = cells[BlueprintCode.CellIndex(x, y, z, sy, sz)];
                     if (string.IsNullOrEmpty(cell.Key))
                     {
@@ -143,6 +144,11 @@ public sealed partial class GameServer
                     }
 
                     var def = _content.GetBlock(cell.Key!);
+                    if ((def is not null && IsFlora(def.NumericId.Value)) != (step >= sx))
+                    {
+                        continue; // the other round's
+                    }
+
                     if (def is null || IsBlueprintSpecialBlock(def.Key) || DoorBlocks.IsDoorBlock(def.Key) || IsContainerBlock(def.Key)
                         || def.Key == ShipCoreBlock)
                     {
@@ -168,7 +174,7 @@ public sealed partial class GameServer
                     // Same torch rule as HandlePlace: a sealed base room / station pocket holds air too (#1483,
                     // #1563 — a pasted torch silently vanished where a hand-placed one burned).
                     if ((def.Key == "torch" && !AtmospherePresent && !BreathableAirAt(pos))
-                        || (IsFlora(def.NumericId.Value) && (!IsValidFloraHost(def.NumericId.Value, pos) || !IsFloraEnclosedForVoidWorld(pos))))
+                        || (IsFlora(def.NumericId.Value) && (!FloraMayStand(def.NumericId.Value, pos) || !IsFloraEnclosedForVoidWorld(pos, def.NumericId.Value))))
                     {
                         skippedSpecial++; // a dud here by hand too (airless torch, plant without its host block)
                         continue;

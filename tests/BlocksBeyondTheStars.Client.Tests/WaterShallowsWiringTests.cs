@@ -51,7 +51,7 @@ public sealed class WaterShallowsWiringTests
         int depthBlock = water.IndexOf("if (_Sc_ScreenFx > 0.5 && mode < 3.5)", StringComparison.Ordinal);
         int lowerTiers = water.IndexOf("else if (mode < 3.5 && !dive && !painted)", StringComparison.Ordinal);
         Assert.True(depthBlock > 0 && lowerTiers > depthBlock);
-        foreach (string call in new[] { "BbtsShallowWay(", "BbtsShallowClear(", "BbtsShallowBed(", "BbtsShallowBody(", "BbtsWebOnBed(", "BbtsLapLine(" })
+        foreach (string call in new[] { "BbtsShallowWay(", "BbtsShallowShore(", "BbtsShallowClear(", "BbtsShallowBed(", "BbtsShallowBody(", "BbtsWebOnBed(", "BbtsLapLine(" })
         {
             int at = water.IndexOf(call, StringComparison.Ordinal);
             Assert.InRange(at, depthBlock, lowerTiers);
@@ -75,8 +75,18 @@ public sealed class WaterShallowsWiringTests
     {
         Assert.Contains("float ray = column * eyeDist / max(fragEye, 1e-3);", Water);
         Assert.Contains("float deep = ray * max(abs(Vw.y), 0.08);", Water);
-        Assert.Contains("clear ? BbtsShallowWay(deep, ray) : 0.60 + vertical", Water);
+        Assert.Contains("clear ? BbtsShallowShore(BbtsShallowWay(deep, ray), saturate(i.water.y)) : 0.60 + vertical", Water);
         Assert.Contains("float behind = clear ? ray : column;", Water);
+    }
+
+    /// <summary>The bed goes down in whole blocks, and pale sand met deep blue in one hard cut. The distance to the bank, which the
+    /// mesher hands over smooth across the blocks, softens it. Nothing may move the deep far out (there the bound is 0) or what lies
+    /// just under the surface, or the sea would change its colour and a sunken stone get a ring.</summary>
+    [Fact]
+    public void TheStepIntoTheDeep_IsSoftenedByTheDistanceToTheBank()
+    {
+        Assert.Contains("return way + 0.35 * clamp(lerp(4.5, 1.0, shore) - way, -4.0 * shore, 2.0 * min(way, 1.0));", Read("Shaders", "WaterShallows.hlsl"));
+        Assert.Contains("new Vector4(1f + open * 0.25f, foam * 0.25f, ", Read("Scripts", "ChunkMesher.BuildContext.cs")); // y = the shore
     }
 
     /// <summary>The web needs the direct sun, which heavy weather takes; with the switch off its strength stays 1 as before.</summary>
@@ -93,7 +103,7 @@ public sealed class WaterShallowsWiringTests
     [Fact]
     public void ThePondAtNight_HasNoLitFloor()
     {
-        Assert.Contains("webShare *= max(smoothstep(0.0, 0.20, ndl) * shadow * BbtsCloudShade(i.wp), 0.1 * BbtsMoonUp());", Water);
+        Assert.Contains("webShare *= max(smoothstep(0.0, 0.20, ndl) * shadow * cloudSun, 0.1 * BbtsMoonUp());", Water);
         Assert.Contains("way += clear ? 0.9 * BbtsWaterNight() : 0.0;", Water);
     }
 

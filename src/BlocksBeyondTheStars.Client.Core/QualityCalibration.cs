@@ -113,11 +113,11 @@ namespace BlocksBeyondTheStars.Client
         /// 50 fps gains nothing from a heavier preset (High adds CPU work too: grass shells, decals, the room probe).</summary>
         public const float CpuMedianLimitMs = 20f;
 
-        /// <summary>GPU time of High relative to Medium in the same world spot (#3283). PerfProbe 2026-11-06 on the reference
-        /// laptop measured 1.5–3.0 × (GPU p90; ~1.6 walking, up to 3.0 in the settled idle view); 2.0 lets a step up land at
-        /// ~60 fps or better. The run, the machine and the numbers: docs/developer/ADVANCED_GRAPHICS.md § "Automatic preset
+        /// <summary>GPU time of High relative to Medium in the same world spot (#3283). PerfProbe 2026-12-25 on the reference
+        /// laptop measured 2.0 × standing and walking and 2.3 × on open ground (GPU p90); 2.2 lets a step up land at ~60 fps or
+        /// better. The runs, the machine and the numbers: docs/developer/ADVANCED_GRAPHICS.md § "Automatic preset
         /// calibration".</summary>
-        public const float HighGpuCostFactor = 2.0f;
+        public const float HighGpuCostFactor = 2.2f;
 
         /// <summary>True for a software rasterizer: such a device never steps up.</summary>
         public static bool IsSoftwareRenderer(string? deviceName)

@@ -994,6 +994,8 @@ public sealed partial class WorldGenerator
         }
 
         InvalidateRuneShrines(); // #3416: a shrine's site reads the ground, the pads and the generation
+        _growth.Clear(); // generation 62: a heart reads the ground, the shrines and the reserved sites
+        _eyeCatchers.Clear(); // generation 62: a place reads the ground, the shrines, the pads and the reserved sites
         _tunnelProbes.Clear(); // #4402: a probe's fill context (sea, lava table, floor) belongs to the world mode
     }
 

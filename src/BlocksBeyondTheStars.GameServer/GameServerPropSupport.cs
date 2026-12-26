@@ -24,12 +24,13 @@ namespace BlocksBeyondTheStars.GameServer;
 /// a meadow survives its ground changing; a lily whose host IS water stays on water.</item>
 /// <item><b>wild flora just vanishes</b>; a <b>sapling</b> or a <b>bred plant</b> — the player's investment — drops
 /// its item on the ground (the seedling keeps its species), and a <b>fruit</b> under a mined leaf drops its harvest
-/// (a kid clearing a crown must not lose the fruit).</item>
+/// (a kid clearing a crown must not lose the fruit), as does a <b>crystal group</b> over dug-out ground.</item>
 /// <item>a <b>torch or lantern</b> (lit or switched off by the Crystal Net) fixed to the cell pops and drops its item.
 /// Since #2683 a placed light stores the face it was put against, so the rule is exact: a wall torch falls when ITS
 /// wall goes, a standing one when its floor goes, a hanging lantern when its ceiling goes. A light with no stored
 /// mount (placed before #2683, or by worldgen) keeps the old reading: it stands on the cell below, unless a wall
 /// beside it or a block above it could be holding it.</item>
+/// <item>a <b>ledge vine</b> (generation 62) beside the cell pops when none of its other sides holds it.</item>
 /// <item>a <b>pending regrow</b> of a harvested plant that rooted in the vacated cell is cancelled — the server would
 /// never regrow it into the air anyway, and the client's growing sprout goes with the ground.</item>
 /// </list>
@@ -101,7 +102,9 @@ public sealed partial class GameServer
         foreach (int face in ShapeCode.WallFaces)
         {
             var (dx, _, dz) = ShapeCode.FaceDirection(face);
-            PopWallLight(WorldConstants.CanonicalBlock(new Vector3i(host.X + dx, host.Y, host.Z + dz), _world.Circumference), face);
+            var beside = WorldConstants.CanonicalBlock(new Vector3i(host.X + dx, host.Y, host.Z + dz), _world.Circumference);
+            PopWallLight(beside, face);
+            PopWallPlant(beside);
         }
     }
 
@@ -124,7 +127,7 @@ public sealed partial class GameServer
 
         if (IsFlora(id.Value))
         {
-            if (_floraHangingIds.Contains(id.Value) != hanging || FloraRootsIn(id.Value, hostId))
+            if (_floraHangingIds.Contains(id.Value) != hanging || ClingsToSide(id.Value) || FloraRootsIn(id.Value, hostId))
             {
                 return; // roots on the other side, or in this very fluid (a lily on its pond)
             }
@@ -206,7 +209,7 @@ public sealed partial class GameServer
         => !hostId.IsAir && _floraHostIds.TryGetValue(floraId, out var hosts) && hosts.Contains(hostId.Value);
 
     /// <summary>What a popped plant leaves on the ground: a sapling its own item, a bred plant its seedling (its species
-    /// rides along, so it can be planted again), a fruit its harvest, other wild flora nothing.</summary>
+    /// rides along, so it can be planted again), a fruit or a crystal group its harvest, other wild flora nothing.</summary>
     private List<ItemAmount> PlantDrops(Vector3i cell, BlockId id)
     {
         if (IsSapling(id.Value))
@@ -221,7 +224,8 @@ public sealed partial class GameServer
 
         // A fruit (#2038, FiFi's berries too) falls with its leaf instead of vanishing — a kid must not lose the fruit
         // they cleared the crown for. It drops what picking it gives: the poisonous twin where the species is toxic.
-        if (_fruitIds.Contains(id.Value) && _world.Definition(id) is { } fruit)
+        // A crystal group (generation 62) falls with its ground the same way: ten minutes is too long to lose the stone over.
+        if ((_fruitIds.Contains(id.Value) || IsMineralGrowth(cell, id.Value)) && _world.Definition(id) is { } fruit)
         {
             bool toxic = _floraSpeciesByBlock.TryGetValue(id.Value, out var sp) && sp.Toxic;
             return fruit.Drops.Select(d => new ItemAmount(toxic ? ToxicCounterpart(d.Item) : d.Item, d.Count)).ToList();
@@ -303,7 +307,7 @@ public sealed partial class GameServer
     {
         var key = WorldConstants.CanonicalBlock(cell, _world.Circumference);
         if (!_floraRegrow.TryGetValue(key, out var regrow) || IsSapling(regrow.FloraId)
-            || _floraHangingIds.Contains(regrow.FloraId) != hanging || FloraRootsIn(regrow.FloraId, hostId))
+            || _floraHangingIds.Contains(regrow.FloraId) != hanging || ClingsToSide(regrow.FloraId) || FloraRootsIn(regrow.FloraId, hostId))
         {
             return;
         }

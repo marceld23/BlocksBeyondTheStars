@@ -12,10 +12,11 @@ namespace BlocksBeyondTheStars.Client
     /// Plant far pictures: beyond the bodies' range a plant is still its crossed picture, and with the painted tile's
     /// outline the plant would change shape where the range ends. So every
     /// species with a body gets its far picture BAKED from that body, once per world: individual 0 (a standing strand
-    /// the running piece, 2) rasterised from two sides (<see cref="PlantFarBake"/>) into a 64 × 64 cell of a small far
-    /// atlas, framed like the crossed picture frames a typical plant of the species, so the picture's outline lies where
-    /// the body's does. The block shader looks a crossed picture's tile slot up in the atlas' last cell (PlantFar.hlsl)
-    /// and samples the far atlas instead of the block atlas; a slot without an entry keeps its tile.
+    /// the running piece, 2; <see cref="PlantForms.FarVariantOf"/>) rasterised from two sides (<see cref="PlantFarBake"/>)
+    /// into a 64 × 64 cell of a small far atlas, framed like the crossed picture frames a typical plant of the species, so
+    /// the picture's outline lies where the body's does (a growth form is framed by its own bundle, PlantForms.Growth.cs).
+    /// The block shader looks a crossed picture's tile slot up in the atlas' last cell (PlantFar.hlsl) and samples the far
+    /// atlas instead of the block atlas; a slot without an entry keeps its tile.
     /// <para>
     /// Left out on purpose: the solid plants (their far picture is the collider form, opaque — a cut-out picture would
     /// show its holes) and the water lily (seen from the side a flat pad is a line). The school club's authored plants
@@ -207,16 +208,23 @@ namespace BlocksBeyondTheStars.Client
             FarParts.Clear();
             FarTris.Clear();
             PlantForms.Geometry(family, key, tall, def.Accent, fixedForm ? 0L : _worldSeed, fixedForm ? "fixed" : _location,
-                straight ? 2 : 0, FarVerts, FarNormals, FarTones, FarParts, FarTris, out float radius);
+                PlantForms.FarVariantOf(family, straight), FarVerts, FarNormals, FarTones, FarParts, FarTris, out float radius);
             if (FarTris.Count == 0)
             {
                 return false;
             }
 
-            var result = PlantFarBake.Bake(ToNumerics(FarVerts), FarWeights(), FarTris, FarFrame(radius, tall, straight),
+            PlantForms.CutFacets(FarNormals, FarTones, FarParts);
+            var frame = PlantForms.IsGrowth(family) ? PlantForms.GrowthFrame(family, FarVerts) : FarFrame(radius, tall, straight);
+            var result = PlantFarBake.Bake(ToNumerics(FarVerts), FarWeights(), FarTris, frame,
                 FarColours(block, family, def.Accent || fixedForm), QualitySettings.activeColorSpace == ColorSpace.Linear);
+            if (family == PlantForms.WallVine)
+            {
+                CloseWallVineBorder(result.Rgba);
+            }
+
             int cell = _farNext++;
-            CopyFarCell(cell, result.Rgba);
+            CopyFarCell(cell, result.Rgba, PlantForms.Hangs(key));
             MapFarSlot(block, cell);
             if (_atlas.TryGetVariants(block, out var variants))
             {
@@ -274,12 +282,23 @@ namespace BlocksBeyondTheStars.Client
             return list;
         }
 
-        private static void CopyFarCell(int cell, byte[] rgba)
+        /// <summary>A strand of a ledge vine runs on through the next cell's picture: the clear rows a bake leaves at both ends would
+        /// open a slit there as soon as a smaller mip level is read, so they repeat their neighbours.</summary>
+        public static void CloseWallVineBorder(byte[] rgba)
+        {
+            const int Row = FarSide * 4;
+            System.Array.Copy(rgba, Row, rgba, 0, Row);
+            System.Array.Copy(rgba, (FarSide - 2) * Row, rgba, (FarSide - 1) * Row, Row);
+        }
+
+        /// <summary>The bake's first row is the plant's root. A hanging plant's picture hangs from the cell's ceiling by its last
+        /// row, like its tile (<see cref="ChunkMesher"/>, AddCrossPlant), so it is turned over (<paramref name="rootUp"/>).</summary>
+        private static void CopyFarCell(int cell, byte[] rgba, bool rootUp)
         {
             int ox = (cell % FarCols) * FarSide, oy = (cell / FarCols) * FarSide, width = FarCols * FarSide;
             for (int y = 0; y < FarSide; y++)
             {
-                System.Buffer.BlockCopy(rgba, y * FarSide * 4, _farPixels, (((oy + y) * width) + ox) * 4, FarSide * 4);
+                System.Buffer.BlockCopy(rgba, (rootUp ? FarSide - 1 - y : y) * FarSide * 4, _farPixels, (((oy + y) * width) + ox) * 4, FarSide * 4);
             }
         }
 

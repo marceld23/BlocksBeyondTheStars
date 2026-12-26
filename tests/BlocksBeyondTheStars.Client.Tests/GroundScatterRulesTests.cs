@@ -100,6 +100,28 @@ public sealed class GroundScatterRulesTests
         Assert.Equal(2, shader.Split("UNITY_DEFINE_INSTANCED_PROP(float4, _ScatterLight)").Length - 1); // both pipelines
     }
 
+    /// <summary>Every chunk used to turn its tufts into matrices and a buffer on the graphics card, on every preset, though Low
+    /// and Potato draw none and the growth in groups stands in for them above (25 000 instances uploaded, 0 drawn).</summary>
+    [Fact]
+    public void Tufts_BecomeInstances_OnlyWithTheirFirstDraw()
+    {
+        string scatter = Script("GroundScatter.cs");
+        int setup = scatter.IndexOf("public void Setup(", StringComparison.Ordinal);
+        int bake = scatter.IndexOf("private bool Bake()", StringComparison.Ordinal);
+        Assert.True(setup > 0 && bake > setup);
+        string hand = scatter.Substring(setup, bake - setup);
+        Assert.DoesNotContain("Upload(", hand);
+        Assert.DoesNotContain("ToArray()", hand);
+        Assert.DoesNotContain("Collect(", hand);
+        Assert.Contains("_points.AddRange(points);", hand); // a copy: the mesher's lists go back to the pool
+
+        int draw = scatter.IndexOf("public void Draw()", StringComparison.Ordinal);
+        int gate = scatter.IndexOf("UrpScenePost.Instance.Preset < QualityPreset.Medium", draw, StringComparison.Ordinal);
+        int first = scatter.IndexOf("_tufts == null && !Bake()", draw, StringComparison.Ordinal);
+        Assert.True(gate > draw && first > gate, "the preset's gate comes before the first draw makes the instances");
+        Assert.Equal(2, scatter.Split("Bake()").Length - 1); // its own line and that one call
+    }
+
     [Fact]
     public void TheGroundDetailsSwitch_IsSaved_AppliedLive_AndLocalized()
     {

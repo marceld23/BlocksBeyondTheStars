@@ -29,8 +29,9 @@ namespace BlocksBeyondTheStars.Client
     /// Results go to <c>&lt;out&gt;/perf_baseline_&lt;platform&gt;.json</c> plus a human-readable .txt and the
     /// log; the process exits when done, so a script can run this end-to-end. Flags: <c>-perfProbe</c>,
     /// <c>-perfOut &lt;dir&gt;</c>, <c>-seed &lt;n&gt;</c>, <c>-perfIdle &lt;sec&gt;</c>, <c>-perfWalk &lt;sec&gt;</c>,
-    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs), <c>-perfSweep</c>
-    /// (at that spot, each cost-bearing part off and on again in one run, PerfProbe.Sweep.cs),
+    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs), <c>-perfSweep [list]</c>
+    /// and <c>-perfSweepRounds &lt;n&gt;</c> (at that spot, each cost-bearing part off and on again in one run, PerfProbe.Sweep.cs),
+    /// <c>-lookOff a,b</c> (the whole run without these parts of the look, <see cref="LookProbe"/>),
     /// <c>-perfPreset &lt;name&gt;</c>, <c>-perfVd &lt;n&gt;</c>, and <c>-perfFeature "ssao=off|half|full,depth=off,
     /// smaa=off,scatter=off,softdist=off,shadowmap=2048,shadowdist=40"</c> (isolate one preset feature's cost — see #374;
     /// <c>softdist=off</c> drops the soft-distance blur of #3462).
@@ -62,6 +63,7 @@ namespace BlocksBeyondTheStars.Client
         private string _featureSpec;
         private string _featureTag;       // sanitized summary of what the override actually changed (for the filename)
         private List<string> _earlyTags = new List<string>(); // the tokens applied before the world started (#4045)
+        private List<string> _lookOff = new List<string>(); // the look parts -lookOff took away for the whole run
 
         // -perfDense: adds a third "dense" phase (settlement/creature-pack-at-night stand-in for #361). The world
         // is created with Extreme creature abundance on a breathable planet so fauna auto-spawns in the 18–45 block
@@ -232,6 +234,7 @@ namespace BlocksBeyondTheStars.Client
                 : null;
 
             _earlyTags = ApplyEarlyFeatures(); // #4045: what must hold from the world's first frame on
+            _lookOff = LookOffParts(LookProbe.SwitchOffFromCommandLine()); // before the world: some parts are read when a thing is built
             Debug.Log($"[PerfProbe] Starting world (seed {_seed}, preset {shell.Settings.Preset}, view distance {shell.Settings.ViewDistanceChunks}{(_dense ? ", dense scene" : "")}).");
             if (Application.platform == RuntimePlatform.WebGLPlayer)
             {
@@ -264,7 +267,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Per-feature overrides run AFTER the preset is applied and the gameplay camera exists (so the SSAO
             // renderer / SMAA choice on ActiveCameraData is live), isolating one feature's cost for #374.
-            _featureTag = ApplyFeatureOverrides();
+            _featureTag = WithLookOff(ApplyFeatureOverrides());
             if (_featureTag != null)
             {
                 Debug.Log($"[PerfProbe] Feature overrides applied: {_featureTag}");
@@ -538,6 +541,7 @@ namespace BlocksBeyondTheStars.Client
             public int fillBacklogMax, fillInFlightMax, logicalCores, buildsInFlightCap;
             public string screen;
             public PhaseResult[] phases;
+            public SweepCostRow[] sweepCosts; // -perfSweep: what each part costs (PerfProbe.SweepScene.cs)
         }
 
         private IEnumerator Sample(string name, float seconds, Action<PhaseResult> done)
@@ -734,6 +738,8 @@ namespace BlocksBeyondTheStars.Client
                              + $"GC {ph.gcGen0}/{ph.gcGen1}/{ph.gcGen2}, managed Δ {ph.managedMemDeltaBytes / (1024f * 1024f):0.0} MB, mesh builds {ph.meshBuilds}");
                 AppendChunkWork(txt, ph);
             }
+
+            ReportSweep(result, txt);
 
             // The summary always goes to the log FIRST: in the browser the console (captured over the
             // DevTools protocol) is the only reliable output channel — file writes land in IDBFS at

@@ -1056,7 +1056,7 @@ namespace BlocksBeyondTheStars.Client
         public static string MineCue(string blockKey)
         {
             string k = blockKey ?? string.Empty;
-            if (k.Contains("crystal") || k.Contains("conduit") || k.Contains("glass") || k.Contains("gem") || k.Contains("ice") || k.Contains("quartz")) // #3340: the Ressaw conduit rings like the crystal one
+            if (k.Contains("crystal") || k.Contains("conduit") || k.Contains("glass") || k.Contains("gem") || k.Contains("ice") || k.Contains("quartz") || k.Contains("prism")) // #3340: the Ressaw conduit rings like the crystal one
             {
                 return "mine_crystal";
             }
@@ -1069,7 +1069,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (k.Contains("dirt") || k.Contains("sand") || k.Contains("grass") || k.Contains("soil") || k.Contains("mud")
                 || k.Contains("snow") || k.Contains("clay") || k.Contains("gravel") || k.Contains("leaf") || k.Contains("leaves")
-                || k.Contains("moss") || k.Contains("ash") || k.Contains("peat") || k.Contains("plant") || k.Contains("flower"))
+                || k.Contains("moss") || k.Contains("tuft") || k.Contains("vine") || k.Contains("ash") || k.Contains("peat") || k.Contains("plant") || k.Contains("flower"))
             {
                 return "mine_dirt";
             }

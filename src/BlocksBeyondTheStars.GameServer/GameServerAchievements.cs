@@ -217,6 +217,11 @@ public sealed partial class GameServer
         {
             Advance(session, AchievementCounters.Mine(blockKey));
         }
+
+        if (blockKey == Shared.World.GrowthForms.PrismClusterKey)
+        {
+            Advance(session, AchievementCounters.Mine("crystal")); // on such a world the groups stand where the loose crystals were
+        }
     }
 
     private void OnAchievementBuild(PlayerSession session) => Advance(session, AchievementCounters.BuildAny);

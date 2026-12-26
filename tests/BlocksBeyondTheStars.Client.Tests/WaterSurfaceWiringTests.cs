@@ -118,11 +118,12 @@ public sealed class WaterSurfaceWiringTests
     }
 
     /// <summary>A ripple turns the mirrored ray against its slope. A push the other way cancels that some 20 degrees down, and the
-    /// image of a cloud or a bank stands there as stiff as a post.</summary>
+    /// image of a cloud or a bank stands there as stiff as a post. It is still whole 38 degrees down: the lake before the viewer's
+    /// feet holds the steep flank of a cloud whose crown the picture cuts off, and that stood there as an upright edge.</summary>
     [Fact]
     public void ThePush_GoesTheWayTheRippleTurnsTheRay()
     {
-        Assert.Contains("return float3(slope.x, 0.0, slope.y) * -saturate(1.0 + 1.8 * Vw.y);", Surface);
+        Assert.Contains("return float3(slope.x, 0.0, slope.y) * -saturate(1.5 + 0.8 * Vw.y);", Surface);
         Assert.Contains("normalize(Rw + BbtsSeaPush(wave.xy, Vw) * 0.5)", Water);
     }
 
@@ -134,6 +135,19 @@ public sealed class WaterSurfaceWiringTests
         Assert.Contains("return float4(sky, bright * saturate(_Sc_LookWater.y) * (1.0 - BbtsWaterNight()));", Surface);
         Assert.Contains("return float4(lerp(sky, sum, cover), cover);", Surface);
         Assert.Contains("mirror = lerp(mirror, bareMirror, shore.a);", Water);
+    }
+
+    /// <summary>With all of its shade at one even tone, and that shade mirrored beyond its due, a cloud lay on the lake as a grey slab.
+    /// By day the light rises evenly to the crown and the shade lets the sky through; rain and night keep the cloud as it was.</summary>
+    [Fact]
+    public void AMirroredCloud_IsItsLitCrownAndNoGreySlab()
+    {
+        string surface = Surface;
+        Assert.Contains("float sunny = fair * (1.0 - BbtsWaterNight());", surface);
+        Assert.Contains("lit = lerp(lit, max(0.45 * lit, crown), sunny);", surface);
+        Assert.Contains("* foot * (1.0 - 0.75 * sunny * (1.0 - smoothstep(0.0, 0.6, lit)));", surface);
+        Assert.Contains("bright = lerp(bright, lit, cover);", surface); // only what is lit is mirrored beyond its due
+        Assert.Contains("float foot = smoothstep(0.0, 0.12, d.y);", surface); // it ends in the horizon, as the drawn one's does
     }
 
     /// <summary>The see-through curtains of the aurora are in no copy of the scene: the water knows them by three globals, as many

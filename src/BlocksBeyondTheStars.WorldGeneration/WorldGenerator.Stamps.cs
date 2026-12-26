@@ -29,7 +29,8 @@ public sealed partial class WorldGenerator
     private readonly struct PropKind
     {
         public PropKind(string name, long salt, int row, double chance, PropMaterial material, System.Action<PropStamp> shape,
-            System.Func<WonderProfile, PlanetType, bool>? gate = null, string? materialKey = null, string? secondaryKey = null)
+            System.Func<WonderProfile, PlanetType, bool>? gate = null, string? materialKey = null, string? secondaryKey = null,
+            PropStand stand = PropStand.None)
         {
             Name = name;
             Salt = salt;
@@ -40,6 +41,7 @@ public sealed partial class WorldGenerator
             Gate = gate;
             MaterialKey = materialKey;
             SecondaryKey = secondaryKey;
+            Stand = stand;
         }
 
         public readonly string Name;
@@ -51,6 +53,7 @@ public sealed partial class WorldGenerator
         public readonly System.Func<WonderProfile, PlanetType, bool>? Gate; // #1648: per-world gate (null = the classic material rule)
         public readonly string? MaterialKey;   // #1648: a fixed block key instead of the classic material enum
         public readonly string? SecondaryKey;  // #1648: the row's second block
+        public readonly PropStand Stand;       // generation 62: how the row gathers in the stands (None = as it ever was)
     }
 
     private static readonly PropKind[] PropKinds =
@@ -60,20 +63,20 @@ public sealed partial class WorldGenerator
         new("monolith", 0x3057, 43, 0.00018, PropMaterial.Boulder, StampMonolith),
         new("stone-circle", 0xC1AC, 47, 0.00007, PropMaterial.Boulder, StampStoneCircle),
         // One roll per column per prop kind (distinct salts), all rare — these are scattered accents.
-        new("boulder", 0xB01D, 29, 0.0012, PropMaterial.Boulder, StampBoulder),
-        new("crystal-shard", 0xC57A, 31, 0.0008, PropMaterial.Crystal, StampCrystalShard),
-        new("dead-tree", 0xDEAD, 37, 0.0009, PropMaterial.DeadLog, StampDeadTree),
+        new("boulder", 0xB01D, 29, 0.0012, PropMaterial.Boulder, StampBoulder, stand: PropStand.Stones),
+        new("crystal-shard", 0xC57A, 31, 0.0008, PropMaterial.Crystal, StampCrystalShard, stand: PropStand.Shards),
+        new("dead-tree", 0xDEAD, 37, 0.0009, PropMaterial.DeadLog, StampDeadTree, stand: PropStand.Trunk),
         // Generation-1 rows (#1648): each gates on the world (generation ≥ 1 + a theme / tag / climate rule) and
         // names its block; appended after the classic rows so their precedence is untouched.
-        new("fallen-log", 0xFA11, 53, 0.0015, PropMaterial.Boulder, StampFallenLog, PropWooded, "wood_log"),
-        new("termite-mound", 0x7E21, 59, 0.0020, PropMaterial.Boulder, StampTermiteMound, PropSavanna, "dirt"),
-        new("cairn", 0xCA12, 61, 0.0012, PropMaterial.Boulder, StampCairn, PropCold, "stone"),
-        new("bone-pile", 0xB0E1, 67, 0.0008, PropMaterial.Boulder, StampBonePile, PropDry, "bone"),
+        new("fallen-log", 0xFA11, 53, 0.0015, PropMaterial.Boulder, StampFallenLog, PropWooded, "wood_log", stand: PropStand.Log),
+        new("termite-mound", 0x7E21, 59, 0.0020, PropMaterial.Boulder, StampTermiteMound, PropSavanna, "dirt", stand: PropStand.Trunk),
+        new("cairn", 0xCA12, 61, 0.0012, PropMaterial.Boulder, StampCairn, PropCold, "stone", stand: PropStand.Cairn),
+        new("bone-pile", 0xB0E1, 67, 0.0008, PropMaterial.Boulder, StampBonePile, PropDry, "bone", stand: PropStand.Bones),
         new("rib-cage", 0x21BC, 71, 0.00015, PropMaterial.Boulder, StampRibCage, PropDry, "bone"),
-        new("ice-boulder", 0x1CEB, 73, 0.0012, PropMaterial.Boulder, StampBoulder, PropFrozen, "ice"),
-        new("lava-spatter", 0x5A77, 79, 0.0015, PropMaterial.Boulder, StampMeteorite, PropVolcanic, "basalt"),
+        new("ice-boulder", 0x1CEB, 73, 0.0012, PropMaterial.Boulder, StampBoulder, PropFrozen, "ice", stand: PropStand.Stones),
+        new("lava-spatter", 0x5A77, 79, 0.0015, PropMaterial.Boulder, StampMeteorite, PropVolcanic, "basalt", stand: PropStand.Stones),
         new("coral-outcrop", 0xC02A, 83, 0.0030, PropMaterial.Boulder, StampCoralOutcrop, PropCoast, "flora_coral"),
-        new("crystal-cluster", 0xC1C5, 89, 0.0004, PropMaterial.Boulder, StampCrystalCluster, PropCrystal, "crystal"),
+        new("crystal-cluster", 0xC1C5, 89, 0.0004, PropMaterial.Boulder, StampCrystalCluster, PropCrystal, "crystal", stand: PropStand.Crystals),
         new("meteorite", 0x3E7E, 97, 0.0006, PropMaterial.Boulder, StampMeteorite, PropAirless, "iron_ore"),
         new("tar-pit", 0x7A21, 101, 0.0006, PropMaterial.Boulder, StampTarPit, PropTarFlats, "tar"),
         new("wall-fragment", 0x2A11, 103, 0.00012, PropMaterial.Boulder, StampWallFragment, PropRuins, "ancient_brick"),
@@ -140,7 +143,7 @@ public sealed partial class WorldGenerator
                 return false;
             }
 
-            return Noise.Value01(PlanetSeed(planet) + k.Salt, WorldConstants.WrapX(worldX, _circumference), k.Row, Wz(worldZ)) < k.Chance;
+            return PropRolls(k, PlanetSeed(planet), WorldConstants.WrapX(worldX, _circumference), Wz(worldZ), PropWorldShare(planet));
         }
 
         throw new System.ArgumentException($"unknown prop row '{name}'", nameof(name));
@@ -165,6 +168,12 @@ public sealed partial class WorldGenerator
     private void StampSetDressing(PlanetType planet, long seed, ChunkData chunk, ChunkCoord coord,
         BlockId boulderId, BlockId crystalId, BlockId deadLogId, int fluidLevel)
     {
+        if (LandStandsActive)
+        {
+            StampPropStands(planet, seed, chunk, coord, boulderId, crystalId, deadLogId, fluidLevel);
+            return; // generation 62: its own scan, WorldGenerator.PropGroupsGen62.cs
+        }
+
         var origin = WorldConstants.ChunkOrigin(coord);
         int cs = WorldConstants.ChunkSize;
 
@@ -189,38 +198,8 @@ public sealed partial class WorldGenerator
         var written = PropCellWrittenForTest;
         var cacheId = _content.GetBlock("data_cache")?.NumericId ?? BlockId.Air;
 
-        BlockId MaterialOf(PropMaterial m) => m switch
-        {
-            PropMaterial.Crystal => crystalId,
-            PropMaterial.DeadLog => deadLogId,
-            _ => boulderId,
-        };
-
-        // #1648: per-chunk row resolution — the classic rows by material rule, the generation-1 rows by their
-        // world gate + block key. A row that is off here never rolls (same as a missing material before).
         var wonderProps = WonderFor(planet);
-        var rowMaterial = new BlockId[PropKinds.Length];
-        var rowSecondary = new BlockId[PropKinds.Length];
-        for (int k = 0; k < PropKinds.Length; k++)
-        {
-            ref readonly var kind = ref PropKinds[k];
-            if (kind.Gate is { } gate)
-            {
-                rowMaterial[k] = gate(wonderProps, planet) ? _content.GetBlock(kind.MaterialKey!)?.NumericId ?? BlockId.Air : BlockId.Air;
-                rowSecondary[k] = kind.SecondaryKey is { } sk ? _content.GetBlock(sk)?.NumericId ?? BlockId.Air : BlockId.Air;
-            }
-            else
-            {
-                rowMaterial[k] = MaterialOf(kind.Material);
-            }
-
-            // Generation 8 (Titas, Valuma): a type with a structure whitelist keeps no made-by-someone props.
-            if (planet.RestrictStructures && _terrainGeneration >= WorldDescription.ExtremePlanetsGeneration
-                && kind.Name is "monolith" or "stone-circle" or "wall-fragment" or "buried-pillar")
-            {
-                rowMaterial[k] = BlockId.Air;
-            }
-        }
+        ResolvePropRows(planet, wonderProps, boulderId, crystalId, deadLogId, out var rowMaterial, out var rowSecondary);
 
         // Margin 8 so the widest feature (a rib cage, 7 across — #1648; before that a stone circle, radius ~4)
         // generates identically from either side of a chunk edge. The wider scan changes nothing for the
@@ -267,11 +246,9 @@ public sealed partial class WorldGenerator
                     continue;
                 }
 
-                if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
-                    || SurfaceGen1WaterDepth(planet, wx, wz) > 0 || OilSeepNear(planet, wx, wz)
-                    || RuneShrineClaims(planet, wx, wz, 8) || TunnelOpensGround(planet, wx, wz, sy))
+                if (!PropGroundOk(planet, wx, wz, sy, fluidLevel))
                 {
-                    continue; // dry ground only, never on a seep's tar (#2371), never into a rune shrine (#3416), never over a cave mouth (#4402)
+                    continue;
                 }
 
                 int h1 = (int)(Noise.Value01(seed + 0x5E7D, cx, 41, cz) * 997); // per-column shape hash
@@ -379,6 +356,10 @@ public sealed partial class WorldGenerator
         s.Set(s.Wx + bx, s.Sy + height - 1, s.Wz, s.Material);
     }
 
+    /// <summary>Whether a column rolls a geyser: rare, they are scattered landmarks.</summary>
+    private bool GeyserRollsAt(long seed, int wx, int wz)
+        => Noise.Value01(seed + 0x6E7A, WorldConstants.WrapX(wx, _circumference), 23, Wz(wz)) < 0.0015;
+
     /// <summary>Stamps sparse geyser/vent marker blocks on the surface (item 21 follow-up): the topmost ground
     /// cell of a rare column becomes a <c>geyser_vent</c> with open air above, which the client detects to play
     /// the eruption VFX + hiss. Never under water/ponds. Deterministic from the seed; very rare (a landmark).</summary>
@@ -386,13 +367,12 @@ public sealed partial class WorldGenerator
     {
         var origin = WorldConstants.ChunkOrigin(coord);
         int cs = WorldConstants.ChunkSize;
-        const double density = 0.0015; // per-column chance (rare — geysers are scattered landmarks)
         var wonder = WonderFor(planet); // part 6: a blowhole is a vent on a cliff top, placed by its own hotspot
 
         for (int wx = origin.X; wx < origin.X + cs; wx++)
             for (int wz = origin.Z; wz < origin.Z + cs; wz++)
             {
-                if (Noise.Value01(seed + 0x6E7A, WorldConstants.WrapX(wx, _circumference), 23, Wz(wz)) >= density
+                if (!GeyserRollsAt(seed, wx, wz)
                     && !(wonder.Blowholes && BlowholeAt(planet, wonder, wx, wz)))
                 {
                     continue;
@@ -475,9 +455,9 @@ public sealed partial class WorldGenerator
 
                 if (sy + 1 <= fluidLevel || SurfacePondDepth(planet, wx, wz) > 0 || SurfaceRiverDepth(planet, wx, wz) > 0
                     || SurfaceGen1WaterDepth(planet, wx, wz) > 0 || OilSeepNear(planet, wx, wz)
-                    || RuneShrineClaims(planet, wx, wz, maxCapR) || TunnelOpensGround(planet, wx, wz, sy))
+                    || RuneShrineClaims(planet, wx, wz, maxCapR) || TunnelOpensGround(planet, wx, wz, sy) || EyeCatcherClaims(planet, wx, wz, EyeFoot + 2))
                 {
-                    continue; // not in water, not on a seep's tar (#2371), not into a rune shrine (#3416), not over a cave mouth (#4402)
+                    continue; // not in water, not on a seep's tar (#2371), not into a rune shrine (#3416), not over a cave mouth (#4402), not into a tor
                 }
 
                 if (DryBeachAt(planet, calib, seed, RiverFieldFor(planet),
@@ -532,8 +512,9 @@ public sealed partial class WorldGenerator
     /// mask picks one kind per patch so a wood is all conifers OR all palms, not a jumble of shapes. Each tree
     /// also gets its own size (loosely-coupled trunk + crown). Scans a margin (the MAX crown) so a tree
     /// straddling a chunk edge generates identically from either chunk; the per-column roll wraps in X.
-    /// Deterministic from the seed.</summary>
-    private void StampTrees(PlanetType planet, long seed, ChunkData chunk, ChunkCoord coord,
+    /// Deterministic from the seed. Returns the trees that bear blossom vines (generation 62), or null: the growth pass hangs them
+    /// when no tree writes any more, so a strand never keeps a leaf away.</summary>
+    private List<(FruitRecorder Tree, int X, int Z)>? StampTrees(PlanetType planet, long seed, ChunkData chunk, ChunkCoord coord,
         List<BiomeResolved> biomes, BlockId logId, BlockId leafId, double density, int fluidLevel)
     {
         var origin = WorldConstants.ChunkOrigin(coord);
@@ -564,6 +545,7 @@ public sealed partial class WorldGenerator
         var waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air;
         var riverField = RiverFieldFor(planet); // cached — needed for the beach ground check (#679)
         var wonderTrees = WonderFor(planet);    // #1648: the generation decides the theme palette
+        bool oasisPalms = LandStandsActive && wonderTrees.Oases;
         int seaLevelTrees = SeaLevel(planet);
         // Generation 8 (Titas): leafless dead forests — on snow and bare rock, past the tree line, never in a hot zone.
         bool deadForests = planet.DeadForests && _terrainGeneration >= WorldDescription.ExtremePlanetsGeneration;
@@ -578,8 +560,8 @@ public sealed partial class WorldGenerator
         // Generation 29 (#2848–#2853): the weighted, fair pick with mixed woods and the extra grounds; null below it.
         var variety = TreeVarietyFor(planet, biomes);
 
-        // #1527: the density roll is tested against a conservative UPPER BOUND of every biome's multiplier first,
-        // so the ~99 % of margin columns the exact test rejects never pay SurfaceHeight / BiomeIndex. The exact
+        // #1527: the density roll is tested against a conservative UPPER BOUND of every biome's multiplier in the thickest
+        // wood first, so most margin columns the exact test rejects never pay SurfaceHeight / BiomeIndex. The exact
         // test still runs for the survivors: roll >= bound >= localDensity, and the bound carries a 1e-9 slack
         // so float association can never put it below a biome's own product. (TreeMulFor is the theme's classic
         // TreeMul below generation 29 — #2849 lets the fungal and crystal themes grow trees from 29 on.)
@@ -590,21 +572,18 @@ public sealed partial class WorldGenerator
         }
 
         maxTreeMul *= 1.0 + 1e-9;
+        List<(FruitRecorder Tree, int X, int Z)>? blossomTrees = null;
         for (int wx = origin.X - maxCrown; wx < origin.X + cs + maxCrown; wx++)
             for (int wz = origin.Z - maxCrown; wz < origin.Z + cs + maxCrown; wz++)
             {
-                // FORESTS: a low-frequency mask gathers trees into real groves/woods. Inside a forest patch the
-                // density is ~9x, on the fringe ~2x, the open land between almost bare — scaled by the biome's
-                // (and its theme's) tree density so savanna stays sparse, jungle dense, fungal/crystal treeless.
-                double forest = ForestMaskAt(planet, seed, wx, wz);
-                double forestFactor = forest > 0.62 ? 9.0 : forest > 0.52 ? 2.0 : 0.15;
                 double roll = Noise.Value01(seed + 5150, WorldConstants.WrapX(wx, _circumference), 11, Wz(wz));
-                double densityBound = density * maxTreeMul * forestFactor;
-                if (densityBound <= 0.0 || roll >= densityBound)
+                bool palmRoll = oasisPalms && roll < OasisPalmDensity;
+                if (roll >= density * maxTreeMul * WoodTreeFactor && !palmRoll)
                 {
-                    continue; // the exact test below cannot pass either
+                    continue; // not even in the thickest wood: no mask is read for the column
                 }
 
+                // The height comes before the masks: air over the land and rock under it need no answer where the woods are.
                 int sy = SurfaceHeight(planet, wx, wz);
                 if (wonderTrees.DaylightHalls && DaylightHallFloorAt(planet, wonderTrees, wx, wz, out int hallFloor))
                 {
@@ -616,15 +595,27 @@ public sealed partial class WorldGenerator
                     continue; // every cell a tree here could write lies outside this chunk — SetCell would clip them all
                 }
 
+                // FORESTS: a low-frequency mask gathers trees into real woods, the open land between is almost bare — scaled by
+                // the biome's (and its theme's) tree density so savanna stays sparse, jungle dense, fungal/crystal treeless.
+                double forest = ForestMaskAt(planet, seed, wx, wz);
+                double forestFactor = TreeFactorAt(planet, seed, wx, wz, forest, roll / (density * maxTreeMul));
+                double densityBound = density * maxTreeMul * forestFactor;
+                if ((densityBound <= 0.0 || roll >= densityBound) && !(palmRoll && OasisPalmFringeAt(planet, wx, wz)))
+                {
+                    continue; // the exact test below cannot pass either
+                }
+
                 int biomeIndex = biomes.Count <= 1 ? 0 : BiomeIndex(calib, seed, wx, wz, biomes.Count, sy);
                 var biome = biomes[biomeIndex];
                 double localDensity = density * biome.TreeMul * biome.Theme.TreeMulFor(_terrainGeneration) * forestFactor;
 
                 // Oasis palm fringe (#1647): the ring around a desert oasis grows dense, and grows palms.
                 bool oasisFringe = OasisPalmFringeAt(planet, wx, wz);
+                bool palmTheme = !deadForests && System.Array.IndexOf(biome.Theme.Trees, TreeKind.Palm) >= 0;
                 if (oasisFringe)
                 {
-                    localDensity = System.Math.Max(localDensity * 8.0, 0.08);
+                    // From generation 62 the ring really grows dense, so not on a world whose trees are dead snags.
+                    localDensity = System.Math.Max(localDensity * 8.0, palmTheme || !oasisPalms ? OasisPalmDensity : 0.0);
                 }
 
                 if (localDensity <= 0.0 || roll >= localDensity)
@@ -658,7 +649,7 @@ public sealed partial class WorldGenerator
                     kind = TreeKind.Broadleaf; // #1648: mangroves stand beside water only
                 }
 
-                if (oasisFringe && System.Array.IndexOf(biome.Theme.Trees, TreeKind.Palm) >= 0)
+                if (oasisFringe && palmTheme)
                 {
                     kind = TreeKind.Palm;
                 }
@@ -700,7 +691,8 @@ public sealed partial class WorldGenerator
                 else
                 {
                     var surf = biome.Surface;
-                    bool earthy = surf == grassId || surf == dirtId || surf == mudId;
+                    bool earthy = surf == grassId || surf == dirtId || surf == mudId
+                        || (oasisPalms && oasisFringe && OasisRingAt(planet, wonderTrees.Seed, wx, wz)); // the ring is grass on any ground
                     bool sandyOk = surf == sandId && (kind == TreeKind.Palm || kind == TreeKind.Dead || kind == TreeKind.Saguaro); // palms/dead snags/saguaros on sand
                     if (!earthy && !sandyOk && !(variety != null && variety.ExtraGroundOk(kind, surf, biomeIndex)))
                     {
@@ -720,8 +712,10 @@ public sealed partial class WorldGenerator
                 // generation 29 the fruit hangs under the kind's own slot crown (#2851), and every lantern tree hangs its
                 // glowing fruit (#2853).
                 var foliage = LeavesFor(kind, blocks);
-                var fruitRecorder = FruitRecorderFor(planet, seed, kind, wx, wz, foliage, SetCell);
-                System.Action<int, int, int, BlockId, bool> set = fruitRecorder != null ? fruitRecorder.Set : SetCell;
+                var blossomVines = BlossomVinesFor(planet, seed, kind, wx, wz, foliage, forestFactor >= WoodTreeFactor, SetCell); // generation 62
+                System.Action<int, int, int, BlockId, bool> plain = blossomVines != null ? blossomVines.Set : SetCell;
+                var fruitRecorder = FruitRecorderFor(planet, seed, kind, wx, wz, foliage, plain);
+                System.Action<int, int, int, BlockId, bool> set = fruitRecorder != null ? fruitRecorder.Set : plain;
 
                 TreeStampedForTest?.Invoke(kind, wx, wz);
                 BuildTreeOfKind(kind, wx, sy, wz, sizeF, hJit, cJit, seed, blocks, set);
@@ -730,7 +724,14 @@ public sealed partial class WorldGenerator
                 {
                     HangFruit(fruitRecorder, chunk, origin, seed, wx, wz);
                 }
+
+                if (blossomVines != null)
+                {
+                    (blossomTrees ??= new List<(FruitRecorder Tree, int X, int Z)>()).Add((blossomVines, wx, wz));
+                }
             }
+
+        return blossomTrees;
     }
 
     /// <summary>The blocks a tree is built from, bundled so the band-top pass (#2335) builds the same kinds the

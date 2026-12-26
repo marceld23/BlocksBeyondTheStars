@@ -461,12 +461,27 @@ from `FrameTimingManager` (`GpuFrameTime`; Player Settings → Frame Timing Stat
 or an API without timer queries — the VSync-capped wall-clock p90 has to stay under 18 ms. A software renderer
 (Microsoft Basic Render Driver, llvmpipe, softpipe, SwiftShader) and a laptop on battery never step up.
 
-**The High cost factor** (`QualityCalibration.HighGpuCostFactor = 2.0`, #3283). PerfProbe on 2026-11-06, reference
-laptop (Ryzen 9 PRO 7940HS, RTX 2000 Ada Laptop GPU, Direct3D 12), seed 424242, view distance 8, 30 s idle + 30 s walk,
-quiet machine. ⚠ Until #3954 (2026-11-23) the probe did not skip the prologue cinematic, which has held the camera on a
-fresh world since the cutscene director came (2026-10-12) — so these numbers were most likely taken during the prologue's
-camera flight, not in the player's view. The ratio between the presets is what the factor rests on; re-measure before
-relying on the absolute values:
+**The High cost factor** (`QualityCalibration.HighGpuCostFactor = 2.2`, #3283). PerfProbe on 2026-12-25, reference
+laptop (Ryzen 9 PRO 7940HS, RTX 2000 Ada Laptop GPU, Direct3D 12), seed 424242, 1600 × 900, view distance 12, VSync off,
+both presets with the same build and one after the other:
+
+| GPU p50 / p90 | idle | walk | open ground (`-perfOutdoor`) |
+|---|---|---|---|
+| Medium | 9.0 / 9.1 ms | 12.5 / 16.2 ms | 14.2 / 14.5 ms |
+| High | 18.3 / 18.6 ms | 27.0 / 32.8 ms | 32.7 / 33.2 ms |
+| High ÷ Medium (p90) | 2.05 | 2.02 | 2.30 |
+
+The factor is the middle of these ratios; the runs of the build before the second look round read 2.2–2.4. With it a step
+up needs a GPU p90 of at most 6.1 ms in the world sample at Medium (6.7 ms with the old 2.0). The reference laptop reads
+9–16 ms there and stays on Medium; a GPU about two and a half times as fast gets High. Only this step uses the factor: the
+menu's step to Medium compares with 1.0, and the browser has no GPU time and does not offer High. The world
+sample is kept with the GPU's name but without the version of the game that took it, so the first start after an update
+that made Medium dearer still judges by the cheaper sample.
+
+*The first measurement, which gave 2.0:* PerfProbe on 2026-11-06, the same laptop and seed, view distance 8, 30 s idle +
+30 s walk, quiet machine. ⚠ Until #3954 (2026-11-23) the probe did not skip the prologue cinematic, which has held the
+camera on a fresh world since the cutscene director came (2026-10-12) — so these numbers were most likely taken during the
+prologue's camera flight, not in the player's view:
 
 | Preset | VSync | idle: fps · GPU p50 / p90 | walk: fps · GPU p50 / p90 |
 |---|---|---|---|
@@ -475,15 +490,21 @@ relying on the absolute values:
 | High | off | 42 · 21.8 / 25.2 ms | 43 · 20.5 / 22.8 ms |
 | High | on | 38 · 22.7 / 26.0 ms | 37 · 22.0 / 23.7 ms |
 
-High costs 1.5–3.0 × the GPU p90 of Medium in the same spot (about 1.6 while walking, up to 3.0 in the settled idle
-view). The main thread stays at a 6–7 ms median on both, so the step is GPU work. 2.0 makes a step up land at about
-60 fps or better. This laptop stays on Medium: its world sample read "median 16.7 ms, p90 18.6 ms, GPU p90 16.1 ms — no
-room for High", matching its 37–43 fps on High. A GPU about twice as fast gets High. The menu itself costs 5.2 ms of
-GPU p90 at Medium. Measure on a quiet machine: a second game rendering at the same time (a parallel clip capture) doubled
-`gpuFrameTime` in a first run.
+High cost 1.5–3.0 × the GPU p90 of Medium in the same spot (about 1.6 while walking, up to 3.0 in the settled idle
+view). The main thread stayed at a 6–7 ms median on both, so the step was GPU work. The laptop stayed on Medium: its world
+sample read "median 16.7 ms, p90 18.6 ms, GPU p90 16.1 ms — no room for High", matching its 37–43 fps on High. The menu
+itself cost 5.2 ms of GPU p90 at Medium. Measure on a quiet machine: a second game rendering at the same time (a parallel
+clip capture) doubled `gpuFrameTime` in a first run.
 
 PerfProbe (`-perfProbe -perfPreset <name>`) writes the GPU p50/p90 next to the wall-clock numbers and switches
 `PresetAuto` off for its run, so a re-measurement only needs the same command line on a quiet machine.
+
+**What Medium could save** is measured with `-perfOutdoor 15 -perfSweep medium -perfSweepRounds 3`
+([CLIENT_TESTING.md](CLIENT_TESTING.md)): MSAA off with SMAA left on (`msaa`), no shadows of their own for near crowns and plants
+(`nearshadows`), no forms on the blocks up close (`surfaceforms`), shadows to 50 m instead of 70 (`shadow50`), without the growth
+forms (`growthforms`), the short shaders of Low (`fineblocks`: an upper limit, it takes the whole finer look away), and the first
+three together, because savings overlap. These are switches of the probe; the preset itself is unchanged. A part switched off this
+way still pays for its place in the shader, so leaving it out at compile time would save somewhat more.
 
 ### Fog banks in the air (#3273)
 

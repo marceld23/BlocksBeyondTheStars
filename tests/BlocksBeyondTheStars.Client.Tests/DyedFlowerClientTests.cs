@@ -44,6 +44,22 @@ public sealed class DyedFlowerClientTests
         }
     }
 
+    /// <summary>The crossed picture is the plant's far picture, and its only one on the tiers without bodies: it took the
+    /// species' colour whatever the cell carried, in a mode in which the shader never looks for a dyed blossom.</summary>
+    [Fact]
+    public void ThePicture_WearsTheCellsOwnColour_LikeTheBody()
+    {
+        string mesher = Read("Scripts", "ChunkMesher.cs");
+        Assert.Contains("Tint = dyed ? dye : speciesTint, Accent = dyed ? 0", mesher); // the body …
+        Assert.Contains("plantCol, uv, plantSky, dyed ? dye : speciesTint,", mesher);  // … and the picture
+        Assert.Contains("(isTorchProp ? propMode : pictureMode) + animCode,", mesher);
+        Assert.Contains("float pictureMode = dyed ? (dyedBlossom || floraTint == null ? 3f : 1f) : floraTinted ? 1f : 0f;", mesher);
+
+        // Mode 1 is the body's recipe word for word, the season's turn included — that is why a dyed fruit takes it, not mode 3.
+        Assert.Contains("dot(tileRgb, lumW) * species * 1.6, 0.85)", Read("Shaders", "PlantBody.shader"));
+        Assert.Contains("float3 col = lum * tint * 1.6;", Read("Shaders", "FloraAccent.hlsl"));
+    }
+
     [Fact]
     public void BothBlockShaderPasses_ColourOnlyTheBlossom_OfADyedFlower()
     {

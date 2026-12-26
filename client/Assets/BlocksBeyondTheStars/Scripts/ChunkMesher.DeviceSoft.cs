@@ -164,7 +164,7 @@ namespace BlocksBeyondTheStars.Client
                 data.Colors.Add(new Color(col.r, col.g, col.b * shade, col.a));
                 data.Uvs.Add(new Vector2(tile.xMin + (fr[i].x * tile.width), tile.yMin + (fr[i].y * tile.height)));
                 data.Tangents.Add(tv);
-                data.SkyUv.Add(new Vector2(c.Sky[dir], mode));
+                data.SkyUv.Add(new Vector2(c.SkyAt(dir, pts[i]), mode));
                 data.LeafUv.Add(leaf);
                 c.AddBlockLight(data, dir, pts[i]);
             }

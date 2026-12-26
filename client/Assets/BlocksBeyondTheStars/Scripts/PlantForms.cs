@@ -147,6 +147,14 @@ namespace BlocksBeyondTheStars.Client
                     BuildBush(s, species, own, accent, key == "flora_thornbush" || key == "flora_cinderbush");
                     stiffness = 0.3f; // a bush is woody: it trembles, it does not bow
                     break;
+                case GemGroup:
+                case OrbHeads:
+                case ThickTuft:
+                case WallVine:
+                case FingerCoral:
+                case BlossomStrand:
+                    stiffness = BuildGrowth(s, family, species, own, variant); // its individual is its height step
+                    break;
                 default:
                     stiffness = BuildMore(s, family, key, species, own, tall, accent, variant);
                     break;
@@ -749,7 +757,7 @@ namespace BlocksBeyondTheStars.Client
 
         // --- The buffers ---
 
-        private sealed class Shape
+        private sealed partial class Shape
         {
             private readonly List<Vector3> _verts = new List<Vector3>();
             private readonly List<Vector3> _normals = new List<Vector3>();
