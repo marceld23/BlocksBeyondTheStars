@@ -502,24 +502,27 @@ namespace BlocksBeyondTheStars.Client
                 // single fixed blue.
                 // #2063: the wash keeps a share of the world's own hue, so a storm sky stays recognisably THIS world's — a
                 // green sky under a permanent thunderstorm (Toxica-Maxima) reads green-grey, not the same grey as everywhere.
-                Color overcast = Color.Lerp(new Color(0.6f, 0.62f, 0.68f), skyBase, 0.35f);
-                Color daySky = Color.Lerp(skyBase, overcast, weatherIntensity);
+                Color Overcast(Color own) => Color.Lerp(own, Color.Lerp(new Color(0.6f, 0.62f, 0.68f), own, 0.35f), weatherIntensity);
+                Color daySky = Overcast(skyBase);
 
                 // Tint the daytime sky toward the system star's hue, so a warm / red star gives a warmer sky and a
                 // blue-white star a cooler one (B37). Kept moderate (0.4, #3125: was 0.3, 0.2 before #3077) so the per-world
                 // atmosphere colour above reads through. The directional sun light + block diffuse already use the star colour.
-                // In clean air under a high sun it is far less (AirLook.StarTint): there the tint was a film, not a mood.
-                Color cleanDay = Color.Lerp(daySky, daySky * sunHue, AirLook.StarTint(0.4f));
+                // High in the sky a white to yellow star tints it far less, for there the tint was a film, and a red, orange or blue one more.
+                // The star comes before the weather: clouds make a sky paler and must not turn it into another colour.
+                Color highDay = Overcast(ToColor(OwnSky.UnderStar(ToRgb(skyBase), ToRgb(sunHue), PlainStar(sunColor))));
                 daySky = Color.Lerp(daySky, daySky * sunHue, 0.4f);
+                Color cleanDay = Color.Lerp(daySky, highDay, AirLook.HighSun);
 
                 // Night sky: a dark base nudged toward the world's atmosphere hue, so a green/red-skied world also
                 // tints its night instead of always reading the same blue-black.
                 Color nightSky = Color.Lerp(new Color(0.030f, 0.066f, 0.150f), skyBase * 0.12f, 0.18f);
+                Color ownNight = PaintedSky(Game) ? nightSky : Color.Lerp(new Color(0.030f, 0.066f, 0.150f), skyBase * skyBase * 0.14f, 0.35f);
                 // #3414: under night sight the sky takes the raised day — before the weather tint below, so a sandstorm stays sandy.
                 // The day has left the sky long before midnight: a share of a pale day in it made a clear night look overcast.
                 sky = Color.Lerp(nightSky, daySky, seenDay * Ramp(0.10f, 0.42f, seenDay));
                 lookZenithBase = sky;
-                sky = cleanBase = Color.Lerp(nightSky, cleanDay, seenDay * Ramp(0.10f, 0.42f, seenDay));
+                sky = cleanBase = Color.Lerp(ownNight, cleanDay, seenDay * Ramp(0.10f, 0.42f, seenDay));
 
                 // Golden-hour horizon glow: a warm sunset amber (star-hue biased), washed out by heavy weather.
                 // Blended over the day/night lerp so dusk and dawn read as a real colour change that lifts the sky
@@ -531,9 +534,10 @@ namespace BlocksBeyondTheStars.Client
 
                 // #3270: a fog, dust or ion-storm episode tints the sky — and with it the haze — toward its colour (Sky.Mist.cs).
                 sky = WeatherHazeSky(sky, weatherIntensity);
-                sky = LuminousSky(sky, seenDay, weatherIntensity, AirLook.SkyClean); // a day's sky is a source of light (Sky.Look.cs)
-                lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity, 0f);
-                cleanBase = LuminousSky(cleanBase, seenDay, weatherIntensity, AirLook.SkyClean);
+                float blue = OwnSky.BlueShare(ToRgb(skyBase)) * PlainStar(sunColor), high = HighDay(seenDay);
+                sky = LuminousSky(sky, seenDay, weatherIntensity, blue, high); // a day's sky is a source of light (Sky.Look.cs)
+                lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity, 1f, 0f);
+                cleanBase = LuminousSky(cleanBase, seenDay, weatherIntensity, blue, high);
             }
             sky.a = 1f;
             // The shader global gets the linear value; the engine-managed consumers below (ambient, camera

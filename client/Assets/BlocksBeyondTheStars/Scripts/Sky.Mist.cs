@@ -244,7 +244,7 @@ namespace BlocksBeyondTheStars.Client
         /// line —, how much the ground mist may hide in clear air (the mistiest worlds keep more of theirs) and the sky's second,
         /// cooler hue across from the sun. A sky painted in the data keeps its one colour.</para>
         /// <para>Under a high sun the air is clean (<see cref="AirLook"/>): the ground mist hides less, the star's side of the sky warms
-        /// hardly more than any other, and the second hue is cooler and reaches further around.</para>
+        /// hardly more than any other, and the second hue turns less and may have a little more colour.</para>
         /// </summary>
         private void PublishAir(WorldEnvironment env, Color sky, float renderDist, float far, float airDensity, float weatherIntensity, float seenDay, float mist)
         {
@@ -266,14 +266,14 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(AirSkyId, new Vector4(above, clear, AirLook.MistHides(hides), painted ? 0f : AirLook.WarmSide));
             AirLook.PublishAir(sky, above);
 
-            (float turn, float sat, float side) = AirLook.CoolSide(sky);
+            (float turn, float sat, float side) = AirLook.CoolSide();
             Color cool = CoolSide(sky, turn, sat);
             float share = painted ? 0f : side * (GameLook.HazeHueNow / 0.7f) * (1f - (0.6f * GlowField)) * clear;
             Shader.SetGlobalVector(AirCoolId, new Vector4(cool.r, cool.g, cool.b, share));
         }
 
         /// <summary>The sky's second hue (linear, luminance 1): its own hue turned a part of the way toward violet and greyer, so an
-        /// orange sky runs into mauve across from the sun and a green one into blue. Nothing but this world's sky decides it. A hue
+        /// orange sky runs into mauve or rose across from the sun and a green one into sea green or blue. Nothing but this world's sky decides it. A hue
         /// about as far from violet either way (yellow-green) turns less, so no change of the light makes it jump.
         /// <paramref name="most"/> = the widest turn (degrees), <paramref name="cap"/> = the most colour it takes over from the sky.</summary>
         private static Color CoolSide(Color sky, float most, float cap)

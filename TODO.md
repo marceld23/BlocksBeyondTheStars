@@ -59,6 +59,17 @@ reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (1
 - ✅ **Credits**: Джон Сандей stands in the README and on the in-game Credits screen in all 14 languages.
 - Open: the rest of `ru.json` is still a machine first pass, see #1417.
 
+### 🌈 Every world's sky in its own colour again — built 2026-12-26, not merged yet (client + Client.Core + tests + docs; no server, save, protocol or terrain change, works in existing worlds)
+
+- ✅ **The day's sky keeps this world's hue from the horizon to overhead** (`OwnSky`), on every preset. Since v2026.12.25 a rule for a blue sky ran on every world (`Sky.SkyBlue`), since
+  v2026.12.26 a second one (`AirLook.CleanZenith`): 97 % of the worlds with a sky of another colour were blue overhead. Calculated for 661 worlds at a clear noon it is 12 % now (those next to
+  blue), and the skies overhead differ as much as before v2026.12.25, but as bright and clear as today: no olive, no brown.
+- ✅ **Orange, red and blue suns colour the sky again** (`OwnSky.UnderStar`): two to almost four times as much as in v2026.12.27 high in the sky, about one and a half times at the horizon. A blue sky goes to
+  lilac under a warm sun, never to green or grey, and clouds coming in no longer turn a sky into another colour.
+- Evenings, nights but for a trace, skies painted in the data, worlds with a black sky and the shade's hue stay; the crystal world, which has no air but a day sky, takes its own colour too.
+  `OwnSkyTests` works out the sky of several hundred worlds and holds that no rule for a blue sky runs last.
+- ⏳ Open: a look at it in the running game (High, Low, browser). The calculated comparison sheets are approved (2026-12-26).
+
 ### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4689 (`2b5a5745`) (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
 
 - ✅ **Children in every kind of settlement (#4681), school (#4682), scrapyard (#4683), fire station (#4684)** on new worlds: some houses are family houses with children's beds. About

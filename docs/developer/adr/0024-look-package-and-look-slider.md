@@ -76,7 +76,7 @@ Judged through the player's own camera (`-clipLiveView`), some of its choices an
 | Earlier rule | Now |
 | --- | --- |
 | Terrain forms per block, with flagstones, ripples and cracks on flat ground | Steps that run through several blocks of an edge; flat ground stays whole |
-| Golden sunlight at every hour | Gold belongs to a low sun; by day the near air is clear and the sky bluer. Strongly coloured skies keep their colour |
+| Golden sunlight at every hour | Gold belongs to a low sun; by day the near air and the sky are clear, and every world's sky keeps its own hue up to overhead |
 | Airless worlds are crisp to the horizon | Their far ground fades into a thin glow (Medium and High) |
 | Bodies in the sky have the size of their real distance | One real neighbour is drawn 16 to 28 degrees wide; light, time and the star map do not follow it |
 | Every plate of a ship in space is equally readable | A hull has a sun side and a dark side, and the dark side stays readable |
