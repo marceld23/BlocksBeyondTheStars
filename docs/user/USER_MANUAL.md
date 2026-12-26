@@ -3164,7 +3164,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   fence. Most scrapyards have a house with a counter beside them; some are only a yard. The **scrap dealer** wears overalls and a cap
   with goggles and sells **parts of all kinds** for credits: plates, wire, cable, gears, engine panels, plain tools, and on some days an
   engine nozzle or a circuit board. The dealer also **buys scrap and broken things** from you, for about the same price as a return machine.
-- **The fire station** — in about half of the cities: a red and white hall with a red **fire engine** inside, a hose tower and a bell.
+- **The fire station** — in about half of the cities: a red and white hall with a red **fire engine** hovering inside, a hose tower and a bell.
   The **firefighter** wears a red helmet and a jacket with bright stripes and sells **water** and cold drinks, medpacks (on some days a
   field medkit), a helmet, a suit liner and food for the crew. The firefighter buys nothing.
 
