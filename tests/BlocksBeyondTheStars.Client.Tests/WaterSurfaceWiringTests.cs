@@ -113,8 +113,8 @@ public sealed class WaterSurfaceWiringTests
         Assert.Contains(lookup, Water);
         Assert.Contains(lookup, Surface);
         Assert.Contains("BbtsSeaBright(", Water);
-        Assert.Contains("BbtsSeaBright(BbtsSeaMirror(facing, 0.0, dist, 1.0), seen.a)", Surface);
-        Assert.Contains("BbtsSeaBright(mirror, seen.a), saturate(i.sky * 2.0)) * (1.0 - haze);", Water); // the veil comes off last, as out there
+        Assert.Contains("BbtsSeaBright(BbtsSeaMirror(facing, 0.0, dist, 1.0), seen.a, facing)", Surface);
+        Assert.Contains("BbtsSeaBright(mirror, seen.a, facing), saturate(i.sky * 2.0)) * (1.0 - haze);", Water); // the veil comes off last, as out there
     }
 
     /// <summary>A ripple turns the mirrored ray against its slope. A push the other way cancels that some 20 degrees down, and the

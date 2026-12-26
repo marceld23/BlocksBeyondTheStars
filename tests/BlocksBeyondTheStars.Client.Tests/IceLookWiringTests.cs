@@ -65,9 +65,9 @@ public sealed class IceLookWiringTests
     public void TheMirror_TakesTheDrawnClouds_WhereTheyExist()
         => Assert.Contains(
             "#ifdef BBTS_SEA_SURFACE\n"
-            + "                    sky = BbtsSeaSky(sky, _Sc_FogSky.rgb, d, 0.02).rgb;\n"
+            + "                    float3 clouded = BbtsSeaSky(sky, _Sc_FogSky.rgb, d, 0.02).rgb;\n"
             + "                #else\n"
-            + "                    sky = BbtsMirrorClouds(sky, _Sc_FogSky.rgb, d);\n"
+            + "                    float3 clouded = BbtsMirrorClouds(sky, _Sc_FogSky.rgb, d);\n"
             + "                #endif", Blocks);
 
     /// <summary>A lake that mirrors the sky and then took the bonus for wet-looking ice as well had the sky on it twice: from ten metres

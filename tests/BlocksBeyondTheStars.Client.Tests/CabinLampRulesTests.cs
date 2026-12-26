@@ -45,7 +45,7 @@ public sealed class CabinLampRulesTests
     [Fact]
     public void TheStarterShip_HasSixLamps_AndNoLampInItsWallsOrOnItsWings()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         using var host = new ClientServerHarness(content, c => c.PlaceStarterShip = true);
         host.Server.AddLocalPlayer("Host");
         var ship = host.Server.BuildShipStructureForTest("Host");
@@ -76,7 +76,7 @@ public sealed class CabinLampRulesTests
     [Fact]
     public void OnlyWhatIsNoLampBlock_NeedsAGlowOfItsOwn()
     {
-        var content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+        var content = TestContent.Shared;
         BlockId Block(string key) => content.GetBlock(key)!.NumericId;
         var cell = new Vector3i(2, 3, 2);
         List<CabinLamp> With(string key, bool glow) => CabinLampRules.Find(content, new[] { (cell, White) }, Room,

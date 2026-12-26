@@ -227,7 +227,7 @@ public sealed class StoryPackGuardTests : IDisposable
         var content = ContentLoader.LoadFromDirectory(data, warn: warnings.Add);
 
         Assert.Equal("from alpha", content.CreateLocalizer(GameLocale.English).Get("story.shared.line"));
-        string warning = Assert.Single(warnings);
+        string warning = Assert.Single(warnings, w => !w.StartsWith("growth.json is missing", StringComparison.Ordinal)); // this small data folder has none
         Assert.Contains("stories/alpha/locales/en.json", warning, StringComparison.Ordinal);
         Assert.Contains("stories/Zeta/locales/en.json", warning, StringComparison.Ordinal);
         Assert.Contains("story.shared.line", warning, StringComparison.Ordinal);

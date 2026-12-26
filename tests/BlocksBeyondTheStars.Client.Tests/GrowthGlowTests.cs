@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// know it by a range of the emission that nothing else uses.</summary>
 public sealed class GrowthGlowTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static string ClientFile(params string[] parts)
         => File.ReadAllText(Path.Combine(new[] { ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars" }.Concat(parts).ToArray()));
