@@ -93,6 +93,27 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>
+        /// #4707: whether an edit needs the wide re-mesh of <see cref="ChunksInWaterReach"/>. Water that came or went always
+        /// does. So does a plant that carries the water through a bed, and any edit right beside one: a stone, a torch or the
+        /// air on a plant's side can make it carry or stop carrying, and the bed goes on for
+        /// <see cref="WetCell.MaxBedSteps"/> plants from there, over a chunk border if it has to.
+        /// </summary>
+        /// <param name="blockAt">Reads the world after the edit.</param>
+        /// <param name="waterPlant">Which blocks are such plants (<see cref="WetCell.WaterPlantTest"/>).</param>
+        public static bool EditReachesWater(Func<int, int, int, ushort> blockAt, Func<ushort, bool> waterPlant, ushort waterId,
+            ushort oldId, ushort newId, int x, int y, int z)
+        {
+            if (waterId == 0)
+            {
+                return false;
+            }
+
+            return oldId == waterId || newId == waterId || waterPlant(oldId) || waterPlant(newId)
+                || waterPlant(blockAt(x + 1, y, z)) || waterPlant(blockAt(x - 1, y, z))
+                || waterPlant(blockAt(x, y, z + 1)) || waterPlant(blockAt(x, y, z - 1));
+        }
+
         /// <param name="loaded">Optional "is this cell's chunk actually streamed in?" test — a cell we don't hold
         /// must not end a shore run, or the streamed region's edge grows a phantom coastline (foam + brook
         /// classification) in the middle of an ocean (#987). Null = everything is loaded.</param>

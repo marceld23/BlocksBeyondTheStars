@@ -21,6 +21,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly ushort _water;
         private readonly Func<int, int, int, ushort> _blockAt;
         private readonly Func<int, int, int, bool> _nonFull;
+        private readonly Func<int, int, int, bool> _loaded;
+        private readonly Func<ushort, bool> _waterPlant;
 
         public WaterProbe(ClientWorld world, GameContent content)
         {
@@ -30,6 +32,8 @@ namespace BlocksBeyondTheStars.Client
             _blockAt = (x, y, z) => _world.GetBlock(x, y, z).Value;
             _nonFull = (x, y, z) => WetCell.IsNonFullKey(_content.BlockById(_world.GetBlock(x, y, z))?.Key)
                 || !ShapeCode.IsCube(_world.GetShape(x, y, z));
+            _loaded = (x, y, z) => _world.TryGetBlock(x, y, z, out _);
+            _waterPlant = WetCell.WaterPlantTest(content);
         }
 
         /// <summary>A still liquid by block data (#2106: oil) — swum in and drowned in like water, so a player can climb
@@ -41,6 +45,11 @@ namespace BlocksBeyondTheStars.Client
         public bool IsFor(ClientWorld world, GameContent content) => ReferenceEquals(world, _world) && ReferenceEquals(content, _content);
 
         /// <summary>True when the cell is water, or a plant / slim prop / building form the water surrounds.</summary>
-        public bool IsWet(int x, int y, int z) => IsLiquidCell(x, y, z) || WetCell.IsWet(_blockAt, _water, _nonFull, x, y, z);
+        public bool IsWet(int x, int y, int z) => IsLiquidCell(x, y, z) || WetCell.IsWet(_blockAt, _water, _nonFull, _waterPlant, _loaded, x, y, z);
+
+        /// <summary>Whether an edit can change water that is drawn in chunks beside the edited cell's own
+        /// (<see cref="WaterSurface.EditReachesWater"/>).</summary>
+        public bool EditReachesWater(ushort oldId, ushort newId, int x, int y, int z)
+            => WaterSurface.EditReachesWater(_blockAt, _waterPlant, _water, oldId, newId, x, y, z);
     }
 }

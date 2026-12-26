@@ -99,11 +99,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A coral broken off under water: the water runs into its cell, and it grows back in there (the server's rule,
-        /// FloraMayRegrowInto).</summary>
+        /// <summary>A coral or a kelp picked under water: the water stands in its cell, and it grows back in there (the server's
+        /// rule, FloraMayRegrowInto).</summary>
         private bool GrowsOnUnder(Vector3Int cell, ushort block)
             => IsFluid(block) && _sprouts.TryGetValue(cell, out var sprout) && sprout != null
-                && sprout.PlantKey == GrowthForms.FingerCoralKey && Game?.Content?.BlockById(new BlockId(block))?.Key == "water";
+                && FloraCatalog.GrowsInWater(sprout.PlantKey) && Game?.Content?.BlockById(new BlockId(block))?.Key == "water";
 
         /// <summary>Drops the sprout of a plant that holds on to the block beside it once none of the four holds it any more.</summary>
         private void RemoveIfOffItsWall(Vector3Int cell)

@@ -121,12 +121,18 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
+            return WaterProbeNow().IsWet(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y), Mathf.FloorToInt(point.z));
+        }
+
+        /// <summary>The probe of the world and content held now (both are swapped on a world change).</summary>
+        private WaterProbe WaterProbeNow()
+        {
             if (_waterProbe == null || !_waterProbe.IsFor(World, Content))
             {
                 _waterProbe = new WaterProbe(World, Content);
             }
 
-            return _waterProbe.IsWet(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y), Mathf.FloorToInt(point.z));
+            return _waterProbe;
         }
 
         /// <summary>Runtime atlas of player-painted block designs (#819) — fed from the server's design
