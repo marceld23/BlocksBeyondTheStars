@@ -182,6 +182,30 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             });
         }
 
+        /// <summary>A jetty: slabs one cell above the pond. The surface under it is the pond's own, plain water and the cells of
+        /// posts and plants alike, so no step stands open around them.</summary>
+        [TestCase("water", (BlockShape)0)]
+        [TestCase("stone", BlockShape.Fence)]
+        [TestCase("flora_coral", (BlockShape)0)]
+        [TestCase("flora_kelp", (BlockShape)0)]
+        [TestCase("flora_lily", (BlockShape)0)]
+        public void UnderAJetty_TheSurfaceStaysOnePlane(string key, BlockShape shape)
+        {
+            WithAtlas((content, atlas) =>
+            {
+                var scene = new Scene(content).Set(7, Y, 7, key, shape);
+                for (int x = 5; x <= 9; x++)
+                {
+                    for (int z = 5; z <= 9; z++)
+                    {
+                        scene.Set(x, Y + 1, z, "stone", BlockShape.Slab);
+                    }
+                }
+
+                new WaterFaces(content, atlas, scene).AssertOneClosedSurface($"{key} {shape} under a jetty");
+            });
+        }
+
         [Test]
         public void AStairInTheBank_StaysDry_AndTheWaterBesideItKeepsItsWall()
         {

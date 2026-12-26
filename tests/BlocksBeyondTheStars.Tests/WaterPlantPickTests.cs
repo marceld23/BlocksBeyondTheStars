@@ -224,6 +224,98 @@ public sealed class WaterPlantPickTests : IDisposable
         }
     }
 
+    /// <summary>Below the sea level every still water cell is an endless source. Corals in the mouth of a dry tunnel hold the sea
+    /// back; the one at the dry end is wet through the bed, but picking it must not set a source at the tunnel's end.</summary>
+    [Fact]
+    public void ACoralPickedAtTheDryEndOfABed_LeavesTheTunnelBehindItDry()
+    {
+        var server = Basin(out var repo, out var diver);
+        using (repo)
+        {
+            int y = server.World.Generator.SeaLevel(server.World.Planet) - 3;
+            const int Sea = 3, Last = 10, End = 22; // water up to Sea, corals up to Last, air up to End
+            for (int x = -1; x <= End + 1; x++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int z = -1; z <= 1; z++)
+                    {
+                        bool tunnel = x >= 0 && x <= End && dy == 0 && z == 0;
+                        server.World.SetBlock(new Vector3i(x, y + dy, z), !tunnel ? Id(dy < 0 ? "sand" : "stone") : x <= Sea ? Id("water") : x <= Last ? Id("flora_coral") : BlockId.Air);
+                    }
+
+            Run(server, 2);
+            Pick(Last);
+            for (int x = Last; x <= End; x++)
+            {
+                Assert.Equal("air", KeyAt(server, new Vector3i(x, y, 0)));
+            }
+
+            Pick(Last - 2); // closed in between two corals: the sea stands there, as the picture shows it
+            Assert.Equal("water", KeyAt(server, new Vector3i(Last - 2, y, 0)));
+            Assert.Equal("air", KeyAt(server, new Vector3i(Last, y, 0)));
+
+            void Pick(int x)
+            {
+                diver.State.Position = new Vector3f(x + 1.5f, y, 0.5f);
+                server.MineBlock("Diver", x, y, 0);
+                Assert.NotEqual("flora_coral", KeyAt(server, new Vector3i(x, y, 0)));
+                Run(server, 5);
+            }
+        }
+    }
+
+    /// <summary>Under more water a picked plant stays picked, as it did when the water ran into its cell: no timer, so no sprout
+    /// either.</summary>
+    [Fact]
+    public void AWaterPlantPickedInDeepWater_DoesNotComeBack()
+    {
+        var server = Basin(out var repo, out _);
+        using (repo)
+        {
+            Bed(server, "flora_coral", 2);
+            for (int x = -Half - 1; x <= Half + 1; x++)
+                for (int z = -Half - 1; z <= Half + 1; z++)
+                {
+                    server.World.SetBlock(new Vector3i(x, Y + 1, z), Id(Math.Abs(x) > Half || Math.Abs(z) > Half ? "stone" : "water"));
+                }
+
+            server.MineBlock("Diver", 0, Y, 0);
+            Assert.Equal("water", KeyAt(server, new Vector3i(0, Y, 0)));
+            Assert.Empty(repo.ListFloraRegrow(server.World.LocationId));
+        }
+    }
+
+    [Fact]
+    public void TheGroundDugAwayUnderAPickedPlant_CancelsItsReturn_ThoughWaterStandsInItsCell()
+    {
+        var server = Basin(out var repo, out _);
+        using (repo)
+        {
+            Bed(server, "flora_coral", 2);
+            server.MineBlock("Diver", 0, Y, 0);
+            Assert.Single(repo.ListFloraRegrow(server.World.LocationId));
+            server.MineBlock("Diver", 0, FloorY, 0);
+            Assert.Empty(repo.ListFloraRegrow(server.World.LocationId));
+        }
+    }
+
+    /// <summary>The Blast Cube leaves water standing, so a bed keeps its water too; the terrain blaster blows the water out of its
+    /// crater, plants and all.</summary>
+    [Theory]
+    [InlineData(1, "water")]
+    [InlineData(int.MaxValue, "air")]
+    public void ABlastInABed_TreatsTheWaterOfAPlantLikeThePondsOwn(int maxToolTier, string left)
+    {
+        var server = Basin(out var repo, out _);
+        using (repo)
+        {
+            Bed(server, "flora_coral", 2);
+            server.BlastCellForTest(new Vector3i(0, Y, 0), maxToolTier);
+            server.BlastCellForTest(new Vector3i(Half, Y, Half), maxToolTier); // plain pond water
+            Assert.Equal(left, KeyAt(server, new Vector3i(0, Y, 0)));
+            Assert.Equal(left, KeyAt(server, new Vector3i(Half, Y, Half)));
+        }
+    }
+
     [Fact]
     public void AnAreaDrill_DoesNotScoopUpTheWaterThePlantAboveTheAimedBlockLeft()
     {

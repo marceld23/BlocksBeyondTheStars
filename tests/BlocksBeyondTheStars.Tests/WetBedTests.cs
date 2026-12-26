@@ -175,6 +175,8 @@ public sealed class WetBedTests
         Assert.Equal(expected, content.Blocks.Keys.Where(FloraCatalog.GrowsInWater).OrderBy(k => k, StringComparer.Ordinal));
         Assert.False(FloraCatalog.GrowsInWater("flora_hangkelp"));
         Assert.False(FloraCatalog.GrowsInWater(null));
+        Assert.Equal(expected, content.Blocks.Keys.Where(k => FloraCatalog.RegrowsInWater(k, waterAbove: false)).OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(new[] { GrowthForms.FingerCoralKey }, content.Blocks.Keys.Where(k => FloraCatalog.RegrowsInWater(k, waterAbove: true)));
         Assert.False(FloraCatalog.Find(GrowthForms.FingerCoralKey)!.Aquatic); // that flag would hand it to the water pass
 
         var test = WetCell.WaterPlantTest(content);

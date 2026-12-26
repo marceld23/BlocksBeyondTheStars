@@ -183,6 +183,13 @@ namespace BlocksBeyondTheStars.Client
             public bool DryFormOpensWater(int px, int py, int pz)
                 => ShapedNeighbourOpens(px, py, pz) && !Water.WetForm(px, py, pz);
 
+            /// <summary>Whether the water of a cell ends in it, a little below the cell's top: under open air, a dry plant or a dry
+            /// form. One rule for the water blocks and for the wet cells between them (#4708), or the surface under a jetty would
+            /// lie on two levels with an open step around every post and plant.</summary>
+            public bool IsWaterSurface(int px, int py, int pz)
+                => Water.OpenForWater(px, py + 1, pz)
+                   || (World(px, py + 1, pz).Value != WetWaterId.Value && DryFormOpensWater(px, py + 1, pz));
+
             /// <summary>Only a device form opens the face: the neighbour draws it, but records no collider face (the
             /// device's collider is still the cube). #4339: only for a device that HAS a collider — a furniture lamp is
             /// walked through like the lantern, so the wall, floor or ceiling beside it must keep its own collider face
@@ -220,8 +227,7 @@ namespace BlocksBeyondTheStars.Client
             /// #1902: the water volume of a wet plant/prop cell, or (<paramref name="form"/>, #4708) of a wet building form or
             /// lamp — the faces a water block in that cell would draw (toward open air and dry bank plants, the inset surface on
             /// top, no flanks under water), in the transparent submesh with the water tile and the water-surface corner weights.
-            /// The block itself is meshed as usual. The surface also stays at the pond's height under a dry form above, so a
-            /// fence post standing out of the pond has no raised lid of water around its foot.
+            /// The block itself is meshed as usual.
             /// </summary>
             public void EmitWetCellWater(int lx, int ly, int lz, int cwx, int cwy, int cwz, bool form = false)
             {
@@ -230,7 +236,7 @@ namespace BlocksBeyondTheStars.Client
                 Rect waterUv = Atlas.TileUv(WetWaterId.Value);
                 var waterMat = Traits.MaterialOf(WetWaterId);
                 float waterEmission = Traits.EmissionOf(WetWaterId);
-                bool surface = Water.OpenForWater(cwx, cwy + 1, cwz) || DryFormOpensWater(cwx, cwy + 1, cwz);
+                bool surface = IsWaterSurface(cwx, cwy, cwz);
                 bool submerged = Water.WaterContinues(cwx, cwy + 1, cwz);
                 for (int f = 0; f < Faces.Length; f++)
                 {

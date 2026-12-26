@@ -1650,8 +1650,9 @@ round.
 - **Water plants** (kelp, water lilies, coral, seagrass and finger coral) pass the water on to each other, so a dense bed in
   water only one block deep is full of water as well: no dry boxes between the corals, and your air drains in the middle
   of a lily mat like beside it. A water plant with two open sides on the bank stays dry unless the water stands on two
-  sides of it. Pick a water plant and its water stays: the hole closes at once, and the plant grows back there. On dry
-  land it leaves air like any other plant.
+  sides of it. Pick a water plant inside a bed or in open water and its water stays: the hole closes at once. In water one
+  block deep the plant grows back there, if its root still has ground (a lily floats on water, so it needs water at least two
+  blocks deep); under deeper water only the finger coral does. On dry land a picked plant leaves air like any other.
 - **You can fight in the water.** Water dims the view rather than ending it: a few blocks of it are
   see-through, so you can hit something swimming beside you or just under the surface, while a whole lake
   still hides what is on the far side of it — nothing notices you across open water, and you cannot snipe

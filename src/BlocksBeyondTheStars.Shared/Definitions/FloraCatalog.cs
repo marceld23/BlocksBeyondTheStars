@@ -408,6 +408,14 @@ public static class FloraCatalog
     public static bool GrowsInWater(string? key)
         => key is not null && (key == GrowthForms.FingerCoralKey || Find(key)?.Aquatic == true);
 
+    /// <summary>
+    /// Whether a picked plant comes back into a cell that holds water. The finger coral does at any depth; the other water
+    /// plants (#4707) only in the topmost cell of the water. That is where a picked plant came back before it left water behind:
+    /// further down the water ran into its cell and it stayed picked, so a deep reef is no field to harvest again and again.
+    /// </summary>
+    public static bool RegrowsInWater(string? key, bool waterAbove)
+        => key == GrowthForms.FingerCoralKey || (!waterAbove && GrowsInWater(key));
+
     /// <summary>The palette of a species whose every plant picks its colour from a short authored list by its cell (#3005,
     /// the pumpkin; <see cref="BlocksBeyondTheStars.Shared.World.FloraTints.PaletteAt"/>), or null for every other species.</summary>
     public static IReadOnlyList<(float R, float G, float B)>? PaletteOf(string key) => Find(key)?.Palette;

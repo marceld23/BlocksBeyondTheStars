@@ -723,7 +723,9 @@ everything that must agree on it: the server's breathing and toxic water (`GameS
    A side in a chunk the client does not hold is taken as water, so no box shows at the edge of the loaded chunks.
 
 The mesher draws the water volume of every wet cell: plants and slim props (`WetProp`), forms and lamps (`WetForm`, the volume
-4 mm inside the cell so it never lies in the plane of the form's own faces). Doors (the trapdoor's plate) are left out, and
+4 mm inside the cell so it never lies in the plane of the form's own faces). Water that has air, a dry plant or a dry form above
+it ends a little below the cell's top (`MeshBuild.IsWaterSurface`), water blocks and wet cells alike, so the surface under a jetty
+is one plane with the pond. Doors (the trapdoor's plate) are left out, and
 crates and machines are no non-full blocks. An edit in or beside a bed re-meshes as far as one that changes water
 (`WaterSurface.EditReachesWater`). Walking machines and animals keep rules of their own (`MachineWaterDepth`,
 `IsWaterOrSubmergedPlant`).
@@ -731,7 +733,11 @@ crates and machines are no non-full blocks. An edit in or beside a bed re-meshes
 **A water plant that is taken out leaves water** (`LeftByPlant`): when the still water of its pond or sea alone makes its cell wet,
 picking it or digging away its ground puts still water into the cell. That water carries no source mark; the generator's column
 says whether it is the pond's finite water or the endless sea, and it is woken once like the edge of any hole. Next to nothing but
-flowing water, in a fall, a doorway or a ship the cell turns to air and the automaton decides. The plant grows back into the water.
+flowing water, in a fall, a doorway or a ship the cell turns to air and the automaton decides. So does a cell that only the bed
+rule makes wet and that has an open side, or a hole below that leads on: below the sea level it would be an endless source at the
+dry end of a bed that holds the sea back. The Blast Cube, which leaves water standing, keeps the rule; the terrain blaster takes
+the water out of its crater, and its plants leave air. A picked plant comes back into water only in the topmost cell of the water
+(`FloraCatalog.RegrowsInWater`), the finger coral at any depth; under more water no regrow is scheduled.
 
 **Granular blocks (`GameServerGranular.cs`, #1319):** `"granular": true` in `blocks.json` (sand, ash, snow)
 marks loose material that settles when its support goes — **instant** through air (one `SetBlock` pair,

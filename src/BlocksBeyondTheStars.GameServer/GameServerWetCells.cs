@@ -29,7 +29,12 @@ public sealed partial class GameServer
     /// Only the pond's own STILL water counts for that: with nothing but flowing water around, or a fall, or a cell the pond is
     /// just draining from, the cell turns to air and the automaton decides as it does for any hole. The water left behind is
     /// still water like its neighbours and carries no source mark, so the generator's column says what it is: part of the finite
-    /// pond, or of the endless sea. It feeds nothing the pond did not feed.
+    /// pond, or of the endless sea.
+    /// </para>
+    /// <para>
+    /// At or below the sea level that water is a source of its own, so a cell only the BED carries the water to leaves it where
+    /// the bed closes it in, never at an opening: corals standing in the mouth of a dry tunnel hold the sea back, and picking
+    /// the innermost one must not set a source eight cells further in.
     /// </para>
     /// </summary>
     private BlockId LeftByPlant(Vector3i pos, BlockId plant)
@@ -41,12 +46,28 @@ public sealed partial class GameServer
 
         var cell = FluidCell(pos);
         if (InShipInterior(cell) || FluidDoorCells.Contains(cell) || _drained.Contains(cell)
-            || ClassifyWater(cell) == WaterClass.ConfinedFall || !WetCells.IsInStillWater(cell))
+            || ClassifyWater(cell) == WaterClass.ConfinedFall || !WetCells.IsInStillWater(cell, throughBed: !OpensBesideOrBelow(cell)))
         {
             return BlockId.Air;
         }
 
         return new BlockId(_waterId);
+    }
+
+    /// <summary>Whether water in the cell had a way out: an open side, or a hole below that leads on. A one-block pit under the
+    /// plant is none: the water runs down into it and stays in the pond.</summary>
+    private bool OpensBesideOrBelow(Vector3i cell)
+    {
+        foreach (var side in FloraHorizontalDirs)
+        {
+            if (FluidCanEnter(cell + side))
+            {
+                return true;
+            }
+        }
+
+        var below = new Vector3i(cell.X, cell.Y - 1, cell.Z);
+        return FluidCanEnter(below) && HasAirNeighbor(below);
     }
 
     /// <summary>Empties the cell of a plant or any other block that is taken out, for the world, every client and a station's
@@ -62,6 +83,9 @@ public sealed partial class GameServer
             WakeFluidCell(pos);
         }
     }
+
+    /// <summary>Test seam: one cell of a blast (<see cref="BlastCellCore"/>).</summary>
+    internal void BlastCellForTest(Vector3i cell, int maxToolTier) => BlastCellCore(string.Empty, true, cell, maxToolTier);
 
     /// <summary>The shared rule over the active world's blocks. One object instead of a delegate field per question.</summary>
     private sealed class WetProbe
@@ -89,9 +113,10 @@ public sealed partial class GameServer
         public bool IsWet(int x, int y, int z)
             => WetCell.IsWet(_blockAt, _server._waterId, _nonFull, _waterPlant, null, x, y, z);
 
-        /// <summary>The same rule for a cell that holds a plant, with the still water of a pond or sea alone.</summary>
-        public bool IsInStillWater(Vector3i cell)
-            => WetCell.IsWet(_stillAt, _server._waterId, _nonFull, _waterPlant, null, cell.X, cell.Y, cell.Z);
+        /// <summary>The same rule for a cell that holds a plant, with the still water of a pond or sea alone, and without the
+        /// bed rule unless <paramref name="throughBed"/>.</summary>
+        public bool IsInStillWater(Vector3i cell, bool throughBed)
+            => WetCell.IsWet(_stillAt, _server._waterId, _nonFull, throughBed ? _waterPlant : null, null, cell.X, cell.Y, cell.Z);
 
         private ushort BlockAt(int x, int y, int z) => _server._world.GetBlock(new Vector3i(x, y, z)).Value;
 

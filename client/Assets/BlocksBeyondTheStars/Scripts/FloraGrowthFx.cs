@@ -99,11 +99,12 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A coral or a kelp picked under water: the water stands in its cell, and it grows back in there (the server's
+        /// <summary>A water plant picked in the shallows: the water stands in its cell, and it grows back in there (the server's
         /// rule, FloraMayRegrowInto).</summary>
         private bool GrowsOnUnder(Vector3Int cell, ushort block)
             => IsFluid(block) && _sprouts.TryGetValue(cell, out var sprout) && sprout != null
-                && FloraCatalog.GrowsInWater(sprout.PlantKey) && Game?.Content?.BlockById(new BlockId(block))?.Key == "water";
+                && Game?.Content?.BlockById(new BlockId(block))?.Key == "water"
+                && FloraCatalog.RegrowsInWater(sprout.PlantKey, waterAbove: Game.World.GetBlock(cell.x, cell.y + 1, cell.z).Value == block);
 
         /// <summary>Drops the sprout of a plant that holds on to the block beside it once none of the four holds it any more.</summary>
         private void RemoveIfOffItsWall(Vector3Int cell)
