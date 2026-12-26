@@ -38,7 +38,7 @@ namespace BlocksBeyondTheStars.Client
         private const float FireFlickerMode = 7f;
 
         /// <summary>How far the ember bed floats above the ground's top face, and how far its quad stays inside the
-        /// cell's edge (blocks) — as for the vent's hole (<see cref="VentHoleLift"/>).</summary>
+        /// cell's edge (blocks): enough to win the depth test, too little to see from the side.</summary>
         private const float FireBedLift = 0.006f, FireBedInset = 0.03f;
 
         [System.ThreadStatic] private static Vector3[] _fireQuadScratch;

@@ -285,8 +285,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>True: the bottom face of a mushroom cap block shows pale gills (<c>LookSod.cs</c>).</summary>
         public static bool CapGills => true;
 
-        /// <summary>True: a geyser vent wears the tile of the ground beside it and only its hole is laid on top
-        /// (<c>ChunkMesher.Vent.cs</c>).</summary>
+        /// <summary>True: a geyser vent wears the tile of the ground beside it (<c>ChunkMesher.Vent.cs</c>) and
+        /// has a real opening (<c>ChunkMesher.VentForm.cs</c>).</summary>
         public static bool VentGround => true;
 
         /// <summary>True: a conifer's needle cells are boughs that slope outward, cut to a cone, under a spire, and a palm's

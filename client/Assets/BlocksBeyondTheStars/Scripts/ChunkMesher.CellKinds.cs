@@ -13,8 +13,9 @@ namespace BlocksBeyondTheStars.Client
     //
     // The cells BuildGeometry hands over whole, each drawn by one static method that writes into the build's ChunkMeshData
     // and reads the build's context (MeshBuild): a bred plant, a ladder, a solid plant, a shaped block (with the flower in
-    // a pot), a formed device and a terrain form. The conifer's spire is in ChunkMesher.CrownForms.cs, the vent's hole in
-    // ChunkMesher.Vent.cs. The cube faces, the cross plants and the crown cells of every other cell stay in the loop.
+    // a pot), a formed device and a terrain form. The conifer's spire is in ChunkMesher.CrownForms.cs, the vent's
+    // opening in ChunkMesher.VentForm.cs. The cube faces, the cross plants and the crown cells of every other cell stay in
+    // the loop.
     public static partial class ChunkMesher
     {
         /// <summary>One cell of a build as the cell kinds read it: its place in the chunk and in the world, its block, the
@@ -492,11 +493,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How high the crossed picture of a strand in the water (kelp, seagrass) may stand: it ends under the lowest
         /// trough of the waves. The waves only ever sink the surface, so a taller one looked out of the open sea as a row of
         /// dashes a pixel high.</summary>
-        private static float HeightUnderWater(WaterCells water, int wx, int wy, int wz, float height)
+        private static float HeightUnderWater(MeshBuild build, int wx, int wy, int wz, float height)
         {
             for (int up = 1; up <= 4; up++)
             {
-                if (water.OpenForWater(wx, wy + up, wz))
+                if (build.IsWaterSurface(wx, wy + up - 1, wz))
                 {
                     return Mathf.Min(height, up - WaterSurfaceInset - 0.17f);
                 }

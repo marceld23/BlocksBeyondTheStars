@@ -399,6 +399,23 @@ public static class FloraCatalog
     public static bool IsPlantKey(string? key)
         => key is not null && (key.StartsWith("flora_", StringComparison.Ordinal) || ByKey.ContainsKey(key));
 
+    /// <summary>
+    /// #4707: a species whose plants stand IN water as a bed and carry it from one to the next
+    /// (<see cref="BlocksBeyondTheStars.Shared.World.WetCell"/>): the aquatic ones (kelp, lily, coral, seagrass) and the finger
+    /// coral, which is no <see cref="Species.Aquatic"/> species because that flag also hands a species to the water pass of
+    /// world generation. The hanging kelp is not one of them: it hangs under a crown, in the air.
+    /// </summary>
+    public static bool GrowsInWater(string? key)
+        => key is not null && (key == GrowthForms.FingerCoralKey || Find(key)?.Aquatic == true);
+
+    /// <summary>
+    /// Whether a picked plant comes back into a cell that holds water. The finger coral does at any depth; the other water
+    /// plants (#4707) only in the topmost cell of the water. That is where a picked plant came back before it left water behind:
+    /// further down the water ran into its cell and it stayed picked, so a deep reef is no field to harvest again and again.
+    /// </summary>
+    public static bool RegrowsInWater(string? key, bool waterAbove)
+        => key == GrowthForms.FingerCoralKey || (!waterAbove && GrowsInWater(key));
+
     /// <summary>The palette of a species whose every plant picks its colour from a short authored list by its cell (#3005,
     /// the pumpkin; <see cref="BlocksBeyondTheStars.Shared.World.FloraTints.PaletteAt"/>), or null for every other species.</summary>
     public static IReadOnlyList<(float R, float G, float B)>? PaletteOf(string key) => Find(key)?.Palette;

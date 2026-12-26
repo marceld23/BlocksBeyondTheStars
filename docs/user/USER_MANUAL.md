@@ -1645,7 +1645,14 @@ round.
   **air pocket** (a sunken ruin may have one, see *Lost civilizations*).
 - Plants, ladders and shaped blocks standing in water are **under water too**: you swim through a kelp forest
   and your suit air drains inside it — a kelp stalk or a ladder is no hidden air pocket, not even deep inside a
-  dense kelp patch (the water runs down every stalk).
+  dense kelp patch (the water runs down every stalk). A **stair, a fence or a lamp** in a pond stands in the water: the
+  surface closes around it.
+- **Water plants** (kelp, water lilies, coral, seagrass and finger coral) pass the water on to each other, so a dense bed in
+  water only one block deep is full of water as well: no dry boxes between the corals, and your air drains in the middle
+  of a lily mat like beside it. A water plant with two open sides on the bank stays dry unless the water stands on two
+  sides of it. Pick a water plant inside a bed or in open water and its water stays: the hole closes at once. In water one
+  block deep the plant grows back there, if its root still has ground (a lily floats on water, so it needs water at least two
+  blocks deep); under deeper water only the finger coral does. On dry land a picked plant leaves air like any other.
 - **You can fight in the water.** Water dims the view rather than ending it: a few blocks of it are
   see-through, so you can hit something swimming beside you or just under the surface, while a whole lake
   still hides what is on the far side of it — nothing notices you across open water, and you cannot snipe

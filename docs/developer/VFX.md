@@ -523,13 +523,17 @@ browser tab has not been measured** — the browser values are the reduced path 
   - Every `Smoke` user benefits without a change (defeat puff, blaster, impacts, the tank spider's valve, ship smoke,
     contrails); the campfire's own night darkening was dropped because the shader now does it.
 - **Geyser vents** (`GeyserView`, `GeyserView.Emit.cs`, #3275/#3276). The vents come from the world's **marker
-  index** (`ClientWorld.SetMarkerBlocks` / `MarkersNear`, `ClientWorld.Markers.cs`): a per-chunk bucket of the
+  index** (`ClientWorld.AddMarkerBlocks` / `MarkersNear`, `ClientWorld.Markers.cs`): a per-chunk bucket of the
   registered blocks' cells, filled when a chunk is stored, kept in step by block changes, dropped with the chunk, measured
   the short way round both seams — like the light-source index. Refreshed twice a second; no grid walk (the old view read
   ~2 000 cells every 0.75 s and saw vents only within 7 blocks).
-  - *Steady steam* within 96 blocks (`VentRules.SteamRange`): ~3 soft puffs a second at density 1, thinned to 30 % at
+  - *Steady steam* within 96 blocks (`VentRules.SteamRange`): 4 soft puffs a second at density 1, thinned to 30 % at
     the edge (bigger puffs far away), leaning with the wind under open sky, dying before a roof (the headroom over the
-    vent, up to 10 cells; a smothered vent stays quiet). It calms while the vent erupts.
+    vent, up to 10 cells; a smothered vent stays quiet). It calms while the vent erupts. Beside a
+    vent the ambience plays the `vent_hiss` bed, under fire and lava, over water (`ClientAudio.QuietBed`).
+  - *Out of the opening*: every puff, droplet and ember is born over a raster cell of the hole this vent shows
+    (`VentForm.InHole`, the variant from the same cell hash the mesher uses; [LOOK.md](LOOK.md), the geyser's opening),
+    so nothing starts inside a stone of the rim. Only the start is that narrow; the column widens above it.
   - *Eruptions* within 48 blocks (`VentRules.EruptionRange`) and with at least 4 free cells overhead, at random:
     `VentSchedule` (Client.Core, tested) cuts the world time into 24 s slots, each holding one eruption at a hashed
     offset in its first 16 s with a hashed strength (0.4..1, big ones rarer) — so 8–40 s apart, deterministic per vent
@@ -538,11 +542,10 @@ browser tab has not been measured** — the browser values are the reduced path 
     `Smoke` puffs thrown up at 7–15 m/s that the emitter's speed limit drags to a drift while they swell; a water geyser
     adds white `Spray` droplets arcing back (gone at the vent's height again), a volcanic vent dark ash, `Sparks` embers
     and a short warm glow (`FxKit.Flash` + `FxLights.Flash`, dimmed by Reduce flashes). Throw speeds stay under
-    √(2·g·headroom). The existing `geyser_erupt` sound plays at the vent (louder with the strength); there is no steady
-    hiss yet.
+    √(2·g·headroom). The existing `geyser_erupt` sound plays at the vent (louder with the strength).
   - *Look*: volcanic or water from the world's traits — `WorldGenerator.VentsVolcanicFor` (lava or the volcanic tag,
-    or a dry world whose vents come from its volcanoes), not a list of planet keys. The steam is white with 30 % of the
-    world's mist colour (`VentRules.SteamTint`; −1 = white), never darker than 0.72 per channel.
+    or a dry world whose vents come from its volcanoes), not a list of planet keys. The steam is white with 15 % of the
+    world's mist colour (`VentRules.MistTint`, `SteamTint`; −1 = white), never darker than 0.72 per channel.
   - *Budget*: at most 3 / 5 / 8 / 12 vents (Potato → High), nearest first; everything density-scaled through the shared
     emitters — no GameObject, particle system or material of its own (the old view leaked two materials and spawned 16
     primitive cubes per eruption, #3276).

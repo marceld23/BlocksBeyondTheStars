@@ -65,7 +65,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
 
         private void PlaceGroundFeatures()
         {
-            // The vent sits in a patch of dirt, so it wears dirt and lays its hole on top.
+            // The vent sits in a patch of dirt, so it wears dirt and opens in it.
             for (int x = 0; x <= 2; x++)
                 for (int z = 0; z <= 2; z++)
                 {

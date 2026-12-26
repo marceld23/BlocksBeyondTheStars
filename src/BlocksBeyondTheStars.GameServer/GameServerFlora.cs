@@ -365,9 +365,10 @@ public sealed partial class GameServer
     {
         // #4403: a plant without ground (one that stood over a cave mouth, or whose ground went first) does not grow back —
         // no timer, no stored row and no cue, which a client would show for the whole regrow time as a plant growing in
-        // mid-air before the expiry found no ground and dropped it. A bred plant's record goes with it.
+        // mid-air before the expiry found no ground and dropped it. A bred plant's record goes with it. #4707: the same for a
+        // plant that left deep water in its cell.
         bool bred = IsBredPlant(floraId);
-        if (!(bred ? BredHostValid(pos) : IsValidFloraHost(floraId, pos)))
+        if (!(bred ? BredHostValid(pos) : IsValidFloraHost(floraId, pos)) || !FloraMayRegrowInto(pos, floraId, out _))
         {
             if (bred)
             {
@@ -484,7 +485,7 @@ public sealed partial class GameServer
                 BroadcastToWorld(new BlockChanged { X = pos.X, Y = pos.Y, Z = pos.Z, Block = floraId, Tint = tint, Glow = glow });
                 if (intoWater)
                 {
-                    UntrackFluid(pos); // the coral takes the water's cell, as a placed block does (AnnouncePlacedBlock)
+                    UntrackFluid(pos); // the plant takes the water's cell, as a placed block does (AnnouncePlacedBlock)
                     OnFluidRemoved(pos);
                 }
             }

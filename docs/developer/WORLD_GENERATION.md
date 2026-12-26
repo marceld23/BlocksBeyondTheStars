@@ -596,7 +596,8 @@ above and never enter water deeper than 1 cell (amphibians excepted); water spec
 of their water body; fliers and hoverers are unaffected. A plant standing in water — kelp, seagrass,
 coral, anything `flora_*` with water above it or above the rest of its stalk — counts as water for the
 depth (`IsWaterOrSubmergedPlant`, #2553): a cell holds one block, so a stalk deletes the water in its cell
-and a planted pond floor used to read as dry ground. The same predicate feeds the floor probes, so a fish
+and a planted pond floor used to read as dry ground. (Bodies keep this rule of their own: the bed rule of the shared
+`WetCell`, #4707, decides only breathing, swimming and the drawn water.) The same predicate feeds the floor probes, so a fish
 swims in among the plants, and a land spawn with water on its feet is refused (`HabitatSuitable`). Where that run
 of water and plants ends at a chunk that is not streamed in — a coral in the top cell of its chunk, the sea above it not
 loaded yet — the cell above reads as air; the generator's water surface answers for the part the real blocks cannot
@@ -707,6 +708,36 @@ every flow and give water a sea level:
   fills. The cells sit in a per-world set (`LoadedWorld.FluidDoorCells`) rebuilt only when the door registry changes, so
   the hot check stays one hash lookup. Fluid an older save left in a doorway is removed when the step wakes it (a rebuild
   wakes the resident ones); taking a door down wakes the fluid beside its opening.
+
+**Water in a cell that holds something else (`WetCell`, #1902, #4075, #4707, #4708).** A cell holds one block, so a plant, a
+ladder or a stair in the pond deletes the water of its cell. `WetCell` says when such a cell counts as under water, for
+everything that must agree on it: the server's breathing and toxic water (`GameServerWetCells.cs`), the client's `WaterProbe`
+(wash, muffle, swimming) and the mesher's `WaterCells`.
+
+1. **Any non-full block** (plant, torch and lantern lit or unlit, ladder, furniture lamp, light switch, every non-cube form) is
+   wet with water straight above it or on at least two of its four sides, or when the non-full cell straight above it is wet
+   (the stalk rule, at most 16 cells up).
+2. **A plant that grows in water** (`FloraCatalog.GrowsInWater`: the `Aquatic` species and the finger coral) is also wet when at
+   most one of its four sides is air and one side is water, or a plant of that set the water reaches by the same rule — a walk
+   of at most 8 plants (`WetCell.MaxBedSteps`) on one level. The stalk rule takes this answer too. Water below never counts.
+   A side in a chunk the client does not hold is taken as water, so no box shows at the edge of the loaded chunks.
+
+The mesher draws the water volume of every wet cell: plants and slim props (`WetProp`), forms and lamps (`WetForm`, the volume
+4 mm inside the cell so it never lies in the plane of the form's own faces). Water that has air, a dry plant or a dry form above
+it ends a little below the cell's top (`MeshBuild.IsWaterSurface`), water blocks and wet cells alike, so the surface under a jetty
+is one plane with the pond. Doors (the trapdoor's plate) are left out, and
+crates and machines are no non-full blocks. An edit in or beside a bed re-meshes as far as one that changes water
+(`WaterSurface.EditReachesWater`). Walking machines and animals keep rules of their own (`MachineWaterDepth`,
+`IsWaterOrSubmergedPlant`).
+
+**A water plant that is taken out leaves water** (`LeftByPlant`): when the still water of its pond or sea alone makes its cell wet,
+picking it or digging away its ground puts still water into the cell. That water carries no source mark; the generator's column
+says whether it is the pond's finite water or the endless sea, and it is woken once like the edge of any hole. Next to nothing but
+flowing water, in a fall, a doorway or a ship the cell turns to air and the automaton decides. So does a cell that only the bed
+rule makes wet and that has an open side, or a hole below that leads on: below the sea level it would be an endless source at the
+dry end of a bed that holds the sea back. The Blast Cube, which leaves water standing, keeps the rule; the terrain blaster takes
+the water out of its crater, and its plants leave air. A picked plant comes back into water only in the topmost cell of the water
+(`FloraCatalog.RegrowsInWater`), the finger coral at any depth; under more water no regrow is scheduled.
 
 **Granular blocks (`GameServerGranular.cs`, #1319):** `"granular": true` in `blocks.json` (sand, ash, snow)
 marks loose material that settles when its support goes — **instant** through air (one `SetBlock` pair,

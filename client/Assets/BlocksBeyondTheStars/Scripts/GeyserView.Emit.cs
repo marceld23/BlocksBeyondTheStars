@@ -20,6 +20,14 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color EmberLow = new Color(1f, 0.42f, 0.12f);
         private static readonly Color EmberHigh = new Color(1f, 0.72f, 0.3f);
 
+        /// <summary>A random place over the hole this vent shows (the mesher picks the same variant from the same cell),
+        /// <paramref name="up"/> above the ground.</summary>
+        private static Vector3 InOpening(Vent v, float up)
+        {
+            var (x, z) = VentForm.InHole(VentForm.VariantOf(v.Cell.X, v.Cell.Y, v.Cell.Z), Random.value, Random.value);
+            return v.Base + new Vector3(x - 0.5f, up, z - 0.5f);
+        }
+
         /// <summary>The calm column: a few soft puffs a second, born over the vent, rising and widening, leaning with the
         /// wind under open sky, gone before a roof. Far vents breathe fewer, bigger puffs; it calms while the vent erupts.</summary>
         private void Breathe(Vent v, float dt, Vector3 wind)
@@ -38,7 +46,7 @@ namespace BlocksBeyondTheStars.Client
             while (v.SteamAcc >= 1f)
             {
                 v.SteamAcc -= 1f;
-                var at = v.Base + new Vector3(Random.Range(-0.22f, 0.22f), 0.05f, Random.Range(-0.22f, 0.22f));
+                var at = InOpening(v, 0.05f);
                 var vel = new Vector3(Random.Range(-0.06f, 0.06f), Random.Range(0.9f, 1.4f), Random.Range(-0.06f, 0.06f)) + lean;
                 // The speed limit drags the puff to SmokeDrift within a second; the life ends before the ceiling.
                 float life = Mathf.Min(Random.Range(3.6f, 5.2f), Mathf.Max(0.8f, (v.Headroom - 0.4f) / SmokeDrift));
@@ -105,7 +113,7 @@ namespace BlocksBeyondTheStars.Client
         /// two while it swells — steam on a water geyser, dark ash on a volcanic vent.</summary>
         private void Billow(Vent v, float surge, float maxSpeed, Vector3 wind)
         {
-            var at = v.Base + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0f, 0.3f), Random.Range(-0.3f, 0.3f));
+            var at = InOpening(v, Random.Range(0f, 0.3f));
             float speed = Mathf.Min(maxSpeed * 1.3f, Mathf.Lerp(7f, 15f, v.Strength) * Random.Range(0.75f, 1.1f) * (0.55f + 0.45f * surge));
             var vel = FxKit.RandomInCone(Vector3.up, 13f) * speed + (v.Open ? wind * 0.6f : Vector3.zero);
             Color color;
@@ -126,7 +134,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A white water droplet arcing up and falling back, gone as it reaches the vent's height again.</summary>
         private static void Droplet(Vent v, float maxSpeed)
         {
-            var at = v.Base + new Vector3(Random.Range(-0.15f, 0.15f), 0.1f, Random.Range(-0.15f, 0.15f));
+            var at = InOpening(v, 0.1f);
             float speed = Mathf.Min(maxSpeed, Mathf.Lerp(8f, 14f, v.Strength) * Random.Range(0.7f, 1.05f));
             var vel = FxKit.RandomInCone(Vector3.up, 15f) * speed;
             float life = 2f * Mathf.Max(0.5f, vel.y) / Gravity * Random.Range(0.85f, 1f); // FxKit's Spray falls at 1 g
@@ -136,7 +144,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A glowing ember flung out of a volcanic vent, falling back under gravity.</summary>
         private static void Ember(Vent v, float maxSpeed)
         {
-            var at = v.Base + new Vector3(Random.Range(-0.15f, 0.15f), 0.1f, Random.Range(-0.15f, 0.15f));
+            var at = InOpening(v, 0.1f);
             float speed = Mathf.Min(maxSpeed, Mathf.Lerp(5f, 11f, v.Strength) * Random.Range(0.7f, 1.05f));
             var vel = FxKit.RandomInCone(Vector3.up, 24f) * speed;
             float life = 2f * Mathf.Max(0.5f, vel.y) / (Gravity * 1.1f) * Random.Range(0.6f, 0.95f); // Sparks fall at 1.1 g

@@ -27,6 +27,25 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🌊 Water without dry boxes, geysers with a real opening (#4707–#4710) — ✅ built 2026-12-26, not released yet (client + Client.Core + Shared + server + tests + docs; no new texts, no save, protocol or terrain change, works in existing worlds)
+
+From a local test of the build with #4705: plants in a shallow pond stood in boxes without water, and the geysers' flat picture looked cheap beside the new ground.
+
+- ✅ **Water plants in a dense bed stand in water (#4707)** (`WetCell`): a kelp, lily pad, coral, seagrass or finger coral is wet when one side is water, also through its neighbours in the bed, up to eight
+  steps on one level. On the bank, with two open sides, it stays dry. Before, 41 to 50 of 1000 water plants on varied, jungle and swamp worlds were drawn dry. The picture, swimming, oxygen and the
+  underwater sound ask the same rule; the robots' wading check stays as it was.
+- ✅ **A water plant that is picked or blasted leaves water behind** instead of a dry hole, and in the topmost cell of the water it grows back there as before. Under deeper water a picked plant stays gone, as before
+  (coral drops a crystal). A bed at the mouth of a dry room still holds the sea back; flowing water decides by itself.
+- ✅ **Building forms and lamps in water have water around them (#4708)**: every form that is not a full cube, furniture lamps and the light switch. The surface under a jetty lies on one level.
+  Doors, crates, machines and full blocks stay as they are.
+- ✅ **A geyser is a real opening (#4709)** (`VentForm`, `ChunkMesher.VentForm`): a shaft half a block wide and three quarters deep with a low rim of stones, 16 variants, in the ground's own material, on every
+  preset. It opens only under air, the collider stays a full cube, and the steam starts inside the hole.
+- ✅ **A geyser on crystal or carbon ground wears that ground (#4710)** (`VentGroundRules`), as long as nobody placed it there.
+- ✅ Tests: `WetBedTests`, `WaterPlantPickTests`, `WaterBedAndFormTests`, `VentFormTests`, `VentGroundRulesTests`; EditMode `ChunkMesherWetCellEditModeTests`, `ChunkMesherVentEditModeTests`.
+- ⏳ Open: a look at a dense pond, a stair and a lamp in water and geysers on several grounds in the running game, on High and in the browser.
+- Found on the way, not done: snowfall can bury a geyser; on the two flower worlds (`flower_fields`, `valuma`) ponds are overgrown almost completely, so plants far from any water stay dry; hanging kelp under
+  floating islands stands in the same dry box; a trapdoor in water is still drawn dry.
+
 ### 📨 Player reports of 2026-12-26: children on their chairs, people who are ill for a day, a hovering fire engine, beds in wrecks, the door of a rebuilt ship (#4699–#4704) — ✅ 2026-12-26 (PR #4705, `ce1fcda9a`), not released yet (client + Client.Core + server + world generation + data + tests + docs; new texts in 14 languages; no save, protocol or terrain change)
 
 - ✅ **Children sit on their chairs, not inside them (#4699)**, the feet dangling and the head over the table (`ChildFigure.SeatedDrop` / `SeatedForward`). A figure was lowered as far as a

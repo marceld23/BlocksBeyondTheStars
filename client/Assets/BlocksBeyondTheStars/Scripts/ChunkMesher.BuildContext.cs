@@ -33,6 +33,9 @@ namespace BlocksBeyondTheStars.Client
             public System.Func<int, int, int, int> Shape;
             public System.Func<BlockId, Color> FloraTint;
 
+            /// <summary>The placed cells of the other chunks; null = none known.</summary>
+            public System.Func<int, int, int, bool> WorldEdited;
+
             /// <summary>Device forms (ChunkMesher.DeviceForms.cs) are drawn: an atlas build.</summary>
             public bool DeviceForms;
 
@@ -85,9 +88,13 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>#1823: <see cref="BlocksSight"/> as a delegate, bound once.</summary>
             public readonly System.Func<int, int, int, bool> BlocksSightFn;
 
+            /// <summary>#4708: <see cref="HoldsWaterAsForm"/> as a delegate, bound once.</summary>
+            public readonly System.Func<int, int, int, bool> WaterFormFn;
+
             public MeshBuild()
             {
                 BlocksSightFn = BlocksSight;
+                WaterFormFn = HoldsWaterAsForm;
             }
 
             /// <summary>Drops every reference to the last build's world and output.</summary>
@@ -104,7 +111,14 @@ namespace BlocksBeyondTheStars.Client
                 World = null;
                 Shape = null;
                 FloraTint = null;
+                WorldEdited = null;
             }
+
+            /// <summary>Whether a world cell holds a stored edit: this chunk's own mark, or what the caller knows of the others.</summary>
+            public bool Edited(int wx, int wy, int wz)
+                => WorldConstants.WorldToChunk(new Vector3i(wx, wy, wz)) == Chunk.Coord
+                    ? Chunk.IsEditedLocal(WorldConstants.LocalIndex(wx & 15, wy & 15, wz & 15))
+                    : WorldEdited != null && WorldEdited(wx, wy, wz);
 
             /// <summary>A bred plant's packed form (#2209), resolved once per distinct form per build
             /// (<see cref="ResolveBredLook"/>).</summary>
@@ -154,6 +168,28 @@ namespace BlocksBeyondTheStars.Client
                 => (Shape != null && !ShapeCode.IsCube(Shape(px, py, pz)) && !Traits.Has(World(px, py, pz), TraitTorchProp))
                    || (DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null);
 
+            /// <summary>#4708: whether the cell holds a building form or a lamp water can stand in, by the shared non-full list
+            /// (<see cref="WetCell.IsNonFullKey"/>) or its shape. Not a trapdoor, which is a door however thin it is, and not
+            /// a formed machine or crate: they are no non-full blocks for the rule either, the tight ones hold a room's air.</summary>
+            private bool HoldsWaterAsForm(int px, int py, int pz)
+            {
+                var id = World(px, py, pz);
+                return !id.IsAir && !Traits.IsDoor(id)
+                    && (Traits.IsNonFull(id) || (Shape != null && !ShapeCode.IsCube(Shape(px, py, pz))));
+            }
+
+            /// <summary>Whether water shows a face toward a form or a formed device: only while that one stands dry. A wet one
+            /// draws the water of its own cell (#4708).</summary>
+            public bool DryFormOpensWater(int px, int py, int pz)
+                => ShapedNeighbourOpens(px, py, pz) && !Water.WetForm(px, py, pz);
+
+            /// <summary>Whether the water of a cell ends in it, a little below the cell's top: under open air, a dry plant or a dry
+            /// form. One rule for the water blocks and for the wet cells between them (#4708), or the surface under a jetty would
+            /// lie on two levels with an open step around every post and plant.</summary>
+            public bool IsWaterSurface(int px, int py, int pz)
+                => Water.OpenForWater(px, py + 1, pz)
+                   || (World(px, py + 1, pz).Value != WetWaterId.Value && DryFormOpensWater(px, py + 1, pz));
+
             /// <summary>Only a device form opens the face: the neighbour draws it, but records no collider face (the
             /// device's collider is still the cube). #4339: only for a device that HAS a collider — a furniture lamp is
             /// walked through like the lantern, so the wall, floor or ceiling beside it must keep its own collider face
@@ -188,24 +224,25 @@ namespace BlocksBeyondTheStars.Client
             }
 
             /// <summary>
-            /// #1902: the water volume of a wet plant/prop cell — the faces a water block in that cell would draw (toward open
-            /// air and dry bank plants, the inset surface on top, no flanks under water), in the transparent submesh with the
-            /// water tile and the water-surface corner weights. The plant itself is meshed afterwards as usual.
+            /// #1902: the water volume of a wet plant/prop cell, or (<paramref name="form"/>, #4708) of a wet building form or
+            /// lamp — the faces a water block in that cell would draw (toward open air and dry bank plants, the inset surface on
+            /// top, no flanks under water), in the transparent submesh with the water tile and the water-surface corner weights.
+            /// The block itself is meshed as usual.
             /// </summary>
-            public void EmitWetCellWater(int lx, int ly, int lz, int cwx, int cwy, int cwz)
+            public void EmitWetCellWater(int lx, int ly, int lz, int cwx, int cwy, int cwz, bool form = false)
             {
                 var d = Data;
                 var cell = new Vector3(lx, ly, lz);
                 Rect waterUv = Atlas.TileUv(WetWaterId.Value);
                 var waterMat = Traits.MaterialOf(WetWaterId);
                 float waterEmission = Traits.EmissionOf(WetWaterId);
-                bool surface = Water.OpenForWater(cwx, cwy + 1, cwz);
+                bool surface = IsWaterSurface(cwx, cwy, cwz);
                 bool submerged = Water.WaterContinues(cwx, cwy + 1, cwz);
                 for (int f = 0; f < Faces.Length; f++)
                 {
                     var dir = Faces[f];
                     int nx = cwx + dir.X, ny = cwy + dir.Y, nz = cwz + dir.Z;
-                    bool draw = Water.OpenForWater(nx, ny, nz) || ShapedNeighbourOpens(nx, ny, nz);
+                    bool draw = Water.OpenForWater(nx, ny, nz) || DryFormOpensWater(nx, ny, nz);
                     if (!draw || (dir.Y == 0 && submerged))
                     {
                         continue;
@@ -213,7 +250,7 @@ namespace BlocksBeyondTheStars.Client
 
                     var col = new Color(waterMat.x, waterMat.y, FaceShade(f), waterEmission);
                     AddFace(d.Verts, d.TransparentTris, d.Colors, d.Uvs, d.Tangents, cell, f, col, col, col, col, waterUv, 0,
-                        surface && dir.Y >= 0 ? WaterSurfaceQuad(cell, f) : null);
+                        WetCellQuad(cell, f, surface, form));
                     if (surface && dir.Y == 1)
                     {
                         Light.AddCornerLight(d.SkyUv, d.BlockLight, cwx, ny, cwz, 0, 0, 0f);
@@ -271,7 +308,8 @@ namespace BlocksBeyondTheStars.Client
 
             var wetWaterDef = content.GetBlock("water");
             b.WetWaterId = wetWaterDef != null ? wetWaterDef.NumericId : BlockId.Air;
-            b.Water.Begin(worldBlock, worldLoaded, traits.PassableInWaterFn, traits.WaterPropFn, b.WetWaterId);
+            b.Water.Begin(worldBlock, worldLoaded, traits.PassableInWaterFn, traits.WaterPropFn, b.WetWaterId,
+                b.WaterFormFn, traits.WaterPlantFn);
             b.Ao.Begin(worldBlock, traits, origin, b.Light);
             return b;
         }
@@ -546,6 +584,7 @@ namespace BlocksBeyondTheStars.Client
         private sealed partial class BlockTraits
         {
             private System.Func<BlockId, bool> _occludesFn, _passableInWaterFn, _waterPropFn;
+            private System.Func<ushort, bool> _waterPlantFn;
 
             /// <summary>Whether a block darkens the AO corners beside it: everything that does not expose an opaque
             /// neighbour's face (see <see cref="ExposesOpaqueFace"/>). One delegate per content.</summary>
@@ -559,6 +598,9 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>#1902: whether a block is a plant or slim prop that water can stand in. One delegate per content.</summary>
             public System.Func<BlockId, bool> WaterPropFn
                 => _waterPropFn ??= b => (FlagsOf(b) & (TraitFloraPrefix | TraitSlimProp)) != 0;
+
+            /// <summary>#4707: whether a block is a plant that carries the water through a bed. One delegate per content.</summary>
+            public System.Func<ushort, bool> WaterPlantFn => _waterPlantFn ??= WetCell.WaterPlantTest(Content);
         }
     }
 }

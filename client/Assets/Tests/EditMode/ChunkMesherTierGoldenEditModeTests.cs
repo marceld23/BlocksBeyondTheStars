@@ -70,27 +70,31 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // light runs from corner to corner. With the content of 2026-12-25 and these two switched off the mesher reproduces every
         // pin of 2026-12-25 bit for bit. After that the daylight went from corner to corner as well, along the edges' strips too (ChunkMesher.SkyCorners.cs):
         // only the geometry sums of Medium and High moved.
+        // Re-pinned 2026-12-26 (water around building forms, #4708; the geysers' opening, #4709): the synthetic scenes hold formed cells
+        // beside water, as in the classic golden, and the vent of the planet scene has a rim, a shaft and a frame of ground instead of
+        // the flat picture. The relief and cut runs behind them start at other vertices, so the record sums moved as well. The ship
+        // scene has neither and kept its pins on every tier.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
-            ["synthetic deep @ Potato"] = (0x1a66665388418badUL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Potato"] = (0xdf7b6cd54e9c72d8UL, 0x1b3194563845a1c3UL),
-            ["synthetic surface, terrain forms @ Potato"] = (0xdf7b6cd54e9c72d8UL, 0x1b3194563845a1c3UL),
-            ["features, planet @ Potato"] = (0xefc3c61ab73d3c8dUL, 0x9782c1902223abe7UL),
+            ["synthetic deep @ Potato"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
+            ["synthetic surface @ Potato"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["synthetic surface, terrain forms @ Potato"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["features, planet @ Potato"] = (0x22020ac7c38ac950UL, 0xe499aa9ba971b056UL),
             ["features, ship @ Potato"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
-            ["synthetic deep @ Low"] = (0x1a66665388418badUL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Low"] = (0xdf7b6cd54e9c72d8UL, 0x1b3194563845a1c3UL),
-            ["synthetic surface, terrain forms @ Low"] = (0xdf7b6cd54e9c72d8UL, 0x1b3194563845a1c3UL),
-            ["features, planet @ Low"] = (0x788faa679171bf64UL, 0xb47c9d38365694b5UL),
+            ["synthetic deep @ Low"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
+            ["synthetic surface @ Low"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["synthetic surface, terrain forms @ Low"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["features, planet @ Low"] = (0x491ffcbd8911374bUL, 0x8b52de2b3b496031UL),
             ["features, ship @ Low"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
-            ["synthetic deep @ Medium"] = (0x1a66665388418badUL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ Medium"] = (0x63cc37eedc17b4d9UL, 0xb5910e75f45f809aUL),
-            ["synthetic surface, terrain forms @ Medium"] = (0x63cc37eedc17b4d9UL, 0xb5910e75f45f809aUL),
-            ["features, planet @ Medium"] = (0x163c6ffdd0772880UL, 0xc8ff2b9edc03f265UL),
+            ["synthetic deep @ Medium"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
+            ["synthetic surface @ Medium"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["synthetic surface, terrain forms @ Medium"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["features, planet @ Medium"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
             ["features, ship @ Medium"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
-            ["synthetic deep @ High"] = (0x1a66665388418badUL, 0x361d6dc7af9d80a8UL),
-            ["synthetic surface @ High"] = (0x63cc37eedc17b4d9UL, 0xb5910e75f45f809aUL),
-            ["synthetic surface, terrain forms @ High"] = (0x63cc37eedc17b4d9UL, 0xb5910e75f45f809aUL),
-            ["features, planet @ High"] = (0x163c6ffdd0772880UL, 0xc8ff2b9edc03f265UL),
+            ["synthetic deep @ High"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
+            ["synthetic surface @ High"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["synthetic surface, terrain forms @ High"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["features, planet @ High"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
             ["features, ship @ High"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
         };
 
@@ -351,10 +355,16 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.AreEqual(plain.GrassTops.Count, formed.GrassTops.Count, "a terrain form took a cell's grass away");
                 Assert.AreNotEqual(planet.Verts.Count, planetLow.Verts.Count, "Medium and Low mesh the same");
                 Assert.IsNotEmpty(ship.PaintTris, "no painted design face aboard");
-                Assert.IsTrue(planet.Verts.Exists(v => v.x > 1f && v.x < 2f && v.z > 1f && v.z < 2f && v.y > 5.001f && v.y < 5.01f),
-                    "no vent hole laid on the vent's top"); // the vent at (1, 36, 1): local top y = 5, its hole a hair above
-                Assert.IsFalse(ship.Verts.Exists(v => v.x > 1f && v.x < 2f && v.z > 1f && v.z < 2f && v.y > 5.001f && v.y < 5.01f),
-                    "a vent hole without a flora tint");
+                foreach (var d in new[] { planet, planetLow, planetPlain }) // #4709: one form on every preset
+                {
+                    Assert.IsTrue(InVent(d, 5.12f, 5.26f), "no stone rim on the vent's ground");
+                    Assert.IsTrue(InVent(d, 4.24f, 4.26f), "no floor in the vent's shaft");
+                    Assert.IsFalse(InVent(d, 5.001f, 5.01f), "the flat picture still lies on the vent");
+                    Assert.IsFalse(VentTopIsWhole(d), "the vent's ground still covers the shaft");
+                }
+
+                Assert.IsFalse(InVent(ship, 5.12f, 5.26f) || InVent(ship, 4.24f, 4.26f), "an opening without a flora tint");
+                Assert.IsTrue(VentTopIsWhole(ship), "a vent without a flora tint is no whole cube");
             }
             finally
             {
@@ -367,6 +377,31 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Object.DestroyImmediate(atlas.Texture);
                 LogAssert.ignoreFailingMessages = false;
             }
+        }
+
+        /// <summary>Whether a vertex lies inside the vent's cell at this height. The feature world's vent stands at (1, 36, 1), so its
+        /// ground's top is at y = 5 in the chunk.</summary>
+        private static bool InVent(ChunkMeshData d, float low, float high)
+            => d.Verts.Exists(v => v.x > 1.1f && v.x < 1.9f && v.z > 1.1f && v.z < 1.9f && v.y > low && v.y < high);
+
+        /// <summary>Whether a triangle of the vent's ground top lies over a point of its shaft (off the diagonals of the cell).
+        /// (<paramref name="x"/>, <paramref name="top"/>, <paramref name="z"/>) = the low corner of that top in the chunk.</summary>
+        internal static bool VentTopIsWhole(ChunkMeshData d, int x = 1, int top = 5, int z = 1)
+        {
+            var p = new Vector2(x + 0.52f, z + 0.47f);
+            for (int t = 0; t + 2 < d.OpaqueTris.Count; t += 3)
+            {
+                Vector3 a = d.Verts[d.OpaqueTris[t]], b = d.Verts[d.OpaqueTris[t + 1]], c = d.Verts[d.OpaqueTris[t + 2]];
+                if (Mathf.Abs(a.y - top) + Mathf.Abs(b.y - top) + Mathf.Abs(c.y - top) < 0.001f
+                    && Side(a, b, p) == Side(b, c, p) && Side(b, c, p) == Side(c, a, p))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+
+            static bool Side(Vector3 a, Vector3 b, Vector2 p) => ((b.x - a.x) * (p.y - a.z)) - ((b.z - a.z) * (p.x - a.x)) > 0f;
         }
 
         /// <summary>The crown form codes of <c>BlockShapeGeometry</c> (internal to the client assembly).</summary>

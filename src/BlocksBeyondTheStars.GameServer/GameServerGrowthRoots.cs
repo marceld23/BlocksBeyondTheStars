@@ -68,12 +68,13 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Whether a picked plant's cell is free for it to come back: air — or, for a coral, the water that ran in after it was
-    /// broken off.</summary>
+    /// <summary>Whether a picked plant's cell is free for it to come back: air — or, for a plant that grows in water, the water it
+    /// left behind (#4707) or that ran in after it was broken off (<see cref="FloraCatalog.RegrowsInWater"/>).</summary>
     private bool FloraMayRegrowInto(Vector3i cell, ushort floraId, out bool intoWater)
     {
         var there = _world.GetBlock(cell);
-        intoWater = !there.IsAir && there.Value == _waterId && PlantKey(floraId) == GrowthForms.FingerCoralKey;
+        intoWater = !there.IsAir && there.Value == _waterId && FloraCatalog.RegrowsInWater(PlantKey(floraId),
+            waterAbove: _world.GetBlock(new Vector3i(cell.X, cell.Y + 1, cell.Z)).Value == _waterId);
         return there.IsAir || intoWater;
     }
 

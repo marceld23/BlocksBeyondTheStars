@@ -346,7 +346,7 @@ namespace BlocksBeyondTheStars.Client
             bool terrainForms = false, // #3964 terrain forms (ChunkMesher.TerrainForms.cs): planet streaming only
             System.Func<int, int, int, bool> worldDug = null, // #4011: dug cells of the neighbour chunks (the forms stay off them)
             int flameLook = 0, // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
-            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (the small growth stays off the ground beside them)
+            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (small growth beside them, the ground a vent wears)
         {
             // Pooled output buffers: every build used to allocate ~13 fresh List<>s whose backing arrays are
             // large (a dense chunk's vertex list alone runs to six figures of bytes), making chunk (re)meshing
@@ -382,6 +382,7 @@ namespace BlocksBeyondTheStars.Client
             // the build cannot give one chunk two tiers) and the collider face bits. Read through locals in the loop below;
             // the rare cell kinds (ChunkMesher.CellKinds.cs) take the context itself.
             var build = BeginMeshBuild(data, chunk, content, atlas, traits, worldBlock, worldShape, floraTint, worldLoaded, origin, lights);
+            build.WorldEdited = worldEdited;
             var colliderFaces = build.ColliderFaces;
             var light = build.Light;
             var occlusion = build.Ao;
@@ -400,16 +401,8 @@ namespace BlocksBeyondTheStars.Client
             int crownFarTier = build.CrownFarTier;
             bool crownForms = build.CrownForms;
 
-            // Vent ground: the vent's block id and the atlas tile of its hole — 0 = the
-            // content has no vent, or the hole got no slot. Planet chunks with an atlas only.
-            ushort ventId = 0;
-            Rect ventHoleUv = default;
-            if (GameLook.VentGround && atlas != null && floraTint != null
-                && ShapeFaceTextures.TextureSlots(content, out _).TryGetValue(LookSod.VentHoleTile, out int ventHoleSlot))
-            {
-                ventId = traits.VentOf();
-                ventHoleUv = atlas.TileUv((ushort)ventHoleSlot);
-            }
+            // Vent ground: the vent's block id, 0 = the content has none. Planet chunks with an atlas only.
+            ushort ventId = GameLook.VentGround && atlas != null && floraTint != null ? traits.VentOf() : (ushort)0;
 
             // #4519 / #4521, ChunkMesher.Fire.cs: the tiles of the burning things — off where the classic flame cube stays.
             var fireTiles = FireTilesFor(content, atlas, flameLook != 0);
@@ -427,8 +420,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 // Vent ground, ChunkMesher.Vent.cs: a geyser vent is drawn as the ground beside it — everything
-                // below reads the ground block — and its hole is laid on the top face after the faces. The cell stays a
-                // vent in the world; one with no ground beside or below it keeps its own tile.
+                // below reads the ground block — and its top opens into a shaft with a stone rim (ChunkMesher.VentForm.cs).
+                // The cell stays a vent in the world; one with no ground beside or below it keeps its own tile.
                 bool ventHole = ventId != 0 && id.Value == ventId && TakeVentHost(build, origin.X + x, origin.Y + y, origin.Z + z, ref id);
 
                 // See-through blocks (glass, force fields) render in a separate alpha-blended submesh and
@@ -615,9 +608,10 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var aboveGround = worldBlock(wx, wy + 1, wz);
+                bool ventOpen = ventHole && aboveGround.IsAir; // under anything else the ground stays whole
                 // Both extras only where the clumps run (recordGrass): Low and Potato keep the classic "only under air".
                 int under = aboveGround.IsAir || !GameLook.CoverUnderPlants || !recordGrass ? 0 : traits.CoverUnderOf(aboveGround);
-                if (atlas != null && !ventHole // nothing grows on a vent: its hole lies there
+                if (atlas != null && !ventHole // nothing grows on a vent: its opening lies there
                     && (traits.ScatterOf(id) >= 0 || traits.CarpetOf(id) || (recordGrass && GameLook.GroundCover && traits.ScrubOf(id) > 0))
                     && (aboveGround.IsAir || (under > 0 && traits.CarpetOf(id)))
                     && ShapeCode.IsCube(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z))))
@@ -677,12 +671,12 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // Water SURFACE cells (air above) get their body weights — open water with gentle waves +
+                // Water SURFACE cells (air above, or a dry form) get their body weights — open water with gentle waves +
                 // coastal foam, brook ripples along X or Z, calm basin for the rest — packed per corner into
                 // the top face's TEXCOORD2 for the transparent shader. Other faces/blocks keep the flora-tint layout.
                 bool isWater = (tf & TraitWater) != 0;
                 // #1902: a dry plant poking out of the water above also leaves the surface open.
-                bool isWaterSurface = isWater && water.OpenForWater(wx, wy + 1, wz);
+                bool isWaterSurface = isWater && build.IsWaterSurface(wx, wy, wz);
                 // Falling-water column (a waterfall): fed from above + open on its sides. Its vertical flanks
                 // would normally be culled (see the submerged-fluid test below) so the cascade reads flat; keep
                 // them and tag them mode 4 so the transparent shader streaks them downward.
@@ -773,7 +767,7 @@ namespace BlocksBeyondTheStars.Client
                     float tallBoost = (tf & TraitTallFlora) != 0 ? 1.85f : 1f;
                     float plantOutlier = FloraOutlier(wx, wz);
                     float plantH = FloraScale(wx, wy, wz, 0x1, 0.35f) * tallBoost * plantOutlier;
-                    plantH = propWet && traits.PlantFamilyOf(id) == PlantForms.Strand ? HeightUnderWater(water, wx, wy, wz, plantH) : plantH;
+                    plantH = propWet && traits.PlantFamilyOf(id) == PlantForms.Strand ? HeightUnderWater(build, wx, wy, wz, plantH) : plantH;
                     // A giant's width is left nearly alone (the cell clamp would eat it anyway); a runt shrinks fully.
                     float plantW = FloraScale(wx, wy, wz, 0x2, 0.20f) * Mathf.Min(plantOutlier, 1.1f);
                     // Per-plant top lean (deterministic, ±~0.12) so a field reads as naturally varied rather
@@ -926,6 +920,11 @@ namespace BlocksBeyondTheStars.Client
 
                 if (!ShapeCode.IsCube(shapeDesc))
                 {
+                    if (water.WetForm(wx, wy, wz))
+                    {
+                        build.EmitWetCellWater(x, y, z, wx, wy, wz, form: true); // #4708: a stair or a fence standing in the pond
+                    }
+
                     // ChunkMesher.CellKinds.cs: the shape's own geometry and collider, a flower pot's flower (#809).
                     AddShapedCell(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
                         tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag);
@@ -1067,6 +1066,11 @@ namespace BlocksBeyondTheStars.Client
                 var dfInfo = deviceForms && designId == 0 && !transparent ? traits.DeviceFormOf(id) : null;
                 if (dfInfo != null)
                 {
+                    if (water.WetForm(wx, wy, wz))
+                    {
+                        build.EmitWetCellWater(x, y, z, wx, wy, wz, form: true); // #4708: a lamp under water
+                    }
+
                     AddFormedDevice(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
                         dfInfo, new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint),
                         collidable);
@@ -1156,8 +1160,9 @@ namespace BlocksBeyondTheStars.Client
 
                     // A non-cube SHAPED neighbour doesn't fill its cell, so it can't seal this face — draw toward
                     // it (otherwise a cube beside a sphere/ramp would leave a hole). Only checked when the face
-                    // would otherwise be culled, so chunks with no shapes pay nothing.
-                    if (!drawFace && build.ShapedNeighbourOpens(nx, ny, nz))
+                    // would otherwise be culled, so chunks with no shapes pay nothing. #4708: water faces it only while it
+                    // stands dry; a form in the water draws the water of its own cell.
+                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.ShapedNeighbourOpens(nx, ny, nz)))
                     {
                         drawFace = true;
                     }
@@ -1351,6 +1356,11 @@ namespace BlocksBeyondTheStars.Client
                         leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf);
                     }
 
+                    if (ventOpen && f == 0 && designId == 0)
+                    {
+                        OpenVentTop(data, new Vector3(x, y, z), traits.ReliefOf(id));
+                    }
+
                     // Ship hull greeble (T2): a sparse set of raised, slightly darker plating panels on exposed
                     // hull faces so ships read as "built" rather than bare cubes. Ship/structure context only
                     // (paintTint != null), render-only, deterministic per world cell + face. Density/size tunable.
@@ -1378,10 +1388,11 @@ namespace BlocksBeyondTheStars.Client
                         BevelCapMask(build, terrainCtx, designUv, wx, wy, wz, openMask)); // #4358, ChunkMesher.BevelCaps.cs
                 }
 
-                // Vent ground: the vent's hole on the ground's top face, where that face is open (ChunkMesher.Vent.cs).
-                if (ventHole)
+                // The geyser's rim and shaft in the opening of the ground's top face (ChunkMesher.VentForm.cs).
+                if (ventOpen && designId == 0)
                 {
-                    AddVentTop(data, build, x, y, z, wx, wy, wz, ventHoleUv);
+                    AddVentForm(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint));
                 }
             }
 
@@ -2901,6 +2912,7 @@ namespace BlocksBeyondTheStars.Client
             private readonly Vector2[] _material;
             private readonly sbyte[] _scatter;
             private readonly byte[] _solidFloraShape;
+            private readonly byte[] _room; // #4708: 1 = a non-full block of the shared wet-cell rule, 2 = a door
             private readonly sbyte[] _plantFamily; // Plant bodies: PlantForms.FamilyOf per block id (-1 = stays a picture)
 
             public BlockTraits(GameContent content)
@@ -2918,6 +2930,7 @@ namespace BlocksBeyondTheStars.Client
                 _scatter = new sbyte[size];
                 _solidFloraShape = new byte[size];
                 _plantFamily = new sbyte[size];
+                _room = new byte[size];
                 for (int i = 0; i < size; i++)
                 {
                     var id = new BlockId((ushort)i);
@@ -2968,6 +2981,7 @@ namespace BlocksBeyondTheStars.Client
                     _material[i] = BlockMaterialSlow(content, id);
                     _scatter[i] = (sbyte)ScatterType(key);
                     _solidFloraShape[i] = (byte)SolidFloraShape(key);
+                    _room[i] = (byte)(content.BlockById(id)?.Category == "door" ? 2 : WetCell.IsNonFullKey(key) ? 1 : 0);
                     _plantFamily[i] = (sbyte)(key != null ? PlantForms.FamilyOf(key) : -1);
                     if (key == "lift_gate_open")
                     {
@@ -2995,6 +3009,8 @@ namespace BlocksBeyondTheStars.Client
             public Vector2 MaterialOf(BlockId id) => id.Value < _material.Length ? _material[id.Value] : new Vector2(0.05f, 0.0f);
             public int ScatterOf(BlockId id) => id.Value < _scatter.Length ? _scatter[id.Value] : -1;
             public int SolidFloraShapeOf(BlockId id) => id.Value < _solidFloraShape.Length ? _solidFloraShape[id.Value] : 4;
+            public bool IsNonFull(BlockId id) => id.Value < _room.Length && _room[id.Value] == 1;
+            public bool IsDoor(BlockId id) => id.Value < _room.Length && _room[id.Value] == 2;
             public int PlantFamilyOf(BlockId id) => id.Value < _plantFamily.Length ? _plantFamily[id.Value] : -1;
         }
 
@@ -3147,6 +3163,28 @@ namespace BlocksBeyondTheStars.Client
                 if (q[i].y - cell.y > 0.5f)
                 {
                     q[i].y = cell.y + 1f - WaterSurfaceInset;
+                }
+            }
+
+            return q;
+        }
+
+        /// <summary>#4708: how far the water in the cell of a form stands back from the cell's sides and floor. Less than any
+        /// form is thick, so no gap shows, but a stair's own outer faces lie exactly on those planes and would flicker.</summary>
+        private const float WetFormInset = 0.004f;
+
+        /// <summary>One face of the water volume in a wet cell: the inset surface on top (<see cref="WaterSurfaceQuad"/>), the
+        /// others the cell's own, for a form pulled in by <see cref="WetFormInset"/>.</summary>
+        private static Vector3[] WetCellQuad(Vector3 cell, int face, bool surface, bool form)
+        {
+            var dir = Faces[face];
+            var q = surface && dir.Y >= 0 ? WaterSurfaceQuad(cell, face) : FaceQuad(cell, face, ref _waterQuadScratch);
+            if (form && !(surface && dir.Y == 1))
+            {
+                var inward = new Vector3(dir.X, dir.Y, dir.Z) * -WetFormInset;
+                for (int i = 0; i < 4; i++)
+                {
+                    q[i] += inward;
                 }
             }
 

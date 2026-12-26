@@ -40,7 +40,7 @@ public sealed class TextureTilesTests
     [InlineData("energy_fence", TextureAlphaMode.Cutout)]           // #3085: see-through gaps between its beams
     [InlineData("lift_gate", TextureAlphaMode.Cutout)]              // #3174: the lift gate's grid, the same way
     [InlineData("lift_gate_open", TextureAlphaMode.Cutout)]         // … and its open frame (rails only)
-    [InlineData("geyser_hole", TextureAlphaMode.Cutout)]            // the vent's ring, a decal over the ground beside it
+    [InlineData("geyser_hole", TextureAlphaMode.Cutout)]            // the vent's old ring: a cut-out, kept for its atlas slot
     [InlineData("fire_embers", TextureAlphaMode.Cutout)]            // #4519: the ember bed under a burning plant
     [InlineData("fire_charred_leaves", TextureAlphaMode.Cutout)]    // #4519: a burning crown's charred leaves
     [InlineData("fire_charred", TextureAlphaMode.Opaque)]           // #4519: a burning block's charred body
