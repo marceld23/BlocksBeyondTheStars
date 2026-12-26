@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// the stern and left a framed opening, 3 wide and 3 high, in the new outer wall. The ship's door moves into that opening —
 /// by itself when the old rear wall is gone, or where its owner hangs one energy door.
 /// </summary>
-public sealed class ShipHatchMovesOutTests : IDisposable
+public sealed partial class ShipHatchMovesOutTests : IDisposable
 {
     private const string Ship = "ship:Pilot";
     private const string Drone = "guardian_drone";

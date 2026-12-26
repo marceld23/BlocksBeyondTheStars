@@ -450,7 +450,8 @@ internal sealed class HullHatches
         {
             // Side walls that run on past it frame every row of a hall, and the row in front of a stern that stands is no
             // wall either: with a hole in the hull such a row may still keep some air in, but the hatch does not jump there.
-            bool wall = EndsOutward(h, opening, step) && !(stern && IsNextRow(h.Design + step, opening.Cell, h.AxisX));
+            bool wall = (opening == openings[0] || EndsOutward(h, opening, step))
+                && !(stern && IsNextRow(h.Design + step, opening.Cell, h.AxisX));
             if (!Leaks(h, opening, step, hung: false))
             {
                 closedWithoutIt = true;
@@ -502,8 +503,33 @@ internal sealed class HullHatches
     /// <summary>Whether a column is closed as high as somebody who walks into it.</summary>
     private bool High(Vector3i foot) => Filled(foot) && Filled(new Vector3i(foot.X, foot.Y + 1, foot.Z));
 
-    /// <summary>Whether a doorway sits in a wall across the ship: the blocks at both ends of it do not run on outward.</summary>
-    private bool EndsOutward(HullHatch h, HatchDoorway d, Vector3i step) => Jambs(h, d).All(j => High(j) && !High(j + step));
+    /// <summary>Whether a doorway sits in a wall across the ship: the wall at both ends of it does not run on outward.</summary>
+    private bool EndsOutward(HullHatch h, HatchDoorway d, Vector3i step)
+        => Jambs(h, d) is var ends && Ends(ends[0], h.Along(ends[0], -1), step) && Ends(ends[1], h.Along(ends[1], 1), step);
+
+    /// <summary>Whether the wall ends outward at the block beside a doorway, or else at the next one along the wall: an engine or
+    /// a deck's side wall may stand right in front of the first. What sticks out sideways from a hall's side wall is no wall
+    /// across the ship: followed inward, it ends before the side wall does.</summary>
+    private bool Ends(Vector3i jamb, Vector3i beside, Vector3i step)
+    {
+        if (!High(jamb) || !High(jamb + step))
+        {
+            return High(jamb);
+        }
+
+        if (!High(beside) || High(beside + step))
+        {
+            return false;
+        }
+
+        while (High(jamb) && High(beside))
+        {
+            jamb -= step;
+            beside -= step;
+        }
+
+        return !High(jamb);
+    }
 
     /// <summary>Whether the blocks at both ends of a doorway belong to a wall, beside them or further in. Posts do not.</summary>
     private bool Attached(HullHatch h, HatchDoorway d, Vector3i step)
@@ -512,7 +538,7 @@ internal sealed class HullHatches
     /// <summary>Whether the hatch's own doorway sits in a wall again, of whatever blocks: each end stands where the design had
     /// its wall, or does not run on outward.</summary>
     private bool StandsAsWall(HullHatch h, HatchDoorway d, Vector3i step)
-        => Jambs(h, d).All(j => High(j) && (!High(j + step) || h.Wall.Exists(w => w.Cell == j)));
+        => EndsOutward(h, d, step) || Jambs(h, d).All(j => High(j) && (!High(j + step) || h.Wall.Exists(w => w.Cell == j)));
 
     /// <summary>Whether the air behind an opening gets out of the ship, with or without the hatch hanging there. Any block
     /// keeps it in: a grille or a slab makes no other opening the right one.</summary>
