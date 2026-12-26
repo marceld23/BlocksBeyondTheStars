@@ -37,7 +37,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **The bed in a crashed ship is a real bed** instead of a cube with the bed picture on every side (`WreckStructure.Beds`, `FormWreckBeds`), also in wrecks that already stand: the next time
   the planet is loaded. A wreck in space has the half-high bed of one cell; two halves could be mined for two beds there.
 - ✅ **The door of a rebuilt ship moves into the new outer wall** (`HullHatches`). It could only slide along the design's own rear wall (#4669). When that wall is gone, the door hangs in the outermost
-  framed opening behind it, over the full width; one energy door hung in any framed opening of two to seven cells does the same. Furniture and things on the deck do not pull it back. An owner who had
+  framed opening behind it that makes the ship airtight, over the full width; one energy door hung in any framed opening of two to seven cells does the same. Furniture, things on the deck and a roof over it do not
+  pull it back, and a stern rebuilt in other blocks keeps its door when the room behind has a door of its own. An owner who had
   taken the door out in v2026.12.27 gets it back in the new opening and keeps that energy door.
 - ✅ **Residents and children are sometimes ill for a day** (`SickDaySystem`): a harmless cold, about one in twelve per game day, drawn per person and never saved. They stay at home on a chair or in
   bed with "is ill" under the name, miss school, festivals, trips and visits, and are well the next day. Nobody with a post, no android, no story character, no guest and nobody in a player's base.
