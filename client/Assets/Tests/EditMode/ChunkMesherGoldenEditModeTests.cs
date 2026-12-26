@@ -122,10 +122,14 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // and a plant's crossed picture states the colour of its body. Geometry did not change (19330 / 15423 verts, 8744 + 306 /
         // 6997 + 140 tris, 3316 / 2886 collider tris); sky unchanged. With the content of 2026-12-25 and the pictures' old colour
         // mode the mesher reproduces the pins of 2026-12-24 bit for bit.
+        // Re-pinned 2026-12-26 (water around building forms, #4708): a formed cell the wet rule calls wet draws its water, the water
+        // beside it no longer closes toward it, and water under a dry form ends at the surface height. Vertices and transparent
+        // triangles went from 19330 / 15423 and 306 / 140 to 19310 / 15411 and 296 / 134; the opaque triangles (8744 / 6997), the
+        // collider triangles (3316 / 2886) and the sky chunk are unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x3023bd45991b2d23UL,
-            ["surface (5,2,7)"] = 0x5ca1c885f1a24a59UL,
+            ["deep (5,1,7)"] = 0xeb9491d59d65101bUL,
+            ["surface (5,2,7)"] = 0x3e840eaf044f8bf5UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
