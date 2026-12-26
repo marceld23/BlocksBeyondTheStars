@@ -492,11 +492,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How high the crossed picture of a strand in the water (kelp, seagrass) may stand: it ends under the lowest
         /// trough of the waves. The waves only ever sink the surface, so a taller one looked out of the open sea as a row of
         /// dashes a pixel high.</summary>
-        private static float HeightUnderWater(WaterCells water, int wx, int wy, int wz, float height)
+        private static float HeightUnderWater(MeshBuild build, int wx, int wy, int wz, float height)
         {
             for (int up = 1; up <= 4; up++)
             {
-                if (water.OpenForWater(wx, wy + up, wz))
+                if (build.IsWaterSurface(wx, wy + up - 1, wz))
                 {
                     return Mathf.Min(height, up - WaterSurfaceInset - 0.17f);
                 }

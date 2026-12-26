@@ -119,7 +119,7 @@ public sealed partial class GameServer
         }
 
         var id = _world.GetBlock(cell);
-        if (id.IsAir)
+        if (id.IsAir || id.Value == _waterId) // #4707: a picked water plant waits in the water it left
         {
             CancelOrphanedRegrow(cell, hostId, hanging);
             return;

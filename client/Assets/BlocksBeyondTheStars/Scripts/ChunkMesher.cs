@@ -677,12 +677,12 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // Water SURFACE cells (air above) get their body weights — open water with gentle waves +
+                // Water SURFACE cells (air above, or a dry form) get their body weights — open water with gentle waves +
                 // coastal foam, brook ripples along X or Z, calm basin for the rest — packed per corner into
                 // the top face's TEXCOORD2 for the transparent shader. Other faces/blocks keep the flora-tint layout.
                 bool isWater = (tf & TraitWater) != 0;
                 // #1902: a dry plant poking out of the water above also leaves the surface open.
-                bool isWaterSurface = isWater && water.OpenForWater(wx, wy + 1, wz);
+                bool isWaterSurface = isWater && build.IsWaterSurface(wx, wy, wz);
                 // Falling-water column (a waterfall): fed from above + open on its sides. Its vertical flanks
                 // would normally be culled (see the submerged-fluid test below) so the cascade reads flat; keep
                 // them and tag them mode 4 so the transparent shader streaks them downward.
@@ -773,7 +773,7 @@ namespace BlocksBeyondTheStars.Client
                     float tallBoost = (tf & TraitTallFlora) != 0 ? 1.85f : 1f;
                     float plantOutlier = FloraOutlier(wx, wz);
                     float plantH = FloraScale(wx, wy, wz, 0x1, 0.35f) * tallBoost * plantOutlier;
-                    plantH = propWet && traits.PlantFamilyOf(id) == PlantForms.Strand ? HeightUnderWater(water, wx, wy, wz, plantH) : plantH;
+                    plantH = propWet && traits.PlantFamilyOf(id) == PlantForms.Strand ? HeightUnderWater(build, wx, wy, wz, plantH) : plantH;
                     // A giant's width is left nearly alone (the cell clamp would eat it anyway); a runt shrinks fully.
                     float plantW = FloraScale(wx, wy, wz, 0x2, 0.20f) * Mathf.Min(plantOutlier, 1.1f);
                     // Per-plant top lean (deterministic, ±~0.12) so a field reads as naturally varied rather

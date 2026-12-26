@@ -406,9 +406,13 @@ public sealed partial class GameServer
             return null;
         }
 
-        _world.SetBlock(p, BlockId.Air);
+        // #4707: the Blast Cube leaves the pond's water standing, so its water plants leave theirs as well; the terrain
+        // blaster takes the water out of its crater, plants and all.
+        bool takesWater = _content.GetBlock("water") is { } water && water.MinToolTier <= maxToolTier;
+        var left = takesWater ? BlockId.Air : LeftByPlant(p, b);
+        _world.SetBlock(p, left);
         _miningProgress.Remove(p);
-        BroadcastToWorld(new BlockChanged { X = p.X, Y = p.Y, Z = p.Z, Block = BlockId.AirValue });
+        BroadcastToWorld(new BlockChanged { X = p.X, Y = p.Y, Z = p.Z, Block = left.Value });
         if (IsContainerBlock(d.Key))
         {
             SpillBlastedCrate(p); // #3100: the container record goes, its contents land on the ground
@@ -418,6 +422,11 @@ public sealed partial class GameServer
         if (IsFluid(b.Value) || HasFluidNeighbor(p))
         {
             OnFluidRemoved(p); // a hole opened in/under water or lava refills
+        }
+
+        if (!left.IsAir)
+        {
+            WakeFluidCell(p);
         }
 
         OnSupportRemoved(p); // #1319: sand over the blast crater comes down
