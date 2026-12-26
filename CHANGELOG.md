@@ -11,6 +11,63 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.28] — 2026-12-27
+
+**Coloured skies, real geysers and water without holes.** This release is about looking closely. Every world has its **own sky
+colour** again, a **geyser** is a real opening in the ground, and **water** no longer has dry boxes in it. The menus fit every
+laptop screen, your hands stay visible when you climb, and now and then somebody in the village has a cold.
+
+ℹ️ **Compatibility:** nothing is converted this time. The **save version stays at 31**, the **network protocol at 15** and the **terrain
+generation at 63**, and the list of blocks is the same, so 2026.12.27 and 2026.12.28 can play together. Everything comes to every
+world, old and new, with one exception: the hovering fire engine stands in cities nobody has visited yet. There are four new texts, in
+all 14 languages.
+
+### 🌈 Every world has its own sky again (#4695)
+
+- **The sky keeps the colour of its world, from the horizon to right above you.** Since 2026.12.25 the sky by day was blue high up on
+  almost every world. That was a mistake. Now it is green, violet, orange or pink again where the world is, and blue where it is blue.
+- **Orange, red and blue suns** colour the sky more strongly again.
+
+### 💨 Geysers are real openings (#4709, #4710)
+
+- **A hole with walls and a rim of stones**, dark towards the bottom, instead of a flat picture on the ground. There are 16 different rims,
+  and they are made of the ground of their world. The steam comes out of the hole. Nobody can fall in.
+- **On crystal and carbon worlds** a geyser no longer stands on a square plate of brown stone.
+
+### 🌊 Water without holes (#4707, #4708)
+
+- **Water plants that stand close together** in shallow water no longer stand in a box without water.
+- **Stairs, slabs, fences, pots and lamps** that you build into water have water around them.
+- **A water plant you pick leaves water behind**, no dry hole. In shallow water it can grow back there.
+- Under a dense mat of water lilies you are now really under water: keep an eye on your oxygen.
+
+### 🤧 Somebody has a cold (#4704)
+
+- **Now and then somebody in a settlement is ill for a day**, children too. They stay at home on a chair or in bed, are happy about a visit
+  and are well again the next morning. You do not have to do anything.
+
+### 🧗 Climbing (#4697, #4698)
+
+- **Your hands stay in front of the wall** instead of vanishing inside it, and your arms no longer end in the middle of the picture. The
+  same goes for ladders and for the other players you see climbing.
+
+### 🖥️ Menus on every screen (#4696)
+
+- **On screens that are not 16:9**, 16:10 and 3:2 laptops for example, the menus had a strip along the bottom that looked different. Now
+  every menu fills the whole screen.
+
+### 🚀 Also better
+
+- **The door of your ship** moves into the new outer wall when you build your ship further out at the back (#4702).
+- **Crashed ships** have a real bed in the cabin instead of a cube (#4701).
+- **Children sit on their chairs**, no longer halfway inside them (#4699), and people turn to you when you talk to them, in every
+  settlement (#4700).
+- **The fire engine hovers** like every other vehicle (#4703).
+- **The Russian main menu** reads better. Джон Сандей sent in the improved texts and is now in the credits (#4691).
+- **The orb plant** has a better name in Japanese (#4694).
+
+Thank you to everybody who sends in reports from the game. Most of this release started with one of them!
+
 ## [2026.12.27] — 2026-12-26
 
 **Children go to school, and you sit in a real cockpit.** The towns of new worlds have come to life: families live there, and there
@@ -14600,7 +14657,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...HEAD
+[2026.12.28]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...v2026.12.28
 [2026.12.27]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...v2026.12.27
 [2026.12.26]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...v2026.12.26
 [2026.12.25]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.24...v2026.12.25
