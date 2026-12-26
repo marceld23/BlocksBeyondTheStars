@@ -216,7 +216,7 @@ public static class PropShapes
     /// <summary>#4572: the form (packed, as a cell keeps it) a STORED cell takes. Cities built before v2026.12.20 stored their
     /// flower pots without a form (#4462), and a pot without one is a dirt-filled cube nobody ever meant: placing a pot always
     /// stamps its form, and the pot is not shapeable. Every other prop keeps what the save says — a rug laid into a floor and
-    /// a wreck's short bed are plain cubes on purpose.</summary>
+    /// the beds of a giant wreck in a world older than the abandoned beds are plain cubes on purpose.</summary>
     public static int StoredShape(string? blockKey, int shape)
         => shape == 0 && blockKey == "flower_pot" ? ShapeCode.Pack(BlockShape.Pot, 0) : shape;
 

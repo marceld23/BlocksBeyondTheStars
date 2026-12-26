@@ -503,4 +503,44 @@ public sealed class SpaceWreckClaimTests : IDisposable
             Assert.DoesNotContain(server.SpaceEntitiesFor("Salvager"), x => x.Id == id);
         }
     }
+    /// <summary>In space the quarters bed is the one-cell bed, never a cube and never a second cell: on a spacewalk every cell
+    /// pays its own drop, and the hull points count the blocks. A bed repaired before the form existed takes it too.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGuardianUfosBed_IsTheOneCellBed_AlsoWhereItWasStoredAsACube(bool storedAsCube)
+    {
+        const string ufo = "guardian_ufo";
+        var server = NewServer("swclaim_bed_" + storedAsCube, new RecordingTransport(), out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Mechanic");
+            string wreck = ParkNextToAWreck(server, p).Id;
+            var design = Content.GetShip(ufo)!;
+            var hull = WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!,
+                server.Metadata.Seed ^ WorldGenerator.StableHash("spacewreck:" + wreck), Content, groundRow: -1);
+            var bed = Assert.Single(hull.Beds);
+            var head = new Vector3i(bed.Head.X - hull.Width / 2, bed.Head.Y - hull.Height / 2, bed.Head.Z - hull.Length / 2);
+            ushort bedId = Content.GetBlock("bed")!.NumericId.Value;
+            if (storedAsCube)
+            {
+                repo.SetStructureBlock("spacewreck:" + wreck, head, bedId);
+            }
+
+            Assert.Equal(wreck, EnterSpaceAtPinnedWreck(server, repo, p, ufo));
+            int blocks = 0;
+            for (int x = 0; x < hull.Width; x++)
+                for (int y = 0; y < hull.Height; y++)
+                    for (int z = 0; z < hull.Length; z++)
+                    {
+                        blocks += hull.Get(x, y, z) != 0 ? 1 : 0;
+                    }
+
+            bool standing = hull.Get(bed.Head.X, bed.Head.Y, bed.Head.Z) == bedId;
+            Assert.Equal(blocks + (standing || !storedAsCube ? 0 : 1), server.StructureBlockCountForTest(wreck));
+            var expected = standing || storedAsCube ? (bedId, 0, 0, ShapeCode.Pack(PropShapes.BedSingleCell, bed.Yaw)) : ((ushort)0, 0, 0, 0);
+            Assert.Equal(expected, server.StructureCellLookForTest(wreck, head));
+            server.Stop();
+        }
+    }
 }
