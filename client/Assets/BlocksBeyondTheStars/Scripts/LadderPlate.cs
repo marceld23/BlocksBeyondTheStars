@@ -8,12 +8,15 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// Where the plate of a ladder is. It has no collider (#803), so neither the body nor a ray meets it, and whoever has to stay
-    /// in front of it asks here: the climber's body (<c>PlayerController.Ladder.cs</c>) and its hands (<c>Viewmodel.Climb.cs</c>).
-    /// Cells are looked up like the climb itself does — a parked ship first, then the world.
+    /// Where the plate of a ladder is. It has no collider (#803), so no ray meets it, and whatever is drawn in front of it asks
+    /// here: the climber's eye and figure (<see cref="StandOff"/>) and its first-person hands (<see cref="InReach"/>). Cells are
+    /// looked up like the climb itself does — a parked ship first, then the world.
     /// </summary>
     internal static class LadderPlate
     {
+        /// <summary>How many plates <see cref="InReach"/> finds at most: the eye's cell with the ones above and below.</summary>
+        public const int MaxInReach = 3;
+
         /// <summary>The up-face of the ladder on a wall in this cell (2..5, it points away from the wall), or −1: no ladder, or one
         /// that stands free as a pole. The same answer as the mesher's (<c>ChunkMesher.AddLadder</c>): the stored form, else the
         /// first wall beside the cell.</summary>
@@ -53,36 +56,64 @@ namespace BlocksBeyondTheStars.Client
             return shape == (int)BlockShape.Post ? -1 : FirstWall(game, ship, cell);
         }
 
-        /// <summary>The plates of the ladder a climber with its eye at <paramref name="eye"/> has in front of it, as one box: the
-        /// eye's cell with the ones above and below.</summary>
-        public static bool InReach(GameBootstrap game, Vector3 eye, out Bounds plate)
+        /// <summary>How far, and which way, the eye and the figure of a climber with its feet at <paramref name="feet"/> are drawn back
+        /// from the ladder (<see cref="LadderRules.StandOff"/>). It looks at the four cells from below the feet to over the head: a
+        /// generated ladder without a stored form can hang on another wall every few rows, and the view must not sway with that.</summary>
+        public static Vector3 StandOff(GameBootstrap game, Vector3 feet)
         {
-            int x = Mathf.FloorToInt(eye.x), y = Mathf.FloorToInt(eye.y), z = Mathf.FloorToInt(eye.z);
-            int face = -1, low = 0, high = 0;
-            for (int cell = y - 1; cell <= y + 1; cell++)
+            int x = Mathf.FloorToInt(feet.x), y = Mathf.FloorToInt(feet.y + 0.3f), z = Mathf.FloorToInt(feet.z);
+            float most = 0f;
+            var back = Vector3.zero;
+            for (int cell = y - 1; cell <= y + 2; cell++)
             {
-                int up = UpFaceAt(game, x, cell, z);
-                if (up < 0 || (face >= 0 && up != face))
+                int face = UpFaceAt(game, x, cell, z);
+                if (face < 0)
                 {
                     continue;
                 }
 
-                low = face < 0 ? cell : low;
-                high = cell + 1;
-                face = up;
+                var (dx, _, dz) = ShapeCode.FaceDirection(face); // away from the wall
+                float fromWall = dx != 0 ? (dx > 0 ? feet.x - x : x + 1f - feet.x) : (dz > 0 ? feet.z - z : z + 1f - feet.z);
+                float off = LadderRules.StandOff(fromWall);
+                if (off > most)
+                {
+                    most = off;
+                    back = new Vector3(dx, 0f, dz) * off;
+                }
             }
 
-            plate = default;
-            if (face < 0)
+            return back;
+        }
+
+        /// <summary>The ladder's plates a climber with its eye at <paramref name="eye"/> can reach, as boxes; returns how many. Each is
+        /// one cell wider to both sides along the wall than the plate: the next ladder of a wide one may be there, and a hand beside a
+        /// narrow one looks the same at the plate's depth as at the wall's.</summary>
+        public static int InReach(GameBootstrap game, Vector3 eye, Bounds[] plates)
+        {
+            int x = Mathf.FloorToInt(eye.x), y = Mathf.FloorToInt(eye.y), z = Mathf.FloorToInt(eye.z);
+            int found = 0;
+            for (int cell = y - 1; cell <= y + 1; cell++)
             {
-                return false;
+                int face = UpFaceAt(game, x, cell, z);
+                if (face < 0)
+                {
+                    continue;
+                }
+
+                const float thick = LadderRules.PlateThickness;
+                bool alongZ = face <= 3;
+                var min = new Vector3(face == 3 ? x + 1f - thick : x, cell, face == 5 ? z + 1f - thick : z);
+                var max = new Vector3(face == 2 ? x + thick : x + 1f, cell + 1f, face == 4 ? z + thick : z + 1f);
+                var side = alongZ ? Vector3.forward : Vector3.right;
+                var plate = default(Bounds);
+                plate.SetMinMax(min - side, max + side);
+                if (!plate.Contains(eye))
+                {
+                    plates[found++] = plate;
+                }
             }
 
-            const float thick = LadderRules.PlateThickness;
-            var min = new Vector3(face == 3 ? x + 1f - thick : x, low, face == 5 ? z + 1f - thick : z);
-            var max = new Vector3(face == 2 ? x + thick : x + 1f, high, face == 4 ? z + thick : z + 1f);
-            plate.SetMinMax(min, max);
-            return true;
+            return found;
         }
 
         private static int FirstWall(GameBootstrap game, LandedShipModel ship, Vector3i cell)

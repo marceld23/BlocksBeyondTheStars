@@ -527,11 +527,6 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (onLadder && !grounded)
-            {
-                KeepOffLadder(ref move); // its plate has no collider
-            }
-
             // Cap the auto-step to the headroom above the head before moving, so a 2-block-high opening stays
             // walkable instead of wedging the capsule (see UpdateStepOffset).
             UpdateStepOffset(move);

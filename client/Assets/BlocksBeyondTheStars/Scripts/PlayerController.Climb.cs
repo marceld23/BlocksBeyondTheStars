@@ -452,6 +452,7 @@ namespace BlocksBeyondTheStars.Client
             _pullingUp = false;
             _climbSliding = false;
             _climbStrain = 0f;
+            _ladderBack = Vector3.zero;
             _viewmodel?.SetClimbing(false); // #2287: the held item comes back up
             if (_climbPose || _avatarTurned)
             {
@@ -514,6 +515,9 @@ namespace BlocksBeyondTheStars.Client
         {
             bool onWall = _climbing || _pullingUp;
             _climbPose = onWall || onLadder;
+            // A ladder's plate has no collider: the eye (UpdateCameraFeel) and the figure stand back from it, the body does not.
+            _ladderBack = Vector3.MoveTowards(_ladderBack, onLadder && !onWall ? LadderPlate.StandOff(Game, transform.position) : Vector3.zero,
+                LadderRules.EaseSpeed * Time.deltaTime);
             // #2287: the first-person hands climb on the same signals as the avatar (rhythm, strain, slide, pull-up).
             _viewmodel?.SetClimbing(_climbPose, _climbStrain, _climbSliding, _pullingUp);
             if (Avatar == null)
@@ -526,15 +530,11 @@ namespace BlocksBeyondTheStars.Client
             // same two signals the presence hands everyone else; the root drops with the eased blend so the feet stay down.
             Avatar.SetCrouched(_crouched && !_climbPose);
             Avatar.SetLookPitch(_pitch);
-            if (!_avatarBaseYKnown)
-            {
-                _avatarBaseY = Avatar.transform.localPosition.y;
-                _avatarBaseYKnown = true;
-            }
+            float baseY = _avatarBaseY ??= Avatar.transform.localPosition.y;
 
             // #3860/#3924: a swimmer tilts with its swim — the figure turns about its chest (SwimTilt + SwimTiltOffset).
-            var swim = onWall ? Vector3.zero : Avatar.SwimTiltOffset;
-            Avatar.transform.localPosition = new Vector3(swim.x, _avatarBaseY - (PlayerAvatar.CrouchDrop * Avatar.CrouchBlend) + swim.y, swim.z);
+            var swim = onWall ? Vector3.zero : Avatar.SwimTiltOffset + transform.InverseTransformDirection(_ladderBack);
+            Avatar.transform.localPosition = new Vector3(swim.x, baseY - (PlayerAvatar.CrouchDrop * Avatar.CrouchBlend) + swim.y, swim.z);
             Avatar.PlacedSwimOffset(swim);
             if (onWall)
             {
@@ -552,8 +552,8 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private float _avatarBaseY;          // #2435: the avatar's resting height under the player root
-        private bool _avatarBaseYKnown;
+        private float? _avatarBaseY;         // #2435: the avatar's resting height under the player root (null = not read yet)
+        private Vector3 _ladderBack;         // how far the eye and the figure stand back from a ladder's plate right now (world axes)
 
         private void ResetAvatarTurn()
         {

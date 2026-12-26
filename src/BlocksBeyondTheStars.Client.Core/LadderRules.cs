@@ -6,35 +6,26 @@ using System;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// How a climber stands to a ladder on a wall. The ladder is a plate without a collider (#803: it has to be walked into), so
-    /// nothing kept the body out of it: pushing forward, the usual way up, the climber stopped at the wall BEHIND the plate, with
-    /// the plate 13 cm from the eye and both hands and half the body inside it (player report 2026-12-26). While climbing the body
-    /// now keeps the same distance from the plate as from a wall. Unity-free; <c>PlayerController.Ladder.cs</c> moves the body and
-    /// <c>LadderPlate.cs</c> finds the plate.
+    /// How a climber LOOKS in front of a ladder on a wall. The ladder is a plate without a collider (#803: it has to be walked
+    /// into), so pushing forward, the usual way up, the climber stops at the wall BEHIND the plate: the plate was 13 cm from the eye,
+    /// with both hands and half the figure inside it (player report 2026-12-26). The body stays there — where it stands decides how
+    /// it steps off at the top, through an opening or back down, and that is right as it is. Only the eye and the figure are drawn
+    /// as far from the plate as from a wall. Unity-free; <c>LadderPlate.cs</c> finds the plate.
     /// </summary>
     public static class LadderRules
     {
         /// <summary>The plate's thickness: the mesher draws a ladder on a wall as a <c>BlockShape.Panel</c>.</summary>
         public const float PlateThickness = 0.25f;
 
-        /// <summary>The climber's middle from the wall behind the plate, metres. A hair less than plate + body, so that a shaft one
-        /// block wide still has room for the body (0.35 and its 0.03 skin) on the other side.</summary>
-        public const float BodyOffWall = 0.615f;
+        /// <summary>The place of the eye and the figure, metres from the wall behind the plate: a climber's usual distance, in front
+        /// of the plate.</summary>
+        public const float OffWall = PlateThickness + ClimbFigurePose.WallDistance;
 
-        /// <summary>How fast a climber who comes from the wall moves back off the plate, metres per second.</summary>
-        public const float StepBackSpeed = 1.5f;
+        /// <summary>How fast the eye and the figure move back from the plate and in again, metres per second.</summary>
+        public const float EaseSpeed = 1.5f;
 
-        /// <summary>The speed toward the ladder's wall that is left of <paramref name="toward"/> for a body
-        /// <paramref name="fromWall"/> metres from it: it stops in front of the plate, and one that is inside moves out of it. Away
-        /// from the wall (negative) nothing is taken.</summary>
-        public static float Toward(float toward, float fromWall, float dt)
-        {
-            if (dt <= 0f)
-            {
-                return toward;
-            }
-
-            return Math.Min(toward, Math.Max((fromWall - BodyOffWall) / dt, -StepBackSpeed));
-        }
+        /// <summary>How far a climber whose body is <paramref name="fromWall"/> metres from the ladder's wall is drawn back from it.
+        /// Never further than the plate is thick, so the eye stays inside the room the body has.</summary>
+        public static float StandOff(float fromWall) => Math.Clamp(OffWall - fromWall, 0f, PlateThickness);
     }
 }

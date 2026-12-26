@@ -218,7 +218,7 @@ namespace BlocksBeyondTheStars.Client
             if (Avatar != null)
             {
                 Avatar.SetLying(false);
-                Avatar.transform.localPosition = new Vector3(0f, _avatarBaseYKnown ? _avatarBaseY : 0f, 0f);
+                Avatar.transform.localPosition = new Vector3(0f, _avatarBaseY ?? 0f, 0f);
                 Avatar.transform.localRotation = Quaternion.identity;
             }
         }

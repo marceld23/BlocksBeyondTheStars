@@ -37,6 +37,7 @@ namespace BlocksBeyondTheStars.Client
             public bool Seated;            // sit pose (#806) — avatar lowered onto the chair seat
             public bool Lying;             // #4573: in a bed — the reported position is its middle, the yaw points to its head
             public bool Climbing;          // #2193: on a wall or a ladder — climb pose, turned to face the wall
+            public Vector3 LadderBack;     // how far it is drawn back from a ladder's plate right now, like the own figure
             public bool Crouching;         // #2435: the squat — pose folded, root lowered by the avatar's blend
             public Vector3f Reported;      // #2122: the newest reported world position (the seat check reads it)
             public string Frame = string.Empty; // #2113: aboard a train — the wagon frame and the offset in it
@@ -328,7 +329,9 @@ namespace BlocksBeyondTheStars.Client
             // #2193: a climber faces the wall they hang on, not where they look.
             float facing = r.Climbing && TryWallYaw(pos, yaw, out float wallYaw) ? wallYaw : yaw;
             var yawRot = Quaternion.Euler(0f, facing, 0f);
-            var swim = r.Avatar.SwimTiltOffset; // #3860/#3924: a swimmer tilts with its swim, turned about its chest
+            r.LadderBack = Vector3.MoveTowards(r.LadderBack, r.Climbing ? LadderPlate.StandOff(Game, scene) : Vector3.zero,
+                LadderRules.EaseSpeed * Time.deltaTime);
+            var swim = r.Avatar.SwimTiltOffset + (Quaternion.Inverse(yawRot) * r.LadderBack); // #3860/#3924: a swimmer tilts with its swim, turned about its chest
             r.Go.transform.position = scene + (yawRot * swim);
             r.Go.transform.rotation = yawRot * r.Avatar.SwimTilt;
             r.Avatar.PlacedSwimOffset(swim);

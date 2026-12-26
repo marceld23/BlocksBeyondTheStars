@@ -80,13 +80,13 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="PlayerAvatar.SeatDrop"/> from where the on-foot pose keeps it (the next on-foot frame puts it back).</summary>
         private void ApplySeatedAvatarDrop()
         {
-            if (Avatar == null || !_avatarBaseYKnown)
+            if (Avatar == null || _avatarBaseY is not { } baseY)
             {
                 return;
             }
 
             var p = Avatar.transform.localPosition;
-            p.y = _avatarBaseY - PlayerAvatar.SeatDrop;
+            p.y = baseY - PlayerAvatar.SeatDrop;
             Avatar.transform.localPosition = p;
         }
 

@@ -128,12 +128,12 @@ Four causes, four rules:
   the hand (`ClimbHandPose.Probes`) and moves the hand toward the eye until it fits, shrinking it by the same factor
   (`ClimbHandPose.Fit`). Seen from the eye that changes nothing, so the picture is the one the poses were made for; only the wall
   no longer cuts it off. The same rays keep a hand out of the second wall in a corner and out of an overhang.
-- **Ladders.** A ladder on a wall is a plate 25 cm thick without a collider (#803: it has to be walked into). Pushing forward
-  pressed the climber against the wall behind it, half inside the plate, with both hands gone. While climbing,
-  `PlayerController.KeepOffLadder` now holds the body in front of the plate as far away as from a wall (`LadderRules.BodyOffWall`,
-  which still leaves room in a shaft one block wide). It only takes speed toward the ladder's wall, only with the feet off the
-  ground, and only while the chest is beside the ladder, so the step onto the ledge at the top is unchanged. Rays cannot hit
-  the plate, so `HandFit` asks `LadderPlate` for it. A ladder that stands free is a pole and keeps its old behaviour.
+- **Ladders.** A ladder on a wall is a plate 25 cm thick without a collider (#803: it has to be walked into). Pushing forward,
+  the climber stops at the wall behind it, so the plate was 13 cm from the eye and both hands and half the figure were inside.
+  The body stays where it is: its place decides how it steps off at the top, through an opening behind the ladder or back
+  down. Only what is drawn stands back from the plate, as far as from a wall (`LadderRules.StandOff`, eased): the eye in
+  `UpdateCameraFeel`, the own figure in `UpdateClimbPose`, the other players in `RemotePlayers.PlaceOnFoot`. Rays cannot hit
+  the plate, so `HandFit` asks `LadderPlate.InReach` for it. A ladder that stands free is a pole and looks as before.
 - **First person, the arm.** The hands had the bare fist's 30 cm forearm, whose open end was in the picture in almost half of the
   climb and in the whole slide. `ClimbHandPose.Forearm` (0.9, like the overhead carry) runs out of the view in every pose at
   every field of view from 50° to 100°.
@@ -175,8 +175,9 @@ anchor → hand), the first-person gun turns toward the anchor (`Viewmodel.SetRo
 - `tests/BlocksBeyondTheStars.Client.Tests/ClimbHandPoseTests.cs`: the arm's end is out of the view in every pose and field of
   view; a hand fitted to the wall is in front of it from every side, keeps its place on the screen and is not cut off by the
   camera; the figure's hands are right in front of the wall, its elbows too, and nothing jumps in the rhythm.
-- `tests/BlocksBeyondTheStars.Client.Tests/LadderRulesTests.cs`: a climber stops in front of a ladder's plate at every frame
-  rate, moves out of it softly, is never held on the way off, and is back at the wall before the step onto the ledge.
+- `tests/BlocksBeyondTheStars.Client.Tests/LadderRulesTests.cs`: eye and figure stand in front of a ladder's plate and inside
+  the room the body has, the hands clear the plate, the body's own movement is not touched, and the lookup of the plate
+  agrees with the mesher.
 - `tests/BlocksBeyondTheStars.Tests/WallClimbingTests.cs`: surfaces from the real block data, the gear, its research
   and recipes, icons, the codec, `HandleMove` → state, and presence including the gear bits.
 

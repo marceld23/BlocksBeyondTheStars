@@ -91,8 +91,6 @@ public sealed class ClimbHandPoseTests
         Assert.True(EndsSeen(HeldHands.BareForearm) > 100, "the bare fist's short forearm was the bug: its open end hung in the view");
     }
 
-    private const float OffLadder = LadderRules.BodyOffWall - LadderRules.PlateThickness; // the eye in front of a ladder's plate
-
     /// <summary>Points on the forearm's four edges, from the cuff to its open end.</summary>
     private static List<Vector3> ArmEdges()
     {
@@ -110,13 +108,12 @@ public sealed class ClimbHandPoseTests
         return points;
     }
 
-    /// <summary>The hand in front of a flat wall 38 cm from the eye, or a ladder's plate a little closer, looked at from every
+    /// <summary>The hand in front of a flat wall 38 cm from the eye — or a ladder's plate, which is as far — looked at from every
     /// side.</summary>
-    [Theory]
-    [InlineData(ClimbFigurePose.WallDistance)]
-    [InlineData(OffLadder)]
-    public void TheHand_StaysInFrontOfTheWall_AndItsPictureDoesNotChange(float wall)
+    [Fact]
+    public void TheHand_StaysInFrontOfTheWall_AndItsPictureDoesNotChange()
     {
+        const float wall = ClimbFigurePose.WallDistance;
         int insideBefore = 0;
         var arm = ArmEdges();
         float deepest = float.MinValue;
@@ -145,7 +142,7 @@ public sealed class ClimbHandPoseTests
                     {
                         var moved = c * fit;
                         Assert.True(Turn(view, moved).Z < wall, $"in the wall at {fov}° looking {view}");
-                        Assert.True(!Visible(c, fov) || moved.Z > NearPlane - 0.005f, $"cut off by the camera at {fov}° looking {view}: {moved.Z}");
+                        Assert.True(!Visible(c, fov) || moved.Z > NearPlane, $"cut off by the camera at {fov}° looking {view}: {moved.Z}");
                         Assert.Equal(c.X / c.Z, moved.X / moved.Z, 0.001f); // the same place on the screen
                         Assert.Equal(c.Y / c.Z, moved.Y / moved.Z, 0.001f);
                     }
