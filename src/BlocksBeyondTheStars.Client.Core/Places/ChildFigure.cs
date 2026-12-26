@@ -31,6 +31,20 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The gap between the top of a small figure's head and its nameplate.</summary>
         public const float PlateGap = 0.24f;
 
+        // A chair as every seat form has it (BlockShapeGeometry): the top of its seat, and how far its front edge is from the
+        // cell's middle. The underside of the pelvis is this high in the model (AvatarArmourFit).
+        private const float SeatTop = 0.5f, SeatFront = 0.4f, PelvisUnderside = 0.86f;
+
+        /// <summary>How far a seated figure's root is lowered. The drop of a grown-up would put a child's whole body under the
+        /// seat: a small figure is lowered until its pelvis rests on it, and its feet dangle.</summary>
+        public static float SeatedDrop(float scale) => IsSmall(scale) ? (PelvisUnderside * scale) - SeatTop : NpcTrainRide.SeatDrop;
+
+        /// <summary>How far a seated small figure is moved toward the front of its seat: its thighs are shorter than the seat is
+        /// deep, and in the middle its shins would go through the board.</summary>
+        public static float SeatedForward(float scale) => IsSmall(scale) ? SeatFront * (1f - scale) : 0f;
+
+        private static bool IsSmall(float scale) => scale > 0f && scale < SmallFigure; // an older server sends no size
+
         /// <summary>Whether a look key is a child's.</summary>
         public static bool Is(string? look) => look == Look;
 

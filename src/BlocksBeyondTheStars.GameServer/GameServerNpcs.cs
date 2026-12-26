@@ -452,7 +452,7 @@ public sealed partial class GameServer
                 else if (npc.Pose == 1 && NearestPlayerPosition(targets, npc.Pos) is { } visitor
                     && WrapDistSq(visitor, npc.Pos) <= NpcFaceRange * NpcFaceRange)
                 {
-                    npc.FaceGoal = (float)System.Math.Atan2(visitor.X - npc.Pos.X, visitor.Z - npc.Pos.Z);
+                    FaceTowards(npc, visitor);
                 }
 
                 continue;
@@ -596,7 +596,7 @@ public sealed partial class GameServer
             var nearest = following ? null : NearestPlayerPosition(targets, npc.Pos);
             if (nearest is { } np && WrapDistSq(np, npc.Pos) <= NpcFaceRange * NpcFaceRange)
             {
-                npc.FaceGoal = (float)System.Math.Atan2(np.X - npc.Pos.X, np.Z - npc.Pos.Z);
+                FaceTowards(npc, np);
             }
             else if (res.Moving)
             {

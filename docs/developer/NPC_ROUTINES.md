@@ -350,7 +350,8 @@ Tests: `SchoolDayTests`, and a real city in `TownLifePeopleTests`.
 
 ## 8. Client (`NpcView.cs`, `PlayerAvatar.cs`, `HeldItem.cs`, `Sky.cs`, `HudUi.cs`)
 
-- Pose 1: `SetSeated`, lowered 0.45 like a seated remote player. Pose 2: `SetLying`, root pitched onto its back with
+- Pose 1: `SetSeated`, lowered 0.45 like a seated remote player; a small figure (a child) by its own size and moved to the
+  front of the seat (`ChildFigure.SeatedDrop` / `SeatedForward`), and it stays square to its chair (`FaceTowards`). Pose 2: `SetLying`, root pitched onto its back with
   the head toward the headboard, lifted onto the mattress, a "z z z" above. No gestures while seated or asleep.
 - **Pace and gait (#3887, #3882, #3886).** Every NPC walks the shared stroll (`NpcProfile`, cruise 0.7 blocks/s) at its
   own pace: `GameServer.NpcPaceFactor` draws 0.85–1.2 from the id and name its face is drawn from (a child × 1.15,

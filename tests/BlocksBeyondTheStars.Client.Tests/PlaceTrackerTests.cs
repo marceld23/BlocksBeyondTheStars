@@ -115,6 +115,35 @@ public sealed class PlaceTrackerTests
     }
 
     [Fact]
+    public void AGrownUp_SitsAsItAlwaysDid()
+        => Assert.All(new[] { 0f, 0.9f, 1f, 1.12f }, s => Assert.Equal((NpcTrainRide.SeatDrop, 0f), (ChildFigure.SeatedDrop(s), ChildFigure.SeatedForward(s))));
+
+    /// <summary>In the chair's cell, over its floor and from its middle: the seat's top is at 0.5, its front edge at 0.4, the table
+    /// begins at 0.5 and is 1.0 high.</summary>
+    [Theory]
+    [InlineData(0.6f)]
+    [InlineData(0.64f)]
+    [InlineData(0.68f)]
+    public void AChild_SitsOnItsChair_NotInside(float size)
+    {
+        float down = ChildFigure.SeatedDrop(size), front = ChildFigure.SeatedForward(size);
+        Assert.Equal(0.5f, (0.86f * size) - down, 3);                         // the pelvis rests on the seat
+        Assert.InRange((0.458f * size) + front, 0.42f, 0.5f);                 // the knees are just over its edge
+        Assert.True((0.38f * size) - down > 0.1f, "the feet dangle");
+        Assert.True((ChildFigure.HeadSize * ChildFigure.HeadScale / 2f * size) + front < 0.5f, "the head stays clear of the table");
+        float chin = ChildFigure.HeadCentre - (ChildFigure.HeadSize / 2f);
+        Assert.True((chin * size) - down > 0.95f, "it looks over the table");
+    }
+
+    [Fact]
+    public void TheNpcView_SeatsAFigureByItsSize()
+    {
+        string source = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", "NpcView.cs"));
+        Assert.Contains("ChildFigure.SeatedDrop(size)", source);
+        Assert.Contains("ChildFigure.SeatedForward(size)", source);
+    }
+
+    [Fact]
     public void SmallCreatures_GatherAtAGardenByDay_AndAtALanternByNight_NeverAtThePlayersFeet()
     {
         const int Circ = 4096;

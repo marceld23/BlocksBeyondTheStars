@@ -245,9 +245,11 @@ namespace BlocksBeyondTheStars.Client
                 var scene = Game != null ? Game.ScenePos(n.SettledWorld.x, n.SettledWorld.y, n.SettledWorld.z) : n.SettledWorld;
                 if (n.Pose == 1)
                 {
-                    // Seated (#1869), exactly like a seated remote player (#806): the pelvis drops onto the seat.
-                    n.Go.transform.position = scene + (Vector3.down * PlayerAvatar.SeatDrop);
-                    n.Go.transform.rotation = Quaternion.Euler(0f, n.Yaw, 0f);
+                    // Seated (#1869), like a seated remote player (#806): the pelvis drops onto the seat — a child's by its own size.
+                    float size = n.Go.transform.localScale.y;
+                    var facing = Quaternion.Euler(0f, n.Yaw, 0f);
+                    n.Go.transform.position = scene + (facing * new Vector3(0f, -ChildFigure.SeatedDrop(size), ChildFigure.SeatedForward(size)));
+                    n.Go.transform.rotation = facing;
                 }
                 else if (n.Pose == 2)
                 {
