@@ -48,7 +48,7 @@ From a player's report: while climbing the hands sometimes disappeared in the ma
 - ✅ **Ladders:** the view and the figure stand in front of the ladder instead of half inside it, so the hands are seen there too (`LadderRules`, `LadderPlate`). How a ladder is climbed did not change.
 - ✅ Waving or shooting a bow on a wall moves the arms again that the gesture uses.
 - ✅ Tests: `ClimbHandPoseTests`, `LadderRulesTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
-- ⏳ Open: a look at it in the running game.
+- ✅ Climbing on walls was looked at in the running game (2026-12-26). ⏳ Open: ladders.
 
 ### 🖥️ Menus on screens that are not 16:9 — built 2026-12-26, not merged yet (client + tests + docs; no new texts, nothing changes at 16:9)
 
@@ -62,7 +62,7 @@ reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (1
 - ✅ **A new canvas has its real size at once**, so a list built and measured in the same frame reads the right height.
 - ✅ Tests: `MenuScreenShapeTests` (PR checks: no backdrop with a fixed 1920 × 1080 rect), `MenuScreenShapeEditModeTests` (five screen shapes, three real pages). Rules:
   docs/developer/UI_LAYOUT.md, *Screens that are not 16:9*.
-- ⏳ Open: a look at the menus on 16:10, 3:2 and 21:9 in the running game. On 21:9 the menu pages stay left-aligned with free room on the right, as before.
+- ✅ Looked at in the running game on 16:10 (2026-12-26). ⏳ Open: 3:2 and 21:9. On 21:9 the menu pages stay left-aligned with free room on the right, as before.
 
 ### 🌍 Russian main menu, polished by a contributor (#4691) — ✅ 2026-12-26 (locale texts, README and credits only)
 
@@ -80,7 +80,7 @@ reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (1
   lilac under a warm sun, never to green or grey, and clouds coming in no longer turn a sky into another colour.
 - Evenings, nights but for a trace, skies painted in the data, worlds with a black sky and the shade's hue stay; the crystal world, which has no air but a day sky, takes its own colour too.
   `OwnSkyTests` works out the sky of several hundred worlds and holds that no rule for a blue sky runs last.
-- ⏳ Open: a look at it in the running game (High, Low, browser). The calculated comparison sheets are approved (2026-12-26).
+- ✅ Approved on the calculated comparison sheets and in the running game (2026-12-26). ⏳ Open: the browser.
 
 ### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4689 (`2b5a5745`) (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
 
