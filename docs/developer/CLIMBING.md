@@ -15,8 +15,8 @@ in and go straight up.
 | Probe | `Client.Core/ClimbProbe.cs` | Pure cell reads: grab a wall, wall/ledge/lost ahead, side edge, overhang, pull-up target |
 | Grip | `Client.Core/ClimbGrip.cs`, `Client.Core/BodyStamina.cs` | Climb speeds, drain per motion and the slide; the grip itself is the body's stamina, shared with running (#3373) |
 | Movement | `client/.../PlayerController.Climb.cs` | The state machine (`UpdateWallClimb`, called inside `Move()` in `PlayerController.Movement.cs`), the pull-up, sounds, the hint |
-| Pose | `client/.../PlayerAvatar.cs` `SetClimbing` / `PoseClimb` | Climb, hang, strain, slide and pull-up poses |
-| First person | `client/.../Viewmodel.cs` `SetClimbing` / `PoseClimbHand` (#2287) | The held item sinks away and both suit hands climb on the same signals and rhythm as `PoseClimb` (the mirrored left holder of the #2278 gloves); the climbing gear's pads from `HeldItemShapes.ClimbGear` |
+| Pose | `client/.../PlayerAvatar.Climb.cs`, `Client.Core/ClimbFigurePose.cs` | Climb, hang, strain, slide and pull-up poses; the climbing arms reach for places on the wall (see *Hands and the wall*) |
+| First person | `client/.../Viewmodel.Climb.cs`, `Client.Core/ClimbHandPose.cs` (#2287) | The held item sinks away and both suit hands climb on the same signals and rhythm as `PoseClimb` (the mirrored left holder of the #2278 gloves); the climbing gear's pads from `HeldItemShapes.ClimbGear` |
 | Others | `client/.../RemotePlayers.cs` | Climb pose plus facing the wall for remote players |
 | Gear | `data/items.json` `climbGrip` / `climbIce`, `Shared/State/SuitEquipment.cs` | Climbing gloves and claws |
 
@@ -118,6 +118,26 @@ static class of climbing tuning; the value lives in `BodyStamina`, client-only, 
   `climbing_gloves` (0.4) and `climbing_claws` (0.6 + ice; crafted from the gloves) sit in the module slots,
   researched in the Suit branch.
 
+## Hands and the wall (2026-12-26)
+
+A player's report: "sometimes the hands disappear in the material, and one sees a floating piece of arm — it ends too early."
+Three causes, three rules:
+
+- **First person, the wall.** A climber's eye is 38 cm from the wall, but the hands sit about 60 cm in front of the eye.
+  Looking straight at the wall, both were inside it. Each frame `Viewmodel.HandFit` casts a ray from the eye to every corner of
+  the hand (`ClimbHandPose.Probes`) and moves the hand toward the eye until it fits, shrinking it by the same factor
+  (`ClimbHandPose.Fit`). Seen from the eye that changes nothing, so the picture is the one the poses were made for; only the wall
+  no longer cuts it off. The same rays keep a hand out of the second wall in a corner and out of an overhang.
+- **First person, the arm.** The hands had the bare fist's 30 cm forearm, whose open end was in the picture in almost half of the
+  climb and in the whole slide. `ClimbHandPose.Forearm` (0.9, like the overhead carry) runs out of the view in every pose at
+  every field of view from 50° to 100°.
+- **The figure** (third person, other players). Its arms were set as joint angles: the pulling hand was 40 cm inside the wall,
+  the reaching one pointed away from it. `ClimbFigurePose` starts from the hand's place 12 cm in front of the wall and bends
+  shoulder and elbow to it, the elbow outwards. The held item points up along the wall. The slide and the pull-up keep their
+  angles.
+
+A new climbing pose belongs in these two classes; `ClimbHandPoseTests` then checks it against the wall and the view's edge.
+
 ## The energy rope (#2317)
 
 The rope gun (2026-10) shares the climb's rules and pieces. The pull is on-foot movement the client owns —
@@ -146,6 +166,9 @@ anchor → hand), the first-person gun turns toward the anchor (`Viewmodel.SetRo
 - `tests/BlocksBeyondTheStars.Client.Tests/ClimbGripTests.cs`: drain per motion, gravity, slippery walls and gear;
   the slide of a let-go Jump vs. a spent held grip, and that it never hurts (#2384). `BodyStaminaTests.cs`: slow,
   strain, the rest pause and the slow refill, the sprint restart threshold and the stamina shared with running (#3373).
+- `tests/BlocksBeyondTheStars.Client.Tests/ClimbHandPoseTests.cs`: the arm's end is out of the view in every pose and field of
+  view; a hand fitted to the wall is in front of it from every side, keeps its place on the screen and is not cut off by the
+  camera; the figure's hands are right in front of the wall, its elbows too, and nothing jumps in the rhythm.
 - `tests/BlocksBeyondTheStars.Tests/WallClimbingTests.cs`: surfaces from the real block data, the gear, its research
   and recipes, icons, the codec, `HandleMove` → state, and presence including the gear bits.
 

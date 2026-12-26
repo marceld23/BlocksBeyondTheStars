@@ -668,13 +668,15 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A first-person suit hand for the climb (#2287) under a new holder: the bare hand (painted, lifted) plus
-        /// the worn climbing gear's pads and claws (<see cref="HeldItemShapes.ClimbGear"/>), mirrored for the left hand.</summary>
+        /// <summary>A first-person suit hand for the climb (#2287) under a new holder: the bare hand (painted, lifted) on a forearm
+        /// that runs out of the view (<see cref="ClimbHandPose.Forearm"/>), plus the worn climbing gear's pads and claws
+        /// (<see cref="HeldItemShapes.ClimbGear"/>), mirrored for the left hand.</summary>
         public static GameObject BuildClimbHand(Transform parent, Color tint, bool left, bool gloves, bool claws)
         {
             var holder = new GameObject(left ? "ClimbHandLeft" : "ClimbHandRight");
             holder.transform.SetParent(parent, false);
-            HandCubes(holder.transform, tint, left);
+            var fist = ClimbHandPose.FistAt;
+            HandBoxes(holder.transform, HeldHands.Fist(fist, ClimbHandPose.Forearm), HandForms.Curl.Bare, null, tint, left);
             var gear = HeldItemShapes.ClimbGear(gloves, claws);
             if (left)
             {
