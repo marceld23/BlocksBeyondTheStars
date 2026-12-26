@@ -416,7 +416,8 @@ palettes (the place's token → block and dye), not by kits. A world of terrain 
 **Planned kits (#3602, generation 41).** A settlement kit's `layout` picks the composer: `""` the plot grid above, `grid`
 a grown grid, `grown` road first (`forms`: street, green, round, cluster, cross, bank). `mainStreet`, `spacing` (largest
 setback), `extent` (box side, 0 = by tier) and `flat` shape a planned layout; its entries are drawn like a station kit's
-(required first, then by weight to a tier count) and placed along the roads by function — `StructureRoles.Ring`: market,
+(required first, then by weight to a tier count; a school, a fire station and a scrapyard come on top — their weight is a chance
+in per cent, and `required` or a `min` makes them certain) and placed along the roads by function — `StructureRoles.Ring`: market,
 board and tavern at the plaza, fields, gardens, pens, greenhouses, stables and quarries at the edge. A module is turned so
 its door faces its road; a module without a door names the road side with the `entrance` marker (a door or entrance on −Z
 is the default front). `minTerrainGeneration` keeps a kit out of older worlds' fresh draws. A city kit with `grown` gets an

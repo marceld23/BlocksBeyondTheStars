@@ -315,7 +315,9 @@ parts:
   the three suit colours, the four paintings and the face 1:1 (`SkinDefinition.Face`; the skin colour stays the
   wearer's own), free for everybody unless `--unlock calendar`. Add `skin.<key>.name` (the game's name for it, never
   the player's) in all languages and the credit under the nickname in `NOTICES.md`. The character editor lists every
-  template in the file's order; the list scrolls (#4513).
+  template in the file's order; the list scrolls (#4513). A **new version** is adopted under the same key: the tool then notes
+  the old drawing's fingerprint in `replaces`, and a worn look or saved outfit that still is the old drawing, pixel for
+  pixel, gets the new one at the next start (`SkinDrawings`, `AppearanceTemplates.RenewWorn`, #4686); one the player has painted on stays.
 
 ## Tests
 

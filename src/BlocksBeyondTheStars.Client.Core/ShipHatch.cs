@@ -28,6 +28,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>…and when that box holds at least this many cells (a stray block is no wall).</summary>
         public const int MinWallArea = 6;
 
+        /// <summary>Whether a hull that lifts off or lands with no real door standing in it still shows its hatch, shut by the
+        /// plan (#3159, #4669). A landed trader always does: its doors are no entities, so the world's door list never names
+        /// them. Any other ship does while the list has not come yet, or when its doors just left with it; else its owner took
+        /// the hatch out or walled it up, and the hull flies as it is.</summary>
+        public static bool ShowsPlannedDoor(string ownerId, bool doorsListed, bool doorsJustLeft)
+            => Core.SpaceTargeting.IsTraderId(ownerId) || !doorsListed || doorsJustLeft;
+
         /// <summary>One opening to cap, in structure cells (both corners inclusive). A panel in the stern stands across
         /// Z (<see cref="FacesZ"/>); one in a side wall (a self-built ship's side door) stands across X.</summary>
         public readonly struct Panel

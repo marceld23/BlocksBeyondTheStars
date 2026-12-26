@@ -89,6 +89,11 @@ public sealed partial class GameContent
                 problems.Add($"Enemy '{e.Key}' has an unknown 'where' '{e.Where}' (planet, space or station).");
             }
 
+            if (e.HardSurvivalDamage < 1f) // #4674
+            {
+                problems.Add($"Enemy '{e.Key}' has a hardSurvivalDamage below 1: the hardest mode never makes an enemy weaker.");
+            }
+
             foreach (var (name, tier) in e.Tiers)
             {
                 if (tier.Hull <= 0f || tier.DamagePerSecond < 0f || tier.AttackRange < 0f || tier.BurstDamage < 0f || (tier.HullMax > 0f && tier.HullMax < tier.Hull))

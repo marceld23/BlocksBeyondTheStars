@@ -1042,7 +1042,8 @@ sand worlds: a 6–14-radius pond 1–3 deep per 900-block cell, a grass ring, p
 makes `StampTrees` grow dense palms there), hot springs (wet volcano worlds: 1–3 pools r 2–4 with a basalt
 crust), caldera lakes (the ring caldera's interior to 60 % of its basin; lava on dry volcanic worlds),
 shield-volcano summit lakes (lava, or water where there is no lava block), maar lakes, playas (salt-painted
-desert flats, the wettest tenth a film of water), tarns (the glacial trough's deep end). Lava rivers already
+desert flats, the wettest tenth a film of water), tarns (the glacial trough's deep end). From generation 63 on the lakes in
+a landform's hollow end at their rim, and the flush bodies lie as low as the ground beside them (section 82.1). Lava rivers already
 route on every `volcanic` type since #1644 (a probe test now proves it).
 
 **Paints — `Gen1SurfacePaint`,** on plain dry land after the beach paint and before the snow line: marsh
@@ -5239,3 +5240,140 @@ mask of this generation, measure `TreeStandEdge` and the three means again.
 **Tests.** `TreeStandsTests` (the old rule below 62, no column above a wood, the share of clearings, trees per hectare within 5 % and
 the far means, both seams, a chunk is the same whoever asks first, free views on savanna and meadow and a closed jungle, open shores,
 palms at the oases of a new world only).
+
+## 82. Generation 63 — the town life (epic #4688, 2026-12-26)
+
+`WorldDescription.TownLifeGeneration`. Two changes in the chunks and one in the settlements; every chunk of every older generation stays
+bit-identical, and a settlement that stands keeps its plan.
+
+### 82.1 Crater lakes end at their rim (#4672)
+
+`WorldGenerator.RimLakesGen63.cs`. Four kinds of lake lie in the hollow of a landform: the caldera lake, the summit lake of a shield
+volcano, the maar lake and the tarn of a glacial trough. Up to generation 62 such a lake took its **level** from the raw ground at
+the landform's centre and its **outline** from a fixed share of the radius. On a slope, and at every caldera's foot, the water stood
+like a wall over lower dry ground: 105 of 170 maar lakes and all caldera lakes of a two-seed sweep over every planet type, up to 81
+blocks high.
+
+**The rule.** A lake is a closed shape (`RimLakeShape`: a disc out to the crest, or the trough's rectangle).
+
+- Its **level** is the lowest ground among *all* columns that touch the shape from outside, but never above the landform's own design
+  level. A river beside or inside the shape counts with its water, a river mouth with its bed.
+- Every column **inside** whose ground lies below the level is water up to it. So the neighbour of a water column is water of the
+  same level or ground at least that high — no wall is possible, whatever the terrain does.
+- A lake is **left out** when it is nowhere two blocks deep, when its rim reaches down to the sea, when an earlier kind already holds
+  the hollow, or when a crater, a daylight hall or an underground river's mouth opens in it.
+
+**Ownership.** The lake owns its columns: no pond, small body, sea fill, travertine, cenote or beach there; a river reach at or below
+the level drowns in it, and an underground reach keeps its roof three blocks under the bed (`UndergroundRoofLimit`).
+
+**Ground before the grades.** The rim is read from the valley stage, *without* the site grades. A town that grows therefore never
+moves a lake; `GradedHeight` ends with `KeepRimLakeSealed`, which keeps a shore column at the water's level or above. The other way
+round this makes a rule for the code: nothing under `BuildRimLake` may ask `SurfaceHeight`. A graded height asks for the lake, so that
+would never end. `RimLakeBlocked` therefore looks at the volcanoes through `VolcanoConesFrom` (centre and crater radius), not through
+`VolcanoCratersNear`, which reads the height of each crater's rim.
+
+**Cost.** One lake is resolved once per world and process (`RimLakeBook`, a `WorldDataCache`), 0.6–2 ms each, whichever column asks
+first; after that a column pays four hotspot lookups. Chunk generation stayed within the noise of the measurement.
+
+**Who asks.** `TryGetRimLake` is the public question. From generation 63 on `IsSurfaceWater` counts these lakes, so settlements,
+landmarks, pads and landing treat them as water (below 63 it never did, and an older world's plans must not move).
+`GameServerSpace.DecidePad` puts a pad in the middle of a wide lake on an islet over the *lake's* level. The far terrain
+(`FarTerrainSource.GroundSample`) draws the lake at its level on both detail levels, ice where it freezes. The planet map asks inside
+its natural-only scope, where no river may be routed, and gets a lake from a sparse look at the natural rim (`BuildMapRimLake`):
+right in place and size, possibly a few blocks off in level.
+
+**The smaller waters.** Marshes, hot springs, playas, thaw and frost ponds and ponds too wide for one level
+(`PondComponentCap`) used to stand level with each column's *own* ground, a step over a lower neighbour (up to 25 blocks at a spring
+on a slope). At generation 63 they go down to the lowest of the four grounds beside them (`LowestGroundBeside`) and are left out on a
+ledge. Rivers keep following their slope, with their falls.
+
+**Oases.** An oasis is a dug pond, so it has one level: the lowest ground round its *whole* pond, found like a lake's rim
+(`RimLakeKind.Oasis`) from the ground before the grades. A site grade keeps its shore too, and `IsSurfaceWater` counts it from
+generation 63 on, so no town is planned into one.
+
+Map worlds (Earth, Titan) carry no ring calderas, so no caldera lakes; their maars follow the same rule. Tests: `RimLakesTests`.
+
+### 82.2 Every living world has oil (#4685)
+
+`WorldGenerator.OilGuaranteeGen63.cs`. The pockets (section 33) are rolled per 600-block cell with a chance of one in four. A big
+world always gets some, a small one may roll none: 128 of 6,278 living bodies in twelve sample galaxies, all of them
+moons, had no oil at all. The planet scanner said "oil" by *type* anyway.
+
+**The added pocket.** `WonderProfile.OilGuarantee` (generation 63, the living worlds with pockets). `BuildOilFind` walks the pockets
+the cells rolled and looks at the natural ground over each, with 24 blocks in reserve for valleys and grades, and at the great
+caverns, which are cut first. The first sealed one ends the search. When there is none, exactly **one** pocket is added:
+
+- radius, half-height, depth and seep come from a hash of the world by the same rule as every pocket;
+- its place is the first of 256 fixed tries on dry land, deep enough to be sealed, clear of great caverns, daylight halls and craters,
+  and 400 blocks (on very small worlds a quarter of the latitude period) from the first landing pad's planned place;
+- if no try fits, the best one is taken and the pocket is lowered under its ground. So there is always one.
+
+`TryGetOilHotspot` answers a column with the added pocket first, then with its cell's own. Blocks, seep, "keep clear" tests and the
+oil echo all go through it. A world that rolled its own pockets is not changed.
+
+**The honest scan.** `HoldsOilPocket` tells whether *this* world has oil, for worlds of every generation.
+`SurveyResources(…, circumference)` asks it on a sibling generator in the body's own mode, so the active world's caches stay untouched.
+From generation 63 on the rule alone answers. For an older world it costs one calibration (about 50 ms once, cached per world and shared
+with a later landing) and a few natural heights — no chunk, no river. Without a circumference the survey still answers by type
+(`GameServerBaseYield` reads only the veins). The wiki's oil line describes the *type* and stays as it is. Tests: `OilGuaranteeTests`.
+
+### 82.3 Children, the school, the scrapyard and the fire station (#4681–#4684)
+
+**Why.** Children were rare: only a few house modules had a child's bed, so most places had none. Now every settlement
+that has houses gets families, and towns and cities get a place for the children to go to. Two more buildings give the cities
+new faces. Server-side stamps only: no chunk changes through them, no new block, no save or protocol change.
+
+**The families (#4681).** No draw decides about them. When a settlement stands on paper, `FamilyHouses.Settle` swaps some of its
+ordinary houses for their **family twin**: a house module of the same style and footprint with the same front door and one or two
+children's beds, the one closest in height. So no lot moves, no street changes and no building becomes rarer. Which houses it
+takes is a hash of the seed. Where a school stands in the plan it takes the houses nearest to the school first, and only the beds in
+houses within 40 blocks of it count while there is such a house left (`FamilyHouses.NearSchool`): a child goes to school only
+if it lives within 56 blocks of its classroom ([NPC_ROUTINES.md](NPC_ROUTINES.md) §6b). It swaps until the settlement has:
+
+| Tier | Family houses, at least | Children's beds, at least |
+|---|---|---|
+| hamlet | 1 | 1 |
+| village | 1 | 2 |
+| town | 1 | 3, with a school 6 |
+| city | 2 | 3, with a school 6 |
+
+The grown kits do it in the plan (`SettlementPlanRequest.Families`, which the server sets from generation 63 on), the plot grids in
+`SettlementGenerator.Generate`. Villages and hamlets therefore keep their kits `village_*_3` and `hamlet_*_3`. With few houses the numbers are
+smaller: a town with two houses has two families. A place without a modular house has no family: about one hamlet in fifteen (a market
+and workshops only), the hamlets that are one hand-built template, and the classic plans (the corporation's city).
+
+**The buildings (#4682–#4684).** The functions `school`, `scrapyard` and `fire_station` (`StructureRoles.TownLifeBuildings`), at most
+one each per settlement. The kits `city_grown_8` / `city_grid_8` and `town_grown_4` / `town_grid_4` (`minTerrainGeneration` 63)
+are the seventh city and the third town kits plus these entries; those carry `maxTerrainGeneration` 62. The city kits hold the
+city school, the fire station and both scrapyards, the town kits the town school only.
+
+**Extra buildings, not draws.** An older city building is a weighted draw, so every new one made the others rarer. These three do not
+take part in the draws. `SettlementPlanner.PickExtras` rolls once per function on a lane of its own, `plan:extra:<function>`,
+and **the weight of an entry is its chance in per cent**; the entries of one function share the roll. What it picks comes on top of the
+planned buildings. An entry that is `required` (or has a `min`) needs no roll. The builder places the spaceport and the supermarket first, then the extras — they are wide —, then all others. The
+frontage of a grown settlement is full, so there three plain houses stay away for each extra (`MakeRoomFor`, never below six houses); a
+grid has room to spare. A roll that finds no lot is dropped.
+
+Measured over 400 seeds per kit with the real planner:
+
+| | `city_grown_8` | `city_grid_8` | `town_grown_4` | `town_grid_4` |
+|---|---|---|---|---|
+| school | 63 % | 63 % | 43 % | 43 % |
+| fire station | 55 % | 55 % | – | – |
+| scrapyard (either) | 51 % | 50 % | – | – |
+| houses, on average (before) | 13.6 (18.2) | 18.7 (18.7) | 6.8 (7.3) | 7.4 (7.4) |
+
+No other building stands in more than two of a hundred settlements fewer than in the kits before; the older city buildings and services
+change by at most one point.
+
+**Earth's metropolises.** A metropolis of a generation-63 world composes from the kit `city_earth_6` (`GameServer.EarthCityKitFor`):
+`city_earth_5` with children's beds in the town houses beside the notice house and the inn — every metropolis has both
+(`earth_notice_house_2`, `earth_inn_2`) — plus the random districts `earth_school_1`, `earth_scrapyard_1` and `earth_fire_station_1`, at
+most one each. These are weighted draws as before, so the older random districts have higher weights in this kit: the new ones take the
+places of ordinary high-rises.
+
+The modules, their markers and the numbers are in [CITY_BUILDINGS.md](CITY_BUILDINGS.md) §13–§15, the children in
+[LIVELY_PLACES.md](LIVELY_PLACES.md) §6. `tools/gen_town_life_modules.py` writes modules and kits.
+
+**Tests.** `TownLifeModuleTests`, `TownLifePlanTests` (the shares and the children's beds per kit), `TownLifeWorldTests` (a real world
+and a real Earth), `TownLifeGenerationPinTests` (generation 62 bit for bit), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`.

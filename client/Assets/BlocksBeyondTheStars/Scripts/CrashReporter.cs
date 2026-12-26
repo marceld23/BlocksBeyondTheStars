@@ -203,6 +203,7 @@ namespace BlocksBeyondTheStars.Client
                 SessionMarker.WriteTo(reportJson); // lastSessionUnclean / lastSessionEndedAt (#1564)
                 GameTextures.ReportInfo.WriteTo(reportJson); // replaced texture keys (#1964) — an immutable snapshot, thread-safe
                 WorldReportInfo.Current?.WriteTo(reportJson); // #4080: the joined world's name + seed — none in the menu
+                IndirectLightReportInfo.Current?.WriteTo(reportJson); // #4671: what the traced light's guard knew when it failed
 
                 var report = new FeedbackReport
                 {

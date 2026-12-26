@@ -15,6 +15,10 @@ namespace BlocksBeyondTheStars.Client
     {
         private const float PortraitW = 192f, PortraitH = 144f, PortraitGap = 18f;
 
+        /// <summary>#4674: the world is Hard Survival (the death rule names the mode) — the robots hit harder there.</summary>
+        private bool InHardSurvival
+            => Game.Rules?.DeathPenalty == nameof(BlocksBeyondTheStars.Shared.Configuration.DeathPenalty.Revive);
+
         private float RenderEnemies(Transform content, float textW, float y)
         {
             var enemies = Game.Content.Enemies;
@@ -26,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
                 y = AddTextBlock(content, textW, y, EnemyCodexText.GroupHeading(where, L));
                 foreach (var e in list)
                 {
-                    y = AddEnemyRow(content, textW, y, e.Key, EnemyCodexText.Entry(e, met.Contains(e.Key), L, ItemNameOf));
+                    y = AddEnemyRow(content, textW, y, e.Key, EnemyCodexText.Entry(e, met.Contains(e.Key), L, ItemNameOf, InHardSurvival));
                 }
             }
 

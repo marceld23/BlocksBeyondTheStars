@@ -100,7 +100,8 @@ move starts and travels in the status message:
 | `Summon` | — | two Guardian robots (the ordinary walking machines, `NewPlanetMachine`) 5–7 blocks to its left and right |
 | `Hop` | the landing | it lands there — no damage |
 
-The damage takes the machines' path (`HurtPlayer`: armour resistance, god mode, the HUD's attacker marker, the recovery;
+The damage takes the machines' path (`HurtPlayer`, in Hard Survival times the giant's
+`hardSurvivalDamage` of 1.5, #4674: armour resistance, god mode, the HUD's attacker marker, the recovery;
 death line `srv.death.giant`). **No attack ever changes a block.**
 
 **Taking damage.** The giant is a normal planet-enemy target (`AttackEntityIntent`; the aim point is the nearest point of a
@@ -272,7 +273,7 @@ plays `giant_flicker` (at most twice a second). Every body write of the server i
 stamp play no mining crumble or place pop either.
 
 **The Codex** shows the giant's damage as the range of its blows ("15–22 (per blow)", `EnemyCodexText.GiantBlows` from
-`GuardianGiantRules`) — it has no damage per second by design.
+`GuardianGiantRules`; in a Hard Survival world 1.5 times that, "22.5–33") — it has no damage per second by design.
 
 **Boss bar** (`HudUi.BossBar.cs`): the name (`enemy.guardian_giant.name`) and the hull, top centre under the toast lane
 (one constant, `BossBarY`), a mark at `RageAt`; deeper and pulsing red in the rage phase. Shown while

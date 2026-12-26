@@ -5,6 +5,11 @@
 // hits on the ground, 0 = it has to come close; burstDamage (#3096): one burst's damage at its centre (the tank
 // spider; less toward the edge), 0 = it does not burst; loot: what it drops when defeated; rareLoot (#3894): what it
 // carries only now and then — each entry is rolled once per enemy with its chance (0..1).
+// hardSurvivalDamage (#4674): what this enemy's hits on a player count in the game mode Hard Survival, times the damage
+// above — 1.5 for the Guardian machines on the ground, the guardian giant's blows included; the Guardian train's roof
+// cannons (no entry here) take the guardian_robot's. The scan drones stay at 1 on purpose: they are weak for young players,
+// in every mode. Left out = 1. It is read for these machines only: a value at a ship in space, a robber or the training
+// robot would only change its page in the Codex, not its hits.
 // Tiers: "normal" (every enemy), "elite" (the Guardian gauntlet), "camp" (a bandit camp's guard).
 [
   { "key": "space_drone", "nameKey": "enemy.space_drone.name", "descriptionKey": "enemy.space_drone.desc", "tipKey": "enemy.space_drone.tip", "where": "space",
@@ -47,62 +52,62 @@
     "tiers": {
       "normal": { "hull": 35, "damagePerSecond": 2, "loot": [ { "item": "data_fragment", "count": 2 }, { "item": "circuit_board", "count": 1 } ] }
     } },
-  { "key": "scan_drone", "nameKey": "enemy.scan_drone.name", "descriptionKey": "enemy.scan_drone.desc", "tipKey": "enemy.scan_drone.tip", "where": "planet",
+  { "key": "scan_drone", "nameKey": "enemy.scan_drone.name", "descriptionKey": "enemy.scan_drone.desc", "tipKey": "enemy.scan_drone.tip", "where": "planet", "hardSurvivalDamage": 1,
     "tiers": {
       "normal": { "hull": 25, "damagePerSecond": 2, "attackRange": 16, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
     } },
   // #4449: now and then a scan drone comes as this commander with three scan drones around it.
-  { "key": "scan_drone_commander", "nameKey": "enemy.scan_drone_commander.name", "descriptionKey": "enemy.scan_drone_commander.desc", "tipKey": "enemy.scan_drone_commander.tip", "where": "planet",
+  { "key": "scan_drone_commander", "nameKey": "enemy.scan_drone_commander.name", "descriptionKey": "enemy.scan_drone_commander.desc", "tipKey": "enemy.scan_drone_commander.tip", "where": "planet", "hardSurvivalDamage": 1,
     "tiers": {
       "normal": { "hull": 75, "damagePerSecond": 3, "attackRange": 16, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 3 } ] }
     } },
-  { "key": "guardian_robot", "nameKey": "enemy.guardian_robot.name", "descriptionKey": "enemy.guardian_robot.desc", "tipKey": "enemy.guardian_robot.tip", "where": "planet",
+  { "key": "guardian_robot", "nameKey": "enemy.guardian_robot.name", "descriptionKey": "enemy.guardian_robot.desc", "tipKey": "enemy.guardian_robot.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 30, "damagePerSecond": 4, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
+      "normal": { "hull": 30, "damagePerSecond": 6, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
     } },
   // #4373: the same robot with the Guardian laser instead of the Guardian sword — about every third one carries it.
-  { "key": "guardian_laser", "nameKey": "enemy.guardian_laser.name", "descriptionKey": "enemy.guardian_laser.desc", "tipKey": "enemy.guardian_laser.tip", "where": "planet",
+  { "key": "guardian_laser", "nameKey": "enemy.guardian_laser.name", "descriptionKey": "enemy.guardian_laser.desc", "tipKey": "enemy.guardian_laser.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 30, "damagePerSecond": 2, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
+      "normal": { "hull": 30, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
     } },
   // #4374: rare, and only at the giant ship wrecks.
-  { "key": "guardian_jetpack", "nameKey": "enemy.guardian_jetpack.name", "descriptionKey": "enemy.guardian_jetpack.desc", "tipKey": "enemy.guardian_jetpack.tip", "where": "planet",
+  { "key": "guardian_jetpack", "nameKey": "enemy.guardian_jetpack.name", "descriptionKey": "enemy.guardian_jetpack.desc", "tipKey": "enemy.guardian_jetpack.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 45, "damagePerSecond": 3, "attackRange": 12, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 3 } ] }
+      "normal": { "hull": 45, "damagePerSecond": 4.5, "attackRange": 12, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 3 } ] }
     } },
-  { "key": "hunter", "nameKey": "enemy.hunter.name", "descriptionKey": "enemy.hunter.desc", "tipKey": "enemy.hunter.tip", "where": "planet",
+  { "key": "hunter", "nameKey": "enemy.hunter.name", "descriptionKey": "enemy.hunter.desc", "tipKey": "enemy.hunter.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 60, "damagePerSecond": 6, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
+      "normal": { "hull": 60, "damagePerSecond": 9, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
         "rareLoot": [ { "item": "hacking_chip", "count": 1, "chance": 0.08 } ] }
     } },
   // #4449: about every fourth hunter comes as a legionary with the Guardian spear. attackRange 5 is the spear's reach — still
   // a melee blow, it walks in to strike.
-  { "key": "legionary", "nameKey": "enemy.legionary.name", "descriptionKey": "enemy.legionary.desc", "tipKey": "enemy.legionary.tip", "where": "planet",
+  { "key": "legionary", "nameKey": "enemy.legionary.name", "descriptionKey": "enemy.legionary.desc", "tipKey": "enemy.legionary.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 75, "damagePerSecond": 7.5, "attackRange": 5, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
+      "normal": { "hull": 75, "damagePerSecond": 11, "attackRange": 5, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ],
         "rareLoot": [ { "item": "hacking_chip", "count": 1, "chance": 0.08 }, { "item": "guardian_spear", "count": 1, "chance": 0.08 } ] }
     } },
-  { "key": "tank_spider", "nameKey": "enemy.tank_spider.name", "descriptionKey": "enemy.tank_spider.desc", "tipKey": "enemy.tank_spider.tip", "where": "planet",
+  { "key": "tank_spider", "nameKey": "enemy.tank_spider.name", "descriptionKey": "enemy.tank_spider.desc", "tipKey": "enemy.tank_spider.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 20, "damagePerSecond": 0, "burstDamage": 30, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
+      "normal": { "hull": 20, "damagePerSecond": 0, "burstDamage": 45, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 1 } ] }
     } },
   // #3676: the guardian giant — a boss that hits with telegraphed blows (stomp, leap, visor laser, thrown rock), never by
   // touch, so damagePerSecond stays 0. Its loot is the base of the crate EACH fighter gets (plus a guardian blueprint).
-  { "key": "guardian_giant", "nameKey": "enemy.guardian_giant.name", "descriptionKey": "enemy.guardian_giant.desc", "tipKey": "enemy.guardian_giant.tip", "where": "planet",
+  { "key": "guardian_giant", "nameKey": "enemy.guardian_giant.name", "descriptionKey": "enemy.guardian_giant.desc", "tipKey": "enemy.guardian_giant.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
       "normal": { "hull": 600, "damagePerSecond": 0, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 14 } ] }
     } },
   // #4375: the golden guard of the Guardian core. While one stands in the chamber the core cannot be hacked.
-  { "key": "core_guard", "nameKey": "enemy.core_guard.name", "descriptionKey": "enemy.core_guard.desc", "tipKey": "enemy.core_guard.tip", "where": "planet",
+  { "key": "core_guard", "nameKey": "enemy.core_guard.name", "descriptionKey": "enemy.core_guard.desc", "tipKey": "enemy.core_guard.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 100, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "data_fragment", "count": 2 } ] }
+      "normal": { "hull": 100, "damagePerSecond": 4.5, "attackRange": 10, "loot": [ { "item": "carbon", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "data_fragment", "count": 2 } ] }
     } },
   // #4448: the sentry at the old places of the Scout and Pioneer Service (labs, guide-tower ruins, Earth's server halls). It
   // holds its post and never follows far. The elite tier stands where the planet machines come as hunters.
-  { "key": "archive_guard", "nameKey": "enemy.archive_guard.name", "descriptionKey": "enemy.archive_guard.desc", "tipKey": "enemy.archive_guard.tip", "where": "planet",
+  { "key": "archive_guard", "nameKey": "enemy.archive_guard.name", "descriptionKey": "enemy.archive_guard.desc", "tipKey": "enemy.archive_guard.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 80, "damagePerSecond": 3, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] },
-      "elite":  { "hull": 100, "damagePerSecond": 4, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
+      "normal": { "hull": 80, "damagePerSecond": 4.5, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] },
+      "elite":  { "hull": 100, "damagePerSecond": 6, "attackRange": 10, "loot": [ { "item": "carbon", "count": 2 }, { "item": "guardian_plate", "count": 2 } ] }
     } },
   // #4376: no enemy at all — a station's training robot. It shoots back without doing damage and drops nothing.
   { "key": "training_guardian", "nameKey": "enemy.training_guardian.name", "descriptionKey": "enemy.training_guardian.desc", "tipKey": "enemy.training_guardian.tip", "where": "station",

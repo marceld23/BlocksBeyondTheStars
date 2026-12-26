@@ -143,7 +143,10 @@ internal sealed partial class GuardianTrainSystem
             return;
         }
 
-        FireCannons(f, line);
+        if (_host.MachinesActive) // #4668: switched to Sandbox in the middle of a chase, the cannons fall silent
+        {
+            FireCannons(f, line);
+        }
     }
 
     /// <summary>Every standing cannon fires a red laser at the nearest chaser in its reach, every few seconds.</summary>

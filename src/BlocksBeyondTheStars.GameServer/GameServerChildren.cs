@@ -13,11 +13,13 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <summary>
 /// The lively places, the children (docs/developer/LIVELY_PLACES.md): a family house of a lively place has a third bed
 /// with a <see cref="SettlementPlanBaker.ChildMarker"/> beside it, and whoever lives there is a child — two per hamlet or
-/// village, three per town or city at most, in addition to the place's residents.
+/// village, three per town or city, up to six with a school at most, in addition to the place's residents.
 /// <list type="bullet">
 /// <item><b>A child plays.</b> By day it makes short runs with short stops: to another child (and cheers when it gets
 /// there — tag), to a grown-up of the place, to a spot on the plaza. In the rain it goes home; in the evening it is home
 /// before everybody else and in bed earlier.</item>
+/// <item><b>A child goes to school</b> where there is one (#4682): in the morning it sits in class, rain or not, and at noon it
+/// runs out into the yard (<see cref="SchoolDaySystem"/>).</item>
 /// <item><b>A child is not a counterpart for the game's systems.</b> Role <see cref="ChildRole"/>, no person key: no wish,
 /// no trade, no mission, no present, no friendship or standing, no rail trip, no visit to a base, no authored story face,
 /// no night watch, no startle — and never an AI line. It answers a player with one of its own written lines and waves.</item>
@@ -112,7 +114,8 @@ public sealed partial class GameServer
     /// <summary>Spawns the children of a settlement into their beds (after every grown-up, from a generator of their own).</summary>
     private void SpawnChildren(SettlementInstance settlement, List<Vector3i> childBeds, List<Vector3f> spots)
     {
-        int cap = Math.Min(childBeds.Count, ChildCap(settlement.Tier));
+        int cap = Math.Min(childBeds.Count, SchoolDaySystem.ChildCap(settlement));
+        childBeds = _schoolDaySystem.BedsByTheSchool(settlement, childBeds);
         string theme = SettlementTrade(settlement);
         for (int i = 0; i < cap; i++)
         {
@@ -147,15 +150,27 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>A child's day (from <see cref="TickSettlementDay"/>): runs and stops; a wave for a player who walks by.</summary>
+    /// <summary>A child's day (from <see cref="TickSettlementDay"/>): school in the morning where there is one, else runs and
+    /// stops; a wave for a player who walks by.</summary>
     private void TickChildPlay(ServerNpc npc)
     {
-        if (npc.Phase != NpcPhase.Day || npc.Pose != 0)
+        if (npc.Phase != NpcPhase.Day)
         {
             return; // the evening, the night and a festival are the routine's
         }
 
+        bool atSchool = _schoolDaySystem.Tick(npc);
+        if (npc.Pose != 0)
+        {
+            return; // sitting in class
+        }
+
         WaveAtAPasserBy(npc);
+        if (atSchool)
+        {
+            return; // on the way to school, or standing behind its chair
+        }
+
         if (npc.Goal is not null || (npc.TalkWith is not null && _uptime < npc.TalkUntil) || _uptime < npc.AttendUntil)
         {
             return; // on a run, chatting, or looking at the player it just greeted
@@ -228,10 +243,16 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Where a child runs next: mostly to another child, sometimes to a grown-up of its place, else to a spot on
-    /// the plaza, at a bench, the well or the fire — never far from home.</summary>
+    /// <summary>Where a child runs next: out into the schoolyard when school is just over, else mostly to another child,
+    /// sometimes to a grown-up of its place, else to a spot of the yard or on the plaza, at a bench, the well or the fire —
+    /// never far from home.</summary>
     private Vector3f? ChildPlaySpot(ServerNpc npc, SettlementInstance settlement)
     {
+        if (npc.School is { YardNext: true } && _schoolDaySystem.YardSpot(npc, settlement, npc.HasWork ? npc.Work : npc.Rest) is { } outside)
+        {
+            return outside;
+        }
+
         double roll = _childRng.NextDouble();
         if (roll < 0.65 && NearestOfThePlace(npc, child: roll < 0.45) is { } friend
             && AnchorSpotNear(friend.Pos, 1, 0.8f, npc.Pos) is { } beside)
@@ -240,6 +261,11 @@ public sealed partial class GameServer
         }
 
         var home = npc.HasWork ? npc.Work : npc.Rest;
+        if (_schoolDaySystem.YardSpot(npc, settlement, home) is { } yard)
+        {
+            return yard;
+        }
+
         var anchors = PlaceAnchorsOf(settlement);
         int start = anchors.Count == 0 ? 0 : _childRng.Next(anchors.Count);
         for (int i = 0; i < anchors.Count; i++)
@@ -301,16 +327,28 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>The locale key of a child's next answer: its written ones in turn, every third one about school where there is
+    /// a school.</summary>
+    private string NextChildLineKey(ServerNpc npc)
+    {
+        if (_schoolDaySystem.NextSchoolLineKey(npc) is { } aboutSchool)
+        {
+            return aboutSchool;
+        }
+
+        int line = (npc.ChildLine++ % ChildTalkLines) + 1;
+        return "npc.child.talk." + line.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>A player spoke to a child: one of its own written answers, in turn — no dialogue, no wish, no memory.</summary>
     private void SayChildLine(PlayerSession session, ServerNpc npc)
     {
-        int line = (npc.ChildLine++ % ChildTalkLines) + 1;
         Send(session, new NpcGreeting
         {
             NpcId = npc.Id,
             Name = npc.Name,
             Role = npc.Role,
-            Text = Localize(session.Locale, "npc.child.talk." + line.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            Text = Localize(session.Locale, NextChildLineKey(npc)),
             GreetingId = NextGreetingId(),
             Gesture = NpcGestures.Wave,
         });

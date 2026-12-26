@@ -177,10 +177,11 @@ public sealed class AvatarArmourFitTests
         Assert.Contains("AddCube(\"CoverBracer\", elbow, AvatarArmourFit.Bracer, trim)", cover);
         Assert.Contains("AddCube(\"CoverWaist\", transform, AvatarArmourFit.WaistPlate, plate)", cover);
 
-        // The outlines: titanium brim + shoulder tier, guardian cheeks/fins + stepped shoulders, obsidian domes.
+        // The outlines: titanium brim + shoulder tier, guardian face plate, cheeks and fins (GuardianHelmetTests) + stepped
+        // shoulders, obsidian domes.
         Assert.Contains("AddTitanHelmetShape(m);", avatar);
         Assert.Contains("AddTitanShoulderTier(m);", avatar);
-        Assert.Contains("AddGuardianHelmetShape();", sets);
+        Assert.Contains("foreach (var part in GuardianHelmet.Parts)", sets);
         Assert.Contains("AddGuardianShoulderSpikes();", sets);
         Assert.Contains("AddObsidianShoulderDomes();", obsidian);
 

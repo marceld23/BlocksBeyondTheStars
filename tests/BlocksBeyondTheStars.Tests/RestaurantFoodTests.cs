@@ -17,7 +17,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed class RestaurantFoodTests
 {
-    private static readonly string[] Dishes = { "steak", "ham", "roast_beef", "roast_poultry", "steak_plate", "roast_plate" };
+    private static readonly string[] Meatless = { "veggie_burger", "vegetable_plate", "tomato_noodles" }; // #4680
+    private static readonly string[] Dishes = new[] { "steak", "ham", "roast_beef", "roast_poultry", "steak_plate", "roast_plate" }.Concat(Meatless).ToArray();
     private static readonly string[] Sauces = { "berry_sauce", "mushroom_sauce", "fire_sauce" };
     private static readonly string[] Drinks = { "kids_punch", "star_lemonade", "comet_cola", "nebula_smoothie" };
     private static readonly GameContent Content = TestContent.Shared;
@@ -36,6 +37,9 @@ public sealed class RestaurantFoodTests
     [InlineData("fire_sauce", CraftingStation.Hand, 2, "pumpkin*1 salt*1")]
     [InlineData("steak_plate", CraftingStation.Campfire, 1, "steak*1 mushroom_sauce*1 bread*1")]
     [InlineData("roast_plate", CraftingStation.Campfire, 1, "roast_beef*1 berry_sauce*1 bread*1")]
+    [InlineData("veggie_burger", CraftingStation.Campfire, 2, "bread*1 mushroom_cap*2 fire_sauce*1")]
+    [InlineData("vegetable_plate", CraftingStation.Campfire, 1, "pumpkin*1 mushroom_cap*1 berries*2 salt*1")]
+    [InlineData("tomato_noodles", CraftingStation.Campfire, 2, "grain*3 berries*3 water*1 salt*1")]
     [InlineData("kids_punch", CraftingStation.Campfire, 2, "@fruit*1 berries*2 water*1")]
     [InlineData("star_lemonade", CraftingStation.Hand, 2, "@fruit*1 ice*1 water*1")]
     [InlineData("comet_cola", CraftingStation.Workshop, 2, "berries*2 @leaves*1 water*1")]
@@ -78,6 +82,32 @@ public sealed class RestaurantFoodTests
         Assert.All(Sauces, s => Assert.InRange(Hunger(s), 10f, 12f));
         Assert.All(Dishes.Except(new[] { "steak_plate", "roast_plate" }), d => Assert.True(Hunger(d) < Hunger("hearty_stew"), d));
         Assert.Equal("nebula_smoothie", Content.Items.Values.Where(i => i.Drink).OrderByDescending(i => i.ConsumeHunger).First().Key);
+    }
+
+    /// <summary>Everything a food is cooked from, down to what is found or grown.</summary>
+    private static IEnumerable<string> MadeOf(string item)
+        => Content.Recipes.TryGetValue(item, out var recipe)
+            ? recipe.Inputs.Select(i => i.Item).SelectMany(MadeOf).Append(item)
+            : new[] { item };
+
+    /// <summary>#4680 (Justus: "there need to be vegetarian dishes!"): the restaurant serves at least as many dishes without
+    /// meat as with it, and the noodles and the vegetable plate hold nothing of an animal at all.</summary>
+    [Fact]
+    public void TheRestaurant_ServesAsManyDishesWithoutMeatAsWithIt()
+    {
+        var menu = Content.Market.Counters["restaurant"].Sells.Select(o => o.Item).Where(i => !Content.GetItem(i)!.Drink).ToList();
+        var withMeat = menu.Where(i => MadeOf(i).Contains("creature_meat")).ToList();
+        Assert.Equal(6, withMeat.Count);
+        Assert.True(menu.Count - withMeat.Count >= withMeat.Count, $"{menu.Count - withMeat.Count} dishes without meat, {withMeat.Count} with");
+        Assert.All(Meatless, d => Assert.Contains(d, menu));
+
+        string[] animal = { "creature_meat", "egg", "milk", "honey" };
+        Assert.All(new[] { "vegetable_plate", "tomato_noodles" }, d => Assert.Empty(MadeOf(d).Intersect(animal)));
+        Assert.Equal(Hunger("burger"), Hunger("veggie_burger"));
+
+        // Algae grow from water alone: the soup has a price at the counter, but nobody may pay for one.
+        Assert.True(Content.MarketValues.Has("algae_soup"));
+        Assert.Contains("algae_soup", Content.Market.NeverBought);
     }
 
     [Fact]

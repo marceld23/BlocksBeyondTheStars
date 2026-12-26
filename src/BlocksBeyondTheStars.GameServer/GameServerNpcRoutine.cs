@@ -397,6 +397,12 @@ public sealed partial class GameServer
             return;
         }
 
+        SitOnSeat(npc, seat);
+    }
+
+    /// <summary>The body onto a seat that stands and is free, facing away from its backrest.</summary>
+    private void SitOnSeat(ServerNpc npc, Vector3i seat)
+    {
         npc.SeatWait = false;
         var (bx, bz) = ShapeCode.YawDirection(ShapeCode.OrientationOf(_world.GetShape(seat)));
         npc.Pos = new Vector3f(seat.X + 0.5f, seat.Y, seat.Z + 0.5f);

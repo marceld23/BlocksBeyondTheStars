@@ -10,15 +10,21 @@ where it lives in the code. The boss machines are a different topic: [GUARDIAN_G
 
 | Key (`data/enemies.json`) | Where | Health | Damage per second / reach | What decides it |
 |---|---|---|---|---|
-| `guardian_robot` | planets, guardian bays, camps | 30 | 4 / touch | every plain robot that is not a shooter |
-| `guardian_laser` | the same places | 30 | 2 / 10 blocks | a third of the plain robots, by the robot's id |
-| `guardian_jetpack` | giant ship wrecks (planet and space) | 45 | 3 / 12 blocks | 15 % of the spawns within 24 blocks of a wreck, 25 % of the walking releases of a giant wreck's bay; one at a time |
-| `core_guard` | the Guardian core | 100 | 3 / 10 blocks | four posts, hostile machines on |
-| `archive_guard` | SPS labs, guide-tower ruins, Earth's server halls | 80 (elite 100) | 3 (elite 4) / 10 blocks | one post per place, planet machines on; elite where they come as hunters |
+| `guardian_robot` | planets, guardian bays, camps | 30 | 6 / touch | every plain robot that is not a shooter |
+| `guardian_laser` | the same places | 30 | 3 / 10 blocks | a third of the plain robots, by the robot's id |
+| `guardian_jetpack` | giant ship wrecks (planet and space) | 45 | 4.5 / 12 blocks | 15 % of the spawns within 24 blocks of a wreck, 25 % of the walking releases of a giant wreck's bay; one at a time |
+| `core_guard` | the Guardian core | 100 | 4.5 / 10 blocks | four posts, hostile machines on |
+| `archive_guard` | SPS labs, guide-tower ruins, Earth's server halls | 80 (elite 100) | 4.5 (elite 6) / 10 blocks | one post per place, planet machines on; elite where they come as hunters |
 | `training_guardian` | training rooms of inhabited stations | 150 | 0 / 12 blocks | one per `training` marker |
-| `legionary` | planets, where the machines come as hunters | 75 | 7.5 / 5 blocks (melee) | a quarter of the surface spawner's hunters, by the machine's id (#4449) |
+| `legionary` | planets, where the machines come as hunters | 75 | 11 / 5 blocks (melee) | a quarter of the surface spawner's hunters, by the machine's id (#4449) |
 | `scan_drone_commander` | planets | 75 | 3 / 16 blocks | an eighth of the scan-drone spawns, with three scan drones, room and no other one near (#4449) |
 | `space_drone_commander` | space, ambient drone flights | 120 | 7.5 / ship weapons | about one flight in five: never the first from a place, a quiet one or a sector with drones shot down (#4449) |
+
+Since #4674 the robots on the ground — the hunter (9), the tank spider (its burst: 45) and the kinds above, the drones not —
+do half again the damage they first did, everywhere. In **Hard Survival** the same robots, the guardian giant
+and the Guardian train's roof cannons do another 1.5 times as much
+(`hardSurvivalDamage` in the data, asked at every hit, see [HARD_SURVIVAL.md](HARD_SURVIVAL.md)); the two scan drones carry a
+1 there on purpose. At a ship wreck the surface spawner's machines still do 1.5 times their damage, in every mode.
 
 The numbers are data (`EnemyCatalog.Defaults()` holds the same table; `EnemyCodexTests` compares both). The chances are
 constants in `GameServerGuardianVariants.cs`.
@@ -115,7 +121,7 @@ leader link, no flight and no aura.
   stand over the machine cap (a world with one player on Normal has a cap of two — a group that had to fit under it would
   never come), and the spawner waits, as at any cap, until the world is back under it. Only where the planet machines are on.
 - **Legionary.** `NewSurfaceMachine` wraps the spawner's `NewPlanetMachine`: a hunter whose id rolls the spear
-  (`CarriesGuardianSpear`, a quarter) becomes a legionary — the hunter's body, a quarter more health and damage, and a reach of
+  (`CarriesGuardianSpear`, a quarter) becomes a legionary — the hunter's body, a quarter more health and about a quarter more damage, and a reach of
   5 blocks. That is still melee: `TryShooterGoal` lets every machine up to `MeleeRules.MeleeReach` walk straight in, so the
   legionary does not keep a shooter's distance. Hunters come from the surface spawner only where the machines are tougher
   (Frequent, Extreme, the frontier's danger), and only there; a derelict's bay, a hunter site's guard and the giant's robots
@@ -186,7 +192,7 @@ within 9 blocks.
 
 ## 9. Tests
 
-`GuardianVariantTests` (share and stability of the weapons, reach and distance, a wall in the way, walls of three and four, low
+`GuardianDamageModeTests` (#4674: the damage in each game mode), `GuardianVariantTests` (share and stability of the weapons, reach and distance, a wall in the way, walls of three and four, low
 roofs, no jetpack away from a giant wreck, posts, the gate, a restart, hostile machines off), `TrainingGuardianTests` (kits and
 gate, posts with headroom, a hit that does not hurt, the neighbour that joins in, down and up again without loot, a visitor left alone),
 `TrainingGuardianMotionTests` (what the client draws: steps and rests in turn), `ArchiveGuardTests` (a sentry at a tower ruin, a

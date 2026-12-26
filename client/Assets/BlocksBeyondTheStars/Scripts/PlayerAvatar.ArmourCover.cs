@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client
     /// glove cuff stays free) and the waist down to the hips; an armour leg piece also plates the shins. The boxes are
     /// <see cref="AvatarArmourFit"/>'s, held clear of the body's faces by its test.</item>
     /// <item><b>Outline</b>: the classic plates stay plain; the titanium set wears a visor brim under its crest and two-tier
-    /// shoulder pads; the guardian set cheek guards, a row of short fins over the crown and raised, stepped shoulder pads;
+    /// shoulder pads; the guardian set a closed face plate (<see cref="GuardianHelmet"/>), cheek guards, short fins and stepped shoulder pads;
     /// the obsidian set domed shoulders (its tall ear fins were its own already); the Ressaw suit keeps its round dome.</item>
     /// <item><b>Boots</b> (#3862): the titanium boots in titanium with an ankle guard, the guardian boots dark with a blue
     /// toe light, the obsidian boots glassy black with a violet seam.</item>
@@ -63,18 +63,6 @@ namespace BlocksBeyondTheStars.Client
         {
             _gear.Add(AddCube("GearShoulderTopL", transform, new Vector3(-0.36f, 1.75f, 0f), new Vector3(0.22f, 0.06f, 0.30f), m));
             _gear.Add(AddCube("GearShoulderTopR", transform, new Vector3(0.36f, 1.75f, 0f), new Vector3(0.22f, 0.06f, 0.30f), m));
-        }
-
-        /// <summary>The guardian helmet's outline: cheek guards beside the face (the face stays clear) and three short fins
-        /// over the crown, front to back.</summary>
-        private void AddGuardianHelmetShape()
-        {
-            _gear.Add(AddCube("SetHelmetCheekL", _head, new Vector3(-0.60f, -0.18f, 0.52f), new Vector3(0.16f, 0.56f, 0.20f), _setDark));
-            _gear.Add(AddCube("SetHelmetCheekR", _head, new Vector3(0.60f, -0.18f, 0.52f), new Vector3(0.16f, 0.56f, 0.20f), _setDark));
-            for (int i = -1; i <= 1; i++)
-            {
-                _gear.Add(AddCube("SetHelmetFin", _head, new Vector3(0f, 0.82f, i * 0.34f), new Vector3(0.10f, 0.14f, 0.22f), _setTrim));
-            }
         }
 
         /// <summary>The guardian chest's raised, stepped shoulder pads over the flat ones.</summary>

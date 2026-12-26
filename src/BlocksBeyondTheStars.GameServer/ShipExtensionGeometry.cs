@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 
@@ -52,6 +53,7 @@ internal static class ShipExtensionGeometry
         s.DoorKinds[cell] = kind;
         s.PlacedDoorAxes[cell] = axisX;
         s.Revision++;
+        s.Hatches?.CellChanged(cell); // #4669: a door beside the hatch ends its doorway like a block
     }
 
     internal static bool RemovePlacedShipDoor(SpaceStructure s, Vector3i cell)
@@ -64,6 +66,7 @@ internal static class ShipExtensionGeometry
         s.DoorCells.Remove(cell);
         s.DoorKinds.Remove(cell);
         s.Revision++;
+        s.Hatches?.CellChanged(cell); // #4669
         return true;
     }
 
@@ -206,35 +209,40 @@ internal static class ShipExtensionGeometry
     }
 
     /// <summary>The air cells every door of the ship fills: its gap along the wall, three cells high. An owner-built door
-    /// is one cell wide on its recorded axis; a design door is measured like its registration measures it.</summary>
-    internal static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s) => DoorOpeningCells(s, hullRestored: false);
-
-    /// <summary>The doorways as <see cref="DoorOpeningCells(SpaceStructure)"/> measures them, or (#4426,
-    /// <paramref name="hullRestored"/>) as they would be with every cell of the design's hull back in place.</summary>
-    private static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s, bool hullRestored)
+    /// is one cell wide on its recorded axis; a design door fills the doorway it was measured in (<see cref="HullHatches"/>).</summary>
+    internal static HashSet<Vector3i> DoorOpeningCells(SpaceStructure s)
     {
         var cells = new HashSet<Vector3i>();
         foreach (var d in s.DoorCells)
         {
-            AddDoorOpening(s, d, cells, out _, hullRestored);
+            AddDoorOpening(s, d, cells, out _);
         }
 
         return cells;
     }
 
     /// <summary>
-    /// #4426: what keeps a block out of this cell of a ship, as the text that says so — null when no doorway holds it.
-    /// Nothing goes into a doorway (#2148): not where the owner hung a door (#2119), not into the design's own openings.
-    /// But a design door measures its opening from the live cells, so a hull cell the owner took out beside the hatch
-    /// became a doorway cell — one no block could ever close again, because the repair leaves what the owner took out
-    /// (#2121) and a design door cannot be taken. So a cell that is hull in the design always takes a block, and the
-    /// hatch then measures its own width again; what the widened hatch claims beyond the hull says what to do, not
-    /// "a door is standing there". A <paramref name="selfBuilt"/> ship has no design to compare with — its blob is the
-    /// design, and a block mined on foot left it (#948) — so there only the door's own column is the doorway: the wall
-    /// beside it takes a block again, and the door measures the narrower gap. A <paramref name="door"/> never goes
-    /// into any doorway cell: the gap closes with a block, not with a second door in the same opening.
+    /// #2148/#4426/#4669: what keeps <paramref name="block"/> out of this cell of a ship, as the text that says so — null
+    /// when no doorway holds the cell, or the block may close it.
+    /// <list type="bullet">
+    /// <item>Nothing goes into a doorway the owner hung a door in (#2119): that door comes out first. And a door never goes
+    /// into the doorway of another one.</item>
+    /// <item>A hull cell that is missing beside the hatch always takes its own block again (#4426), or one that seals.</item>
+    /// <item>The doorway of a ready-made ship's hatch may be walled up, in part or whole (#4669): the hatch follows, and
+    /// hangs again when the wall is opened again. Only an airtight full block does that — a lamp, a plant or a slab that lands
+    /// in the doorway would push the door aside and leave the ship open.</item>
+    /// <item>A <paramref name="selfBuilt"/> ship's door is a block of its design: its own column stays free, the wall beside it
+    /// takes a block, and the door measures the narrower gap.</item>
+    /// </list>
     /// </summary>
-    internal static string? ShipDoorwayRefusal(SpaceStructure s, Vector3i cell, bool selfBuilt, bool door = false)
+    /// <param name="s">The ship.</param>
+    /// <param name="cell">The cell to build in.</param>
+    /// <param name="selfBuilt">True for a ship the player built from a keel.</param>
+    /// <param name="block">The block to build.</param>
+    /// <param name="shape">The packed form it would take there.</param>
+    /// <param name="design">The ship as its design has it; only asked for when the block does not seal.</param>
+    internal static string? ShipDoorwayRefusal(
+        SpaceStructure s, Vector3i cell, bool selfBuilt, BlockDefinition block, int shape, System.Func<SpaceStructure> design)
     {
         const string DoorHere = "@srv.place.door_here";
         if (PlacedDoorCovering(s, cell) is not null)
@@ -247,35 +255,39 @@ internal static class ShipExtensionGeometry
             return null;
         }
 
-        if (door)
+        if (DoorBlocks.IsDoorBlock(block.Key))
         {
             return DoorHere;
         }
 
-        if (s.Baseline.Contains(cell))
-        {
-            return null;
-        }
-
+        bool missingHull = s.Baseline.Contains(cell);
         if (selfBuilt)
         {
+            if (missingHull)
+            {
+                return null;
+            }
+
             bool ownColumn = s.DoorCells.Any(d => d.X == cell.X && d.Z == cell.Z && cell.Y >= d.Y && cell.Y <= d.Y + 2);
             return ownColumn ? DoorHere : null;
         }
 
-        return DoorOpeningCells(s, hullRestored: true).Contains(cell) ? DoorHere : "@srv.place.door_gap";
+        return (block.Airtight && ShapeCode.IsCube(shape)) || (missingHull && IsOpenDesignCell(design(), cell, block))
+            ? null
+            : DoorHere;
     }
 
+    /// <summary>Whether the design itself has this block in the cell and it does not seal there (a grille, a shaped cell):
+    /// it leaked before it was taken out, so it may go back in.</summary>
+    private static bool IsOpenDesignCell(SpaceStructure design, Vector3i cell, BlockDefinition block)
+        => design.Get(cell) == block.NumericId
+            && (!block.Airtight || (design.Shapes.TryGetValue(cell, out int shape) && !ShapeCode.IsCube(shape)));
+
     /// <summary>Adds the air cells one door of the ship fills (see <see cref="DoorOpeningCells(SpaceStructure)"/>) and
-    /// names the wall axis it hangs along. <paramref name="hullRestored"/> measures against the design's hull as well
-    /// as the live cells (#4426).</summary>
-    private static void AddDoorOpening(SpaceStructure s, Vector3i d, ICollection<Vector3i> into, out bool axisX, bool hullRestored = false)
+    /// names the wall axis it hangs along.</summary>
+    private static void AddDoorOpening(SpaceStructure s, Vector3i d, ICollection<Vector3i> into, out bool axisX)
     {
-        bool Solid(int x, int y, int z)
-        {
-            var c = new Vector3i(x, y, z);
-            return !s.Get(c).IsAir || (hullRestored && s.Baseline.Contains(c));
-        }
+        bool Solid(int x, int y, int z) => !s.Get(new Vector3i(x, y, z)).IsAir;
 
         int lo, hi;
         if (s.PlacedDoorAxes.TryGetValue(d, out bool placedAxis))
@@ -285,7 +297,7 @@ internal static class ShipExtensionGeometry
         }
         else
         {
-            var fit = DoorProbe.Measure(Solid, d.X, d.Y, d.Z, d.Z == 0 ? true : null);
+            var fit = s.Hatches?.At(d)?.Fit ?? DoorProbe.Measure(Solid, d.X, d.Y, d.Z, d.Z == 0 ? true : null);
             axisX = fit.AxisX;
             lo = fit.Lo;
             hi = fit.Hi;

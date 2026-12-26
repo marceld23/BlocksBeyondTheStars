@@ -48,6 +48,8 @@ under the nickname its painter gave, with the same three confirmations.
   `sps_astronaut` and `drayeck`): the team mate of Drayeck and Screelit — the Screelit suit with turquoise lights at the
   belt and the knees, blue cuffs right across the sleeves and other corners on the visor frame, taken over 1:1 (the three
   suit colours, the four paintings and the face) as a free template for everybody; the name is the one its painter asked for.
+  Since 2026-12-26 it is its painter's second version (submission 2026-12-25, #4686), with new paintings on torso and arms and a
+  new face; the colours are the same.
 - Skin template `blue_spacesuit` ("Blue spacesuit", `data/skins.json`) — **Jafar (school club)** (submission "Mein Skin"
   from the character editor, 2026-11-11, #4032): the blue suit with grey trousers, a painted blue face with big dark
   eyes and a wide smile and a line drawing on the helmet, taken over 1:1 (the three suit colours, the helmet painting
@@ -166,11 +168,14 @@ door sign, the supermarket's `place_sign_supermarket` (#4199, 2026-12-03, the sa
 `place_sign_town_hall` and `place_sign_garage` (#4221, 2026-12-04, the same way, one take each) — the police
 station's `place_sign_police` (#4480, 2026-12-19, the same way, one take), the restaurant's
 `place_sign_restaurant` (#4592, 2026-12-23, the same way, one take) and the implant shop's
-`place_sign_implant_shop` (#4619, 2026-12-24, the same way, one take) — and the postbox
+`place_sign_implant_shop` (#4619, 2026-12-24, the same way, one take) — and the three signs of the town life,
+`place_sign_school`, `place_sign_scrapyard` and `place_sign_fire_station` (#4682–#4684, 2026-12-26, the same way, one take
+each) — and the postbox
 tab's envelope `btn_postbox` and the admin cue's crossed-out eye `hud_invisible` (#4471/#4473, `gen_icons.py --only …`
 with `gpt-image-2.6-sunburst`, the model it uses since `gpt-image-1-mini` was retired, 2026-12-19, one take each;
 `btn_postbox` recoloured to the set's cyan, `hud_invisible` to white ink for runtime tinting like the other `hud_*`
-icons); they are AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
+icons); the map marks `map_trader` (a pair of scales) and `map_robot_camp` (a robot's head) are drawn in code with Pillow
+(#4667, `gen_map_icons.py --drawn`, 2026-12-26), not AI-generated; all others are AI-synthesised images, use governed by the OpenAI usage terms for the generating account.
 
 **Item / module icons:** `client/Assets/Resources/icons/item_*.png` (content-styled inventory icons for
 non-block items, ship modules — among them the space-combat package's six, `item_missile_launcher`,
@@ -201,7 +206,9 @@ screens' and the item frame's `item_flat_screen`, `item_holo_screen` and `item_i
 `item_steak`, `item_ham`, `item_roast_beef`, `item_roast_poultry`, `item_berry_sauce`, `item_mushroom_sauce`,
 `item_fire_sauce`, `item_steak_plate`, `item_roast_plate`, `item_kids_punch`, `item_star_lemonade`, `item_comet_cola`,
 `item_nebula_smoothie`), the photo frame's `item_photo_frame` (#4584), the pinboard's `item_pinboard` (#4585) and the holo
-computer's `item_holo_computer` (#4583) (all 2026-12-23, the same way, one take each). Block-backed materials reuse their in-game block atlas tile instead — except the energy
+computer's `item_holo_computer` (#4583) (all 2026-12-23, the same way, one take each) and the three dishes without meat
+`item_veggie_burger` (the second take), `item_vegetable_plate` and `item_tomato_noodles` (one take each) (#4680, 2026-12-26,
+the same way). The gold on `item_guardian_spear` was recoloured to steel by a script (#4678, 2026-12-26). Block-backed materials reuse their in-game block atlas tile instead — except the energy
 fence, whose former block tile (the AI-generated pylon picture of `gen_textures.py`, same OpenAI usage terms) stays its
 inventory icon as `client/Assets/Resources/icons/block_energy_fence.png` (#3085, 2026-11-01). The growth forms' icons
 `block_flora_prismcluster.png`, `block_flora_orbcluster.png`, `block_flora_bigtuft.png`, `block_flora_ledgevine.png`,

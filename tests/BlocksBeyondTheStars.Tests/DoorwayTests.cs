@@ -169,11 +169,11 @@ public sealed class DoorwayTests : IDisposable
     }
 
     /// <summary>Landed on the planet (the landed-ship edit) and in the ship interior out in space (the structure edit):
-    /// the hatch opening takes no block either way, the cabin beside it still does.</summary>
+    /// nothing that leaves the doorway open goes into it — a wall does (#4669), and so does the cabin beside it.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheStarterShipsHatch_CannotBeWalledUp(bool inSpace)
+    public void TheStarterShipsHatch_TakesAWall_ButNothingElse(bool inSpace)
     {
         var t = new RecordingTransport();
         var server = NewServer(inSpace ? "doorway_hatch_space" : "doorway_hatch", t, out var repo, starterShip: true);
@@ -193,21 +193,25 @@ public sealed class DoorwayTests : IDisposable
             pilot.State.Position = new Vector3f(origin.X + hatch.X + 0.5f, origin.Y + 1f, origin.Z + 1.5f);
 
             // What one build sends back to the pilot: its refusal, or the changed cell.
-            (string? Refusal, bool Changed) Build(int x, int y, int z)
+            (string? Refusal, bool Changed) Build(int x, int y, int z, string item = "iron_wall")
             {
                 int before = t.Sent.Count;
-                server.HandleStructureEditForTest("Pilot", new StructureEditIntent { StructureId = "ship:Pilot", X = x, Y = y, Z = z, ItemKey = "iron_wall" });
+                server.HandleStructureEditForTest("Pilot", new StructureEditIntent { StructureId = "ship:Pilot", X = x, Y = y, Z = z, ItemKey = item });
                 var fresh = t.Sent.Skip(before).Select(s => s.Msg).ToList();
                 return (fresh.OfType<ActionRejected>().LastOrDefault()?.Reason, fresh.OfType<StructureBlockChanged>().Any());
             }
 
-            // The three-wide, three-high opening stays open, however it is aimed at.
-            foreach (var (dx, dy) in new[] { (0, 0), (-1, 0), (1, 0), (0, 1), (0, 2) })
+            // The three-wide, three-high opening keeps a lamp out, however it is aimed at.
+            foreach (var (dx, dy) in new[] { (0, 0), (-1, 0), (1, 0), (-1, 1), (1, 2) }) // each has the floor or a jamb to hold on to
             {
-                var (refusal, changed) = Build(hatch.X + dx, hatch.Y + dy, hatch.Z);
+                var (refusal, changed) = Build(hatch.X + dx, hatch.Y + dy, hatch.Z, "torch");
                 Assert.Equal("@srv.place.door_here", refusal);
                 Assert.False(changed);
             }
+
+            var wall = Build(hatch.X - 1, hatch.Y, hatch.Z);
+            Assert.Null(wall.Refusal);
+            Assert.True(wall.Changed);
 
             // Furnishing the cabin beside it still works.
             var cabin = Build(hatch.X, hatch.Y, hatch.Z + 2);

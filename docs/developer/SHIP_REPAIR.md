@@ -21,6 +21,15 @@ layers; repair pays to close that diff:
   (`PlacedDoorAxes`, #2119): those are the ship's new design, so the manifest skips them. A wreck's carve (and the
   test carve) writes a plain air edit and stays damage. A guided per-cell repair of an owner-removed cell still works
   and clears the mark.
+- **Doors (#4669):** the doors of a design are no cells and never appear in the manifest; they follow the hull. Every cell
+  written near one (an edit, a repair, a carve, the stored edits of a rebuild) measures its doorway again —
+  `HullHatches`, called from `SpaceStructure.AfterSet`, a distance check for every other cell. The hatch fills the opening
+  between the blocks beside it, moves to the open part when its own cell is walled up, does not hang while no doorway is
+  left, and is back when a repair or a block makes one again. `SpaceStructure.DoorCells` always lists exactly the doors
+  that hang; `PublishShipHatches` sends the change to the parked ship's world or to the orbit it flies in.
+- **A hatch the owner took out** is stored as one more row of the ship's cell edits: air with `OwnerRemovedMark` at the
+  hatch's design cell, 4096 cells below the ship (`HullHatches.RecordCell`). It is no save format of its own; a save
+  without the row reads as "hatch still there". No repair touches it. An energy door hung in the doorway clears it.
 - **Hull (stat):** the reference is `_shipHullMax`; the deficit is the diff. (Modules / `StationCells` are
   protected and never appear in the manifest.)
 
@@ -35,7 +44,8 @@ cargo, like crafting and wreck repair. Free-build parity holds (`!CraftingCostsM
 - `RepairShipCell` does one **guided cell** (field/EVA): fill a specific missing baseline cell with its
   correct design block.
 
-Cell fills persist via `SetStructureBlock` (per-cell deltas, survive restart) and broadcast
+Cell fills persist via `SetStructureBlock` under the id of the ship they belong to (`StructureEditStoreId`: a player's
+second ship has its own rows; per-cell deltas, survive restart) and broadcast
 `StructureBlockChanged` so the landed/interior ship re-meshes. Hull persists in the ship snapshot.
 
 **No passive hull regen** of any kind (not in combat, not docked). Hull rises only by spending materials.

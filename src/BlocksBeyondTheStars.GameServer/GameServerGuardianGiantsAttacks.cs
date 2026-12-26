@@ -181,7 +181,7 @@ public sealed partial class GameServer
     private void HurtByGuardianGiant(GuardianGiantFight f, PlayerSession s, Vector3f from, float amount)
     {
         f.Fighters.Add(s.State.PlayerId);
-        HurtPlayer(s, f.Entity!, from, amount, GuardianGiantDeathReason);
+        HurtPlayer(s, f.Entity!, from, amount * ModeDamageFactor(f.Entity!), GuardianGiantDeathReason); // #4674
     }
 
     /// <summary>Two Guardian robots on free ground to its left and right (the ordinary walking machines).</summary>

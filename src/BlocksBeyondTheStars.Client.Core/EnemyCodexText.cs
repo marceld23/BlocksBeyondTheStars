@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Client
     {
         /// <summary>The chapter as uGUI rich text. <paramref name="l"/> localizes a key, <paramref name="itemName"/> names an
         /// item key in the reader's language.</summary>
-        public static string Build(IReadOnlyList<EnemyDefinition> enemies, ICollection<string> met, Func<string, string> l, Func<string, string> itemName)
+        public static string Build(IReadOnlyList<EnemyDefinition> enemies, ICollection<string> met, Func<string, string> l, Func<string, string> itemName, bool hardSurvival = false)
         {
             var sb = new StringBuilder(Head(enemies, met, l));
             foreach (var group in Groups(enemies))
@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
                 sb.Append(GroupHeading(group.Where, l));
                 foreach (var e in group.Enemies)
                 {
-                    sb.Append(Entry(e, met.Contains(e.Key), l, itemName));
+                    sb.Append(Entry(e, met.Contains(e.Key), l, itemName, hardSurvival));
                 }
             }
 
@@ -79,9 +79,11 @@ namespace BlocksBeyondTheStars.Client
             => "<b><size=20>" + l("ui.wiki.enemies.where_" + where) + "</size></b>\n\n";
 
         /// <summary>One enemy: its name (with "✓ met" when <paramref name="met"/>), health and damage (the stronger kind in
-        /// brackets), loot, what it is and the tip.</summary>
-        public static string Entry(EnemyDefinition e, bool met, Func<string, string> l, Func<string, string> itemName)
+        /// brackets), loot, what it is and the tip. In a Hard Survival world (<paramref name="hardSurvival"/>, #4674) the
+        /// damage is the one that mode's hits do, so the page never says less than the fight.</summary>
+        public static string Entry(EnemyDefinition e, bool met, Func<string, string> l, Func<string, string> itemName, bool hardSurvival = false)
         {
+            float mode = hardSurvival ? e.HardSurvivalDamage : 1f;
             var sb = new StringBuilder();
             var normal = e.Tier(EnemyTiers.Normal);
             e.Tiers.TryGetValue(EnemyTiers.Elite, out var elite);
@@ -98,10 +100,10 @@ namespace BlocksBeyondTheStars.Client
                 sb.Append(" (").Append(l("ui.wiki.enemies.elite")).Append(": ").Append(Health(elite)).Append(')');
             }
 
-            sb.Append("  ·  ").Append(l("ui.wiki.enemies.damage")).Append(": ").Append(Damage(e, normal, l));
+            sb.Append("  ·  ").Append(l("ui.wiki.enemies.damage")).Append(": ").Append(Damage(e, normal, l, mode));
             if (elite is not null)
             {
-                sb.Append(" (").Append(l("ui.wiki.enemies.elite")).Append(": ").Append(Damage(e, elite, l)).Append(')');
+                sb.Append(" (").Append(l("ui.wiki.enemies.elite")).Append(": ").Append(Damage(e, elite, l, mode)).Append(')');
             }
 
             if (normal.AttackRange > 0f) // #4373: one that shoots — how far away it still hits
@@ -144,21 +146,21 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A tier's damage: per second for a biter or a shooter, or — for one that bursts (#3096, the tank spider) —
         /// the burst at its centre, named as one; the guardian giant (#3676, no damage per second by design) shows the range
         /// of its blows (<see cref="GiantBlows"/>).</summary>
-        private static string Damage(EnemyDefinition e, EnemyTier tier, Func<string, string> l)
+        private static string Damage(EnemyDefinition e, EnemyTier tier, Func<string, string> l, float mode)
         {
             if (e.Key == GuardianGiantRules.EnemyKey && tier.DamagePerSecond <= 0f)
             {
-                return GiantBlows(l);
+                return GiantBlows(l, mode);
             }
 
             return tier.BurstDamage > 0f && tier.DamagePerSecond <= 0f
-                ? Number(tier.BurstDamage) + " (" + l("ui.wiki.enemies.burst") + ")"
-                : Dps(tier.DamagePerSecond);
+                ? Number(tier.BurstDamage * mode) + " (" + l("ui.wiki.enemies.burst") + ")"
+                : Dps(tier.DamagePerSecond * mode);
         }
 
         /// <summary>#3676: the guardian giant hurts only with its blows — the stomp, the leap's landing, the visor laser and the
-        /// thrown rock (<see cref="GuardianGiantRules"/>' numbers, each at full strength): "15–22 (per blow)".</summary>
-        public static string GiantBlows(Func<string, string> l)
+        /// thrown rock (<see cref="GuardianGiantRules"/>' numbers, each at full strength): "15–22 (per blow)", times the game mode's factor <paramref name="mode"/> (#4674).</summary>
+        public static string GiantBlows(Func<string, string> l, float mode = 1f)
         {
             float[] blows = { GuardianGiantRules.StompDamage, GuardianGiantRules.JumpDamage, GuardianGiantRules.LaserDamage, GuardianGiantRules.ThrowDamage };
             float min = float.MaxValue, max = 0f;
@@ -168,7 +170,7 @@ namespace BlocksBeyondTheStars.Client
                 max = Math.Max(max, b);
             }
 
-            string range = max > min ? Number(min) + "–" + Number(max) : Number(max);
+            string range = max > min ? Number(min * mode) + "–" + Number(max * mode) : Number(max * mode);
             return range + " (" + l("ui.wiki.enemies.per_blow") + ")";
         }
 

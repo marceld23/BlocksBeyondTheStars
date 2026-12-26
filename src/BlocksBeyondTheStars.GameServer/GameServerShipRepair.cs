@@ -353,7 +353,7 @@ public sealed partial class GameServer
         var look = HullCellLook.Of(design, cell);
         live.Set(cell, block, look.Tint, look.Glow, look.Shape);
         live.OwnerRemoved.Remove(cell); // asked for back on purpose — part of the ship again
-        _repo.SetStructureBlock(live.Id, cell, block.Value, look.Shape, look.Tint, look.Glow);
+        _repo.SetStructureBlock(StructureEditStoreId(live), cell, block.Value, look.Shape, look.Tint, look.Glow); // of THIS ship, not of the first one
 
         var msg = new StructureBlockChanged
         {
@@ -374,6 +374,8 @@ public sealed partial class GameServer
         {
             BroadcastToWorld(msg);
         }
+
+        PublishShipHatches(live); // #4669: a jamb is back
     }
 
     // ---------------- Test hooks ----------------
@@ -495,7 +497,7 @@ public sealed partial class GameServer
         var cell = live.Baseline.First(c => !live.Get(c).IsAir);
         var was = live.Get(cell);
         live.Set(cell, BlockId.Air);
-        _repo.SetStructureBlock(live.Id, cell, BlockId.AirValue);
+        _repo.SetStructureBlock(StructureEditStoreId(live), cell, BlockId.AirValue);
         string item = _content.BlockById(was) is { } def ? RepairItemForBlock(def) : HullPlatingItem;
         return (cell.X, cell.Y, cell.Z, item);
     }

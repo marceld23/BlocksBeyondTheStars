@@ -65,7 +65,7 @@ refreshed 2026-10-23.
 - [LOOK.md](LOOK.md) — the game's look (2026-11-22): light and sky, colour harmony and world generation 48, calm tiles,
   soft blocks, grass clumps, plants as bodies and their baked far picture, micro-block crowns, fur and feathers, rounded
   figures and tools, textured debris, billowy clouds, clear shallows, devices as forms inside their cube, ship station
-  decor, the cabin light limit and the editors' previews — per part what each graphics tier gets, the files, the limits.
+  decor, the cabin light limit, the editors' previews and the cockpit in first person (#4676) — per part what each graphics tier gets, the files, the limits.
 - [UI_AND_RENDER_CONCEPT.md](UI_AND_RENDER_CONCEPT.md) — UI + render concept, done vs. open.
 - [UI_PANELS.md](UI_PANELS.md) — the UiPanel base for modal in-world panels + the ClientContext panel registry, and
   the RigViews registry for the rig's other views.
@@ -112,7 +112,7 @@ refreshed 2026-10-23.
   plain cubes — face tiles in the atlas's extras band and the stored front of a block that faces you (#2124).
 - [HARD_SURVIVAL.md](HARD_SURVIVAL.md) — Hard Survival (#3765): the fourth world mode as six existing rules plus the
   death rule `Revive`, and the fallen — watching instead of respawning, the medkit at the place of death, the
-  alone-timer, what is (not) saved.
+  alone-timer, what is (not) saved. Also: what machines and robbers do when the rules change on a running world (#4668).
 - [HELD_ITEMS.md](HELD_ITEMS.md) — the item in your hand: what each kind is built from, a block's own look (dye,
   form, design, #2776), the first-person suit hand and its grips (#2777), carrying in third person, and the holster /
   draw of a quick-bar switch (#2778).
@@ -181,7 +181,8 @@ refreshed 2026-10-23.
   Restaurant with fries, order kiosks and the keepers' banter with Blocks King; since generation 57 (#4480) the police
   station in about half of the cities, kept by a settler in the old SPS armour; since generation 60 (#4592) the restaurant
   in about half of the cities, with its waiter; since generation 61 (#4619) the implant shop in about half of the cities,
-  with its cyborg trader.
+  with its cyborg trader; since generation 63 (#4682–#4684) the school with its teacher and its school
+  day, the scrapyard with its dealer and the fire station with its firefighter.
 - [POLICE.md](POLICE.md) — the shock cuffs that knock a robber down and arrest him (#4481) and the "Wanted:" police jobs
   on the board of a settlement with a police officer (#4482): the arrest rule, the wanted robber's hideout and return,
   what counts, the saved job.
@@ -221,7 +222,8 @@ refreshed 2026-10-23.
 - [GUARDIAN_SHIPS.md](GUARDIAN_SHIPS.md) — Guardian ships (#4433–#4438): the Guardian drone and the Guardian UFO as two ship
   types that exist only as wrecks — the hulls and the script that writes them, the `wreck` object of a ship (world rule,
   fixed origin, claim price, caches, breach size), the pools they stay out of, and where the truce, the scanner and the
-  repair in space are described.
+  repair in space are described, and how peaceful Guardian ships keep their distance (#4675); what the ship's AI sees in
+  first person (#4676).
 - [CIVILIZATIONS.md](CIVILIZATIONS.md) — lost civilizations (#3649, terrain generation 43): peoples defined as data whose
   ruins exist only on their home bodies — the civilization file and the `civilization` tag, homes pinned from the seed and
   the ocean guarantee, the stamp stage, underwater sites (the `seabed` seat, the water write mode, air pockets), `prop`

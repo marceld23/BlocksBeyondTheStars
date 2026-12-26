@@ -94,6 +94,45 @@ public sealed class AdminWorldModeTests : IDisposable
     }
 
     [Fact]
+    public void ThePlayersOwnMode_DoesNotHideThatNothingAttacksOnFootInASandboxWorld()
+    {
+        using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "foot"));
+        var link = new LoopbackLink();
+        using var st = new LoopbackServerTransport(link);
+        using var client = new LoopbackClientTransport(link);
+        ServerRules? rules = null;
+        client.PayloadReceived += payload => rules = NetCodec.Decode(payload) as ServerRules ?? rules;
+        var server = new SvGameServer(new BlocksBeyondTheStars.Shared.Configuration.ServerConfig { WorldName = "foot", Seed = 1, AutoSaveIntervalMinutes = 9999 }, _content, st, repo);
+        server.Start();
+        client.Connect("loopback", 0);
+        client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Justus" }), DeliveryMode.ReliableOrdered);
+        server.Tick(0.1);
+        client.Poll();
+        Assert.Equal("On", rules!.FootHostiles);
+        string slider = rules.PlanetEnemies;
+
+        // The world is Sandbox, the player plays Survival in it (#4668).
+        Command(client, server, "sandbox");
+        PlayerMode(client, server, "survival");
+        Assert.Equal("Survival", rules.GameMode);
+        Assert.Equal(slider, rules.PlanetEnemies); // the admin's setting is sent as it stands
+        Assert.Equal("Off", rules.FootHostiles);
+
+        // The other way round the world has its machines; this player's own mode says that they leave them alone.
+        Command(client, server, "explorer");
+        PlayerMode(client, server, "creative");
+        Assert.Equal("Creative", rules.GameMode);
+        Assert.Equal("On", rules.FootHostiles);
+    }
+
+    private static void PlayerMode(LoopbackClientTransport client, SvGameServer server, string mode)
+    {
+        client.Send(NetCodec.Encode(new AdminCommandIntent { Command = "set_mode", TargetPlayer = "Justus", StringArg = mode }), DeliveryMode.ReliableOrdered);
+        server.Tick(0.1);
+        client.Poll();
+    }
+
+    [Fact]
     public void TheMode_IsSavedWithTheWorld()
     {
         {

@@ -14,7 +14,10 @@ the school club, and Jafar's restaurant in the shape of a bag of fries.
   gear (§10, #4480);
 - since generation 60 a **restaurant** whose waiter serves plates, roasts and house drinks (§11, #4592, #4593);
 - since generation 61 an **implant shop** whose cyborg trader sells cyber parts and where body parts can be changed (§12,
-  #4619).
+  #4619);
+- since generation 63 a **school** where a teacher gives lessons and the town's children sit in class in the morning (§13,
+  #4682), a **scrapyard** whose dealer sells parts and buys scrap (§14, #4683) and a **fire station** with a red engine, whose
+  firefighter sells water, drinks and first aid (§15, #4684).
 
 The world-generation side is **terrain generation 52** (`WorldDescription.CityBuildingsGeneration`; see
 [WORLD_GENERATION.md](WORLD_GENERATION.md) §67): only a body stamped for the first time in a world of that generation
@@ -114,7 +117,8 @@ exactly as before — pinned by plan fingerprints of generation-51 cities and to
 ## 2. The people: city posts
 
 `CityPosts` (`src/BlocksBeyondTheStars.Shared/Definitions/CityPosts.cs`) is the table of the keepers (the police
-officer joined in generation 57, §10):
+officer joined in generation 57, §10; the waiter and the cyborg trader have their own sections, §11 and §12; the last three
+rows joined in generation 63, §13–§15):
 
 | Marker (= job) | Role | Market theme | Building function | Held | Nameplate |
 |---|---|---|---|---|---|
@@ -122,6 +126,11 @@ officer joined in generation 57, §10):
 | `pharmacist` | vendor | `medics` (the doctor's goods) | `pharmacy` | `npc_medkit` | `npc.role.pharmacist` |
 | `mechanic` | settler | — | `garage` | `npc_hammer` | `npc.role.mechanic` |
 | `police_officer` | vendor | `police` (police gear) | `police` | one of `guardian_sword`/`_spear`/`_laser` | `npc.role.police_officer` |
+| `waiter` | vendor | `restaurant` | `restaurant` | — | `npc.role.waiter` |
+| `cyborg_trader` | vendor | `implant_shop` | `implant_shop` | — | `npc.role.cyborg_trader` |
+| `teacher` | settler | — | `school` | `npc_book` | `npc.role.teacher` |
+| `scrap_dealer` | vendor | `scrap` | `scrapyard` | `npc_hammer` | `npc.role.scrap_dealer` |
+| `firefighter` | vendor | `fire` | `fire_station` | — | `npc.role.firefighter` |
 
 plus `CityPosts.Clock` = `"clock"` and `CityPosts.MayorNameKey` = `"npc.role.mayor"`.
 
@@ -138,7 +147,8 @@ residents and before the children:
 - **living in the building:** `ReserveCityPostBeds` sets the bed nearest each post marker (within
   `CityPostBedReach`, 12 blocks) aside before the resident count is taken and before anybody else picks a bed — so
   nobody else moves into the mayor's flat, and a place with few beds (an Earth metropolis below its cap) never leaves
-  a keeper without one. A settlement without the markers reserves nothing;
+  a keeper without one. A settlement without the markers reserves nothing. In a world from generation 63 on a keeper never
+  takes a child's bed, and a bed on the keeper's own lot (`SettlementStructure.Lots`) goes before a nearer one next door;
 - **on top of** `ResidentCap(tier)`, like the profession residents: a city at its cap still has its mayor;
 - none in a ruin (a ruined settlement spawns nobody).
 
@@ -368,6 +378,7 @@ four buildings. An older world's metropolises compose exactly as before, and the
 | the police station's door sign (§10) | `client/Assets/Resources/icons/place_sign_police.png` | see [NOTICES.md](../../NOTICES.md) |
 | the restaurant's door sign (§11) | `client/Assets/Resources/icons/place_sign_restaurant.png` | see [NOTICES.md](../../NOTICES.md) |
 | the implant shop's door sign (§12) | `client/Assets/Resources/icons/place_sign_implant_shop.png` | see [NOTICES.md](../../NOTICES.md) |
+| the three door signs of the town life (§13–§15) | `client/Assets/Resources/icons/place_sign_{school,scrapyard,fire_station}.png` | see [NOTICES.md](../../NOTICES.md) |
 
 The buildings themselves are plain blocks, and the dials are drawn by the client — no texture. No new sound.
 
@@ -533,7 +544,8 @@ pharmacist the waiter lives in the building, stands behind the counter by day an
   client shows the plain person.
 - **The talk.** One of five lines about the food (`npc.waiter.line.1..5`), in turn, with a nod — the keeper-banter path
   (`GameServerKeeperBanter.cs`), like the police officer.
-- **The counter** `restaurant` (`data/market.json`): steak plate, roast plate, steak, roast beef, roast poultry, ham,
+- **The counter** `restaurant` (`data/market.json`): steak plate, roast plate, steak, roast beef, roast poultry, ham;
+  without meat (#4680) vegetable plate, veggie burger, noodles with tomato sauce, mushroom skewers, algae soup, pancakes;
   children's punch, star lemonade, comet cola and nebula smoothie. All `exclusive` (the travelling merchant never carries
   one of these lots), and it buys nothing. The innkeeper's counter `tavern` is described in
   [ECONOMY.md](ECONOMY.md).
@@ -635,3 +647,137 @@ Measured over 200 world seeds × nine cities: **51 %** of the cities.
   kits and the share, the counter's rotation and real prices, the texts, changing a part in the shop and nowhere else, the
   trader in a real generation-61 city), `ImplantShopGenerationPinTests` (generation-60 city plans, cast and Earth bit for bit
   as before), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`, `CityPostsTests`, `CyborgLookTests` (client).
+
+## 13. The school (generation 63, #4682)
+
+A cheerful **school** with a **teacher**, a classroom for eight pupils and a fenced schoolyard. It stands in more than half of the new
+cities and in some of the new towns. The same generation brings the scrapyard (§14), the fire station (§15) and the family houses
+([LIVELY_PLACES.md](LIVELY_PLACES.md) §6).
+
+- **The gate.** Terrain generation **63** (`WorldDescription.TownLifeGeneration`, see
+  [WORLD_GENERATION.md](WORLD_GENERATION.md) §82.3). No new block, no new message or field: save version and protocol stay.
+- **The kits.** `city_grown_8` / `city_grid_8` and `town_grown_4` / `town_grid_4` (`minTerrainGeneration` 63) are the seventh city and the
+  third town kits plus the entries of the table; those carry `maxTerrainGeneration` 62.
+- **Not a draw.** For these three functions the weight of an entry is the **chance in per cent** that a settlement has the building, on
+  top of its other buildings (`SettlementPlanner.PickExtras`). So the older buildings keep their shares. An entry marked `required` (or with a
+  `min`) always comes, whatever its weight.
+- **The tool.** `uv run --no-project python tools/gen_town_life_modules.py` writes all modules of §13–§15, the family houses, the
+  kits and Earth's districts (upsert by key, idempotent) and caps the kits before. Run it **after** the implant shop's script. Never edit
+  its output by hand.
+
+| Function | Module (each with `_alien`) | Size W × H × L | Ring | Keeper marker | Chance |
+|---|---|---|---|---|---|
+| `school` | `city_school_1` | 22 × 14 × 11 | 1 | `teacher` | 60 % |
+| `school` | `town_school_1` | 19 × 14 × 11 | 1 | `teacher` | 38 % |
+| `scrapyard` | `city_scrapyard_1` (house and yard) | 22 × 11 × 12 | 2 | `scrap_dealer` | 35 % |
+| `scrapyard` | `city_scrapyard_2` (yard only) | 14 × 9 × 12 | 2 | none | 18 % |
+| `fire_station` | `city_fire_station_1` | 17 × 15 × 13 | 1 | `firefighter` | 52 % |
+
+Measured over 400 seeds per kit: a school in **63 %** of the cities and **43 %** of the towns, a fire station in **55 %** and a scrapyard in
+**50 %** of the cities. The older city buildings keep their shares within one point. In a grown city three plain houses make room for each of
+the new buildings; the numbers are in [WORLD_GENERATION.md](WORLD_GENERATION.md) §82.3.
+
+**The house.** Two storeys in warm yellow with a band of bright colours between them, a gable roof and a brass bell beside the front
+door. In the **classroom** the board hangs on the west wall: a dark panel with chalk-white lines. Two rows of four desks face it; a desk is a
+table with a chair. A side door leads to the yard, the stairs at the back lead to the teacher's flat with the bed and the
+books. The town's school is two columns narrower and its yard one.
+
+**The yard.** A bright fence, grass, a sandpit, a climbing tower with a ladder and a slide, a bench and a tree.
+
+**The markers.**
+
+| Marker | Count | Where |
+|---|---|---|
+| `teacher` | 1 | in front of the board, (2, 1, 5) |
+| `pupil` | 8 | the free cell behind each chair; the only chair beside it is its own. City x 6 and 9, town x 5 and 8, z 2, 4, 6, 8 |
+| `schoolyard` | 4 | free cells in the yard |
+| `entrance`, `door_slide` | 1, 2 | the front door with the sign, the side door to the yard |
+
+The two kinds `pupil` and `schoolyard` (`SettlementPlanBaker.PupilMarker`, `SchoolyardMarker`) come out of the bake like every other
+marker and mean nothing to an older reader.
+
+### The teacher
+
+`CityPosts` row `teacher`: a **settler** with a book in the hand, look `teacher`, who sells nothing. The teacher lives above the
+classroom and stands at the board by day; the nameplate says so (`npc.activity.teaching`).
+
+- **The look.** `TownLifeLook` (`Client.Core`; drawn by `PlayerAvatar.TownLife.cs`) keeps the person's own clothes and adds dark glasses
+  frames and a teal scarf. The same class holds the looks of the scrap dealer and the firefighter: plain boxes on the pivots of the
+  person, no texture, no light, nothing per frame, the same on every graphics tier. An older client shows the plain person.
+- **The talk.** One of five lines about the class (`npc.teacher.line.1..5`), in turn, with a nod. The teacher is a resident like the
+  mayor, so the ordinary talk of a settler opens beside the line.
+
+### The school day
+
+In a settlement with a school up to **six** children live (`SchoolDaySystem.SchoolChildCap`; two or three elsewhere), in the children's
+beds nearest to the school. From about eight to noon they sit in class: one child per `pupil` marker, on the chair in front of it, **rain
+or not**. At noon they run out into the yard, whose four spots stay places to play. A child without a free place, or one that lives more
+than 56 blocks away, plays as everywhere else. The rules and the numbers: [NPC_ROUTINES.md](NPC_ROUTINES.md) §6b. A settlement without
+`pupil` markers — every settlement of an older world — has no school day.
+
+Every third answer of such a child is about school, by the time of day (`npc.child.school.<morning|afternoon|evening>.<1..2>`); the
+morning ones are said in class only.
+
+### The school in Earth's metropolises
+
+`city_earth_6` (from generation 63) is `city_earth_5` with children's beds beside the notice house and the inn, plus three random
+districts:
+
+| District | Role | Weight | Share of the cities | What stands there |
+|---|---|---|---|---|
+| `earth_notice_house_2` | `city_hall` | required | all | the notice house on its square, two family houses (4 children's beds) |
+| `earth_inn_2` | `city_hall` | required | all | the inn with its garden, a family house (2 children's beds) |
+| `earth_school_1` | `city_housing` | 5 | 61 % | the school, two family houses (4 children's beds) |
+| `earth_scrapyard_1` | `city_tower` | 2 | 55 % | the scrapyard with the dealer's house, two family houses (4) |
+| `earth_fire_station_1` | `city_housing` | 4 | 55 % | the fire station, two family houses (4) |
+
+The shares are measured over 200 world seeds × nine cities. The older random districts have higher weights in this kit (pharmacy, police,
+restaurant and implant shop 4, garage 3), so they stand as often as before: 53 %, 53 %, 52 %, 54 % and 69 % (51 %, 52 %, 50 %, 51 %, 67 % in
+`city_earth_5`). A small metropolis such as Berlin has no housing district, so it never has a school or a fire station.
+
+## 14. The scrap dealer and the scrapyard (generation 63, #4683)
+
+A city has at most one scrapyard, of one of two kinds. **Yard and house** (`city_scrapyard_1`): in the house the **scrap dealer** stands
+behind a counter in the open front, with old parts on the shelf and a bed in the back room; a big cogwheel on the roof shows the way.
+**The yard alone** (`city_scrapyard_2`): an open gate under an arch, nobody lives there, no door and so no door sign.
+
+Both yards hold the wreck of a small ship, two heaps of scrap, stacks of old wheels and a crane with a piece of scrap on its hook. The
+blocks a player can sell — scrap heaps, scrap metal, rusted plates — are **few on purpose** (between 8 and 20 per yard, `TownLifeModuleTests`); the big
+shapes are plain metal, tinted like rust. The yard lies in the outer ring of a city.
+
+**The dealer** (`scrap_dealer`): a vendor in an orange shirt and blue-grey overalls with knee patches, a cap with goggles, a wrench at the
+belt and a hammer in the hand (`TownLifeLook`). Five lines (`npc.scrap_dealer.line.1..5`), in turn.
+
+**The counter** `scrap` (`data/market.json`): parts of all kinds — iron plates, metal panels, wire, cable, gears, fittings, lubricant, a
+magnet, energy cells, engine panels and a plain pickaxe every day; a hand scanner, a machete, a fan and a mine cart every second day; an
+engine nozzle and a circuit board every third. It **buys** the group `@salvage` — scrap heaps, scrap metal, rusted panels, broken machines,
+bones, robber cloth — for the same share as the return machine. Everything is `exclusive`.
+
+**No money loop.** The dealer sells nothing it buys, and no recipe makes salvage. `TownLifePeopleTests` carries the dealer's goods to every
+other counter and builds everything that can be built from them alone: with the largest discount nothing pays up to the first blueprints,
+without a discount nothing up to the third step of the tech tree. Iron plates and cable carry a shelf price above their value for that reason.
+
+## 15. The fire station (generation 63, #4684)
+
+A red and white hall with a flame over a gate four blocks wide. In the hall stands a red **fire engine**: a cab with windows, black
+wheels, a white stripe, two blue lights and a ladder on top. The lights are ordinary lamp blocks: steady, **they never flash**. Beside the hall lies the
+room of the **firefighter** (`firefighter`, at (7, 1, 4) beside the engine) with the bed, a table and lockers. On the back corner stands
+the hose tower with hoses hanging in its open top.
+
+The ladder on the engine is a fence laid on its back. Such a form has no mirror image, so the planner never mirrors this building.
+
+**The firefighter** (`firefighter`): a vendor in a navy jacket with bright stripes and a red helmet with a yellow badge (`TownLifeLook`),
+nothing in the hands. Five lines (`npc.firefighter.line.1..5`), in turn.
+
+**The counter** `fire`: water (eight for a few credits), iced tea, star lemonade and berry juice; medpacks every day and a field medkit every
+second; a helmet, a suit liner and, every second day, an alarm siren; hearty stew, bread and ham for the crew. All `exclusive`; it buys
+nothing. Water is a free good, so its shelf `price` alone makes it one, and nobody pays for it. There is no bucket and no fire helmet among
+the items; the helmet for sale is the ordinary protective one.
+
+**Texts and signs of §13–§15** (English and German): `npc.role.*`, `ui.role_short.{school,scrapyard,fire_station}`,
+`ui.vendor.theme.{scrap,fire}`, `npc.activity.{teaching,to_school,in_class}`, the lines above. Door signs: §8. No new sound.
+
+**Tests for §13–§15.** `TownLifePeopleTests` (posts, texts, both counters, the money loop, a real generation-63 city with its keepers, its
+children in class and a restart), `SchoolDayTests` (the school day by the clock), `TownLifeLookTests` (client), `TownLifeModuleTests` (sizes, doors, every bed, desk and post reachable on foot, the desks face the board, the count
+of scrap, no block that works), `TownLifePlanTests` (kits, shares, children's beds), `TownLifeWorldTests` (a real
+generation-63 world and Earth), `TownLifeGenerationPinTests` (generation 62 as before), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`.

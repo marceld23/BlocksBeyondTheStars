@@ -625,6 +625,12 @@ public sealed partial class WorldGenerator
         // Terrain generation 22 (#2370/#2371): the pockets reach their designed half-height, and some of them seep.
         public bool OilFullHeight, OilSeeps;
 
+        // Terrain generation 63 (#4672): the lakes in a landform's hollow end at their rim (WorldGenerator.RimLakesGen63.cs).
+        public bool RimLakes;
+
+        // #4685 (generation 63): a world whose rule allows oil never goes without a pocket.
+        public bool OilGuarantee;
+
         // Terrain generation 21 (#2331, the spectacle package): the family gates, all false below generation 21.
         public bool PillarIslands, ArchClusters, MesaClusters, TableVariants, WaveRocks, Abris, Portals, DaylightHalls, FossilRidges, BoneStrata;
 
@@ -1181,6 +1187,7 @@ public sealed partial class WorldGenerator
                 }
 
                 w.BaseForm.RestrictFeatures(w); // #3977: a form drops the gates it does not carry, before the rows are chosen
+                w.RimLakes = HasRimLakes(w); // #4672: after the form's own gates - a map world has no calderas, so no caldera lakes
                 var offsets = new System.Collections.Generic.List<LandmarkOffsetFn>(LandmarkKinds.Length);
                 var seaOffsets = new System.Collections.Generic.List<LandmarkOffsetFn>();
                 var paints = new System.Collections.Generic.List<LandmarkPaintFn>();
@@ -1229,6 +1236,7 @@ public sealed partial class WorldGenerator
                 {
                     w.OilFullHeight = w.OilPockets; // #2370: the half-height reads hash bits no older roll used
                     w.OilSeeps = w.OilPockets && !planet.IsGasWorld; // #2371: about a third reach the surface (no gas sea)
+                    w.OilGuarantee = w.OilSeeps && _terrainGeneration >= WorldDescription.TownLifeGeneration; // #4685: never without one
                 }
 
                 ulong uh = Noise.Hash(seed ^ 0x57FADE, 2, 4, 8);

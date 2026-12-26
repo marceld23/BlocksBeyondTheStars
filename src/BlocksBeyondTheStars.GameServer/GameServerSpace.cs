@@ -451,9 +451,9 @@ public sealed partial class GameServer
         }
 
         bool wet = LandingFootprintWet(planet, cx, cz);
-        int seaLevel = _generator.SeaLevel(planet);
+        int seaLevel = PadWaterLevel(planet, cx, cz, out bool water);
         int seaDepth = wet && seaLevel != int.MinValue ? seaLevel - groundY : 0;
-        bool islet = wet && seaDepth > ShallowSeabedDepth && _generator.SeaIsWater(planet);
+        bool islet = wet && seaDepth > ShallowSeabedDepth && water;
         int depth = 0;
         if (wet && !islet)
         {
@@ -473,6 +473,20 @@ public sealed partial class GameServer
             Depth = depth,
             Islet = islet,
         };
+    }
+
+    /// <summary>The level an islet pad at a column rises over, and whether that is water: the sea - or, in the middle of a wide
+    /// crater lake (terrain generation 63, #4672), the LAKE, which is water whatever the world's sea is made of.</summary>
+    private int PadWaterLevel(PlanetType planet, int cx, int cz, out bool water)
+    {
+        if (_generator.TryGetRimLake(planet, cx, cz, out int lakeTop, out _, out bool lavaLake) && !lavaLake)
+        {
+            water = true;
+            return lakeTop;
+        }
+
+        water = _generator.SeaIsWater(planet);
+        return _generator.SeaLevel(planet);
     }
 
     /// <summary>What a classic pad (pre-generation-2 save, #1665) becomes — the #1453/#1454 rule, frozen: still
@@ -1498,6 +1512,13 @@ public sealed partial class GameServer
     /// <summary>Pad centres (index, x, z) on the active world, for tests/inspection.</summary>
     public IReadOnlyList<(int Index, int X, int Z)> LandingPadCenters
         => _landingPads.ConvertAll(p => (p.Index, p.CenterX, p.CenterZ));
+
+    /// <summary>Test hook (#4672): what a pad whose place is decided at a column of the active world becomes.</summary>
+    public (int CenterY, bool Islet, bool Wet, bool Molten) DecidePadForTest(int x, int z)
+    {
+        var pad = DecidePad(_world.Planet, 0, x, z);
+        return (pad.CenterY, pad.Islet, pad.Wet, pad.LavaIslet);
+    }
 
     /// <summary>Test hook: the active world's sea level (int.MinValue on a dry world).</summary>
     public int SeaLevelForTest() => _generator.SeaLevel(_world.Planet);

@@ -83,7 +83,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A Guardian weapon's own held model with its lights blue: a glowing (<c>energy</c>) part that is still
         /// red-dominant has its red and blue change places (#ff2a2a → #2a2aff); a part that is already blue (the player's
-        /// Guardian gear is blue in the data since #4502) and the dark metal (and the spear's gold) stay as they are.
+        /// Guardian gear is blue in the data since #4502) and the metal stay as they are.
         /// Empty when the item has no model (the caller then draws the item as it is).</summary>
         public static List<HeldModelPart> BlueParts(ItemDefinition? weapon) => BlueParts(weapon?.HeldModel);
 
@@ -93,7 +93,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#4502: a Guardian weapon's own held model as the core's machines carry it — every glowing (<c>energy</c>)
         /// part that is blue-dominant turns red (<see cref="ToRed"/>: #3d8cff → #ff3d3d, the white core #e0ecff → #ffe0e0);
-        /// the dark metal and the spear's gold stay. The enemy robots and the legionary hold the very models the player holds,
+        /// the metal stays. The enemy robots and the legionary hold the very models the player holds,
         /// whose lights are blue in the data, and stay red. Empty when there is no model (the caller then draws the item as it
         /// is).</summary>
         public static List<HeldModelPart> RedParts(IReadOnlyList<HeldModelPart>? model)

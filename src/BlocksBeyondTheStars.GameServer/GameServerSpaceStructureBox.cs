@@ -108,10 +108,12 @@ public sealed partial class SpaceStructure
         _trackedCount--;
     }
 
-    /// <summary>After every cell write: the derived delta notes the cell, the shell learns what it laid open.</summary>
+    /// <summary>After every cell write: the derived delta notes the cell, a ship's hatches are measured again when the cell
+    /// lies in reach of one (#4669), the shell learns what it laid open.</summary>
     private void AfterSet(Vector3i pos)
     {
         Touched?.Add(pos);
+        Hatches?.CellChanged(pos);
         if (Shell is null)
         {
             return;

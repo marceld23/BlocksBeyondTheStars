@@ -102,7 +102,7 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal(new[] { "sol_earth" }, t.PlanetTypes);
         Assert.Empty(t.Rows); // expanded at load
 
-        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader })
+        foreach (string post in new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader, CityPosts.Teacher, CityPosts.ScrapDealer, CityPosts.Firefighter })
         {
             Assert.Equal(post == keeper ? 1 : 0, MarkersOf(t, post).Count);
         }
@@ -261,7 +261,9 @@ public sealed class EarthCityBuildingsTests : IDisposable
         Assert.Equal("city_earth_4", SvGameServer.EarthCityKitFor(WorldDescription.RestaurantGeneration)); // #4592
         Assert.Equal("city_earth_4", SvGameServer.EarthCityKitFor(WorldDescription.ImplantShopGeneration - 1));
         Assert.Equal("city_earth_5", SvGameServer.EarthCityKitFor(WorldDescription.ImplantShopGeneration)); // #4619
-        Assert.Equal("city_earth_5", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
+        Assert.Equal("city_earth_5", SvGameServer.EarthCityKitFor(WorldDescription.TownLifeGeneration - 1));
+        Assert.Equal("city_earth_6", SvGameServer.EarthCityKitFor(WorldDescription.TownLifeGeneration)); // #4681
+        Assert.Equal("city_earth_6", SvGameServer.EarthCityKitFor(WorldDescription.CurrentTerrainGeneration));
     }
 
     [Fact]

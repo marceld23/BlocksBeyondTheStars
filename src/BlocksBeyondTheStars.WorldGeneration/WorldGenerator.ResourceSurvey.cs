@@ -33,7 +33,8 @@ public sealed class ResourceSurvey
     /// <summary>The planet type's veins, as dense as this world generates them — richest first.</summary>
     public List<SurveyedVein> Veins { get; set; } = new();
 
-    /// <summary>Oil pockets deep underground (living worlds, generation 18+).</summary>
+    /// <summary>Oil pockets deep underground (living worlds, generation 18+). With the body's size given, what this very world
+    /// holds (#4685); without it, what its type allows.</summary>
     public bool OilPockets { get; set; }
 
     /// <summary>Data caches in the deep rock.</summary>
@@ -60,8 +61,11 @@ public sealed partial class WorldGenerator
 {
     /// <summary>Surveys <paramref name="planet"/> as the body <paramref name="locationId"/> generates it.
     /// <paramref name="frontierOreBoost"/> and <paramref name="cratered"/> are the values the server stamps on that body's
-    /// world (the frontier tier's rare-vein boost; an airless moon's crater regolith).</summary>
-    public ResourceSurvey SurveyResources(PlanetType planet, string locationId, double frontierOreBoost, bool cratered)
+    /// world (the frontier tier's rare-vein boost; an airless moon's crater regolith). <paramref name="circumference"/> is that
+    /// body's size: with it the oil answer comes from the pockets that world really has (#4685 — on a world older than
+    /// generation 63 the cells may have rolled none), looked up on a sibling generator so that this one keeps its world mode;
+    /// 0 asks only the type's rule.</summary>
+    public ResourceSurvey SurveyResources(PlanetType planet, string locationId, double frontierOreBoost, bool cratered, int circumference = 0)
     {
         long locationSalt = string.IsNullOrEmpty(locationId) ? 0L : StableHash(locationId);
         long seed = _worldSeed ^ StableHash(planet.Key) ^ locationSalt; // = PlanetSeed for that body
@@ -96,10 +100,25 @@ public sealed partial class WorldGenerator
         // = HasOilPockets for that body — and never a gas giant (#2375): its pockets would lie in the gas sea, which the
         // column fills before the oil branch, so not one cell of oil is ever written there.
         survey.OilPockets = _terrainGeneration >= WorldDescription.OilGeneration
-                            && planet.HasLife && !planet.Cratered && !cratered && !planet.IsGasWorld;
+                            && planet.HasLife && !planet.Cratered && !cratered && !planet.IsGasWorld
+                            && (circumference <= 0 || BodyHoldsOil(planet, locationId, circumference, frontierOreBoost));
         survey.SurfaceOutcrops = _terrainGeneration >= WorldDescription.ToxicWorldsGeneration
                                  && !planet.Cratered
                                  && WorldTraits.For(planet, RosterSeedFor(_worldSeed, locationId), _terrainGeneration).OreOutcrops;
         return survey;
+    }
+
+    /// <summary>Asks the generator of that very world for its pockets. From generation 63 on every world the rule allows has one,
+    /// so only an older world is looked at: the natural ground over the pockets its cells rolled, cached per world.</summary>
+    private bool BodyHoldsOil(PlanetType planet, string locationId, int circumference, double frontierOreBoost)
+    {
+        if (_terrainGeneration >= WorldDescription.TownLifeGeneration)
+        {
+            return true;
+        }
+
+        var body = CreateSibling();
+        body.SetWorldMode(circumference, cratered: false, landingPads: null, locationId, frontierOreBoost);
+        return body.HoldsOilPocket(planet);
     }
 }

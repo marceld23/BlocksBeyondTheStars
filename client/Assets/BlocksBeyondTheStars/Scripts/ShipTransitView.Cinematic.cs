@@ -156,10 +156,7 @@ namespace BlocksBeyondTheStars.Client
             };
 
             // #3159: the doors are entities of their own — the hull lifts off with copies of them (or its hatch shut by the plan).
-            if (Game.Views.Doors?.CloneDoorsWithin(DoorBox(f), root.transform) == null)
-            {
-                ShipHatchDoor.Build(root.transform, ShipHatchDoor.PlanFor(model), Vector3.zero);
-            }
+            DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(f), root.transform, model);
 
             f.Light = FxLights.Attach(root.transform, f.Box.center - f.Rest + Vector3.down * (f.Box.extents.y + 1.5f), EngineGlowColor, 0f, 18f, flicker: true);
             _flights.Add(f);
@@ -196,8 +193,7 @@ namespace BlocksBeyondTheStars.Client
             };
             f.Stand = ShipCinematicFx.CloneRenderers(root, "RemoteTouchdownShip");
             f.Stand.transform.SetParent(transform, true);
-            f.Doors = Game.Views.Doors?.CloneDoorsWithin(DoorBox(f), f.Stand.transform)
-                      ?? ShipHatchDoor.Build(f.Stand.transform, ShipHatchDoor.PlanFor(model), Vector3.zero);
+            f.Doors = DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(f), f.Stand.transform, model);
             ShipCinematicFx.SetRenderersEnabled(root, false);
             Game.Views.Doors?.SetDoorsHiddenWithin(DoorBox(f), true);
             f.Stand.transform.position = f.Rest + Vector3.up * f.Drop;

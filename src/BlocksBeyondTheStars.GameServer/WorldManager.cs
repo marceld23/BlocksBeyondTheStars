@@ -55,6 +55,12 @@ internal sealed class SettlementInstance
     /// <summary>Server uptime until which <see cref="Anchors"/> are kept.</summary>
     public double AnchorsUntil { get; set; }
 
+    /// <summary>#4682: the school's places (<see cref="SchoolDaySystem.SchoolOf"/>), read from the markers on first use — null
+    /// with <see cref="SchoolBuilt"/> set means the settlement has none.</summary>
+    public SchoolPlaces? School { get; set; }
+
+    public bool SchoolBuilt { get; set; }
+
     /// <summary>The lively places: the far silhouette (<c>GameServer.PlaceSilhouetteOf</c>), built on first use — null with
     /// <see cref="SilhouetteBuilt"/> set means the settlement has none.</summary>
     public LandmarkSilhouette? Silhouette { get; set; }
@@ -607,7 +613,11 @@ internal sealed class LoadedWorld
     /// player placed themselves.</summary>
     public Dictionary<Vector3i, double> WeatherDeposits { get; } = new();
 
-    /// <summary>Throttle for the snow accumulation/melt pass.</summary>
+    /// <summary>#4677: the cells a sandstorm's drifts lie in, with the calm seconds left before the wind carries each away. The
+    /// sand counterpart of <see cref="WeatherDeposits"/>, in the same <c>weather_deposit</c> table, told apart by the block.</summary>
+    public Dictionary<Vector3i, double> SandDrifts { get; } = new();
+
+    /// <summary>Throttle for the snow and sand pass.</summary>
     public double SinceWeatherDeposit { get; set; }
 
     /// <summary>Festival-placed cells on this world (#3006: the pumpkins of the harvest festivals) with the block each holds.

@@ -4,8 +4,10 @@
 // values      hand-set credits per unit for everything found, grown or looted (iron ore = 10). A crafted good is NOT
 //             listed: it is worth its ingredients times the tier factor of its recipe's blueprint depth (tierFactors),
 //             worked out in code (MarketValues). A good without a value is not traded at all.
-// free        ingredients that cost nothing and add nothing (water).
-// neverBought goods no vendor pays for (terrain), so digging is no money source.
+// free        ingredients that cost nothing and add nothing (water). Nobody buys them; a counter that sells one names its
+//             price (the fire station's water).
+// neverBought goods no vendor pays for (terrain), so digging is no money source — and algae soup (#4680): algae grow from
+//             plain water, so its hand-set value only prices the restaurant's bowl.
 // groups      named lists a buy list refers to as "@name".
 // counters    per vendor theme: sells (item, count = lot size, price = shelf price of the lot, stock = normal stock in
 //             units, rotation = in stock every n-th day, exclusive = never with the travelling merchant), buys (items or
@@ -47,12 +49,12 @@
     "wool": 7, "bone": 3, "mushroom_cap": 4, "mushroom_stem": 3, "fruit_round": 4, "fruit_long": 4,
     "fruit_grape": 4, "fruit_banana": 4, "pumpkin": 8, "blue_blossom": 6, "leaf_tea": 4, "honey": 12,
     "marigold_seed": 4, "flower_seed": 3, "bush_cutting": 8, "sapling_bush": 10,
-    "burger": 16, "fries": 8, "hot_cocoa": 10, "comet_cola": 3,
+    "burger": 16, "fries": 8, "hot_cocoa": 10, "comet_cola": 3, "algae_soup": 12,
     "stone": 0.6, "sand": 0.6, "dirt": 0.6, "basalt": 1.7,
     "scrap_pile": 7, "scrap_metal": 12, "rusted_panel": 12, "broken_machine": 22, "robber_cloth": 15
   },
   "free": ["water", "ice"],
-  "neverBought": ["stone", "sand", "dirt", "basalt"],
+  "neverBought": ["stone", "sand", "dirt", "basalt", "algae_soup"],
   "groups": {
     "ores": ["iron_ore", "copper_ore", "silicate", "carbon", "lead_ore", "sulfur_ore", "tin_ore", "zinc_ore",
              "aluminium_ore", "nickel_ore", "lithium_ore", "titanium_ore", "cobalt_ore", "tungsten_ore",
@@ -272,6 +274,12 @@
         { "item": "roast_beef", "exclusive": true },
         { "item": "roast_poultry", "exclusive": true },
         { "item": "ham", "count": 2, "exclusive": true },
+        { "item": "vegetable_plate", "exclusive": true },
+        { "item": "veggie_burger", "exclusive": true },
+        { "item": "tomato_noodles", "exclusive": true },
+        { "item": "mushroom_skewer", "count": 2, "exclusive": true },
+        { "item": "algae_soup", "exclusive": true },
+        { "item": "pancake", "exclusive": true },
         { "item": "kids_punch", "count": 2, "price": 12, "exclusive": true },
         { "item": "star_lemonade", "count": 2, "price": 12, "exclusive": true },
         { "item": "comet_cola", "count": 2, "price": 12, "exclusive": true },
@@ -287,6 +295,45 @@
         { "item": "reflex_booster_1", "rotation": 3, "stock": 1, "exclusive": true },
         { "item": "synth_muscles_1", "rotation": 3, "stock": 1, "exclusive": true },
         { "item": "cyber_legs_1", "rotation": 3, "stock": 1, "exclusive": true }
+      ],
+      "buys": []
+    },
+    "scrap": {
+      "sells": [
+        { "item": "iron_plate", "count": 4, "price": 120, "exclusive": true },
+        { "item": "metal_panel", "count": 8, "exclusive": true },
+        { "item": "copper_wire", "count": 6, "exclusive": true },
+        { "item": "cable", "count": 4, "price": 60, "exclusive": true },
+        { "item": "bronze_gear", "count": 2, "exclusive": true },
+        { "item": "brass_fitting", "count": 2, "exclusive": true },
+        { "item": "lubricant", "count": 2, "exclusive": true },
+        { "item": "magnet", "exclusive": true },
+        { "item": "energy_cell_1", "count": 2, "exclusive": true },
+        { "item": "engine_panel", "count": 2, "stock": 8, "exclusive": true },
+        { "item": "wood_pickaxe", "stock": 2, "exclusive": true },
+        { "item": "hand_scanner", "rotation": 2, "stock": 1, "exclusive": true },
+        { "item": "machete", "rotation": 2, "stock": 1, "exclusive": true },
+        { "item": "fan", "rotation": 2, "stock": 2, "exclusive": true },
+        { "item": "mine_cart", "rotation": 2, "stock": 2, "exclusive": true },
+        { "item": "engine_nozzle", "rotation": 3, "stock": 1, "exclusive": true },
+        { "item": "circuit_board", "rotation": 3, "stock": 1, "exclusive": true }
+      ],
+      "buys": ["@salvage"]
+    },
+    "fire": {
+      "sells": [
+        { "item": "water", "count": 8, "price": 8, "stock": 48, "exclusive": true },
+        { "item": "iced_tea", "count": 2, "price": 20, "exclusive": true },
+        { "item": "star_lemonade", "count": 2, "price": 12, "exclusive": true },
+        { "item": "berry_juice", "count": 2, "price": 20, "exclusive": true },
+        { "item": "medpack", "count": 2, "exclusive": true },
+        { "item": "field_medkit", "rotation": 2, "stock": 1, "exclusive": true },
+        { "item": "helmet", "stock": 1, "exclusive": true },
+        { "item": "suit_liner_1", "stock": 2, "exclusive": true },
+        { "item": "alarm_siren", "rotation": 2, "stock": 1, "exclusive": true },
+        { "item": "hearty_stew", "count": 2, "exclusive": true },
+        { "item": "bread", "count": 3, "exclusive": true },
+        { "item": "ham", "count": 2, "exclusive": true }
       ],
       "buys": []
     },

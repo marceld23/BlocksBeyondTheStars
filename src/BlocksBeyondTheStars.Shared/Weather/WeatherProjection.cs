@@ -185,6 +185,12 @@ public static class WeatherProjection
         return water <= DrySandMaxWater;
     }
 
+    /// <summary>#4677: whether what falls here is a sandstorm, the weather that leaves drifts of sand: "sandstorm" itself, and the
+    /// "dust" a type names for its rain and storms (Mars). The grit of a passing gale is none.</summary>
+    public static bool IsSandstorm(string? state, PlanetType? planet, string? precipitation)
+        => precipitation == "sandstorm"
+           || (precipitation == "dust" && planet?.Precipitation == "dust" && WeatherCatalog.Find(state)?.IsLadder == true);
+
     /// <summary>The precipitation form for a state at a temperature: nothing unless something falls; events carry
     /// their own form (the episode's roll); a type may name what its ladder rain falls as (#2063); otherwise the
     /// climate decides — dry sand worlds blow sand (<see cref="IsDrySandWorld"/>), very hot worlds rain ash, cold ones

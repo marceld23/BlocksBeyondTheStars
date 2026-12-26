@@ -493,6 +493,11 @@
   { "key": "fire_sauce", "station": "hand", "inputs": [ { "item": "pumpkin", "count": 1 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "fire_sauce", "count": 2 } ] },
   { "key": "steak_plate", "station": "campfire", "inputs": [ { "item": "steak", "count": 1 }, { "item": "mushroom_sauce", "count": 1 }, { "item": "bread", "count": 1 } ], "outputs": [ { "item": "steak_plate", "count": 1 } ] },
   { "key": "roast_plate", "station": "campfire", "inputs": [ { "item": "roast_beef", "count": 1 }, { "item": "berry_sauce", "count": 1 }, { "item": "bread", "count": 1 } ], "outputs": [ { "item": "roast_plate", "count": 1 } ] },
+  // #4680: the dishes without meat — a mushroom patty in bread with fire sauce, grilled pumpkin, mushroom and berries, and
+  // noodles of grain and salt water under a red sauce.
+  { "key": "veggie_burger", "station": "campfire", "inputs": [ { "item": "bread", "count": 1 }, { "item": "mushroom_cap", "count": 2 }, { "item": "fire_sauce", "count": 1 } ], "outputs": [ { "item": "veggie_burger", "count": 2 } ] },
+  { "key": "vegetable_plate", "station": "campfire", "inputs": [ { "item": "pumpkin", "count": 1 }, { "item": "mushroom_cap", "count": 1 }, { "item": "berries", "count": 2 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "vegetable_plate", "count": 1 } ] },
+  { "key": "tomato_noodles", "station": "campfire", "inputs": [ { "item": "grain", "count": 3 }, { "item": "berries", "count": 3 }, { "item": "water", "count": 1 }, { "item": "salt", "count": 1 } ], "outputs": [ { "item": "tomato_noodles", "count": 2 } ] },
   // #4187/#4188: drinks. Juice is pressed by hand — two berries (36) or one fruit of any kind (20-26) and a water give two
   // glasses (44 / 52); leaf tea is brewed over the fire from any two leaves and a water, and an ice cube turns it into iced tea.
   { "key": "berry_juice", "station": "hand", "inputs": [ { "item": "berries", "count": 2 }, { "item": "water", "count": 1 } ], "outputs": [ { "item": "berry_juice", "count": 2 } ] },

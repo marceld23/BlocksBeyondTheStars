@@ -78,6 +78,15 @@ internal static class KeeperBanter
         int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
         return "npc.cyborg_trader.line." + line.ToString(CultureInfo.InvariantCulture);
     }
+
+    /// <summary>The locale key of the line a keeper of the town life (#4682-#4684: the teacher, the scrap dealer, the
+    /// firefighter) says on its <paramref name="turn"/>-th talk — five lines about the work,
+    /// <c>npc.&lt;job&gt;.line.1</c> … <c>.5</c>, coming round again after <see cref="LineCount"/>.</summary>
+    public static string TownLifeKeyFor(string job, int turn)
+    {
+        int line = (((turn % LineCount) + LineCount) % LineCount) + 1;
+        return "npc." + job + ".line." + line.ToString(CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>
@@ -91,6 +100,7 @@ internal static class KeeperBanter
 /// The police officer (#4480) takes the same path with lines of its own: who they are, said with a nod.
 /// So does the waiter of a restaurant (#4593): what is good today, said with a nod.
 /// And the cyborg trader of an implant shop (#4619): the parts it wears and sells, said with a nod.
+/// And the teacher, the scrap dealer and the firefighter (#4682-#4684): the class, the parts and the engine, with a nod too.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -99,10 +109,14 @@ public sealed partial class GameServer
 
     /// <summary>Whether the NPC is a landmark keeper whose theme banters (the Blocks Restaurant's or Blocks King's) — or the
     /// police officer (#4480), whose lines say who they are, a restaurant's waiter (#4593), who talks about the food, or an implant
-    /// shop's cyborg trader (#4619), who talks about cyber parts.</summary>
+    /// shop's cyborg trader (#4619), who talks about cyber parts, or a keeper of the town life (#4682-#4684).</summary>
     private static bool IsBanterKeeper(ServerNpc npc)
         => (npc.LandmarkKey.Length > 0 && npc.Role == "vendor" && KeeperBanter.SideOf(npc.Theme) is not null)
-           || IsPoliceOfficer(npc) || IsWaiter(npc) || IsCyborgTrader(npc);
+           || IsNoddingKeeper(npc);
+
+    /// <summary>Whether the NPC is one of the city post keepers with lines of their own — they greet with a nod.</summary>
+    private static bool IsNoddingKeeper(ServerNpc npc)
+        => IsPoliceOfficer(npc) || IsWaiter(npc) || IsCyborgTrader(npc) || IsTownLifeKeeper(npc);
 
     /// <summary>Whether the NPC is the police officer of a police station (#4480).</summary>
     private static bool IsPoliceOfficer(ServerNpc npc) => npc.Job == CityPosts.PoliceOfficer;
@@ -112,6 +126,10 @@ public sealed partial class GameServer
 
     /// <summary>Whether the NPC is the cyborg trader of a city's implant shop (#4619).</summary>
     private static bool IsCyborgTrader(ServerNpc npc) => npc.Job == CityPosts.CyborgTrader;
+
+    /// <summary>Whether the NPC is the teacher of a school, a scrap dealer or a firefighter (#4682-#4684).</summary>
+    private static bool IsTownLifeKeeper(ServerNpc npc)
+        => npc.Job is CityPosts.Teacher or CityPosts.ScrapDealer or CityPosts.Firefighter;
 
     /// <summary>A bantering keeper says its next line (true); nothing for everybody else (false) — the caller then says the
     /// ordinary plain greeting.</summary>
@@ -137,7 +155,6 @@ public sealed partial class GameServer
         string keeper = BanterKeeperKey(npc);
         _keeperBanterTurns.TryGetValue(keeper, out int turn);
         _keeperBanterTurns[keeper] = turn == int.MaxValue ? 0 : turn + 1;
-        bool cityPost = IsPoliceOfficer(npc) || IsWaiter(npc) || IsCyborgTrader(npc);
         Send(session, new NpcGreeting
         {
             NpcId = npc.Id,
@@ -145,18 +162,20 @@ public sealed partial class GameServer
             Role = npc.Role,
             Text = Localize(session.Locale, BanterLineKey(session, npc, turn)),
             GreetingId = NextGreetingId(),
-            Gesture = cityPost ? NpcGestures.Nod : NpcGestures.HeadShake, // the officer, the waiter and the cyborg trader greet; a keeper shakes its head at the rival's food
+            Gesture = IsNoddingKeeper(npc) ? NpcGestures.Nod : NpcGestures.HeadShake, // a city post's keeper greets; a landmark's shakes its head at the rival's food
         });
         npc.AttendUntil = _uptime + PassingAttendSeconds;
         npc.AttendPos = session.State.Position;
     }
 
     /// <summary>The locale key of the keeper's <paramref name="turn"/>-th line: the officer's own (#4480, or the poster's,
-    /// #4501), the waiter's own (#4593), the cyborg trader's own (#4619), else the line of the keeper's side.</summary>
+    /// #4501), the waiter's own (#4593), the cyborg trader's own (#4619), those of the town life's keepers (#4682-#4684), else
+    /// the line of the keeper's side.</summary>
     private string BanterLineKey(PlayerSession session, ServerNpc npc, int turn)
         => IsPoliceOfficer(npc) ? OfficerBanterKey(session, npc, turn)
             : IsWaiter(npc) ? KeeperBanter.WaiterKeyFor(turn)
             : IsCyborgTrader(npc) ? KeeperBanter.CyborgTraderKeyFor(turn)
+            : IsTownLifeKeeper(npc) ? KeeperBanter.TownLifeKeyFor(npc.Job, turn)
             : KeeperBanter.KeyFor(KeeperBanter.SideOf(npc.Theme)!, turn);
 
     private static string BanterKeeperKey(ServerNpc npc)

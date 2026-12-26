@@ -209,7 +209,13 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            TriggerSwing(); // keep the mining chop going while held
+            // #4673: the fist on a hard block has a slow rhythm — one swing and one puff of chips per hit, a rest in between.
+            bool hardByHand = !drill && !doorAimed && FistWorksOn(hitCell);
+            if (!hardByHand || Time.time >= _nextDrillMine)
+            {
+                TriggerSwing(); // keep the mining chop going while held
+            }
+
             if (drill && !_heldPick) // #3763: the wooden pickaxe is a drill by its tool kind, but nothing in it whirrs
             {
                 ClientAudio.Instance?.DrillTick();
@@ -220,7 +226,7 @@ namespace BlocksBeyondTheStars.Client
             string heldKey = Game.ItemInSlot(Game.SelectedHotbarSlot);
             if (Time.time >= _nextDrillSpark && Camera != null)
             {
-                _nextDrillSpark = Time.time + (drill ? 0.07f : 0.09f);
+                _nextDrillSpark = Time.time + (drill ? 0.07f : hardByHand ? HitPause(drill, hardByHand) : 0.09f);
                 var look = drill ? FxLook.ForItem(Game.Content, heldKey) : new FxLook("hand", new Color(0.62f, 0.57f, 0.47f), Color.white, 0f, 1f, 0f);
                 Game.Views.Mining?.DrillTick(look, hitCell, face, Muzzle(Camera.transform), drill);
             }
@@ -243,12 +249,27 @@ namespace BlocksBeyondTheStars.Client
         /// (#965): they ran in the SAME Update, and because only the hold loop armed the cooldown, the first
         /// frame of every click sent the cell TWICE. The second intent hit air on the server, which answered
         /// with a ghost-block heal + a full chunk re-stream — roughly one per block mined.</summary>
-        private void SendMineHit(Vector3Int cell, bool drill)
+        /// <returns>False when nothing was sent: the bare fist on a hard block (#4673) waits for its rhythm in a click
+        /// too, or quick clicking would dig faster than holding the button.</returns>
+        private bool SendMineHit(Vector3Int cell, bool drill)
         {
-            _nextDrillMine = Time.time + (drill ? 0.28f : 0.22f) * Game.DigPaceFactor; // slower, weightier mining (was 0.18); #4542: sooner with muscles or a preparation
+            bool hardByHand = !drill && FistWorksOn(cell);
+            if (hardByHand && Time.time < _nextDrillMine)
+            {
+                return false;
+            }
+
+            _nextDrillMine = Time.time + HitPause(drill, hardByHand);
             Game.LastMineCell = cell; // so an "already empty" rejection can clear the ghost here (B32)
             Game.Network?.SendMine(cell.x, cell.y, cell.z);
+            return true;
         }
+
+        /// <summary>Seconds from one mining hit to the next: the tool's rhythm, or the bare hand's — slow on a hard block
+        /// (#4673). #4542: shorter with muscles or a preparation.</summary>
+        private float HitPause(bool drill, bool hardByHand)
+            => (drill ? BlocksBeyondTheStars.Shared.Content.MiningRules.ToolHitSeconds
+                : BlocksBeyondTheStars.Shared.Definitions.BareFistRules.HitSeconds(hardByHand)) * Game.DigPaceFactor;
 
         /// <summary>True when the block at a cell can be broken by bare hands — mineable and requiring no tool
         /// (earth, sand, plants). Hard materials declare a required tool and are excluded (#128) — except in a Hard Survival
@@ -268,12 +289,19 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4621: the server's own rule for the bare fist on a hard block, asked before a held button sends the next
         /// hit — the world is Hard Survival, nothing (or no tool) is in the hand, and there is health left to pay with.</summary>
         private bool FistKeepsHitting(BlocksBeyondTheStars.Shared.Definitions.BlockDefinition block)
+            => FistWorksOn(block) && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.KeepsHitting(Game.Health);
+
+        /// <summary>Whether a swing now is the bare fist on a block that hurts it: a Hard Survival world, no tool in the hand,
+        /// a block the fist may break although it asks for a drill.</summary>
+        private bool FistWorksOn(BlocksBeyondTheStars.Shared.Definitions.BlockDefinition block)
         {
             var hand = Game.Content.GetItem(Game.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty)?.Tool ?? BareHand;
             return Game.Rules?.DeathPenalty == nameof(BlocksBeyondTheStars.Shared.Configuration.DeathPenalty.Revive)
-                && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.Covers(hand, block)
-                && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.KeepsHitting(Game.Health);
+                && BlocksBeyondTheStars.Shared.Definitions.BareFistRules.Covers(hand, block);
         }
+
+        private bool FistWorksOn(Vector3Int cell)
+            => Game?.World != null && Game.Content?.BlockById(Game.World.GetBlock(cell.x, cell.y, cell.z)) is { } block && FistWorksOn(block);
 
         private static readonly BlocksBeyondTheStars.Shared.Definitions.ToolProperties BareHand =
             new() { Kind = BlocksBeyondTheStars.Shared.Definitions.ToolKind.None, Tier = 0 };
@@ -689,8 +717,11 @@ namespace BlocksBeyondTheStars.Client
             // still placed against real geometry, never "on" a door.
             if (mine && TryAimDoor(out var doorCell))
             {
-                SendMineHit(doorCell, HoldingDrill());
-                TriggerSwing();
+                if (SendMineHit(doorCell, HoldingDrill()))
+                {
+                    TriggerSwing();
+                }
+
                 return;
             }
 
@@ -722,8 +753,10 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
 
-                SendMineHit(hitCell, HoldingDrill()); // arms the cooldown too — see SendMineHit (#965)
-                TriggerSwing();
+                if (SendMineHit(hitCell, HoldingDrill())) // arms the cooldown too — see SendMineHit (#965)
+                {
+                    TriggerSwing();
+                }
             }
             else
             {

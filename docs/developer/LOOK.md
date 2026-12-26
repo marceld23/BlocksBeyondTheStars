@@ -86,6 +86,7 @@ What each tier gets:
 | Furniture lit by its room (§14) | yes | no | no | no | no |
 | Figures, tools and critters in the light of their own place (§25) | yes, with a share of the traced light | yes | no | no | no |
 | The weather's particles (§26): flakes, ice grains, fine rain, splashes with a ring | yes | yes, 15 % fewer | soft dots and bars | as Low | as Low |
+| The cockpit in first person, or a Guardian AI's display (§27) | yes | yes | yes | yes | yes |
 | The smallest creatures (§7) | modelled forms with drawn wings and walking legs, small lamps with soft light | as High | bodies of boxes, the six lights as sprites | as Low | as Low |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset |
 | Drills in the hand and in other hands | every part | every part | three boxes | three boxes | three boxes |
@@ -2050,6 +2051,43 @@ start, a spore now rises from the ground or a crown on it (`SporeRise`, Client.C
 **Known limits.** The ring of a splash lies level, also on a slope. A form shows within a few metres; most of a snowfall is dots.
 The pale streaks of `WeatherFx` on the screen itself are as they were, and so are the ambient motes (`AmbientParticles`): on
 average fewer than one of them is close enough to show a form.
+
+## 27. The cockpit in first person (#4676)
+
+In space the first-person view (**V**) looks out through a cockpit window; a Guardian ship shows its AI's display instead
+([GUARDIAN_SHIPS.md](GUARDIAN_SHIPS.md) §6).
+
+**When.** `Scripts/FlightCockpitView.cs` hangs on the space view (`FlightCockpitView.Attach`, one line in `SpaceView.Enter`)
+and shows in free flight at the helm in first person only: no spacewalk, no cinematic camera, no cutscene, no screen menu.
+The 3D cockpit is part of the ship and stays under F10, but its displays go dark; the Guardian display hides with the HUD. The setting *Cockpit in
+first person* (`ClientSettings.FlightCockpit`, Accessibility) turns both off.
+
+**Layout.** `Client.Core/FlightCockpit/CockpitLayout.cs` places every part by its spot in the picture (half picture heights
+from the middle) and a depth between 0.56 and 1.05 m: two struts, a slim upper frame with rounded-off corners, the
+dashboard with a raised console, up to five displays, buttons and two lamps. The middle 70 % × 65 % stays free, leaning
+included. The displays stand beside the HUD's flight strip and over its line of keys, at every UI scale; on a touch screen they stand in a slim row under the buttons;
+in a narrow window there are four instead of five, and none where they would not fit. `CockpitLayoutTests` projects every
+face for fields of view from 50 to 100, pictures from 0.6 to 2.4 and all ways of leaning — move a number there and the test
+says what now sticks into the view.
+
+**Drawing.** `Scripts/FlightCockpitModel.cs` makes two meshes on the camera, one draw call each: the parts with
+`VertexColorOpaque`, the displays with `WorldText` and a plain white texture (both are in every build; there is no shader of
+its own). Digits are seven-segment quads (`CockpitDisplayMesh`), so the displays need no font and no translation. The
+holder is stretched by the tangent of half the field of view: one mesh fits every setting, and a boost that widens the
+view does not move the frame. The star's light is worked out per face when the ship has turned by about two degrees
+(`CockpitPalette.Shade`); there is no light source and no shadow. The camera's near plane (0.1 m) is untouched.
+
+**Own hull.** The first-person camera sits close to or inside the bow of most hulls. While either view shows, the player's
+own hull is not drawn (`Renderer.forceRenderingOff`); lamps, flames and the shield bubble keep their own switches.
+
+**Motion blur** steps aside while the cockpit shows (`CockpitShown` in `SpaceView.ShipFx.cs`): the frame rides with the
+camera and would smear.
+
+**Lens flare.** The star's flare is drawn on the HUD, over the cockpit. `CockpitLayout.Window` says how open the view is at
+the star's place in the picture; `SpaceView.UpdateLensFlare` fades the flare with it, so the star does not shine through a
+strut or the dashboard.
+
+**Tiers.** The same on all of them, Potato and the browser included: under 1 200 vertices, no texture, no post effect.
 
 ## Frame cost
 

@@ -256,6 +256,51 @@ public sealed class GuardianTrainTests : IDisposable
     }
 
     [Fact]
+    public void InHardSurvival_TheGuardsAndTheRoofCannons_DoHalfAsMuchAgain()
+    {
+        // #4674: every Guardian but the scan drones.
+        var server = StartWithGuardianLine("hardmode", out var repo, out var p);
+        using (repo)
+        {
+            // One guard aboard the standing train, the player beside it.
+            var train = server.GuardianTrainForTest!;
+            p.State.Position = server.WagonPoseForTest(train.Id, 3)!.Value.Pos;
+            server.TickGuardianTrainsForTest(Step);
+            var guard = server.GuardianTrainHereForTest.First(g => g.EnemyKey is EnemyCatalog.GuardianRobot or EnemyCatalog.GuardianLaser);
+            foreach (var g in server.GuardianTrainHereForTest.Where(g => g != guard).ToList())
+            {
+                server.HitGuardianTrainPartForTest(p, g, 10000f);
+            }
+
+            float LossIn(string mode)
+            {
+                server.ApplyWorldModeForTest(mode);
+                server.AdvanceUptimeForTest(GuardianTrainRules.CannonInterval * 2); // every cannon has reloaded
+                p.State.GodMode = false;
+                p.State.Health = 100f;
+                server.TickGuardianTrainsForTest(Step);
+                p.State.GodMode = true;
+                return 100f - p.State.Health;
+            }
+
+            p.State.Position = guard.Position;
+            Assert.Equal(guard.DamagePerSecond * (float)Step, LossIn("explorer"), 3);
+            p.State.Position = guard.Position;
+            Assert.Equal(guard.DamagePerSecond * (float)Step * 1.5f, LossIn("hard"), 3);
+
+            // The chase: the roof cannons in reach fire at the player beside the head.
+            train = RunningTrain(server, p);
+            TestGear.Wear(p.State, "jetpack");
+            p.State.Position = server.WagonPoseForTest(train.Id, 0)!.Value.Pos;
+            server.EnterTrainForTest(p.State.PlayerId, train.Id, 0);
+            Assert.Equal(GuardianTrainRules.PhaseChase, server.GuardianTrainPhaseForTest);
+            float volley = LossIn("explorer");
+            Assert.True(volley >= GuardianTrainRules.CannonDamage - 0.001f, "a cannon hits: " + volley);
+            Assert.Equal(volley * 1.5f, LossIn("hard"), 3);
+        }
+    }
+
+    [Fact]
     public void AChasedTrain_TurnsAtTheLineEnd_WithItsHeadLeading_BehindABlackout()
     {
         var server = StartWithGuardianLine("turn", out var repo, out var p);

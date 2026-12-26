@@ -209,6 +209,7 @@ namespace BlocksBeyondTheStars.Client
             S.ScreenShake = d.ScreenShake;
             S.FieldOfView = d.FieldOfView;
             S.ThirdPersonView = d.ThirdPersonView; // #4027
+            S.FlightCockpit = d.FlightCockpit; // #4676
             S.ReduceFlashes = d.ReduceFlashes;
             S.ReducedEffects = d.ReducedEffects;
             S.StoryTextWaitForMe = d.StoryTextWaitForMe;

@@ -53,6 +53,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The factor on the ship's top speed right now.</summary>
         private float BoostFactor => _boost.Active ? _maneuver.BoostPower : 1f;
 
+        /// <summary>A full boost charge of the flown ship in seconds, 0 without a boost (the cockpit's display).</summary>
+        internal float BoostSeconds => _maneuver.BoostSeconds;
+
         /// <summary>Whether hostile fire misses the ship right now (the roll's evade window) — the bolts are drawn past it.</summary>
         private bool Evading => _roll.Evading;
 

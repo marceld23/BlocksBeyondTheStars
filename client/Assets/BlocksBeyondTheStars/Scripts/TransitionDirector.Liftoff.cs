@@ -54,10 +54,7 @@ namespace BlocksBeyondTheStars.Client
             // with copies of them, and with its hatch shut by the plan when they are already gone.
             var doorBox = ShipCinematicFx.RenderBounds(root);
             doorBox.Expand(1.5f);
-            if (Game?.Views.Doors?.CloneDoorsWithin(doorBox, root.transform) == null && model != null)
-            {
-                ShipHatchDoor.Build(root.transform, ShipHatchDoor.PlanFor(model), Vector3.zero);
-            }
+            DoorView.ShipDoorsFor(Game?.Views.Doors, doorBox, root.transform, model);
 
             ShipCinematicFx.SetRenderersEnabled(root, false); // unseen until a lift-off claims it (a world switch never shows it)
             root.transform.SetParent(null, true);

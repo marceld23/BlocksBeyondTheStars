@@ -382,6 +382,32 @@ public sealed class GuardianGiantServerTests : IDisposable
         Assert.Equal(0f, GuardianGiantRules.WaveDamage(GuardianGiantRules.StompDamage, GuardianGiantRules.StompRadius, 6.5f));
     }
 
+    [Theory]
+    [InlineData(GuardianGiantMove.Stomp, 0f, 1f)]
+    [InlineData(GuardianGiantMove.Laser, GuardianGiantRules.LaserDamage, 12f)]
+    public void InHardSurvival_ItsBlowsDoHalfAsMuchAgain(GuardianGiantMove move, float full, float distance)
+    {
+        float explorer = BlowLoss("explorer", move, distance);
+        Assert.True(explorer > 0f, "the blow reaches the player");
+        Assert.True(full <= 0f || Math.Abs(explorer - full) < 0.01f, $"{explorer} instead of {full}");
+        Assert.Equal(explorer * 1.5f, BlowLoss("hard", move, distance), 2); // #4674
+    }
+
+    /// <summary>What one blow costs a player without armour, standing <paramref name="distance"/> blocks in front of the giant.</summary>
+    private float BlowLoss(string mode, GuardianGiantMove move, float distance)
+    {
+        var server = Started("blow_" + move + "_" + mode, new RecordingTransport());
+        server.ApplyWorldModeForTest(mode);
+        var p = Player(server, "Justus");
+        var giant = Awake(server, p, Lay(server, p));
+        Stand(server, p, giant.Position.X, giant.Position.Z, 0f, distance);
+        p.State.Health = 100f;
+        var aim = move == GuardianGiantMove.Stomp ? giant.Position : new Vector3f(p.State.Position.X, p.State.Position.Y + 1f, p.State.Position.Z);
+        server.StartGuardianGiantMoveForTest(move, aim);
+        server.TickGuardianGiantsForTest(GuardianGiantRules.Spec(move).Impact + 0.1);
+        return 100f - p.State.Health;
+    }
+
     [Fact]
     public void TheLaser_HitsAlongItsBeam_ButAWallBetweenStopsIt()
     {

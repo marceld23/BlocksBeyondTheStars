@@ -112,6 +112,7 @@ public sealed partial class GameServer
             Centres = pi.Centre is { } centre ? new[] { centre } : System.Array.Empty<StructureTemplate>(),
             Centre = pi.Centre?.Key ?? string.Empty,
             Bees = SettlementBeesLiveHere, // revision 3 (#4273): an apiary only where bees find flowers and air
+            Families = _meta.Description.TerrainGeneration >= WorldDescription.TownLifeGeneration, // #4681: children's beds
         });
         groundY = plan.GroundBase ?? groundY;
         origin = new Vector3i(origin.X, groundY, origin.Z);

@@ -173,7 +173,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>A stable number in [0, 1) for an NPC and a purpose (not a stream: the same for the same id).</summary>
-    private static double StableUnit(string purpose, int id)
+    internal static double StableUnit(string purpose, int id)
         => (uint)WorldGenerator.StableHash(purpose + ":" + id.ToString(System.Globalization.CultureInfo.InvariantCulture)) / ((double)uint.MaxValue + 1.0);
 
     /// <summary>Rain, snow or a storm at a position: nobody runs errands in it.</summary>
@@ -379,6 +379,7 @@ public sealed partial class GameServer
 
         npc.OnErrand = false;
         npc.Playing = false; // a child's run ends with the day too
+        SchoolDaySystem.Drop(npc); // … and its school day
         npc.HomeChore = false;
         npc.ErrandUntil = 0;
     }

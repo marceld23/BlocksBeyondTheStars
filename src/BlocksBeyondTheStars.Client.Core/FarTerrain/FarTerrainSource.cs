@@ -249,6 +249,15 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         /// <summary>The column's own top without any band: the sea (or its ice), a pond or river, or the covered land.</summary>
         private FarSample GroundSample(int worldX, int worldZ, int ground, bool detail)
         {
+            // #4672 (terrain generation 63): the lake in a caldera, a maar, a shield's summit or a trough stands above its own
+            // ground, so it is asked before the land. Both levels show it - a caldera lake is hundreds of blocks wide.
+            if (_generator.TryGetRimLake(Planet, worldX, worldZ, out int lakeTop, out _, out bool lavaLake))
+            {
+                return lavaLake ? new FarSample(lakeTop + 1, FarSurface.Lava, 0)
+                    : _generator.TryGetIceSurface(Planet, worldX, worldZ, out _) ? new FarSample(lakeTop + 1, FarSurface.Ground, BlockIdOf("ice"))
+                    : new FarSample(lakeTop + 1, FarSurface.Water, 0);
+            }
+
             if (SeaLevel != int.MinValue && ground < SeaLevel) // the generator's own sea-column test: ground exactly at sea level is dry shore
             {
                 // #2956: a frozen sea is ice from afar, as it is in the chunks — every column asks the chunks' own freeze

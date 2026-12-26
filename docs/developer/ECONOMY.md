@@ -61,9 +61,11 @@ Everything about values lives in `data/market.json`; the rules that read it are 
   the tier: a tier-3 good is worth 1.8 times what went into it.
 - **Not everything has a value.** A good that is neither listed nor craftable from valued goods is not traded at all, so
   story items and keepsakes cannot be sold by accident. The matter forge's conversions never give a good its value, and
-  water is free (`free`): it adds nothing to what is made of it.
+  water is free (`free`): it adds nothing to what is made of it. A counter may still sell a free good when it names a shelf
+  `price` (the fire station's water); nobody buys it.
 - **Terrain is never bought** (`neverBought`: stone, sand, dirt, basalt). The blockfarmer sells it; nobody pays for it,
-  so digging is not a money source.
+  so digging is not a money source. **Algae soup** is on the same list (#4680): the restaurant sells it at a hand-set value,
+  but algae grow from water alone, so a vendor who paid for the soup would pay for nothing.
 
 Worked-out values are rounded to readable prices (tenths below 3, whole credits below 20, steps of 5 below 100, of 10
 below 1000, of 50 above).
@@ -92,12 +94,20 @@ Two counters serve food and drinks (#4591, #4593). Both sell `exclusive` lots on
 - `tavern` — the **innkeeper** of every settlement's tavern, in worlds of every generation: hearty stew, bread, ham, steak,
   children's punch, berry juice, leaf tea.
 - `restaurant` — the **waiter** of a city's restaurant ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §11): the two plates, the
-  meats and the four house drinks.
+  meats, six dishes without meat (#4680) and the four house drinks.
 
 One counter sells body parts (#4619): `implant_shop`, the **cyborg trader** of a city's implant shop
 ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §12) — the five tier I cyber parts, one or two a day in turn (`rotation` 3), one of
 each in stock, `exclusive`. A shelf with a normal stock of one always sells its last piece, so the stock factor below is 1.3
 here; the counter's `priceFactor` of 0.77 takes that back, and a part costs about its value. It buys nothing.
+
+Two counters came with the town life of generation 63, both `exclusive` ([CITY_BUILDINGS.md](CITY_BUILDINGS.md) §14, §15):
+
+- `scrap` — the **scrap dealer** of a city's scrapyard (#4683): plates, wire, cable, gears, engine parts, plain tools. It buys
+  `@salvage`, for what the return machine pays, and never sells a good it buys. Iron plates and cable carry a shelf price above their value, so
+  that nothing built from the dealer's goods alone pays before the third step of the tech tree — with the largest trader discount: before
+  the first blueprints (`TownLifePeopleTests`).
+- `fire` — the **firefighter** of a city's fire station (#4684): water, drinks, first aid, a helmet, food for the crew. It buys nothing.
 
 The innkeeper is **not** a vendor: role `settler`, theme and cast draw stay as they always were. The counter is one more
 answer of the innkeeper's talk (`data/dialogs.json`, consequence `trade`); the closing line carries
@@ -206,6 +216,7 @@ fresh quote. Nothing a client sends carries a price.
 | Buy ingredients, craft, sell | Below tier 2 a crafted good is worth at most 1.3 times its ingredients, less than the 30 % a vendor keeps. From tier 2 up crafting for sale pays — on purpose, and only with the blueprint. A test holds every recipe to its tier factor. |
 | Convert matter (matter forge) | Conversions never set a value. |
 | Dig and sell | Terrain is never bought. |
+| Buy parts from the scrap dealer, build, sell | As with crafting above; nothing it sells is salvage, and no recipe makes salvage (#4683). |
 | Flood one vendor | The stock factor: the rate falls to 60 %. |
 | Any loop, however clever | The purse. Vendors pay out of purses only, and a purse refills only a quarter of its gap per in-game day. |
 | Restart to reset the market | Stock and purse are saved. |

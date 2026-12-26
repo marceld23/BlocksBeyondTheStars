@@ -843,23 +843,51 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
 
     public bool HasPlayerBlockEdits(string planet, Vector3i min, Vector3i max)
     {
+        // Asked per cell by the weather, the miners and the spawns, so it goes by the chunk index: a walk over the whole store
+        // (a visited city alone is hundreds of thousands of rows) would be a hitch in the browser (#4677).
         lock (_gate)
         {
-            foreach (var kv in _blockEdits)
+            var lo = WorldConstants.WorldToChunk(min);
+            var hi = WorldConstants.WorldToChunk(max);
+            if (hi.X < lo.X || hi.Y < lo.Y || hi.Z < lo.Z)
             {
-                var k = kv.Key;
-                if (k.Planet == planet
-                    && k.X >= min.X && k.X <= max.X
-                    && k.Y >= min.Y && k.Y <= max.Y
-                    && k.Z >= min.Z && k.Z <= max.Z
-                    && !string.IsNullOrEmpty(kv.Value.Owner))
-                {
-                    return true;
-                }
+                return false;
             }
+
+            if ((hi.X - lo.X + 1.0) * (hi.Y - lo.Y + 1.0) * (hi.Z - lo.Z + 1.0) > _blockEditsByChunk.Count)
+            {
+                return _blockEditsByChunk.Any(e => e.Key.Planet == planet && e.Key.Cx >= lo.X && e.Key.Cx <= hi.X
+                    && e.Key.Cy >= lo.Y && e.Key.Cy <= hi.Y && e.Key.Cz >= lo.Z && e.Key.Cz <= hi.Z
+                    && AnyPlayerEditLocked(e.Value, min, max));
+            }
+
+            for (int cx = lo.X; cx <= hi.X; cx++)
+                for (int cy = lo.Y; cy <= hi.Y; cy++)
+                    for (int cz = lo.Z; cz <= hi.Z; cz++)
+                    {
+                        if (_blockEditsByChunk.TryGetValue((planet, cx, cy, cz), out var bucket) && AnyPlayerEditLocked(bucket, min, max))
+                        {
+                            return true;
+                        }
+                    }
 
             return false;
         }
+    }
+
+    /// <summary>Whether one of a chunk's edits lies in the box and is a player's.</summary>
+    private bool AnyPlayerEditLocked(List<(string Planet, int X, int Y, int Z)> bucket, Vector3i min, Vector3i max)
+    {
+        foreach (var k in bucket)
+        {
+            if (k.X >= min.X && k.X <= max.X && k.Y >= min.Y && k.Y <= max.Y && k.Z >= min.Z && k.Z <= max.Z
+                && _blockEdits.TryGetValue(k, out var value) && !string.IsNullOrEmpty(value.Owner))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public bool HasPlayerBuiltBlocks(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable)

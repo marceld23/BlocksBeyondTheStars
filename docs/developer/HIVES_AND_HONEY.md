@@ -38,7 +38,7 @@ So every caller gets the same behaviour, and a drill that meets a full hive take
 
 ### The harvest grace
 
-The client sends a mine hit every 0.22–0.28 s while the button is held, and an empty hive breaks by hand in one hit — so
+The client sends a mine hit every 0.22–0.28 s while the button is held (0.55 s for the bare fist on a hard block), and an empty hive breaks by hand in one hit — so
 a held button would take the honey and, a quarter of a second later, the hive. After a harvest the cell is therefore in a
 short **grace** (`StartHiveGrace`, per world, by canonical cell): a player's hit on it is swallowed while the grace runs
 (`HiveHitInGrace`, asked in `HandleMine` right after the ghost-block check and in `BreakAreaCell` for an area burst).

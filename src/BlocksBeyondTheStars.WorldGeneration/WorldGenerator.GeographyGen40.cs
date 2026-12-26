@@ -182,7 +182,8 @@ public sealed partial class WorldGenerator
         }
 
         g = KeepAboveSea(planet, h, g);
-        return KeepWaterSealed(field, worldX, worldZ, h, g);
+        g = KeepWaterSealed(field, worldX, worldZ, h, g);
+        return KeepRimLakeSealed(planet, worldX, worldZ, h, g); // generation 63 (#4672)
     }
 
     /// <summary>The height the sites ask of a column, and the site whose limits hold it (the box it lies in, else the one

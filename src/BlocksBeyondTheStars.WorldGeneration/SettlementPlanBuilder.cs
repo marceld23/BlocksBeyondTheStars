@@ -82,12 +82,38 @@ internal sealed partial class SettlementPlanBuilder
         }
 
         PlaceCentre();
-        GrowAll(modules);
+        var extras = SettlementPlanner.PickExtras(_r, alien); // generation 63: empty for every older kit
+        int services = extras.Count == 0 ? 0 : modules.FindIndex(m => !StructureRoles.IsCityService(m.FunctionOrRole)); // they come first
+        services = services < 0 ? modules.Count : services;
+        GrowAll(modules, 0, services);
+        int extrasPlaced = GrowExtras(extras);
+        if (!_grid)
+        {
+            MakeRoomFor(extrasPlaced, modules); // a street grid has frontage to spare
+        }
+
+        GrowAll(modules, services, modules.Count);
         AddSquares(TierRank switch { 0 => 0, 1 => 1, _ => 2 });
         AssignHeights();
         ClaimYards();
+        if (_r.Families)
+        {
+            SettleFamilies();
+        }
+
         Plan.PlazaX = _px;
         Plan.PlazaZ = _pz;
+    }
+
+    /// <summary>Generation 63 (#4681): some of the houses that stand become family houses — same lots, same doors; the ones by the school first.</summary>
+    private void SettleFamilies()
+    {
+        var modules = Plan.Lots.ConvertAll(l => l.Module);
+        FamilyHouses.Settle(modules, _r.Pool, _r.Tier, _r.Seed, middles: Plan.Lots.ConvertAll(l => (l.X + (l.W / 2.0), l.Z + (l.L / 2.0))));
+        for (int i = 0; i < modules.Count; i++)
+        {
+            Plan.Lots[i].Module = modules[i];
+        }
     }
 
     /// <summary>

@@ -77,7 +77,8 @@ public sealed partial class WorldGenerator
         int level = PondLevelAt(planet, seed, worldX, worldZ, threshold, fluidLevel);
         if (level == PondLevelClassic)
         {
-            return true;
+            return _terrainGeneration < WorldDescription.TownLifeGeneration
+                || TrySettleOpenPond(planet, worldX, worldZ, surfaceY, fluidLevel, ref top, ref bed);
         }
 
         if (level <= fluidLevel || surfaceY > level + PondMaxBank)
@@ -88,6 +89,16 @@ public sealed partial class WorldGenerator
         top = level;
         bed = System.Math.Min(bed, level - 1);
         return true;
+    }
+
+    /// <summary>Generation 63 (#4672): a pond too wide for one level (<see cref="PondComponentCap"/>) used to stand level with
+    /// each column's own ground, a step over the lower land beside it. Now a column goes down to the lowest of the four grounds
+    /// round it, as the small bodies do.</summary>
+    private bool TrySettleOpenPond(PlanetType planet, int worldX, int worldZ, int surfaceY, int fluidLevel, ref int top, ref int bed)
+    {
+        top = LowestGroundBeside(planet, worldX, worldZ, surfaceY);
+        bed = System.Math.Min(bed, top - 1);
+        return top > fluidLevel && surfaceY <= top + PondMaxBank;
     }
 
     private bool IsPondColumn(PlanetType planet, long seed, int worldX, int worldZ, int surfaceY, double threshold, int fluidLevel)

@@ -79,8 +79,7 @@ public sealed partial class WorldGenerator
             return false;
         }
 
-        return TryGetHotspot(w.Seed ^ OilHotspotSalt, OilCellSize, OilChance, OilMaxRadius + 4.0, worldX, worldZ,
-                   out ulong h, out double dx, out double dz)
+        return TryGetOilHotspot(planet, w, worldX, worldZ, out ulong h, out double dx, out double dz, out _)
                && IsSeepingPocket(h)
                && dx * dx + dz * dz <= OilSeepKeepClear * OilSeepKeepClear;
     }
@@ -98,7 +97,7 @@ public sealed partial class WorldGenerator
         }
 
         int x1 = ox + System.Math.Max(0, w - 1), z1 = oz + System.Math.Max(0, l - 1);
-        return Touches(ox, oz) || Touches(x1, oz) || Touches(ox, z1) || Touches(x1, z1);
+        return Touches(ox, oz) || Touches(x1, oz) || Touches(ox, z1) || Touches(x1, z1) || TouchesAddedPocket();
 
         bool Touches(int x, int z)
         {
@@ -109,8 +108,23 @@ public sealed partial class WorldGenerator
             }
 
             // The seep's centre, relative to the footprint's origin corner (longitude wraps, latitude is the probe's own).
-            double sx = WorldConstants.WrapDeltaX((x - dx) - ox, _circumference);
-            double sz = (z - dz) - oz;
+            return Reaches(WorldConstants.WrapDeltaX((x - dx) - ox, _circumference), (z - dz) - oz);
+        }
+
+        // Generation 63 (#4685): the pocket added to a world that rolled none lies in no cell, so it is asked by its place.
+        bool TouchesAddedPocket()
+        {
+            if (!wonder.OilGuarantee || OilFindFor(planet, wonder) is not { HasSubstitute: true } find || !IsSeepingPocket(find.Hash))
+            {
+                return false;
+            }
+
+            OilSubstituteOffset(find, ox, oz, out double dx, out double dz);
+            return Reaches(-dx, -dz);
+        }
+
+        bool Reaches(double sx, double sz)
+        {
             double nearX = System.Math.Clamp(sx, 0.0, x1 - ox), nearZ = System.Math.Clamp(sz, 0.0, z1 - oz);
             double ex = sx - nearX, ez = sz - nearZ;
             return ex * ex + ez * ez <= OilSeepKeepClear * OilSeepKeepClear;
@@ -190,6 +204,7 @@ public sealed partial class WorldGenerator
                 });
             }
 
+        AddOilSubstituteNear(planet, w, worldX, worldZ, radius, found);
         found.Sort((a, b) => a.Distance.CompareTo(b.Distance));
         return found;
     }

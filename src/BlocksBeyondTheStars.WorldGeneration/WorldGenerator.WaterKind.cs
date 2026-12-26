@@ -141,6 +141,7 @@ public sealed partial class WorldGenerator
                 }
             }
             else if (SurfacePondDepth(planet, worldX, worldZ) == 0 && SurfaceHeight(planet, worldX, worldZ) > seaLevel
+                     && !TryGetRimLake(planet, worldX, worldZ, out _, out _, out _) // #4672: still water of the lake
                      && !TryGetVolcanoCrater(planet, worldX, worldZ, out _))
             {
                 // The column phase's precedence: a pond or a volcano crater owns the column, and the sea owns everything at

@@ -306,7 +306,10 @@ before it bursts breaks apart like every machine (`FxDefeat.BreakApart`) with a 
     jamb posts from `DoorGeometry`, no field — hidden on a spacewalk), and the glowing tail cube marks it on a spacewalk
     only. The transition cinematics' hulls (touchdown stand-in, lifting-off hull) fly with render-only copies of the
     ship's real doors (`DoorView.CloneDoorsWithin`, own meshes — the hull is torn down with `DestroyWithMeshes`), the
-    real ones hidden until the stand-in touches down; `ShipHatchDoor` shuts the hatch when the doors are already gone. `ShipHatch` (Client.Core, unit-tested) places both: on the server's hatch cells
+    real ones hidden until the stand-in touches down. With no real door there, `DoorView.ShipDoorsFor` asks
+    `ShipHatch.ShowsPlannedDoor` (Client.Core): `ShipHatchDoor` shuts the hatch on a trader's hull (its doors are no
+    entities), while the world's door list has not come yet, and when the doors left it less than 5 seconds ago; else the
+    owner took the hatch out or walled it up (#4669) and the hull flies without a door. `ShipHatch` (Client.Core, unit-tested) places both: on the server's hatch cells
     (`SpaceShipDesign.HatchX/Y/Z` — the doorways of the design's own doors that look out into space, one panel per
     doorway, turned for a side wall; with `HatchKnown` an empty list means no panel), else — an older server — by a
     guess that only reads cells inside the design

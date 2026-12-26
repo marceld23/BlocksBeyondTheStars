@@ -87,6 +87,9 @@ ITEMS = [
     ("berry_sauce", "a small white porcelain sauce boat filled with glossy deep red berry sauce, one red berry beside it"),
     ("mushroom_sauce", "a small round brown clay bowl of creamy beige mushroom sauce with two mushroom slices on top"),
     ("fire_sauce", "a small slim glass bottle of bright orange-red hot sauce with a cork stopper and a tiny flame-shaped mark on a blank label, no letters"),
+    ("veggie_burger", "a veggie burger: a rustic bread bun around a pale green-speckled vegetable patty, two sliced tan mushrooms on top of it, bright green salad leaves and a drip of orange sauce, a small green leaf stuck on top of the bun"),
+    ("vegetable_plate", "a round white dinner plate with grilled orange pumpkin slices, tan mushroom halves, small red cherry tomatoes and green herbs"),
+    ("tomato_noodles", "a round white dinner plate with a swirl of yellow spaghetti noodles under bright red tomato sauce with one green leaf on top"),
     ("steak_plate", "a round white dinner plate with a seared steak under creamy mushroom sauce and a thick slice of bread beside it"),
     ("roast_plate", "a round white dinner plate with three pink roast beef slices under deep red berry sauce and a thick slice of bread beside it"),
     # #4187: drinks — every one a glass or a mug, so a drink reads apart from a meal at a glance.

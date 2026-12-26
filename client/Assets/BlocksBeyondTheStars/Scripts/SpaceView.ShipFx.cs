@@ -42,7 +42,7 @@ namespace BlocksBeyondTheStars.Client
             _hasLastShipWorld = true;
             bool cruising = _phase == Phase.Cruise && !_eva;
             FxSpaceDust.Velocity = cruising ? vel : Vector3.zero;
-            UrpScenePost.Instance?.SetMotion(cruising ? Mathf.Clamp01(vel.magnitude / 45f) : 0f);
+            UrpScenePost.Instance?.SetMotion(cruising && !FlightCockpitView.CockpitShown ? Mathf.Clamp01(vel.magnitude / 45f) : 0f);
 
             // A throttle surge punches the view out a little.
             if (cruising && throttle > 0.85f && _prevThrottle < 0.5f)

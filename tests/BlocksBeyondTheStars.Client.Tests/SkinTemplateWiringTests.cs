@@ -34,6 +34,23 @@ public sealed class SkinTemplateWiringTests
     }
 
     [Fact]
+    public void ANewVersionOfATemplate_ReachesTheWornLookAndTheOutfits_WhenTheContentLoads()
+    {
+        // #4686: the rule is SkinDrawings' (the server suite tests it); here is that the client asks it and saves the result.
+        string templates = Script("AppearanceTemplates.cs");
+        string renew = templates[templates.IndexOf("public static bool RenewWorn(", StringComparison.Ordinal)..];
+        Assert.Contains("settings.ApplyOutfit(worn);", renew);
+        Assert.Contains("foreach (var outfit in settings.Outfits", renew);
+        Assert.Contains("SkinDrawings.NewVersionOf(content.Skins, paint, look.FacePixels);", renew);
+
+        string shell = Script("AppShell.cs");
+        int loaded = shell.IndexOf("Content = loaded;", StringComparison.Ordinal);
+        int asked = shell.IndexOf("if (AppearanceTemplates.RenewWorn(Content, Settings))", StringComparison.Ordinal);
+        int saved = shell.IndexOf("Settings.Save(); // #4686", StringComparison.Ordinal);
+        Assert.True(loaded >= 0 && loaded < asked && asked < saved);
+    }
+
+    [Fact]
     public void TheTemplateList_Scrolls_SoEveryTemplateHasARow()
     {
         // #4513: the list stopped after three rows, and "Drayeck" - the fourth free skin - could not be picked at all.

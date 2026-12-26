@@ -399,6 +399,12 @@ namespace BlocksBeyondTheStars.Client
                 keys.Add("vega.brief.bandits");
             }
 
+            // #4675: the Guardian patrols' truce is a system line of its own, told once per player.
+            if (set.Remove("vega:hint:guardian_truce"))
+            {
+                keys.Add("vega.sys.guardian_truce");
+            }
+
             // Anything else under vega:hint: maps generically (future hints; world types beyond the list).
             // Sorted — set iteration order is arbitrary and the log should be stable across joins.
             var rest = new List<string>();

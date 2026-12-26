@@ -64,6 +64,13 @@ public static class SettlementPlanBaker
     /// <summary>A module's marker beside a bed: the resident of that bed is a child (never baked by the dressing).</summary>
     public const string ChildMarker = "child";
 
+    /// <summary>A school's marker (#4682): the free cell behind a pupil's chair, one per desk — where a child stands during a
+    /// lesson, or takes the chair beside the marker (its only chair next to that cell).</summary>
+    public const string PupilMarker = "pupil";
+
+    /// <summary>A school's marker (#4682): a spot in its yard where children play in the break.</summary>
+    public const string SchoolyardMarker = "schoolyard";
+
     /// <summary>A module's marker over a chimney: the client lets smoke rise there.</summary>
     public const string ChimneyMarker = "chimney";
 
@@ -191,7 +198,7 @@ internal sealed partial class PlanBake
 
         return new SettlementStructure(_w, _h, _l, _tier, _ruined, _ruined ? string.Empty : _alien ? "alien" : "human", _blocks, _markers,
             System.Math.Max(1, _buildings), _mods, _shapes)
-        { ColumnFloors = _floors, Colour = Lively ? _plan.Colour : 0 };
+        { ColumnFloors = _floors, Lots = _plan.Lots.ConvertAll(l => (l.X, l.Z, l.W, l.L)), Colour = Lively ? _plan.Colour : 0 };
     }
 
     /// <summary>Fills every claimed column from row 0 up to its floor with the surface (the editor's preview plinths); the

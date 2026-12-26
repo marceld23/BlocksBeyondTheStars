@@ -205,6 +205,11 @@ public sealed partial class GameContent
                 problems.Add($"{ctx}: face must be empty or {BodyPaint.ChunkPixels} pixel-alphabet characters (0-9a-v).");
             }
 
+            if (s.Replaces.Contains(SkinDrawings.Fingerprint(s.Paint, s.Face)))
+            {
+                problems.Add($"{ctx}: replaces names the drawing the template has now.");
+            }
+
             if (s.Paint.Length is not (0 or BodyPaint.PartCount))
             {
                 problems.Add($"{ctx}: paint must be empty or {BodyPaint.PartCount} entries (torso, arms, legs, helmet).");

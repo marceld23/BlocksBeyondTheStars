@@ -102,11 +102,11 @@ public sealed class CityPostsTests : IDisposable
     // ---- the table -----------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void TheTable_NamesSixPosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
+    public void TheTable_NamesNinePosts_WithTheirNameplatesPropsAndTheDoctorsGoods()
     {
-        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader },
+        Assert.Equal(new[] { CityPosts.Mayor, CityPosts.Pharmacist, CityPosts.Mechanic, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader, CityPosts.Teacher, CityPosts.ScrapDealer, CityPosts.Firefighter },
             CityPosts.All.Select(p => p.Marker));
-        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey, CityPosts.WaiterNameKey, CityPosts.CyborgTraderNameKey },
+        Assert.Equal(new[] { CityPosts.MayorNameKey, CityPosts.PharmacistNameKey, CityPosts.MechanicNameKey, CityPosts.PoliceOfficerNameKey, CityPosts.WaiterNameKey, CityPosts.CyborgTraderNameKey, CityPosts.TeacherNameKey, CityPosts.ScrapDealerNameKey, CityPosts.FirefighterNameKey },
             CityPosts.All.Select(p => p.NameKey));
         Assert.Equal("npc.role.mayor", CityPosts.MayorNameKey); // the client's contract
         Assert.Equal("clock", CityPosts.Clock);
@@ -283,13 +283,16 @@ public sealed class CityPostsTests : IDisposable
         }
     }
 
-    /// <summary>#4593, #4619: a <c>waiter</c> or <c>cyborg_trader</c> marker is one resident more — a vendor of the building's
-    /// goods in the keeper's look, empty-handed, with a bed set aside — the same person after a restart, and nobody else
-    /// changes.</summary>
+    /// <summary>#4593, #4619, #4682-#4684: a <c>waiter</c>, <c>cyborg_trader</c>, <c>teacher</c>, <c>scrap_dealer</c> or
+    /// <c>firefighter</c> marker is one resident more — a vendor of the building's goods (the teacher sells nothing) in the
+    /// keeper's look, with the post's tool and a bed set aside — the same person after a restart, and nobody else changes.</summary>
     [Theory]
     [InlineData(CityPosts.Waiter, CityPosts.RestaurantTheme, CityPosts.WaiterNameKey, CityPosts.WaiterLook)]
     [InlineData(CityPosts.CyborgTrader, CityPosts.ImplantShopTheme, CityPosts.CyborgTraderNameKey, CityPosts.CyborgLook)]
-    public void ASettlementWithAKeepersMarker_GetsItsKeeper_AndEverybodyElseStaysWhoTheyWere(string marker, string theme, string nameKey, string look)
+    [InlineData(CityPosts.Teacher, "", CityPosts.TeacherNameKey, CityPosts.TeacherLook, "npc_book")]
+    [InlineData(CityPosts.ScrapDealer, CityPosts.ScrapTheme, CityPosts.ScrapDealerNameKey, CityPosts.ScrapDealerLook, "npc_hammer")]
+    [InlineData(CityPosts.Firefighter, CityPosts.FireTheme, CityPosts.FirefighterNameKey, CityPosts.FirefighterLook)]
+    public void ASettlementWithAKeepersMarker_GetsItsKeeper_AndEverybodyElseStaysWhoTheyWere(string marker, string theme, string nameKey, string look, string held = "")
     {
         var server = Start(marker, "meadowlands", 12, WorldDescription.CityServicesGeneration, out var repo);
         try
@@ -302,7 +305,8 @@ public sealed class CityPostsTests : IDisposable
             server.RespawnSettlementNpcsForTest(7);
 
             var keeper = Assert.Single(server.CityPostResidentsForTest);
-            Assert.Equal((marker, "vendor", theme, nameKey, target, string.Empty),
+            bool trades = theme.Length > 0;
+            Assert.Equal((marker, trades ? "vendor" : "settler", trades ? theme : keeper.Theme, nameKey, target, held),
                 (keeper.Job, keeper.Role, keeper.Theme, keeper.NameKey, keeper.Settlement, keeper.Held));
             Assert.NotNull(keeper.Bed);
             Assert.Equal((spot.X, spot.Z), (keeper.Work.X, keeper.Work.Z));

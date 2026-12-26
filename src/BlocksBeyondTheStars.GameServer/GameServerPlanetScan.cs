@@ -80,7 +80,8 @@ public sealed partial class GameServer
 
         bool airlessMoon = body.Kind == CelestialKind.Moon
                            && string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase);
-        var survey = _generator.SurveyResources(planet, body.Id, FrontierOreBoostFor(FrontierTierForBody(body.Id)), airlessMoon);
+        var survey = _generator.SurveyResources(planet, body.Id, FrontierOreBoostFor(FrontierTierForBody(body.Id)), airlessMoon,
+            WorldCircumferenceOf(body)); // #4685: with the size the oil answer is what that world really holds
         var (rows, danger) = BuildBodyOverview(body, planet, scanner.Tier);
         bool resources = scanner.Tier >= 2;
         bool secrets = scanner.Tier >= 3;

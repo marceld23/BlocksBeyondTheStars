@@ -269,11 +269,15 @@ public sealed partial class GameServer
 
     /// <summary>#3020: whether players changed anything in the box around the cell and its host block (their soil, a path,
     /// a dug hole) — a festival plant only grows on untouched ground. A box across the world's seam counts as touched.</summary>
-    private bool FestivalCellTouchesEdits(Vector3i cell)
+    private bool FestivalCellTouchesEdits(Vector3i cell) => PlayerEditsAround(cell, 1);
+
+    /// <summary>Whether players changed anything in the box <paramref name="reach"/> blocks to every side of the cell, from two
+    /// below it to one above. A box across the world's seam counts as touched.</summary>
+    private bool PlayerEditsAround(Vector3i cell, int reach)
     {
         int circ = _world.Circumference;
-        var min = Shared.World.WorldConstants.CanonicalBlock(new Vector3i(cell.X - 1, cell.Y - 2, cell.Z - 1), circ);
-        var max = Shared.World.WorldConstants.CanonicalBlock(new Vector3i(cell.X + 1, cell.Y + 1, cell.Z + 1), circ);
+        var min = Shared.World.WorldConstants.CanonicalBlock(new Vector3i(cell.X - reach, cell.Y - 2, cell.Z - reach), circ);
+        var max = Shared.World.WorldConstants.CanonicalBlock(new Vector3i(cell.X + reach, cell.Y + 1, cell.Z + reach), circ);
         return min.X > max.X || min.Z > max.Z || _repo.HasPlayerBlockEdits(_world.LocationId, min, max);
     }
 

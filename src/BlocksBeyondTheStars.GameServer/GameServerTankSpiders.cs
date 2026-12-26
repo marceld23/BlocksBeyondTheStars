@@ -165,7 +165,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            HurtPlayer(s, spider, at, amount, "@srv.death.tank_spider");
+            HurtPlayer(s, spider, at, amount * ModeDamageFactor(spider), "@srv.death.tank_spider"); // #4674
             if (!ReferenceEquals(_worlds.Active, world))
             {
                 return; // the burst knocked the victim out and the recovery took them to another world

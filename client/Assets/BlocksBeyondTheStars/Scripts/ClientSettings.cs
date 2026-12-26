@@ -528,6 +528,10 @@ namespace BlocksBeyondTheStars.Client
         /// shake. Off = a steady camera for motion-sensitive players; sounds are unaffected.</summary>
         public bool CameraMotion = true;
 
+        /// <summary>First person in space shows the ship's cockpit round the view, and in a Guardian ship what its AI sees
+        /// (#4676, <see cref="FlightCockpitView"/>). Off = the bare view without either.</summary>
+        public bool FlightCockpit = true;
+
         /// <summary>Holographic visor HUD styling (curvature + chromatic fringe + scanlines + glow). On = the
         /// stylised visor look; off = a clean, flat HUD overlay (better readability). Default on but subtle.</summary>
         public bool VisorEffects = true;

@@ -522,7 +522,7 @@ While flying:
 | **Mouse** | Yaw + pitch (turn). Sensitivity scales with the ship's **handling** stat |
 | **Left Shift** (hold) | **Boost** while the orange bar lasts (pad: click the **left stick** while it is pushed, touch: **BOOST**) |
 | **Space** | **Barrel roll** to the side you steer, else to the right — enemy shots miss while it turns (pad **(A)**, touch **ROLL**) |
-| **V** | Toggle cockpit / third-person camera |
+| **V** | Toggle cockpit / third-person camera (see *The view from the cockpit* below) |
 | **Caps Lock** (hold) | Push-to-talk voice, as on foot (needs a **worn** radio; see §7 → Voice chat) |
 | **W/A/S/D** | Fly through the **system** — every planet/moon is out there at its real position |
 | **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
@@ -536,6 +536,26 @@ While flying:
 | **P** | **Autopilot** (needs an `ai_core_mk2`+ module): flies to your nav waypoint if one is set, else the nearest station / landable body; any manual input takes the helm back |
 | **M** | **System chart**: a top-down map of the current system — every planet shows its current weather as a small glyph (☁ ☂ ⚡ ❄ …). Click a body/station to target it or empty space for a free **nav waypoint** — it shows on the radar with a distance readout, and the autopilot flies to it. The ship holds position while the chart is open. Space distances (radar, chart) read in **km**; only on a spacewalk is the way back to your ship given in metres. The chart's **Hyperspace** tab (LB/RB on a pad) shows the whole galaxy as stars in their real colours: the ringed star is where you are, named stars are systems you have visited, a **?** is one you have never entered, lines are relay jump lanes. Click a star to read about it and — with a jump generator aboard or a lane — **hyperjump to it straight from the chart**. **Zoom:** the mouse wheel zooms in where the pointer is, dragging moves the map, and the **− / + / Centre / All** buttons in the chart's corner do the same with a pad or by touch; names that would cover each other wait until you zoom in. **Naming in flight:** the panel of a targeted planet or moon you have landed on, and of a star system you know, has **"Your own name — only you see it"** and the colour mark, just like **Tab → Map** |
 | **Tab → Map** | Hyperspace **jump to another system** (needs a `jump_generator` module) — flying is within one system |
+
+### The view from the cockpit
+
+Press **V** in flight and you sit at the helm. You look out through your ship's **cockpit window**: two slanted struts at
+the sides, a slim frame above and the dashboard below, in the colour you painted your hull (dark steel on an unpainted
+ship). The middle of the view stays free for aiming.
+
+- **The small displays show your ship:** how fast you fly, your **hull**, your **shield**, how much **boost** is left, and a
+  small horizon that tells you whether your nose points up or down. When less than a quarter of the hull is left, its
+  display turns **red**. A dash means that your ship does not have that part.
+- The cockpit leans a little when you turn or speed up. With *Camera motion* off or *Reduced
+  effects* on (Settings → Accessibility) it stands still.
+- **F10** hides the HUD and switches the small displays dark; the cockpit itself stays, because it is part of your ship.
+- **In a Guardian ship there is no pilot and no window.** You see what its AI sees: a red picture with fine lines, a
+  slowly turning ring, columns of numbers, and brackets round the nearest ships, stations, wrecks and asteroids with
+  their distance and how much hull they have left. Traders and your friends' ships get brackets too, with the distance
+  only. Enemies are brighter. This display belongs to the HUD, so **F10**
+  hides it.
+- On a spacewalk, while landing, taking off or docking, and in third person there is neither.
+- You want nothing round your view? *Settings → Accessibility →* **Cockpit in first person** off.
 
 ### Target lock
 
@@ -689,7 +709,8 @@ separate unlock; admins can still disable it through server world rules.
   away it hits when it shoots, its **loot**, what it is and a tip how to beat it — every enemy from the start (#3031), each beside a
   **picture** of it (#3032, drawn by the game from the real model). One you have **met** — it came within a weapon's
   reach, on foot or in your ship — carries a green **✓ met**, and the head counts them. A first meeting says so
-  (*First met: …*). The numbers are the game's own (`data/enemies.json`), so they are always right.
+  (*First met: …*). The numbers are the game's own (`data/enemies.json`), so they are always right — in a **Hard Survival**
+  world the page shows the higher damage the Guardians do there.
 - **Codex and DataQubes screens** — use the top-right **Close** button, **Esc**, or **Tab** to return to play.
   **Back** (top left) returns from the full-screen screen to the console. The Codex lists its chapters on the left.
 
@@ -1154,9 +1175,11 @@ round.
   reward — shows for a moment in the pickup row above the hotbar (*"+35 Cr"*, *"−60 Cr"*).
 - **Compass** (bottom-right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
   moves around the dial marks north (the map is north-up, so the two agree). A blue **arrow on the rim** points
-  the way to your ship and stays readable however far off it is; the blue square inside the dial is the ship
-  itself and the amber pin the waypoint, and the captions under the dial ("Ship 114 m", "Waypoint 138 m") give
-  each distance. Beacons and saved markers show as smaller blips, a landed trader ship as a gold ship icon, and a
+  the way to your ship and stays readable however far off it is; the little light blue **rocket** inside the dial is the
+  ship itself and the amber pin the waypoint, and the captions under the dial ("Ship 114 m", "Waypoint 138 m") give
+  each distance. The same rocket stands for your ship on the planet map, in its legend and in the middle of the radar
+  while you fly, and nothing else is a rocket (#4667). When your ship stands farther off than the planet map shows, a
+  smaller rocket on the map's border shows the way. On a spacewalk the middle of the radar is you, an arrowhead. Beacons and saved markers show as smaller blips, a landed trader ship as golden **scales**, and a
   goal VEGA marked for you (see *Help when stuck* under the basic training) as a **violet flag** with its own caption
   ("Goal 85 m"). Turn
   until the arrow points to the top of the dial and walk; VEGA reminds you of this once you are a long way from
@@ -1399,8 +1422,16 @@ round.
   | **Steak plate** | campfire: 1 steak + 1 mushroom sauce + 1 bread | 100 | 40 |
   | **Roast plate** | campfire: 1 roast beef + 1 berry sauce + 1 bread | 95 | 40 |
 
-  All of them go into the ration dispenser. If you would rather be served: the waiter of a city **restaurant** sells the
-  dishes and the plates, and the innkeeper of a tavern has steak and ham.
+- **Dishes without meat** (#4680, an idea of Justus) — also from the campfire, no blueprint needed:
+
+  | Food | How you get it | Fills | Heals |
+  |---|---|---|---|
+  | **Veggie burger** | campfire: 1 bread + 2 giant-mushroom caps + 1 fire sauce → 2 | 70 | 20 |
+  | **Vegetable plate** | campfire: 1 pumpkin + 1 giant-mushroom cap + 2 berries + 1 salt | 72 | 30 |
+  | **Noodles with tomato sauce** | campfire: 3 grain + 3 berries + 1 water + 1 salt → 2 | 65 | 18 |
+
+  All these dishes go into the ration dispenser. If you would rather be served: the waiter of a city **restaurant** sells
+  the dishes and the plates, with meat and without, and the innkeeper of a tavern has steak and ham.
 - **Drinks** fill the food bar like any food, and you drink the one in your hand the way you eat (right-click) —
   with a drinking sound of its own. None needs a blueprint, and every drink goes into the ration dispenser:
 
@@ -1473,6 +1504,8 @@ round.
   gap — down to the gap's height, with a little stream running out — and the water seeps away; put a block
   into the gap and the draining stops. Dig a hole under a pond and the pond fills it from its top. Wall in a
   pond and fill it with sand, and the water is gone for good.
+  In worlds created from 2026-12-26 on, a **crater lake** is as full as the lowest point of its rim lets it be; in older
+  worlds some of these lakes stand like a wall over the land beside them.
 - **Flowing water stays near its source**: a stream runs at most about **seven blocks** from where it starts,
   however many steps, shafts or cave floors lie below — it no longer floods valleys and cave systems. For a
   tall cascade that keeps pouring, use the **waterfall block**.
@@ -1493,7 +1526,7 @@ round.
   **pressure tank** where a spider has its body. It never bites. It scurries toward you — a bit faster than a Guardian
   robot, still slower than you running — and when it gets within about **3 blocks** it stops, and its tank **swells up,
   hisses and glows**, blinking faster and faster: that is your warning — **run**. After **1.5 seconds** it bursts: a flash,
-  a puff of smoke and a pop that throws you back and hurts (up to **30** right beside it, less further out) everyone
+  a puff of smoke and a pop that throws you back and hurts (up to **45** right beside it, less further out) everyone
   within about **3½ blocks** — but **not** someone behind a wall, which takes the blast. The burst **never breaks a
   block**. Shoot it from far away (it has only 20 health) and it just pops harmlessly and drops its loot; one that bursts
   drops nothing. Tank spiders only come where Guardian machines may roam (never on peaceful worlds), never as the first
@@ -1503,17 +1536,21 @@ round.
   and it keeps its distance, circling you. Once it is hurt, or after half a minute or so, it **runs away**: VEGA calls
   it out, and you have about **8 seconds** to shoot it down. Shot down, it leaves wreckage and a little loot — and that
   is the end of it. If it **gets away**, it lands on a planet of the system (the one you were flying at, if it can) a
-  few hundred blocks from your base or the landing pads, and VEGA marks its **camp** on the planet map (a red ship
-  icon, also on the compass). There stands the landed shuttle, a **hunter** on guard behind its open hatch, and two
+  few hundred blocks from your base or the landing pads, and VEGA marks its **camp** on the planet map (a red
+  robot head with its name, *"Robot camp"* in the legend, also on the compass). There stands the landed shuttle, a **hunter** on guard behind its open hatch, and two
   or three glowing **Guardian bays** — one in the shuttle's hold, one or two beside it — that send out a Guardian
   robot (sometimes a scan-drone) every 45 seconds or so while you are near, one at a time per bay (two on the
   Frequent/Extreme machine settings). **Mine every Guardian bay** (the starter drill does it; each drops circuit
   boards, copper wire and a power cell) and the camp is finished for good — a loot crate appears in the shuttle's
   hold. A defeated hunter never comes back. Hunter shuttles never appear on peaceful worlds, in Creative, with
   space hostiles off or where your ship cannot fight back; at most three camps are open in a galaxy at once.
+- **Guardian robots hit hard** (#4674): without armour a sword robot brings you down from full health in about 17 seconds, a
+  laser robot in about 33, a hunter in about 11. In **Hard Survival** every Guardian on the ground does **half as much
+  damage again** — the Guardian giant and the Guardian train's roof cannons too. The small **scan-drones** stay weak in
+  every mode, and Guardian ships in space shoot as in every other mode.
 - **Guardian robots carry a sword or a laser** (every world, old or new) — never both, and you see from afar which
   one it is. The robot with the **Guardian sword** has to come close. About every third one carries the **Guardian
-  laser**: it stops a few blocks away, shoots from up to **10 blocks** (2 damage per second, half of what the sword
+  laser**: it stops a few blocks away, shoots from up to **10 blocks** (3 damage per second, half of what the sword
   does) and steps back when you walk up to it. It needs a clear line — **stand behind a wall, a rock or a tree** and it
   cannot hit you. It has the health and the loot of the other one.
 - **The Boarding Guardian, the one with the jetpack, is rare** (every world, old or new): light turquoise with red stripes,
@@ -1524,7 +1561,7 @@ round.
 - **An Archive Guardian guards the old places of the Scout and Pioneer Service** (#4448, every world, old or new): one at
   each **SPS lab**, at each **ruin of a guide tower** and in the **server halls** of the SPS headquarters on Earth. It looks
   like the guard of the core, only without the three golden points on its crown. It steps onto its post when you come
-  within about 48 blocks, shoots from up to 10 blocks (80 health, 3 damage per second; 100 and 4 on the Frequent and
+  within about 48 blocks, shoots from up to 10 blocks (80 health, 4.5 damage per second; 100 and 6 on the Frequent and
   Extreme machine settings) and fights only within **14 blocks of its post** — step further back and it walks back to it.
   **Once beaten it never comes back** in that world. It locks nothing: at a guide tower it stands at least 20 blocks from
   the relay console and the capsule tank, so you can always reach them. Like every planet machine it never appears on
@@ -1542,7 +1579,7 @@ round.
     there, no other machine arrives.
   - Where the planet machines come as **hunters** (the Frequent and Extreme machine settings, the frontier's danger), about
     every fourth hunter is a **legionary**: golden horns on its helmet and the **Guardian spear** in its hand instead of the
-    blades on its arms. It has a quarter more health and hits a quarter harder, and its spear reaches a little further —
+    blades on its arms. It has a quarter more health and hits about a quarter harder, and its spear reaches a little further —
     but it still has to come close. It sometimes drops its **Guardian spear**.
 - **A Guardian robot left alone fidgets**: standing about, it now and then looks at its hands, rolls its shoulders or
   scans far around — never while it walks or hunts you.
@@ -1753,7 +1790,7 @@ players.
 - **Guardian sword** (tier 3 weapon; blueprint after the plasma sword, made from the vibro knife and guardian plates):
   a sword with a **blue hologram blade** that hits as hard as the plasma sword.
 - **Guardian spear** (#4449, tier 3 weapon; its blueprint is researched after the Guardian sword, the workshop builds it
-  from titanium plates, guardian plates, energy cells and a diamond): a long spear with a gold collar and a **blue hologram
+  from titanium plates, guardian plates, energy cells and a diamond): a long spear with a steel collar and a **blue hologram
   blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
   guardian plates and two energy cells): the one weapon with two ways to fire.
@@ -1834,19 +1871,24 @@ players.
 - **Grow your ship**: on a spacewalk you can build onto its hull (and cut hull cells out of it); from inside you
   can keep building outward — up to **15 × 15 × 15 blocks** in all. A **door** you build into the ship is a real
   door (you see its frame and door while aiming — in the cabin and on a spacewalk alike —, it opens and closes, it
-  shows on the ship in flight, and mining it gives it back; on a spacewalk aim at the door itself). The **hatch your
-  ship came with** stays where it is — mining at it answers "This door belongs to the ship". Out in space a
+  shows on the ship in flight, and mining it gives it back; on a spacewalk aim at the door itself). Out in space a
   closed **energy door** shows its **blue field** (on the ground the field shows only while it is open); sliding,
   hinge and wooden doors show their closed panels. Your ship's **rear hatch** is a **closed door** in the flight view
   and in the lift-off and landing scenes (#3159) — shut, as on the ground, exactly on the hatch whatever leaves or
   blocks you build around the stern (in the lift-off and landing scenes your ship flies with all its own doors); on a
   spacewalk it stands open and a cyan light marks it.
-  A hull block you cut out **always goes back in** — also the one right beside the rear hatch. While that one is out,
-  the hatch reaches into the gap (and, at a corner, past the hull); nothing can be built into a doorway, so a spot out
-  there answers "the door reaches this far … put the block right beside the door back first". Put that block back, on
-  the spacewalk or from the cabin, and the hatch has its own width again. On a ship you built yourself the wall beside
-  a door takes a block again as well; only the door's own column stays free.
-  An extension counts as ship and has **air only when it is sealed** — airtight walls (glass counts) and a door in
+- **The ship's own door follows your hull** (#4669). Cut the blocks beside the hatch out and it grows with the opening
+  (up to three blocks to each side); wall a part of the opening up and it gets narrower or moves into the part that is
+  still open. Close the opening completely, or take the whole wall around it away, and the hatch is gone — a message says
+  so — until there is a doorway again. Only walls and other airtight full blocks close the doorway; a lamp, a plant or a
+  slab gets "A door is standing there". A hull block you cut out always goes back in.
+- **Take the ship's own door out**: aim at it from the cabin or beside your landed ship and mine it. You get an **energy
+  door**, and the hatch stays out — also after a restart, a flight or a change of ships. Hang an energy door into the same
+  opening and the whole hatch is back; or close the wall and hang a door somewhere else in the hull. The cabin your ship
+  came with keeps its air without a door, rooms you build on only when everything is closed. On a spacewalk the hatch
+  cannot be taken out, and nobody else can take yours. In flight your ship then shows the open doorway.
+- On a ship you built yourself the wall beside a door takes a block again as well; only the door's own column stays free.
+- An extension counts as ship and has **air only when it is sealed** — airtight walls (glass counts) and a door in
   every opening; step into an open one and your helmet goes on. Walking through your hatch into a sealed extension
   keeps you inside the ship; a spacewalk starts only when you leave the ship's blocks.
 
@@ -1978,7 +2020,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   - **What armour looks like on you:** a chest piece plates your **upper arms, forearms and waist** too, a leg piece
     your **shins** — so a full set covers most of your figure (your hands stay free). Every set has its own outline:
     the iron set is plain, the titanium set has a crest, a visor brim and two-tier shoulder pads, the guardian set
-    cheek guards, short fins on the crown and stepped shoulders, the Sounders' obsidian set its tall ear fins and
+    a helmet closed at the front with a narrow blue slit before the eyes (#4679), cheek guards, short fins on the crown
+    and stepped shoulders, the Sounders' obsidian set its tall ear fins and
     domed shoulders, the DISTRU suit a closed yellow hood with a black breathing mask, two tubes at the cheeks and a
     glass eye strip, a black backpack with a hose and black boots. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
     obsidian set still need only helmet, chest and legs.
@@ -2266,7 +2309,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   - **The Guardians take you for one of their own.** The drones and UFOs that patrol space **do not attack a
     Guardian ship** and show as neutral — until **you shoot one**. Then they hunt you for the rest of that flight;
     after landing, docking or a jump they hold their fire again. Your point-defence turret leaves them alone while
-    they do. **Story fights are different:** the finale's swarm, the escort cruiser with its drones and the hunter
+    they do. They also keep their distance: about three ship lengths, so nobody flies into anybody. VEGA tells you why
+    they are so calm the first time one comes near. **Story fights are different:** the finale's swarm, the escort cruiser with its drones and the hunter
     shuttle attack a Guardian ship like any other. Bandits do too.
 - **A mission board in your own ship works** (#3087). Build one into the cabin and aim at it: **E** opens its jobs —
   **cargo orders** traders radio in (gather the goods, hand them in at the board), plus the board jobs every board
@@ -2307,7 +2351,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   **common** it is here, from **which depth**, and whether it needs a tier-2 drill — and the extras: **oil pockets**,
   **data caches**, **rare ore lying on the surface**, **metals in deep craters**, and for a gas giant that its ore sits
   only in the floating islands. The numbers come from the very rolls the terrain is generated with, so what it
-  promises is really down there. Without the Deep scanner the overview says what it would take to see the ores.
+  promises is really down there. That includes the oil: on worlds from before 2026-12-26 a small moon may have none, and then
+  the scan does not promise any. Without the Deep scanner the overview says what it would take to see the ores.
   The **Guardian scanner** adds a block **Structures** to the overview of a planet: how many **cities, settlements,
   ruins, wilderness huts, pioneer outposts, factories, bandit camps, SPS labs, guide towers, monuments, giant
   buildings, sites of lost civilizations, train stations, wrecks and fallen Guardian giants** stand on it — a count per kind, not where they
@@ -2778,8 +2823,8 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   as the dust swirls up, settles with a thump and vents steam; leaving, it lifts heavily, hovers, raises its nose and climbs
   away with a boom. Other pilots' ships land and launch the same way. (A trader still only leaves once nobody has been near
   it for half a minute.)
-- While a trader is landed, the **planet map (M)** shows a **gold ship marker** with its name at the pilot (and
-  lists it with its distance), your **compass** shows a matching gold blip, and its pad shows as taken — so a
+- While a trader is landed, the **planet map (M)** shows **golden scales** with its name at the pilot (and
+  lists it with its distance), your **compass** shows the same golden scales, and its pad shows as taken — so a
   trader that set down far from your pad is easy to find. The marker disappears when it lifts off.
 
 ### Stations: boarding & docking
@@ -2923,7 +2968,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
-  have no wishes and nothing to trade. One or two households keep a **small tame animal** that walks along with its
+  have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. One or two households keep a **small tame animal** that walks along with its
   person.
 - **Entering a place.** When you walk into a village, a town or aboard a station, a small banner names it: what kind of
   place it is, its name and what it offers. You hear the place too — a quiet murmur on the plaza by day, the tavern in
@@ -3087,8 +3132,9 @@ already exist stay as they are. **Earth's big cities** can have one too.
   **sit down** on every chair, inside and on the terrace. The kitchen belongs to the house — you cannot cook there.
 - **The waiter** — wears a white shirt, a dark waistcoat and a bow tie, lives in the back room and stands behind the counter
   by day. Talk to the waiter (**E**) and you hear what is good today.
-- **The menu** — steak plate, roast plate, steak, roast beef, roast poultry, ham, children's punch, star lemonade, comet
-  cola and nebula smoothie, for credits. The waiter buys nothing.
+- **The menu** — steak plate, roast plate, steak, roast beef, roast poultry and ham; **without meat** (since #4680, in every
+  restaurant, old worlds too) vegetable plate, veggie burger, noodles with tomato sauce, mushroom skewers, algae soup and
+  pancakes; and children's punch, star lemonade, comet cola and nebula smoothie, for credits. The waiter buys nothing.
 - No restaurant nearby? The **innkeeper** of every tavern has a smaller menu.
 
 ### Cities: the implant shop (worlds created since generation 61)
@@ -3104,6 +3150,23 @@ worlds that already exist stay as they are. **Earth's big cities** can have one 
   the day), but you **do not need to research anything** to buy and use one. The trader buys nothing.
 - **Put it in right there** — in the shop you can change body parts, just like at a heal tank: open the inventory, tab
   **Body** (see *Bionics and cyberware*).
+
+### Towns and cities: school, scrapyard and fire station (worlds created since generation 63)
+Settlements in worlds that already exist stay as they are. **Earth's big cities** can have all three.
+- **Families** — every new hamlet, village, town and city that is built from houses has at least one house with **children's beds**, so
+  children live there.
+- **The school** — a cheerful yellow house with a bell beside the door, in more than half of the cities and in some of the
+  towns. Inside is a classroom with a board and eight desks. Outside is a fenced yard with a sandpit, a climbing tower and a slide.
+  The **teacher** has a book, glasses and a scarf, stands at the board and tells you about the class (**E**). Up to **six children**
+  live in a place with a school. **From about eight to noon they sit in class** — in the rain too — and at noon they run out into
+  the yard. Talk to them: now and then they tell you about their school day.
+- **The scrapyard** — in about half of the cities: the wreck of a small ship, heaps of scrap, old wheels and a crane behind a
+  fence. Most scrapyards have a house with a counter beside them; some are only a yard. The **scrap dealer** wears overalls and a cap
+  with goggles and sells **parts of all kinds** for credits: plates, wire, cable, gears, engine panels, plain tools, and on some days an
+  engine nozzle or a circuit board. The dealer also **buys scrap and broken things** from you, for about the same price as a return machine.
+- **The fire station** — in about half of the cities: a red and white hall with a red **fire engine** inside, a hose tower and a bell.
+  The **firefighter** wears a red helmet and a jacket with bright stripes and sells **water** and cold drinks, medpacks (on some days a
+  field medkit), a helmet, a suit liner and food for the crew. The firefighter buys nothing.
 
 ### Bases (Grundstein): your own home on a world
 - Craft a **Base Core** at a workshop (`stone` ×6 + `iron_plate` ×2 — available from the start) and **place**
@@ -4971,7 +5034,7 @@ called **stories**:
   begins.
 - **The guard of the core.** With hostile machines on, four golden elite Guardians with a crown and a golden rifle
   protect the core: two beside the mouth of the shaft, two in the chamber. Each stays at its post and fights whoever comes
-  within about 14 blocks (3 damage per second, 100 health). As long as one of the **two in the chamber** stands, the core
+  within about 14 blocks (4.5 damage per second, 6.75 in Hard Survival; 100 health). As long as one of the **two in the chamber** stands, the core
   cannot be hacked — the game tells you so, and tells you when the way is free. You have to beat those two; the two outside
   you may also run past. A beaten guard **stays beaten**, also after you died or the game was restarted. On peaceful worlds,
   in Creative or with hostile machines switched off there is no guard and the core is open as before.
@@ -5273,7 +5336,8 @@ controls line at the bottom leaves out the quick-bar keys.
   under living worlds** — worlds with plants *and* animals; the terrain scanner's **oil echo** points you to the
   nearest one. On worlds created from 2026-10 on, about **one pocket in three seeps**: a black **tar patch** on the
   ground with a small **oil puddle** in the middle, and under it a column of soft tar straight down to the pocket —
-  dig along the black trail. From then on the pockets are also taller (up to ten cells of oil). It is a **deposit**:
+  dig along the black trail. From then on the pockets are also taller (up to ten cells of oil). In worlds created from 2026-12-26 on,
+  **every** living world has at least one pocket, even the smallest moon. It is a **deposit**:
   what you pump is gone, the pocket never refills and never floods a cave; a drill cannot mine it. Water and
   lava flow back as they do for a tier-3 drill — but still water in a pond or a flooded room above the sea level
   only fills the hole from its top, so every cell you pump out is gone for good: the pump empties a flooded
@@ -5651,7 +5715,12 @@ controls line at the bottom leaves out the quick-bar keys.
   grit and charged air; animals hunker down in violent weather; snow settles on the ground as snow blocks and melts
   again when it warms up (in a place nobody is near, as soon as somebody comes back). No snow block settles **on
   anything a player built**, inside your parked ship or within two blocks of a player, and a parked ship never
-  rests on one. Snow does settle in villages, and you may shovel it away there. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
+  rests on one. Snow does settle in villages, and you may shovel it away there. **A sandstorm leaves small drifts of sand**
+  on desert worlds (red ones on Mars): little tongues along the wind, mostly behind rises, rocks, walls and plants. After the
+  storm the wind carries them away again within a few minutes; one that holds a block, a torch or a poster stays until it is
+  free. You may dig a drift and keep the sand — once, no new one comes
+  to a spot you dug. Drifts lie on open natural ground only: never on or right beside what a player built, in a base or a village, on a
+  landing pad, or next to you. Rain also wets the open ground (darker, glossy, drying over minutes) and snowfall caps the
   upward faces — see *Atmosphere effects* under §4.
 - **…and opportunities** — an **ion storm charges an exposed suit**, a **spore bloom** fattens what you
   harvest. Sometimes the right move is to walk into the bad weather. Craft the **weather scanner** to
@@ -6710,7 +6779,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   light stripes, a tall helmet with a blue visor and a black face with one green dot — also by Layex, #4282; it used
   to be called "SPS Astronaut"), **Drayeck** ("the team mate of Screelit": the same suit with a new chest plate with
   three light tubes and shoulder pads, by the same painter, #4483), **Maguett** (the team mate of Drayeck and Screelit:
-  the same suit with turquoise lights at the belt and the knees and blue cuffs, by the same painter, #4616) and the
+  the same suit with turquoise lights at the belt and the knees, blue cuffs and a turquoise line round the visor, by the
+  same painter, #4616; the painter's second version since #4686 — whoever wears the first one unchanged gets the new one by itself) and the
   **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
   a wide smile, and a drawing on the helmet — painted by a school club member, #4032) are always there, in the main
   menu's designer too; the **Christmas outfit** (green, white and gold
@@ -6792,12 +6862,15 @@ and robbers and hard environmental hazards — in return oxygen and hunger run d
 - A death in space flight, on a spacewalk, inside a ship or on a station, and a defeat by another player, work as
   in every other world. Leaving the game while fallen puts you back at your ship.
 - **No tool left? Use your fist** (also an idea of Justus). Only in Hard Survival, hard material such as wood or stone
-  gives way to the **bare hand** too: hold the mining button with nothing (or a block or food) in your hand. It is slow, and
+  gives way to the **bare hand** too: hold the mining button with nothing (or a block or food) in your hand. It takes long —
+  a stone about **nine seconds**, three times as long as with the wooden pickaxe, however fast you click — and
   every hit **hurts a little — more, the more cracks the block has**: a log costs about 6 health, a stone about 21.
   With hardly any health left (10) your hand refuses, so the fist never kills you. Everything a wooden pickaxe breaks
   works; harder material, such as titanium ore, still needs its drill. A wooden pickaxe is made by hand and spares yours.
 - The world options you set for the world still apply; the mode sets *Alien enemies* and *Bandits* to Extreme,
   *Environmental hazards* to Hard, *Oxygen use* and *Food use* to Slow and the death rule on top.
+- **The Guardians hit harder**: on the ground they do **1½ times** the damage of every other mode — the robots, the
+  Guardian giant and the Guardian train's cannons. The small scan-drones and the ships in space do not.
 
 ---
 
@@ -7552,7 +7625,8 @@ oxygen/hunger/temperature, no damage of any kind, and machines, bandits, aggress
 ignore them — while everyone
 else keeps playing the world as it is. The classic family setup: the kid builds carefree in the shared
 survival world, the parent keeps the survival challenge. It also works the other way round
-(`/mode Player survival` in a creative world), `/mode Player world` puts them back on the world's mode,
+(`/mode Player survival` in a Sandbox world: air, hunger, falls and hostile ships count for them again, but on foot nothing
+attacks them, because a Sandbox world has no attackers), `/mode Player world` puts them back on the world's mode,
 and the setting **persists** — it survives rejoins and restarts until an admin changes it. Like the other
 tools in this section it is moderation, not a cheat: it works even when admin cheats are off. The world's
 own difficulty sliders (oxygen/hunger rates, hazards) still apply to a survival-playing player, and world
@@ -7571,7 +7645,10 @@ inventory's **All items** page.
 **`/gamemode hard`** (also `überlebenskampf`) turns the world into **Hard Survival** (see *Death & respawn*): machines
 and bandits Extreme, hazards Hard, oxygen and hunger Slow, and a death means watching until revived. Switching to
 another mode ends that death rule; the levels stay as they are until you change them in the world rules.
-The change is saved with the world and reaches everyone online at once. Going back to Explorer takes nothing away:
+The change is saved with the world and reaches everyone online at once. With the switch to Sandbox the machines and robbers
+that are around **go away**, and a hold-up ends without a loss. Only a robber you were asked to catch or drive out stays:
+he stands there calmly, so you can still finish the mission. Guardian ships in space stay too, but they never attack and
+**fly past you at a distance**. Back in another mode, machines and robbers come again as in a fresh world. Going back to Explorer takes nothing away:
 unlocked blueprints, ships and kit items stay. World admins only; it works with cheats off.
 
 #### Blocking players from your own hosted world

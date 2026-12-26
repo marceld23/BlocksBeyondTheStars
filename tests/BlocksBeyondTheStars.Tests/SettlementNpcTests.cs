@@ -121,9 +121,9 @@ public sealed class SettlementNpcTests : IDisposable
                 // settlers' spot nearest to home.
                 string[] markerTypes = npc.Role switch
                 {
-                    "vendor" => new[] { "vendor", "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "rail_dealer", CityPosts.Pharmacist, NpcProfessions.BeekeeperJob, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader }, // 2026-09: trading professions; #2113 the rail dealer; #4212 the pharmacist; #4273 the beekeeper at the apiary; #4480 the police officer; #4593 the waiter; #4619 the cyborg trader
+                    "vendor" => new[] { "vendor", "doctor", "grocer", "arms_dealer", "sage", "tamer", "blockfarmer", "rail_dealer", CityPosts.Pharmacist, NpcProfessions.BeekeeperJob, CityPosts.PoliceOfficer, CityPosts.Waiter, CityPosts.CyborgTrader, CityPosts.ScrapDealer, CityPosts.Firefighter }, // 2026-09: trading professions; #2113 the rail dealer; #4212 the pharmacist; #4273 the beekeeper at the apiary; #4480 the police officer; #4593 the waiter; #4619 the cyborg trader; #4683, #4684 the scrap dealer and the firefighter
                     "quartermaster" => new[] { "mission_board" },
-                    "settler" => new[] { "npc", "greenhouse", "workshop", "tavern", "vendor", "mission_board", "streamer", "reporter", CityPosts.Mayor, CityPosts.Mechanic }, // #4208, #4213: the city posts
+                    "settler" => new[] { "npc", "greenhouse", "workshop", "tavern", "vendor", "mission_board", "streamer", "reporter", CityPosts.Mayor, CityPosts.Mechanic, CityPosts.Teacher }, // #4208, #4213, #4682: the city posts
                     "guardian" => new[] { "guard_post" },
                     "child" => new[] { "npc" }, // the lively places: a child starts at the settlers' spot nearest to its bed
                     _ => throw new Xunit.Sdk.XunitException($"Unexpected NPC role '{npc.Role}'."),
@@ -209,13 +209,14 @@ public sealed class SettlementNpcTests : IDisposable
                     // #3866: two kinds of people are no strollers, so the home leash does not apply to them. A town's
                     // night watch sleeps until noon after its shift — at this hour it walks to its bed, which may stand
                     // on an upper floor of its house. A market day's travelling merchants arrive during the sim: their
-                    // "home" is the road exit they came in by, and they walk from there to a stall on the plaza.
+                    // "home" is the road exit they came in by, and they walk from there to a stall on the plaza. The
+                    // children, who live in every new settlement (#4681), run about and play tag.
                     var notStrolling = server.PersonKeysForTest
                         .Where(k => k.Job is SvGameServer.NightWatchJob or SvGameServer.MarketTraderJob)
                         .Select(k => k.Id).ToHashSet();
                     foreach (var n in server.NpcSnapshots)
                     {
-                        if (notStrolling.Contains(n.Id))
+                        if (notStrolling.Contains(n.Id) || n.Role == SvGameServer.ChildRole)
                         {
                             continue;
                         }

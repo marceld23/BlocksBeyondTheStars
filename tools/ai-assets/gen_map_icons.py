@@ -17,6 +17,7 @@ Usage (from tools/ai-assets, where .env lives):
     uv run gen_map_icons.py
     uv run gen_map_icons.py --dry-run
     uv run gen_map_icons.py --install [--dest <path-to-client/Assets/Resources/icons>]
+    uv run gen_map_icons.py --drawn [--dest ...]     # the markers drawn in code (no key, no model, deterministic)
 """
 from __future__ import annotations
 
@@ -67,6 +68,69 @@ ICONS = [
 ]
 
 
+SIZE = 128
+SS = 4  # supersampling of the drawn markers
+
+
+def draw_trader():
+    """A pair of scales (#4667): a trader's ship on the map and the compass. Bold enough for the compass' 16 px, and nothing
+    like the rocket, which stands for the player's own ship alone."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGBA", (SIZE * SS, SIZE * SS), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    ink = (255, 255, 255, 255)
+
+    def box(x0, y0, x1, y1, r):
+        d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS, y1 * SS], r * SS, fill=ink)
+
+    box(58, 14, 70, 108, 5)     # the post
+    box(34, 102, 94, 116, 6)    # the foot
+    box(14, 26, 114, 38, 6)     # the beam
+    d.ellipse([52 * SS, 8 * SS, 76 * SS, 32 * SS], fill=ink)
+    for cx in (28, 100):        # a pan on each side: two strings and a half round bowl
+        for end in (cx - 20, cx + 20):
+            d.line([(cx * SS, 32 * SS), (end * SS, 66 * SS)], fill=ink, width=6 * SS)
+        d.pieslice([(cx - 24) * SS, 42 * SS, (cx + 24) * SS, 90 * SS], 0, 180, fill=ink)
+    return img.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def draw_robot_camp():
+    """A robot's head (#4667): the camp of a hunter shuttle. The danger sign in nearly the same red is a guardian giant."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGBA", (SIZE * SS, SIZE * SS), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    ink, gap = (255, 255, 255, 255), (255, 255, 255, 0)
+
+    def box(x0, y0, x1, y1, r, fill=ink):
+        d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS, y1 * SS], r * SS, fill=fill)
+
+    def disc(cx, cy, r, fill=ink):
+        d.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=fill)
+
+    disc(64, 15, 10)             # the aerial
+    box(59, 15, 69, 40, 2)
+    box(4, 58, 20, 90, 5)        # the ears
+    box(108, 58, 124, 90, 5)
+    box(18, 36, 110, 116, 14)    # the head
+    disc(43, 66, 13, gap)        # two eyes and a mouth, cut out so that they stay at 14 px
+    disc(85, 66, 13, gap)
+    box(38, 90, 90, 101, 4, gap)
+    return img.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+# The markers drawn in code: plain geometry, the same picture on every run.
+DRAWN = {"map_trader": draw_trader, "map_robot_camp": draw_robot_camp}
+
+
+def write_drawn(dest: Path) -> None:
+    for sid, draw in DRAWN.items():
+        img = whiten(draw())
+        img.save(dest / f"{sid}.png", optimize=True)
+        print(f"[map-icons] drew {sid} (ink {coverage(img):.0%})")
+
+
 def whiten(img):
     """Force every pixel to pure white ink, preserving alpha — guarantees tintability."""
     px = img.load()
@@ -93,7 +157,11 @@ def main() -> None:
     ap.add_argument("--only", nargs="+", metavar="ID",
                     help="generate/install only these icon ids - adding ONE new marker on a fresh checkout "
                          "(out/ is empty there) must not re-roll the approved set")
+    ap.add_argument("--drawn", action="store_true", help="only write the markers drawn in code into --dest")
     args = ap.parse_args()
+    if args.drawn:
+        write_drawn(args.dest)
+        return
 
     icons = ICONS
     if args.only:

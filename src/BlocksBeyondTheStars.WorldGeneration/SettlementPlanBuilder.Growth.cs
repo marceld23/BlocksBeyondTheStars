@@ -43,10 +43,76 @@ internal sealed partial class SettlementPlanBuilder
 
     private readonly Dictionary<(string Key, int Front, bool Mirrored), Shape> _shapes = new();
 
-    private void GrowAll(List<StructureTemplate> modules)
+    /// <summary>How many houses make room for one building of the town life, and how many a settlement always keeps.</summary>
+    private const int HousesPerExtra = 3, HousesKept = 6;
+
+    /// <summary>The houses that make room (<see cref="MakeRoomFor"/>), by their index in the growth order.</summary>
+    private readonly HashSet<int> _spared = new();
+
+    /// <summary>
+    /// Generation 63: the school, the fire station and the scrapyard (<see cref="SettlementPlanner.PickExtras"/>) take their
+    /// frontage before the streets fill up — they are the widest lots after the city services. Their hashes carry names of
+    /// their own, so the buildings that follow keep their places in the growth order. A plan without them (every kit before
+    /// generation 63) comes here with an empty list.
+    /// </summary>
+    /// <returns>How many of them found a lot.</returns>
+    private int GrowExtras(List<StructureTemplate> extras)
     {
-        for (int i = 0; i < modules.Count; i++)
+        int count = 0;
+        foreach (var m in extras)
         {
+            bool mirrored = Plan.IsLively && !_r.Kit.NoMirror && TemplateTransform.CanMirror(m)
+                && StableHashing.Unit("plan:mirror:" + m.FunctionOrRole, _r.Seed) < 0.5;
+            bool placed = false;
+            for (int attempt = 0; attempt < 4 && !placed; attempt++)
+            {
+                placed = TryPlace(front => ShapeOf(m, front, mirrored), StructureRoles.Ring(m.FunctionOrRole), m.FunctionOrRole, m.Key,
+                    m.FunctionOrRole, SettlementPlan.LotColumn, mirrored);
+                if (!placed && !_grid)
+                {
+                    GrowLane();
+                }
+            }
+
+            count += placed ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// The frontage of a grown settlement is full, so for each of its <paramref name="extras"/> some plain houses stay away —
+    /// the last ones of the growth order. So no shop, no farm and no older city building becomes rarer. A settlement always
+    /// keeps <see cref="HousesKept"/> of its houses.
+    /// </summary>
+    private void MakeRoomFor(int extras, List<StructureTemplate> modules)
+    {
+        int houses = 0;
+        foreach (var m in modules)
+        {
+            houses += m.FunctionOrRole == StructureRoles.House ? 1 : 0;
+        }
+
+        int spare = System.Math.Min(extras * HousesPerExtra, houses - HousesKept);
+        for (int i = modules.Count - 1; i >= 0 && spare > 0; i--)
+        {
+            if (modules[i].FunctionOrRole == StructureRoles.House)
+            {
+                _spared.Add(i);
+                spare--;
+            }
+        }
+    }
+
+    private void GrowAll(List<StructureTemplate> modules, int from, int to)
+    {
+        for (int i = from; i < to; i++)
+        {
+            if (_spared.Contains(i))
+            {
+                continue; // its index stays, so the lots of all others keep their hashes
+            }
+
             var m = modules[i];
             int ring = StructureRoles.Ring(m.FunctionOrRole);
             bool mirrored = MirrorsLot(m, i);

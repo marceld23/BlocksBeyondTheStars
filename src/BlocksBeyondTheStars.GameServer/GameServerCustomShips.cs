@@ -240,6 +240,7 @@ public sealed partial class GameServer
         // the per-cell damage deltas on top (EVA hull holes, the wreck carve) exactly like authored ships.
         s.Baseline.Clear();
         s.Baseline.UnionWith(s.Cells.Keys);
+        HullHatches.Adopt(s); // #4669: its doors are measured again when a hit, a repair or a spacewalk changes the wall
         if (applyEdits)
         {
             ApplyPersistedShipEdits(s);
