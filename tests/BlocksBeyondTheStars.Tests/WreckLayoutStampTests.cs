@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -34,7 +35,8 @@ public sealed class WreckLayoutStampTests : IDisposable
     private static readonly GameContent Content = TestContent.Fresh();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_wrecklayout_" + Guid.NewGuid().ToString("N"));
 
-    private SvGameServer Boot(string name, long seed, int generation, out SqliteWorldRepository repo, GameContent? content = null)
+    private SvGameServer Boot(string name, long seed, int generation, out SqliteWorldRepository repo, GameContent? content = null,
+        IServerTransport? transport = null)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         var config = new ServerConfig
@@ -59,18 +61,18 @@ public sealed class WreckLayoutStampTests : IDisposable
             PlaceWrecks = true,
         };
         config.World.TerrainGeneration = generation;
-        var server = new SvGameServer(config, content ?? Content, new LoopbackServerTransport(new LoopbackLink()), repo);
+        var server = new SvGameServer(config, content ?? Content, transport ?? new LoopbackServerTransport(new LoopbackLink()), repo);
         server.Start();
         return server;
     }
 
     /// <summary>The first seed whose start body has a wreck, booted (the caller stops it and disposes the repository).</summary>
-    private (SvGameServer Server, SqliteWorldRepository Repo, string Name, long Seed) WithWreck(string tag, int generation)
+    private (SvGameServer Server, SqliteWorldRepository Repo, string Name, long Seed) WithWreck(string tag, int generation, GameContent? content = null)
     {
         for (long seed = 1; seed <= 60; seed++)
         {
             string name = $"{tag}_{seed}";
-            var server = Boot(name, seed, generation, out var repo);
+            var server = Boot(name, seed, generation, out var repo, content);
             if (server.HasWreck)
             {
                 return (server, repo, name, seed);
@@ -125,6 +127,10 @@ public sealed class WreckLayoutStampTests : IDisposable
                         if (w.Get(x, y, z) != 0)
                         {
                             Assert.Equal(w.Get(x, y, z), server.World.GetBlock(cell).Value);
+                        }
+                        else if (w.Beds.Any(b => b.Foot is { } foot && foot.Equals(new Vector3i(x, y, z))))
+                        {
+                            Assert.Equal((Bed, (int)BlockShape.BedFoot), (At(server, cell).Block, ShapeCode.ShapeOf(At(server, cell).Shape)));
                         }
                         else if (w.IsInterior(x, y, z))
                         {
@@ -267,6 +273,185 @@ public sealed class WreckLayoutStampTests : IDisposable
                 Assert.Equal(before, again.OwnedShips.Count);
                 again.Stop();
             }
+        }
+    }
+
+    private static readonly ushort Bed = Content.GetBlock(FurnitureShapes.BedKey)!.NumericId.Value;
+
+    /// <summary>A content whose one layout ship is the Deathblock, which has quarters — so every layout wreck is one.</summary>
+    private static GameContent DeathblocksOnly()
+    {
+        var content = TestContent.Fresh();
+        foreach (var ship in content.Ships.Values.Where(s => s.Key != "deathblock"))
+        {
+            ship.Layout = null;
+        }
+
+        return content;
+    }
+
+    /// <summary>The head and the foot cell of the wreck's one bed, in the world.</summary>
+    private static (Vector3i Head, Vector3i Foot, int Yaw) BedOf(SvGameServer server)
+    {
+        var o = server.WreckOriginForTest;
+        var bed = Assert.Single(server.WreckForTest!.Beds);
+        Vector3i World(Vector3i c) => WorldConstants.CanonicalBlock(new Vector3i(o.X + c.X, o.Y + c.Y, o.Z + c.Z), server.World.Circumference);
+        return (World(bed.Head), World(bed.Foot!.Value), bed.Yaw);
+    }
+
+    private static (ushort Block, int Shape) At(SvGameServer server, Vector3i cell) => (server.World.GetBlock(cell).Value, server.World.GetShape(cell));
+
+    private static void AssertTwoCellBed(SvGameServer server, Vector3i head, Vector3i foot, int yaw)
+    {
+        Assert.Equal((Bed, ShapeCode.Pack(BlockShape.BedHead, yaw)), At(server, head));
+        Assert.Equal((Bed, ShapeCode.Pack(BlockShape.BedFoot, yaw)), At(server, foot));
+    }
+
+    /// <summary>Boots a world with a Deathblock wreck and puts its bed back to what an older build stamped: a bare cube, no foot.
+    /// <paramref name="change"/> is what else happened there before the update.</summary>
+    private (string Name, long Seed, GameContent Content, int Repairs, Vector3i Head, Vector3i Foot, int Yaw) OldWorld(string tag,
+        Action<SvGameServer, SqliteWorldRepository, Vector3i, Vector3i>? change = null)
+    {
+        var content = DeathblocksOnly();
+        var (server, repo, name, seed) = WithWreck(tag, Gen38, content);
+        using (repo)
+        {
+            var (head, foot, yaw) = BedOf(server);
+            AssertTwoCellBed(server, head, foot, yaw); // a fresh wreck has the two-cell bed
+            Assert.False(server.World.GetBlock(new Vector3i(foot.X, foot.Y - 1, foot.Z)).IsAir);
+            server.World.SetBlock(head, new BlockId(Bed));
+            server.World.SetBlock(foot, BlockId.Air);
+            change?.Invoke(server, repo, head, foot);
+            int repairs = server.WreckRepairRemaining;
+            server.Stop();
+            return (name, seed, content, repairs, head, foot, yaw);
+        }
+    }
+
+    [Fact]
+    public void TheCubeBedOfAStandingWreck_BecomesTheTwoCellBed_WhenItsPlanetIsLoaded()
+    {
+        var w = OldWorld("oldbed");
+        for (int load = 1; load <= 2; load++) // the second load finds the bed formed and leaves it alone
+        {
+            var again = Boot(w.Name, w.Seed, Gen38, out var repo, w.Content);
+            using (repo)
+            {
+                AssertTwoCellBed(again, w.Head, w.Foot, w.Yaw);
+                Assert.Equal(w.Repairs, again.WreckRepairRemaining); // the foot is no part of the repair
+                again.Stop();
+            }
+        }
+    }
+
+    [Fact]
+    public void TheCubeBedOfAWreckAcrossTheWorldSeam_GetsItsFootOnTheOtherSide()
+    {
+        int originX = 0;
+        Vector3i head = default, foot = default;
+        var w = OldWorld("seambed", (server, _, h, f) =>
+        {
+            Assert.NotEqual(0, f.X - h.X); // the premise: this ship's bed lies along x
+            int circ = server.World.Circumference;
+            int headX = f.X > h.X ? circ - 1 : 0;
+            head = new Vector3i(headX, h.Y, h.Z);
+            foot = new Vector3i(circ - 1 - headX, f.Y, f.Z);
+            originX = headX - (h.X - server.WreckOriginForTest.X);
+            server.World.SetBlock(head, new BlockId(Bed));
+            server.World.SetBlock(foot, BlockId.Air);
+            server.World.SetBlock(new Vector3i(foot.X, foot.Y - 1, foot.Z), Content.GetBlock("iron_wall")!.NumericId);
+        });
+        EditMetadata(w.Name, meta => meta.Placements.Single(r => r.Kind == "wreck").X = originX);
+        var again = Boot(w.Name, w.Seed, Gen38, out var repo, w.Content);
+        using (repo)
+        {
+            AssertTwoCellBed(again, head, foot, w.Yaw);
+            again.Stop();
+        }
+    }
+
+    [Theory]
+    [InlineData("stone")]
+    [InlineData("cache")]
+    [InlineData("door")]
+    public void WhereTheFootsCellIsTaken_WhatIsThereStays_AndTheBedIsTheOneCellBed(string there)
+    {
+        var w = OldWorld("taken_" + there, (server, repo, _, foot) =>
+        {
+            switch (there)
+            {
+                case "stone":
+                    server.World.SetBlock(foot, Content.GetBlock("stone")!.NumericId, owner: "Builder");
+                    break;
+                case "cache":
+                    server.AddContainerForTest(new StoredContainer
+                    {
+                        Id = "loot_test",
+                        Planet = server.ActiveLocationId,
+                        Kind = "salvage",
+                        Position = foot,
+                        Items = new List<ItemStack> { new("iron_ore", 1) },
+                    });
+                    break;
+                default:
+                    repo.SaveDoor(new StoredDoor { Planet = server.ActiveLocationId, X = foot.X, Y = foot.Y, Z = foot.Z, Owner = "Builder" });
+                    break;
+            }
+        });
+        var again = Boot(w.Name, w.Seed, Gen38, out var repo2, w.Content);
+        using (repo2)
+        {
+            Assert.Equal((Bed, ShapeCode.Pack(PropShapes.BedSingleCell, w.Yaw)), At(again, w.Head));
+            Assert.Equal(there == "stone" ? Content.GetBlock("stone")!.NumericId : BlockId.Air, again.World.GetBlock(w.Foot));
+            again.Stop();
+        }
+    }
+
+    [Fact]
+    public void ABedThePlayerMinedOut_StaysGone()
+    {
+        var w = OldWorld("minedbed", (server, _, head, _) => server.World.SetBlock(head, BlockId.Air, owner: "Miner"));
+        var again = Boot(w.Name, w.Seed, Gen38, out var repo, w.Content);
+        using (repo)
+        {
+            Assert.True(again.World.GetBlock(w.Head).IsAir);
+            Assert.True(again.World.GetBlock(w.Foot).IsAir);
+            Assert.Equal(w.Repairs, again.WreckRepairRemaining);
+            again.Stop();
+        }
+    }
+
+    [Fact]
+    public void MiningTheBedAndRepairingIt_MovesOneBedItem_AndBringsBackBothHalves()
+    {
+        var w = OldWorld("repairbed");
+        var transport = new RecordingTransport();
+        var server = Boot(w.Name, w.Seed, Gen38, out var repo, w.Content, transport);
+        using (repo)
+        {
+            var player = server.AddLocalPlayer("Mechanic");
+            player.State.Position = new Vector3f(w.Head.X + 0.5f, w.Head.Y + 1f, w.Head.Z + 0.5f);
+            player.State.Inventory.SetSlot(0, new ItemStack("diamond_drill", 1));
+            player.State.SelectedHotbarSlot = 0;
+            int beds = player.State.Inventory.CountOf("bed") + server.Ship.Cargo.CountOf("bed");
+
+            server.MineBlock("Mechanic", w.Foot.X, w.Foot.Y, w.Foot.Z);
+            Assert.True(server.World.GetBlock(w.Head).IsAir && server.World.GetBlock(w.Foot).IsAir);
+            Assert.Equal(w.Repairs + 1, server.WreckRepairRemaining);
+            Assert.Equal(beds + 1, player.State.Inventory.CountOf("bed") + server.Ship.Cargo.CountOf("bed"));
+
+            transport.Sent.Clear();
+            Assert.True(server.RepairWreck("Mechanic", w.Head.X, w.Head.Y, w.Head.Z, "bed"));
+            AssertTwoCellBed(server, w.Head, w.Foot, w.Yaw);
+            Assert.Equal(w.Repairs, server.WreckRepairRemaining);
+            Assert.Equal(beds, player.State.Inventory.CountOf("bed") + server.Ship.Cargo.CountOf("bed"));
+            foreach (var cell in new[] { w.Head, w.Foot })
+            {
+                var change = transport.Messages().OfType<BlockChanged>().Last(m => (m.X, m.Y, m.Z) == (cell.X, cell.Y, cell.Z));
+                Assert.Equal(At(server, cell), (change.Block, change.Shape));
+            }
+
+            server.Stop();
         }
     }
 

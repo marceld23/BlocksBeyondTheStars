@@ -4168,7 +4168,8 @@ it. `AbandonedBeds` (WorldGeneration) turns a structure's beds into it where it 
   the long one did not fit, and the cell may be a door lane).
 - the buried G.D.S. ruins (`AncientRuinGenerator.Compose`), the same rule.
 
-Not touched: the crash-site wrecks (`WreckGenerator`, claimable and repairable into a ship, so their quarters stay a bed), the
+Not touched: the crash-site wrecks (`WreckGenerator`, claimable and repairable into a ship, so their quarters stay a working
+`bed` — two cells on a planet, the one-cell form in space, [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) §6), the
 derelict stations (no beds), the landmarks and civilization sites (their templates carry no bed — an author who wants one
 in a ruin writes `bed_abandoned`).
 

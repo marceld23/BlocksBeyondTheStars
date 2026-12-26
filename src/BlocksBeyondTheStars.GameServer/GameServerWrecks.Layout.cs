@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
@@ -150,6 +152,78 @@ public sealed partial class GameServer
 
     /// <summary>Test seam (#3521): the pinned space-wreck designs (body id → ship key).</summary>
     public IReadOnlyDictionary<string, string> SpaceWreckDesignsForTest => _meta.SpaceWreckDesigns;
+
+    /// <summary>
+    /// Makes the wreck's quarters beds the two-cell bed of the flyable ship. Runs on every load, because wrecks stamped before
+    /// this step hold the bed as a bare cube: a standing wreck's bed is touched only while it still is that cube — a form no
+    /// player can place — so whatever was mined, built or formed since stays.
+    /// </summary>
+    private void FormWreckBeds(WreckStructure? structure, bool fresh)
+    {
+        foreach (var bed in structure?.Beds ?? System.Array.Empty<WreckBed>())
+        {
+            var head = WreckCellInWorld(bed.Head);
+            if (_content.BlockById(_world.GetBlock(head))?.Key == BedBlock && (fresh || _world.GetShape(head) == 0))
+            {
+                FormWreckBed(bed);
+            }
+        }
+    }
+
+    /// <summary>After a repair put a block back at <paramref name="head"/>: when it is a quarters bed, forms it, shows its foot
+    /// half to everybody and returns the head's new shape. Null for every other cell.</summary>
+    private int? FormRepairedWreckBed(Vector3i head)
+    {
+        foreach (var bed in _wreck?.Beds ?? System.Array.Empty<WreckBed>())
+        {
+            if (!WreckCellInWorld(bed.Head).Equals(head))
+            {
+                continue;
+            }
+
+            if (FormWreckBed(bed) is { } foot)
+            {
+                var (tint, glow) = _world.GetModifier(foot);
+                BroadcastToWorld(new BlockChanged { X = foot.X, Y = foot.Y, Z = foot.Z, Block = _world.GetBlock(foot).Value, Tint = tint, Glow = glow, Shape = _world.GetShape(foot) });
+            }
+
+            return _world.GetShape(head);
+        }
+
+        return null;
+    }
+
+    /// <summary>Forms the bed whose head cell stands in the world: head and foot when the foot's cell is free, else the one-cell
+    /// bed. Returns the foot's cell when it was set.</summary>
+    private Vector3i? FormWreckBed(WreckBed bed)
+    {
+        var head = WreckCellInWorld(bed.Head);
+        var block = _world.GetBlock(head);
+        var (tint, glow) = _world.GetModifier(head);
+        if (bed.Foot is not { } local || !WreckBedFootFits(WreckCellInWorld(local)))
+        {
+            _world.SetBlock(head, block, tint, glow, ShapeCode.Pack(PropShapes.BedSingleCell, bed.Yaw));
+            return null;
+        }
+
+        var foot = WreckCellInWorld(local);
+        _world.SetBlock(head, block, tint, glow, ShapeCode.Pack(BlockShape.BedHead, bed.Yaw));
+        _world.SetBlock(foot, block, tint, glow, ShapeCode.Pack(BlockShape.BedFoot, bed.Yaw));
+        return foot;
+    }
+
+    /// <summary>Whether a wreck bed's foot half may take the cell: air on something solid, with no cache or dropped pack in it
+    /// and no door a player hung there (both stand in air cells). The doors are read from the store, because a world's wreck
+    /// is stamped before its doors are loaded.</summary>
+    private bool WreckBedFootFits(Vector3i foot)
+        => _world.GetBlock(foot).IsAir
+           && IsSolidBlock(_world.GetBlock(new Vector3i(foot.X, foot.Y - 1, foot.Z)))
+           && !_containers.Any(c => WorldConstants.CanonicalBlock(c.Position, _world.Circumference).Equals(foot))
+           && !_repo.ListDoors(_world.LocationId).Any(d => d.X == foot.X && d.Z == foot.Z && foot.Y >= d.Y && foot.Y <= d.Y + 2);
+
+    /// <summary>The canonical world cell of a wreck-local cell (a hull may lie across the world seam).</summary>
+    private Vector3i WreckCellInWorld(Vector3i local)
+        => WorldConstants.CanonicalBlock(new Vector3i(_wreckOrigin.X + local.X, _wreckOrigin.Y + local.Y, _wreckOrigin.Z + local.Z), _world.Circumference);
 
     /// <summary>The dye, glow and shape a repaired wreck cell takes (#3521; all 0 for the box wreck).</summary>
     private (int Tint, int Glow, int Shape) WreckIntactLook(Vector3i world)

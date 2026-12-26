@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -19,6 +20,23 @@ public readonly struct WreckMarker
         Type = type;
         LocalPos = localPos;
     }
+}
+
+/// <summary>A bed of a layout wreck's quarters: the head cell, and the free floor cell beside it that takes the foot half —
+/// null when there is none. The foot is no part of the hull or of its repair mask.</summary>
+public readonly struct WreckBed
+{
+    public readonly Vector3i Head;
+    public readonly Vector3i? Foot;
+
+    public WreckBed(Vector3i head, Vector3i? foot)
+    {
+        Head = head;
+        Foot = foot;
+    }
+
+    /// <summary>The yaw both halves share (<see cref="ShapeCode.YawToward"/> from the head to the foot).</summary>
+    public int Yaw => Foot is { } foot ? ShapeCode.YawToward(foot.X - Head.X, foot.Z - Head.Z) : 0;
 }
 
 /// <summary>
@@ -64,6 +82,10 @@ public sealed class WreckStructure
     /// <summary>#3521: true for a wreck built from its ship's layout (<see cref="WreckGenerator.GenerateFromLayout"/>),
     /// false for the classic hollow box.</summary>
     public bool FromLayout => _extras is not null;
+
+    /// <summary>The beds of a layout wreck's quarters. The hull holds each as its one-cell form; a planet's server puts the
+    /// two-cell bed there. Empty for the box wreck.</summary>
+    public IReadOnlyList<WreckBed> Beds => _extras?.Beds ?? System.Array.Empty<WreckBed>();
 
     /// <summary>#3521: the layout cell of local cell (0, 0, 0) — a layout cell is the local cell plus this offset. Zero
     /// for the box wreck.</summary>
