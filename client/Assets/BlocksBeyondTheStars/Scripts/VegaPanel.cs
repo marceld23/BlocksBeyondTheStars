@@ -174,8 +174,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Prologue dim (#754): a soft full-screen shade BEHIND the speech panel while a Kind-4 story
             // page is up, so the moment reads cinematic without a separate dialog stealing the layout.
-            _dim = UiKit.AddImage(_canvas.transform, 0, 0, UiKit.HudRefW, UiKit.HudRefH, UiKit.SolidSprite,
-                new Color(0f, 0f, 0f, 0.55f));
+            _dim = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0.55f));
             _dim.gameObject.SetActive(false);
 
             // Speech panel: left side above the vitals, out of the crosshair's way. VEGA gets a small

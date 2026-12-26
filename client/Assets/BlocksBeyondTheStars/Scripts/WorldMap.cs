@@ -148,9 +148,8 @@ namespace BlocksBeyondTheStars.Client
             _canvas = UiKit.CreateCanvas("WorldMapUI");
             _canvas.sortingOrder = 60;
             UiNav.Enable(_canvas.gameObject); // pad: auto-focus the zoom / waypoint / close buttons (#1043)
-            var root = _canvas.transform;
-
-            UiKit.AddImage(root, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.92f));
+            // The backdrop covers a screen of any shape, and the map sits on its stage in the middle of it.
+            var root = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.92f)).transform;
             UiKit.AddLogo(root, 40, 24, 700, 40, L("ui.map.planet").ToUpperInvariant() + "  —  " + (string.IsNullOrEmpty(Game.LocationName) ? "?" : Game.ShownLocationName), 26);
 
             AddMapArea(root);

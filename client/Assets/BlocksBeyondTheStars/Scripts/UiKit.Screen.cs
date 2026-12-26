@@ -120,6 +120,17 @@ namespace BlocksBeyondTheStars.Client
             return back;
         }
 
+        /// <summary>Docks everything built on <paramref name="root"/> from its child number <paramref name="first"/> on to the bottom
+        /// edge (<see cref="DockBottom"/>): a footer of several parts moves down as one block on a screen taller than 16:9. Read
+        /// <c>childCount</c> before the first part, call this once right after the last.</summary>
+        public static void DockBottomFrom(Transform root, int first)
+        {
+            for (int i = first; i < root.childCount; i++)
+            {
+                DockBottom((RectTransform)root.GetChild(i));
+            }
+        }
+
         /// <summary>A button in the given <paramref name="tier"/> (see <see cref="ButtonTier"/>), with an icon.</summary>
         public static Button AddTierButton(Transform parent, float x, float y, float w, float h, string label, System.Action onClick,
             ButtonTier tier, string icon = null)

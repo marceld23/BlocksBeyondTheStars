@@ -27,6 +27,9 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddGameLogo(root, sx, 22f, 560f, 140f);
             UiKit.AddText(root, 1700f, 44f, 180f, 24f, "VER. " + AppShell.Version, 16, UiKit.CyanDim, TextAnchor.MiddleRight);
 
+            // Everything from here on belongs to the bottom of the screen (DockBottomFrom below).
+            int first = root.childCount;
+
             // Progress bar — on the same left line; its right edge stays at 1180, clear of the TIP panel.
             UiKit.AddPanel(root, sx, 760f, 1180f - sx, 120f, UiKit.PanelFill);
             var title = UiKit.AddText(root, 110f, 776f, 760f, 32f, shell.L("ui.loading.title"), 26, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -48,6 +51,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Status row: the server's boot stage while it builds the world (#3260), else the flavour line.
             var status = UiKit.AddText(root, 110f, 910f, 1700f, 24f, shell.L("ui.loading.status"), 17, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            UiKit.DockBottomFrom(root, first); // bar, tip and status keep to the bottom edge on a taller screen
 
             var updater = canvas.gameObject.AddComponent<LoadingUpdater>();
             updater.Shell = shell;

@@ -82,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
             var work = _shell.WorkArea;
 
             // Opaque: in a world the console and the world are behind this screen, in the menu the editors' hub.
-            var backdrop = UiKit.AddImage(work, 0f, 0f, EditorShellLayout.CanvasW, EditorShellLayout.CanvasH, UiKit.SolidSprite, BackdropColor);
+            var backdrop = UiKit.AddScreenFill(work, UiKit.SolidSprite, BackdropColor);
             backdrop.name = "EditorBackdrop";
             backdrop.raycastTarget = true;
 
@@ -415,7 +415,8 @@ namespace BlocksBeyondTheStars.Client
                 y += 52f;
             }
 
-            _libList = UiKit.AddScrollViewport(card, "PaintLibraryList", x, y + 4f, w, SingleH - y - 28f, out _);
+            _libList = UiKit.AddScrollViewport(card, "PaintLibraryList", x, y + 4f, w, SingleH - y - 28f, out var scroll);
+            UiKit.GrowDown(scroll.viewport, SingleH); // down to the card's foot on a taller screen
             RebuildLibraryList();
         }
 

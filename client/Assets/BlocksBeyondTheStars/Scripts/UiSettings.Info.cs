@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void BuildInfoCard()
         {
-            UiKit.AddCard(_root, InfoX, CardY, InfoW, CardH);
+            UiKit.GrowDown((RectTransform)UiKit.AddCard(_root, InfoX, CardY, InfoW, CardH));
             UiKit.AddIcon(_root, InfoX + InfoPad, CardY + 22f, 36f, CategoryIcons[(int)s_category]);
             UiKit.AddKicker(_root, InfoX + InfoPad + 48f, CardY + 28f, InfoTextW - 48f, CategoryTitle(s_category));
             UiKit.AddImage(_root, InfoX + InfoPad, CardY + 72f, InfoTextW, 2f, UiKit.SolidSprite, new Color(0.12f, 0.35f, 0.5f, 0.9f));
@@ -41,6 +41,7 @@ namespace BlocksBeyondTheStars.Client
                 InfoBodySize, new Color(0.74f, 0.84f, 0.94f), TextAnchor.UpperLeft);
             _infoBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _infoBodyText.lineSpacing = 1.1f;
+            UiKit.GrowDown(_infoBodyText.rectTransform);
 
             if (_infoTitle == null)
             {
@@ -67,7 +68,8 @@ namespace BlocksBeyondTheStars.Client
             float titleH = Mathf.Max(32f, Mathf.Ceil(UiKit.MeasureHeight(_infoTitle, InfoTextW, InfoTitleSize, FontStyle.Bold, false)));
             _infoTitleText.rectTransform.sizeDelta = new Vector2(InfoTextW, titleH);
             _infoBodyText.text = _infoBody;
-            _infoBodyText.rectTransform.anchoredPosition = new Vector2(InfoX + InfoPad, -(InfoTitleY + titleH + 14f));
+            // Only the top edge moves: the text's lower edge hangs on the bottom of the screen, as the card's does (GrowDown).
+            _infoBodyText.rectTransform.offsetMax = new Vector2(InfoX + InfoPad + InfoTextW, -(InfoTitleY + titleH + 14f));
         }
 
         /// <summary>The pointer entered a row, or the pad's focus moved onto one of its controls.</summary>

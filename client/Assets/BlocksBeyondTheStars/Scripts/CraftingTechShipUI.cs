@@ -629,6 +629,7 @@ namespace BlocksBeyondTheStars.Client
             // Server feedback (craft/unlock/build result) — shown here since the HUD toast is hidden while a menu is open.
             _feedback = UiKit.AddText(root, 40, 1011, 1840, 44, string.Empty, 22, UiKit.Ok, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiKit.FitLabelLines(_feedback, 22, 18, 14); // #4388: a long message takes two lines instead of running off the screen
+            ReachTheBottom();
 
             // Top-most "visor glass" overlay: the HUD's helmet look (cyan rim glow + faint scanlines), no
             // curvature, click-through — so the menu reads as inside the helmet without displacing its buttons.

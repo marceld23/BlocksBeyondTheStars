@@ -27,6 +27,31 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧗 Climbing hands: in front of the wall, on whole arms — built 2026-12-26, not merged yet (client + Client.Core + tests + docs; no server, save or protocol change)
+
+From a player's report: while climbing the hands sometimes disappeared in the material, and a short piece of arm floated in the view.
+
+- ✅ **First person: the hands stay in front of the wall**, also in a corner and under an overhang, whichever way the player looks (`ClimbHandPose.Fit`, `Viewmodel.HandFit`). They keep
+  their place and size on the screen.
+- ✅ **First person: the arm runs out of the view** in every pose at every field of view; its open end was visible in almost half of the climb and in the whole slide.
+- ✅ **Third person and other players: the hands climb right in front of the wall** (`ClimbFigurePose`); the pulling hand was up to 40 cm inside it. The held item points up along the wall.
+- ✅ Tests: `ClimbHandPoseTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
+- ⏳ Open: a look at it in the running game.
+
+### 🖥️ Menus on screens that are not 16:9 — built 2026-12-26, not merged yet (client + tests + docs; no new texts, nothing changes at 16:9)
+
+From a player's report: on a 16:10 or 3:2 laptop the menus had a strip along the bottom that looked as if a filter were missing, and the in-game menu did not
+reach down to the bottom. A menu canvas is 1920 × 1080 only on a 16:9 screen (16:10: 1920 × 1200), but every backdrop, card and footer ended at 1080.
+
+- ✅ **Every dim and backdrop covers the whole screen** and catches the clicks there (`UiKit.AddScreenFill`, used by `AddModalDim` / `AddModalOverlay`). Dialogs, maps and the
+  arcade sit in the middle of the screen, with their texts and buttons on the same stage.
+- ✅ **Panes and lists reach down to the bottom, footers stay at the bottom edge** (`UiKit.GrowDown`, `UiKit.DockBottom`): in-game menu, main menu, settings, My worlds, Multiplayer,
+  Test Pilot, Codex and the editors. Cutscenes keep their speaker at the bottom edge. An open menu follows a resized window by itself.
+- ✅ **A new canvas has its real size at once**, so a list built and measured in the same frame reads the right height.
+- ✅ Tests: `MenuScreenShapeTests` (PR checks: no backdrop with a fixed 1920 × 1080 rect), `MenuScreenShapeEditModeTests` (five screen shapes, three real pages). Rules:
+  docs/developer/UI_LAYOUT.md, *Screens that are not 16:9*.
+- ⏳ Open: a look at the menus on 16:10, 3:2 and 21:9 in the running game. On 21:9 the menu pages stay left-aligned with free room on the right, as before.
+
 ### 🌍 Russian main menu, polished by a contributor (#4691) — ✅ 2026-12-26 (locale texts, README and credits only)
 
 - ✅ **27 main menu texts in `ru.json`** follow the suggestions of Джон Сандей, sent by email; two suggestions were left out and three adjusted (preset names as in the
@@ -3863,7 +3888,9 @@ power icon, four title styles, collisions, VEGA at eye level, no "Continue"). Re
 - ✅ **Menus on touch / in the browser**: every menu hit area ≥ 44 px (links, switches, the ban list), a switch's label
   toggles it; Settings hide what the browser cannot do (window mode, updates, voice — the muted list stays); the dead
   browser branch of the Multiplayer screen is gone.
-- ⚠ Playtest open: every screen at 16:9 / 16:10 / 21:9, gamepad walk-through of the new screens, the browser menu.
+- ⚠ Playtest open: every screen at 16:9 / 16:10 / 21:9 (a player found the first gap: on a 16:10 laptop the menus ended above the
+  bottom edge — see *Menus on screens that are not 16:9*, 2026-12-26; the look at the repaired screens is still to come),
+  gamepad walk-through of the new screens, the browser menu.
 
 ### ✏️ Editors overhaul: one editor shell, drafts, undo, safe Esc — epic #3696 (#3687–#3695), ✅ 2026-11-15, PR #3710 (`f8305d28`), released in v2026.11.19
 

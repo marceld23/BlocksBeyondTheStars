@@ -276,9 +276,8 @@ namespace BlocksBeyondTheStars.Client
             _canvas.sortingOrder = 60; // above the flight HUD, like the surface map
             UiNav.Enable(_canvas.gameObject); // pad: tabs / clear-waypoint / jump / close reachable by stick (#1043); markers stay pointer-only
             UiNav.AddHint(_canvas.gameObject, "ui.pad.tabs", PadButton.Lb, PadButton.Rb);
-            var root = _canvas.transform;
-
-            UiKit.AddImage(root, 0, 0, 1920, 1080, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.92f));
+            // The backdrop covers a screen of any shape, and the map sits on its stage in the middle of it.
+            var root = UiKit.AddScreenFill(_canvas.transform, UiKit.SolidSprite, new Color(0.02f, 0.04f, 0.08f, 0.92f)).transform;
             string title = _tab == Tab.System
                 ? L("ui.spacemap.title").ToUpperInvariant() + (string.IsNullOrEmpty(_systemName) ? string.Empty : "  —  " + _systemName)
                 : L("ui.spacemap.hyper_title").ToUpperInvariant();

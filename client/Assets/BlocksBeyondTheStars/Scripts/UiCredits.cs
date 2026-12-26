@@ -14,38 +14,39 @@ namespace BlocksBeyondTheStars.Client
         public static GameObject Build(AppShell shell)
         {
             var canvas = UiKit.CreateCanvas("CreditsUI");
-            var root = canvas.transform;
             UiNav.Enable(canvas.gameObject); // gamepad can leave the screen (inert on KB/mouse)
 
+            // Shared scrim + opaque panel (#588). Everything below is laid out on the scrim, like the panel itself: its 1920×1080
+            // stage sits in the middle of a screen of any shape, so the texts stay on their panel.
             float px = 560f, pw = 800f, py = 230f, ph = 620f;
-            UiKit.AddModalOverlay(root, px, py, pw, ph); // shared scrim + opaque panel (#588)
+            var stage = UiKit.AddModalOverlay(canvas.transform, px, py, pw, ph).Overlay.transform;
 
-            UiKit.AddLogo(root, px + 40, py + 36, pw - 80, 44, shell.L("ui.credits.title"), 30);
+            UiKit.AddLogo(stage, px + 40, py + 36, pw - 80, 44, shell.L("ui.credits.title"), 30);
 
             // Scrollable body between the title and the Back button. The button is laid out last (below),
             // and the body is clipped to this region, so the two can never overlap regardless of text length.
             float bodyY = py + 110f;
             float bodyH = ph - 200f;                 // leaves a gap above the Back button row
-            BuildBodyScroll(root, px + 40f, bodyY, pw - 80f, bodyH, shell.L("ui.credits.body"));
+            BuildBodyScroll(stage, px + 40f, bodyY, pw - 80f, bodyH, shell.L("ui.credits.body"));
 
-            UiKit.AddButton(root, px + 40, py + ph - 76, 220, 52, shell.L("ui.menu.back"), () => shell.CloseCredits(), "btn_back");
+            UiKit.AddButton(stage, px + 40, py + ph - 76, 220, 52, shell.L("ui.menu.back"), () => shell.CloseCredits(), "btn_back");
 
             // Replay the once-per-install intro cinematic (#759) — the phase change tears this screen down.
-            UiKit.AddButton(root, px + pw - 260, py + ph - 76, 220, 52, shell.L("ui.credits.watch_intro"),
+            UiKit.AddButton(stage, px + pw - 260, py + ph - 76, 220, 52, shell.L("ui.credits.watch_intro"),
                 () => shell.PlayIntroFromCredits());
             return canvas.gameObject;
         }
 
         /// <summary>Builds a vertical ScrollRect clipped to the given rect containing the (wrapped) body text,
         /// with a permanent scrollbar along the right edge — mirroring the settings screen's scroll pattern.</summary>
-        private static void BuildBodyScroll(Transform root, float x, float y, float w, float h, string body)
+        private static void BuildBodyScroll(Transform stage, float x, float y, float w, float h, string body)
         {
             const float scrollbarW = 12f;
             const float gutter = 8f;                 // gap between text and scrollbar
             float textW = w - scrollbarW - gutter;
 
             // The viewport's near-transparent hit graphic gives the wheel/drag something to hit over the text area.
-            var content = UiKit.AddScrollViewport(root, "CreditsScroll", x, y, w, h, out var scroll);
+            var content = UiKit.AddScrollViewport(stage, "CreditsScroll", x, y, w, h, out var scroll);
 
             var text = UiKit.AddText(content, 0f, 0f, textW, h, body, 18, UiKit.TextCol, TextAnchor.UpperLeft);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -60,7 +61,7 @@ namespace BlocksBeyondTheStars.Client
             // content made the entire text vanish once scrolled past the first page (#1384).
             text.rectTransform.sizeDelta = new Vector2(textW, contentH);
 
-            UiKit.AddVerticalScrollbar(root, scroll, x + w - scrollbarW, y, scrollbarW, h);
+            UiKit.AddVerticalScrollbar(stage, scroll, x + w - scrollbarW, y, scrollbarW, h);
         }
     }
 }

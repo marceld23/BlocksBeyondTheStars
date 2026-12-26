@@ -15,7 +15,8 @@ is two rules that every screen follows.
 
 ## 1. The menu template (#3662)
 
-Menus live in the 1920 × 1080 reference space (`UiKit.CreateCanvas`). `Scripts/UiKit.Screen.cs` holds the parts:
+Menus live in the 1920 × 1080 reference space (`UiKit.CreateCanvas`); what happens on a screen of another shape is
+[below](#screens-that-are-not-169). `Scripts/UiKit.Screen.cs` holds the parts:
 
 | Part | API | Rule |
 |---|---|---|
@@ -56,6 +57,39 @@ landing or docking transition or the 10 s after a hyperjump, nor within 5 s afte
 never while a panel, the console, the pause menu or the chat is open, nor within 1 s after (the menu blur fades)
 (`WorldPreviewRules`). Multiplayer and official worlds get none; nor does the browser's in-tab world (one IndexedDB
 blob, no save folder, and the browser menu has neither My worlds nor Continue).
+
+### Screens that are not 16:9
+
+A menu canvas always holds the whole 1920 × 1080 layout and gets the rest of the screen on top of that (`Expand` in
+`UiKit.CreateCanvas`): 1920 × 1200 on 16:10, 1920 × 1280 on 3:2, 1920 × 1440 on 4:3, 2520 × 1080 on 21:9. `UiKit.Place`
+counts from the top left, so whatever should reach another edge has to say so. Three helpers do that
+(`UiKit.ScreenShape.cs`):
+
+| What | Helper | What it does |
+|---|---|---|
+| A dim or backdrop | `UiKit.AddScreenFill` (behind a dialog: `AddModalDim`, `AddModalOverlay`, which use it) | Covers a screen of any shape. Its rect is the 1920 × 1080 **stage** in the middle of the screen: what is parented to the fill keeps its 1920 × 1080 coordinates and sits centred. |
+| A card, a list, the scroll bar beside it | `UiKit.GrowDown(rect, parentH)` | Keeps its top and its distance to the bottom, so it gets longer on a taller screen. |
+| A footer row | `UiKit.DockBottom(rect, parentH)`; several parts at once: `UiKit.DockBottomFrom(root, first)` | Keeps its size and moves along with the bottom edge. |
+
+Rules:
+
+- **At 16:9 nothing changes.** Lay a screen out in 1920 × 1080 as before, then call the helper once, right after `Place`,
+  `AddCard`, `AddText` or `AddScrollViewport` put the element there. After another `Place` call it again; twice in a row
+  gives a wrong rect.
+- **Never a bare backdrop of 1920 × 1080.** It ends there: a strip along the bottom or the right stays bright and lets
+  clicks through. `MenuScreenShapeTests` (PR checks) fails on one.
+- **A dialog's content hangs on its dim or its panel**, never beside it on the canvas: the dim is centred, the canvas
+  counts from the top left, so the two drift apart on every screen that is not 16:9.
+- **`parentH`** is the height the parent was laid out with. Leave it out on the canvas (or a layer stretched over it) and
+  pass the card's own height for an element inside a card that grows. Grow the card *and* the list in it.
+- **A grown rect has no usable `sizeDelta`.** Read `rect.height`. A list decides whether it needs a scroll bar with the
+  1080 height and lets the bar hide itself (`AutoHide`) where a taller screen shows every row.
+- **Never grow a button.** Buttons keep their size; the ones at the foot of a card are docked.
+- **Wider than 16:9**, a menu page stays left-aligned with free room on the right — on purpose. Dialogs, the maps and the
+  arcade are centred, and every backdrop covers the whole width.
+
+The helpers work with anchors, so an open menu follows a resized window by itself. The HUD has rules of its own (section 2);
+a shade over the whole HUD is a screen fill too.
 
 ### Gamepad and touch rules of the template
 
@@ -234,6 +268,9 @@ the canvas's last child, so it draws and takes clicks above every widget.
 every control ≥ 44 px, every text ≥ 16 px at the 1920 × 1080 reference (button labels are re-fitted to 16–22 on one line).
 Editor canvases do **not** follow the UI-scale setting: their content is laid out in absolute 1920 coordinates like every
 menu, and a smaller reference would push Save off the screen. At the school club's Full HD 1 reference px = 1 screen px.
+On a screen taller than 16:9 the status bar stays at the bottom edge and every card made with the shell's `AddCard` /
+`AddSideCard` reaches down to it; what hangs on a card's foot follows with the card's height as `parentH`
+([Screens that are not 16:9](#screens-that-are-not-169)). The painting canvases keep their size.
 
 **Status bar**: `SetStatus(text, Info | Success | Warning | Error)` — light, green (only success), amber, red with a cross
 (an error reads as one without colour too); file paths are cut to their last part (`EditorStatusText.WithoutPaths`), line
@@ -248,6 +285,9 @@ Keys: `ui.menu.back`, `ui.editor.save` / `load` / `new` / `undo` / `redo`, `ui.s
 ## Tests that pin it
 
 - `tests/BlocksBeyondTheStars.Client.Tests/ChatWindowLayoutTests.cs` — the chat window's dock and the keyboard cases.
+- `tests/BlocksBeyondTheStars.Client.Tests/MenuScreenShapeTests.cs` — no backdrop with a fixed 1920 × 1080 rect in any client
+  script, the dialog dim and the console's panes use the helpers for other screen shapes; EditMode
+  `MenuScreenShapeEditModeTests` measures them, and real menu pages, on 16:9, 16:10, 3:2, 4:3 and 21:9.
 - `tests/BlocksBeyondTheStars.Client.Tests/EditorShellLayoutTests.cs`, `EditorDraftStoreTests.cs`, `UndoHistoryTests.cs` — the
   editor shell's geometry and path-free status text, the drafts, the shared undo history.
 - EditMode `EditorShellEditModeTests` — the shell built on a test canvas: header order, one primary Save, optional buttons,

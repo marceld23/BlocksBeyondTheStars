@@ -19,6 +19,7 @@ namespace BlocksBeyondTheStars.Client
         {
             const float x = 40f, w = HostCardW - 80f;
             var card = UiKit.AddCard(pane, UiKit.MenuLeft, PaneTop, HostCardW, JoinCardH);
+            UiKit.GrowDown((RectTransform)card);
             UiKit.AddIcon(card, x, 30f, 56f, "btn_host");
             var title = UiKit.AddText(card, x + 76f, 30f, w - 76f, 56f, L("ui.mp.host_title"), 28, UiKit.TextCol,
                 TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -37,6 +38,7 @@ namespace BlocksBeyondTheStars.Client
         {
             const float ax = UiKit.MenuLeft + HostCardW + CardGap, aw = UiKit.MenuRight - ax, x = 40f, w = aw - 80f;
             var card = UiKit.AddCard(pane, ax, PaneTop, aw, JoinCardH);
+            UiKit.GrowDown((RectTransform)card);
             UiKit.AddKicker(card, x, 24f, w, L("ui.host.your_address"));
             string address = AppShell.LanJoinAddress();
             var shown = UiKit.AddText(card, x, 60f, w, 48f, address, 30, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);

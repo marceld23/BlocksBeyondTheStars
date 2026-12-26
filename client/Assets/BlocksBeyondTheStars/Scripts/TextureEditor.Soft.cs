@@ -36,8 +36,18 @@ namespace BlocksBeyondTheStars.Client
         private Button _softBrushButton, _smoothButton, _lumaButton;
         private Text _saveCalmValue;
 
-        private void BuildSoftPanel(Transform card)
+        /// <summary>An undrawn layer over the left card, in the card's own coordinates, that moves along with the card's bottom
+        /// edge on a taller screen: the whole panel stays at the foot.</summary>
+        private static Transform AddCardFoot(Transform card)
         {
+            var go = new GameObject("CardFoot", typeof(RectTransform));
+            go.transform.SetParent(card, false);
+            return UiKit.DockBottom(UiKit.Place(go, 0f, 0f, LeftW, CardH), CardH);
+        }
+
+        private void BuildSoftPanel(Transform leftCard)
+        {
+            var card = AddCardFoot(leftCard);
             float y = SoftCardFoot - SoftPanelH + SoftListGap;
             Kicker(card, 20f, y, SoftPanelW, "ui.tex.soft.title");
             y += SoftKickerH;

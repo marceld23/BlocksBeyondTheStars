@@ -118,6 +118,7 @@ namespace BlocksBeyondTheStars.Client
         {
             // The viewport's near-transparent hit graphic gives the wheel/drag something to hit between the rows.
             content = UiKit.AddScrollViewport(panel, "WorldListScroll", 20f, ListY, ListW - 40f, ListH, out var scroll);
+            UiKit.GrowDown(scroll.viewport, PaneH); // with its card: more rows on a screen taller than 16:9
             content.sizeDelta = Vector2.zero;
             return scroll;
         }
@@ -186,9 +187,10 @@ namespace BlocksBeyondTheStars.Client
                     () => _shell.GoTo(ShellPhase.MainMenu), _shell.L("ui.menu.back"));
                 BuildList();
                 var pane = UiKit.AddCard(_root, PaneX, PaneY, PaneW, PaneH);
+                UiKit.GrowDown((RectTransform)pane); // both cards reach down on a screen taller than 16:9
                 BuildDetail(pane);
                 BuildCreate(pane);
-                BuildLan(pane);
+                BuildLan(AddHostingLayer(pane));
                 // Back after the cards: a pad's first focus is the first control in hierarchy order, and A on arrival must
                 // not leave the screen. The delete confirmation stays last, on top of everything.
                 back?.transform.SetAsLastSibling();
@@ -200,6 +202,7 @@ namespace BlocksBeyondTheStars.Client
             private void BuildList()
             {
                 var left = UiKit.AddCard(_root, ListX, PaneY, ListW, PaneH);
+                UiKit.GrowDown((RectTransform)left);
                 UiKit.AddKicker(left, 24f, 24f, ListW - 300f, _shell.L("ui.save.existing"));
                 UiKit.AddTierButton(left, ListW - 264f, 14f, 240f, 48f, _shell.L("ui.save.new_world"), ShowCreate, ButtonTier.Secondary, "btn_new");
 
@@ -278,6 +281,7 @@ namespace BlocksBeyondTheStars.Client
 
                 _deleteButton = UiKit.AddTierButton(pane, PaneW - 32f - 240f, FooterY, 240f, 50f, _shell.L("ui.save.delete_yes"),
                     () => { if (_selected != null) { AskDelete(_selected); } }, ButtonTier.Danger, "btn_delete").gameObject;
+                UiKit.DockBottom((RectTransform)_deleteButton.transform, PaneH);
 
                 _empty = UiKit.AddStretchChild(pane, "NoWorldSelected");
                 var hint = UiKit.AddText(_empty.transform, 32f, 40f, PaneW - 64f, 60f, _shell.L("ui.save.pick_or_new"), 20, UiKit.TextCol, TextAnchor.UpperLeft);

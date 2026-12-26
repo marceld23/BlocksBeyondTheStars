@@ -37,7 +37,7 @@ namespace BlocksBeyondTheStars.Client
         private static OnScreenKeyboardUi _instance;
 
         private Canvas _canvas;
-        private Transform _root;
+        private Transform _root; // the 1920×1080 stage in the middle of the canvas; everything is laid out on it
         private Text _preview;
         private string _title = string.Empty;
         private string _text = string.Empty;
@@ -56,9 +56,9 @@ namespace BlocksBeyondTheStars.Client
         /// so every existing "am I typing?" check covers it without knowing this class exists.</summary>
         public static bool IsOpen => _instance != null && _instance._canvas != null;
 
-        /// <summary>#3264: the panel's top edge in the keyboard's 1920 × 1080 reference (anchored top-left, like every
-        /// <see cref="UiKit.Place"/> element) for its tallest page. The opened chat window docks above it —
-        /// <c>ChatWindowLayout.OskTopInHud</c> converts it into HUD units.</summary>
+        /// <summary>#3264: the panel's top edge in the keyboard's 1920 × 1080 reference for its tallest page. The opened chat
+        /// window docks above it — <c>ChatWindowLayout.OskTopInHud</c> converts it into HUD units, counted from the top of the
+        /// screen. On a screen taller than 16:9 the panel sits in the middle and so lower than that: the chat stays clear.</summary>
         public static float PanelTop
         {
             get
@@ -201,7 +201,10 @@ namespace BlocksBeyondTheStars.Client
         {
             _canvas = UiKit.CreateCanvas("OnScreenKeyboardCanvas");
             _canvas.sortingOrder = 5000; // above every dialog, including the modal scrims
-            _root = _canvas.transform;
+            var stage = new GameObject("Stage", typeof(RectTransform)); // a new rect is anchored to the middle of its parent
+            stage.transform.SetParent(_canvas.transform, false);
+            _root = stage.transform;
+            ((RectTransform)_root).sizeDelta = new Vector2(UiKit.StageW, UiKit.StageH);
             UiNav.Enable(_canvas.gameObject); // the canvas is a scene root, so the component belongs on IT (#1198)
             UiNav.AddHint(_canvas.gameObject, "ui.keyboard.back", PadButton.X);     // the strip names the two
             UiNav.AddHint(_canvas.gameObject, "ui.keyboard.done", PadButton.Start); // shortcuts Update() reads (#1408)

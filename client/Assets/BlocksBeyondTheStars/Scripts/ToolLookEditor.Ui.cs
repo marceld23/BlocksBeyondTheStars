@@ -53,6 +53,7 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddMeasuredText(card, Inset, 48f, w, L("ui.toollook.note"), 16, UiKit.TextCol, out float noteH);
             float listY = 48f + noteH + 12f;
             _toolList = UiKit.ScrollList(card, Inset, listY, w, CardH - Inset - listY, 4f);
+            UiKit.GrowDown((RectTransform)_toolList.parent, CardH); // down to the card's foot on a taller screen
         }
 
         private void RebuildToolList()

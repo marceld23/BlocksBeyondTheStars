@@ -31,7 +31,8 @@ namespace BlocksBeyondTheStars.Client
         };
 
         // Geometry in the menus' 1920×1080 reference space: the category column, the rows' card and the description card
-        // share the content band of the menu template (MenuContentTop..MenuContentBottom).
+        // share the content band of the menu template (MenuContentTop..MenuContentBottom). On a screen taller than 16:9 the two
+        // cards and the list reach further down and the reset link stays at the bottom edge (GrowDown, DockBottom).
         private const float NavX = UiKit.MenuLeft, NavW = 300f, NavH = 62f, NavGap = 10f;
         private const float CardX = 420f, CardW = 940f;
         private const float CardY = UiKit.MenuContentTop, CardH = UiKit.MenuContentBottom - UiKit.MenuContentTop;
@@ -91,7 +92,8 @@ namespace BlocksBeyondTheStars.Client
             BuildInfoCard();
             if (s_category != Category.Language)
             {
-                UiKit.AddLinkButton(_root, CardX + 4f, UiKit.MenuFooterY, 560f, UiKit.MenuFooterH, L("ui.settings.reset_category"), AskResetCategory);
+                var reset = UiKit.AddLinkButton(_root, CardX + 4f, UiKit.MenuFooterY, 560f, UiKit.MenuFooterH, L("ui.settings.reset_category"), AskResetCategory);
+                UiKit.DockBottom((RectTransform)reset.transform);
             }
         }
 
@@ -132,9 +134,10 @@ namespace BlocksBeyondTheStars.Client
         /// onto the viewport's content; a scrollbar only appears when they are taller than the card.</summary>
         private void BuildRows(float keepScroll)
         {
-            UiKit.AddCard(_root, CardX, CardY, CardW, CardH);
+            UiKit.GrowDown((RectTransform)UiKit.AddCard(_root, CardX, CardY, CardW, CardH));
             float viewX = CardX + ViewInset, viewY = CardY + ViewInset, viewW = CardW - 2f * ViewInset, viewH = CardH - 2f * ViewInset;
             _content = UiKit.AddScrollViewport(_root, "SettingsScroll", viewX, viewY, viewW, viewH, out var scroll);
+            var view = UiKit.GrowDown(scroll.viewport);
             _contentCategory = s_category;
             _x = 14f;
             _rowW = viewW - _x - 30f; // room on the right for the scrollbar
@@ -145,8 +148,10 @@ namespace BlocksBeyondTheStars.Client
             _content.sizeDelta = new Vector2(0f, height);
             if (height > viewH)
             {
-                UiKit.AddVerticalScrollbar(_root, scroll, viewX + viewW - 16f, viewY + 4f, 12f, viewH - 8f);
-                _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(keepScroll, 0f, height - viewH));
+                var bar = UiKit.AddVerticalScrollbar(_root, scroll, viewX + viewW - 16f, viewY + 4f, 12f, viewH - 8f);
+                UiKit.GrowDown((RectTransform)bar.transform);
+                scroll.verticalScrollbarVisibility = UnityEngine.UI.ScrollRect.ScrollbarVisibility.AutoHide; // a taller screen may show every row
+                _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(keepScroll, 0f, Mathf.Max(0f, height - view.rect.height)));
             }
         }
 

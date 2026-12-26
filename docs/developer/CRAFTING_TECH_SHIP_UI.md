@@ -22,6 +22,10 @@ components, a category sidebar and blueprint state.
   It does **not** follow the player's `ClientSettings.UiScale` setting: this screen lays out in
   absolute 1920 coordinates, so scaling the canvas up would push content off-screen. Only HUD
   canvases are user-scalable (`UiKit.CreateCanvas(..., userScalable: true)`) — see #483.
+  The pane heights in the code are those of a 16:9 screen. On a taller one (16:10, 3:2) the panes and their lists reach
+  further down and the two footer lines stay at the bottom edge: `ReachTheBottom` binds them once they are built,
+  `ApplyPaneLayout` binds the list pane anew on every page. Read a pane's height from its `rect`, never from the constants
+  — see [UI_LAYOUT.md § Screens that are not 16:9](UI_LAYOUT.md#screens-that-are-not-169).
 - **Header: 8 main tabs, sub-tab bars (#3671).** `CraftingTechShipUI.Header.cs` holds the `Groups` table: Inventory,
   Crafting, Blueprints, Ship, Map, **Logbook** (Missions · Journal · Achievements), **Knowledge** (Codex · Creatures ·
   DataQubes — the two browsers open as before) and **Me** (Character · Photos · Alliances). The selected tab is drawn

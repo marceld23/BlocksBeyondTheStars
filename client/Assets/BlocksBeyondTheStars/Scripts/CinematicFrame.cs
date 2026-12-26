@@ -52,6 +52,18 @@ namespace BlocksBeyondTheStars.Client
         /// canvas' sorting order and die with the frame.</summary>
         public Transform Root => _canvas != null ? _canvas.transform : transform;
 
+        /// <summary>Ties a child of <see cref="Root"/> that was just laid out in 1920×1080 coordinates (<see cref="UiKit.Place"/>)
+        /// to the middle column of the screen and to one <paramref name="height"/> of it: 1 = the top edge, 0.5 = the middle,
+        /// 0 = the bottom edge. The bars follow the real screen, which is taller than 1080 units on 16:10 and wider than 1920 on
+        /// 21:9, so what sits between them has to follow too; on a 16:9 screen nothing moves. Call it once per element; a later
+        /// write to its <c>anchoredPosition</c> counts from the new anchor.</summary>
+        public static void Dock(RectTransform rt, float height)
+        {
+            var place = rt.anchoredPosition; // from the top left corner of the 1920×1080 layout
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, height);
+            rt.anchoredPosition = new Vector2(place.x - RefW * 0.5f, place.y + RefH * (1f - height));
+        }
+
         /// <summary>The skip hint for the control in hand (#2461): "[Esc]" on the keyboard, the pad's cancel button
         /// (B by default, follows the glyph set and the binding), and the on-screen button on touch. Every cinematic
         /// shows this instead of the old fixed "Skip · [Esc]", which named a key no pad or tablet has.</summary>

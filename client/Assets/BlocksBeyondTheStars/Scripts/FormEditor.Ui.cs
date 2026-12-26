@@ -98,6 +98,7 @@ namespace BlocksBeyondTheStars.Client
             Kicker(card, Inset, top, w, "ui.form.material");
             UiKit.AddInput(card, Inset, top + 32f, w, RowH, string.Empty, v => _materialList?.Rebuild(v), L("ui.tex.search"), 40, 16);
             var content = UiKit.ScrollList(card, Inset, top + 84f, w, height - 84f);
+            UiKit.GrowDown((RectTransform)content.parent, CardH); // down to the card's foot on a taller screen
 
             _materialRows.Clear();
             foreach (var block in _materials)

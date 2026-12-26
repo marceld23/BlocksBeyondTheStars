@@ -236,13 +236,13 @@ namespace BlocksBeyondTheStars.Client
 
             // Info modal: RespawnPrompt pattern — opaque dim swallowing clicks, one delayed-unlock button.
             _modal = UiKit.AddStretchChild(_canvas.transform, "MaintenanceModal");
-            UiKit.AddModalDim(_modal.transform, 0.85f);
-            UiKit.AddText(_modal.transform, 0, 330, 1920, 90, Tr("ui.maint.info_title"), 52,
+            var stage = UiKit.AddModalDim(_modal.transform, 0.85f).transform; // the 1920×1080 stage in the middle of the screen
+            UiKit.AddText(stage, 0, 330, 1920, 90, Tr("ui.maint.info_title"), 52,
                 new Color(1f, 0.82f, 0.3f), TextAnchor.MiddleCenter, FontStyle.Bold);
-            _modalText = UiKit.AddText(_modal.transform, 360, 440, 1200, 220, string.Empty, 34,
+            _modalText = UiKit.AddText(stage, 360, 440, 1200, 220, string.Empty, 34,
                 new Color(0.96f, 0.97f, 1f), TextAnchor.MiddleCenter);
             _modalText.horizontalOverflow = HorizontalWrapMode.Wrap; // an admin's announcement is free text of any length
-            _modalOk = UiKit.AddTierButton(_modal.transform, (1920f - 300f) / 2f, 700, 300, 80, Tr("ui.maint.ok"), OnInfoAck, ButtonTier.Primary);
+            _modalOk = UiKit.AddTierButton(stage, (1920f - 300f) / 2f, 700, 300, 80, Tr("ui.maint.ok"), OnInfoAck, ButtonTier.Primary);
             _modal.SetActive(false);
         }
 

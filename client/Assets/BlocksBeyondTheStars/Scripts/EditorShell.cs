@@ -272,6 +272,7 @@ namespace BlocksBeyondTheStars.Client
         private void BuildStatusBar(Transform root)
         {
             var bar = Bar(root, StatusBarName, EditorShellLayout.StatusRect);
+            UiKit.DockBottom((RectTransform)bar); // the bottom edge of a taller screen (16:10, 3:2) too
             UiKit.AddImage(bar, 0f, 0f, EditorShellLayout.CanvasW, 2f, UiKit.SolidSprite,
                 new Color(UiKit.CyanDim.r, UiKit.CyanDim.g, UiKit.CyanDim.b, 0.6f));
             const float m = EditorShellLayout.Margin, h = EditorShellLayout.StatusH;
@@ -340,10 +341,14 @@ namespace BlocksBeyondTheStars.Client
             return AddCard(r.X, r.Y, r.W, r.H);
         }
 
-        /// <summary>An opaque card at a rect of the canvas (inside <see cref="WorkRect"/>), catching clicks.</summary>
+        /// <summary>An opaque card at a rect of the canvas (inside <see cref="WorkRect"/>), catching clicks. The editors' cards all
+        /// reach down to the status bar, so on a taller screen a card gets longer (<see cref="UiKit.GrowDown"/>). What hangs on the
+        /// card's foot follows with <paramref name="h"/> as the parent's height: a list grows, a button is docked
+        /// (<see cref="UiKit.DockBottom"/>).</summary>
         public Transform AddCard(float x, float y, float w, float h)
         {
             var card = UiKit.AddCard(WorkArea, x, y, w, h);
+            UiKit.GrowDown((RectTransform)card);
             var image = card.GetComponent<Image>();
             if (image != null)
             {

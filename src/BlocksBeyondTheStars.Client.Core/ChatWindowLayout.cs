@@ -102,8 +102,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// The on-screen keyboard's top edge in HUD units. Both canvases scale with <c>ScreenMatchMode.Expand</c> and the
-        /// keyboard's panel is anchored top-left at <paramref name="oskPanelTop"/> of its 1920 × 1080 reference, so one
-        /// keyboard unit is <c>min(canvasW / 1920, canvasH / 1080)</c> HUD units — whatever the aspect and UI scale.
+        /// keyboard's panel starts at <paramref name="oskPanelTop"/> of its 1920 × 1080 stage, so one
+        /// keyboard unit is <c>min(canvasW / 1920, canvasH / 1080)</c> HUD units — whatever the aspect and UI scale. The stage is
+        /// centred: on a taller screen the panel starts a little lower than this, never higher.
         /// </summary>
         public static float OskTopInHud(float oskPanelTop, float canvasW, float canvasH)
             => oskPanelTop * Math.Min(canvasW / OskRefW, canvasH / OskRefH);
