@@ -28,6 +28,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The darkest any steam channel may get (sRGB 0..1).</summary>
         public const float MinChannel = 0.72f;
 
+        /// <summary>How far from the vent's middle a puff may be born along x and z, in blocks: inside the opening, a quarter of a
+        /// block to every side (<see cref="VentForm.CutHigh"/>), so no steam rises from the stone rim.</summary>
+        public const float SteamSpread = 0.22f;
+
         /// <summary>The most vents drawn at once for a quality preset (0 Potato, 1 Low, 2 Medium, 3 High).</summary>
         public static int MaxVents(int preset) => preset switch
         {

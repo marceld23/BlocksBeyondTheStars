@@ -351,10 +351,16 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.AreEqual(plain.GrassTops.Count, formed.GrassTops.Count, "a terrain form took a cell's grass away");
                 Assert.AreNotEqual(planet.Verts.Count, planetLow.Verts.Count, "Medium and Low mesh the same");
                 Assert.IsNotEmpty(ship.PaintTris, "no painted design face aboard");
-                Assert.IsTrue(planet.Verts.Exists(v => v.x > 1f && v.x < 2f && v.z > 1f && v.z < 2f && v.y > 5.001f && v.y < 5.01f),
-                    "no vent hole laid on the vent's top"); // the vent at (1, 36, 1): local top y = 5, its hole a hair above
-                Assert.IsFalse(ship.Verts.Exists(v => v.x > 1f && v.x < 2f && v.z > 1f && v.z < 2f && v.y > 5.001f && v.y < 5.01f),
-                    "a vent hole without a flora tint");
+                foreach (var d in new[] { planet, planetLow, planetPlain }) // #4709: one form on every preset
+                {
+                    Assert.IsTrue(InVent(d, 5.12f, 5.26f), "no stone rim on the vent's ground");
+                    Assert.IsTrue(InVent(d, 4.24f, 4.26f), "no floor in the vent's shaft");
+                    Assert.IsFalse(InVent(d, 5.001f, 5.01f), "the flat picture still lies on the vent");
+                    Assert.IsFalse(VentTopIsWhole(d), "the vent's ground still covers the shaft");
+                }
+
+                Assert.IsFalse(InVent(ship, 5.12f, 5.26f) || InVent(ship, 4.24f, 4.26f), "an opening without a flora tint");
+                Assert.IsTrue(VentTopIsWhole(ship), "a vent without a flora tint is no whole cube");
             }
             finally
             {
@@ -367,6 +373,30 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Object.DestroyImmediate(atlas.Texture);
                 LogAssert.ignoreFailingMessages = false;
             }
+        }
+
+        /// <summary>Whether a vertex lies inside the vent's cell at this height. The feature world's vent stands at (1, 36, 1), so its
+        /// ground's top is at y = 5 in the chunk.</summary>
+        private static bool InVent(ChunkMeshData d, float low, float high)
+            => d.Verts.Exists(v => v.x > 1.1f && v.x < 1.9f && v.z > 1.1f && v.z < 1.9f && v.y > low && v.y < high);
+
+        /// <summary>Whether a triangle of the vent's ground top lies over a point of its shaft (off the diagonals of the cell).</summary>
+        private static bool VentTopIsWhole(ChunkMeshData d)
+        {
+            var p = new Vector2(1.52f, 1.47f);
+            for (int t = 0; t + 2 < d.OpaqueTris.Count; t += 3)
+            {
+                Vector3 a = d.Verts[d.OpaqueTris[t]], b = d.Verts[d.OpaqueTris[t + 1]], c = d.Verts[d.OpaqueTris[t + 2]];
+                if (Mathf.Abs(a.y - 5f) + Mathf.Abs(b.y - 5f) + Mathf.Abs(c.y - 5f) < 0.001f
+                    && Side(a, b, p) == Side(b, c, p) && Side(b, c, p) == Side(c, a, p))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+
+            static bool Side(Vector3 a, Vector3 b, Vector2 p) => ((b.x - a.x) * (p.y - a.z)) - ((b.z - a.z) * (p.x - a.x)) > 0f;
         }
 
         /// <summary>The crown form codes of <c>BlockShapeGeometry</c> (internal to the client assembly).</summary>

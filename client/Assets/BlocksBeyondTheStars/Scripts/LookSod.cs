@@ -34,13 +34,14 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The tile of the mushroom cap's underside.</summary>
         public const string CapGillsTile = "face_mushroom_cap_bottom";
 
-        /// <summary>The tile of the geyser's hole: the vent's sinter ring and opening on a transparent rest.</summary>
+        /// <summary>The flat picture of a geyser's hole. Nothing draws it since the vent has a real opening (#4709), but its atlas
+        /// slot stays: slots are dealt in a row, and every one after it would move.</summary>
         public const string VentHoleTile = "geyser_hole";
 
         /// <summary>Gives the look's blocks their face slots — once per content snapshot, before the face table is built
         /// from it (<see cref="ShapeFaceTextures"/>): the grass kinds' sod (a kind that already declares faces, or whose
-        /// earth the content does not know, is left alone), the mushroom cap's gills underneath, and a slot for the
-        /// geyser's hole.</summary>
+        /// earth the content does not know, is left alone), the mushroom cap's gills underneath, and the slot of
+        /// <see cref="VentHoleTile"/>.</summary>
         public static void Apply(GameContent content)
         {
             if (content == null)
@@ -72,9 +73,8 @@ namespace BlocksBeyondTheStars.Client
                 cap.Faces = new List<BlockFaceTexture> { new BlockFaceTexture { Side = "bottom", Tile = CapGillsTile } };
             }
 
-            // The geyser's hole needs an atlas slot. A face of a part a cube never draws (the pot's rim) deals the slot
-            // without changing how the vent's own faces look; the mesher lays the hole on the ground itself
-            // (ChunkMesher.Vent.cs) and reads the slot from ShapeFaceTextures.TextureSlots.
+            // The slot of the geyser's old picture, kept (see VentHoleTile): a face of a part a cube never draws (the pot's
+            // rim) deals it without changing how the vent's own faces look.
             if (GameLook.VentGround && content.GetBlock("geyser_vent") is { } vent)
             {
                 vent.Faces ??= new List<BlockFaceTexture>();

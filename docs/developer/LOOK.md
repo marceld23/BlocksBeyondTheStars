@@ -380,7 +380,7 @@ because the calm one- and two-colour rocks read as flat paint.
   `GameTextures` like before; there is no second tile folder. 583 tiles: 487 redrawn with an image model from the
   previous tile as the edit reference, 80 generated greyscale forms coloured by script with the previous tile's colours
   (one or two materials), 3 generated device tiles and 13 drawn by script (the grass sides, the mushroom cap and its
-  gills, the geyser hole, the device raster tiles, the burger patty). Only the 16 coat pattern masks
+  gills, the geyser hole that nothing draws any more, the device raster tiles, the burger patty). Only the 16 coat pattern masks
   (`creature_pattern_*`) and the 5 horn ramps (`creature_horn_*`) were not redrawn: the code distributes colours by
   them. Cut-out tiles (plants, leaves, critter sprites, fire) keep their exact old alpha; surfaces (hides, the suit, the
   held materials, liquids) wrap and keep their mean colour. The scripts, their order and which steps cost money are in
@@ -423,10 +423,26 @@ because the calm one- and two-colour rocks read as flat paint.
   other — right on a wall, wrong on the ground, where a desert read as wooden boards. Its top and bottom wear a cap tile
   of plain sand grain made from the block's own colours, turned by quarters from cell to cell; the layers on its sides
   are softened. A painted sandstone tile stays on all six sides.
-- **The geyser vent** (`Scripts/ChunkMesher.Vent.cs`) is drawn as the ground block beside it (the most common natural
-  full ground block among its four neighbours, else one row lower, else the block below), with its sinter ring and hole
-  (`geyser_hole`, cut out) laid as a quad a few millimetres over the top. No grass carpet grows on it. For the server, the
+- **The geyser vent** (`Scripts/ChunkMesher.Vent.cs`) is drawn as the ground block beside it: the most common natural
+  full ground block among its four neighbours, else one row lower, else the block below. Natural ground is every terrain
+  block and whatever else a world type has as its surface (crystal and carbon are ores in the data, #4710), never a building
+  block (`VentGroundRules` in Client.Core, tested over all world types). No grass carpet grows on it. For the server, the
   steam and collision it stays a geyser.
+- **The geyser's opening** (`VentForm` in Client.Core, `Scripts/ChunkMesher.VentForm.cs`, #4709). Where air lies over the
+  vent, the mesher cuts the square 0.25 … 0.75 out of the ground's top face (four quads around it, the outer edge as before)
+  and builds an irregular shaft about half a block wide and three quarters of a block deep into the vent's own cell, with a
+  low broken rim of stone around it. Everything lies on the raster of eight cells per block, the rim's free edges are cut like
+  a small form's (`ShapeChamfer`). Four drawn outlines in four quarter turns, picked by a hash of the cell, built once and
+  kept: 289–351 triangles per vent and four quads of ground instead of one; a chunk without a vent pays nothing.
+  - *Stone.* Rim and shaft wear the ground's own tile, under a cover of living plants (`grass`, `alien_grass`, `mycelium`,
+    `chime_moss`) the dirt below it. The `stone` tile would be the same grey on every world.
+  - *Dark.* The shaft is drawn in tint mode 2 with a grey that falls from 0.35 under the rim to 0.08 on the floor, and with a
+    falling share of the daylight (0.5 → 0) and the lamp light (0.3 → 0) over the vent. The tint does the most: it multiplies
+    the tile before any light on every path of the shader, while traced light does not ask for the vertex's daylight. Below
+    0.55 daylight the shader lays neither snow nor wetness, so the floor stays dark in a blizzard.
+  - *One form for all presets and the browser*, without a texture, a shader variant or a setting of its own. The collider stays
+    the full cube: nobody falls in. The tile `geyser_hole`, the flat picture of before, is no longer drawn; it stays because
+    every atlas slot dealt after it would move.
 - **The burning cell and the torch** (`Scripts/ChunkMesher.Fire.cs`, `Scripts/LookFlames.cs`, #4519, #4521): the flames
   are flame cards now ([VFX.md](VFX.md) § Flames), and the mesher draws what burns under them — a bed of embers
   (`fire_embers`), a charred crown (`fire_charred_leaves`) or a charred block (`fire_charred`), by the fuel kind the

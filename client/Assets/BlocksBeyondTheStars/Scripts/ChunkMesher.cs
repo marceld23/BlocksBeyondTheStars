@@ -400,16 +400,8 @@ namespace BlocksBeyondTheStars.Client
             int crownFarTier = build.CrownFarTier;
             bool crownForms = build.CrownForms;
 
-            // Vent ground: the vent's block id and the atlas tile of its hole — 0 = the
-            // content has no vent, or the hole got no slot. Planet chunks with an atlas only.
-            ushort ventId = 0;
-            Rect ventHoleUv = default;
-            if (GameLook.VentGround && atlas != null && floraTint != null
-                && ShapeFaceTextures.TextureSlots(content, out _).TryGetValue(LookSod.VentHoleTile, out int ventHoleSlot))
-            {
-                ventId = traits.VentOf();
-                ventHoleUv = atlas.TileUv((ushort)ventHoleSlot);
-            }
+            // Vent ground: the vent's block id, 0 = the content has none. Planet chunks with an atlas only.
+            ushort ventId = GameLook.VentGround && atlas != null && floraTint != null ? traits.VentOf() : (ushort)0;
 
             // #4519 / #4521, ChunkMesher.Fire.cs: the tiles of the burning things — off where the classic flame cube stays.
             var fireTiles = FireTilesFor(content, atlas, flameLook != 0);
@@ -427,8 +419,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 // Vent ground, ChunkMesher.Vent.cs: a geyser vent is drawn as the ground beside it — everything
-                // below reads the ground block — and its hole is laid on the top face after the faces. The cell stays a
-                // vent in the world; one with no ground beside or below it keeps its own tile.
+                // below reads the ground block — and its top opens into a shaft with a stone rim (ChunkMesher.VentForm.cs).
+                // The cell stays a vent in the world; one with no ground beside or below it keeps its own tile.
                 bool ventHole = ventId != 0 && id.Value == ventId && TakeVentHost(build, origin.X + x, origin.Y + y, origin.Z + z, ref id);
 
                 // See-through blocks (glass, force fields) render in a separate alpha-blended submesh and
@@ -615,9 +607,10 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var aboveGround = worldBlock(wx, wy + 1, wz);
+                bool ventOpen = ventHole && aboveGround.IsAir; // under anything else the ground stays whole
                 // Both extras only where the clumps run (recordGrass): Low and Potato keep the classic "only under air".
                 int under = aboveGround.IsAir || !GameLook.CoverUnderPlants || !recordGrass ? 0 : traits.CoverUnderOf(aboveGround);
-                if (atlas != null && !ventHole // nothing grows on a vent: its hole lies there
+                if (atlas != null && !ventHole // nothing grows on a vent: its opening lies there
                     && (traits.ScatterOf(id) >= 0 || traits.CarpetOf(id) || (recordGrass && GameLook.GroundCover && traits.ScrubOf(id) > 0))
                     && (aboveGround.IsAir || (under > 0 && traits.CarpetOf(id)))
                     && ShapeCode.IsCube(chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z))))
@@ -1351,6 +1344,11 @@ namespace BlocksBeyondTheStars.Client
                         leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf);
                     }
 
+                    if (ventOpen && f == 0 && designId == 0)
+                    {
+                        OpenVentTop(data, new Vector3(x, y, z), traits.ReliefOf(id));
+                    }
+
                     // Ship hull greeble (T2): a sparse set of raised, slightly darker plating panels on exposed
                     // hull faces so ships read as "built" rather than bare cubes. Ship/structure context only
                     // (paintTint != null), render-only, deterministic per world cell + face. Density/size tunable.
@@ -1378,10 +1376,11 @@ namespace BlocksBeyondTheStars.Client
                         BevelCapMask(build, terrainCtx, designUv, wx, wy, wz, openMask)); // #4358, ChunkMesher.BevelCaps.cs
                 }
 
-                // Vent ground: the vent's hole on the ground's top face, where that face is open (ChunkMesher.Vent.cs).
-                if (ventHole)
+                // The geyser's rim and shaft in the opening of the ground's top face (ChunkMesher.VentForm.cs).
+                if (ventOpen && designId == 0)
                 {
-                    AddVentTop(data, build, x, y, z, wx, wy, wz, ventHoleUv);
+                    AddVentForm(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
+                        new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint));
                 }
             }
 
