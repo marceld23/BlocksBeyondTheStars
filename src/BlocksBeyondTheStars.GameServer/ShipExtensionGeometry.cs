@@ -100,7 +100,7 @@ internal static class ShipExtensionGeometry
     }
 
     /// <summary>Everything the ship is now: its cells, its doorways and the design box.</summary>
-    private static (Vector3i Min, Vector3i Max) CellExtents(SpaceStructure s)
+    internal static (Vector3i Min, Vector3i Max) CellExtents(SpaceStructure s)
     {
         var (min, max) = DesignExtents(s);
         foreach (var c in s.Cells.Keys.Concat(s.DoorCells))
