@@ -57,7 +57,7 @@ public sealed class LadderRulesTests
     public void EyeFigureAndHands_AreDrawnInFrontOfThePlate()
     {
         Assert.Contains("+ transform.InverseTransformDirection(_ladderBack)", Script("PlayerController.View.cs"));
-        Assert.Contains("Avatar.SwimTiltOffset + transform.InverseTransformDirection(_ladderBack)", Script("PlayerController.Climb.cs"));
+        Assert.Contains("(onWall ? Vector3.zero : Avatar.SwimTiltOffset) + transform.InverseTransformDirection(_ladderBack)", Script("PlayerController.Climb.cs"));
         Assert.Contains("r.Climbing ? LadderPlate.StandOff(Game, scene) : Vector3.zero", Script("RemotePlayers.cs"));
         Assert.Contains("LadderPlate.InReach(Game, eye, _plates)", Script("Viewmodel.Climb.cs"));
     }
