@@ -80,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private void PlaceClimbArms()
         {
-            if (!_climbing || _climbSliding || _climbPullUp || _roped || _waveTimer > 0f || _cheerTimer > 0f || _punchTimer > 0f
+            if (!_climbing || _climbSliding || _climbPullUp || _roped || _cheerTimer > 0f || _punchTimer > 0f || _bowRaise > 0f
                 || _elbowL == null || _elbowR == null)
             {
                 return;
@@ -89,12 +89,17 @@ namespace BlocksBeyondTheStars.Client
             var (_, lift, active) = _climbRhythm;
             float breath = Mathf.Sin(Time.time * 1.4f) * 0.012f * (1f - active);
             float shake = _climbStrain * 0.02f;
-            var left = ClimbFigurePose.At(-1f, lift, active, _climbStrain, breath + (Mathf.Sin(Time.time * 33f) * shake));
-            _armL.localRotation = Turned(left.Shoulder);
-            _elbowL.localRotation = Quaternion.Euler(left.Elbow, 0f, 0f);
-            if (_swingTimer > 0f)
+            bool waving = _waveTimer > 0f;
+            if (!waving || !_waveLeft)
             {
-                return; // the right hand uses its tool on the wall
+                var left = ClimbFigurePose.At(-1f, lift, active, _climbStrain, breath + (Mathf.Sin(Time.time * 33f) * shake));
+                _armL.localRotation = Turned(left.Shoulder);
+                _elbowL.localRotation = Quaternion.Euler(left.Elbow, 0f, 0f);
+            }
+
+            if (_swingTimer > 0f || (waving && !_waveLeft))
+            {
+                return; // the right hand uses its tool on the wall, or waves
             }
 
             var right = ClimbFigurePose.At(1f, -lift, active, _climbStrain, -breath + (Mathf.Sin((Time.time * 37f) + 1f) * shake));

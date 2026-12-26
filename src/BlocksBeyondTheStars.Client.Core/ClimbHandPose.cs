@@ -53,7 +53,7 @@ namespace BlocksBeyondTheStars.Client
         public const float MinFit = 0.28f;
 
         /// <summary>The corners of a right climbing hand that may touch a wall, in the hand model: the fist with its thumb,
-        /// cuff and the climbing gloves' pads, the claws' tips, and the forearm where it leaves the view. A left hand mirrors X.</summary>
+        /// cuff and the climbing gloves' pads, the claws' tips, and the forearm up to where it leaves the view. A left hand mirrors X.</summary>
         public static readonly IReadOnlyList<Vector3> Probes = new[]
         {
             new Vector3(-0.10f, -0.076f, -0.055f), new Vector3(0.07f, -0.076f, -0.055f),
@@ -62,6 +62,7 @@ namespace BlocksBeyondTheStars.Client
             new Vector3(-0.10f, 0.076f, 0.156f), new Vector3(0.07f, 0.076f, 0.156f),
             new Vector3(-0.05f, 0.02f, 0.196f), new Vector3(0.05f, 0.02f, 0.196f),
             new Vector3(-0.04f, -0.12f, -0.30f), new Vector3(0.08f, -0.12f, -0.30f),
+            new Vector3(-0.04f, -0.005f, -0.43f), new Vector3(0.08f, -0.005f, -0.43f), new Vector3(0.08f, -0.12f, -0.43f), // looking up, the arm runs along the wall
         };
 
         /// <summary>How much closer to the eye a hand has to come for one of its points: <paramref name="reach"/> metres from

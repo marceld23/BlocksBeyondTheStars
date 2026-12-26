@@ -35,7 +35,9 @@ From a player's report: while climbing the hands sometimes disappeared in the ma
   their place and size on the screen.
 - ✅ **First person: the arm runs out of the view** in every pose at every field of view; its open end was visible in almost half of the climb and in the whole slide.
 - ✅ **Third person and other players: the hands climb right in front of the wall** (`ClimbFigurePose`); the pulling hand was up to 40 cm inside it. The held item points up along the wall.
-- ✅ Tests: `ClimbHandPoseTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
+- ✅ **Ladders:** the climber stays in front of the ladder instead of half inside it, so its hands are seen there too (`LadderRules`, `PlayerController.KeepOffLadder`, `LadderPlate`).
+- ✅ Waving or shooting a bow on a wall moves the arms again that the gesture uses.
+- ✅ Tests: `ClimbHandPoseTests`, `LadderRulesTests`. How it works: docs/developer/CLIMBING.md, *Hands and the wall*.
 - ⏳ Open: a look at it in the running game.
 
 ### 🖥️ Menus on screens that are not 16:9 — built 2026-12-26, not merged yet (client + tests + docs; no new texts, nothing changes at 16:9)

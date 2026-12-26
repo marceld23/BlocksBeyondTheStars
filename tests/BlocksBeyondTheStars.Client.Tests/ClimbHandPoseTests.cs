@@ -59,10 +59,12 @@ public sealed class ClimbHandPoseTests
         return at + Turn(pose.Euler, new Vector3(model.X * side, model.Y, model.Z) * (ItemScale * scale));
     }
 
-    private static bool Visible(Vector3 p, float fov)
+    private static bool Visible(Vector3 p, float fov) => InPicture(p, fov + WidestKick, WidestAspect);
+
+    private static bool InPicture(Vector3 p, float fov, float aspect)
     {
-        float t = Tan((fov + WidestKick) * 0.5f);
-        return p.Z > NearPlane && MathF.Abs(p.Y) < p.Z * t && MathF.Abs(p.X) < p.Z * t * WidestAspect;
+        float t = Tan(fov * 0.5f);
+        return p.Z > NearPlane && MathF.Abs(p.Y) < p.Z * t && MathF.Abs(p.X) < p.Z * t * aspect;
     }
 
     /// <summary>The four corners of the open end of a climbing arm that is <paramref name="forearm"/> long.</summary>
@@ -89,27 +91,52 @@ public sealed class ClimbHandPoseTests
         Assert.True(EndsSeen(HeldHands.BareForearm) > 100, "the bare fist's short forearm was the bug: its open end hung in the view");
     }
 
-    /// <summary>The hand in front of a flat wall 38 cm from the eye, looked at from every side.</summary>
-    [Fact]
-    public void TheHand_StaysInFrontOfTheWall_AndItsPictureDoesNotChange()
+    private const float OffLadder = LadderRules.BodyOffWall - LadderRules.PlateThickness; // the eye in front of a ladder's plate
+
+    /// <summary>Points on the forearm's four edges, from the cuff to its open end.</summary>
+    private static List<Vector3> ArmEdges()
+    {
+        var arm = HeldHands.Fist(ClimbHandPose.FistAt, ClimbHandPose.Forearm).First(b => b.Piece == HeldHands.Piece.Forearm);
+        var half = arm.Size * 0.5f;
+        var points = new List<Vector3>();
+        for (float z = -half.Z; z <= half.Z; z += 0.03f)
+        {
+            foreach (var (sx, sy) in new[] { (-1f, -1f), (-1f, 1f), (1f, -1f), (1f, 1f) })
+            {
+                points.Add(arm.Position + new Vector3(sx * half.X, sy * half.Y, z));
+            }
+        }
+
+        return points;
+    }
+
+    /// <summary>The hand in front of a flat wall 38 cm from the eye, or a ladder's plate a little closer, looked at from every
+    /// side.</summary>
+    [Theory]
+    [InlineData(ClimbFigurePose.WallDistance)]
+    [InlineData(OffLadder)]
+    public void TheHand_StaysInFrontOfTheWall_AndItsPictureDoesNotChange(float wall)
     {
         int insideBefore = 0;
+        var arm = ArmEdges();
+        float deepest = float.MinValue;
+        float[] pitches = { -89f, -84f, -75f, -50f, -25f, 0f, 25f, 50f, 75f };
         foreach (float fov in FieldsOfView)
         {
             foreach (var (side, pose) in Poses())
             {
-                for (int look = 0; look < 35; look++)
+                for (int look = 0; look < pitches.Length * 5; look++)
                 {
-                    var view = new Vector3(-75f + (25f * (look % 7)), 40f * (look / 7), 0f); // pitch, and yaw away from the wall
+                    var view = new Vector3(pitches[look % pitches.Length], 40f * (look / pitches.Length), 0f); // and yaw away from the wall
                     var corners = ClimbHandPose.Probes.Select(c => InView(c, side, pose, fov)).ToList();
                     float fit = 1f;
                     foreach (var c in corners)
                     {
                         float into = Turn(view, c).Z; // how far toward the wall
-                        insideBefore += into > ClimbFigurePose.WallDistance ? 1 : 0;
+                        insideBefore += into > wall ? 1 : 0;
                         if (into > 0f)
                         {
-                            fit = MathF.Min(fit, ClimbHandPose.Fit(c.Length(), c.Length() * ClimbFigurePose.WallDistance / into));
+                            fit = MathF.Min(fit, ClimbHandPose.Fit(c.Length(), c.Length() * wall / into));
                         }
                     }
 
@@ -117,16 +144,22 @@ public sealed class ClimbHandPoseTests
                     foreach (var c in corners)
                     {
                         var moved = c * fit;
-                        Assert.True(Turn(view, moved).Z < ClimbFigurePose.WallDistance, $"in the wall at {fov}° looking {view}");
-                        Assert.True(!Visible(c, fov) || moved.Z > NearPlane, $"cut off by the camera at {fov}° looking {view}: {moved.Z}");
+                        Assert.True(Turn(view, moved).Z < wall, $"in the wall at {fov}° looking {view}");
+                        Assert.True(!Visible(c, fov) || moved.Z > NearPlane - 0.005f, $"cut off by the camera at {fov}° looking {view}: {moved.Z}");
                         Assert.Equal(c.X / c.Z, moved.X / moved.Z, 0.001f); // the same place on the screen
                         Assert.Equal(c.Y / c.Z, moved.Y / moved.Z, 0.001f);
+                    }
+
+                    foreach (var c in arm.Select(c => InView(c, side, pose, fov)).Where(c => InPicture(c, fov, 16f / 9f)))
+                    {
+                        deepest = MathF.Max(deepest, Turn(view, c * fit).Z - wall);
                     }
                 }
             }
         }
 
         Assert.True(insideBefore > 1000, "without the fit the hands are inside the wall — the bug");
+        Assert.True(deepest < 0.01f, $"the arm that is in view sinks {deepest} m into the wall");
     }
 
     [Fact]

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using BlocksBeyondTheStars.Client;
 using NUnit.Framework;
@@ -206,8 +207,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
 
         // ---- real pages ---------------------------------------------------------------------------------------
 
-        /// <summary>The report itself, on real pages: the lowest part of the page — the community row, the reset link, the two
-        /// cards — is as far from the bottom edge on every screen as on 16:9, and the top does not move.</summary>
+        /// <summary>The report itself, on real pages: every part that ends in the lowest part of the page — the community row, the
+        /// reset link, each card — is as far from the bottom edge on every screen as on 16:9, and the top does not move.</summary>
         [TestCase("main menu")]
         [TestCase("settings")]
         [TestCase("my worlds")]
@@ -217,12 +218,16 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Resize(root, Screens[0]);
             var (top, bottom) = Margins(root);
             Assert.That(bottom, Is.InRange(1f, 150f), $"the {page} fills a 16:9 screen");
+            var low = PageParts(root).Select(p => (Part: p, In(root, p).Bottom)).Where(p => p.Bottom <= 150f).ToList();
             foreach (var screen in Screens)
             {
                 Resize(root, screen);
                 var now = Margins(root);
                 Assert.That(now.Top, Is.EqualTo(top).Within(Eps), $"the {page}'s top at {Name(screen)}");
-                Assert.That(now.Bottom, Is.EqualTo(bottom).Within(Eps), $"the {page}'s bottom at {Name(screen)}");
+                foreach (var (part, distance) in low)
+                {
+                    Assert.That(In(root, part).Bottom, Is.EqualTo(distance).Within(Eps), $"the {page}'s {part.name} at {Name(screen)}");
+                }
             }
         }
 
@@ -331,26 +336,25 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             return new Edges(outer.rect, outer.InverseTransformPoint(_corners[0]), outer.InverseTransformPoint(_corners[2]));
         }
 
-        /// <summary>The page's own top and bottom margin: the highest and the lowest shown part that is laid out on the canvas. Dims
-        /// and layers stretched over the whole canvas say nothing about where the page ends.</summary>
+        /// <summary>The page's own top and bottom margin: those of its highest and its lowest part.</summary>
         private (float Top, float Bottom) Margins(RectTransform root)
         {
-            float top = float.MaxValue, bottom = float.MaxValue;
-            for (int i = 0; i < root.childCount; i++)
+            var edges = PageParts(root).Select(p => In(root, p)).ToList();
+            return (edges.Min(e => e.Top), edges.Min(e => e.Bottom));
+        }
+
+        /// <summary>The shown parts that are laid out on the canvas. Dims and layers stretched over the whole canvas say nothing
+        /// about where the page ends.</summary>
+        private static IEnumerable<RectTransform> PageParts(RectTransform root)
+        {
+            foreach (RectTransform child in root)
             {
-                var child = (RectTransform)root.GetChild(i);
                 bool wholeCanvas = child.anchorMin == Vector2.zero && child.anchorMax == Vector2.one;
-                if (!child.gameObject.activeSelf || wholeCanvas || child.GetComponent<UiScreenFill>() != null)
+                if (child.gameObject.activeSelf && !wholeCanvas && child.GetComponent<UiScreenFill>() == null)
                 {
-                    continue;
+                    yield return child;
                 }
-
-                var edges = In(root, child);
-                top = Mathf.Min(top, edges.Top);
-                bottom = Mathf.Min(bottom, edges.Bottom);
             }
-
-            return (top, bottom);
         }
 
         /// <summary>The quad the fill really draws, in its own space — larger than its rect, so the rect does not tell.</summary>

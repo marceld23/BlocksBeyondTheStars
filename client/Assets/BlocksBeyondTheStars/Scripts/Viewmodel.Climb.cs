@@ -44,8 +44,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// How far the hand at <paramref name="at"/> has to come toward the eye so that no part of it is inside the wall, a second
-        /// wall in a corner or an overhang (1 = not at all): a ray from the eye to each of its corners. Moving it along these rays
-        /// and shrinking it alike keeps its picture exactly as it was (<see cref="ClimbHandPose.Fit"/>), so nothing jumps on the
+        /// wall in a corner or an overhang (1 = not at all): a ray from the eye to each of its corners. A ladder has no collider for
+        /// the rays, so its plate is asked for (<see cref="LadderPlate"/>). Moving the hand along these rays and shrinking it alike keeps its picture exactly as it was (<see cref="ClimbHandPose.Fit"/>), so nothing jumps on the
         /// screen when the wall ends or the player looks around.
         /// </summary>
         private float HandFit(Vector3 at, Quaternion turn, float side)
@@ -54,11 +54,18 @@ namespace BlocksBeyondTheStars.Client
             float size = ItemScale * _fovScale, fit = 1f;
             var eye = transform.position;
             var probes = ClimbHandPose.Probes;
+            bool ladder = LadderPlate.InReach(Game, eye, out var plate) && !plate.Contains(eye);
             for (int i = 0; i < probes.Count; i++)
             {
                 var corner = at + (turn * (new Vector3(probes[i].X * side, probes[i].Y, probes[i].Z) * size));
                 float reach = corner.magnitude;
-                if (Physics.Raycast(eye, transform.TransformDirection(corner), out var hit, reach + ClimbHandPose.Gap,
+                var way = transform.TransformDirection(corner);
+                if (ladder && plate.IntersectRay(new Ray(eye, way), out float toPlate))
+                {
+                    fit = Mathf.Min(fit, ClimbHandPose.Fit(reach, toPlate));
+                }
+
+                if (Physics.Raycast(eye, way, out var hit, reach + ClimbHandPose.Gap,
                         mask & PlayerController.WorldRayMask, QueryTriggerInteraction.Ignore))
                 {
                     fit = Mathf.Min(fit, ClimbHandPose.Fit(reach, hit.distance));

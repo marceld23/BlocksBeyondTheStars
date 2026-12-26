@@ -120,6 +120,8 @@ public sealed class MenuScreenShapeTests
         Assert.Contains("dim.raycastTarget = true;", dim);
         Assert.Contains("AddModalDim(parent, scrim);", Body(kit, "AddModalOverlay(Transform parent,"));
         Assert.Contains("raycastPadding = new Vector4(-Reach, -Reach, -Reach, -Reach);", Script("UiScreenFill.cs"));
+        Assert.Contains("rect.xMin - Reach, rect.yMin - Reach", Script("UiScreenFill.cs")); // … and what it draws is as large
+        Assert.Contains("rect.xMax + Reach, rect.yMax + Reach", Script("UiScreenFill.cs"));
     }
 
     /// <summary>The in-game menu: the backdrop is stretched, and the panes and the two footer lines are bound to the bottom edge once
