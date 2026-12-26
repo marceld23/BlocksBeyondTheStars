@@ -29,8 +29,10 @@ layers; repair pays to close that diff:
   row of its wall (furniture there does not count), a hatch that looks into space hangs in the outermost framed opening
   straight behind it, at most 7 cells wide, that a straight line leads out of: things on a deck outside do not matter, a
   closed outer wall does. It only goes where it makes the ship airtight (`HullHatches.Leaks`): not under the roof of an open
-  deck, and not out of a stern rebuilt in other blocks when the room behind has a door of the player's own or stays open
-  anyway. `SpaceStructure.DoorCells` always lists exactly the doors that hang; `PublishShipHatches` sends
+  deck, and not out of a stern rebuilt in other blocks when the room behind has a door of the player's own or cannot be
+  closed. A hole in the hall does not move it out of the outer wall. The doors are always measured afresh, in the order
+  hung by the owner, between cabins, rear hatch, so a flying ship and one built again from its edits agree.
+  `SpaceStructure.DoorCells` always lists exactly the doors that hang; `PublishShipHatches` sends
   the change to the parked ship's world or to the orbit it flies in.
 - **A hatch the owner took out or hung elsewhere** is one more row of the ship's cell edits (`HatchNote`): air at the
   hatch's design cell, 4096 cells below the ship (`HullHatches.RecordCell`). It is no save format of its own; a save

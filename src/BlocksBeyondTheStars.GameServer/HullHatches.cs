@@ -256,19 +256,24 @@ internal sealed class HullHatches
         return System.Math.Abs(along) <= Near && System.Math.Abs(across) <= depth && up >= -1 && up <= LintelHeight;
     }
 
-    /// <summary>Measures every hatch in the hull as it is now and brings the ship's door list in step.</summary>
+    /// <summary>Measures every hatch in the hull as it is now and brings the ship's door list in step. Where they hung before
+    /// does not count: a flying ship and the same ship built again from its edits have the same doors.</summary>
     public void Sync()
     {
-        bool changed = false;
-
-        // The ones their owner hung somewhere come first, the others go round them.
-        foreach (var h in _hatches.OrderBy(h => h.Note == HatchNote.None))
+        var before = _hatches.ConvertAll(h => (h.Cell, h.Fit));
+        _hatches.ForEach(h => h.Cell = null);
+        foreach (var h in _hatches.OrderBy(Turn))
         {
-            var oldCell = h.Cell;
-            var oldFit = h.Fit;
             var doorway = Measure(h);
             h.Cell = doorway?.Cell;
             h.Fit = doorway?.Fit ?? default;
+        }
+
+        bool changed = false;
+        for (int i = 0; i < _hatches.Count; i++)
+        {
+            var h = _hatches[i];
+            var (oldCell, oldFit) = before[i];
             if (oldCell == h.Cell && (h.Cell is null || SameFit(oldFit, h.Fit)))
             {
                 continue;
@@ -285,6 +290,10 @@ internal sealed class HullHatches
             _hull.Revision++;
         }
     }
+
+    /// <summary>The order the hatches take their places in, each going round the ones before it: where the owner hung one, then
+    /// the doors between cabins, last the rear hatch, which finds its place by itself.</summary>
+    private static int Turn(HullHatch h) => h.Note == HatchNote.Hung ? 0 : h.Out is null ? 1 : 2;
 
     /// <summary>Clears the change mark; true when a hatch the player did not take out is gone since the last call.</summary>
     public bool TakeChanges()
@@ -434,33 +443,36 @@ internal sealed class HullHatches
             return null;
         }
 
-        bool closedWithoutIt = false;
         var openings = OuterOpenings(h, step);
+        bool stern = DesignDoorway(h) is { } own && StandsAsWall(h, own, step);
+        bool closedWithoutIt = false;
         foreach (var opening in openings)
         {
-            if (Leaks(h, opening, step, hung: true))
+            // Side walls that run on past it frame every row of a hall, and the row in front of a stern that stands is no
+            // wall either: with a hole in the hull such a row may still keep some air in, but the hatch does not jump there.
+            bool wall = EndsOutward(h, opening, step) && !(stern && IsNextRow(h.Design + step, opening.Cell, h.AxisX));
+            if (!Leaks(h, opening, step, hung: false))
             {
-                continue;
+                closedWithoutIt = true;
             }
-
-            if (Leaks(h, opening, step, hung: false))
+            else if (wall && !Leaks(h, opening, step, hung: true))
             {
                 return opening;
             }
-
-            closedWithoutIt = true;
         }
 
-        if (openings.Count == 0 || (h.Note == HatchNote.None && DesignDoorway(h) is { } own && StandsAsWall(h, own, step))
+        if (openings.Count == 0 || (h.Note == HatchNote.None && stern)
             || (closedWithoutIt && (h.Note == HatchNote.OutOfRearWall || Filled(h.Design))))
         {
             return null;
         }
 
-        // The hull has a hole somewhere, or doors of the player's own keep the air in: never in the middle of the hall.
-        int wall = openings.FindIndex(o => StandsAsWall(h, o, step));
-        return openings[System.Math.Max(0, wall)];
+        // The hull has a hole somewhere, or doors of the player's own keep the air in: the outer wall, not a deck's posts.
+        int outer = openings.FindIndex(o => EndsOutward(h, o, step) && Attached(h, o, step));
+        return openings[System.Math.Max(0, outer)];
     }
+
+    private static bool IsNextRow(Vector3i row, Vector3i cell, bool axisX) => axisX ? cell.Z == row.Z : cell.X == row.X;
 
     /// <summary>The framed openings straight behind the hatch that look into space, the outermost first. A railing one
     /// block high frames no doorway.</summary>
@@ -490,10 +502,17 @@ internal sealed class HullHatches
     /// <summary>Whether a column is closed as high as somebody who walks into it.</summary>
     private bool High(Vector3i foot) => Filled(foot) && Filled(new Vector3i(foot.X, foot.Y + 1, foot.Z));
 
-    /// <summary>Whether a doorway sits in a wall across the ship, of whatever blocks. Two side walls that run on past it
-    /// frame every row of a hall; a wall ends there, or it stands where the design had its own.</summary>
+    /// <summary>Whether a doorway sits in a wall across the ship: the blocks at both ends of it do not run on outward.</summary>
+    private bool EndsOutward(HullHatch h, HatchDoorway d, Vector3i step) => Jambs(h, d).All(j => High(j) && !High(j + step));
+
+    /// <summary>Whether the blocks at both ends of a doorway belong to a wall, beside them or further in. Posts do not.</summary>
+    private bool Attached(HullHatch h, HatchDoorway d, Vector3i step)
+        => Jambs(h, d) is var ends && (High(ends[0] - step) || High(h.Along(ends[0], -1))) && (High(ends[1] - step) || High(h.Along(ends[1], 1)));
+
+    /// <summary>Whether the hatch's own doorway sits in a wall again, of whatever blocks: each end stands where the design had
+    /// its wall, or does not run on outward.</summary>
     private bool StandsAsWall(HullHatch h, HatchDoorway d, Vector3i step)
-        => Jambs(h, d) is var jambs && jambs.All(High) && jambs.Any(j => !High(j + step) || h.Wall.Exists(w => w.Cell == j));
+        => Jambs(h, d).All(j => High(j) && (!High(j + step) || h.Wall.Exists(w => w.Cell == j)));
 
     /// <summary>Whether the air behind an opening gets out of the ship, with or without the hatch hanging there. Any block
     /// keeps it in: a grille or a slab makes no other opening the right one.</summary>
@@ -512,7 +531,11 @@ internal sealed class HullHatches
 
         for (int w = opening.Fit.Lo; w <= opening.Fit.Hi; w++)
         {
-            Reach(h.Along(opening.Cell, w) - step);
+            var behind = h.Along(opening.Cell, w) - step;
+            for (int dy = 0; dy <= 2; dy++)
+            {
+                Reach(new Vector3i(behind.X, behind.Y + dy, behind.Z)); // a rug or a crate may lie on the floor
+            }
         }
 
         if (next.Count == 0)
@@ -668,10 +691,7 @@ internal sealed class HullHatches
     /// <summary>A block, a door the player hung, or the doorway another door of the design fills.</summary>
     private bool Closed(HullHatch h, Vector3i c) => Filled(c) || HeldByOther(h, c);
 
-    /// <summary>Whether another door of the design hangs there. One the owner hung does not give way to one that finds its
-    /// place by itself: on a ship built again from its edits, that one still stands in its design cell.</summary>
-    private bool HeldByOther(HullHatch h, Vector3i c)
-        => _hatches.Exists(o => o != h && !o.SelfBuilt && (h.Note != HatchNote.Hung || o.Note == HatchNote.Hung) && o.Holds(c));
+    private bool HeldByOther(HullHatch h, Vector3i c) => _hatches.Exists(o => o != h && !o.SelfBuilt && o.Holds(c));
 
     /// <summary>The doorway of the hatch at a cell of its wall, or null when there is none to hang in.</summary>
     private DoorProbe.Fit? Doorway(HullHatch h, int step)
