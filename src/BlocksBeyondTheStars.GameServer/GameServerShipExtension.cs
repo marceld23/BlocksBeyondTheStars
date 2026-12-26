@@ -141,7 +141,7 @@ public sealed partial class GameServer
     {
         if (rec.Structure.Hatches is { } hatches)
         {
-            hatches.TakeChanges(); // the rebuild below shows them all
+            TakeHatchChanges(rec.Structure); // the rebuild below shows them all
             hatches.TakeableFrom = _uptime + HatchSettleSeconds;
         }
 
@@ -207,7 +207,7 @@ public sealed partial class GameServer
     /// <summary>Resends the owner's ship design to everyone in the flight instance (a doorway changed, #2119).</summary>
     private void ResendShipDesignToInstance(SpaceInstance instance, SpaceStructure s, string ownerId)
     {
-        s.Hatches?.TakeChanges(); // the design below carries them all
+        TakeHatchChanges(s); // the design below carries them all
         foreach (var pid in instance.Players)
         {
             if (FindSessionByPlayerId(pid) is { } other)

@@ -26,16 +26,17 @@ layers; repair pays to close that diff:
   `SpaceStructure.AfterSet`; the stored edits of a rebuild are measured once, when all are applied. The hatch fills the
   opening between the blocks beside it, moves to the open part when its own cell is walled up, does not hang while no
   doorway is left, and is back when a repair or a block makes one again. When no block of the design is left in the floor
-  row of its wall, a hatch that looks into space hangs in the outermost framed opening straight behind it, at most 7 cells
-  wide. `SpaceStructure.DoorCells` always lists exactly the doors that hang; `PublishShipHatches` sends the change to the
-  parked ship's world or to the orbit it flies in.
+  row of its wall (furniture there does not count), a hatch that looks into space hangs in the outermost framed opening
+  straight behind it, at most 7 cells wide, that a straight line leads out of: things on a deck outside do not matter, a
+  closed outer wall does. `SpaceStructure.DoorCells` always lists exactly the doors that hang; `PublishShipHatches` sends
+  the change to the parked ship's world or to the orbit it flies in.
 - **A hatch the owner took out or hung elsewhere** is one more row of the ship's cell edits (`HatchNote`): air at the
   hatch's design cell, 4096 cells below the ship (`HullHatches.RecordCell`). It is no save format of its own; a save
   without the row reads as "hatch still there". No repair touches it. Its shape says which: `OwnerRemovedMark` = taken
   out (tint 1), 1 or 2 = hung in an opening along X or Z with the cell packed into the tint, 0 = the hull decides. An
   energy door in its own doorway clears the note, one in another framed opening 2 to 7 cells wide moves the hatch there.
   A "taken out" row with tint 0 is from v2026.12.27, when the hatch could not leave its wall: it keeps the hatch out of
-  the old doorway only.
+  the old doorway, and out of an opening the owner closed with doors of their own.
 - **Hull (stat):** the reference is `_shipHullMax`; the deficit is the diff. (Modules / `StationCells` are
   protected and never appear in the manifest.)
 

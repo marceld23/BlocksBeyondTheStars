@@ -142,6 +142,15 @@ public sealed class ShipHatchMovesOutTests : IDisposable
     /// <summary>The reported ship: a hall seven wide with its ceiling at y = 5 and the opening straight behind the hatch.</summary>
     private static void ReportedHull(Dictionary<Vector3i, string?> cells) => Hall(cells, 3, -2, 4, 5, 0, 2);
 
+    /// <summary>An open deck two rows deep outside the opening of <see cref="ReportedHull"/>.</summary>
+    private static void Deck(Dictionary<Vector3i, string?> cells)
+    {
+        for (int x = 0; x <= 2; x++)
+        {
+            for (int z = -10; z <= -9; z++) { cells[new Vector3i(x, 0, z)] = "iron_wall"; }
+        }
+    }
+
     private static int HatchX(SvGameServer server) => (server.LandedShipBoundsForTest("Pilot").Size.X - 1) / 2;
 
     private static Vector3f Centre(Vector3i origin, int x, int y, int z) => new(origin.X + x + 0.5f, origin.Y + y, origin.Z + z + 0.5f);
@@ -319,11 +328,14 @@ public sealed class ShipHatchMovesOutTests : IDisposable
         AssertTight(server, cabin: true, hall: true);
     }
 
-    [Fact]
-    public void AnOuterWallWithoutAnOpeningBehindTheHatch_LeavesItWhereItWas()
+    [Theory]
+    [InlineData(5, 0)] // nothing frames a doorway anywhere behind the hatch
+    [InlineData(4, -5)] // the low ceiling makes one of the hall's last row
+    public void AnOuterOpeningBesideTheHatchsLine_IsNotTaken(int roof, int plane)
     {
-        var (server, _) = Loaded(Drone, c => Hall(c, 3, -2, 4, 4, 3, 4)); // the opening lies beside the hatch's line
-        Assert.Equal(0, Assert.Single(Hanging(server)).Plane);
+        var (server, _) = Loaded(Drone, c => Hall(c, 3, -2, 4, roof, 3, 4));
+        Assert.Equal(plane, Assert.Single(Hanging(server)).Plane);
+        AssertTight(server, cabin: true, hall: plane < 0);
     }
 
     [Fact]
@@ -425,6 +437,119 @@ public sealed class ShipHatchMovesOutTests : IDisposable
             .Select(a => h.AxisX ? (a, h.Cell.Z) : (h.Cell.X, a))).ToList();
         Assert.Equal(filled.Count, filled.Distinct().Count());
         Assert.Equal(doors.Count, Hanging(server).Count);
+    }
+
+    // ---------------- Things that are no wall ----------------
+
+    [Theory]
+    [InlineData("rug", "wood_crate")]
+    [InlineData("lantern", "iron_wall")]
+    public void FurnitureWhereTheOldWallStood_IsNoWall(string left, string right)
+    {
+        var (server, pilot) = Loaded(Drone, ReportedHull);
+        Stand(server, pilot, 1, -2);
+        foreach (var (x, item) in new[] { (0, left), (2, right) })
+        {
+            Assert.Empty(Answers(pilot, () => Build(server, x, 1, 0, item)));
+            AssertHatch(server, 0, 2, -8);
+        }
+
+        (server, _) = Restarted(server);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(OldNote)]
+    public void FurnitureAlreadyInTheSave_IsNoWallEither(int? note)
+    {
+        var (server, _) = Loaded(Drone, c =>
+        {
+            ReportedHull(c);
+            c[new Vector3i(0, 1, 0)] = "flower_pot";
+            c[new Vector3i(2, 1, 0)] = "rug";
+        }, note);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(OldNote)]
+    public void ThingsOnTheDeckBehindTheDoor_LeaveItWhereItIs(int? note)
+    {
+        var (server, pilot) = Loaded(Drone, c => { ReportedHull(c); Deck(c); }, note);
+        AssertHatch(server, 0, 2, -8);
+        Stand(server, pilot, 1, -7);
+
+        void Put(int x, int y, int z, string item)
+        {
+            Assert.Empty(Answers(pilot, () => Build(server, x, y, z, item)));
+            AssertHatch(server, 0, 2, -8);
+        }
+
+        Put(1, 1, -9, "rug");
+        for (int x = 0; x <= 2; x++) { Put(x, 1, -10, "iron_wall"); } // a railing
+        for (int y = 2; y <= 3; y++) { Put(1, y, -10, "iron_wall"); } // a mast in the middle of it
+        Mine(server, 0, 1, -10);
+        Put(0, 1, -10, "door_slide"); // the player's own door
+
+        (server, _) = Restarted(server);
+        AssertHatch(server, 0, 2, -8);
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(OldNote)]
+    public void OwnDoorsAcrossTheWholeWayOut_KeepTheHatch_UnlessItWasTakenOutOnce(int? note)
+    {
+        var (server, pilot) = Loaded(Drone, c => { ReportedHull(c); Deck(c); }, note);
+        Stand(server, pilot, 1, -7);
+        Build(server, 0, 1, -10, "door_slide");
+        Build(server, 1, 1, -10, "door_slide");
+        AssertHatch(server, 0, 2, -8);
+
+        var answers = Answers(pilot, () => Build(server, 2, 1, -10, "door_slide"));
+        if (note is null)
+        {
+            Assert.Empty(answers);
+            AssertHatch(server, 0, 2, -8);
+        }
+        else
+        {
+            Assert.Equal(new[] { "@srv.ship.hatch_gone" }, answers); // never without a word
+            AssertNoHatch(server);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 1, 0, 2, -7)] // the middle: the next row of the tunnel is still open
+    [InlineData(OldNote, 1, 0, 2, -7)]
+    [InlineData(OldNote, 0, 1, 2, -8)] // the side: the hatch fills the rest
+    public void OneDoorAlreadyHungInTheWideOpening_TheHatchClosesTheRest(int? note, int door, int first, int last, int z)
+    {
+        var (server, _) = Loaded(Drone, c =>
+        {
+            ReportedHull(c);
+            c[new Vector3i(door, 1, -8)] = "door_energy";
+        }, note);
+        var hatch = Assert.Single(Saved(server));
+        Assert.Equal((first, last, z), (hatch.First, hatch.Last, hatch.Cell.Z));
+        AssertTight(server, cabin: true, hall: true);
+    }
+
+    [Fact]
+    public void AnOpeningTheOwnerClosedWithDoorsOfTheirOwn_GetsNoHatchThatWasTakenOut()
+    {
+        var (server, _) = Loaded(Drone, c =>
+        {
+            ReportedHull(c);
+            for (int x = 0; x <= 2; x++) { c[new Vector3i(x, 1, -8)] = "door_energy"; }
+        }, OldNote);
+        Assert.Empty(Saved(server));
+        AssertTight(server, cabin: true, hall: true);
     }
 
     // ---------------- By hand: one energy door in the opening ----------------

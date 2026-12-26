@@ -28,12 +28,12 @@ public sealed partial class GameServer
     /// every path that writes hull cells may call it.</summary>
     private void PublishShipHatches(SpaceStructure s)
     {
-        if (s.Hatches is not { Changed: true } hatches)
+        if (s.Hatches is not { Changed: true })
         {
             return;
         }
 
-        bool lost = hatches.TakeChanges();
+        TakeHatchChanges(s);
         if (_worlds.Active.LandedShips.Values.FirstOrDefault(r => r.Placed && ReferenceEquals(r.Structure, s)) is { } rec)
         {
             RefreshParkedShipDoors(rec);
@@ -46,8 +46,13 @@ public sealed partial class GameServer
                 ResendShipDesignToInstance(instance, s, s.OwnerId);
             }
         }
+    }
 
-        if (lost && FindSessionByPlayerId(s.OwnerId) is { } owner)
+    /// <summary>The caller is about to show the ship's doors anew. Tells the owner when a hatch is gone that they did not
+    /// take out — also when a door they built or picked up did it.</summary>
+    private void TakeHatchChanges(SpaceStructure s)
+    {
+        if (s.Hatches?.TakeChanges() == true && FindSessionByPlayerId(s.OwnerId) is { } owner)
         {
             Send(owner, new ServerMessage { Text = "@srv.ship.hatch_gone" });
         }
