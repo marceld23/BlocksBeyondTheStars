@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ built 2026-12-26 (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
+### 🚒 Justus' reports of 2026-12-25, and a new player's: town life, crater lakes, a cockpit, fairer Guardians (#4667–#4687, epic #4688) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4689 (`2b5a5745`) (client + Client.Core + Shared + world generation + server + data + assets + tests + docs; new texts in 14 languages; terrain generation 63; save version 31 and protocol 15 stay)
 
 - ✅ **Children in every kind of settlement (#4681), school (#4682), scrapyard (#4683), fire station (#4684)** on new worlds: some houses are family houses with children's beds. About
   two in three cities and two in five towns have a school with a classroom and a yard; six children sit in class from eight to noon and play afterwards. The teacher, the scrap dealer
@@ -52,7 +52,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ⏳ Open: a look at all of it in the running game (town buildings and people, cockpit on 16:9, 21:9, touch and in the browser, drifts, lakes); metropolises without a housing district
   have no school; Guardian ships in space do not hit harder in Hard Survival. The rules of generation 63 are frozen once released.
 
-### 🖼️ Look, third round: surfaces, water, rooms, the smallest things (#4649–#4653, #4658–#4664, epic #4665) — ✅ built 2026-12-26 (client + Client.Core + tests + docs; display only)
+### 🖼️ Look, third round: surfaces, water, rooms, the smallest things (#4649–#4653, #4658–#4664, epic #4665) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4666 (`7dc26050`) (client + Client.Core + tests + docs; display only)
 
 - **Why:** the walk through round two showed faults one sees at once (squares of window light on walls, tiles on crystal ground, clouds as grey slabs in the lake), and the
   close-up patterns were calculated noise that read as grain and not as sand, rock or bark.
@@ -80,7 +80,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   world's more open land has a part in the first).
 - ⏳ Open: how Medium and High run on other graphics cards; Linux, macOS and the browser have not been looked at, nor the weather in the game.
 
-### 🌿 Growth forms: six wild plants that fill the foreground (#4654, #4655, epic #4665) — ✅ built 2026-12-26 (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 62; save version 31)
+### 🌿 Growth forms: six wild plants that fill the foreground (#4654, #4655, epic #4665) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4666 (`7dc26050`) (Shared + world generation + server + client + data + assets + tests + docs; new texts in 14 languages; terrain generation 62; save version 31)
 
 - **Why:** every ground plant was a small thing in one cell, so the foreground of a world stayed empty.
 - ✅ **Six new wild blocks** on new worlds: crystal cluster, orb plant and thick grass tuft (`flora_prismcluster`, `flora_orbcluster`, `flora_bigtuft`) are the hearts of the plant groups, one
@@ -93,7 +93,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **Generation time** of a surface chunk, mean of 31 world types: 2.7 → 3.1 ms among its neighbours, 4.9 → 7.1 ms alone.
 - ⏳ Open: a look at it on every tier, the generation time in the browser, the crystal worlds (a later step). `data/growth.json` is frozen once released.
 
-### 🏞️ Land in groups: stands, open ground, eye-catchers (#4656, #4657, epic #4665) — ✅ built 2026-12-26 (world generation + server + Client.Core + tests + docs; terrain generation 62, the same new worlds; one additive message field)
+### 🏞️ Land in groups: stands, open ground, eye-catchers (#4656, #4657, epic #4665) — ✅ merged 2026-12-26, released in v2026.12.27, PR #4666 (`7dc26050`) (world generation + server + Client.Core + tests + docs; terrain generation 62, the same new worlds; one additive message field)
 
 - **Why:** plants, boulders, crystals and dead trees lay evenly over the land, so there was no view, no thicket and nothing to walk to.
 - ✅ **One mask for everything that stands on the ground:** plant groups, stones, crystals, dead trees and giant plants gather in stands with open ground between; shores are
