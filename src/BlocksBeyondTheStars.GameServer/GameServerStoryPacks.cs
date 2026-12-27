@@ -1780,7 +1780,14 @@ public sealed partial class GameServer
         {
             if (ChipStepOf(s, pack, optional: false) is { } mandatory)
             {
-                EscalateStep(s, mandatory);
+                if (pack.IsTutorial && FollowsStory(s))
+                {
+                    HoldStepHelp(s, mandatory); // #4727: the training waits in the Journal, one voice at a time
+                }
+                else
+                {
+                    EscalateStep(s, mandatory);
+                }
             }
 
             if (ChipStepOf(s, pack, optional: true) is { } deepDive)

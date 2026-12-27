@@ -365,7 +365,7 @@ public sealed partial class GameServer
                 continue; // opportunity tips wait until eating, mining and crafting are taught (#2469: the tutorial's gate)
             }
 
-            if (HintHeldByTutorial(session, s.Id))
+            if (HintHeldByTutorial(session, s.Id) && !(s.AfterScanStage && FollowsStory(session) && TutorialPackRunning(session)))
             {
                 continue; // a tutorial step teaches this topic itself (#2469, G12: one teaching voice)
             }
@@ -761,28 +761,9 @@ public sealed partial class GameServer
 
         // A VEGA tip (#2470, synthesis §4.5 "VEGA-Tipps hängen am VEGA-Start"): only once the player's story track has
         // started — a newcomer in the basic training is not pointed at story finds (a fragment they pick up still reads).
-        if (StoryActive && _netFragments.Exists(FragmentUnread) && StoryTrackStarted(session))
+        if (StoryActive && StoryTrackStarted(session) && NearestUnreadFragment(_worlds.Active, p.Position) is { } nearest)
         {
-            GameServer.ServerNetFragment? nearest = null;
-            double bestSq = double.MaxValue;
-            foreach (var f in _netFragments.Where(FragmentUnread))
-            {
-                double d = WrapDistSq(p.Position, f.Pos);
-                if (d < bestSq)
-                {
-                    bestSq = d;
-                    nearest = f;
-                }
-            }
-
-            if (nearest is not null)
-            {
-                double fdx = WorldConstants.WrapDeltaX((double)(nearest.Pos.X - p.Position.X), _world.Circumference);
-                double fdz = WorldConstants.WrapDeltaZ((double)(nearest.Pos.Z - p.Position.Z), _world.Circumference);
-                int fdist = System.Math.Max(10, (int)(System.Math.Round(System.Math.Sqrt((fdx * fdx) + (fdz * fdz)) / 10.0) * 10));
-                string arg = fdist + " m " + Localize(session.Locale, DirectionKey(fdx, fdz));
-                add("fragment_signal", arg, "frag:" + nearest.Key);
-            }
+            add(FragmentSignalTip, WayTo(session, p.Position, nearest.Pos, _world.Circumference), "frag:" + nearest.Key);
         }
 
         // Only a trader whose pilot stands here: one on its approach (#2603) or not yet stood down has no position.
@@ -1052,8 +1033,9 @@ public sealed partial class GameServer
 
     /// <summary>#2469: whether the opportunity and progression tips may speak — the tutorial pack's <c>opportunityTips</c>
     /// gate (synthesis §5.3: eating, mining and crafting taught or skipped, or the tutorial off — today's moment), open when
-    /// no tutorial pack has a say.</summary>
-    private bool OpportunityTipsOpen(PlayerSession session) => TutorialGate(session, StoryGateNames.OpportunityTips) ?? true;
+    /// no tutorial pack has a say — and for a player who follows the story whatever the training says (#4727).</summary>
+    private bool OpportunityTipsOpen(PlayerSession session)
+        => FollowsStory(session) || (TutorialGate(session, StoryGateNames.OpportunityTips) ?? true);
 
     /// <summary>The name of something the player could make or unlock if only they had more of this ore:
     /// a known recipe using it directly (player short of the amount) or an unlockable blueprint whose

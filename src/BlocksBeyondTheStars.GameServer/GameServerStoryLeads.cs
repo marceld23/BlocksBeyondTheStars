@@ -33,6 +33,10 @@ internal sealed class ResolvedStoryLead
     /// <summary>It can be followed from where the player is now (a fragment on this world, a reachable site, …).</summary>
     public bool Feasible { get; set; }
 
+    /// <summary>#4727: only a jump is missing — its place is in another system and the player has no jump generator and no
+    /// lane there.</summary>
+    public bool NeedsJump { get; set; }
+
     /// <summary>The player followed it (<c>story:&lt;id&gt;:lead:&lt;chapter&gt;:&lt;n&gt;</c>).</summary>
     public bool Done { get; set; }
 
@@ -78,7 +82,8 @@ internal readonly record struct StoryLeadSignature(
     int Scanned,
     string Ship,
     string Locale,
-    bool InstantTravel);
+    bool InstantTravel,
+    bool JumpGenerator);
 
 /// <summary>A player's resolved leads of their current chapter (#2475), RAM only, per session.</summary>
 internal sealed class StoryLeadCache
@@ -96,6 +101,9 @@ internal sealed class StoryLeadCache
     /// <summary>The first open, feasible lead, else a stand-in that is done and still pays (#4723) — the chip's; null = the
     /// explore fallback (or nothing after the win).</summary>
     public ResolvedStoryLead? Current { get; set; }
+
+    /// <summary>#4727: the first open lead only a jump can reach that VEGA has not told the player about.</summary>
+    public ResolvedStoryLead? UntoldJumpLead { get; set; }
 
     /// <summary>The explore fallback's key for the world's rules — empty after the win (no fallback then).</summary>
     public string ExploreKey { get; set; } = string.Empty;
@@ -368,6 +376,7 @@ public sealed partial class GameServer
         }
 
         lead.Done = true;
+        NoteStoryHelpProgress(s); // #4727
         s.Story.StoryLeads.Epoch++; // the chip moves on to the next lead
         if (s.Story.StoryLeads.MarkerFor == lead.Identity && s.Story.StoryLeads.ClearMarker())
         {
@@ -441,6 +450,7 @@ public sealed partial class GameServer
                 cache.Valid = false;
                 cache.Leads.Clear();
                 cache.Current = null;
+                cache.UntoldJumpLead = null;
                 cache.ChapterIndex = -1;
                 cache.ExploreKey = string.Empty;
             }
@@ -479,7 +489,8 @@ public sealed partial class GameServer
             p.ScannedNames.Count,
             s.ActiveShipId ?? string.Empty,
             s.Locale ?? string.Empty,
-            Rules.InstantTravel);
+            Rules.InstantTravel,
+            HasJumpGenerator(s));
     }
 
     private void ResolveLeads(PlayerSession s, StoryLeadCache cache, StoryLeadSignature signature)
@@ -487,8 +498,10 @@ public sealed partial class GameServer
         _leadResolutions++;
         cache.Valid = true;
         cache.Signature = signature;
+        int jumpRows = NeedsJumpMask(cache);
         cache.Leads.Clear();
         cache.Current = null;
+        cache.UntoldJumpLead = null;
         cache.ChapterIndex = signature.Chapter;
         bool won = _storyState.GuardianDefeated;
         cache.ExploreKey = won ? string.Empty : StoryLeads.ExploreObjKey(StoryKillsCount); // after the win: no fallback
@@ -519,6 +532,12 @@ public sealed partial class GameServer
         if (cache.Current is null && !won)
         {
             cache.Current = ReturnedStandIn(cache); // #4723: before a bare "explore"
+        }
+
+        cache.UntoldJumpLead = NextUntoldJumpLead(s, cache);
+        if (NeedsJumpMask(cache) != jumpRows)
+        {
+            MarkJournalDirty(s); // #4727: the row's "needs a jump generator" came or went
         }
     }
 
@@ -640,6 +659,8 @@ public sealed partial class GameServer
         lead.Feasible = route.Followable;
         if (!lead.Feasible)
         {
+            lead.NeedsJump = route.Exists && !route.InSiteSystem && _galaxy?.FindBody(route.Target) is not null
+                             && ResolveLocationHostBody(s.CurrentLocationId)?.SystemId is not null;
             return;
         }
 

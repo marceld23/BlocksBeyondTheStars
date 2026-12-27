@@ -347,13 +347,25 @@ another copy, or handed over by a job or a settler, is neither marked nor a lead
 more than 4 blocks above or below. It shares one row with the Guardian core, which always wins, and VEGA's goal, which wins
 unless the fragment is nearer or its height shows.
 
+**On the landing map** (#4727, `LandingSignalsFor`): the answer to the pad chooser carries `LandingPadList.Signals`, the
+body's unread fragments, for the same players (`FragmentSignalsFor`: track started, story not won, hints muted or not). A
+loaded world — the one the ship just left, or one another player is on — answers with the fragments that lie there, the ones
+in structures included. For a world that is not loaded `RollSurfaceFragments` gives the columns `StampNetFragments` would use
+now, from the seed, the pity budget and the found keys, without loading it and without spending the budget; what its vaults,
+wrecks and relic caches hold is not known before they stand, so it does not show. The answer holds for the next world to
+load: when another world loads first, the budget may move and with it the one fragment it guarantees. The request reveals
+nothing, and the list sent on a world entry has no signals. The client draws them in a layer of their own under the pads
+(`LandMapSignals`, places from `LandMapSpots` in Client.Core), round both seams of the world; one a pad's marker would hide
+stands at the pad's edge.
+
 **Resolution** (`LeadsFor(s)`): only for a player whose story track started; the current chapter's effective leads
 (`StoryLeads.EffectiveLeads`: the chapter's own list, then the stand-ins `fragment`, `settlement_help` it does not list —
 numbered on, so `story:<id>:lead:<chapter>:<n>` stays stable) are resolved per player and cached in
 `PlayerSession.Story.StoryLeads`. The cache is rebuilt only when `StoryLeadSignature` changed — the chapter, the location,
 in space or not, the fragments on the player's world, the save's found fragments, the machine rule, whether kills still
 count, the finale flags, the number of jump lanes, the
-player's landed bodies / blueprints / scan ledger counts, the ship, the locale, instant travel, and an epoch bumped by
+player's landed bodies / blueprints / scan ledger counts, the ship and whether it has a jump generator, the locale, instant
+travel, and an epoch bumped by
 `module:built`, `ship:commissioned` and every followed lead. No per-tick galaxy scans: the 1 Hz path compares the
 signature (O(1)); the unique sites' bodies are cached per galaxy. The **current** lead = the first open, feasible one; none
 → a stand-in that is done but can be followed here, the fragment before the settlement job (#4723,
@@ -407,7 +419,7 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
-**Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn}`, additive) on
+**Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn, NeedsKey}`, additive) on
 the world story's entry: the current chapter's own leads (done or open) plus the stand-in or "explore" while it is on the
 chip. The VEGA page lists them under "Leads in this chapter" (`JournalPackPage.LeadsOf` / `LeadLine`: ✔ followed, ● on the
 chip, ○ open).
@@ -421,6 +433,49 @@ Test seams: `LeadsForTest`, `CurrentLeadForTest`, `LeadResolutionsForTest`, `Tic
 `StoryObjectiveForTest`, `StoryScaleForTest`, `StoryProgressShownForTest`, `JournalLeadsForTest`,
 `RecordUniqueSiteSkipForTest`, `PickUpNetFragmentForTest(id, playerId)`. Tests: `VegaChapterLeadsTests`; Client.Tests
 `JournalViewTests` (lead rows, a real client receiving them).
+
+## When the story stands still (#4727)
+
+Code: `GameServerStoryHelp.cs`; the state is `StoryHelpState` on `PlayerSession.Story.Help` (RAM only). `TickStoryHelp` ends the
+1 Hz story pass.
+
+**The training and the story.** A player *follows* the story when their track started and it is pinned
+(`FollowsStory`: `PlayerState.TrackedStoryId`). For them the open basic training holds nothing of the story back; for
+everyone else it does as before (`TrainingHoldsStory`). The readers:
+
+| Reader | While the story is followed |
+|---|---|
+| `MissionStartAllowed` | missions are handed out |
+| `MarkerFitsTheChip` | a story mission's step gets its help marker; a training step still only while it is on the chip |
+| `OpportunityTipsOpen`, and `HintHeldByTutorial` for the opportunity tips | open, also the ones a later lesson teaches |
+| `TickStoryPacksFor` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) |
+| `TickStoryMissions` | the other way round: a mission's help clock stands still while the training holds the story |
+| `LiveVegaChip` (`TutorialActive`), `IncidentStagingRefusal`, `StoryTrackStartReason` | unchanged: the training is still open, no mini events start in it, and the track's start rule comes before any pin |
+
+The tips of `gates.holdHints`, VEGA's banter and the `station_near` gate stay the training's. A lesson the player does by the
+way still counts.
+
+**A lead only a jump can reach.** `ResolvedStoryLead.NeedsJump`: a unique site that exists in this save, in another system than
+the player, with no jump generator in the ship, no lane from here and no earlier landing. VEGA says it once per lead and save
+(`vega.hint.lead_jump`; key `story:<id>:lead:<chapter>:<n>:jump`, written only when the line goes out, so muted hints
+spend nothing); the Journal row carries `NeedsKey` (the jump generator's name) for as long as it holds.
+
+**The next step** (`SayNextStep`): after `NextStepAfterSeconds` (600) of the player's own play without progress VEGA names one
+thing, once per session: the nearest unread fragment of their world (the `fragment_signal` line, booked against that tip), a
+settlement's job, a job from the board of their own ship parked there, an unread monument, else the current lead. "Explore",
+the machines and the relays are not concrete and are never named; with the finale open only the finale is. Nothing to name:
+she looks again after 30 seconds. The clock counts seconds in which the player moved or looked around within the last minute;
+it starts again when the score changes (the world's, so another player's find counts), when the player follows a lead and
+when they finish a mission. While a mission is on the chip its own help goes first: the line waits until that step stood open
+for ten minutes.
+
+**A quiet moment** (`StoryHelpMaySpeak`, both lines): hints on, not in the pause menu, moved or looked around within 15
+seconds, 30 seconds since a landing or launch, since a loss of health or hull and since VEGA's last line, 60 seconds since the
+player's own story progress, the tips' cadence open, and none of the incidents' reasons of person, danger, staging and flight
+(`GameServerIncidentGate.cs`). Not for an older client (no `packs1`), before the track starts, after the win, or while
+the training holds the story.
+
+Tests: `StoryHelpTests`; Client.Tests `JournalViewTests` (the row).
 
 ## Story missions per chapter (#2476)
 
@@ -454,7 +509,7 @@ chip text, and marked like the lead (a lead marker / the space waypoint). A step
 
 **Handing out** (`AdvanceStoryMissions`, from the 1 Hz `TickStoryMissions` and after every mission event): for a `packs1`
 player whose track started, the missions of their current chapter (`TrackChapterIndex`) run one at a time in data order.
-The next one starts when none of the chapter runs, **no basic training runs for the player** and **no story card or scene
+The next one starts when none of the chapter runs, **no basic training holds the story back** (#4727: it holds nothing from a player who follows the story) and **no story card or scene
 waits in their cutscene queue** (the chapter's scene comes first, then her briefing — the first step's start line). A
 mission whose `feasibleIf` does not hold is closed as skipped silently and its `alternative` (a mission of the same chapter
 that runs only standing in) starts instead; a step that cannot be done here gives way to its step `alternative` — at

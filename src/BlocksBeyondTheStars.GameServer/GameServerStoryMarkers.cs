@@ -38,11 +38,12 @@ public sealed partial class GameServer
 
     /// <summary>#2570: whether the help marker of <paramref name="step"/> may go up now. During the basic training only the
     /// step on the objective chip gets one — an open extra (a deferred CORE step) or another story's step would have VEGA
-    /// talk about a target the chip does not show. Outside the training every escalating step may, as before. A refusal is
+    /// talk about a target the chip does not show. Outside the training every escalating step may, as before. So may a
+    /// story mission's step for a player who follows the story (#4727: that mission is on the chip). A refusal is
     /// not spent: the marker comes once the step owns the chip.</summary>
     private bool MarkerFitsTheChip(PlayerSession s, CompiledStep step, StepEscalationState esc)
     {
-        if (!TutorialPackRunning(s))
+        if (!TutorialPackRunning(s) || (step.Pack.IsStoryMissions && FollowsStory(s)))
         {
             return true;
         }

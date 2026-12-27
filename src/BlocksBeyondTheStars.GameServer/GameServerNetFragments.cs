@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
@@ -90,27 +91,16 @@ public sealed partial class GameServer
             return; // stations have no surface to scatter on
         }
 
-        long fSeed = _meta.Seed ^ WorldGenerator.StableHash("netfragment:" + _world.LocationId);
-        var rng = new System.Random(unchecked((int)(fSeed ^ (fSeed >> 32))));
-
         int pity = _storyState.BodiesWithoutFragment;
-        int count = RollNetFragmentCount(rng, ref pity);
+        var spots = RollSurfaceFragments(_world.LocationId, _world.Circumference, _netFragments.Select(f => f.Key), ref pity);
         if (pity != _storyState.BodiesWithoutFragment)
         {
             _storyState.BodiesWithoutFragment = pity;
             PersistStoryState();
         }
 
-        for (int i = 0; i < count; i++)
+        foreach (var (frag, ax, az) in spots)
         {
-            var frag = PickNetFragment(rng);
-            if (frag is null)
-            {
-                break; // nothing left to offer (all found / already placed here)
-            }
-
-            int ax = WorldConstants.WrapX((60 + rng.Next(360)) * (rng.Next(2) == 0 ? 1 : -1), _world.Circumference);
-            int az = (60 + rng.Next(360)) * (rng.Next(2) == 0 ? 1 : -1);
             int surfaceY = _generator.SurfaceHeight(planet, ax, az);
 
             _netFragments.Add(new ServerNetFragment
@@ -128,6 +118,41 @@ public sealed partial class GameServer
             _log.Info($"Scattered {_netFragments.Count} net fragment(s) on '{_world.LocationId}'.");
         }
     }
+
+    /// <summary>The surface fragments a body gets when it loads now: which ones and their columns, from the seed, the body's id,
+    /// the pity budget and what the save has not found yet. <see cref="StampNetFragments"/> places them; the landing map asks for
+    /// a body that is not loaded (#4727).</summary>
+    private List<(StoryFragment Fragment, int X, int Z)> RollSurfaceFragments(string locationId, int circumference,
+        IEnumerable<string> placedKeys, ref int bodiesWithoutFragment)
+    {
+        long fSeed = _meta.Seed ^ WorldGenerator.StableHash("netfragment:" + locationId);
+        var rng = new System.Random(unchecked((int)(fSeed ^ (fSeed >> 32))));
+        int count = RollNetFragmentCount(rng, ref bodiesWithoutFragment);
+
+        var placed = new HashSet<string>(placedKeys);
+        var spots = new List<(StoryFragment Fragment, int X, int Z)>();
+        for (int i = 0; i < count; i++)
+        {
+            var frag = PickNetFragment(rng, placed);
+            if (frag is null)
+            {
+                break; // nothing left to offer (all found / already placed here)
+            }
+
+            int ax = WorldConstants.WrapX((60 + rng.Next(360)) * (rng.Next(2) == 0 ? 1 : -1), circumference);
+            int az = (60 + rng.Next(360)) * (rng.Next(2) == 0 ? 1 : -1);
+            placed.Add(frag.Key);
+            spots.Add((frag, ax, az));
+        }
+
+        return spots;
+    }
+
+    /// <summary>Whether a body's surface gets net fragments at all: not a void world, not the finale's core world, and the kind is
+    /// switched on and allowed on its type (<c>data/structure_types.json</c>).</summary>
+    private bool NetFragmentsLieOn(PlanetType planet, string locationId)
+        => !planet.Void && locationId != GuardianCoreBodyId && StructureType(StructureTypeRules.NetFragment).Enabled
+           && StructureKindAllowed(StructureTypeRules.NetFragment, planet, StructuresRestricted(planet));
 
     /// <summary>Chance that a lore-bearing structure marker holds a net fragment (#1109), by marker type.
     /// VEGA's onboarding promises "old ruins and wrecks sometimes hold fragments of my memory" — now true.</summary>
@@ -163,7 +188,7 @@ public sealed partial class GameServer
             return; // this marker's fragment is already placed (idempotent within a residency)
         }
 
-        var frag = PickNetFragment(rng);
+        var frag = PickNetFragment(rng, new HashSet<string>(_netFragments.Select(f => f.Key)));
         if (frag is null)
         {
             return; // every fragment of the pack is found or already placed somewhere
@@ -181,9 +206,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>Weighted pick of a fragment not yet found and not already placed on this world (or null).</summary>
-    private StoryFragment? PickNetFragment(System.Random rng)
+    private StoryFragment? PickNetFragment(System.Random rng, HashSet<string> placed)
     {
-        var placed = new HashSet<string>(_netFragments.Select(f => f.Key));
         var candidates = _story!.Fragments
             .Where(f => !string.IsNullOrEmpty(f.Key)
                         && !_storyState.FoundFragmentKeys.Contains(f.Key)
@@ -212,14 +236,16 @@ public sealed partial class GameServer
     /// second loaded world, one handed over by a mission or a settler).</summary>
     private bool FragmentUnread(ServerNetFragment f) => !_storyState.FoundFragmentKeys.Contains(f.Key);
 
+    /// <summary>Whose story asks for net fragments: their track runs and the story is not won. VEGA's hints muted changes nothing.</summary>
+    private bool FragmentSignalsFor(PlayerSession session) => StoryTrackStarted(session) && !_storyState.GuardianDefeated;
+
     /// <summary>Marks the unread net fragments of the player's world on the map (#1859, #4723) while their story track runs and
     /// the story is not won — whatever the objective chip shows, and with VEGA's hints muted too (the Journal still names the
     /// fragment). A reveal is kept per world and save and everyone on the world sees it; it goes once the fragment is read.
     /// 1 Hz per player: each fragment is looked up in the save once per residency.</summary>
     private void RevealFragmentSignals(PlayerSession session)
     {
-        if (!StoryTrackStarted(session) || _storyState.GuardianDefeated
-            || session.CurrentLocationId != _worlds.Active.LocationId)
+        if (!FragmentSignalsFor(session) || session.CurrentLocationId != _worlds.Active.LocationId)
         {
             return;
         }
@@ -283,17 +309,50 @@ public sealed partial class GameServer
         {
             if (FragmentUnread(f) && _meta.RevealedPois.Contains(FragmentRevealKey(f.Key)))
             {
-                pois.Add(new NetPoi
-                {
-                    Type = "fragment_signal",
-                    Name = Localize(session.Locale, "poi.fragment"),
-                    X = f.Pos.X,
-                    Z = f.Pos.Z,
-                    Y = f.Pos.Y,
-                    HasY = true,
-                });
+                pois.Add(FragmentPoi(session, f.Pos.X, f.Pos.Y, f.Pos.Z));
             }
         }
+    }
+
+    /// <summary>A fragment signal as every map shows it; <paramref name="y"/> null while the ground there is not known.</summary>
+    private NetPoi FragmentPoi(PlayerSession session, float x, float? y, float z) => new()
+    {
+        Type = "fragment_signal",
+        Name = Localize(session.Locale, "poi.fragment"),
+        X = x,
+        Z = z,
+        Y = y ?? 0f,
+        HasY = y.HasValue,
+    };
+
+    /// <summary>The most signals one landing map carries; a body has one or two on its surface and a few in its structures.</summary>
+    internal const int MaxLandingSignals = 12;
+
+    /// <summary>The unread net fragments of <paramref name="body"/> for the landing map (#4727), for whoever the compass would show
+    /// them to on arrival. A loaded world answers with the fragments that lie there; the surface ones of a world that is not
+    /// loaded are rolled as its load would roll them, without loading it. What such a world's vaults, wrecks and relics hold is
+    /// known only once they stand. Reveals nothing: that stays with <see cref="RevealFragmentSignals"/>.</summary>
+    private NetPoi[] LandingSignalsFor(PlayerSession session, CelestialBody body)
+    {
+        if (!FragmentSignalsFor(session))
+        {
+            return System.Array.Empty<NetPoi>();
+        }
+
+        if (_worlds.Find(body.Id) is { } world)
+        {
+            return world.NetFragments.Where(FragmentUnread).Take(MaxLandingSignals)
+                .Select(f => FragmentPoi(session, f.Pos.X, f.Pos.Y, f.Pos.Z)).ToArray();
+        }
+
+        if (_content.GetPlanet(body.PlanetType ?? string.Empty) is not { } planet || !NetFragmentsLieOn(planet, body.Id))
+        {
+            return System.Array.Empty<NetPoi>();
+        }
+
+        int pity = _storyState.BodiesWithoutFragment; // a look at the map spends none of it
+        return RollSurfaceFragments(body.Id, WorldCircumferenceOf(body), Enumerable.Empty<string>(), ref pity)
+            .Select(s => FragmentPoi(session, s.X + 0.5f, null, s.Z + 0.5f)).ToArray();
     }
 
     /// <summary>The active world's fragments to one player — none while the world has no story (#2506: an admin switched it

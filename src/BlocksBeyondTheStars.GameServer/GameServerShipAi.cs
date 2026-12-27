@@ -96,6 +96,11 @@ public sealed partial class GameServer
         line.TutorialActive = chip.TutorialActive;
         line.ObjectivePackId = chip.PackId;
         _vegaObjectiveSent[session.ConnectionId] = chip;
+        if (line.LineKey.Length > 0 || line.Text.Length > 0)
+        {
+            session.Story.Help.LineAt = _uptime;
+        }
+
         Send(session, line);
         MarkJournalDirty(session); // #2471: whatever moved the chip or made VEGA speak may change the Journal too
     }
@@ -575,6 +580,7 @@ public sealed partial class GameServer
         TickSkyLightMissions(session); // #3899: mission steps followed by what holds now; ECHO's cruiser for a pilot who follows her call
         RefreshVegaObjective(session); // #1859: the chip follows launches, stations, pickups and travel
         SyncStoryMarkers(session); // #2570: a step done or skipped takes its help marker off the map and the compass
+        TickStoryHelp(session); // #4727: a lead only a jump can reach, and the next step when the story stands still
     }
 
     /// <summary>The worlds the per-world loop ticks this server tick (filled by <see cref="Tick"/>): their players get the story

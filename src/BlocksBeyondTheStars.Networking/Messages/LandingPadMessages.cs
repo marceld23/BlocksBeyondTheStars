@@ -115,6 +115,11 @@ public sealed class LandingPadList
     /// scanner (tier 4) — the chooser marks them by name, as information only (never a landing target). Empty below tier 4, for
     /// a body nobody has been on and for a body outside the pilot's star system. Additive: an older server sends none.</summary>
     public NetLandingSite[] Sites { get; set; } = System.Array.Empty<NetLandingSite>();
+
+    /// <summary>#4727: the signals of the body's unread net fragments, for a player whose story asks for them — on the chooser's
+    /// answer only, information only. A world that is not loaded sends its surface ones, without a height. Additive: an older
+    /// server sends none.</summary>
+    public NetPoi[] Signals { get; set; } = System.Array.Empty<NetPoi>();
 }
 
 /// <summary>#4437: one settlement or city on the landing chooser.</summary>

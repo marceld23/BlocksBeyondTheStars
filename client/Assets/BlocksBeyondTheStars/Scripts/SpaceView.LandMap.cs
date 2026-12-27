@@ -139,14 +139,16 @@ namespace BlocksBeyondTheStars.Client
             LandMapSiteMarkers.Draw(panel.transform, Game != null ? Game.LandingPadBook.SitesFor(_choosePadBody) : null,
                 pad, mapTop, mapW, mapH, circ, latP, Loc);
 
-            const float marker = 40f;
+            LandMapSignals.Attach(panel.transform, Game, _choosePadBody, pads, pad, mapTop, mapW, mapH, circ); // #4727: under the pads too
+
+            const float marker = LandMapSpots.PadSize;
             var communal = BasePadView.Communal(pads); // #3070: base pads get one marker per base (DrawBaseMarkers), no number
             foreach (var p in communal)
             {
-                AddPadMarker(panel, p, pad, mapTop, mapW, mapH, circ, latP, marker);
+                AddPadMarker(panel, p, pad, mapTop, mapW, mapH, circ, marker);
             }
 
-            DrawBaseMarkers(panel.transform, pads, pad, mapTop, mapW, mapH, circ, latP); // #3070
+            DrawBaseMarkers(panel.transform, pads, pad, mapTop, mapW, mapH, circ); // #3070
             AddLandMapFooter(panel, pads, communal, loc, pw, ph);
         }
 
@@ -310,20 +312,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>One pad's marker on the strip: a button for a free pad (<see cref="AddFreePadMarker"/>), a red
         /// panel with the occupant for a taken one.</summary>
         private void AddPadMarker(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad p, float pad, float mapTop,
-            float mapW, float mapH, int circ, int latP, float marker)
+            float mapW, float mapH, int circ, float marker)
         {
             // True position on the strip: u = longitude / circumference, v = latitude in the band
             // (north up). Pads are scattered across BOTH longitude and latitude, so they spread over the
             // map at their real spots (the server sends each pad's true X/Z; this is the same data the
             // ship actually lands on).
-            float u = Mathf.Repeat(p.X / (float)circ, 1f);
-            float vNorm = Mathf.Clamp01(0.5f + p.Z / (float)latP);
-            float mx = pad + u * mapW - marker * 0.5f;
-            float my = mapTop + (1f - vNorm) * mapH - marker * 0.5f;
-            // Keep the whole marker INSIDE the map rect, not just its centre — a pad on the seam (the home
+            // The whole marker stays INSIDE the map rect, not just its centre — a pad on the seam (the home
             // pad is at longitude 0) would otherwise hang half off the left edge ("marker 1 too far left").
-            mx = Mathf.Clamp(mx, pad, pad + mapW - marker);
-            my = Mathf.Clamp(my, mapTop, mapTop + mapH - marker);
+            var (cx, cy) = LandMapSpots.Corner(p.X, p.Z, circ, mapW, mapH, marker);
+            float mx = pad + cx, my = mapTop + cy;
 
             // Your OWN pad is selectable (#977): you keep it reserved while you are up in space, and it is
             // the pad your ship is parked on — the one you most likely want to come back down to. It is

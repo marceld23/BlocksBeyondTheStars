@@ -48,6 +48,11 @@ namespace BlocksBeyondTheStars.Client
         public NetLandingSite[] SitesFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.Sites ?? Array.Empty<NetLandingSite>() : Array.Empty<NetLandingSite>();
 
+        /// <summary>#4727: the signals of <paramref name="bodyId"/>'s unread net fragments, from its last list; empty when none (the
+        /// list of a world entry carries none, nor does an older server's).</summary>
+        public NetPoi[] SignalsFor(string? bodyId)
+            => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.Signals ?? Array.Empty<NetPoi>() : Array.Empty<NetPoi>();
+
         /// <summary>The day fraction a landing on <paramref name="bodyId"/> arrives at, from its last list; null when unknown.</summary>
         public float? TimeOfDayFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.TimeOfDay : (float?)null;

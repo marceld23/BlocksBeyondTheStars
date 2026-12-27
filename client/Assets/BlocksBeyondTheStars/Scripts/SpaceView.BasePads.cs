@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class SpaceView
     {
-        private const float BaseMarkerSize = 40f;
+        private const float BaseMarkerSize = LandMapSpots.PadSize;
         private const float BasePadRowH = 60f;
 
         private GameObject _basePadListGo; // the open base's pad list over the chooser, or null
@@ -26,16 +26,13 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Draws one clickable marker per base with pads in <paramref name="pads"/>, at its core on the chooser's
         /// equirect strip — the same projection as the communal pads (<paramref name="left"/>/<paramref name="top"/> are
-        /// the strip's corner in the panel, <paramref name="circ"/> the body's circumference, <paramref name="latP"/> its
-        /// latitude period).</summary>
-        private void DrawBaseMarkers(Transform panel, NetLandingPad[] pads, float left, float top, float mapW, float mapH, int circ, int latP)
+        /// the strip's corner in the panel, <paramref name="circ"/> the body's circumference).</summary>
+        private void DrawBaseMarkers(Transform panel, NetLandingPad[] pads, float left, float top, float mapW, float mapH, int circ)
         {
             foreach (var g in BasePadView.GroupByBase(pads))
             {
-                float u = Mathf.Repeat(g.BaseX / (float)circ, 1f);
-                float vNorm = Mathf.Clamp01(0.5f + g.BaseZ / (float)latP);
-                float mx = Mathf.Clamp(left + u * mapW - BaseMarkerSize * 0.5f, left, left + mapW - BaseMarkerSize);
-                float my = Mathf.Clamp(top + (1f - vNorm) * mapH - BaseMarkerSize * 0.5f, top, top + mapH - BaseMarkerSize);
+                var (cx, cy) = LandMapSpots.Corner(g.BaseX, g.BaseZ, circ, mapW, mapH, BaseMarkerSize);
+                float mx = left + cx, my = top + cy;
                 var group = g; // captured by the click
                 var col = BasePadText.GroupColor(g); // #4191: a city's spaceport has a colour of its own
                 var btn = UiKit.AddButton(panel, mx, my, BaseMarkerSize, BaseMarkerSize, "⌂", () => OpenBasePadList(group));

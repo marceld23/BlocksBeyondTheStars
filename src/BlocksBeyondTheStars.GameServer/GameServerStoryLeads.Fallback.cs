@@ -35,8 +35,21 @@ public sealed partial class GameServer
         return null;
     }
 
-    /// <summary>The Journal's lead rows of the VEGA page (#2475): the current chapter's own leads (done or open) and the stand-in
-    /// or "explore" while it is on the chip. Empty before the track starts and without leads.</summary>
+    /// <summary>Which of the resolved leads only a jump can reach (#4727), by their place in the list.</summary>
+    private static int NeedsJumpMask(StoryLeadCache cache)
+    {
+        int mask = 0;
+        for (int i = 0; i < cache.Leads.Count; i++)
+        {
+            mask |= cache.Leads[i].NeedsJump ? 1 << i : 0;
+        }
+
+        return mask;
+    }
+
+    /// <summary>The Journal's lead rows of the VEGA page (#2475): the current chapter's own leads (done or open — #4727: one only a
+    /// jump can reach names the jump generator) and the stand-in or "explore" while it is on the chip. Empty before the track
+    /// starts and without leads.</summary>
     private NetStoryLead[] JournalLeads(PlayerSession s)
     {
         if (!LeadsActive || _story is null || !StoryTrackStarted(s))
@@ -63,6 +76,7 @@ public sealed partial class GameServer
                 Done = lead != cache.Current && LeadDone(s, lead), // a returned stand-in is a task again
                 Current = lead == cache.Current,
                 StandIn = lead.StandIn,
+                NeedsKey = lead.NeedsJump && !LeadDone(s, lead) ? _content.GetShipModule("jump_generator")?.NameKey ?? string.Empty : string.Empty,
             });
         }
 

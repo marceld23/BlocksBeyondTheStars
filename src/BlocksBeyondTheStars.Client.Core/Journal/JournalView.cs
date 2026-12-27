@@ -473,7 +473,7 @@ namespace BlocksBeyondTheStars.Client
                 : pack.Leads.OrderBy(l => l.StandIn ? 1 : 0).ThenBy(l => l.Index).ToList();
 
         /// <summary>#2475: a lead's row on the VEGA page — "✔ Visit the Sealed Observatory on Kepler-3 b" (followed), "● …" (on
-        /// the chip now), "○ …" (open). The text is the lead's chip text with its {0}; a key this client does not know shows the
+        /// the chip now), "○ …" (open); #4727: with " — needs: Jump Generator" while only a jump can reach it. The text is the lead's chip text with its {0}; a key this client does not know shows the
         /// lead word rather than a raw key.</summary>
         public static string LeadLine(NetStoryLead lead, Func<string, string> localize, Func<string, bool>? has = null)
         {
@@ -483,6 +483,11 @@ namespace BlocksBeyondTheStars.Client
             if (!string.IsNullOrEmpty(lead.Arg))
             {
                 text = Format(text, lead.Arg);
+            }
+
+            if (!string.IsNullOrEmpty(lead.NeedsKey) && (has == null || has(lead.NeedsKey)))
+            {
+                text += " — " + Format(localize("ui.journal.needs"), localize(lead.NeedsKey));
             }
 
             string icon = lead.Done ? Icon(StoryChapterStates.Done) : lead.Current ? Icon(StoryChapterStates.Active) : Icon(null);
