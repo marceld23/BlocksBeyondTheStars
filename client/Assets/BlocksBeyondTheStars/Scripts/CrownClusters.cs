@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Client
         public Vector2 Tile;      // the centre of the leaf block's atlas tile
         public float Metal;
         public float Emission;
-        public byte Form;         // BlockShapeGeometry.CrownForm*: 0 = a cube cluster, else a bough, a spire, a frond, a rosette
+        public byte Form;         // BlockShapeGeometry.CrownForm*: 0 = a cube cluster, else a bough, a spire, a frond, a rosette, a crown body
         public byte Variant;      // the form's variant (a bough's reach, a frond's level piece or drooping end)
         public float Yaw;         // degrees about Y that point the form's +X away from the tree's axis
     }
@@ -47,7 +47,12 @@ namespace BlocksBeyondTheStars.Client
         private const int TipSlot = BoughSlot + 3;
         private const int FrondSlot = TipSlot + 1;     // a level piece, a drooping end
         private const int RosetteSlot = FrondSlot + 2;
-        private const int Slots = RosetteSlot + 1;
+        private const int SoftBodySlot = RosetteSlot + 1; // crown bodies (#4724): petals and blossoms, their inside,
+        private const int SoftInnerSlot = SoftBodySlot + CrownBodyBoxes.LooseVariants;
+        private const int SlabBodySlot = SoftInnerSlot + 1; // … the giant leaf, the mushroom cap, and the inside of both
+        private const int CapBodySlot = SlabBodySlot + CrownBodyBoxes.Variants;
+        private const int CoredInnerSlot = CapBodySlot + CrownBodyBoxes.Variants;
+        private const int Slots = CoredInnerSlot + 1;
 
         private static readonly int TileId = Shader.PropertyToID("_CcTile");
         private static readonly int TintId = Shader.PropertyToID("_CcTint");
@@ -291,7 +296,7 @@ namespace BlocksBeyondTheStars.Client
                 bool formed = cell.Form != BlockShapeGeometry.CrownFormLeaf;
                 if (formed)
                 {
-                    slot = FormSlot(cell.Form, cell.Variant);
+                    slot = cell.Form >= BlockShapeGeometry.CrownFormSoftBody ? BodySlot(cell.Form, cell.Inner, hash) : FormSlot(cell.Form, cell.Variant);
                 }
 
                 var batch = current[slot];
@@ -301,8 +306,8 @@ namespace BlocksBeyondTheStars.Client
                     batch = current[slot] = NextBatch(slot);
                 }
 
-                // A form on the tree's axis (a spire, a rosette) has no outward side: it takes a turn by its cell.
-                bool axial = cell.Form == BlockShapeGeometry.CrownFormNeedleTip || cell.Form == BlockShapeGeometry.CrownFormFrondRosette;
+                // A form on the tree's axis (a spire, a rosette) and a crown body have no outward side: they take a turn by their cell.
+                bool axial = cell.Form == BlockShapeGeometry.CrownFormNeedleTip || cell.Form >= BlockShapeGeometry.CrownFormFrondRosette;
                 var turn = Quaternion.Euler(0f, formed && !axial ? cell.Yaw : 90f * ((hash >> 9) & 3), 0f);
                 batch.Add(Matrix4x4.TRS(_bakedPos + cell.Local + half, turn, Vector3.one),
                     new Vector4(cell.Tile.x, cell.Tile.y, cell.Emission, cell.Metal),
@@ -355,11 +360,38 @@ namespace BlocksBeyondTheStars.Client
             _ => RosetteSlot,
         };
 
+        private static int BodySlot(int form, bool inner, uint hash)
+        {
+            if (form == BlockShapeGeometry.CrownFormSoftBody)
+            {
+                return inner ? SoftInnerSlot : SoftBodySlot + (int)(hash % CrownBodyBoxes.LooseVariants);
+            }
+
+            return inner ? CoredInnerSlot
+                : (form == BlockShapeGeometry.CrownFormCapBody ? CapBodySlot : SlabBodySlot) + (int)(hash % CrownBodyBoxes.Variants);
+        }
+
+        /// <summary>The shared mesh of a crown body's slot.</summary>
+        private static Mesh BodyMesh(int slot)
+        {
+            bool soft = slot <= SoftInnerSlot;
+            int form = soft ? BlockShapeGeometry.CrownFormSoftBody
+                : slot >= CapBodySlot && slot < CoredInnerSlot ? BlockShapeGeometry.CrownFormCapBody : BlockShapeGeometry.CrownFormSlabBody;
+            int first = soft ? SoftBodySlot : slot >= CapBodySlot ? CapBodySlot : SlabBodySlot;
+            bool inner = slot == SoftInnerSlot || slot == CoredInnerSlot;
+            return MeshOf(BlockShapeGeometry.CrownBody(form, inner ? 0 : slot - first, inner), $"CrownBody {form}/{slot - first}", 1.3f,
+                soft ? ChunkMesher.LeafCodeCrownBody : ChunkMesher.LeafCodeCrownBodyStill);
+        }
+
         /// <summary>The shared mesh of a form slot (crown forms: boughs, the spire, fronds, the rosette). A form
         /// may reach past its cell, so its bounds are three cells wide.</summary>
         private static Mesh FormMesh(int slot)
         {
-            if (FormMeshes[slot] == null)
+            if (FormMeshes[slot] == null && slot >= SoftBodySlot)
+            {
+                FormMeshes[slot] = BodyMesh(slot);
+            }
+            else if (FormMeshes[slot] == null)
             {
                 int form = slot >= RosetteSlot ? BlockShapeGeometry.CrownFormFrondRosette
                     : slot >= FrondSlot ? BlockShapeGeometry.CrownFormFrond
@@ -372,9 +404,12 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A mesh out of a list of boxes (six faces each), centred on the cell, with what the crown shader
-        /// reads per vertex.</summary>
-        private static Mesh MeshOf(List<BlockShapeGeometry.Face> faces, string name, float size)
+        /// reads per vertex. A crown body (<paramref name="code"/>) also carries where on its picture each cube's colour lies, and
+        /// its cubes stand still at the eye: nobody walks through it, so a cube that shrank would open a solid block.</summary>
+        private static Mesh MeshOf(List<BlockShapeGeometry.Face> faces, string name, float size, float code = ChunkMesher.LeafCodeCrown)
         {
+            bool body = code > ChunkMesher.LeafCodeCrown;
+            var places = new List<Vector2>(faces.Count * 4);
             var verts = new List<Vector3>(faces.Count * 4);
             var normals = new List<Vector3>(faces.Count * 4);
             var tangents = new List<Vector4>(faces.Count * 4);
@@ -404,9 +439,11 @@ namespace BlocksBeyondTheStars.Client
                         normals.Add(nrm);
                         tangents.Add(tan);
                         colors.Add(col);
-                        leaf.Add(new Vector4(ChunkMesher.LeafCodeCrown, tone, tone, tone));
-                        cube.Add(middle);
+                        leaf.Add(new Vector4(code, tone, tone, tone));
+                        cube.Add(body ? verts[baseIdx + i] : middle);
                     }
+
+                    places.Add(face.UvA); places.Add(face.UvB); places.Add(face.UvC); places.Add(face.UvD);
 
                     tris.Add(baseIdx); tris.Add(baseIdx + 1); tris.Add(baseIdx + 2);
                     tris.Add(baseIdx); tris.Add(baseIdx + 2); tris.Add(baseIdx + 3);
@@ -418,6 +455,7 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetNormals(normals);
             mesh.SetTangents(tangents);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, places);
             mesh.SetUVs(2, leaf);
             mesh.SetUVs(5, cube);
             mesh.SetTriangles(tris, 0);

@@ -45,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The dark backing disc behind every marker icon — the contrast separation that keeps
         /// a marker readable over any terrain colour (#592).</summary>
-        private static readonly Color DiscCol = new Color(0.01f, 0.03f, 0.07f, 0.78f);
+        internal static readonly Color DiscCol = new Color(0.01f, 0.03f, 0.07f, 0.78f);
 
         // Named markers + ping (#1217): the icon sprite per icon index, the editor drafts, and the panel the
         // per-marker rows rebuild into on every Refresh.
@@ -771,7 +771,7 @@ namespace BlocksBeyondTheStars.Client
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
-        private static (string glyph, Color col, string icon) PoiLook(string type) => type switch
+        internal static (string glyph, Color col, string icon) PoiLook(string type) => type switch
         {
             "settlement" => ("⌂", new Color(0.5f, 0.95f, 0.6f), "map_settlement"),
             "settlement_ruin" => ("⌂", new Color(0.65f, 0.6f, 0.55f), "map_ruin"),

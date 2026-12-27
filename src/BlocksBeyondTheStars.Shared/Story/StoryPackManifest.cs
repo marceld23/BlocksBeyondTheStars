@@ -650,6 +650,14 @@ public static class StoryNarratorLines
     /// <summary>The answer to a Start or Replay of a chapter with nothing left to practise ({0} = the chapter title, #2500). A
     /// reply to a click, so the client never keeps it in the notes.</summary>
     public const string ChapterNothingLeft = "vega.chapter.nothing_left";
+
+    /// <summary>#4727: a lead lies in another star system and the ship cannot jump ({0} = the lead). The Journal's lead row says the
+    /// same for as long as it holds, so the client never keeps the line in the notes.</summary>
+    public const string LeadNeedsJump = "vega.hint.lead_jump";
+
+    /// <summary>#4727: one step the player can do now after a long time without story progress ({0} = the step). The client never
+    /// keeps it in the notes: they lose the argument, and without it the line says nothing.</summary>
+    public const string NextStep = "vega.hint.story_next";
 }
 
 /// <summary>The legacy onboarding vocabulary (the nine VEGA stages before the tutorial pack): the milestone a step's

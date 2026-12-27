@@ -107,7 +107,8 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   publishes `_Sc_UnderwaterSky` (x = strength, y = the camera's depth below the surface); the rule is
   `UnderwaterView.SkyCover`/`SkyVeilAmount` (Client.Core, `UnderwaterSkyVeilTests`). It is **off under every space sky**
   — the flight view, a station (digging "down" there keeps the stars), an airless body, on foot in space — and above
-  water the dome draws exactly as before. Cost: one global and a few ALU in a pass that already ran.
+  water the dome draws exactly as before. Cost: one global and a few ALU in a pass that already ran. The water surface itself has a
+  look of its own from below, without mirrored sky and without SSR (`BbtsWaterBelow`, [LOOK.md](LOOK.md) §11, #4718).
 - **Mist, wisps and the cloud band** (2026-11, #3270–#3272; the haze code moved to `Sky.Mist.cs`, the rules to
   `MistLook` in Client.Core, tested headless in `MistLookTests`):
   - *Mist amount:* the height fog's strength is the world's `WorldEnvironment.MistAmount` (the server's per-world mist
@@ -801,7 +802,7 @@ Ordered by impact ÷ effort. These are the next polish milestones; each is prese
 - `client/Assets/BlocksBeyondTheStars/Shaders/BlockAtlas.shader` — lit block shader (normals, sun, lamps,
   emission, foliage AlphaToMask).
 - `client/Assets/BlocksBeyondTheStars/Shaders/BlockAtlasTransparent.shader` — depth-aware water + refraction +
-  glass + falling-water streaks; the surfaces themselves (water, mirrored sky, lava, frost, the tile mask) in
+  glass + falling water's strands (`BbtsWaterFall`); the surfaces themselves (water, mirrored sky, lava, frost, the tile mask) in
   `Shaders/LookSurface.hlsl`, shared with `FarTerrain.shader` and `BlockAtlas.shader`.
 - `client/Assets/BlocksBeyondTheStars/Scripts/UrpScenePost.cs` — bloom / tonemap / vignette / grade /
   lens-flare / SMH / motion blur.

@@ -55,7 +55,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The template with its <c>{0}</c> replaced (no <c>string.Format</c>: a stray brace in a translation or a
         /// player name must not throw); a template without the slot gets the value appended.</summary>
-        private static string Fill(string? template, string value)
+        internal static string Fill(string? template, string value)
         {
             string t = template ?? string.Empty;
             return t.Contains("{0}") ? t.Replace("{0}", value) : (t + " " + value).Trim();

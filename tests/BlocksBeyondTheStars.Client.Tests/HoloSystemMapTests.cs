@@ -75,7 +75,8 @@ public sealed class HoloSystemMapTests
         foreach (var (bodies, active) in RealSystems())
         {
             var map = HoloSystemMap.Build(bodies, active);
-            var chart = SystemOrreryLayout.Layout(bodies, HoloSystemMap.ChartHalf, HoloSystemMap.MarkerPad, b => HoloSystemMap.DotRadius(b, active));
+            var chart = SystemOrreryLayout.Layout(bodies, HoloSystemMap.ChartHalf, HoloSystemMap.MarkerPad,
+                b => HoloSystemMap.DotRadius(b, active), HoloSystemMap.Spacing, b => HoloSystemMap.DotRadius(b, null));
 
             // Every body of the system — the hologram used to stop after the first five list entries.
             Assert.Equal(bodies.Length, map.Bodies.Count);
@@ -170,7 +171,8 @@ public sealed class HoloSystemMapTests
         foreach (var (bodies, active) in RealSystems())
         {
             var map = HoloSystemMap.Build(bodies, active);
-            var chart = SystemOrreryLayout.Layout(bodies, HoloSystemMap.ChartHalf, HoloSystemMap.MarkerPad, b => HoloSystemMap.DotRadius(b, active));
+            var chart = SystemOrreryLayout.Layout(bodies, HoloSystemMap.ChartHalf, HoloSystemMap.MarkerPad,
+                b => HoloSystemMap.DotRadius(b, active), HoloSystemMap.Spacing, b => HoloSystemMap.DotRadius(b, null));
             for (int belt = 0; belt < chart.Belts.Count; belt++)
             {
                 var speeds = chart.Markers.Select((m, k) => (m, k)).Where(p => p.m.Belt == belt).Select(p => map.Bodies[p.k].Speed).ToArray();

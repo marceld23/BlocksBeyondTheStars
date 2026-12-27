@@ -101,7 +101,7 @@ namespace BlocksBeyondTheStars.Client
                        - ((InputMap.DescendHeld()) ? 1f : 0f);
             EvaThrusterPuff(strafe, lift, fwd); // #3241: a short puff when the push starts or turns
             Vector3 dir = rot * (Vector3.forward * fwd + Vector3.right * strafe) + Vector3.up * lift;
-            Vector3 delta = dir * (EvaSpeed * Time.deltaTime);
+            Vector3 delta = BrakeAtStar(_evaPos, dir * (EvaSpeed * Time.deltaTime), EvaSpeed);
 
             // Don't float through the ship or an asteroid. With voxel structures present (S2/S3) collide against
             // their block grids — so you can drift right up to a hull/rock — otherwise fall back to a sphere keep-out.
@@ -495,7 +495,7 @@ namespace BlocksBeyondTheStars.Client
             Dictionary<Vector3i, BlockId> cells = null;
             Vector3 centre = Vector3.zero;
             float yawInGrid = 0f;
-            if (_evaHasAim && !Game.MenuOpen)
+            if (_evaHasAim && !Game.MenuOpen && !GameBootstrap.HudHidden)
             {
                 string item = Game.ItemInSlot(Game.SelectedHotbarSlot);
                 string placed = string.IsNullOrEmpty(item) ? null : Game.Content?.GetItem(item)?.PlacesBlock;
@@ -560,7 +560,7 @@ namespace BlocksBeyondTheStars.Client
                 t = StructTransform(_evaAimStructId, out _, out centre);
             }
 
-            if (!_evaHasAim || _root == null || t == null)
+            if (!_evaHasAim || _root == null || t == null || GameBootstrap.HudHidden)
             {
                 if (_aimHighlight != null) { _aimHighlight.SetActive(false); }
                 return;

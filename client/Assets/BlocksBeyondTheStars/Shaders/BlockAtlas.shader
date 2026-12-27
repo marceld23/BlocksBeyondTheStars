@@ -39,9 +39,10 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             }
 
             // How many metres deeper the cube stands in the depth buffer (not on the screen): 0 beyond the clusters' range.
-            float BbtsCrownCoreDepth(float4 look4, float dist)
+            // A stiff crown body (code 1.3) needs little: its cluster never leaves the cell, and it leans on the ground.
+            float BbtsCrownCoreDepth(float4 look4, float dist, float leafCode)
             {
-                return saturate(2.0 * (look4.x - dist) + 1.0) * (0.6 + 0.8 * BbtsCrownCoreGone(look4, dist));
+                return saturate(2.0 * (look4.x - dist) + 1.0) * (0.6 + 0.8 * BbtsCrownCoreGone(look4, dist)) * (leafCode > 1.25 ? 0.3 : 1.0);
             }
         ENDHLSL
 
@@ -178,7 +179,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 float4 tangent : TANGENT;
                 float2 uv : TEXCOORD0;
                 float2 sky : TEXCOORD1;  // x = skylight, y = tint mode (1 flora, 2 hull paint, 3 player dye, 4 bark)
-                float4 leaf : TEXCOORD2; // x = cutout code (0 none, 1 crown face, 2 rigid prop, 3 cross plant, 4 aquatic plant — #2519), yzw = flora/hull/dye/bark tint (black = use global flora hue)
+                float4 leaf : TEXCOORD2; // x = cutout code (0 none, 1 crown face, 1.2 / 1.3 crown body that sways / stands, 2 rigid prop, 3 cross plant, 4 aquatic plant — #2519), yzw = flora/hull/dye/bark tint (black = use global flora hue)
                 float3 bl : TEXCOORD3;   // propagated coloured block-light (placed lights illuminate)
                 float3 blDir : TEXCOORD4; // dominant block-light direction (toward source); 0 = none
                 float4 color : COLOR;    // r=gloss, g=metal, b=face AO, a=emission
@@ -252,6 +253,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     float4 ccTint = UNITY_ACCESS_INSTANCED_PROP(BbtsCrownProps, _CcTint);
                     float4 ccLight = UNITY_ACCESS_INSTANCED_PROP(BbtsCrownProps, _CcLight);
                     float4 ccLightDir = UNITY_ACCESS_INSTANCED_PROP(BbtsCrownProps, _CcLightDir);
+                    o.form.xy = v.uv; // a crown body's cube: where on the tile its colour lies
                     v.uv = ccTile.xy;
                     // Leaf picture: the leaf tile runs across the cubes of the cell — every face shows the part
                     // of the tile that lies where the face lies in its cell, seen along the face's normal. In world axes,
@@ -292,7 +294,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 #endif
                 o.positionCS = TransformWorldToHClip(wp);
                 #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos));
+                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos), v.leaf.x);
                     if (_Sc_Look2.y > 2.5 && v.leaf.x > 0.5 && v.leaf.x < 1.5 && ccCore > 0.0 && o.positionCS.w > 1.0)
                     {
                         float4 deep = TransformWorldToHClip(wp + normalize(wp - _WorldSpaceCameraPos) * ccCore);
@@ -1136,10 +1138,20 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     {
                         float leafShare = _Sc_LookLeaf.x * (1.0 - smoothstep(_Sc_LookLeaf.y, _Sc_LookLeaf.z, distance(_WorldSpaceCameraPos, i.wp)));
                         float leafSolid = step(_LeafCutoff, texel.a);
-                        colourSoft = max(soft, 1.0 - leafShare * leafSolid);
+                        colourSoft = i.leaf.x > 1.1 ? 1.0 : max(soft, 1.0 - leafShare * leafSolid); // a crown body's cubes take one colour each
                         leafGap = 1.0 - _Sc_LookLeaf.w * leafShare * (1.0 - leafSolid);
                     }
+
+                    bool pictured = _Sc_LookLeaf.x > 0.0; // else every cube reads the middle of its tile
+                #else
+                    bool pictured = true;
                 #endif
+                if (closedCrown && pictured && i.leaf.x > 1.1 && i.mat.a > 0.5)
+                {
+                    // The Fifi blossom shows many small blossoms that shine: its cubes keep that picture, out to where it would only shimmer.
+                    colourSoft = max(soft, smoothstep(30.0, 70.0, distance(i.wp, _WorldSpaceCameraPos)));
+                }
+
                 float3 drawn = float3(1.0, 1.0, 1.0);    // the tile's picture at this point …
                 float3 tileMean = float3(1.0, 1.0, 1.0); // … and the tile as a whole
                 if (colourSoft > 0.001 || formStep > 0.0)
@@ -1158,6 +1170,20 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     }
 
                     float3 meanRgb = i.leaf.x > 0.5 ? saturate(mean.rgb / max(mean.a, 0.25)) : mean.rgb;
+                    // A crown body (petals, giant leaf, mushroom cap, Fifi blossom) has a picture of several colours, so each of
+                    // its cubes takes the tile's colour at its own place: a field of 8 x 8 texels, three mips finer than the mean.
+                    UNITY_BRANCH
+                    if (closedCrown && i.leaf.x > 1.1)
+                    {
+                        #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
+                            float2 place = i.form.xy;
+                        #else
+                            float2 place = (floor(frac(i.uv * 32.0) * 4.0) + float2(0.25, 0.75)) * 0.25; // one field for each painted cube
+                        #endif
+                        float3 own = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, (floor(uv * 32.0) + place) / 32.0, max(_Sc_DistSoft.w, _Sc_Look2.x) - 3.0).rgb;
+                        meanRgb = lerp(own, meanRgb, smoothstep(60.0, 130.0, distance(i.wp, _WorldSpaceCameraPos)));
+                    }
+
                     texel.rgb = lerp(texel.rgb, meanRgb, colourSoft);
                     if (formStep > 0.0)
                     {
@@ -1175,6 +1201,8 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 }
 
                 texel.rgb *= leafGap;
+                // What a crown body gives as its own light (the Fifi blossom) comes from its plain colour: the crown's shades below would dim it.
+                float bodyGlow = closedCrown && i.leaf.x > 1.1 ? i.mat.a : 0.0;
                 float3 puff = float3(1.0, 0.0, 0.0);
                 UNITY_BRANCH
                 if (closedCrown && _Sc_Look2.y < 1.5)
@@ -1189,7 +1217,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     if (farCrown)
                     {
                         puff = BbtsCrownFar(i.uv, i.wp, i.wn); // staged crowns: the far picture's painted cubes
-                        texel.rgb *= puff.x;
+                        texel.rgb *= lerp(puff.x, 1.0, bodyGlow);
                     }
                 #endif
 
@@ -1262,7 +1290,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     #endif
                     // The darkest leaves (the giant trees') give back a little more, or their crowns are black shapes in any light.
                     float leaves = dot(albedo, float3(0.2126, 0.7152, 0.0722));
-                    albedo *= BbtsCrownBody(i.wp, normalize(i.wn).y) * (1.0 + 1.2 * saturate(1.0 - leaves / 0.09));
+                    albedo *= lerp(BbtsCrownBody(i.wp, normalize(i.wn).y) * (1.0 + 1.2 * saturate(1.0 - leaves / 0.09)), 1.0, bodyGlow);
                 }
 
                 // The strongest colours of natural faces are held back a little (the look slider; none at candy). A painted hull
@@ -2600,7 +2628,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 o.wp = wp;
                 o.positionCS = TransformWorldToHClip(wp);
                 #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos)); // as in the forward pass
+                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos), v.leaf.x); // as in the forward pass
                     if (_Sc_Look2.y > 2.5 && v.leaf.x > 0.5 && v.leaf.x < 1.5 && ccCore > 0.0 && o.positionCS.w > 1.0)
                     {
                         float4 deep = TransformWorldToHClip(wp + normalize(wp - _WorldSpaceCameraPos) * ccCore);
@@ -2722,7 +2750,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 o.wp = wp;
                 o.positionCS = TransformWorldToHClip(wp);
                 #if !defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos)); // as in the forward pass
+                    float ccCore = BbtsCrownCoreDepth(_Sc_Look4, distance(wp, _WorldSpaceCameraPos), v.leaf.x); // as in the forward pass
                     if (_Sc_Look2.y > 2.5 && v.leaf.x > 0.5 && v.leaf.x < 1.5 && ccCore > 0.0 && o.positionCS.w > 1.0)
                     {
                         float4 deep = TransformWorldToHClip(wp + normalize(wp - _WorldSpaceCameraPos) * ccCore);

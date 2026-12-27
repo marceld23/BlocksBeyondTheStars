@@ -6,7 +6,9 @@ using System.Collections.Generic;
 namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>The pinned generator goldens of #3511 — taken from main @ 7604df5c (Windows 11, .NET 10), before the structure
-/// pipeline refactor (#3510). Never edit by hand; never re-pin for terrain generation ≤ 37.</summary>
+/// pipeline refactor (#3510). Never edit by hand; never re-pin for terrain generation ≤ 37. One recorded
+/// exception, 2026-12-27: the eight `lodge:*` pins for #4721 — only the form of the campfire in front of the hut, a full block before;
+/// no block, marker or record moved.</summary>
 public sealed partial class StructureGeneratorGoldenTests
 {
     private static readonly Dictionary<string, string> MonumentPins = new()
@@ -217,14 +219,14 @@ public sealed partial class StructureGeneratorGoldenTests
         ["outpost:wall:steel"] = "ce1c8c7952fea996",
         ["outpost:boat:x"] = "18ad472877dae414",
         ["outpost:boat:z"] = "77c125b4c3af6a56",
-        ["lodge:plot:20261112:grass:plain"] = "d1f61208e4128149",
-        ["lodge:plot:25214903917:sand:alien"] = "4bb6dbd771c87a4f",
-        ["lodge:quarry:20261112:grass:plain"] = "8effa77e3550529c",
-        ["lodge:quarry:25214903917:sand:alien"] = "4afd68deb5bdb38d",
-        ["lodge:woodpile:20261112:grass:plain"] = "e870b6b99af44164",
-        ["lodge:woodpile:25214903917:sand:alien"] = "f7d679227d4cd9e0",
-        ["lodge:drying_frame:20261112:grass:plain"] = "0106057c4df1b674",
-        ["lodge:drying_frame:25214903917:sand:alien"] = "4045e09122e6ab26",
+        ["lodge:plot:20261112:grass:plain"] = "f9cdf5cfb55268cd",
+        ["lodge:plot:25214903917:sand:alien"] = "b2399b517405866b",
+        ["lodge:quarry:20261112:grass:plain"] = "226599b92eca5f40",
+        ["lodge:quarry:25214903917:sand:alien"] = "ccf0112c7a3196b1",
+        ["lodge:woodpile:20261112:grass:plain"] = "4f1cd6cb6986d5b0",
+        ["lodge:woodpile:25214903917:sand:alien"] = "d0c871c4eddb33f4",
+        ["lodge:drying_frame:20261112:grass:plain"] = "a55f18e748a7fb20",
+        ["lodge:drying_frame:25214903917:sand:alien"] = "f1711408c0194a9a",
         ["factory:1:20261112"] = "41172b392ee97787",
         ["factory:3:20261112"] = "9ec2baed9e2cd7a5",
         ["factory:6:20261112"] = "abf62dbfd8fc22a7",

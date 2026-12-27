@@ -225,12 +225,12 @@ namespace BlocksBeyondTheStars.Client
         private void UpdateLensFlare()
         {
             EnsureFlare();
-            if (_sun == null || _flare.Count == 0)
+            if (_star == null || _flare.Count == 0)
             {
                 return;
             }
 
-            Vector3 sc = Camera.WorldToScreenPoint(_sun.position);
+            Vector3 sc = Camera.WorldToScreenPoint(_star.Shown);
             bool onScreen = sc.z > 0f && sc.x >= 0f && sc.x <= Screen.width && sc.y >= 0f && sc.y <= Screen.height;
             if (!onScreen)
             {
@@ -254,9 +254,9 @@ namespace BlocksBeyondTheStars.Client
                 Vector2 p = sun + (centre - sun) * FlareT[i]; // ghosts ride the sun→centre axis
                 g.rectTransform.position = new Vector3(p.x, p.y, 0f);
                 // The sun bloom (i==0) is always visible on-screen; the ghost chain swells as you look at it.
-                float a = i == 0 ? FlareAlpha[0] * (0.5f + 0.5f * look) : FlareAlpha[i] * Mathf.Pow(look, 1.4f);
+                float a = _star.FlareStrength * (i == 0 ? FlareAlpha[0] * (0.5f + 0.5f * look) : FlareAlpha[i] * Mathf.Pow(look, 1.4f));
                 // Desaturate toward white so the flare reads as glare, not a coloured screen wash.
-                var col = Color.Lerp(_sunColor, Color.white, 0.5f);
+                var col = Color.Lerp(_star.Color, Color.white, 0.5f);
                 col.a = a * window;
                 g.color = col;
                 g.enabled = col.a > 0.004f;
@@ -283,7 +283,8 @@ namespace BlocksBeyondTheStars.Client
             EnsureUi();
             // #2496: the flight HUD steps aside under a cutscene like the on-foot HUD (GameBootstrap.HudHidden — the T3 overlay
             // "Lift-off!" over the launch rise, the ending); the fade and the hit flash on their own canvas keep working.
-            bool hud = !GameBootstrap.HudHidden;
+            // #4719: the landing-pad chooser lies on this canvas and holds the ship, so the player's HUD-off key does not take it away.
+            bool hud = !GameBootstrap.HudHidden || (_confirmLand && !GameBootstrap.Cutscenes.HudHidden);
             if (_ui.enabled != hud)
             {
                 _ui.enabled = hud;

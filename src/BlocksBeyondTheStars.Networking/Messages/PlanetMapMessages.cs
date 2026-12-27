@@ -26,6 +26,13 @@ public sealed class NetPoi
     /// <summary>#3676: the state of a marker whose type has several looks — a guardian giant is <c>lying</c>, <c>awake</c> or
     /// <c>defeated</c> (<c>GuardianGiantRules.Poi*</c>). Empty for every other type. Additive: an older client ignores it.</summary>
     public string State { get; set; } = string.Empty;
+
+    /// <summary>#4723: the height, where the server gives one (<see cref="HasY"/>) — a net fragment's signal does. Additive: an
+    /// older client ignores both fields, and an older server leaves <see cref="HasY"/> false.</summary>
+    public float Y { get; set; }
+
+    /// <summary>Whether <see cref="Y"/> is known.</summary>
+    public bool HasY { get; set; }
 }
 
 /// <summary>The known points of interest on the current planet, sent on join + world switch.</summary>

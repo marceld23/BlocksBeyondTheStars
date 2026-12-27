@@ -34,7 +34,7 @@ namespace BlocksBeyondTheStars.Client
     ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>growthforms</c>, <c>surfaceforms</c>, <c>cabinlamps</c>, <c>cabinstrips</c>, <c>grassshadow=single</c>, <c>dof</c>,
     ///   <c>glows</c>, <c>ranges</c>, <c>clouds</c>, <c>edgelight</c>, <c>figurelight</c>, <c>neardetail</c>, <c>shallows</c>, <c>bigplanet</c>, <c>smallmoons</c>,
     ///   <c>coolshade</c>, <c>meltlight</c>, <c>highlights</c>, <c>brightglows</c>, <c>calmjoints</c>, <c>patches</c>, <c>metalwear</c>, <c>growth</c>, <c>push</c>,
-    ///   <c>water</c>, <c>cleanair</c>, <c>rangelayers</c>, <c>cloudlight</c>, <c>thinglow</c>, <c>nightrim</c>, <c>hand</c>, <c>cabin</c>, <c>calmcorners</c> (<see cref="SsaoResolution"/>), <c>space</c> (the flight view's <see cref="SpaceLook"/>; <see cref="LookProbe"/>).</item>
+    ///   <c>water</c>, <c>cleanair</c>, <c>rangelayers</c>, <c>cloudlight</c>, <c>thinglow</c>, <c>nightrim</c>, <c>sundistance</c>, <c>hand</c>, <c>cabin</c>, <c>calmcorners</c> (<see cref="SsaoResolution"/>), <c>space</c> (the flight view's <see cref="SpaceLook"/>; <see cref="LookProbe"/>).</item>
     ///   <item><b>World and screen</b> — <c>cloudshadow</c>, <c>fog</c>, <c>texsoft</c> (texture softening), <c>cloudsea</c>,
     ///   <c>mist</c> (fog banks), <c>farview</c>, <c>lensflare</c>, <c>visor</c> (the visor HUD pipeline).</item>
     /// </list>

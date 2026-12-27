@@ -314,10 +314,10 @@ the old behaviour and are mirrored in `StoryRegistry.BuildVegaProtocol` (no-drif
 
 | Word | Feasible | Followed by | Marker |
 |---|---|---|---|
-| `fragment` | an unfound net fragment on the player's current world | a NEW fragment find (`story:fragment`) | the fragment's shared map signal, as before (`RevealFragmentSignals`) |
-| `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
+| `fragment` | an unread net fragment on the player's current world | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below) |
+| `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, a jump lane from the player's system (#4723), landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
 | `monument` | a monument on the player's world whose runes they have not read (scan ledger) | a first reading of a monument (`scan:any` = monument) | a lead marker at the monument |
-| `settlement_help` | a settlement on the player's world | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest settlement |
+| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`) | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest such settlement |
 | `machines` | the world's rules field machines | a machine destroyed (`defeat:any` machine / space machine) | — |
 | `heal_tank` | the player's ship is landed on their world | standing within 3.5 m of its heal tank (1 Hz check) | a lead marker at the tank |
 | `research:<bp>` | the blueprint exists | `research:any`, or evidence: already researched | — |
@@ -336,16 +336,47 @@ body, is hidden while the VEGA hints are muted (un-muting brings it back), and g
 (`CompleteLead`) or the current lead changes. Until #2742 it was a 30-second private ping raised once per lead, usually gone
 before VEGA's line was read and never back; the private-ping path is removed.
 
+**Fragment signals** (#4723, `RevealFragmentSignals` in `GameServerNetFragments.cs`): the 1 Hz story pass marks every
+unread fragment on the player's world once their story track has started, while the story is not won — whatever the chip
+shows, whether or not the basic training runs, and with the VEGA hints muted too (until #4723 only a fragment objective on
+the chip did it). The reveal is the world's: the key `<location>|frag:<key>` in `WorldMetadata.RevealedPois` is saved and
+every player on that world sees the marker, also one whose own track has not started. A fragment whose text was read from
+another copy, or handed over by a job or a settler, is neither marked nor a lead (`FragmentUnread`); a pickup and
+`TakeDownReadSignals` re-send the marker list, so the signal goes at once. The POI carries the fragment's height
+(`NetPoi.Y` with `HasY`, additive; other kinds leave `HasY` false). On the compass (`FragmentCompass`, Client.Core) the caption beside a fragment reads "Signal 3 m ▼ 16": within 20 blocks flat distance and
+more than 4 blocks above or below. It shares one row with the Guardian core, which always wins, and VEGA's goal, which wins
+unless the fragment is nearer or its height shows.
+
+**On the landing map** (#4727, `LandingSignalsFor`): the answer to the pad chooser carries `LandingPadList.Signals`, the
+body's unread fragments, for the same players (`FragmentSignalsFor`: track started, story not won, hints muted or not). A
+loaded world — the one the ship just left, or one another player is on — answers with the fragments that lie there, the ones
+in structures included. For a world that is not loaded `RollSurfaceFragments` gives the columns `StampNetFragments` would use
+now, from the seed, the pity budget and the found keys, without loading it and without spending the budget; what its vaults,
+wrecks and relic caches hold is not known before they stand, so it does not show. Those structures are stamped first and draw
+from the same unread fragments: when they take the last ones, the surface spot stays bare. So a world that is not loaded sends
+no signals while fewer than `LandingSignalMinUnread` (4) fragments are unread. The answer holds for the next world to
+load: when another world loads first, the budget may move and with it the one fragment it guarantees. The request reveals
+nothing, and the list sent on a world entry has no signals. The chooser drops the signals it knows before it asks again
+(`LandingPadLists.ForgetSignals`). The client draws them in a layer of their own under the pads
+(`LandMapSignals`, places from `LandMapSpots` in Client.Core), round both seams of the world; one a pad's marker would hide
+stands at the pad's edge.
+
 **Resolution** (`LeadsFor(s)`): only for a player whose story track started; the current chapter's effective leads
 (`StoryLeads.EffectiveLeads`: the chapter's own list, then the stand-ins `fragment`, `settlement_help` it does not list —
 numbered on, so `story:<id>:lead:<chapter>:<n>` stays stable) are resolved per player and cached in
 `PlayerSession.Story.StoryLeads`. The cache is rebuilt only when `StoryLeadSignature` changed — the chapter, the location,
-in space or not, the fragments on the player's world, the save's found fragments, the machine rule, the finale flags, the
-player's landed bodies / blueprints / scan ledger counts, the ship, the locale, instant travel, and an epoch bumped by
+in space or not, the fragments on the player's world, the save's found fragments, the machine rule, whether kills still
+count, the finale flags, the number of jump lanes, the
+player's landed bodies / blueprints / scan ledger counts, the ship and whether it has a jump generator, the locale, instant
+travel, and an epoch bumped by
 `module:built`, `ship:commissioned` and every followed lead. No per-tick galaxy scans: the 1 Hz path compares the
 signature (O(1)); the unique sites' bodies are cached per galaxy. The **current** lead = the first open, feasible one; none
-→ the `explore` fallback (`story.vega.obj.explore` / `explore_peaceful` — rules-aware); after the win there is no
-fallback (the chip clears once the relays are done, as before).
+→ a stand-in that is done but can be followed here, the fragment before the settlement job (#4723,
+`GameServerStoryLeads.Fallback.cs`: both go on paying their own points); none → the `explore` fallback
+(`story.vega.obj.explore` / `explore_peaceful` — rules-aware, and the peaceful text too once `MachineKills` reached
+`killContributionCap`, `StoryKillsCount`); after the win there is no fallback (the chip clears once the relays are done, as
+before). A returned stand-in is guidance only: following it books nothing — no key, no bonus, no memory — and its marker
+stays up; the Journal shows it as open while it is the current one.
 
 **Following a lead** (`StoryLeadListener` on the bus for `story:fragment`, `visit:body`, `station:boarded`, `scan:any`,
 `mission:turned_in`, `defeat:any`, `research:any`, `module:built`, `ship:commissioned`, `relay:commissioned`,
@@ -364,17 +395,19 @@ that is at most the six chapters before B12 = 18 milestones = 36 points (Normal 
 finale).
 
 **Pacing — the one wrapper.** Every reader of the score uses `StoryScale` = the density scale × `StoryDriverNormalisation`:
-the beat reveal (`AdvanceStory`), the meter (`BuildStoryState`), the chip counter, the knowledge level and the admin's
+the beat reveal (`AdvanceStory`), the meter (`BuildStoryState`), the knowledge level and the admin's
 `reveal_finale`. On a world whose rules field no machines (`StoryMachinesActive` false: planet enemies off or Creative,
 and no space hostiles — the peaceful, family and peaceful-creative presets) and a pack with `normaliseUnavailableDrivers`,
 the factor is `StoryEngine.UnavailableKillNormalisation` = `T / (T − cap·Wk)` from the pack (VEGA 204/164 ≈ 1.244), so a
-peaceful world needs the same work as one with combat (93 → 73 milestones; with the bonus ≈ 55). The meter, the chip and
-the knowledge level read `StoryProgressShown` = `StoryEngine.DisplayProgress` — clamped to the last revealed beat's
+peaceful world needs the same work as one with combat (93 → 73 milestones; with the bonus ≈ 55). The meter and the
+knowledge level read `StoryProgressShown` = `StoryEngine.DisplayProgress` — clamped to the last revealed beat's
 threshold (switching hostiles on mid-save lowers the factor; beats stay, the meter never runs backwards) and to the
-target. The meter and the knowledge level show that whole-arc score; the **chip counter** (#2537) shows only the way to
-the next beat — `StoryEngine.NextBeatProgress`: the points since the last revealed beat's threshold out of the gap to the
-next one (score 8, B1 = 6 heard, B2 = 14 → 2/8), and no counter (0/0) once every beat is revealed — because the arc's
-score next to a single task ("Find the net fragment (8/204)") read as a fragment count. `HandleSetWorldRules` runs `AdvanceStory` when the factor changed. **An existing peaceful save** crosses one or two
+target. The meter and the knowledge level show that whole-arc score; the **chip** of the world story never has a counter
+(#4716, always 0/0): any score next to a single task reads as that task's count — the arc's as fragments ("(8/204)",
+#2537), the way to the next beat as monuments ("(2/16)"), which a machine kill then moved too. VEGA's own story missions take
+the lead's place on this chip and show none either (the Journal has their steps). The steps of a player pack — the training, the
+other stories — keep theirs, because those really count their own task. The monument lead skips the fossils
+(`MonumentGenerator.IsFossil`): bones carry no runes, and the task asks for them (#4717). `HandleSetWorldRules` runs `AdvanceStory` when the factor changed. **An existing peaceful save** crosses one or two
 beats at its first start with this build (`LoadStoryState` → `AdvanceStory`); the players' join catch-up absorbs them
 (two or more missed beats → silently into the Journal with one line, the recap and the current chapter's opening; one →
 its card).
@@ -389,7 +422,7 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
-**Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn}`, additive) on
+**Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn, NeedsKey}`, additive) on
 the world story's entry: the current chapter's own leads (done or open) plus the stand-in or "explore" while it is on the
 chip. The VEGA page lists them under "Leads in this chapter" (`JournalPackPage.LeadsOf` / `LeadLine`: ✔ followed, ● on the
 chip, ○ open).
@@ -403,6 +436,51 @@ Test seams: `LeadsForTest`, `CurrentLeadForTest`, `LeadResolutionsForTest`, `Tic
 `StoryObjectiveForTest`, `StoryScaleForTest`, `StoryProgressShownForTest`, `JournalLeadsForTest`,
 `RecordUniqueSiteSkipForTest`, `PickUpNetFragmentForTest(id, playerId)`. Tests: `VegaChapterLeadsTests`; Client.Tests
 `JournalViewTests` (lead rows, a real client receiving them).
+
+## When the story stands still (#4727)
+
+Code: `GameServerStoryHelp.cs`; the state is `StoryHelpState` on `PlayerSession.Story.Help` (RAM only). `TickStoryHelp` ends the
+1 Hz story pass.
+
+**The training and the story.** A player *follows* the story when their track started and it is pinned
+(`FollowsStory`: `PlayerState.TrackedStoryId`). For them the open basic training holds nothing of the story back; for
+everyone else it does as before (`TrainingHoldsStory`). The readers:
+
+| Reader | While the story is followed |
+|---|---|
+| `MissionStartAllowed` | missions are handed out |
+| `MarkerFitsTheChip` | a story mission's step gets its help marker; a training step still only while it is on the chip |
+| `OpportunityTipsOpen`, and `HintHeldByTutorial` for the opportunity tips | open, also the ones a later lesson teaches |
+| `TickStoryPacksFor` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) |
+| `TickStoryMissions` | the other way round: a mission's help clock stands still while the training holds the story |
+| `LiveVegaChip` (`TutorialActive`), `IncidentStagingRefusal`, `StoryTrackStartReason` | unchanged: the training is still open, no mini events start in it, and the track's start rule comes before any pin |
+
+The tips of `gates.holdHints`, VEGA's banter and the `station_near` gate stay the training's. A lesson the player does by the
+way still counts.
+
+**A lead only a jump can reach.** `ResolvedStoryLead.NeedsJump`: a unique site that exists in this save, in another system than
+the player, with no jump generator in the ship, no lane from here and no earlier landing. VEGA says it once per lead and save
+(`vega.hint.lead_jump`; key `story:<id>:lead:<chapter>:<n>:jump`, written only when the line goes out, so muted hints
+spend nothing); the Journal row carries `NeedsKey` (the jump generator's name) for as long as it holds.
+
+**The next step** (`SayNextStep`): after `NextStepAfterSeconds` (600) of the player's own play without progress VEGA names one
+thing, once per session: the nearest unread fragment of their world (the `fragment_signal` line, booked against that tip), a
+settlement's job, a job from the board of their own ship parked there, an unread monument, else the current lead (in flight
+always). A world scores its first runes only once (`monument:<body>`), whoever reads them, so after that a monument is named only
+while the player's chapter has an open `monument` lead (`MonumentStillCounts`). "Explore",
+the machines and the relays are not concrete and are never named; with the finale open only the finale is. Nothing to name:
+she looks again after 30 seconds. The clock counts seconds in which the player moved or looked around within the last minute;
+it starts again when the score changes (the world's, so another player's find counts), when the player follows a lead and
+when they finish a mission. While a mission is on the chip its own help goes first: the line waits until that step stood open
+for ten minutes.
+
+**A quiet moment** (`StoryHelpMaySpeak`, both lines): hints on, not in the pause menu, moved or looked around within 15
+seconds, 30 seconds since a landing or launch, since a loss of health or hull and since VEGA's last line, 60 seconds since the
+player's own story progress, the tips' cadence open, and none of the incidents' reasons of person, danger, staging and flight
+(`GameServerIncidentGate.cs`). Not for an older client (no `packs1`), before the track starts, after the win, or while
+the training holds the story.
+
+Tests: `StoryHelpTests`; Client.Tests `JournalViewTests` (the row).
 
 ## Story missions per chapter (#2476)
 
@@ -436,7 +514,7 @@ chip text, and marked like the lead (a lead marker / the space waypoint). A step
 
 **Handing out** (`AdvanceStoryMissions`, from the 1 Hz `TickStoryMissions` and after every mission event): for a `packs1`
 player whose track started, the missions of their current chapter (`TrackChapterIndex`) run one at a time in data order.
-The next one starts when none of the chapter runs, **no basic training runs for the player** and **no story card or scene
+The next one starts when none of the chapter runs, **no basic training holds the story back** (#4727: it holds nothing from a player who follows the story) and **no story card or scene
 waits in their cutscene queue** (the chapter's scene comes first, then her briefing — the first step's start line). A
 mission whose `feasibleIf` does not hold is closed as skipped silently and its `alternative` (a mission of the same chapter
 that runs only standing in) starts instead; a step that cannot be done here gives way to its step `alternative` — at
@@ -1322,7 +1400,8 @@ mode = the Journal), `VegaPanel` (chip label + "Show all objectives"), `GameBoot
   the hints switch like the chip (`ObjectiveTracker.ExtraRows`).
 - **Notes.** "VEGA's notes" = the VEGA log (`GameBootstrap.VegaLogKeys`): the `VegaJournal` snapshot + `RelayInsightKeys`
   + `NoteKeys` + this session's lines; lines that only point at the Journal (`VegaText.IsTransientLine`:
-  `vega.journal.news`, `vega.step.marked_station`) are shown but never kept.
+  `vega.journal.news`, `vega.step.marked_station` …) or say nothing without their argument (#4727: `vega.hint.story_next`,
+  `vega.hint.lead_jump`) are shown but never kept.
 - **Catch-up (B09).** A started `packs1` player who missed `CatchUpCollapseThreshold` = 2 or more beats gets them heard
   silently (knowledge credited, the story state re-sent) and ONE system line `vega.journal.news` ({0} = how many);
   one missed beat still speaks, an older client still gets every line. #2474: the current chapter's opening is committed
@@ -1524,7 +1603,8 @@ code and runs next to the basic training and VEGA's story. A second **world** st
   (persisted; after two dry bodies the third guarantees a fragment, any find resets it), and
   `data_terminal`/`relic_cache` markers roll a fragment per residency (`TryPlaceStructureFragment` —
   deterministic from the marker position, found keys never return). VEGA's `fragment_signal` context tip
-  gives a bearing and reveals a `fragment_signal` map POI; after the tutorial the objective chip carries
+  gives a bearing, up to six times a save (as many as the VEGA story has fragments, #4723), and reveals a
+  `fragment_signal` map POI where the 1 Hz pass has not; after the tutorial the objective chip carries
   a `story.obj.*` line (gated client-side by the VEGA-hints setting) — since #2475 the chapter's lead
   (`story.vega.obj.*`) for a current client.
 - Leads (#2475) that need a galaxy index are not in v1: fragments or monuments on other worlds, the nearest data

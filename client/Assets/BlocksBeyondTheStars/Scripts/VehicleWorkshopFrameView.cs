@@ -62,7 +62,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Shows, rebuilds or hides the frame for the block the player last aimed at.</summary>
         private void Refresh()
         {
-            if (Game.VehicleWorkshopCell is not { } cell || Game.World == null || Game.Content == null)
+            if (GameBootstrap.HudHidden || Game.VehicleWorkshopCell is not { } cell || Game.World == null || Game.Content == null)
             {
                 Hide();
                 return;

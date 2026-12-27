@@ -293,6 +293,9 @@ public sealed class NetStoryLead
 
     /// <summary>A stand-in (a fallback the chapter does not list itself), shown only while it is current.</summary>
     public bool StandIn { get; set; }
+
+    /// <summary>#4727: locale key of what is missing to get there (the jump generator's name), or empty.</summary>
+    public string NeedsKey { get; set; } = string.Empty;
 }
 
 /// <summary>One chapter of a <see cref="NetStoryPack"/> (#2471).</summary>

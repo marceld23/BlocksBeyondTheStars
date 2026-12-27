@@ -202,6 +202,9 @@ public sealed partial class GameServer
     public string Weather => _weatherState;
     public int SunColor => _sunColor;
 
+    /// <summary>The active world's day level by its distance from the star (#4720).</summary>
+    public float DayLevel => _worlds.Active.DayLevel;
+
     /// <summary>This world's live wind strength 0..1 — test seam.</summary>
     public float WindSpeedForTest => _sim.WindSpeed;
 
@@ -321,6 +324,9 @@ public sealed partial class GameServer
 
         // #1856: a station world resolves to its system too — no more "" star
         _sunColor = StarColorOf(StarSystemAt(_worlds.Active.LocationId));
+        // #4720: a station and a ship interior are no body with a day; they stay at 1.
+        _worlds.Active.DayLevel = Shared.World.SunDistance.DayLevelOf(
+            ResolveLocationBody(_worlds.Active.LocationId), id => _galaxy?.FindBody(id), _startBodyId);
         // One uniform flora base hue per WORLD (green / brown / pink / purple …). Seeded from
         // LocationId ^ Seed like sky/cloud/gravity (#478) — it was the last per-TYPE hue, contradicting
         // WORLD_GENERATION.md §3. Airless/floraless worlds still carry a value; it just goes unused. The
@@ -507,6 +513,7 @@ public sealed partial class GameServer
             Temperature = temperature,
             Precipitation = PrecipitationFor(state, temperature),
             SunColor = _sunColor,
+            DayLevel = _worlds.Active.DayLevel, // #4720
             CloudColor = _cloudColor,
             SkyColor = _skyColor,
             FloraTint = _floraTint,

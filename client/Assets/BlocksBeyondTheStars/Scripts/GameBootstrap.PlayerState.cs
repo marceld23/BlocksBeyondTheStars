@@ -456,7 +456,7 @@ namespace BlocksBeyondTheStars.Client
             Network.GameUnlocksReceived += m =>
             {
                 // Only a list that grows AFTER the join seed is a real pickup worth the badge + toast (#1069) —
-                // otherwise every join with any unlocked game flashed "Data fragment recovered!" and re-badged the
+                // otherwise every join with any unlocked game flashed "DataQube recovered!" and re-badged the
                 // Arcade entry. The badge is set with the list.
                 bool grew = _player.OnGameUnlocks(m);
                 RebuildWikiState();

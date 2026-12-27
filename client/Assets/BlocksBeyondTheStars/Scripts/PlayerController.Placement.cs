@@ -324,6 +324,12 @@ namespace BlocksBeyondTheStars.Client
                 Game.HoldingRotatableBlock = rotatable;
             }
 
+            if (GameBootstrap.HudHidden)
+            {
+                _placementGhost?.Hide(); // a building aid like the crosshair (#4719); placing and turning work without it
+                return;
+            }
+
             // #2147: a closed door under the crosshair takes the right-click (a how-to hint), so nothing hovers behind it.
             if ((rotatable || HeldDoorKind(held) != null || HeldLightBlock(held) != null) && TryAimDoor(out int aimedDoor, out _)
                 && Game?.Views.Doors != null && !Game.Views.Doors.IsDoorOpen(aimedDoor))

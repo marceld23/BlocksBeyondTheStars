@@ -118,11 +118,11 @@ namespace BlocksBeyondTheStars.Client
         /// left lane belongs to it; EVA keeps the chat (you are still "on foot"). An open window overrides — the input must
         /// never vanish mid-sentence, however the state flips. The /bump capture guard: that path blanks the canvas itself
         /// for its end-of-frame screenshot, and this toggle must not fight it within the frame. A cutscene hides it too
-        /// (#2461) — new lines keep arriving in the history and show again afterwards.
+        /// (#2461) — new lines keep arriving in the history and show again afterwards — and so does the HUD-off key (#4719).
         /// </summary>
         private void UpdateContextVisibility()
         {
-            bool hideForContext = ((Game.SpaceViewActive && !Game.InEva) || GameBootstrap.CutsceneActive) && !WindowOpen;
+            bool hideForContext = ((Game.SpaceViewActive && !Game.InEva) || GameBootstrap.CutsceneActive || GameBootstrap.PlayerHudOff) && !WindowOpen;
             if (_canvas != null && !_capturing && _canvas.enabled == hideForContext)
             {
                 _canvas.enabled = !hideForContext;

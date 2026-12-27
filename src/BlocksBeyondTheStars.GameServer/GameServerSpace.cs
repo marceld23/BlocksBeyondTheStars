@@ -1462,6 +1462,7 @@ public sealed partial class GameServer
             Pads = WithBasePads(pads, body.Id, session),
             TimeOfDay = BodyArrivalTimeOfDay(body.Id),
             Sites = LandingSitesFor(session, body), // #4437: the Guardian scanner marks the settlements (information only)
+            Signals = LandingSignalsFor(session, body), // #4727: the unread net fragments, so a near pad can be chosen
         });
     }
 

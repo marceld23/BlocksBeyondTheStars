@@ -450,15 +450,20 @@ namespace BlocksBeyondTheStars.Client
             bool collidable)
         {
             var c = ProbeFormFaces(ctx, in cell, collidable, out _);
-            var traits = ctx.Traits;
-            var world = ctx.World;
-            int wx = cell.Wx, wy = cell.Wy, wz = cell.Wz;
-            int front = look.Front >= 0 ? look.Front : CubeFacing.DeriveFront(
-                traits.ExposesOpaqueFace(world(wx + 1, wy, wz)), traits.ExposesOpaqueFace(world(wx - 1, wy, wz)),
-                traits.ExposesOpaqueFace(world(wx, wy, wz + 1)), traits.ExposesOpaqueFace(world(wx, wy, wz - 1)));
+            int front = look.Front >= 0 ? look.Front : OpenFront(ctx, cell.Wx, cell.Wy, cell.Wz);
             c.SetCubeTiles(ctx.Atlas, cell.Uv, look.HasCap, look.CapUv, look.UvRot, look.Tiles, look.Front);
             AddDeviceForm(data, ctx.Atlas, info, cell.Local, DeviceFormFaces.YawForFront(front), c,
                 cell.MatR, cell.MatG, cell.Emission, look.TintMode, cell.AnimCode, look.Leaf, ctx.SoftEdges);
+        }
+
+        /// <summary>The side of a machine that looks into the open (<see cref="CubeFacing.DeriveFront"/>).</summary>
+        private static int OpenFront(MeshBuild ctx, int wx, int wy, int wz)
+        {
+            var traits = ctx.Traits;
+            var world = ctx.World;
+            return CubeFacing.DeriveFront(
+                traits.ExposesOpaqueFace(world(wx + 1, wy, wz)), traits.ExposesOpaqueFace(world(wx - 1, wy, wz)),
+                traits.ExposesOpaqueFace(world(wx, wy, wz + 1)), traits.ExposesOpaqueFace(world(wx, wy, wz - 1)));
         }
 
         /// <summary>

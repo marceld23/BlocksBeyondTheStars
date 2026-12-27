@@ -939,7 +939,7 @@ public sealed partial class GameServer
                         BootDetail("data cubes", StampDataCubes); // minigame download cubes — 0-N per world (many bodies get none)
                     }
 
-                    if (Stamps(StructureTypeRules.NetFragment))
+                    if (NetFragmentsLieOn(planet, locationId)) // #4727: shared with the landing map
                     {
                         BootDetail("net fragments", StampNetFragments); // story net fragments scattered on the surface (P2; self-skips when story off / Void)
                     }

@@ -98,7 +98,7 @@ What each tier gets:
 | Terrain steps (§17) | yes | yes | no (not looked for) | no | no |
 | Far terrain (§19), with the far view on | steps, trees where the woods are, rock caps on stems | as High | smooth slopes, rock caps on stems | as Low | as Low |
 | Mountain ranges at the horizon (§20), with the far view on | four rows | three rows | no | no | no |
-| Space (§24) | drawn nebula (1024 px a face), 3600 stars, engine cores, navigation lights, two soft lights, drawn coasts, clouds and rings, round globes | as High, nebula 512 px a face, half the noise | painted clouds, 1500 stars, plain engine flames, one even light, plain globes | as Low | as Low |
+| Space (§24) | drawn nebula (1024 px a face), 3600 stars, engine cores, navigation lights, two soft lights, drawn coasts, clouds and rings, round globes; the star near by with six storms, eruptions, arcs and wisps | as High, nebula 512 px a face, half the noise; four storms, one size of cells | painted clouds, 1500 stars, plain engine flames, one even light, plain globes; the star near by with one size of cells and three storms | as Low | as Low |
 
 ## 1. Light and sky (#3927, #4598, #4599)
 
@@ -136,6 +136,15 @@ world; the only fixed directions are that shade never turns green and that moonl
   gives back most of the brightness that costs. `MoonLight` takes over
   after sunset with a cool hue. The star's colour lives in light, sky and haze; the colour filter over the finished
   picture carries only 10–28 % of it (`Sky.SetGrade`).
+- **The distance from the star** (#4720; `Shared/World/SunDistance.cs`, `Client.Core/DistanceLight.cs`,
+  `Scripts/SunDistanceLook.cs`, every tier): a world on the first orbit has 110 % of the usual day, one on the sixth or farther
+  out 80 %, in a straight line between them; 1 lies at about 1290 units, so the Earth of the Sol system is as bright as before. The
+  server works the level out from the orbit and sends it with the environment (`WorldEnvironment.DayLevel`); a moon takes its
+  planet's, a station or a wreck in space stays at 1, and the planet a save starts on never goes below 1. It is a look and not
+  physics, which would be a factor of fifty. The level belongs to the day and never adds up with bad weather, a cold world and a red
+  star to a dusk at noon: it takes nothing away below a linear luma of 0.50 (`DistanceLight.DayFloor`, about a full storm), lifts
+  nothing above 1, and leaves evening and night alone. Light, luminous sky and mist take it once, in linear light; the clouds'
+  own colour, the flight view and the landing cover do not. `LookProbe` token `sundistance=off` shows the world without it.
 - **The night** (`BbtsNightFill` in `AtmosphereCommon.hlsl`): ground under the open sky gets a cool fill of (0.225,
   0.290, 0.440), tops half as much again, so the land has form in the dark. Caves and tunnels do not get it — it goes by
   the skylight. On Medium and High three things keep trunks, rocks and towers from standing in the night as black holes
@@ -530,6 +539,12 @@ round ceiling lamp has a lens in a steel ring.
 - **Lava** (`BbtsLavaFloes`, `BbtsLavaFall`): plates of cold rock drift on the melt, with cracks that open where it is
   hottest; far out the pattern gives way to a slow glow. Low, Potato and the browser draw slow waves of glow
   (`BbtsLavaCrust`).
+- **Falling water** (`BbtsWaterFall`): white strands that run down the fall, many times longer than wide. Medium and High draw two
+  layers, broad ones at 3 m/s and thin ones at 6 m/s; Low, Potato and the browser one at 4.5 m/s. A layer goes over into its mean as
+  its strands get thinner than two pixels, so a far fall neither flickers nor changes its brightness. On every tier a fall
+  takes the mean colour of the water tile instead of its picture. Until #4715 the streaks were waves over the
+  height, and the tile has level bands of its own: both drew bright lines across the fall. A lamp on the fall whitens its strands
+  as well, or they would lie dark in the beam.
 - **Ceiling lamps** (`BbtsLampLens`, Medium and High): the lens and its steel ring are drawn at the screen's resolution
   instead of from the 64-texel tile. The lens is cut glass: a clear eye and eight steps with dark grooves and fine ribs,
   which melt into their mean far away; the plate beside the ring catches a little of its light. Aboard a ship the lens takes two
@@ -853,16 +868,40 @@ trunk. Their far stage keeps that outline.
   near range the chunk draws, instead of the block shell, a simple form inside the near form's outline: a needle bough as
   one closed wedge with the same slope, the spire as a frustum, fronds as two-sided cards, the palm heart as six spokes.
   Drawn through the existing far path, so the cross-fade to the near clusters is the same.
+- **Crown bodies** (#4724; `src/BlocksBeyondTheStars.Client.Core/CrownBodies.cs`, `Scripts/ChunkMesher.CrownBodies.cs`): the
+  giant flower's petals and leaves, the giant mushroom's cap and the Fifi blossom are solid blocks, not `TreeFoliage` keys
+  (that list also decides collision, light, fire, doors and creatures), but they are drawn like crowns: clusters near the
+  eye, the painted cube beyond, in the tile's own colours. Each small cube, near and painted, takes the tile's colour at its
+  own place (one of 8 × 8 fields, the mip three finer than the mean), so the cap keeps its dots; from 60 to 130 m that
+  settles to the mean. The boxes are in `CrownBodyBoxes`: small cubes on a lattice that never overlap, because two colours in
+  one plane would flicker. Petals and blossoms are loose cubes and sway; the cap and the giant leaf stand still, have a closed
+  75 cm cube in the middle and at least one small cube in every upright row around it, so nobody looks straight down through
+  the block they stand on; the cap also has a closed plate over its gills. The gills are one plain face at every distance. The
+  cubes do not shrink at the eye: nobody walks through these blocks. A glowing body (the Fifi blossom) gives its light from its
+  plain colour, untouched by `BbtsCrownBody` and the painted cubes' tones, and its cubes keep the tile's picture of many small
+  blossoms out to 30 m, fading to one colour each at 70 m. A cell a player placed or changed stays the smooth
+  cube, except the Fifi blossom, so that a planted Fifi plant looks like a wild one; the natural cells beside a mined one stay
+  crowns and close the side that opened.
+- **Faces beside a crown body**: where clusters are recorded, a body no longer hides what is behind it, so stem, ground and
+  slope draw the face toward it (`MeshBuild.ShapedNeighbourOpens`), and the body draws its painted cube toward them too,
+  because their edges are cut there. The two faces look in opposite directions, so only one is ever seen. Body beside body
+  draws nothing while both sway or both stand still; a petal beside a giant leaf opens a slit in the wind, so there both draw.
+  None of these adds a collider face (`FormOnlyOpens`, `DrawnOnly`); sunlight and lamp light treat the cell as the
+  solid block it is, and the cluster takes the light of the brightest cell around it.
 
-**Files.** As above, plus `Scripts/ChunkMesher.cs`, `Scripts/Sky.Look.cs` (`_Sc_LookLeaf`), `Scripts/GameLook.cs`.
+**Files.** As above, plus `Scripts/ChunkMesher.cs`, `Scripts/Sky.Look.cs` (`_Sc_LookLeaf`), `Scripts/GameLook.cs`,
+`Scripts/BlockShapeGeometry.CrownBodies.cs`. Tests: `CrownBodiesTests.cs`, `ChunkMesherCrownBodiesEditModeTests.cs`.
 
 **Tiers.** Clusters, crown forms and the leaf picture: desktop class, High 48 m, Medium 24 m; on Low, Potato and in the
 browser the mesher records no crown cells (`RecordCrownCells`) and every crown is the closed block. Needle and palm
 crowns beyond the clusters (`CrownFarFormsTier`): on High and Medium every cell draws its far form; on Low only the
 crown's outer cells do, plus the spire (the cells inside are covered by them); on Potato they are the plain leaf-block
-shell, no spire. The browser follows its preset.
+shell, no spire. The browser follows its preset. Crown bodies: clusters like the others on High and Medium; on Low, Potato and
+in the browser the painted cube at every distance, standing still, with no face more than before (their neighbours keep
+hiding what they hid). Counted from the generator on fungal worlds, every chunk in reach and none culled: at most about
+11,400 clusters on High and 4,900 on Medium, leaves included, against a budget of 20,000 (`GameLook.CrownBudget`).
 
-**Known limits.** A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
+**Known limits.** On ships and stations, dropped and in the hand, a crown body is the smooth cube. A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
 trunk as its axis. Far forms reach up to 0.4 of a block over a chunk border; the chunk visibility check was not reviewed
 for that. A far conifer costs about 2.6 times the triangles of its block shell on Medium and High (computed, not
 measured); Low draws only the outer cells, Potato the shell. A measurement taken while the crowns were built put dense
@@ -1217,8 +1256,26 @@ brings back the shallows as they were, for a comparison and to measure their cos
 back the surface before the open one, near and far: `_Sc_LookWater.x` is 2 with it and 1 without, and at 1 the older functions of
 `LookSurface.hlsl` (`BbtsWaterSlope`, `BbtsWaterMirror`, `BbtsMirrorClouds`, `BbtsSunPath`) draw it as before.
 
-The sides of a body of water, a painted water tile and the view from below keep the plain rule, and the other fluids keep
-their own picture.
+A painted water tile keeps its picture, and the other fluids keep theirs.
+
+**From the side** (`flank`, `brink`, every tier, #4722): where standing water ends at an open side, at the steps of a stream or at the
+edge of a jetty, the side is water without ripples. The mesher gives it no water mode, so the shader tells it by what its water
+branch accepts without one. It takes the mean colour of the tile instead of its picture; a lamp lights it in the world's own water
+colour and without the broad sheen of a wet wall (Medium and High mirror the lamp itself). Below its upper edge it is a little
+lighter, further down a little darker, and the edge is a thin line of light that wavers on Medium and High and is plain on the lower
+tiers. The edge is found by the tile's coordinate, so it is right for a whole block of water under a ceiling too. Before, the side
+kept the tile's picture for the lamp's light, and at night the old bright net stood at every step of a stream. The lower tiers now
+take the mean colour for the top of the water as well, except above a diver, where the picture is all they draw.
+
+**From below** (`BbtsWaterBelow`, Medium and High, #4718): overhead a diver looks out through a round window at the world above,
+gently bent by the ripples. Flatter than the critical angle of water (48.6 degrees from straight up) the surface mirrors only the
+water, so it takes the colour of the murk (`_Sc_FogSky`) with faint light and dark ripples and runs into the haze without an edge.
+It mirrors neither the sky nor anything on the screen; only a lamp shows in it. Until then it mirrored the sky at 30 % at every
+angle, and where a ripple's ray met something on the screen the image was blue instead of the sky's red: at sunset the surface was
+full of specks. In a cave the surface is as dark as the light that reaches it. A surface the eye looks down on while the camera
+counts as under water — the last hand's breadth before it comes up, a pool farther down — is a thin sheet over the bed, like the
+sides. A painted water tile keeps its picture. Low, Potato and the browser never mirrored anything from below and keep their plain
+sheet.
 
 **Known limits.** The shore's mirror image comes from the picture on the screen: what stands outside it is missing
 there, and the sky takes its place; where one thing hides another, a small bright gap can show at its edge. Only the eight
@@ -1406,8 +1463,9 @@ the screen's animation.
 what it circles, its distance, its direction at second 0 and its speed. The speed comes from the body's orbital period
 (`NetBody.OrbitPeriodDays`, negative = the other way): one orbit takes 12 s × √days, held to 24–90 s around the star
 and 6–20 s around a planet, because a real orbit takes hours and a moon's is a hundred times shorter than an outer
-planet's. The satellites of one body turn together at the pace of the slowest, and so do the members of a belt — they
-share a ring or a band and would run through each other. A body without a period (a station, a wreck) keeps its place.
+planet's. Orbits on the star or on each other are spread first by the charts' shared rule (`OrbitSpacing`, #4726,
+[FIXED_SYSTEMS.md](FIXED_SYSTEMS.md) § "The small charts"). The satellites of one body turn together at the pace of the
+slowest, and so do the members of a belt — they share a ring or a band and would run through each other. A body without a period (a station, a wreck) keeps its place.
 In flight space the bodies stand still, so the map drifts away from the flight chart; that is intended. The map hangs
 on the desk's turning child at `StationDecorForms.HoloMapHeight`, tilted by `HoloMapTilt`; a test pins that its sheet
 passes over every corner of the desk and stays in the cell. It is built when the player comes within five blocks, and
@@ -1915,7 +1973,10 @@ which the nearest world lies as a soft glow. A big wreck or station is a body to
 of the world below on the other sides, and from afar with a thin bright edge where the star stands behind it. Globes are round wherever they stand in the picture; they wear a thin line of
 air that shines where the star stands on it, clouds with wisps, and coasts with bays. Rings are bright on the star's side
 and dim on the other, with thin divisions and a grain that glints. Engines burn with a white-hot heart in a blue cone, lit
-cabins shine through their panes, and ships carry a red, a green and a white light.
+cabins shine through their panes, and ships carry a red, a green and a white light. The star is a place: from afar the
+glowing disc it always was, on the way there a growing ball with cells of gas, bands that turn at different speeds and dark
+spots, and near by with storms whose arms turn, eruptions that swell and sink, and arcs of gas on its edge. A ship slows down softly
+before it and slides round it.
 
 **How.**
 
@@ -1930,6 +1991,35 @@ cabins shine through their panes, and ships carry a red, a green and a white lig
 - **The star's light** (`StarLight` in `Scripts/SpaceView.Sun.cs`, `Sky.PublishSpaceLook` in `Scripts/Sky.Space.cs`):
   one light for hulls, models and suits. The light on a globe that hangs between the ship and the star comes round
   (`StarLight.OnGlobe`), so half of its disc still lies in the day; the planet the ship is at keeps the true direction.
+  Within 150 units of the star's limit it grows by up to a quarter (`StarLight.Gain`), but not while a big hull's blocks are drawn:
+  its far skin has the plain light in its colours, and the hull would jump where the blocks take over.
+- **The star as a ball** (#4725; `Scripts/SpaceStar.cs`, `Scripts/StarBall.cs`, `Shaders/StarBall.shader`, `StarCorona.shader`,
+  `StarSurface.hlsl`; the rules without Unity in `Client.Core`):
+  - *Its place* (`StarPlace`): the ball has a radius of up to 48 and stands where the system has its star; nobody gets nearer than
+    10 units to it. It takes the room that the launch column, the planets and the stations leave; moons and rocks give way
+    (`SystemBodyLayout.SeparateXZ` holds them out of the limit), a planet by 15 units at most. The scene is built before the hulls
+    arrive, so `RoomBesideStation` reads a hull's reach off the place the server gives it (stations ahead, wrecks behind). Where not even a ball of 12 has room, on
+    some moons close to their star and in the finale, the star stays a picture in the sky. Only the client knows of it.
+  - *Its limit* (`StarApproach`): the shell is one more sphere in `SpaceView._keepOut`. Over the last 20 units the speed toward
+    the star, and only that, goes down to a quarter of the top speed, except in a planet's landing zone. The autopilot steers at a point
+    beside the limit while the star is in its way.
+  - *The change from picture to ball* (`StarSight`): it goes by the angle the ball fills, at 2000 to 1400 units for a full-sized
+    one, where the ball is a little larger than the picture's disc and shaded like the picture of the same tier: a white-hot disc on
+    Medium and High, a soft glow without an edge on the others (`StarFromAfar`, `StarBall.PlainGlowFar`). The gas comes in later,
+    from 1600 to 300 units, the storms from 800 to 170, and on the lower tiers the ball gets its edge with the gas.
+  - *Drawing*: the ball is a quad in the plane of its outline, and the shader finds the surface on the ray from the eye. What hides the
+    ball is always nearer than that plane and what it hides always farther, so the quad's depth sorts planets, ships and stars
+    without a depth per pixel. It is opaque but for its soft edge and the change from the picture. The glow is drawn before
+    every body, so it lies over no planet. As an angle it grows by 60 % at most.
+  - *The gas* (`StarSurface.hlsl`): noise on the ball in its own frame, laid out by `StarWeather` from the star's id. Bands at different
+    speeds would draw a pattern out into threads, so it is drawn twice, followed for 44 seconds each, half a turn apart. Hot gas
+    wells up in bright threads between darker cells. All colours are powers of the star's own (`StarColour`), each channel with its own
+    power, so a cream star is gold in its cells and white only in its threads. A storm winds the gas up inside its rim and travels with
+    its band; the storms lie within 32 degrees of the equator, each a golden angle on from the one before, so that the three of the
+    lower tiers also face every side. An arc is laid flat into the glow's quad on the CPU (`StarSight.ArcOnOutline`). Sixteen stand all
+    round; the strongest five of those on the edge are drawn (`StarWeather.Strongest`), and one fades before it loses its place.
+  - *Calm*: nothing blinks; an eruption lasts 20 to 35 seconds, an arc about a minute. Reduced effects: a third of the pace,
+    paler contrasts, no eruptions, arcs or wisps. Reduced flashes: no eruptions.
 - **Bright side, dark side** (`Scripts/SpaceLook.cs`): 2.00 from the star and 0.38 from around, against 1.20 and 0.86 on the
   lower tiers, where nothing else lights the dark side. Two soft lights of `FxLights` keep it readable and give it a form:
   the gas clouds' cool one (0.50) from across the star and a little from one side, and that of the worlds around in the
@@ -1988,9 +2078,11 @@ the far skin of a hull keep what they were built with: for a before/after pair g
 
 **Tiers.** Nebula map, fine stars, engine cores, navigation lights, calm hulls and everything in `SpaceLook`: desktop class on
 Medium and High; the noise has four sizes on High and two on Medium. Low, Potato and the browser: painted clouds, 1500
-stars, plain engine flames, globes and rings, and the one even light.
+stars, plain engine flames, globes and rings, and the one even light. The star's ball: High reads five noises a pixel (three values
+each) and up to six storms, Medium three and four; the others one plain noise and three storms, without arcs and streamers
+(`BBTS_STAR_FINE`; a WebGL 2 tab compiles the short surface only).
 
-**Known limits.** The nebula is a picture of the system, not a place: one cannot fly into it. The soft lights and the light on a big hull throw no shadow.
+**Known limits.** A planet behind the star's glow is not veiled by it. The nebula is a picture of the system, not a place: one cannot fly into it. The soft lights and the light on a big hull throw no shadow.
 Of two big hulls close together only the nearer one has its light, and the shining edge belongs to the far skin alone.
 Stations and rocks at the side of the picture keep the lens' stretch: they are near, and the ship can touch them.
 

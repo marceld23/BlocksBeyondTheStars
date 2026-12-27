@@ -154,6 +154,27 @@ public sealed partial class ServerWorld
         return _loaded.TryGetValue(coord, out var cached) ? cached : Store(coord, generated);
     }
 
+    /// <summary>The blocks <see cref="PropShapes.StoredShape"/> heals, by numeric id, with the form each takes.</summary>
+    private (ushort Block, int Shape)[]? _healedProps;
+
+    /// <summary>The form a stored cell without one takes on load: 0 for all but a few props (#4572, #4721).</summary>
+    private int HealedShape(ushort block)
+    {
+        _healedProps ??= PropShapes.HealedWhenStored
+            .Select(key => ((_content.GetBlock(key)?.NumericId ?? BlockId.Air).Value, PropShapes.StoredShape(key, 0)))
+            .Where(p => p.Item1 != BlockId.Air.Value)
+            .ToArray();
+        foreach (var (id, shape) in _healedProps)
+        {
+            if (id == block)
+            {
+                return shape;
+            }
+        }
+
+        return 0;
+    }
+
     private ChunkData Store(ChunkCoord coord, ChunkData chunk)
     {
         if (StructureOverlays.At(coord) is { } overlays)
@@ -165,10 +186,9 @@ public sealed partial class ServerWorld
             }
         }
 
-        ushort pot = (_content.GetBlock("flower_pot")?.NumericId ?? BlockId.Air).Value; // the one key StoredShape heals
         foreach (var edit in _repo.LoadChunkEdits(LocationId, coord))
         {
-            int shape = edit.Shape == 0 && edit.Block == pot ? PropShapes.StoredShape("flower_pot", 0) : edit.Shape; // #4572
+            int shape = edit.Shape == 0 ? HealedShape(edit.Block) : edit.Shape; // #4572
             var local = WorldConstants.WorldToLocal(edit.WorldPosition);
             var natural = chunk.Get(local.X, local.Y, local.Z);
             chunk.Set(local.X, local.Y, local.Z, new BlockId(edit.Block));

@@ -212,7 +212,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (_aim.CubeOwned)
             {
-                Game.ShowMessage(Game.Localizer?.Get("ui.datacube.already") ?? "This fragment is already in your collection.");
+                Game.ShowMessage(Game.Localizer?.Get("ui.datacube.already") ?? "This DataQube is already in your collection.");
             }
             else if (!string.IsNullOrEmpty(_aim.CubeGame))
             {

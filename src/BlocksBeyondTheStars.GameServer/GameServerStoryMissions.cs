@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// bridge, alternatives, escalation, completion). What is special lives here:
 /// <list type="bullet">
 /// <item><b>Handing out.</b> When a player's story track is in a chapter (derived, <c>max(1, world)</c>), VEGA starts that chapter's
-/// first mission that is not through — one at a time, in data order — once no basic training runs for the player and no story
+/// first mission that is not through — one at a time, in data order — once no basic training holds the story back (#4727) and no story
 /// card or scene still waits in their cutscene queue (so the chapter's scene comes first). Its first step's line is the briefing;
 /// the Journal's VEGA page lists it under "Missions in this chapter". A mission whose <c>feasibleIf</c> does not hold is skipped
 /// silently and its <c>alternative</c> runs instead (no dead ends). Keys: <c>story:&lt;story&gt;:ch:&lt;mission&gt;:active|done|skipped</c>,
@@ -297,10 +297,10 @@ public sealed partial class GameServer
         return false;
     }
 
-    /// <summary>Whether VEGA may hand a mission out now: no basic training runs for the player (no story task during the
-    /// lessons) and no story card or scene waits in their cutscene queue (the chapter's scene comes first, then the briefing).</summary>
+    /// <summary>Whether VEGA may hand a mission out now: no basic training holds the story back (no story task during the
+    /// lessons, unless the player follows the story — #4727) and no story card or scene waits in their cutscene queue (the chapter's scene comes first, then the briefing).</summary>
     private bool MissionStartAllowed(PlayerSession s)
-        => !TutorialPackRunning(s) && !s.Story.CutsceneQueue.Any(q => q.Tier >= CutsceneTiers.Card);
+        => !TrainingHoldsStory(s) && !s.Story.CutsceneQueue.Any(q => q.Tier >= CutsceneTiers.Card);
 
     /// <summary>Starts a mission for a player: it runs from now on (its first step activates in the same walk and speaks the
     /// briefing).</summary>
@@ -334,6 +334,7 @@ public sealed partial class GameServer
         }
 
         _log.Info($"Story mission '{mission.Id}' done by '{s.State.Name}'.");
+        NoteStoryHelpProgress(s); // #4727
         PayLeadBonus(mission.StoryChapterId);
         RevealStoryInsight(s, MissionInsightEvent(mission.Id)); // #3685: a mission may end on a memory of VEGA's (pack data)
     }
@@ -556,6 +557,12 @@ public sealed partial class GameServer
             CompleteMissionStep(s, step);
             AdvanceStoryMissions(s);
             SendVegaObjective(s);
+            return;
+        }
+
+        if (TrainingHoldsStory(s))
+        {
+            HoldStepHelp(s, step); // #4727: handed out while the player followed the story, who is back in the training
             return;
         }
 

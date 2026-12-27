@@ -99,6 +99,7 @@ missing could not be drawn: the foreground was empty and the land was strewn eve
 | A block takes one light value per face | Lamp light and daylight run out from corner to corner (Medium and High) |
 | Clouds lie in the water as their outlines | The mirror breaks into streaks and fades before one's feet |
 | A sleeping animal keeps the height it fell asleep at | One that walks lies on the ground (every tier); one that flies or hovers stays where it is |
+| How far a world is from its star is seen in the sky and on the chart only | It also sets the day's brightness, 110 % on the nearest orbit and 80 % far out, never darker than a storm (every tier, 2026-12-27, #4720) |
 
 - **What an area gives stays about equal.** Groups, plants and trees are balanced against the old worlds, wood within a few
   percent. A change to `data/growth.json` or to a rule of generation 62 after its release needs a new generation.

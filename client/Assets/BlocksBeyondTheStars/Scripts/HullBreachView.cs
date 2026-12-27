@@ -39,7 +39,7 @@ namespace BlocksBeyondTheStars.Client
             var sr = Game != null ? Game.ShipRepair : null;
             LandedShipModel ship = null;
             bool show = sr != null && sr.MissingCells > 0 && sr.MissingX != null && sr.MissingX.Length > 0
-                && !Game.SpaceViewActive
+                && !Game.SpaceViewActive && !GameBootstrap.HudHidden // they belong to the repair card
                 && Game.LandedShips.TryGetValue(sr.StructureId ?? string.Empty, out ship);
             if (!show)
             {

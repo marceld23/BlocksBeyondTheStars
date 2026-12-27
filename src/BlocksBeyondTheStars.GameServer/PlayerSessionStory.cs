@@ -38,6 +38,9 @@ public sealed class PlayerSessionStory
     /// depend on changed), and the lead the last marker went up for. RAM only.</summary>
     internal StoryLeadCache StoryLeads { get; } = new();
 
+    /// <summary>#4727: what VEGA's story help watches (the time without progress, a quiet moment).</summary>
+    internal StoryHelpState Help { get; } = new();
+
     /// <summary>#2471: server uptime of the last Journal push (the coalescing clock).</summary>
     public double JournalPushedAt { get; set; } = double.NegativeInfinity;
 

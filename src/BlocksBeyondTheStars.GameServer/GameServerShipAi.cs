@@ -96,6 +96,11 @@ public sealed partial class GameServer
         line.TutorialActive = chip.TutorialActive;
         line.ObjectivePackId = chip.PackId;
         _vegaObjectiveSent[session.ConnectionId] = chip;
+        if (line.LineKey.Length > 0 || line.Text.Length > 0)
+        {
+            session.Story.Help.LineAt = _uptime;
+        }
+
         Send(session, line);
         MarkJournalDirty(session); // #2471: whatever moved the chip or made VEGA speak may change the Journal too
     }
@@ -176,9 +181,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>The world story's chip (#1110): the finale or the current lead (#2475: the chapter lead, <see cref="StoryObjectiveFor"/>
-    /// — an older client keeps the old keys), the way to the next beat as its counter (#2537, <see cref="StoryEngine.NextBeatProgress"/>
-    /// over the clamped <see cref="StoryProgressShown"/>; hidden once every beat is heard — the journal's meter keeps the
-    /// whole arc). Carries the story's id as its pack (#2471: the client labels it with the story's short name, "VEGA: …").</summary>
+    /// — an older client keeps the old keys). It never has a counter (#4716): the story's points stand beside ONE task here
+    /// and read as that task's count — "(8/204)" as fragments (#2537), "(2/16)" as monuments, while a machine kill moved it
+    /// too. The journal's meter shows the arc (<see cref="StoryProgressShown"/>). Carries the story's id as its pack (#2471:
+    /// the client labels it with the story's short name, "VEGA: …").</summary>
     private VegaChip StoryChip(PlayerSession session, bool tutorialActive)
     {
         var (key, arg, source) = StoryObjectiveFor(session);
@@ -187,9 +193,7 @@ public sealed partial class GameServer
             return new VegaChip(string.Empty, string.Empty, 0, 0, ObjectiveSources.None, tutorialActive);
         }
 
-        // #2537: the arc's score next to one task ("Find the net fragment (8/204)") read as "8 of 204 fragments".
-        var (progress, target) = _story is null ? (0, 0) : StoryEngine.NextBeatProgress(_story, _storyState, StoryProgressShown());
-        return new VegaChip(key, arg, progress, target, source, tutorialActive, _story?.Id ?? string.Empty);
+        return new VegaChip(key, arg, 0, 0, source, tutorialActive, _story?.Id ?? string.Empty);
     }
 
     /// <summary>The pinned story's chip, or null when it has no objective now (the order then goes on).</summary>
@@ -215,10 +219,8 @@ public sealed partial class GameServer
 
     /// <summary>1 Hz per player (from <see cref="TickShipAi"/>): re-sends the chip whenever the live objective
     /// differs from the one last sent (#1859) — so launching, boarding a station, quick-travelling and picking
-    /// up the fragment all move the chip on without a dedicated hook at each site. While the fragment objective
-    /// is up on the player's current world, the fragment signal is also put on the map unconditionally: the
-    /// chip says "follow VEGA's signal", so there has to be one — before, the marker only appeared once the
-    /// tip-gated <c>fragment_signal</c> hint happened to win a cadence slot.</summary>
+    /// up the fragment all move the chip on without a dedicated hook at each site. The fragment signals of the player's
+    /// world go on the map in the same pass, whatever the chip shows (#4723).</summary>
     private void RefreshVegaObjective(PlayerSession session)
     {
         var live = LiveVegaChip(session);
@@ -227,25 +229,7 @@ public sealed partial class GameServer
             SendVegaObjective(session);
         }
 
-        if (IsFragmentObjective(live.Key))
-        {
-            RevealFragmentSignals();
-        }
-    }
-
-    /// <summary>Marks every unread net fragment of the active world on the map (persisted reveal, broadcast to
-    /// the world's players), once per fragment. Same reveal key the <c>fragment_signal</c> tip uses, so the two
-    /// paths never double-mark; the pickup removes the fragment and the marker drops off on its own.</summary>
-    private void RevealFragmentSignals()
-    {
-        foreach (var f in _netFragments)
-        {
-            string revealKey = _worlds.Active.LocationId + "|frag:" + f.Key;
-            if (!_meta.RevealedPois.Contains(revealKey))
-            {
-                RevealPoi(revealKey);
-            }
-        }
+        RevealFragmentSignals(session);
     }
 
     /// <summary>Display name of the active world when it is a galaxy body ("Kepler-3 b"); empty for a location
@@ -290,7 +274,7 @@ public sealed partial class GameServer
             return StoryFinaleObjectiveKey; // confront the Guardian core
         }
 
-        if (p.CurrentLocationId == _worlds.Active.LocationId && _netFragments.Count > 0)
+        if (p.CurrentLocationId == _worlds.Active.LocationId && _netFragments.Exists(FragmentUnread))
         {
             // A net fragment is on the player's world — follow the signal. Named after the body (#1859) so the
             // chip still reads right from orbit or a station above it ("lies on Kepler-3 b", not "on this
@@ -304,8 +288,8 @@ public sealed partial class GameServer
         }
 
         // Fragments done — settlements, systems and kills carry the rest. A peaceful world has no machines to
-        // drive back (#2460, N14), so its chip names only what the world actually offers.
-        return StoryMachinesActive ? "story.obj.help" : "story.obj.help_peaceful";
+        // drive back (#2460, N14), so its chip names only what the world actually offers. #4723: nor once the kills are full.
+        return StoryKillsCount ? "story.obj.help" : "story.obj.help_peaceful";
     }
 
     /// <summary>Whether this world's rules field any Guardian machines a kill could count against: walking robots
@@ -332,7 +316,7 @@ public sealed partial class GameServer
     public string? ObjectivePackForTest(string playerId)
         => FindSessionByPlayerId(playerId) is { } session ? LiveVegaChip(session).PackId : null;
 
-    /// <summary>Test seam: the objective chip's counter for this player right now (#2537); (0, 0) = no counter.</summary>
+    /// <summary>Test seam: the objective chip's counter for this player right now; (0, 0) = no counter.</summary>
     public (int Progress, int Target) ObjectiveCounterForTest(string playerId)
         => FindSessionByPlayerId(playerId) is { } session && LiveVegaChip(session) is var chip ? (chip.Progress, chip.Target) : (0, 0);
 
@@ -596,6 +580,7 @@ public sealed partial class GameServer
         TickSkyLightMissions(session); // #3899: mission steps followed by what holds now; ECHO's cruiser for a pilot who follows her call
         RefreshVegaObjective(session); // #1859: the chip follows launches, stations, pickups and travel
         SyncStoryMarkers(session); // #2570: a step done or skipped takes its help marker off the map and the compass
+        TickStoryHelp(session); // #4727: a lead only a jump can reach, and the next step when the story stands still
     }
 
     /// <summary>The worlds the per-world loop ticks this server tick (filled by <see cref="Tick"/>): their players get the story

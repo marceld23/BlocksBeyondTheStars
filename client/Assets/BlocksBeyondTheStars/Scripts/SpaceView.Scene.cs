@@ -26,7 +26,8 @@ namespace BlocksBeyondTheStars.Client
             // Background stars are drawn by the shared Starfield dome (soft round dots, varied colours, a
             // gentle twinkle) which follows the camera and is at full brightness in space — so the space view
             // no longer spawns its own blocky star cubes.
-            BuildSun(); // the system's star, in its own colour (lens flare added in LateUpdate)
+            // The system's star, in its own colour (lens flare added in LateUpdate).
+            _star = new SpaceStar(_root.transform, Game, GenerateGlowTexture());
 
             // Only REAL bodies: the planet you launched from + the system's actual planets/moons (from the
             // star map), all textured + landable. No decorative filler planets.
@@ -162,7 +163,7 @@ namespace BlocksBeyondTheStars.Client
                 PlanSystemPlanets(current, system, homeType, homeCirc, planets, planetIndexById, moonLadder, Plan);
                 PlanSystemMoons(current, system, homeType, planets, planetIndexById, moonLadder, homeMoons, positions, Plan);
                 PlanSystemAsteroids(current, system, Plan);
-                SeparatePlannedBodies(positions, radii, homePos, homeDiameter, homeMoons);
+                SeparatePlannedBodies(positions, radii, kinds, homeDiameter, homeMoons);
                 maxDist = SpawnPlannedBodies(ids, names, kinds, locKeys, positions, radii, bodyTypes, circs, rings, maxDist);
             }
 
@@ -296,21 +297,28 @@ namespace BlocksBeyondTheStars.Client
         /// its clear gap (SystemBodyLayout — shared with the tests that assert the guarantee).
         /// Home is passed as the fixed body: it never moves (the scene is centred on it) and its
         /// own moons are the ones laid out in its plane, so they are the ones it has to push out.
-        /// The launch column never gives way either (#3919): every other body is held clear of it.</summary>
-        private static void SeparatePlannedBodies(List<Vector3> positions, List<float> radii, Vector3 homePos, float homeDiameter,
+        /// The launch column never gives way either (#3919): every other body is held clear of it. The star gets its ball and its
+        /// limit in the same pass (#4725).</summary>
+        private void SeparatePlannedBodies(List<Vector3> positions, List<float> radii, List<string> kinds, float homeDiameter,
             List<int> homeMoons)
         {
             var flatX = new float[positions.Count];
             var flatZ = new float[positions.Count];
+            var planet = new bool[positions.Count];
             for (int k = 0; k < positions.Count; k++)
             {
                 flatX[k] = positions[k].x;
                 flatZ[k] = positions[k].z;
+                planet[k] = kinds[k] == "Planet";
             }
 
-            SystemBodyLayout.SeparateXZ(
-                flatX, flatZ, radii.ToArray(),
-                homePos.x, homePos.z, homeDiameter * 0.5f, homeMoons.ToArray());
+            var place = StarPlace.Settle(_starLocal.x, _starLocal.z, flatX, flatZ, radii.ToArray(), planet, homeDiameter * 0.5f,
+                homeMoons.ToArray(), RoomBesideStations(_starLocal));
+            _star.Stand(_starLocal, place);
+            if (_star.Place.Stands)
+            {
+                _keepOut.Add((_starLocal, _star.Place.Limit));
+            }
 
             for (int k = 0; k < positions.Count; k++)
             {
@@ -387,12 +395,13 @@ namespace BlocksBeyondTheStars.Client
         {
             // B37 rest: planets + cloud shells in the orbit view are lit by THIS system's star, so under a
             // red sun the whole system reads warm (a light wash — the biome tint stays recognisable).
-            float sm = Mathf.Max(_sunColor.r, Mathf.Max(_sunColor.g, _sunColor.b));
-            Color sunHue = sm > 0.001f ? new Color(_sunColor.r / sm, _sunColor.g / sm, _sunColor.b / sm) : Color.white;
+            Color sun = SunColor;
+            float sm = Mathf.Max(sun.r, Mathf.Max(sun.g, sun.b));
+            Color sunHue = sm > 0.001f ? new Color(sun.r / sm, sun.g / sm, sun.b / sm) : Color.white;
 
             // World-space direction from this body to the system star → its sun-lit phase. The star sits at
             // _starLocal in the scene; without a star map fall back to the stylised fixed sun direction.
-            Vector3 sunLocal = _hasStar ? _starLocal - pos : SunDir;
+            Vector3 sunLocal = _hasStar ? _starLocal - pos : SpaceStar.SomeWay;
             Vector3 sunDir = _root.transform.TransformDirection(sunLocal);
 
             string key = string.IsNullOrEmpty(bodyId) ? (locationName ?? "home") : bodyId;
@@ -623,66 +632,6 @@ namespace BlocksBeyondTheStars.Client
             _ship.transform.localPosition = pos;
             _ship.transform.localRotation = rot;
             AttachShipFx();
-        }
-
-        /// <summary>Builds the system's star far off in a fixed direction as stacked additive billboards: a
-        /// coloured corona (the star tint) with a white-hot core on top, so even a deep-red or blue star
-        /// reads as a real bright sun disc you can fly toward — not a vague coloured wash.</summary>
-        private void BuildSun()
-        {
-            _sunColor = FlightStarColor(); // #3075: the star of the system the flight is in (SpaceView.Sun.cs)
-
-            var go = new GameObject("Sun");
-            go.transform.SetParent(_root.transform, false);
-            _sun = go.transform;
-
-            _sunMat = MakeSunLayer(_sun, _sunColor, SunCorona);                     // outer corona (star colour)
-            _sunCoreMat = MakeSunLayer(_sun, SunCoreColor(_sunColor), 150f);        // hot core, still in the star's colour (#3077)
-            MakeSunLayer(_sun, Color.white, SunCentreSize);                         // blazing white centre
-            FollowPreset();
-        }
-
-        private Material MakeSunLayer(Transform parent, Color color, float size)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = "SunLayer";
-            StripCollider(go);
-            go.transform.SetParent(parent, false);
-            go.transform.localScale = Vector3.one * size;
-
-            var shader = Shader.Find("BlocksBeyondTheStars/SunGlow") ?? Shader.Find("Unlit/Color");
-            var mat = new Material(shader) { mainTexture = GenerateGlowTexture() };
-            mat.SetColor("_Color", ShaderColor.Srgb(color));
-
-            var mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            return mat;
-        }
-
-        /// <summary>Keeps the sun at a fixed direction + far distance from the camera (so it stays at the
-        /// "horizon" of space) and faces it square-on as a billboard (its layers keep their own sizes).</summary>
-        private void BillboardSun()
-        {
-            if (_sun == null || Camera == null)
-            {
-                return;
-            }
-
-            // Aim the visible sun at the true system star (so its direction agrees with the bodies' sun-lit
-            // phases), keeping it far off at the "horizon" of space. Fall back to the stylised fixed direction.
-            Vector3 dir = _hasStar ? (_starLocal - Camera.transform.localPosition) : SunDir;
-            if (dir.sqrMagnitude < 1e-4f)
-            {
-                dir = SunDir;
-            }
-
-            _sun.localPosition = Camera.transform.localPosition + dir.normalized * 1500f;
-            // A disc turned to the eye is drawn out to an egg at the side of a wide picture; one that lies in the picture's own plane
-            // stays a circle there.
-            _sun.rotation = SpaceLook.Fine ? Camera.transform.rotation : Quaternion.LookRotation(_sun.position - Camera.transform.position, Vector3.up);
-            _sun.localScale = Vector3.one;
         }
 
         /// <summary>Per-frame upkeep of the scene's bodies (#2175/#2177). Cheap per frame (a rotation each); the weather

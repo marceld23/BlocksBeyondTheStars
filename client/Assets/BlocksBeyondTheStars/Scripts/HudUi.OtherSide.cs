@@ -142,7 +142,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             PlaceBlip(_compassGate, have, new Vector3(view.GateX, view.GateY, view.GateZ), radius, out float dist);
-            bool rowFree = _lastCompassCoreDist < 0 && _lastCompassStoryDist < 0 && _lastCompassFragDist < 0;
+            bool rowFree = _lastCompassCoreDist < 0 && _lastCompassStoryDist < 0 && _lastCompassFrag.Metres < 0;
             int distNow = have && rowFree ? Mathf.RoundToInt(dist) : -1;
             if (distNow != _lastCompassGateDist)
             {

@@ -18,6 +18,7 @@ public sealed class FakeNpcLines : IAiMissionProvider
 {
     private readonly Func<NpcLinesRequest, string[]?> _answer;
     private readonly ManualResetEventSlim? _gate;
+    private readonly List<NpcLinesRequest> _requests = new();
     private int _calls;
 
     public FakeNpcLines(Func<NpcLinesRequest, string[]?> answer, ManualResetEventSlim? gate = null)
@@ -28,7 +29,18 @@ public sealed class FakeNpcLines : IAiMissionProvider
 
     public int Calls => Volatile.Read(ref _calls);
 
-    public List<NpcLinesRequest> Requests { get; } = new();
+    /// <summary>The requests so far, as a copy: work the world started before the test took over (VEGA's news that a settler moved in) runs
+    /// off the game thread and may still add one while the test reads.</summary>
+    public IReadOnlyList<NpcLinesRequest> Requests
+    {
+        get
+        {
+            lock (_requests)
+            {
+                return _requests.ToArray();
+            }
+        }
+    }
 
     public MissionPlan? Generate(string context) => null;
 
@@ -39,9 +51,9 @@ public sealed class FakeNpcLines : IAiMissionProvider
     public string[]? GenerateNpcLines(NpcLinesRequest request)
     {
         Interlocked.Increment(ref _calls);
-        lock (Requests)
+        lock (_requests)
         {
-            Requests.Add(request);
+            _requests.Add(request);
         }
 
         _gate?.Wait(TimeSpan.FromSeconds(10));

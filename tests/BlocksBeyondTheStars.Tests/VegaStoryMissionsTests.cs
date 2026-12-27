@@ -438,6 +438,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
         Settle(server, ann);
         Assert.Equal(new[] { "m_runes" }, server.RunningMissionsForTest(ann));
         Assert.Equal("story.vega.obj.monument", server.ObjectiveKeyForTest("Ann")); // the lead's placed text: one is here
+        Assert.Equal((0, 0), server.ObjectiveCounterForTest("Ann")); // #4716: "(2/16)" here read as sixteen monuments
 
         server.TickStoryLeadsForTest(ann); // the marker of the mission's bridged lead: a ping for Ann only
         Assert.Contains(server.VisibleMarkersForTest("Ann"), m => m.Ping && m.OwnerId == "Ann");

@@ -81,7 +81,7 @@
   "story.tutorial.ch.c16": "Creative tools",
   "story.tutorial.ch.c16.sum": "Painting blocks, new forms and colours, copying whole builds — and your own look.",
   "story.tutorial.ch.c18": "Explorer",
-  "story.tutorial.ch.c18.sum": "How to find things: chests and caches, ruins and wrecks, settlers' tips, data cubes and wrecks in space.",
+  "story.tutorial.ch.c18.sum": "How to find things: chests and caches, ruins and wrecks, settlers' tips, DataQubes and wrecks in space.",
 
   "story.tutorial.b1.walk.start": "Let's start with walking: take a few steps ({key:Move}) and look around ({key:Look}).",
   "story.tutorial.b1.walk.chip": "Walk a few steps",
@@ -202,7 +202,7 @@
   "story.tutorial.c2.costs.start": "Every blueprint shows what it costs: knowledge, materials and sometimes data fragments. At your cockpit: menu ({key:UiMenu}), Blueprints.",
   "story.tutorial.c2.costs.chip": "Research one more blueprint",
   "story.tutorial.c2.costs.hint": "Not enough knowledge? Scan new things. Short of materials? Each blueprint lists exactly what it needs.",
-  "story.tutorial.c2.cube.start": "Glowing data cubes hold little games. Press {key:Interact} at one to download it, then play it under DataQubes in your menu — it teaches knowledge.",
+  "story.tutorial.c2.cube.start": "Glowing DataQubes hold little games. Press {key:Interact} at one to download it, then play it under DataQubes in your menu — it teaches knowledge.",
   "story.tutorial.c2.cube.chip": "Play a DataQube game",
   "story.tutorial.c2.cube.hint": "Your games are in the menu ({key:UiMenu}), behind the DataQubes button at the top. Every new star you earn is knowledge.",
   "story.tutorial.c2.runes.start": "Rune stones tell old stories. One stands on this world that you haven't read yet: walk up to it and scan its runes ({key:Scan}).",
@@ -476,7 +476,7 @@
   "story.tutorial.c18.ruin.chip": "Reach a ruin or a wreck",
   "story.tutorial.c18.ruin.hint": "Look around as you travel — I speak up when something is in reach. Your map {key:PlanetMap} keeps what you have found.",
   "story.tutorial.c18.ruin.start_none": "This world has no buried ruins or crashed wrecks. Keep your eyes open anyway: chests hide in caves and old towns.",
-  "story.tutorial.c18.tips.start": "Settlers who like you point out hidden chests on your map. Glowing data cubes hold games: press {key:Interact} at one to download it.",
+  "story.tutorial.c18.tips.start": "Settlers who like you point out hidden chests on your map. Glowing DataQubes hold games: press {key:Interact} at one to download it.",
   "story.tutorial.c18.wreck.start": "Wrecks drift in space too. When I pick up a wreck's signal, fly there — salvage waits inside, and old logs tell their story.",
   "story.tutorial.c18.wreck.chip": "Find a wreck in space",
   "story.tutorial.c18.wreck.hint": "Set the wreck as your waypoint on the chart {key:FlightMap}. A debris field counts too."

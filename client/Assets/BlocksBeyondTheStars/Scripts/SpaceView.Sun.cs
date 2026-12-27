@@ -1,87 +1,67 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
-using BlocksBeyondTheStars.Networking.Messages;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The colour of the flight view's star (#3075): the star of the system the flight is in, read from the star map
-    /// (<see cref="FlightStar"/>) — the environment's sun colour belongs to the world last landed on, and a hyperjump in
-    /// flight brings no new environment, so every system used to show the departure system's star.
+    /// The flight view and its star (#3075, #4725): <see cref="SpaceStar"/> draws it and knows its colour and its limit; here is what the
+    /// scene, the helm and the suit ask of it.
     /// </summary>
     public sealed partial class SpaceView
     {
-        /// <summary>How far the star's core is washed toward white — 0.85 read white-hot whatever the star (#3077 made it
-        /// 0.6, #3125 0.3: with the white centre on top, 0.6 still clipped most of the disc to white).</summary>
-        private const float SunCoreWhite = 0.3f;
+        private Color SunColor => _star != null ? _star.Color : SpaceStar.Plain;
 
-        /// <summary>#3125: the size of the blazing white centre on top of the core (it was 64 — the star's colour showed only
-        /// as a thin rim around it).</summary>
-        private const float SunCentreSize = 44f;
-
-        /// <summary>The size of the corona, and of the drawn one, which falls off softly enough to reach farther.</summary>
-        private const float SunCorona = 320f, SunCoronaDrawn = 720f;
-
-        private static readonly int CoronaId = Shader.PropertyToID("_Corona");
-        private static readonly int DiscId = Shader.PropertyToID("_Disc");
-
-        private Material _sunCoreMat;
-        private StarMapData _sunMap; // the star map the star was last coloured from
-
-        /// <summary>The star of the system the flight is in; the environment's sun, then the stylised default, as fallbacks.</summary>
-        private Color FlightStarColor()
+        /// <summary>The star after a change of the preset or of the star map, and the far hulls' skins that lie in its light.</summary>
+        private void FollowStar()
         {
-            _sunMap = Game?.StarMap;
-            int rgb = FlightStar.ColorOf(_sunMap, Game?.Environment != null ? Game.Environment.SunColor : 0);
-            Color star = rgb != 0 ? Rgb(rgb) : new Color(1f, 0.96f, 0.88f);
-            StarLight.Take(star);
-            return star;
-        }
-
-        private static Color SunCoreColor(Color star) => Color.Lerp(star, Color.white, SunCoreWhite);
-
-        /// <summary>The star and the far hulls for the graphics preset of the moment, also when it changes in flight: on a desktop from
-        /// Medium up the outer layer is a wide drawn glow, the middle one the star's own disc, and the far skins lie in its light.
-        /// Potato, Low and the browser keep the plain round glow, which costs no noise, and plain skins. The corona's material
-        /// tells which of the two is on screen.</summary>
-        private void FollowPreset()
-        {
-            bool fine = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
-            if (_sunMat == null || !_sunMat.HasProperty(CoronaId) || (_sunMat.GetFloat(CoronaId) > 0.5f) == fine)
-            {
-                return;
-            }
-
-            _sunMat.SetFloat(CoronaId, fine ? 1f : 0f);
-            _sunCoreMat.SetFloat(DiscId, fine ? 1f : 0f);
-            _sun.GetChild(0).localScale = Vector3.one * (fine ? SunCoronaDrawn : SunCorona);
-            DropHullSkins();
-        }
-
-        /// <summary>A star map that arrives after the scene was built (normally it comes in the same network batch as the
-        /// flight state) re-tints the star — corona, core and the lens flare that reads <see cref="_sunColor"/> — and has the far
-        /// hulls' skins, which carry its light in their colours, made anew.</summary>
-        private void RetintSunOnNewMap()
-        {
-            if (_sunMat == null || ReferenceEquals(_sunMap, Game?.StarMap))
-            {
-                return;
-            }
-
-            Color lit = StarLight.Key;
-            _sunColor = FlightStarColor();
-            if (StarLight.Key != lit)
+            if (_star != null && _star.Follow(Game))
             {
                 DropHullSkins();
             }
+        }
 
-            _sunMat.SetColor("_Color", ShaderColor.Srgb(_sunColor));
-            if (_sunCoreMat != null)
+        /// <summary>The room that what the server hung into the scene leaves for the star's ball. It is no part of the bodies' layout.</summary>
+        private float RoomBesideStations(Vector3 star)
+        {
+            float room = float.MaxValue;
+            var space = Game?.Space;
+            if (space?.Entities == null)
             {
-                _sunCoreMat.SetColor("_Color", ShaderColor.Srgb(SunCoreColor(_sunColor)));
+                return room;
             }
+
+            foreach (var e in space.Entities)
+            {
+                Vector3 off = new Vector3(e.X, e.Y, e.Z) - star;
+                room = Mathf.Min(room, e.Kind switch
+                {
+                    "SpaceStation" => StarPlace.RoomBesideStation(off.x, off.y, off.z, e.Z, e.Id.StartsWith("pstation:", System.StringComparison.Ordinal)),
+                    "Wreck" or "Wormhole" => off.magnitude - 12f,
+                    "DebrisField" => off.magnitude - 20f,
+                    _ => float.MaxValue,
+                });
+            }
+
+            return room;
+        }
+
+        /// <summary>The soft stop before the star's limit, for the ship and the suit. In a planet's landing zone there is none.</summary>
+        private Vector3 BrakeAtStar(Vector3 from, Vector3 move, float topSpeed)
+        {
+            if (_star == null || !_star.Place.Stands)
+            {
+                return move;
+            }
+
+            float zone = float.MaxValue;
+            foreach (var body in _landables)
+            {
+                zone = Mathf.Min(zone, (body.Pos - from).magnitude - (body.Radius + KeepOutMargin + LandBand));
+            }
+
+            return _star.Brake(from, move, topSpeed * Time.deltaTime, zone);
         }
     }
 
@@ -98,11 +78,29 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far a hull's texture fades toward its blocks' mean colour at the flight camera's distance.</summary>
         private const float Calm = 0.5f;
 
+        /// <summary>Within this many units of the star's limit its light on the hulls around grows, by at most a quarter.</summary>
+        internal const float NearReach = 150f;
+        private const float NearGain = 0.25f;
+
+        /// <summary>How long that takes to go and to come back where a big hull's blocks are drawn, seconds.</summary>
+        private const float AloneSeconds = 1.5f;
+
+        private static float _alone = 1f;
+
         private static readonly int CalmId = Shader.PropertyToID("_Sc_SpaceCalm");
 
         /// <summary>The light's linear colour, luminance about 1: enough of the star's hue to tell an orange sun from a blue one,
         /// too little to repaint a painted hull.</summary>
         internal static Color Key { get; private set; } = Color.white;
+
+        /// <summary>How near the ship is to the star's limit, 0 to 1 (<see cref="SpaceStar"/>).</summary>
+        internal static float Near { get; set; }
+
+        internal static float Gain => 1f + (NearGain * Near * _alone);
+
+        /// <summary>A big hull's far skin carries the plain light in its colours, so its blocks get no stronger one, or the hull would jump
+        /// where they take over. Once per frame.</summary>
+        internal static void Beside(bool bigHull) => _alone = Mathf.MoveTowards(_alone, bigHull ? 0f : 1f, Time.deltaTime / AloneSeconds);
 
         internal static void Take(Color star)
         {
@@ -160,7 +158,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>From the flight camera a block is a few dozen pixels wide, and its point-filtered texture breaks up into stripes
         /// and noise. The desktop presets from Medium up fade it toward the block's mean colour there; 0 outside the flight view.</summary>
-        internal static void CalmHulls(bool flying) =>
+        internal static void CalmHulls(bool flying)
+        {
+            Near = flying ? Near : 0f;
             Shader.SetGlobalFloat(CalmId, flying && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? Calm : 0f);
+        }
     }
 }

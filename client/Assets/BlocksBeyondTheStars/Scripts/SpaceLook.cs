@@ -59,7 +59,7 @@ namespace BlocksBeyondTheStars.Client
 
         public static float Ambient => Fine ? FineAmbient : PlainAmbient;
 
-        public static float Sun => Fine ? FineSun : PlainSun;
+        public static float Sun => Fine ? FineSun * StarLight.Gain : PlainSun;
 
         public static float Below => Fine ? FineBelow : PlainBelow;
 

@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Client
         [System.ThreadStatic] private static MeshBuild _meshBuildScratch;
 
         /// <summary>The per-build state of <see cref="BuildGeometry"/> and the rules its cells share.</summary>
-        private sealed class MeshBuild
+        private sealed partial class MeshBuild
         {
             public ChunkMeshData Data;
             public ChunkData Chunk;
@@ -164,9 +164,14 @@ namespace BlocksBeyondTheStars.Client
             /// (ChunkMesher.DeviceForms.cs) does not fill its cell either — by its block id alone, so the answer is the same
             /// in every chunk.
             /// </summary>
-            public bool ShapedNeighbourOpens(int px, int py, int pz)
+            public bool FormNeighbourOpens(int px, int py, int pz)
                 => (Shape != null && !ShapeCode.IsCube(Shape(px, py, pz)) && !Traits.Has(World(px, py, pz), TraitTorchProp))
                    || (DeviceForms && Traits.DeviceFormOf(World(px, py, pz)) != null);
+
+            /// <summary><see cref="FormNeighbourOpens"/>, or a crown body that a cluster replaces near the eye
+            /// (ChunkMesher.CrownBodies.cs).</summary>
+            public bool ShapedNeighbourOpens(int px, int py, int pz)
+                => FormNeighbourOpens(px, py, pz) || (RecordCrowns && CrownBodyAt(px, py, pz) != CrownBodyKind.None);
 
             /// <summary>#4708: whether the cell holds a building form or a lamp water can stand in, by the shared non-full list
             /// (<see cref="WetCell.IsNonFullKey"/>) or its shape. Not a trapdoor, which is a door however thin it is, and not
@@ -181,7 +186,7 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Whether water shows a face toward a form or a formed device: only while that one stands dry. A wet one
             /// draws the water of its own cell (#4708).</summary>
             public bool DryFormOpensWater(int px, int py, int pz)
-                => ShapedNeighbourOpens(px, py, pz) && !Water.WetForm(px, py, pz);
+                => FormNeighbourOpens(px, py, pz) && !Water.WetForm(px, py, pz);
 
             /// <summary>Whether the water of a cell ends in it, a little below the cell's top: under open air, a dry plant or a dry
             /// form. One rule for the water blocks and for the wet cells between them (#4708), or the surface under a jetty would
@@ -193,10 +198,16 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Only a device form opens the face: the neighbour draws it, but records no collider face (the
             /// device's collider is still the cube). #4339: only for a device that HAS a collider — a furniture lamp is
             /// walked through like the lantern, so the wall, floor or ceiling beside it must keep its own collider face
-            /// (otherwise a player standing beside a table lamp would fall into the floor under it).</summary>
+            /// (otherwise a player standing beside a table lamp would fall into the floor under it). A crown body is the same
+            /// case: a full cube to everything but the eye.</summary>
             public bool FormOnlyOpens(int px, int py, int pz)
             {
                 var id = World(px, py, pz);
+                if (RecordCrowns && CrownBodyAt(id, px, py, pz) != CrownBodyKind.None)
+                {
+                    return true;
+                }
+
                 return DeviceForms && Traits.DeviceFormOf(id) != null && Traits.Has(id, TraitCollidable)
                        && (Shape == null || ShapeCode.IsCube(Shape(px, py, pz)));
             }
@@ -207,7 +218,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 var id = Chunk.Get(x, y, z);
                 return Traits.ExposesOpaqueFace(id) || !ShapeCode.IsCube(Chunk.GetShape(x, y, z)) // a cube with a stored front (#2124) is still a cube
-                    || (DeviceForms && Traits.DeviceFormOf(id) != null); // Device forms: a formed device has gaps to look through
+                    || (DeviceForms && Traits.DeviceFormOf(id) != null) // Device forms: a formed device has gaps to look through
+                    || (RecordCrowns && CrownBodyAt(id, (Chunk.Coord.X * WorldConstants.ChunkSize) + x,
+                        (Chunk.Coord.Y * WorldConstants.ChunkSize) + y, (Chunk.Coord.Z * WorldConstants.ChunkSize) + z) != CrownBodyKind.None);
             }
 
             /// <summary>

@@ -27,13 +27,47 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way, one look for all crowns, a sun to fly to (#4715–#4727) — 🔨 2026-12-27 (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
+
+- **Falling water runs down in white strands (#4715)** (`BbtsWaterFall`). Before, bright waves lay across every fall about 1.65 m apart, on every preset: the streaks followed the height, and the water tile has level
+  bands of its own. Medium and High draw two layers, Low, Potato and the browser one; a fall takes the tile's mean colour on every preset. Guard: `WaterfallLookTests`.
+- **A story task shows no number (#4716).** "(2/16)" beside VEGA's task counted story points, so shooting Guardian machines moved it and it stood still once the 40 machines that count were shot. The Journal's story meter
+  shows how far the story is. The training and the other stories keep their real counts.
+- **The monument tasks say what to do (#4717)**: find the monument and scan its runes; VEGA's hint names the rune stone and the scanner, 14 languages. Her marker no longer leads to a fossil: bones carry no runes.
+- **The water's surface seen from below (#4718)** (`BbtsWaterBelow`, Medium and High): overhead a round window to the world above, farther out only the water's own colour, dark in a cave. Before, it mirrored the sky at every angle, and
+  rays that met something on the screen drew blue specks into the red of a sunset. Low, Potato and the browser never had this and stay as they were.
+- **HUD off means off (#4719).** VEGA's task box, her lines and her voice stayed on F10, and so did the planet card, the chat lane, the players' centre hint, the finale's banners, the block frame, the placement previews, the outline of an
+  aimed Crystal Net, the hull boxes, the workshop frame and the "z z z". All go now; her lines wait. The landing-pad chooser was the other way round: hidden while it held the ship, now it stays. Guard: `HudOffWiringTests`.
+- **Days by distance from the sun (#4720)** (`SunDistance`, `DistanceLight`): 110 % on the first orbit, 80 % on the sixth and beyond, never darker than a storm; nights, storms and the start planet are not dimmed. Every preset.
+- **The campfire in front of a lodge is low (#4721)**, in lodges that already stand too (healed when the chunk is loaded, like the flower pots of #4572). A guard now builds every structure made in code and looks for props without their form.
+  Its pins (`lodge:*`, the `edits` of seven worlds with a lodge) were renewed on purpose; no block, marker or record moved.
+- **Open sides of water look like water (#4722)**: no tile picture on any preset, a lamp lights them in the world's own water colour, and they have a soft edge at the surface.
+- **The story shows the way (#4723).** VEGA marks every unread net fragment of the world you are on as soon as your story has started, also during the training or beside another lead; near one, the compass says how far above or below you
+  it lies ("Signal 3 m ▼ 16"). When nothing of the chapter is open here, the chip names a net fragment or a settlement job again before "Explore", stops asking for machines after the 40 that count, and knows places a jump lane reaches. A
+  collected fragment's marker goes at once (it stayed on the clients). One name per thing in all 14 languages: **net fragment** (story), **data fragment** (item), **DataQube** (minigame).
+- **VEGA helps when the story stands still (#4727)** (`GameServerStoryHelp`, `LandMapSignals`, `LandMapSpots`). A player who tracks the story in the Journal gets its missions and tips although the basic training is open. The landing map
+  shows the unread net fragments of the body; a world nobody is on shows none while fewer than four fragments are unread, because its wrecks and vaults could take the last ones before the surface gets them. VEGA says once per lead when a
+  place needs a jump generator, and the Journal row notes it. After ten minutes of the player's own play without progress she names one step that can be done here, else the chapter's current lead, at most once per session and only in a quiet
+  moment; a monument only while reading it still moves the story. Neither line is kept in VEGA's notes. Story points, thresholds and where fragments lie are unchanged.
+- **One look for all crowns (#4724)** (`CrownBodies`): giant flowers, giant mushroom caps and Fifi blossoms were large smooth blocks beside trees made of small cubes. High and Medium draw them as clusters of small cubes near the camera and as
+  a painted cube beyond, the other presets as the painted cube, always in the blocks' own colours; the Fifi blossom keeps its picture and its glow. Collision and light are unchanged; a block a player placed stays smooth, except Fifi blossoms.
+- **The star is a place (#4725)** (`StarPlace`, `StarApproach`, `StarSight`, `StarWeather`; `SpaceStar`, `StarBall`): a ball with a radius of up to 48 units that grows as you fly toward it, with glowing gas, turning storms, eruptions, arcs on its
+  edge and a slow glow; storms and colours belong to each star. Ship and suit slow down softly before it and slide round it, the autopilot flies round it. Low, Potato and the browser draw a simpler surface.
+- **Sol's order and the small charts (#4726)** (`OrbitSpacing`, `SystemOrreryLayout`, `BodyChartColours`): Vesta lies inside Ceres, as in reality (existing worlds get it at the next server start). The travel chart and the cockpit hologram keep a
+  readable distance between the star and the first planet and between neighbouring orbits, in every system; order and directions stay. Sol's bodies have their real colours on all three charts.
+- **A test helper that failed the CI of `main` once** (`FakeNpcLines.Requests` hands out a copy now): work started before the test could still add a request while the test read the list.
+- Found on the way, not done: slow glow bands lie across falling lava on Low, Potato and in the browser for the same reason; six kinds of monuments (bridge, watchtower, tomb, ziggurat, colossus, aqueduct) have no name
+  and no text on the scan card; the scattered net fragments lie within about 420 blocks of a world's origin on each axis (only those in wrecks, vaults and monuments lie elsewhere), so who lands far away walks for kilometres. Trader ships, hostile ships and drifting rocks do not know the star's limit and may cross its ball.
+- 📋 Next: the last water sides without their own layers (#4728); giant trees far away without their crown form (#4729, measure first).
+
 ### 📸 Screenshots re-shot on v2026.12.28 (2026-12-27) — ✅
 
 - ✅ All 79 pictures under `docs/screenshots` re-shot on v2026.12.28 (High preset) and reviewed by Marcel picture by picture; no
   file added or removed. Fresh seeds for terrain generation 63. Details: docs/screenshots/README.md § "The current set".
+- ✅ 22 of them taken again on the build with the reworked falls, water and crowns (#4715, #4718, #4724), accepted by Marcel.
 - 📋 The capture tooling (menu walk, VEGA line, views turned toward a site) is still not merged. Only on request.
-- 📋 Seen on the way, cause unknown: vertical water faces (waterfalls of the skylands, the edge of an ice hole) show coarse
-  horizontal zigzag lines.
+- ✅ Seen on the way: vertical water faces (waterfalls of the skylands, the edge of an ice hole) showed coarse horizontal
+  zigzag lines (#4715, above).
 
 ### 🌊 Water without dry boxes, geysers with a real opening (#4707–#4710) — ✅ 2026-12-26 (PR #4711, `9f74c0c7f`), released in v2026.12.28 (client + Client.Core + Shared + server + tests + docs; no new texts, no save, protocol or terrain change, works in existing worlds)
 

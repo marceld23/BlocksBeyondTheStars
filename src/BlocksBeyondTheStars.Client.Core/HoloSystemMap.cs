@@ -86,6 +86,9 @@ public sealed class HoloSystemMap
     /// <summary>Clear chart units every dot keeps to the rim.</summary>
     public const float MarkerPad = 2f;
 
+    /// <summary>How the map keeps its orbits readable: the moons are smaller than the planets already, and they travel.</summary>
+    public static readonly OrbitSpacing Spacing = new(StarRadius, 1f, satellitesCircle: true);
+
     /// <summary>The time lapse: an orbit of one day takes this many seconds, and the time grows with the square root of
     /// the period.</summary>
     public const float SecondsPerRootDay = 12f;
@@ -147,7 +150,8 @@ public sealed class HoloSystemMap
     public static HoloSystemMap Build(IReadOnlyList<NetBody?>? bodies, string? activeBodyId)
     {
         bodies ??= Array.Empty<NetBody?>();
-        var layout = SystemOrreryLayout.Layout(bodies, ChartHalf, MarkerPad, b => DotRadius(b, activeBodyId));
+        var layout = SystemOrreryLayout.Layout(bodies, ChartHalf, MarkerPad, b => DotRadius(b, activeBodyId), Spacing,
+            b => DotRadius(b, null));
         var markers = layout.Markers;
         int n = markers.Count;
 

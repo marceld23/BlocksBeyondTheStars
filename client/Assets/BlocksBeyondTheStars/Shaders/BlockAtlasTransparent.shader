@@ -288,17 +288,34 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                 return bed + clamp((bed - 0.25 * BedAround(uv, 0.8 * _CameraOpaqueTexture_TexelSize.xy)) * amount, -most, most);
             }
 
+            // The world's water colour at `wp` (#1758); mode 2 lays static rainbow bands across the world. White for the classic water.
+            float3 WaterTintAt(float3 wp)
+            {
+                if (_Sc_WaterMode <= 1.5)
+                {
+                    return _Sc_WaterMode > 0.5 ? _Sc_WaterTint.rgb : float3(1.0, 1.0, 1.0);
+                }
+
+                float hue = frac((wp.x + wp.z) / 96.0);
+                return lerp(float3(0.5, 0.5, 0.5), saturate(abs(frac(hue + float3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0), 0.85);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 float panePx = clamp(max(length(ddx(i.uv)), length(ddy(i.uv))) * 64.0, 1e-4, 0.5); // a pixel in tile units
                 float3 albedo = tex.rgb;
-                if (_Sc_ScreenFx > 0.5 && i.water.x > 0.5 && i.water.x < 3.5 && _Sc_Look2.x > 0.0 && _Sc_LookSea.y < 0.5)
+                bool falls = i.water.x > 3.5 && i.water.x < 4.5;
+                // The open side of standing water carries no mode (#4722): it is what the water branch below takes for water without one.
+                bool flank = tex.a < 0.95 && abs(i.water.x) < 0.5 && i.mat.a < 0.125;
+                bool still = flank || (i.water.x > 0.5 && i.water.x < 3.5 && (_Sc_ScreenFx > 0.5 || _Sc_Underwater.x < 0.5)); // the lower tiers draw the surface over a diver by its picture alone
+                if ((still || falls) && _Sc_Look2.x > 0.0 && _Sc_LookSea.y < 0.5)
                 {
-                    // Water takes its tile's average colour: the tile's picture repeated once per block drew a grid. A water
-                    // tile a player painted keeps its picture.
+                    // Water takes its tile's average colour, on every tier: the tile's picture repeated once per block drew a grid, its
+                    // level bands drew lines across a waterfall (#4715), and the headlamp brought it back on every open side (#4722).
+                    // A water tile a player painted keeps its picture.
                     float2 waterCell = (floor(i.uv * 32.0) + 0.5) / 32.0;
-                    albedo = lerp(albedo, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, waterCell, _Sc_Look2.x).rgb, 0.85);
+                    albedo = lerp(albedo, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, waterCell, _Sc_Look2.x).rgb, falls || flank ? 1.0 : 0.85);
                 }
 
                 float3 sunLight = (_Sc_Light.a < 0.5) ? float3(1, 1, 1) : _Sc_Light.rgb;
@@ -343,12 +360,19 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
                 // #3229: the headlamps on the pane or the water body, with the face's own gloss (a lake and polished glass
                 // glint where they face the lamp). The gas branches below replace `col` — a haze takes no glint.
-                float3 lamps = BbtsHeadlamps(i.wp, N, normalize(_WorldSpaceCameraPos - i.wp), albedo, float3(0.04, 0.04, 0.04),
+                // An open side of water sends a lamp's light back in the water's own colour and without the broad sheen of a wet wall
+                // (#4722): it stands square to the beam, and on the tile's colour, five times as bright, it was a painted white slab.
+                float3 wtint = WaterTintAt(i.wp);
+                float3 waterHue = _Sc_WaterMode > 0.5 ? BbtsWaterHue(wtint) : BBTS_WATER_CLASSIC;
+                bool plainFlank = flank && _Sc_LookSea.y < 0.5; // a painted tile keeps its own
+                float3 lampSkin = plainFlank ? BbtsWaterDeep(waterHue) * (_Sc_ScreenFx > 0.5 ? 1.0 : BBTS_WATER_PLAIN) : albedo;
+                float lampSheen = plainFlank ? (_Sc_ScreenFx > 0.5 ? 0.0 : 0.01) : 0.04; // the richer tiers mirror the lamp itself below
+                float3 lamps = BbtsHeadlamps(i.wp, N, normalize(_WorldSpaceCameraPos - i.wp), lampSkin, lampSheen.xxx,
                     clamp(1.0 - i.mat.r, 0.08, 1.0));
 
                 if (_Sc_ScreenFx > 0.5)
                 {
-                    lamps += BbtsFxLights(i.wp, N, albedo);
+                    lamps += BbtsFxLights(i.wp, N, lampSkin);
                 }
 
                 col += lamps;
@@ -509,25 +533,13 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         col = BbtsWaterBody(col, albedo); // the classic water; a world's own water colour is laid on below
                     }
 
-                    // Under an orange, red or blue star and in the evening the water takes the light's full colour (BbtsWaterBody).
-                    float3 waterLight = lerp(light, dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, 0.7 * _Sc_Look.x * saturate(_Sc_LookSunDir.w));
-
                     // #1758 (school club wave 3): the world's water colour. A luminance recolour keeps the wave
-                    // shading; mode 2 lays static rainbow bands across the world (by position, never animated).
-                    // `wtint` stays in scope: the screen-space block below composites the BED through the water
-                    // and tints the depths, and both must follow the world's colour or a sandy shallow sea reads
+                    // shading (WaterTintAt, further up). The screen-space block below composites the BED through the water
+                    // and tints the depths, and both follow `wtint` too, or a sandy shallow sea reads
                     // as sand with a faint hue and a deep one as the classic blue (seen in a playtest, 2026-09-11).
-                    float3 wtint = float3(1.0, 1.0, 1.0);
                     if (_Sc_WaterMode > 0.5)
                     {
                         float wlum = dot(col, float3(0.299, 0.587, 0.114));
-                        wtint = _Sc_WaterTint.rgb;
-                        if (_Sc_WaterMode > 1.5)
-                        {
-                            float hue = frac((i.wp.x + i.wp.z) / 96.0);
-                            wtint = saturate(abs(frac(hue + float3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0);
-                            wtint = lerp(float3(0.5, 0.5, 0.5), wtint, 0.85);
-                        }
                         col = lerp(col, wlum * wtint * 2.2, 0.85);
                     }
 
@@ -537,9 +549,8 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     float3 Vw = normalize(i.wp - _WorldSpaceCameraPos);
                     float eyeDist = distance(i.wp, _WorldSpaceCameraPos);
                     float flatDist = distance(i.wp.xz, _WorldSpaceCameraPos.xz);
-                    bool dive = _Sc_Underwater.x > 0.5; // from below the surface is a see-through sheet, as it always was
+                    bool dive = _Sc_Underwater.x > 0.5; // from below the surface has a look of its own (#4718): a window overhead, the water itself around it
                     bool painted = _Sc_LookSea.y > 0.5; // a water tile a player painted keeps its picture as the water's colour
-                    float3 waterHue = _Sc_WaterMode > 0.5 ? BbtsWaterHue(wtint) : BBTS_WATER_CLASSIC;
                     // The open surface of Medium and High (WaterSurface.hlsl), seen from above; the sides of a body of water, a painted
                     // tile and whatever carries no water mode keep the plain one.
                     #ifdef BBTS_SEA_SURFACE
@@ -556,21 +567,25 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                             + lamps;
                     }
 
+                    // The open side of a body of water belongs to its surface (#4722): lighter just below the edge, where the light comes
+                    // in, and a little darker further down. `under` = how far below the face's own upper edge, by the tile's coordinate
+                    // (its inset is 0.001 of the atlas): under a ceiling a side is a whole block high, elsewhere it ends at the surface.
+                    bool brink = plainFlank && abs(N.y) < 0.5 && !dive;
+                    float under = brink ? 1.0 - saturate((frac(i.uv.y * 32.0) - 0.032) / 0.936) : 1.0;
+                    col *= brink ? lerp(1.25, 0.90, smoothstep(0.0, 1.0, under)) : 1.0;
+
                     float3 ownBody = col; // the body alone: what lies on it is added once the depth is known
                     float3 laidOn = float3(0.0, 0.0, 0.0); // a brook's bright ripples
                     if (mode > 3.5)
                     {
-                        // Waterfall flank: a bright sheet of streaks racing straight DOWN the face. Procedural on
-                        // world height (atlas UVs can't scroll); sin(k*y + w*t) translates the pattern downward.
-                        // `across` only ever enters as a NESTED perturbation (a per-column phase offset): added
-                        // linearly to the phase it tilted the streaks ~41 degrees into a diagonal glare (#1853).
-                        float across = i.wp.x + i.wp.z;
-                        float ph = i.wp.y * 3.0 + t * 6.5;
-                        float rip = 0.5 + 0.5 * sin(ph + sin(across * 2.3) * 1.5);
-                        col += light * 0.12 * rip;
-                        float streak = smoothstep(0.84, 1.0, sin(ph * 1.27 + sin(across * 2.9) * 1.2));
-                        col = lerp(col, light * float3(0.95, 0.98, 1.0), streak * 0.45);
-                        alpha = saturate(alpha + streak * 0.30 + rip * 0.06);
+                        // Waterfall flank: a bright sheet of strands racing straight DOWN the face, procedural on the world
+                        // position (atlas UVs can't scroll).
+                        float2 fall = BbtsWaterFall(i.wp, N, Vw, eyeDist, t, _Sc_ScreenFx > 0.5);
+                        float3 spray = lerp(dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, light, 0.3); // thin white in a warm sun's full colour is brown on dark water
+                        spray += 3.0 * dot(lamps, float3(0.2126, 0.7152, 0.0722)); // a lamp on the fall whitens its strands too, or they lay dark in the beam
+                        col += spray * 0.12 * fall.y;
+                        col = lerp(col, spray * float3(0.95, 0.98, 1.0), fall.x * 0.45);
+                        alpha = saturate(alpha + fall.x * 0.30 + fall.y * 0.06);
                     }
                     else
                     {
@@ -612,8 +627,8 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
                         // Open water: a soft moving sun glint, plus an animated rippled foam band where the
                         // surface meets the shore (i.water.y fades over the last three blocks).
-                        // On Medium and High the ripples themselves carry the light (BbtsWaterSlope); the lower tiers, the view from
-                        // below and a painted tile take the plain glint, for the light and for the shimmer below.
+                        // On Medium and High the ripples themselves carry the light (BbtsWaterSlope); the lower tiers and a painted
+                        // tile take the plain glint, for the light and for the shimmer below.
                         bool simple = _Sc_ScreenFx <= 0.5 || dive || painted;
                         float3 glint = float3(0.0, 0.0, 0.0);
                         UNITY_BRANCH
@@ -638,6 +653,15 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                             col = lerp(col, light * float3(0.97, 0.99, 1.0), f * 0.85);
                             alpha = saturate(alpha + f * 0.45);
                             foamKeep = max(foamKeep, f * (_Sc_ScreenFx > 0.5 ? 0.25 : 0.50));
+                        }
+
+                        if (brink)
+                        {
+                            // The edge itself: a thin line of light that wavers a little, gone before it is thinner than a pixel.
+                            float ebb = _Sc_ScreenFx > 0.5 ? BbtsNoise2(float2((i.wp.x + i.wp.z) * 1.3 + t * 0.25, t * 0.3)).x : 0.5;
+                            float brim = (1.0 - smoothstep(0.015, 0.045 + 0.05 * ebb, under)) * (1.0 - smoothstep(18.0, 40.0, eyeDist));
+                            col = lerp(col, light * float3(0.95, 0.98, 1.0), brim * 0.30);
+                            foamKeep = max(foamKeep, brim * (0.20 + 0.20 * ebb));
                         }
 
                         // Calm basin: a barely-there slow shimmer for whatever weight is left.
@@ -698,6 +722,8 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         bedUV = BbtsSeaScreen(i.wp + Vw * sunk + bend, screenUV);
                     }
                     #endif
+                    // From below the world above is bent by the ripples alone: before the open sky there is no depth to go by.
+                    bedUV = dive ? screenUV + wave.xy * (0.25 / max(eyeDist * 0.35, 1.0)) : bedUV;
                     int2 depthSize = (int2)_CameraDepthTexture_TexelSize.zw;
                     int2 bentAt = clamp((int2)(bedUV * depthSize), int2(0, 0), depthSize - 1);
                     bedUV = LinearEyeDepth(LoadSceneDepth((uint2)bentAt), _ZBufferParams) < fragEye ? screenUV : bedUV;
@@ -711,21 +737,31 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     float haze = hz.a;
                     if (dive)
                     {
-                        // From below: the simple sheet over the world above it, a little darker and bluer with the way through it.
-                        float3 deepTint = _Sc_WaterMode > 0.5 ? wtint * 0.18 : float3(0.03, 0.10, 0.16);
-                        col = lerp(col, col * 0.6 + waterLight * deepTint, depth01 * 0.45);
-                        alpha = lerp(alpha, saturate(alpha + 0.08), depth01);
+                        // From below (#4718): steeply one looks out at the world above; flatter than Snell's window the surface mirrors
+                        // only the water, which is the murk. No sky and nothing from the screen is mirrored: whether a ripple's ray
+                        // met something was a red or a blue speck at sunset.
+                        float2 lull = wave.xy * 0.5;
+                        float2 below = top ? BbtsWaterBelow(Vw, lull) : float2(1.0, 1.0); // a side is a thin sheet
+                        float3 own = _Sc_FogSky.rgb * (below.y * saturate(BbtsSkyLightScale(i.sky) + _Sc_Indoor * 0.5 * (1.0 - i.sky))); // the murk knows no cave
                         float edge = 1.0 - saturate(column / 0.55); // a faint line where something breaks the surface
                         float froth = BbtsNoise2(i.wp.xz * 2.6 + float2(t * 0.5, -t * 0.4)).x;
                         float ef = saturate(edge * edge * smoothstep(0.25, 0.75, froth + edge * 0.35) * lerp(0.45, 1.0, saturate(i.water.x - 1.0)));
-                        col = lerp(col, light * float3(0.96, 0.99, 1.0), ef * 0.6);
-                        alpha = saturate(alpha + ef * 0.4);
-                        col = lerp(bed, lerp(col, hz.rgb, haze), alpha);
+                        own = lerp(own, dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, ef * 0.25);
+                        if (top)
+                        {
+                            own += BbtsHeadlampMirror(i.wp, reflect(Vw, normalize(float3(-lull.x, 1.0, -lull.y)))) * (1.0 - below.x);
+                        }
+
+                        own = painted ? lerp(own, col, alpha) : own;
+                        own = lerp(own, hz.rgb, haze);
+                        float3 outside = lerp(bed, own, painted ? alpha : 0.35); // the opaque copy carries the murk already
                         if (_Sc_WaterMode > 0.5)
                         {
-                            float clum = dot(col, float3(0.299, 0.587, 0.114));
-                            col = lerp(col, clum * wtint * 1.7, 0.55); // #1758: the world above, seen through coloured water
+                            float clum = dot(outside, float3(0.299, 0.587, 0.114));
+                            outside = lerp(outside, clum * wtint * 1.7, 0.25 * (1.0 - haze)); // #1758: seen through coloured water
                         }
+
+                        col = lerp(own, outside, below.x);
                     }
                     else
                     {
@@ -847,9 +883,9 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     float3 Rw = reflect(Vw, normalize(N - float3(wave.x, 0.0, wave.y) * 0.60));
                     Rw.y = N.y > 0.5 ? max(Rw.y, 0.02) : Rw.y; // a ripple never mirrors what lies under the surface
                     // Looking down one sees INTO the water (#2413), at a flat view it is a mirror: BbtsWaterMirror, the far
-                    // sea's too. From below the surface at most 30 %.
+                    // sea's too. From below nothing is mirrored here (#4718).
                     float facing = BbtsWaterFacing(Vw, rn, wave.z);
-                    float mirror = dive ? 0.3 * lerp(0.08, 1.0, pow(1.0 - facing, 3.2))
+                    float mirror = dive ? 0.0
                         : BbtsWaterMirror(facing, shallow * lab, flatDist, saturate(i.sky * 2.0)) * (1.0 - haze); // the veil lies before the mirror as well
                     #ifdef BBTS_SEA_SURFACE
                     mirror = sea ? BbtsSeaMirror(facing, shallow, flatDist, saturate(i.sky * 2.0)) : mirror; // its veil comes off below, after what a cloud adds, as on the far sea
@@ -890,6 +926,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                         mirror = lerp(mirror, bareMirror, shore.a); // a cloud hidden behind the bank adds nothing, or its outline shows in the bank's image
                     }
                     #endif
+                    steps = dive ? 0 : steps;
                     float3 sp = i.wp;
                     float3 spBefore = i.wp;
                     float stepLen = 0.5;
@@ -1194,6 +1231,23 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                 return o;
             }
 
+            float FallHash(float2 p)
+            {
+                float3 p3 = frac(float3(p.xyx) * 0.1031);
+                p3 += dot(p3, p3.yzx + 33.33);
+                return frac((p3.x + p3.y) * p3.z);
+            }
+
+            // The value noise of LookSurface.hlsl (BbtsNoise2) without its slope.
+            float FallNoise(float2 p)
+            {
+                float2 c = floor(p);
+                float2 f = p - c;
+                float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+                return lerp(lerp(FallHash(c), FallHash(c + float2(1.0, 0.0)), u.x),
+                    lerp(FallHash(c + float2(0.0, 1.0)), FallHash(c + float2(1.0, 1.0)), u.x), u.y);
+            }
+
             fixed4 frag(v2f i) : SV_Target
             {
                 fixed4 tex = tex2D(_MainTex, i.uv);
@@ -1257,16 +1311,15 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     float t = _Time.y;
                     if (mode > 3.5 && mode < 4.5) // #2128: mode 5 (the gas sea) is no waterfall — this fallback pass keeps it calm
                     {
-                        // Waterfall flank: bright streaks racing straight DOWN the face (procedural on world
-                        // height — atlas UVs cannot scroll; sin(k*y + w*t) moves the pattern downward).
-                        // `across` only ever enters as a NESTED perturbation (a per-column phase offset): added
-                        // linearly to the phase it tilted the streaks ~41 degrees into a diagonal glare (#1853).
+                        // Waterfall flank: bright strands racing straight DOWN the face (#4715) — mirrors the URP pass's plain
+                        // layer (BbtsWaterFall, LookSurface.hlsl, which this pass cannot include).
                         float across = i.wp.x + i.wp.z;
-                        float ph = i.wp.y * 3.0 + t * 6.5;
-                        float rip = 0.5 + 0.5 * sin(ph + sin(across * 2.3) * 1.5);
-                        col += light * 0.12 * rip;
-                        float streak = smoothstep(0.84, 1.0, sin(ph * 1.27 + sin(across * 2.9) * 1.2));
-                        col = lerp(col, light * fixed3(0.95, 0.98, 1.0), streak * 0.45);
+                        float strand = FallNoise(float2(across * 3.7, i.wp.y * 0.40 + across * 1.3 + t * 1.8));
+                        float rip = smoothstep(0.15, 0.85, strand);
+                        float3 spray = lerp(dot(light, fixed3(0.2126, 0.7152, 0.0722)).xxx, light, 0.3);
+                        col += spray * 0.12 * rip;
+                        float streak = smoothstep(0.686, 0.886, strand);
+                        col = lerp(col, spray * fixed3(0.95, 0.98, 1.0), streak * 0.45);
                         alpha = saturate(alpha + streak * 0.30 + rip * 0.06);
                     }
                     else

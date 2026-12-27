@@ -115,11 +115,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // Cubes that keep hard edges (the bevel rule of the build loop): fluids and fire, a trunk on a planet, a
-            // painted cube.
+            // painted cube, a crown body.
             uint f = build.Traits.FlagsOf(build.World(nx, ny, nz));
             if ((f & (TraitWater | TraitLava | TraitFire)) != 0 || (build.FloraTint != null && (f & TraitWood) != 0)
                 || (designUv != null && build.Shape != null && ShapeCode.DesignOf(build.Shape(nx, ny, nz)) is var did && did != 0
-                    && designUv(did) != null))
+                    && designUv(did) != null)
+                || build.CrownBodyAt(nx, ny, nz) != CrownBodyKind.None)
             {
                 return true;
             }
@@ -158,8 +159,11 @@ namespace BlocksBeyondTheStars.Client
         /// the rule of the build loop's open mask.</summary>
         private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z, int axis, int sign)
         {
-            int ox = x + (axis == 0 ? sign : 0), oy = y + (axis == 1 ? sign : 0), oz = z + (axis == 2 ? sign : 0);
-            return build.Traits.ExposesOpaqueFace(build.World(ox, oy, oz)) || build.ShapedNeighbourOpens(ox, oy, oz);
+            return BevelFaceOpen(build, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0));
         }
+
+        /// <summary>Whether the cell a cube's face looks into leaves the face open.</summary>
+        private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z)
+            => build.Traits.ExposesOpaqueFace(build.World(x, y, z)) || build.ShapedNeighbourOpens(x, y, z);
     }
 }

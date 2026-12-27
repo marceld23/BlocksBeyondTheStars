@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
+using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -105,6 +110,55 @@ public sealed class GameServerStoryTests : IDisposable
             // capped at 40 -> progress 40 -> beats at thresholds 0,6,14,24,36 (B5=50 unreached) = 5
             Assert.Equal(5, snap.BeatsRevealed);
         });
+    }
+
+    /// <summary>#4716: a player saw the number beside the task stand still after flying to another planet. The planet never matters:
+    /// a machine shot down counts wherever it stood, and only the cap ends it, on every planet alike.</summary>
+    [Fact]
+    public void A_machine_shot_down_counts_on_every_planet_until_the_cap()
+    {
+        Run("kills_travel", server =>
+        {
+            int cap = _content.Stories[StoryRegistry.DefaultStoryId].KillContributionCap;
+            var p = server.AddLocalPlayer("Hunter");
+            string home = p.CurrentLocationId;
+            ShootAMachine(server, p);
+            Assert.Equal(1, server.StorySnapshot.Kills);
+
+            server.SetInstantTravelForTest(true);
+            string system = server.Galaxy.FindBody(home)!.SystemId; // another system needs a jump generator
+            var away = server.Galaxy.AllBodies().First(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon or CelestialKind.AsteroidField
+                && b.SystemId == system && b.Id != home && !string.IsNullOrEmpty(b.PlanetType));
+            Assert.True(server.QuickTravelForTest("Hunter", away.Id));
+            int before = server.StoryProgressShownForTest;
+            ShootAMachine(server, p);
+            Assert.Equal(2, server.StorySnapshot.Kills);
+            Assert.Equal(before + 1, server.StoryProgressShownForTest);
+
+            for (int i = 2; i < cap; i++)
+            {
+                server.RecordStoryMachineKillForTest();
+            }
+
+            int full = server.StoryProgressShownForTest;
+            ShootAMachine(server, p); // one past the cap: counted in the journal, worth no more points
+            Assert.Equal(cap + 1, server.StorySnapshot.Kills);
+            Assert.Equal(full, server.StoryProgressShownForTest);
+        });
+    }
+
+    private static void ShootAMachine(SvGameServer server, PlayerSession p)
+    {
+        p.State.AboardShip = false;
+        p.State.Position = new Vector3f(0f, 300f, 0f); // open sky: nothing ground-snaps while no tick runs
+        p.State.SuitEnergy = 100f;
+        p.State.Inventory.SetSlot(0, new ItemStack("laser_pistol", 1));
+        p.State.SelectedHotbarSlot = 0;
+        server.SpawnPlanetEnemyAtForTest(new Vector3f(8f, 300f, 0f));
+        var machine = server.PlanetEnemies[^1];
+        machine.Hull = 1f;
+        server.AttackEntity(p.State.PlayerId, machine.Id);
+        Assert.DoesNotContain(server.PlanetEnemies, e => e.Id == machine.Id);
     }
 
     [Fact]

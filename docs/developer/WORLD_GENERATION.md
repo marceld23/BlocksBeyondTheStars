@@ -57,7 +57,8 @@ The data shapes are in [`Galaxy.cs`](../../src/BlocksBeyondTheStars.Shared/World
 - Each body gets a **deterministic orbit position** (polar coordinates around the star: first planet
   ~420 units out, +520 per planet ± jitter; moons 90 + m·55 around their planet) and an **orbit
   period** (planets 6–40 in-game days, moons 0.4–2.5, ~20 % retrograde). The orbit period is a
-  purely visual phase driver — it never disturbs landing, travel distance or pad reservations.
+  purely visual phase driver — it never disturbs landing, travel distance or pad reservations. The distance from the star sets
+  how bright a world's day is drawn (`SunDistance`, #4720, [LOOK.md](LOOK.md) §1); no rule of the game reads it.
 - **System archetypes (#546, worlds created ≥ 0.9.2):** when `WorldDescription.SystemVariance` is on,
   each system rolls a character class in
   [`SystemArchetypes.cs`](../../src/BlocksBeyondTheStars.WorldGeneration/SystemArchetypes.cs)
@@ -96,7 +97,8 @@ The data shapes are in [`Galaxy.cs`](../../src/BlocksBeyondTheStars.Shared/World
   and launching *from* an asteroid spawns a dense 9-rock local field instead of the classic trio.
   The flight chart draws grouped members as one translucent belt band (`ui.map.belt`) instead of
   stacked per-body orbit rings — and so does the travel screen's small system chart (#2745,
-  `Client.Core/SystemOrreryLayout`, the same grouping on the star map's bodies).
+  `Client.Core/SystemOrreryLayout`, the same grouping on the star map's bodies; where it spreads orbits that lie too close
+  to read, a belt keeps its width and moves as one band, `OrbitSpacing`, #4726).
 
 - **Wormholes (#2242):** after the galaxy is built, [`WormholePlacer.cs`](../../src/BlocksBeyondTheStars.WorldGeneration/WormholePlacer.cs)
   links a few procedural systems in two-way pairs (world option `Wormholes`, default *Rare* = one pair per 12

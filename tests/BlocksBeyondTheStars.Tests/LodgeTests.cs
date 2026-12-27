@@ -215,6 +215,7 @@ public sealed class LodgeTests : IDisposable
                 Assert.Equal(0, s.Get(door.LocalPos.X, door.LocalPos.Y, door.LocalPos.Z)); // the doorway is open air (the door hangs in it)
                 var fire = Assert.Single(markers, m => m.Type == LodgeGenerator.MarkerCampfire);
                 Assert.Equal(campfire, s.Get(fire.LocalPos.X, fire.LocalPos.Y, fire.LocalPos.Z));
+                Assert.Equal((int)BlockShape.Slab, ShapeCode.ShapeOf(s.GetShape(fire.LocalPos.X, fire.LocalPos.Y, fire.LocalPos.Z))); // low, as a player's (#4721)
                 var store = Assert.Single(markers, m => m.Type == LodgeGenerator.MarkerStore);
                 Assert.Equal(crate, s.Get(store.LocalPos.X, store.LocalPos.Y, store.LocalPos.Z));
                 var seats = markers.Where(m => m.Type == LodgeGenerator.MarkerSeat).ToList();

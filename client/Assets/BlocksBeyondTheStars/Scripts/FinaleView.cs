@@ -90,7 +90,7 @@ namespace BlocksBeyondTheStars.Client
             // IMGUI draws above every canvas, so the overlay steps aside under any cutscene (#2461) — the banners come back
             // the moment it ends. #2478: the gauntlet banner and the breach hint are things to show too — since the overlay
             // became on-demand (#1553) they only drew while the hack bar happened to be up.
-            _overlay.Sync(WantsOverlay() && !GameBootstrap.CutsceneActive);
+            _overlay.Sync(WantsOverlay() && !GameBootstrap.HudHidden);
         }
 
         /// <summary>Whether anything of the overlay has something to show: the won banner, the hack bar, the resume hint, the

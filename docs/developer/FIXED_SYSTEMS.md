@@ -104,6 +104,30 @@ at the `edge` with the galaxy's sixth growth. 21 bodies with ids `sol-<name>` an
 Neptune are drawn at about 3, 2.5, 1.6 and 1.6 Earths across. The names are `system.sol.name`, `body.sol_<name>.name`
 and `planet.sol_<name>.name`.
 
+The two landable asteroids stand between Mars and Jupiter, Vesta (2,350) inside Ceres (2,450), as in reality.
+
+### The small charts
+
+The travel screen's chart (`SystemMapWidget`) and the cockpit hologram (`HoloSystemMap`, also the screens' system channel)
+share one layout, `Client.Core/SystemOrreryLayout`, and one rule for orbits too close to read, `Client.Core/OrbitSpacing`
+(#4726). Real distances put Mercury on the star and Vesta's ring on Ceres'. Three cases, decided per chart and system:
+
+1. **Readable** — no planet's dot within 3 units of the star's disc, no orbit under a neighbour's dot: real distances.
+2. **Spread** — the orbits move just far enough for that. Dots keep their size.
+3. **Crowded** — the orbits do not fit that way, or on the travel chart, whose moons stand still, a moon would lie on the star
+   or on another planet's orbit. All dots shrink together until neighbouring planets cannot touch at any angle and every
+   moon stays short of the next orbit; on the travel chart moons are then two thirds of a planet's dot. Sol is this case on
+   both charts.
+
+The order outward, every direction and the rim stay in all three; a belt moves as one band; a station without a planet stays
+between the same two orbits. The big flight chart (`SpaceMap`, M) always shows the real distances.
+
+Sol's bodies have their real colours in `Client.Core/BodyChartColours`, by planet type. A body wrapped in cloud takes its
+type's `cloudColor`, so chart and flight view agree (a test holds them together). `SystemMapWidget.PlanetColor` reads the
+table before its rules for rolled types, so the flight chart shows the same colours.
+
+### Terrain and structures
+
 Earth, the Moon, Mars, Venus and Mercury take their terrain from real elevation maps, Earth its fixed places and a
 structure list ([MAP_PLANETS.md](MAP_PLANETS.md)); the other Sol types roll their terrain from their fields. Every Sol type
 counts as restricted on every save once it sets `restrictStructures` (a hand-made system's type). **Mars** (#4018) keeps

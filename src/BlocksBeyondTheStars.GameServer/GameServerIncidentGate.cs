@@ -212,6 +212,23 @@ public sealed partial class GameServer
 
     private string? IncidentStagingRefusal(PlayerSession s)
     {
+        if (StagedMomentRefusal(s) is { } staged)
+        {
+            return staged;
+        }
+
+        if (TutorialPackRunning(s))
+        {
+            return "tutorial";
+        }
+
+        return _uptime - s.Incidents.LastStoryProgressAt < IncidentStoryQuietSeconds ? "story" : null;
+    }
+
+    /// <summary>A scene, an automatic journey or the finale's system — nothing speaks into those (also VEGA's story help,
+    /// #4727).</summary>
+    private string? StagedMomentRefusal(PlayerSession s)
+    {
         if (s.Story.CutsceneQueue.Count > 0 || _uptime - s.Story.CutsceneLastSentAt < IncidentCutsceneQuietSeconds)
         {
             return "cutscene";
@@ -222,17 +239,7 @@ public sealed partial class GameServer
             return "transit";
         }
 
-        if (ResolveLocationBody(s.CurrentLocationId)?.SystemId == GuardianFinaleSystemId)
-        {
-            return "finale";
-        }
-
-        if (TutorialPackRunning(s))
-        {
-            return "tutorial";
-        }
-
-        return _uptime - s.Incidents.LastStoryProgressAt < IncidentStoryQuietSeconds ? "story" : null;
+        return ResolveLocationBody(s.CurrentLocationId)?.SystemId == GuardianFinaleSystemId ? "finale" : null;
     }
 
     private string? IncidentFlightRefusal(PlayerSession s)

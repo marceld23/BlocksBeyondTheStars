@@ -284,7 +284,7 @@ Last updated: 2026-11-22.
 | **O** | Aboard your own (or any player-built) station: toggle **zero-g construction mode** for yourself — the suit floats over the decks (Jump rises, Crouch sinks) so you can extend the hull without walking; press again to walk. Not saved; off whenever you board |
 | **V** | Toggle first / third-person camera — where the third-person camera sits is a setting (*Third-person view*, see below) |
 | **P** (hold or tap) | **Emote wheel** — hold the key, point at one of the nine gestures, let go to play it; or tap the key and click a gesture (see §5 → Emotes) — rebindable; on a gamepad and on a tablet it is in the action list |
-| **F10** | **HUD off / on** — hides the whole display for a clean view or a screenshot; a short note names the key that brings it back — rebindable |
+| **F10** | **HUD off / on** — hides the whole display for a clean view or a screenshot; a short note names the key that brings it back. VEGA waits too, with her task, her lines and her voice, until the display is back; the frame around the block you aim at and the preview of a held block go as well. Menus you open and questions that need an answer stay — rebindable |
 | **F4** | **Test Pilot task** — while you work on a playtest task: opens the task with all its steps, and the same key (or Esc) takes you straight back into the game; in an editor it opens and folds the task's list (see *Test Pilot*). Does nothing without a task — rebindable; on a gamepad use the **Test Pilot** row of the pause menu |
 | **I** | Toggle **thermal vision** while looking through the thermal binoculars (see §5 → Binoculars) |
 | **N** | Advance the current **VEGA** dialogue line (also fast-completes the typewriter; also opens the folded VEGA tab) — rebindable; gamepad **View** (Back), touch **NEXT ▶** |
@@ -525,7 +525,7 @@ While flying:
 | **V** | Toggle cockpit / third-person camera (see *The view from the cockpit* below) |
 | **Caps Lock** (hold) | Push-to-talk voice, as on foot (needs a **worn** radio; see §7 → Voice chat) |
 | **W/A/S/D** | Fly through the **system** — every planet/moon is out there at its real position |
-| **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
+| **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Once your story has started, it also shows the **signals of net fragments** you have not read yet. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
 | **E** | Board a nearby space station (within range of its hull; the ship flies round to the station's hangar mouth and docks there before you board) — or, next to a **wormhole**, fly through it (see *Wormholes* below). **Docked with a friend** whose ship floats parked within 64 m (they walk inside it, or are out on a spacewalk): **go over** into their ship as a guest — "E: go over to Lena's ship" (whichever is nearest — the friend's ship, a station or a planet — takes **E**). While the friend sits at the helm the line reads "Lena is flying"; **E** then asks them to step inside, and they get a message saying so |
 | **K** / **U** | **Dock** with the nearest other pilot within 64 m (never an NPC trader; they answer the usual docking request) / **undock**. Docked, the line under the crosshair reads "Docked with Lena · U: undock". Pad and touch: both are in the **Actions** list (L3 / ACT), together with *Go over to the docked ship* |
 | **Last hotbar slot → hold fire** | The **ship scanner** (every ship has one): point the nose at a planet, moon, asteroid, station, wreck, life pod, anomaly, wormhole or machine and **hold fire** until the ring fills. See *Ship scanner* in §5 |
@@ -536,6 +536,12 @@ While flying:
 | **P** | **Autopilot** (needs an `ai_core_mk2`+ module): flies to your nav waypoint if one is set, else the nearest station / landable body; any manual input takes the helm back |
 | **M** | **System chart**: a top-down map of the current system — every planet shows its current weather as a small glyph (☁ ☂ ⚡ ❄ …). Click a body/station to target it or empty space for a free **nav waypoint** — it shows on the radar with a distance readout, and the autopilot flies to it. The ship holds position while the chart is open. Space distances (radar, chart) read in **km**; only on a spacewalk is the way back to your ship given in metres. The chart's **Hyperspace** tab (LB/RB on a pad) shows the whole galaxy as stars in their real colours: the ringed star is where you are, named stars are systems you have visited, a **?** is one you have never entered, lines are relay jump lanes. Click a star to read about it and — with a jump generator aboard or a lane — **hyperjump to it straight from the chart**. **Zoom:** the mouse wheel zooms in where the pointer is, dragging moves the map, and the **− / + / Centre / All** buttons in the chart's corner do the same with a pad or by touch; names that would cover each other wait until you zoom in. **Naming in flight:** the panel of a targeted planet or moon you have landed on, and of a star system you know, has **"Your own name — only you see it"** and the colour mark, just like **Tab → Map** |
 | **Tab → Map** | Hyperspace **jump to another system** (needs a `jump_generator` module) — flying is within one system |
+
+**The star.** The sun of every system is a real place: fly toward it and it grows from a bright disc into a huge glowing
+ball. Come closer and you see its gas boil, bands that turn at different speeds, dark spots and big **gas storms** that
+slowly spin. Every star has its own storms and its own colour. You cannot fly into it and it does not hurt you: shortly
+before it your ship slows down by itself and then slides round it. A spacewalk works the same way, and the autopilot flies
+round it on its own. Seen from a few moons that circle very close to their star, the sun stays a bright disc in the sky.
 
 ### The view from the cockpit
 
@@ -825,9 +831,10 @@ separate unlock; admins can still disable it through server world rules.
     **Settings → Accessibility → Camera motion** off still stops all of it.
   - **Settings → Accessibility → Reduce flashes** turns big full-screen flashes into a soft wash, for light-sensitive eyes.
     That includes lightning in a storm (the screen and the landscape only brighten softly), and flickering lamps —
-    the red emergency light of a badly damaged ship, engine and wormhole light — glow steadily instead.
+    the red emergency light of a badly damaged ship, engine and wormhole light — glow steadily instead. A star shows no
+    eruptions.
   - **Settings → Accessibility → Reduced effects** draws fewer particles and calmer screen effects; it applies at once,
-    also from the pause menu.
+    also from the pause menu. A star's surface moves calmly then, without eruptions, arcs and wisps of gas.
   - **Mute alarm sirens** (Settings → Audio) silences the Crystal Net sirens and your ship's hull alarm.
   - **Settings → Accessibility → Story text: wait for me** (on by default): the texts of story scenes wait until you turn the
     page — **N** (pad **Back**), the **Continue** button, or a tap on the text box. Off, they turn the page by themselves
@@ -900,7 +907,9 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
 - **Underwater haze and light patterns**: under water the view closes in to a few metres in the water's colour,
   sunlight dances on the sea floor, and bubbles rise past your visor. All of it — and the water's tint over the screen —
   follows the camera: while it is above the water (floating with your head out, or the third-person camera behind you)
-  you see the world as it is; only once the camera itself is under water does the view turn blue.
+  you see the world as it is; only once the camera itself is under water does the view turn blue. Look up while you dive:
+  overhead you see the sky through a round window in the surface, and farther out the surface shows only the water's own
+  colour (Medium and up).
 - **Light shafts** reach into cave mouths, pits and canopy gaps when you stand in the shade and the sun is up.
 - **Lava and crystals light caves**: lava, crystal blocks and the glowing flora cast a quiet light of their own — a
   lava lake glows at its shores, a crystal cavern in its colours. (The light index is built as chunks load, so
@@ -1008,7 +1017,9 @@ frame rate and never changes a world's own colours or how the game plays.
   other little lights are small things with a lamp inside.
 - **On Medium and High (desktop client):** near you, grass grows as dense clumps of blades, bare sand and earth carry dry
   tufts and pebbles, and grass also grows under the plants; small plants are small bodies that sway in the wind (farther
-  away they are pictures with the same outline); tree crowns are clusters of small cubes with gaps and leaves, conifers
+  away they are pictures with the same outline); tree crowns are clusters of small cubes with gaps and leaves, and the
+  giant flower, the caps of giant mushrooms and the blossoms of the Fifi plant are drawn the same way (you can still stand
+  on them; a petal, leaf or cap block you place yourself stays a smooth block); conifers
   are cones of boughs under a spire and palms have long fronds; strands hang from the crowns; animals have rounded
   edges, wear fur and feathers and have toes; shallow water is clear, with the bed and the sun's light on it; the edges
   of devices and of your own forms are softened; lava, crystals and glowing plants light their surroundings farther.
@@ -1024,9 +1035,11 @@ frame rate and never changes a world's own colours or how the game plays.
   none); on worlds without air a thin glow lies along the horizon; water has a colour of its own that deepens
   with depth and mirrors the sky softly; far hills rise in steps like the blocks near you, with trees on them; crystals
   and glowing plants wear a soft halo at night; in space every star system has a coloured nebula, engines burn with a
-  white core and ships carry navigation lights. **High** also draws the furniture aboard your ship sharply and lights it
+  white core and ships carry navigation lights; near a star you also see eruptions, arcs of gas on its edge and wisps of
+  gas that drift past your ship. **High** also draws the furniture aboard your ship sharply and lights it
   from the room around it.
-- **On Low:** tree crowns are closed blocks with a painted cube pattern, conifers and palms keep a simple form of their
+- **On Low:** tree crowns, giant flowers and mushroom caps are closed blocks with a painted cube pattern, a star has a
+  simpler surface with fewer storms, conifers and palms keep a simple form of their
   outline, small plants are pictures — on the desktop with the outline of their bodies — and animals keep their plain
   boxes. Players, NPCs and held tools have rounded edges; barrels and handles are flattened, drill bits are cones.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
@@ -1134,15 +1147,17 @@ round.
 - Other ships' engines rise and fall in pitch as they pass you.
 
 ### Arcade (minigames)
-- The **DataQubes Arcade** holds 22 built-in minigames. Locked cabinets unlock through data cubes you find
-  in the world — except the **Start Sequence**, which no cube holds: it joins your collection the first time you
+- The **DataQubes Arcade** holds 22 built-in minigames. Locked cabinets unlock through DataQubes you find
+  in the world — except the **Start Sequence**, which no DataQube holds: it joins your collection the first time you
   restart your ship's drive after a drive failure (see *Mini events* below). Each **star** you earn on a completed run pays **knowledge once**: 5 per star on the first
   game you play, then 4, 3, 2 and finally 1 per star for every further game — a replay pays only for stars
   you didn't have yet.
-- **A data cube stays where it is** after you extract it, so other players on a server can extract it too.
-  Once its fragment is in your collection it **goes quiet** for you: it rests on the ground, its light is off,
-  it no longer hums, and its label reads **"✓ Fragment already in your collection"**. A cube you have never
-  visited looks the same when it holds a fragment you already have — a cube holds one of 21 fragments, and there are many cubes.
+- **A DataQube stays where it is** after you recover it, so other players on a server can recover it too.
+  Once its game is in your collection it **goes quiet** for you: it rests on the ground, its light is off,
+  it no longer hums, and its label reads **"✓ DataQube already in your collection"**. One you have never
+  visited looks the same when it holds a game you already have — each holds one of 21 games, and there are many DataQubes.
+- **Three things with similar names:** a **DataQube** holds a minigame, a **net fragment** tells a piece of the story and
+  is read where it lies, and a **data fragment** is a material you collect for blueprints and recipes.
 - **Keyboard:** arrows/WASD move, **Enter** confirms, **Space** is the primary action, **Shift** secondary,
   **P** pauses, **R** restarts, **H** opens help — and the mouse plays the pointer games directly. **Esc**
   acts as the in-game *Cancel* in games that use one; otherwise it closes the screen as usual.
@@ -2367,7 +2382,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   The **Guardian scanner** adds a block **Structures** to the overview of a planet: how many **cities, settlements,
   ruins, wilderness huts, pioneer outposts, factories, bandit camps, SPS labs, guide towers, monuments, giant
   buildings, sites of lost civilizations, train stations, wrecks and fallen Guardian giants** stand on it — a count per kind, not where they
-  are. The hiding places stay hidden: vaults, chests, data cubes, the Guardian core, hunter camps and the places of the
+  are. The hiding places stay hidden: vaults, chests, DataQubes, the Guardian core, hunter camps and the places of the
   story are never listed. A world only has structures once somebody has **been there**, so for a planet nobody has
   visited the block says *Nobody has been here yet — there is nothing to count.* With the Guardian scanner aboard, the
   **landing map** of a visited planet in your own star system also shows its **settlements and cities** with their
@@ -2589,8 +2604,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     giving a stack a new form and a colour from the quick bar's slot actions, pasting a build copied with the blueprint
     tool, and where you change your look and find your photos.
   - **Explorer** (offered near a ruin, a revealed chest or a wreck's signal): emptying a chest or a cache, walking up to
-    a buried ruin or a crashed wreck (or, where your world has none, where else chests hide), settlers' tips and data
-    cubes, and a wreck in space.
+    a buried ruin or a crashed wreck (or, where your world has none, where else chests hide), settlers' tips and
+    DataQubes, and a wreck in space.
   - What you have already done counts: a forge you crafted before, blueprints you own, a jump drive already fitted, a
     base on the world, a ship or station you built, a companion at your side tick their step off by themselves; lessons
     your world cannot offer (no wormholes, no wrecks, no space combat, an undamaged hull, breathable air, no hunger …)
@@ -3075,7 +3090,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   - **Return machine** — takes junk back and **pays credits** for it: scrap piles, scrap metal, rusted panels, broken
     machines and bones. Its purse is small (100 Cr) and fills up again over the next in-game days.
   - **Poster machine** — sells blank **posters** for credits.
-  - **Arcade machine** — holds **one** minigame and lets you play it **without owning its data cube**; the prompt
+  - **Arcade machine** — holds **one** minigame and lets you play it **without owning its DataQube**; the prompt
     names the game. Stars count as always. Different machines hold different games (which one depends on where the
     machine stands).
   - **Parcel station** — opens **your own locker** with **12 slots**. Put something in at one parcel station and
@@ -3928,7 +3943,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   notes and plaques that surface while you scavenge them. Each opens in a reader panel, is kept in the
   Journal (*Field records*) and the Codex **Lore** chapter, and some only appear once the story has
   come far enough. Data terminals and monument relic caches may also hold a **net fragment** of the
-  story itself — VEGA occasionally picks up a **fragment signal** and marks it on your map.
+  story itself. Once your story has started, VEGA picks up the **fragment signals** of the world you are on and marks them
+  on your map and your compass.
 - **Treasure chests** are standalone lootable caches scattered away from settlements. Each is looted
   **once** and holds richer salvage than ordinary drops — and they are the main world source of a rare
   **SPS access code**.
@@ -4203,8 +4219,11 @@ worlds created with a game version that has generation 43 have them; an older wo
   out past the rim, in your language. Other players get it when they have been that far too. In an older world whose
   galaxy **grows** (world option *Growing galaxy*), Sol appears after the galaxy has grown six times. It has its real
   21 bodies — Mercury,
-  Venus, Earth with its Moon, Mars with Phobos and Deimos, Ceres and Vesta in the asteroid belt, Jupiter with Io,
-  Europa, Ganymede and Callisto, Saturn with its ring and Titan, Uranus, Neptune with Triton, Pluto and Charon. The gas
+  Venus, Earth with its Moon, Mars with Phobos and Deimos, Vesta and Ceres in the asteroid belt, Jupiter with Io,
+  Europa, Ganymede and Callisto, Saturn with its ring and Titan, Uranus, Neptune with Triton, Pluto and Charon. On
+  the travel screen's chart, the system chart and in the cockpit hologram they have their real colours — a blue Earth, a red
+  Mars. The travel screen and the hologram draw the inner planets a little farther apart than they are, so that you can tell
+  them from the sun and from each other; the order is the real one. The gas
   giants look much bigger than the Earth in the flight view, and you can land on their sky islands like on any gas
   giant.
 - **Earth, the Moon, Mars, Venus and Mercury are made from real maps**: the continents, mountains, seas and climate
@@ -4990,21 +5009,39 @@ called **stories**:
 
 ### Story: finding the thread
 - **Leads.** Once your story has started, the **objective chip** shows the current chapter's **lead** — what VEGA
-  thinks is worth doing next, with the way to VEGA's **next story beat** as its counter (e.g. "(2/8)": 2 of the 8
-  points until VEGA tells you more — not a number of fragments; once every beat is told, the counter disappears, and
-  the Journal's story meter keeps the whole story): "VEGA: Find the net fragment on Kepler-3 b",
-  "VEGA: Visit the Sealed Observatory on …", "VEGA: Read the runes of a monument on this world", "VEGA: Help a
+  thinks is worth doing next (it has no number beside it: how far the story has come is what the Journal's **story
+  meter** shows): "VEGA: Find the net fragment on Kepler-3 b",
+  "VEGA: Visit the Sealed Observatory on …", "VEGA: Find this world's monument and scan its runes", "VEGA: Help a
   settlement: do a job from its board", "VEGA: Go to the heal tank aboard your ship", "VEGA: Research the blueprint:
   Radar Array", … Each chapter has one or two; the chip shows the first one you can follow from where you are, and
   when it has a place, a marker only you see points at it (a **violet goal flag** on this world's map and your compass,
   labelled with the lead and there until you follow it, or your flight target for a body in this star system; a fragment
   keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
-  lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a fragment or a settlement job
-  on this world, else **"Explore …"**. Leads never hold the story back: the story moments still come with the world's
-  progress, whatever you do.
+  lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a net fragment or a
+  job from a settlement with a mission board on this world — also when you have already done one in this chapter — else
+  **"Explore …"**. The settlement's marker stays up while the chip asks for a job. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
+  within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
+  progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
+  only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
+  points.
+- **Fragment signals.** Once your story has started, VEGA marks every net fragment you have not read yet on the world you
+  are on, on the map and on your compass — also while the chip shows something else, while the basic training is still
+  running or with VEGA's hints switched off. Close to one, the line under the compass also tells you the height: **"Signal
+  3 m ▼ 16"** means 16 blocks below you, **▲** means above you. The line shows whichever is nearer, your goal or the
+  fragment, but beside a fragment that lies above or below you it always shows the fragment; both stay visible as dots on the
+  compass. When you collect the fragment, or a job or a settler gives you its text, its signal disappears. The **landing
+  map** shows the signals too (dots under the pads, named above the map), so you can choose a pad near one; signals inside
+  buried vaults and wrecks appear once you are on the world. When only a few fragments are left to find (fewer than four),
+  the landing map shows no signals for a world nobody is on: they appear once you have landed.
+- **When the story stands still, VEGA helps.** Played for about ten minutes without the story moving on, she names one thing
+  you can do next: the nearest net fragment, a settlement's job, a job from your own ship's board or a monument whose runes
+  still move the story — and if there is nothing of that here, or you are flying, the lead the chapter is on (for example a
+  blueprint to research). She does this at most once per session, never in a fight, while you land or in the pause menu, and
+  not with her hints switched off. And when a lead lies in another star system and your ship has no **jump generator**, she
+  says so once; the Journal notes it beside the lead.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
-  (never during the basic training), with a few words from her: *Follow the Signal* (find a net fragment), *The Sealed
-  Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then
+  (during the basic training only if you **track** the story in the Journal: its **Track** button), with a few words from
+  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then
   help a settlement), *The Long Quiet* (board the old derelict and find her cargo manifest) and after it *The Fallen
   Giant* (find one of the huge fallen machines and scan it — then VEGA remembers who built them; on a world without them she
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
@@ -5017,8 +5054,8 @@ called **stories**:
 - **The chapter bonus.** The first time anyone on the world follows one of a chapter's leads — or finishes its story
   mission — the story moves on a little (once per chapter and world, before the Guardian's system appears). In
   multiplayer everyone has their own leads and missions.
-- The chip respects the **VEGA hints** setting — turn hints off and the story's chip (and its markers) clear once the
-  tutorial is done. On a world without machines (planet enemies *Off*, no hostile space) it never asks you to drive
+- The chip respects the **VEGA hints** setting — turn hints off and the story's chip (and the markers of its leads) clear
+  once the tutorial is done; the signals of net fragments stay on the map and the compass. On a world without machines (planet enemies *Off*, no hostile space) it never asks you to drive
   machines back.
 - **Peaceful worlds.** On a world without machines (the peaceful and family settings) the story needs the same effort as
   on one with combat — the missing machine share is made up — and there following a lead or reading a monument's runes
@@ -5620,6 +5657,9 @@ controls line at the bottom leaves out the quick-bar keys.
   yellow or orange, and **one red sun and one blue sun** are hidden among the systems the galaxy starts with — never in
   your start system — and now and then a system has another red or blue one. In older galaxies one of every four systems
   shines blue, one orange or red, and two white or yellow. Under a **red** sun a world is a little dimmer and glows red.
+- **Close to its sun a world has brighter days, far out darker ones.** The first planet of a system is a little brighter than
+  usual, the outer ones are up to a fifth darker, and a moon is as bright as its planet. It never gets darker than on a stormy day, and the
+  planet you start on is never darker than usual. Plants, animals and temperature do not care.
 - Jumping to **another star system** requires a fitted **`jump_generator`** module — or a **wormhole**, if the
   system has one (§ Mysteries).
 - A star system you have **never entered** shows as **"Unknown system"** — its name is part of what you

@@ -161,7 +161,7 @@ namespace BlocksBeyondTheStars.Client
             return SpaceLook.OnHull(StarFrom(at), worlds);
         }
 
-        private Vector3 StarFrom(Vector3 at) => _hasStar ? _starLocal - at : SunDir;
+        private Vector3 StarFrom(Vector3 at) => _hasStar ? _starLocal - at : SpaceStar.SomeWay;
 
         /// <summary>Gives the blocks of the big hull nearest to <paramref name="viewer"/> the light its far skin has, or it would turn flat
         /// and much darker in the moment they take over.</summary>
@@ -181,6 +181,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            StarLight.Beside(near != null);
             if (near == null)
             {
                 HullSkinLight.OnBlocks(null, default, _root.transform, Vector3.zero, Vector3.one);

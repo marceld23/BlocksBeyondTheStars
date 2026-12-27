@@ -398,6 +398,21 @@ public sealed class JournalViewTests
         Assert.Empty(JournalPackPage.LeadsOf(null));
     }
 
+    [Fact]
+    public void ALeadOnlyAJumpCanReach_NamesWhatIsMissing()
+    {
+        var lead = new NetStoryLead { Index = 1, Type = "unique_site:derelict", Key = "obj", Arg = "Kepler-3 b", NeedsKey = "module.jump_generator.name" };
+        static string Loc(string key) => key switch
+        {
+            "obj" => "Board The Long Quiet, a wreck by {0}",
+            "ui.journal.needs" => "needs: {0}",
+            _ => "Jump Generator",
+        };
+        Assert.Equal("○  Board The Long Quiet, a wreck by Kepler-3 b — needs: Jump Generator", JournalPackPage.LeadLine(lead, Loc));
+        Assert.Equal("○  Board The Long Quiet, a wreck by Kepler-3 b", JournalPackPage.LeadLine(lead, Loc, has: k => k == "obj"));
+        Assert.Equal(string.Empty, new NetStoryLead().NeedsKey); // an older server
+    }
+
     // ---------------- #2476: VEGA's story missions ----------------
 
     [Fact]
@@ -528,6 +543,8 @@ public sealed class JournalViewTests
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.StepMarkedStation));
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.StepMarkedSpot)); // #2570: its marker goes with the step
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.ChapterNothingLeft)); // #2500: the answer to a click
+        Assert.True(VegaText.IsTransientLine(StoryNarratorLines.NextStep));      // #4727: nothing without the step it named
+        Assert.True(VegaText.IsTransientLine(StoryNarratorLines.LeadNeedsJump)); // #4727: the lead's row says it
         Assert.False(VegaText.IsTransientLine("story.vega.guardian_revealed"));
         Assert.False(VegaText.IsTransientLine(null));
     }

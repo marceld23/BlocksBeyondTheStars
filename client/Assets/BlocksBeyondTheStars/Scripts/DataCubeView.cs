@@ -268,12 +268,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            // The cube reads as a data fragment to recover — the contents stay a surprise until collected.
-            // #2502: "{key:Interact}: Extract fragment" — the use button of the device in hand (FactoryView's pattern).
-            // #2874: "owned" means the fragment is in the collection, which is also true of a cube never visited.
+            // The prompt names the DataQube — the contents stay a surprise until collected.
+            // #2502: "{key:Interact}: Recover DataQube" — the use button of the device in hand (FactoryView's pattern).
+            // #2874: "owned" means the game is in the collection, which is also true of a cube never visited.
             string label = owned
-                ? (Game.Localizer?.Get("ui.datacube.owned") ?? "✓ Fragment already in your collection")
-                : HudUi.ExpandKeyTokens(Game.Localizer, Game.Localizer?.Get("ui.datacube.prompt") ?? "{key:Interact}: Extract fragment");
+                ? (Game.Localizer?.Get("ui.datacube.owned") ?? "✓ DataQube already in your collection")
+                : HudUi.ExpandKeyTokens(Game.Localizer, Game.Localizer?.Get("ui.datacube.prompt") ?? "{key:Interact}: Recover DataQube");
 
             ScreenLabelLayer.Instance.World(cam, c.Go.transform.position + Vector3.up * 1.3f, label,
                 owned ? UiKit.Ok : UiKit.Cyan, occludeIn: Game); // #2531: no prompt through a wall

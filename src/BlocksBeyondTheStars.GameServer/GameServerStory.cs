@@ -243,6 +243,7 @@ public sealed partial class GameServer
         _storyState.FragmentsFound++;
         _storyState.BodiesWithoutFragment = 0; // any find breaks the drought (#1109)
         AdvanceStory();
+        TakeDownReadSignals(fragmentKey);
     }
 
     /// <summary>Records a Guardian-machine kill (space UFO / ground robot / scan-drone). Advances the arc; the

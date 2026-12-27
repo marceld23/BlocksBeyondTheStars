@@ -99,7 +99,7 @@ namespace BlocksBeyondTheStars.Client
                 _devGo.SetActive(visible && _devMesh.vertexCount > 0);
             }
 
-            UpdateHighlight(nets, visible);
+            UpdateHighlight(nets, visible && !GameBootstrap.HudHidden);
         }
 
         /// <summary>#2267: outlines every cell of the network the player aims at — ON or OFF — so a kid sees what one wire
