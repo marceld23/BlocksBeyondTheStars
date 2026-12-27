@@ -284,7 +284,7 @@ Last updated: 2026-11-22.
 | **O** | Aboard your own (or any player-built) station: toggle **zero-g construction mode** for yourself — the suit floats over the decks (Jump rises, Crouch sinks) so you can extend the hull without walking; press again to walk. Not saved; off whenever you board |
 | **V** | Toggle first / third-person camera — where the third-person camera sits is a setting (*Third-person view*, see below) |
 | **P** (hold or tap) | **Emote wheel** — hold the key, point at one of the nine gestures, let go to play it; or tap the key and click a gesture (see §5 → Emotes) — rebindable; on a gamepad and on a tablet it is in the action list |
-| **F10** | **HUD off / on** — hides the whole display for a clean view or a screenshot; a short note names the key that brings it back — rebindable |
+| **F10** | **HUD off / on** — hides the whole display for a clean view or a screenshot; a short note names the key that brings it back. VEGA waits too, with her task, her lines and her voice, until the display is back; the frame around the block you aim at and the preview of a held block go as well. Menus you open and questions that need an answer stay — rebindable |
 | **F4** | **Test Pilot task** — while you work on a playtest task: opens the task with all its steps, and the same key (or Esc) takes you straight back into the game; in an editor it opens and folds the task's list (see *Test Pilot*). Does nothing without a task — rebindable; on a gamepad use the **Test Pilot** row of the pause menu |
 | **I** | Toggle **thermal vision** while looking through the thermal binoculars (see §5 → Binoculars) |
 | **N** | Advance the current **VEGA** dialogue line (also fast-completes the typewriter; also opens the folded VEGA tab) — rebindable; gamepad **View** (Back), touch **NEXT ▶** |
@@ -5623,6 +5623,9 @@ controls line at the bottom leaves out the quick-bar keys.
   yellow or orange, and **one red sun and one blue sun** are hidden among the systems the galaxy starts with — never in
   your start system — and now and then a system has another red or blue one. In older galaxies one of every four systems
   shines blue, one orange or red, and two white or yellow. Under a **red** sun a world is a little dimmer and glows red.
+- **Close to its sun a world has brighter days, far out darker ones.** The first planet of a system is a little brighter than
+  usual, the outer ones are up to a fifth darker, and a moon is as bright as its planet. It never gets darker than on a stormy day, and the
+  planet you start on is never darker than usual. Plants, animals and temperature do not care.
 - Jumping to **another star system** requires a fitted **`jump_generator`** module — or a **wormhole**, if the
   system has one (§ Mysteries).
 - A star system you have **never entered** shows as **"Unknown system"** — its name is part of what you

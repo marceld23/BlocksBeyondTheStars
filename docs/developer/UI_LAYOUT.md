@@ -144,7 +144,7 @@ the plan:
   toast stays 8 s (a warning 15 s), a long one as long as it takes to read, at most 20 s (`HudToastPolicy`, #4386).
   The crafting menu's footer shows the same messages while the HUD is hidden, on one or two lines (#4388).
   Above the banner, only in admin mode: the admin cue's pill (`AdminModeCue`, y 30–62, the counts line under it, #4473)
-  — on its own canvas with the screen-edge frame, which stays (thinner) while F10 hides the HUD.
+  — on its own canvas with the screen-edge frame, which stays (thinner) while F10 hides the HUD. The landing-pad chooser stays as well: it holds the ship (#4719).
 - **C** — on foot the compass (captions below the dial) and the clock with the playtime right under it; in space the
   radar (`SpaceRadar`, moved here from top centre; rim labels that would overlap stay off).
 - **D** — VEGA's objective chip and its "all objectives" rows (`VegaPanel.PlaceObjectives`), 330 wide.

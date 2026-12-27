@@ -41,7 +41,8 @@ records a skip (the unique-site rule), never a late stamp next to a player's bui
 - **Structure** (`LodgeGenerator.Generate(seed, yard, surface, ores, alien, content, beds)`, WorldGeneration, 13 × 13 × 9):
   the house at local x/z 1..6 — log frame, the biome's wall material (alien trim like the village houses), windows, a 2 × 3
   hinge door facing +Z, the beds along the back wall (55 % of huts have two), the store crate at (3, 1, 2), a torch; the
-  campfire at (2, 1, 9) on a stone ring with a three-cell log bench at z = 11 facing it; one yard per profession — the crop
+  campfire at (2, 1, 9) in its low form (`PropShapes.DefaultPlaceShape`; a full block until #4721, and `PropShapes.StoredShape` gives
+  the form to those already standing when their chunk is loaded) on a stone ring with a three-cell log bench at z = 11 facing it; one yard per profession — the crop
   plot (x 8..12, z 2..7, fenced, a gate at x = 8), the quarry rock (x 11..12, z 3..8, 4–8 face cells of the planet's own
   tier-1 ores in stone), the woodpile (x = 8) with two grove trees at (11, 3) and (11, 10) standing on grass/dirt 7 apart,
   or the hunter's drying frame. No new block — bed, campfire, crates, crops, fences and logs all exist.

@@ -658,7 +658,8 @@ skips a card is marked handled before the pause menu sees it), with `CutsceneScr
   the HUD only went with a frozen control. Now the director sets a HUD-only reason `director` in `GameBootstrap.Cutscenes`
   (`CutsceneGate.SetHud`) while `CutsceneRules.HidesHud(plan, capped)` holds (`hideHud && tier ≥ 3 && !capped`) and clears it
   in the teardown. `GameBootstrap.HudHidden` (= a full reason or a HUD-only one) is read by `HudUi` (and its pickup icons),
-  the flight HUD (`SpaceView`'s overlay canvas), `SpaceRadar` and `ScreenLabelLayer`; the touch controls, the chat, the
+  the flight HUD (`SpaceView`'s overlay canvas), `SpaceRadar`, `ScreenLabelLayer` and since #4719 the planet card, the
+  players' centre hint, the finale's banners and the building aids in the world; the touch controls, the chat, the
   context actions and the controls keep reading `CutsceneActive`, so under the overlay "Lift-off!" a touch pilot keeps the
   stick. `SpaceView`'s launch/landing black fade and its hit flash moved to a small canvas of their own ("Space View
   Fade", order 12, created before the HUD canvas so the HUD still draws over it), so they keep working while the flight HUD

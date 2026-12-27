@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💧 Waterfalls that run down, water from below without specks, a story task without a wrong number (#4715–#4718) — 🔨 2026-12-27 (client shaders + server + Shared + data + tests + docs; changed texts in 14 languages; no save, protocol or terrain change, works in existing worlds)
+### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way (#4715–#4723) — 🔨 2026-12-27 (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
 
 - **Falling water runs down in white strands (#4715)** (`BbtsWaterFall`). Before, bright waves lay across every fall about 1.65 m apart, on every preset: the streaks followed the height, and the water tile has level
   bands of its own. Medium and High draw two layers, Low, Potato and the browser one; a fall takes the tile's mean colour on every preset. Guard: `WaterfallLookTests`.
@@ -36,6 +36,12 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **The monument tasks say what to do (#4717)**: find the monument and scan its runes; VEGA's hint names the rune stone and the scanner, 14 languages. Her marker no longer leads to a fossil: bones carry no runes.
 - **The water's surface seen from below (#4718)** (`BbtsWaterBelow`, Medium and High): overhead a round window to the world above, farther out only the water's own colour, dark in a cave. Before, it mirrored the sky at every angle, and
   rays that met something on the screen drew blue specks into the red of a sunset. Low, Potato and the browser never had this and stay as they were.
+- **HUD off means off (#4719).** VEGA's task box, her lines and her voice stayed on F10, and so did the planet card, the chat lane, the players' centre hint, the finale's banners, the block frame, the placement previews, the outline of an
+  aimed Crystal Net, the hull boxes, the workshop frame and the "z z z". All go now; her lines wait. The landing-pad chooser was the other way round: hidden while it held the ship, now it stays. Guard: `HudOffWiringTests`.
+- **Days by distance from the sun (#4720)** (`SunDistance`, `DistanceLight`): 110 % on the first orbit, 80 % on the sixth and beyond, never darker than a storm; nights, storms and the start planet are not dimmed. Every preset.
+- **The campfire in front of a lodge is low (#4721)**, in lodges that already stand too (healed when the chunk is loaded, like the flower pots of #4572). A guard now builds every structure made in code and looks for props without their form.
+  Its pins (`lodge:*`, the `edits` of seven worlds with a lodge) were renewed on purpose; no block, marker or record moved.
+- **Open sides of water look like water (#4722)**: no tile picture on any preset, a lamp lights them in the world's own water colour, and they have a soft edge at the surface.
 - **A test helper that failed the CI of `main` once** (`FakeNpcLines.Requests` hands out a copy now): work started before the test could still add a request while the test read the list.
 - Found on the way, not done: slow glow bands lie across falling lava on Low, Potato and in the browser for the same reason; six kinds of monuments (bridge, watchtower, tomb, ziggurat, colossus, aqueduct) have no name
   and no text on the scan card; the scattered net fragments lie within about 420 blocks of a world's origin on each axis (only those in wrecks, vaults and monuments lie elsewhere), so who lands far away walks for kilometres.

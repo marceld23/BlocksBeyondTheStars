@@ -136,6 +136,15 @@ world; the only fixed directions are that shade never turns green and that moonl
   gives back most of the brightness that costs. `MoonLight` takes over
   after sunset with a cool hue. The star's colour lives in light, sky and haze; the colour filter over the finished
   picture carries only 10–28 % of it (`Sky.SetGrade`).
+- **The distance from the star** (#4720; `Shared/World/SunDistance.cs`, `Client.Core/DistanceLight.cs`,
+  `Scripts/SunDistanceLook.cs`, every tier): a world on the first orbit has 110 % of the usual day, one on the sixth or farther
+  out 80 %, in a straight line between them; 1 lies at about 1290 units, so the Earth of the Sol system is as bright as before. The
+  server works the level out from the orbit and sends it with the environment (`WorldEnvironment.DayLevel`); a moon takes its
+  planet's, a station or a wreck in space stays at 1, and the planet a save starts on never goes below 1. It is a look and not
+  physics, which would be a factor of fifty. The level belongs to the day and never adds up with bad weather, a cold world and a red
+  star to a dusk at noon: it takes nothing away below a linear luma of 0.50 (`DistanceLight.DayFloor`, about a full storm), lifts
+  nothing above 1, and leaves evening and night alone. Light, luminous sky and mist take it once, in linear light; the clouds'
+  own colour, the flight view and the landing cover do not. `LookProbe` token `sundistance=off` shows the world without it.
 - **The night** (`BbtsNightFill` in `AtmosphereCommon.hlsl`): ground under the open sky gets a cool fill of (0.225,
   0.290, 0.440), tops half as much again, so the land has form in the dark. Caves and tunnels do not get it — it goes by
   the skylight. On Medium and High three things keep trunks, rocks and towers from standing in the night as black holes
@@ -534,7 +543,8 @@ round ceiling lamp has a lens in a steel ring.
   layers, broad ones at 3 m/s and thin ones at 6 m/s; Low, Potato and the browser one at 4.5 m/s. A layer goes over into its mean as
   its strands get thinner than two pixels, so a far fall neither flickers nor changes its brightness. On every tier a fall
   takes the mean colour of the water tile instead of its picture. Until #4715 the streaks were waves over the
-  height, and the tile has level bands of its own: both drew bright lines across the fall.
+  height, and the tile has level bands of its own: both drew bright lines across the fall. A lamp on the fall whitens its strands
+  as well, or they would lie dark in the beam.
 - **Ceiling lamps** (`BbtsLampLens`, Medium and High): the lens and its steel ring are drawn at the screen's resolution
   instead of from the 64-texel tile. The lens is cut glass: a clear eye and eight steps with dark grooves and fine ribs,
   which melt into their mean far away; the plate beside the ring catches a little of its light. Aboard a ship the lens takes two
@@ -1222,7 +1232,16 @@ brings back the shallows as they were, for a comparison and to measure their cos
 back the surface before the open one, near and far: `_Sc_LookWater.x` is 2 with it and 1 without, and at 1 the older functions of
 `LookSurface.hlsl` (`BbtsWaterSlope`, `BbtsWaterMirror`, `BbtsMirrorClouds`, `BbtsSunPath`) draw it as before.
 
-The sides of a body of water and a painted water tile keep the plain rule, and the other fluids keep their own picture.
+A painted water tile keeps its picture, and the other fluids keep theirs.
+
+**From the side** (`flank`, `brink`, every tier, #4722): where standing water ends at an open side, at the steps of a stream or at the
+edge of a jetty, the side is water without ripples. The mesher gives it no water mode, so the shader tells it by what its water
+branch accepts without one. It takes the mean colour of the tile instead of its picture; a lamp lights it in the world's own water
+colour and without the broad sheen of a wet wall (Medium and High mirror the lamp itself). Below its upper edge it is a little
+lighter, further down a little darker, and the edge is a thin line of light that wavers on Medium and High and is plain on the lower
+tiers. The edge is found by the tile's coordinate, so it is right for a whole block of water under a ceiling too. Before, the side
+kept the tile's picture for the lamp's light, and at night the old bright net stood at every step of a stream. The lower tiers now
+take the mean colour for the top of the water as well, except above a diver, where the picture is all they draw.
 
 **From below** (`BbtsWaterBelow`, Medium and High, #4718): overhead a diver looks out through a round window at the world above,
 gently bent by the ripples. Flatter than the critical angle of water (48.6 degrees from straight up) the surface mirrors only the

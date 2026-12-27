@@ -57,7 +57,8 @@ The data shapes are in [`Galaxy.cs`](../../src/BlocksBeyondTheStars.Shared/World
 - Each body gets a **deterministic orbit position** (polar coordinates around the star: first planet
   ~420 units out, +520 per planet ± jitter; moons 90 + m·55 around their planet) and an **orbit
   period** (planets 6–40 in-game days, moons 0.4–2.5, ~20 % retrograde). The orbit period is a
-  purely visual phase driver — it never disturbs landing, travel distance or pad reservations.
+  purely visual phase driver — it never disturbs landing, travel distance or pad reservations. The distance from the star sets
+  how bright a world's day is drawn (`SunDistance`, #4720, [LOOK.md](LOOK.md) §1); no rule of the game reads it.
 - **System archetypes (#546, worlds created ≥ 0.9.2):** when `WorldDescription.SystemVariance` is on,
   each system rolls a character class in
   [`SystemArchetypes.cs`](../../src/BlocksBeyondTheStars.WorldGeneration/SystemArchetypes.cs)
