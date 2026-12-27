@@ -6,19 +6,19 @@ Two in-game features, both rendered **natively in Unity** (no embedded browser):
    chapters are generated live from the content JSON; the **Systems & Worlds** chapters are discovery-gated
    (only places the player has actually visited appear). Reached from a **Codex** button in the in-game menu
    header.
-2. **DataQubes** — the player's collection of "data fragments": 22 bundled minigames (Blockfall,
+2. **DataQubes** — the player's collection of minigames: 22 bundled ones (Blockfall,
    Asteroid Breaker, Circuit Weaver, Signal Tuner, Drone Rescue, Cargo Sorter, Blueprint Scramble, Orbit
    Slingshot, Laser Mirror Grid, Micro Miner, Star Map Memory, Alien Glyph Decoder, Reactor Balance, Oxygen
    Loop, Comet Courier, Docking Simulator, Data Fishing, Nanobot Repair, Planet Scanner, Void Solitaire, since
    #3352 the Note Key — which is also a **story minigame**, see below — and since #4154 the Start Sequence, the
-   minigame of the drive-failure incident). The first 21 are **recovered from "data cubes"** scattered on planets
+   minigame of the drive-failure incident). The first 21 are **recovered from DataQubes** scattered on planets
    (the Start Sequence joins the collection the first time a player restarts a failed drive, see
    [INCIDENTS.md](INCIDENTS.md)), then run from a **DataQubes** button in the menu
    header. All games share one C# **host** (`MinigameHost` + `Canvas2D`): a uniform shell
    (start/help/pause/result), an abstract input model and the blue-line theme. Finishing a run grants
    **knowledge points** (server-side, rating-scaled, repeatable). Highscores are local-only.
 
-   A Creative world's "unlock all" option also recovers **every** data fragment up front (for testing).
+   A Creative world's "unlock all" option also recovers **every** DataQube game up front (for testing).
 
 > **History:** these features originally ran as HTML/JS inside an embedded browser (UnityWebBrowser/CEF).
 > That whole layer was removed in PR #58 (native rewrite) — all 20 games were ported to C# and the Wiki now
@@ -237,7 +237,7 @@ so it stays headless-testable.
 ### 3. Sync + test
 - Run `scripts/sync-client-libs.ps1` (copies `data/* → StreamingAssets`), then refresh Unity.
 - Headless: `dotnet test` exercises the registry/host and each game's logic without Unity.
-- In-game: use a Creative world ("unlock all") to get every fragment in the DataQubes menu.
+- In-game: use a Creative world ("unlock all") to get every game in the DataQubes menu.
 
 Scoring note: "higher is better" (rating 1–3 drives the knowledge reward). For move/time-based games convert
 to a higher-is-better score + rating before reporting completion.

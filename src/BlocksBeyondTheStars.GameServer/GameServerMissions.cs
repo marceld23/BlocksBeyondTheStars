@@ -946,13 +946,17 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>Whether a settlement hands out jobs: inhabited, with a mission board (a ruin and a small hamlet have none).</summary>
+    private static bool HasMissionBoard(SettlementInstance s)
+        => !s.Ruined && !string.IsNullOrEmpty(s.Name) && s.Markers.Any(m => m.Type == "mission_board");
+
     /// <summary>Keeps the mission board(s) the player is standing at stocked — each inhabited settlement on the
     /// world has its own board, so only the one(s) in reach refill + offer their missions.</summary>
     private void EnsureSettlementWindow(PlayerState player, HashSet<string> currentBoardIds)
     {
         foreach (var s in _settlements)
         {
-            if (s.Ruined || string.IsNullOrEmpty(s.Name) || !s.Markers.Any(m => m.Type == "mission_board"))
+            if (!HasMissionBoard(s))
             {
                 continue;
             }

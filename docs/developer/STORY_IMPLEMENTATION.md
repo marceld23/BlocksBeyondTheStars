@@ -314,10 +314,10 @@ the old behaviour and are mirrored in `StoryRegistry.BuildVegaProtocol` (no-drif
 
 | Word | Feasible | Followed by | Marker |
 |---|---|---|---|
-| `fragment` | an unfound net fragment on the player's current world | a NEW fragment find (`story:fragment`) | the fragment's shared map signal, as before (`RevealFragmentSignals`) |
-| `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
+| `fragment` | an unread net fragment on the player's current world | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below) |
+| `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, a jump lane from the player's system (#4723), landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
 | `monument` | a monument on the player's world whose runes they have not read (scan ledger) | a first reading of a monument (`scan:any` = monument) | a lead marker at the monument |
-| `settlement_help` | a settlement on the player's world | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest settlement |
+| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`) | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest such settlement |
 | `machines` | the world's rules field machines | a machine destroyed (`defeat:any` machine / space machine) | — |
 | `heal_tank` | the player's ship is landed on their world | standing within 3.5 m of its heal tank (1 Hz check) | a lead marker at the tank |
 | `research:<bp>` | the blueprint exists | `research:any`, or evidence: already researched | — |
@@ -336,16 +336,32 @@ body, is hidden while the VEGA hints are muted (un-muting brings it back), and g
 (`CompleteLead`) or the current lead changes. Until #2742 it was a 30-second private ping raised once per lead, usually gone
 before VEGA's line was read and never back; the private-ping path is removed.
 
+**Fragment signals** (#4723, `RevealFragmentSignals` in `GameServerNetFragments.cs`): the 1 Hz story pass marks every
+unread fragment on the player's world once their story track has started, while the story is not won — whatever the chip
+shows, whether or not the basic training runs, and with the VEGA hints muted too (until #4723 only a fragment objective on
+the chip did it). The reveal is the world's: the key `<location>|frag:<key>` in `WorldMetadata.RevealedPois` is saved and
+every player on that world sees the marker, also one whose own track has not started. A fragment whose text was read from
+another copy, or handed over by a job or a settler, is neither marked nor a lead (`FragmentUnread`); a pickup and
+`TakeDownReadSignals` re-send the marker list, so the signal goes at once. The POI carries the fragment's height
+(`NetPoi.Y` with `HasY`, additive; other kinds leave `HasY` false). On the compass (`FragmentCompass`, Client.Core) the caption beside a fragment reads "Signal 3 m ▼ 16": within 20 blocks flat distance and
+more than 4 blocks above or below. It shares one row with the Guardian core, which always wins, and VEGA's goal, which wins
+unless the fragment is nearer or its height shows.
+
 **Resolution** (`LeadsFor(s)`): only for a player whose story track started; the current chapter's effective leads
 (`StoryLeads.EffectiveLeads`: the chapter's own list, then the stand-ins `fragment`, `settlement_help` it does not list —
 numbered on, so `story:<id>:lead:<chapter>:<n>` stays stable) are resolved per player and cached in
 `PlayerSession.Story.StoryLeads`. The cache is rebuilt only when `StoryLeadSignature` changed — the chapter, the location,
-in space or not, the fragments on the player's world, the save's found fragments, the machine rule, the finale flags, the
+in space or not, the fragments on the player's world, the save's found fragments, the machine rule, whether kills still
+count, the finale flags, the number of jump lanes, the
 player's landed bodies / blueprints / scan ledger counts, the ship, the locale, instant travel, and an epoch bumped by
 `module:built`, `ship:commissioned` and every followed lead. No per-tick galaxy scans: the 1 Hz path compares the
 signature (O(1)); the unique sites' bodies are cached per galaxy. The **current** lead = the first open, feasible one; none
-→ the `explore` fallback (`story.vega.obj.explore` / `explore_peaceful` — rules-aware); after the win there is no
-fallback (the chip clears once the relays are done, as before).
+→ a stand-in that is done but can be followed here, the fragment before the settlement job (#4723,
+`GameServerStoryLeads.Fallback.cs`: both go on paying their own points); none → the `explore` fallback
+(`story.vega.obj.explore` / `explore_peaceful` — rules-aware, and the peaceful text too once `MachineKills` reached
+`killContributionCap`, `StoryKillsCount`); after the win there is no fallback (the chip clears once the relays are done, as
+before). A returned stand-in is guidance only: following it books nothing — no key, no bonus, no memory — and its marker
+stays up; the Journal shows it as open while it is the current one.
 
 **Following a lead** (`StoryLeadListener` on the bus for `story:fragment`, `visit:body`, `station:boarded`, `scan:any`,
 `mission:turned_in`, `defeat:any`, `research:any`, `module:built`, `ship:commissioned`, `relay:commissioned`,
@@ -1526,7 +1542,8 @@ code and runs next to the basic training and VEGA's story. A second **world** st
   (persisted; after two dry bodies the third guarantees a fragment, any find resets it), and
   `data_terminal`/`relic_cache` markers roll a fragment per residency (`TryPlaceStructureFragment` —
   deterministic from the marker position, found keys never return). VEGA's `fragment_signal` context tip
-  gives a bearing and reveals a `fragment_signal` map POI; after the tutorial the objective chip carries
+  gives a bearing, up to six times a save (as many as the VEGA story has fragments, #4723), and reveals a
+  `fragment_signal` map POI where the 1 Hz pass has not; after the tutorial the objective chip carries
   a `story.obj.*` line (gated client-side by the VEGA-hints setting) — since #2475 the chapter's lead
   (`story.vega.obj.*`) for a current client.
 - Leads (#2475) that need a galaxy index are not in v1: fragments or monuments on other worlds, the nearest data

@@ -81,7 +81,7 @@
   "story.tutorial.ch.c16": "Kreativ-Werkzeuge",
   "story.tutorial.ch.c16.sum": "Blöcke bemalen, neue Formen und Farben, ganze Bauten kopieren – und dein eigenes Aussehen.",
   "story.tutorial.ch.c18": "Entdecker",
-  "story.tutorial.ch.c18.sum": "Wie du Dinge findest: Truhen und Verstecke, Ruinen und Wracks, Tipps von Siedlern, Datenwürfel und Wracks im All.",
+  "story.tutorial.ch.c18.sum": "Wie du Dinge findest: Truhen und Verstecke, Ruinen und Wracks, Tipps von Siedlern, DataQubes und Wracks im All.",
 
   "story.tutorial.b1.walk.start": "Fangen wir mit dem Laufen an: Geh ein paar Schritte ({key:Move}) und schau dich um ({key:Look}).",
   "story.tutorial.b1.walk.chip": "Geh ein paar Schritte",
@@ -202,7 +202,7 @@
   "story.tutorial.c2.costs.start": "Jeder Bauplan zeigt, was er kostet: Wissen, Material und manchmal Datenfragmente. An deinem Cockpit: Menü ({key:UiMenu}), Baupläne.",
   "story.tutorial.c2.costs.chip": "Erforsche noch einen Bauplan",
   "story.tutorial.c2.costs.hint": "Zu wenig Wissen? Scanne Neues. Fehlt Material? Jeder Bauplan zeigt genau, was er braucht.",
-  "story.tutorial.c2.cube.start": "Leuchtende Datenwürfel enthalten kleine Spiele. Drück {key:Interact} an einem, um es zu laden, und spiel es im Menü unter DataQubes – das bringt Wissen.",
+  "story.tutorial.c2.cube.start": "Leuchtende DataQubes enthalten kleine Spiele. Drück {key:Interact} an einem, um es zu laden, und spiel es im Menü unter DataQubes – das bringt Wissen.",
   "story.tutorial.c2.cube.chip": "Spiel ein DataQube-Spiel",
   "story.tutorial.c2.cube.hint": "Deine Spiele findest du im Menü ({key:UiMenu}) oben hinter dem Knopf DataQubes. Jeder neue Stern bringt Wissen.",
   "story.tutorial.c2.runes.start": "Runensteine erzählen alte Geschichten. Auf dieser Welt steht einer, den du noch nicht gelesen hast: Geh hin und scanne seine Runen ({key:Scan}).",
@@ -476,7 +476,7 @@
   "story.tutorial.c18.ruin.chip": "Geh zu einer Ruine oder einem Wrack",
   "story.tutorial.c18.ruin.hint": "Schau dich unterwegs um – ich melde mich, wenn etwas in Reichweite ist. Deine Karte {key:PlanetMap} merkt sich, was du gefunden hast.",
   "story.tutorial.c18.ruin.start_none": "Auf dieser Welt gibt es keine verschütteten Ruinen oder abgestürzten Wracks. Halt trotzdem die Augen offen: Truhen verstecken sich in Höhlen und alten Städten.",
-  "story.tutorial.c18.tips.start": "Siedler, die dich mögen, zeigen dir versteckte Truhen auf der Karte. Leuchtende Datenwürfel enthalten Spiele: Drück an einem {key:Interact}, um es herunterzuladen.",
+  "story.tutorial.c18.tips.start": "Siedler, die dich mögen, zeigen dir versteckte Truhen auf der Karte. Leuchtende DataQubes enthalten Spiele: Drück an einem {key:Interact}, um es herunterzuladen.",
   "story.tutorial.c18.wreck.start": "Auch im Weltraum treiben Wracks. Fange ich das Signal eines Wracks auf, flieg hin – drinnen wartet Bergegut, und alte Logbücher erzählen ihre Geschichte.",
   "story.tutorial.c18.wreck.chip": "Finde ein Wrack im Weltraum",
   "story.tutorial.c18.wreck.hint": "Setz das Wrack auf der Sternkarte {key:FlightMap} als Wegpunkt. Ein Trümmerfeld zählt auch."

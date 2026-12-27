@@ -214,10 +214,8 @@ public sealed partial class GameServer
 
     /// <summary>1 Hz per player (from <see cref="TickShipAi"/>): re-sends the chip whenever the live objective
     /// differs from the one last sent (#1859) — so launching, boarding a station, quick-travelling and picking
-    /// up the fragment all move the chip on without a dedicated hook at each site. While the fragment objective
-    /// is up on the player's current world, the fragment signal is also put on the map unconditionally: the
-    /// chip says "follow VEGA's signal", so there has to be one — before, the marker only appeared once the
-    /// tip-gated <c>fragment_signal</c> hint happened to win a cadence slot.</summary>
+    /// up the fragment all move the chip on without a dedicated hook at each site. The fragment signals of the player's
+    /// world go on the map in the same pass, whatever the chip shows (#4723).</summary>
     private void RefreshVegaObjective(PlayerSession session)
     {
         var live = LiveVegaChip(session);
@@ -226,25 +224,7 @@ public sealed partial class GameServer
             SendVegaObjective(session);
         }
 
-        if (IsFragmentObjective(live.Key))
-        {
-            RevealFragmentSignals();
-        }
-    }
-
-    /// <summary>Marks every unread net fragment of the active world on the map (persisted reveal, broadcast to
-    /// the world's players), once per fragment. Same reveal key the <c>fragment_signal</c> tip uses, so the two
-    /// paths never double-mark; the pickup removes the fragment and the marker drops off on its own.</summary>
-    private void RevealFragmentSignals()
-    {
-        foreach (var f in _netFragments)
-        {
-            string revealKey = _worlds.Active.LocationId + "|frag:" + f.Key;
-            if (!_meta.RevealedPois.Contains(revealKey))
-            {
-                RevealPoi(revealKey);
-            }
-        }
+        RevealFragmentSignals(session);
     }
 
     /// <summary>Display name of the active world when it is a galaxy body ("Kepler-3 b"); empty for a location
@@ -289,7 +269,7 @@ public sealed partial class GameServer
             return StoryFinaleObjectiveKey; // confront the Guardian core
         }
 
-        if (p.CurrentLocationId == _worlds.Active.LocationId && _netFragments.Count > 0)
+        if (p.CurrentLocationId == _worlds.Active.LocationId && _netFragments.Exists(FragmentUnread))
         {
             // A net fragment is on the player's world — follow the signal. Named after the body (#1859) so the
             // chip still reads right from orbit or a station above it ("lies on Kepler-3 b", not "on this
@@ -303,8 +283,8 @@ public sealed partial class GameServer
         }
 
         // Fragments done — settlements, systems and kills carry the rest. A peaceful world has no machines to
-        // drive back (#2460, N14), so its chip names only what the world actually offers.
-        return StoryMachinesActive ? "story.obj.help" : "story.obj.help_peaceful";
+        // drive back (#2460, N14), so its chip names only what the world actually offers. #4723: nor once the kills are full.
+        return StoryKillsCount ? "story.obj.help" : "story.obj.help_peaceful";
     }
 
     /// <summary>Whether this world's rules field any Guardian machines a kill could count against: walking robots

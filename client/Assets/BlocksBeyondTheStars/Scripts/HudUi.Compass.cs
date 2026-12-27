@@ -25,8 +25,8 @@ namespace BlocksBeyondTheStars.Client
         private int _lastCompassCoreDist = int.MinValue;
         private TMP_Text _compassFragDist; // nearest net-fragment signal (#1859) — shares the core line's row
         private RectTransform _compassFrag;
-        private int _lastCompassFragDist = int.MinValue;
-        private TMP_Text _compassStoryDist; // VEGA's story help marker (#2570) — the core line's row, before the fragment
+        private (int Metres, int Height) _lastCompassFrag = (int.MinValue, 0);
+        private TMP_Text _compassStoryDist; // VEGA's story help marker (#2570) — the core line's row; the nearer of it and the fragment
         private RectTransform _compassStory;
         private int _lastCompassStoryDist = int.MinValue;
         private RectTransform _compassTrader; // a landed trader ship on this world (#1904) — blip only, no caption row left
@@ -112,9 +112,10 @@ namespace BlocksBeyondTheStars.Client
             // core's treatment — a blip in the map marker's colour plus a distance line. It SHARES the core's
             // caption row (the core wins when both exist): the clock panel starts right under it (HudRightColumn, #3217).
             _compassFragDist = UiText.Add(comp.transform, 0, HudRightColumn.CaptionY(2), 120, HudRightColumn.CaptionRowH, string.Empty, 14, FragmentSignalCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiText.Fit(_compassFragDist); // #4723: with the height the line is wider than the dial in most languages
             _compassFrag = Blip(comp.transform, FragmentSignalCol, 10f);
             // VEGA's story help marker (#2570): the goal flag of the map in its violet, plus "Goal 120 m" on the same shared
-            // row — after the core, before the fragment (it is the one thing VEGA just pointed the player at).
+            // row — after the core; the fragment's caption takes it while the fragment is nearer or tells its height (#4723).
             _compassStoryDist = UiText.Add(comp.transform, 0, HudRightColumn.CaptionY(2), 120, HudRightColumn.CaptionRowH, string.Empty, 14, WorldMap.StoryTargetCol, TextAnchor.MiddleCenter, FontStyle.Bold);
             _compassStory = Blip(comp.transform, WorldMap.StoryTargetCol, 14f, "map_mark_flag");
             // A landed trader ship (#1904): its map marker's scales in trade gold. Created before the own-ship blip
@@ -225,31 +226,31 @@ namespace BlocksBeyondTheStars.Client
                 _compassCoreDist.text = coreDistNow >= 0 ? $"{CompassLabel("poi.guardian_core", "Guardian core")} {coreDistNow} m" : string.Empty;
             }
 
+            // Net-fragment signal (#1859): the nearest fragment VEGA has marked on this world. The core keeps the row when both
+            // are on the map.
+            Vector3 fragPos = Vector3.zero; // assigned up front: the out-call is skipped while the core holds the row
+            bool haveFrag = !haveCore && TryGetFragmentSignal(out fragPos);
+            PlaceBlip(_compassFrag, haveFrag, fragPos, radius, out float fragDist);
+
             // VEGA's story help marker (#2570): the target of the story step the player has been stuck on, up until that
             // step is done or skipped. Its own flag blip (the nearest one, should there be several); its caption takes the
-            // shared row unless the core holds it.
+            // shared row unless the core or the fragment holds it (#4723) — the other's blip stays.
             bool haveStory = TryGetStoryMarker(out var storyPos);
             PlaceBlip(_compassStory, haveStory, storyPos, radius, out float storyDist);
-            int storyDistNow = haveStory && !haveCore ? Mathf.RoundToInt(storyDist) : -1;
+            float fragRise = fragPos.y - Game.PlayerPosition.y;
+            bool fragRow = FragmentCompass.TakesRow(haveFrag, fragDist, fragRise, haveCore, haveStory, storyDist);
+            int storyDistNow = haveStory && !haveCore && !fragRow ? Mathf.RoundToInt(storyDist) : -1;
             if (storyDistNow != _lastCompassStoryDist)
             {
                 _lastCompassStoryDist = storyDistNow;
                 _compassStoryDist.text = storyDistNow >= 0 ? StoryMarkerText.CompassCaption(storyDistNow, CompassL) : string.Empty;
             }
 
-            // Net-fragment signal (#1859): the nearest revealed fragment marker on this world — the story chip
-            // says "follow VEGA's signal", this is the signal. The core keeps the row when both are on the map; the story
-            // marker's caption (#2570) keeps it from the fragment's (the fragment's blip stays).
-            Vector3 fragPos = Vector3.zero; // assigned up front: the out-call is skipped while the core holds the row
-            bool haveFrag = !haveCore && TryGetFragmentSignal(out fragPos);
-            PlaceBlip(_compassFrag, haveFrag, fragPos, radius, out float fragDist);
-            int fragDistNow = haveFrag && storyDistNow < 0 ? Mathf.RoundToInt(fragDist) : -1;
-            if (fragDistNow != _lastCompassFragDist)
+            var fragNow = fragRow ? FragmentCompass.Reading(fragDist, fragRise) : FragmentCompass.Hidden;
+            if (fragNow != _lastCompassFrag)
             {
-                _lastCompassFragDist = fragDistNow;
-                _compassFragDist.text = fragDistNow >= 0
-                    ? string.Format(CompassLabel("ui.hud.compass_fragment", "Fragment {0} m"), fragDistNow)
-                    : string.Empty;
+                _lastCompassFrag = fragNow;
+                _compassFragDist.text = FragmentCompass.Caption(fragNow, CompassL);
             }
 
             // Landed trader ship (#1904): the server lists it among the planet POIs while it is parked here, so a
@@ -513,9 +514,9 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>The nearest revealed net-fragment signal on this world (#1859), from the planet's POI list —
-        /// the server puts every unread fragment there while the story objective points at it. Flat distance at
-        /// the player's own height, wrap-resolved through the same bearing the blips use.</summary>
+        /// <summary>The nearest revealed net-fragment signal on this world (#1859), from the planet's POI list — by flat
+        /// distance, wrap-resolved through the same bearing the blips use. At its own height (#4723), or at the player's
+        /// when an older server sends none.</summary>
         private bool TryGetFragmentSignal(out Vector3 pos)
         {
             pos = Vector3.zero;
@@ -533,7 +534,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                var candidate = new Vector3(pois[i].X, Game.PlayerPosition.y, pois[i].Z);
+                var candidate = new Vector3(pois[i].X, pois[i].HasY ? pois[i].Y : Game.PlayerPosition.y, pois[i].Z);
                 CompassBearing(candidate, out float dist);
                 if (dist < best)
                 {
@@ -583,8 +584,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#2570: <see cref="CompassLabel"/> as a one-argument lookup for the Client.Core text helpers (without a
-        /// localizer the story caption reads in English).</summary>
-        private string CompassL(string key) => CompassLabel(key, key == StoryMarkerText.CompassKey ? "Goal {0} m" : key);
+        /// localizer the captions read in English).</summary>
+        private string CompassL(string key) => CompassLabel(key, key == StoryMarkerText.CompassKey ? "Goal {0} m"
+            : key == FragmentCompass.CaptionKey ? "Signal {0} m" : key);
 
         /// <summary>Size and rim radius of the ship pointer on the 120 px dial (#1682): 50 + half of 14 = 57,
         /// so the whole glyph stays inside the ring border at 60, and clear of the blips, which only reach

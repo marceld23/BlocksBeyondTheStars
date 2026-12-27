@@ -32,6 +32,7 @@ public sealed partial class GameServer
         public string Key = string.Empty;      // dedupe key (StoryState.FoundFragmentKeys)
         public string Category = string.Empty; // lore category (for the client icon/tint)
         public string TextKey = string.Empty;  // archive text revealed on pickup
+        public bool Signalled;                 // its signal is on the map (spares the 1 Hz pass the lookup in the save's list)
     }
 
     private List<ServerNetFragment> _netFragments => _worlds.Active.NetFragments;
@@ -207,6 +208,94 @@ public sealed partial class GameServer
         return candidates[candidates.Count - 1];
     }
 
+    /// <summary>Whether a fragment still adds to the story: its text may have been read from another copy (one lying on a
+    /// second loaded world, one handed over by a mission or a settler).</summary>
+    private bool FragmentUnread(ServerNetFragment f) => !_storyState.FoundFragmentKeys.Contains(f.Key);
+
+    /// <summary>Marks the unread net fragments of the player's world on the map (#1859, #4723) while their story track runs and
+    /// the story is not won — whatever the objective chip shows, and with VEGA's hints muted too (the Journal still names the
+    /// fragment). A reveal is kept per world and save and everyone on the world sees it; it goes once the fragment is read.
+    /// 1 Hz per player: each fragment is looked up in the save once per residency.</summary>
+    private void RevealFragmentSignals(PlayerSession session)
+    {
+        if (!StoryTrackStarted(session) || _storyState.GuardianDefeated
+            || session.CurrentLocationId != _worlds.Active.LocationId)
+        {
+            return;
+        }
+
+        bool added = false;
+        foreach (var f in _netFragments)
+        {
+            if (f.Signalled || !FragmentUnread(f))
+            {
+                continue;
+            }
+
+            f.Signalled = true;
+            string revealKey = FragmentRevealKey(f.Key);
+            if (!_meta.RevealedPois.Contains(revealKey))
+            {
+                _meta.RevealedPois.Add(revealKey);
+                added = true;
+            }
+        }
+
+        if (added)
+        {
+            _repo.SaveMetadata(_meta);
+            BroadcastPlanetPois();
+        }
+    }
+
+    /// <summary>A fragment's text was read (picked up, or handed over by a job or a settler): the players on a world where a copy
+    /// still lies get their marker list anew, without its signal.</summary>
+    private void TakeDownReadSignals(string fragmentKey)
+    {
+        string? active = _worlds.Active?.LocationId;
+        foreach (string location in OccupiedLocations())
+        {
+            if (_worlds.Find(location) is { } world && world.NetFragments.Exists(f => f.Key == fragmentKey) && SetActiveWorld(location))
+            {
+                BroadcastPlanetPois();
+            }
+        }
+
+        if (active is not null)
+        {
+            SetActiveWorld(active);
+        }
+    }
+
+    /// <summary>The key of a fragment's signal on the active world in <c>WorldMetadata.RevealedPois</c>.</summary>
+    private string FragmentRevealKey(string fragmentKey) => _worlds.Active.LocationId + "|frag:" + fragmentKey;
+
+    /// <summary>The fragment signals of the active world for the planet's marker list (#1109; none while the story is off,
+    /// #2506). They carry their height: a fragment may lie deep in a vault or on a seabed (#4723).</summary>
+    private void AppendFragmentPois(PlayerSession session, List<NetPoi> pois)
+    {
+        if (!StoryActive)
+        {
+            return;
+        }
+
+        foreach (var f in _netFragments)
+        {
+            if (FragmentUnread(f) && _meta.RevealedPois.Contains(FragmentRevealKey(f.Key)))
+            {
+                pois.Add(new NetPoi
+                {
+                    Type = "fragment_signal",
+                    Name = Localize(session.Locale, "poi.fragment"),
+                    X = f.Pos.X,
+                    Z = f.Pos.Z,
+                    Y = f.Pos.Y,
+                    HasY = true,
+                });
+            }
+        }
+    }
+
     /// <summary>The active world's fragments to one player — none while the world has no story (#2506: an admin switched it
     /// off; the fragments stay where they lie and show again when the story comes back).</summary>
     private void SendNetFragments(PlayerSession session)
@@ -270,6 +359,7 @@ public sealed partial class GameServer
         RaiseGameEvent(session, GameEventKeys.StoryFragment, frag.Key); // #2465 — #2475: before the record, so a chapter lead
         RecordStoryFragment(frag.Key); // counts for the chapter the find was made in; dedupes + advances the arc + the meter
         BroadcastNetFragments();
+        BroadcastPlanetPois(); // #4723: its signal leaves the map and the compass with it
     }
 
     // ---------------- Test hook ----------------

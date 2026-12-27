@@ -225,7 +225,7 @@
   "story.tutorial.c4.dock.chip": "우주 정거장에 도킹하기",
   "story.tutorial.c4.dock.hint": "정거장은 레이더와 항성계 지도({key:FlightMap})에 표시돼요. 도킹할 수 있을 때까지 가까이 날아가세요.",
   "story.tutorial.c4.dock.start_settlement": "여기서는 갈 수 있는 정거장이 없어요 — 괜찮아요: 정착지에서도 똑같이 거래하고 임무를 받을 수 있어요.",
-  "story.tutorial.c4.market.start": "각 상인마다 전문 거래가 있어요 — 광부, 상인, 연구원, 정착민 — 각자 자기 물건을 팔고 자기 거래에 맞는 물건을 삽니다. 연구원은 데이터 조각도 팔아요. 무언가를 사고팔아 보세요.",
+  "story.tutorial.c4.market.start": "각 상인마다 전문 거래가 있어요 — 광부, 상인, 연구원, 정착민 — 각자 자기 물건을 팔고 자기 거래에 맞는 물건을 삽니다. 연구원은 데이터 파편도 팔아요. 무언가를 사고팔아 보세요.",
   "story.tutorial.c4.market.chip": "상인과 거래하기",
   "story.tutorial.c4.market.hint": "{key:Interact}로 상인과 대화하고 “거래”를 선택하세요. 각 상인은 자기 전문에 맞는 물건에 더 높은 가격을 줍니다.",
   "story.tutorial.c4.job.start": "임무 게시판에 임무가 올라와 있어요. 조사 임무(무언가 스캔하기)는 지식을, 다른 임무는 아이템을 줘요. 하나 받아 보세요 — 메뉴의 임무 탭에서 진행 상황을 볼 수 있어요.",

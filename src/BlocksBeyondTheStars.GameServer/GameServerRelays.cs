@@ -491,6 +491,9 @@ public sealed partial class GameServer
 
     public bool HasJumpLaneForTest(string systemA, string systemB) => HasJumpLane(systemA, systemB);
 
+    /// <summary>Test seam: links two systems without building the relays.</summary>
+    internal void LinkSystemsForTest(string systemA, string systemB) => _relayLanes.Add((systemA, systemB));
+
     public int RelayLaneCountForTest => _relayLanes.Count;
 
     public RelayNetworkState RelayNetworkForTest() => BuildRelayNetworkState();

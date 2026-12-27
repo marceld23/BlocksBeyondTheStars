@@ -68,9 +68,11 @@ internal readonly record struct StoryLeadSignature(
     int WorldFragments,
     int FoundFragments,
     bool Machines,
+    bool KillsCount,
     bool FinaleOpen,
     bool Won,
     int Epoch,
+    int Lanes,
     int LandedBodies,
     int Blueprints,
     int Scanned,
@@ -91,7 +93,8 @@ internal sealed class StoryLeadCache
     /// <summary>The chapter's effective leads, in order.</summary>
     public List<ResolvedStoryLead> Leads { get; } = new();
 
-    /// <summary>The first open, feasible lead — the chip's; null = the explore fallback (or nothing after the win).</summary>
+    /// <summary>The first open, feasible lead, else a stand-in that is done and still pays (#4723) — the chip's; null = the
+    /// explore fallback (or nothing after the win).</summary>
     public ResolvedStoryLead? Current { get; set; }
 
     /// <summary>The explore fallback's key for the world's rules — empty after the win (no fallback then).</summary>
@@ -302,6 +305,11 @@ public sealed partial class GameServer
         }
 
         bool booked = CompleteFirstOpen(actor, cache, l => LeadFulfilledBy(l.Kind, l.Arg, l.TargetBodyId, key, arg));
+        if (!booked && cache.Current is { Done: true } returned && LeadFulfilledBy(returned.Kind, returned.Arg, returned.TargetBodyId, key, arg))
+        {
+            cache.Epoch++; // #4723: done once more — nothing to book, but another settlement may be the nearest now
+        }
+
         if (!booked && key == GameEventKeys.ScanAny && arg == "monument")
         {
             TryAlternativeMemory(actor, StoryMemoryTriggers.Monument); // where no machine can drop one, a monument read gives a memory
@@ -363,6 +371,7 @@ public sealed partial class GameServer
         s.Story.StoryLeads.Epoch++; // the chip moves on to the next lead
         if (s.Story.StoryLeads.MarkerFor == lead.Identity && s.Story.StoryLeads.ClearMarker())
         {
+            s.Story.StoryLeads.MarkedFor = string.Empty; // #4723: the next lead may be this one again, as the returned stand-in
             SendMarkers(s); // #2742: the followed lead's marker goes at once (the next 1 Hz pass marks the next lead)
         }
 
@@ -460,9 +469,11 @@ public sealed partial class GameServer
             world?.NetFragments.Count ?? -1,
             _storyState.FoundFragmentKeys.Count,
             StoryMachinesActive,
+            StoryKillsCount,
             FinaleOpen,
             _storyState.GuardianDefeated,
             epoch,
+            _relayLanes.Count,
             p.LandedBodies.Count,
             p.UnlockedBlueprints.Count,
             p.ScannedNames.Count,
@@ -480,7 +491,7 @@ public sealed partial class GameServer
         cache.Current = null;
         cache.ChapterIndex = signature.Chapter;
         bool won = _storyState.GuardianDefeated;
-        cache.ExploreKey = won ? string.Empty : StoryLeads.ExploreObjKey(StoryMachinesActive); // after the win: no fallback
+        cache.ExploreKey = won ? string.Empty : StoryLeads.ExploreObjKey(StoryKillsCount); // after the win: no fallback
         var chapter = ChapterAt(signature.Chapter);
         if (chapter is null)
         {
@@ -503,6 +514,11 @@ public sealed partial class GameServer
             {
                 cache.Current = lead;
             }
+        }
+
+        if (cache.Current is null && !won)
+        {
+            cache.Current = ReturnedStandIn(cache); // #4723: before a bare "explore"
         }
     }
 
@@ -529,7 +545,7 @@ public sealed partial class GameServer
         switch (kind)
         {
             case StoryLeadTypes.Fragment:
-                lead.Feasible = world is { NetFragments.Count: > 0 };
+                lead.Feasible = world is not null && world.NetFragments.Exists(FragmentUnread);
                 if (world is not null && lead.Feasible)
                 {
                     lead.TargetBodyId = world.LocationId;
@@ -690,7 +706,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether the player can get to a body: instant travel, a landing there before, the same system, or a jump
-    /// generator for another system (synthesis d2 §3.6: an unreachable target is infeasible).</summary>
+    /// generator or a jump lane (#4723) for another system (synthesis d2 §3.6: an unreachable target is infeasible).</summary>
     private bool CanReachBody(PlayerSession s, string bodyId)
     {
         var body = _galaxy?.FindBody(bodyId);
@@ -705,7 +721,7 @@ public sealed partial class GameServer
         }
 
         string? here = ResolveLocationHostBody(s.CurrentLocationId)?.SystemId;
-        return (here is not null && here == body.SystemId) || HasJumpGenerator(s);
+        return (here is not null && here == body.SystemId) || HasJumpGenerator(s) || HasJumpLane(here, body.SystemId);
     }
 
     private bool HasJumpGenerator(PlayerSession s) => ShipOf(s).HasModule("jump_generator");
@@ -741,13 +757,18 @@ public sealed partial class GameServer
         return best;
     }
 
-    /// <summary>The centre of the settlement nearest to the player on their world, or null when it has none.</summary>
+    /// <summary>The centre of the nearest settlement with a mission board on the player's world, or null when it has none.</summary>
     private static Vector3f? NearestSettlementCentre(PlayerSession s, LoadedWorld world)
     {
         Vector3f? best = null;
         double bestSq = double.MaxValue;
         foreach (var settlement in world.Settlements)
         {
+            if (!HasMissionBoard(settlement))
+            {
+                continue; // #4723: the lead asks for a job from its board
+            }
+
             var centre = new Vector3f((settlement.Min.X + settlement.Max.X) * 0.5f, settlement.GroundY + 1, (settlement.Min.Z + settlement.Max.Z) * 0.5f);
             double d = WorldConstants.WrapDistanceSquared(centre, s.State.Position, world.World.Circumference);
             if (d < bestSq)
@@ -897,57 +918,6 @@ public sealed partial class GameServer
         return cache.ExploreKey.Length > 0
             ? (cache.ExploreKey, string.Empty, ObjectiveSources.Story)
             : (string.Empty, string.Empty, ObjectiveSources.None);
-    }
-
-    /// <summary>Whether a chip key is a fragment objective (old or new) — its signal goes on the map.</summary>
-    private static bool IsFragmentObjective(string key)
-        => key is "story.obj.fragment_on" or "story.obj.fragment_here" || key == StoryLeads.FragmentOnKey || key == StoryLeads.FragmentHereKey;
-
-    /// <summary>The Journal's lead rows of the VEGA page (#2475): the current chapter's own leads (done or open) and the stand-in
-    /// or "explore" while it is on the chip. Empty before the track starts and without leads.</summary>
-    private NetStoryLead[] JournalLeads(PlayerSession s)
-    {
-        if (!LeadsActive || _story is null || !StoryTrackStarted(s))
-        {
-            return Array.Empty<NetStoryLead>();
-        }
-
-        var cache = LeadsFor(s);
-        var rows = new List<NetStoryLead>();
-        foreach (var lead in cache.Leads)
-        {
-            if (lead.StandIn && lead != cache.Current)
-            {
-                continue;
-            }
-
-            rows.Add(new NetStoryLead
-            {
-                ChapterId = lead.ChapterId,
-                Index = lead.Number,
-                Type = lead.Lead.Type ?? string.Empty,
-                Key = lead.ObjKey,
-                Arg = lead.ChipArg,
-                Done = LeadDone(s, lead),
-                Current = lead == cache.Current,
-                StandIn = lead.StandIn,
-            });
-        }
-
-        if (cache.Current is null && cache.ExploreKey.Length > 0 && ChapterAt(cache.ChapterIndex) is { } chapter)
-        {
-            rows.Add(new NetStoryLead
-            {
-                ChapterId = chapter.Id,
-                Index = 0,
-                Type = StoryLeadTypes.Explore,
-                Key = cache.ExploreKey,
-                Current = true,
-                StandIn = true,
-            });
-        }
-
-        return rows.ToArray();
     }
 
     // ---------------------------------------------------------------------------------------------

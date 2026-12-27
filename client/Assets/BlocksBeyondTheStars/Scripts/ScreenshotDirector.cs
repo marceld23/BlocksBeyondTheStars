@@ -514,7 +514,7 @@ namespace BlocksBeyondTheStars.Client
             // Never catch the VEGA onboarding/greeting dialog in a frame — a fresh world queues her intro
             // lines right at spawn. (No-op on the menu, where no panel exists yet.)
             FindAnyObjectByType<VegaPanel>()?.DismissSpeechForCapture();
-            // Likewise the single-line HUD toast: whatever arrived last ("Data fragment recovered!",
+            // Likewise the single-line HUD toast: whatever arrived last ("DataQube recovered!",
             // "Mode: … · PvP: …", space-return notices) would linger into the shot — LastMessage never
             // auto-expires. HudUi copies LastMessage → label only on its 10 Hz Refresh tick
             // (RefreshInterval 0.1 s), so outwait one full interval before reading the frame back.

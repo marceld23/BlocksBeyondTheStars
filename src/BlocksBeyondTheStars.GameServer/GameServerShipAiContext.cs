@@ -135,8 +135,9 @@ public sealed partial class GameServer
         new("trader_near",    VegaTipPriority.Opportunity, 5,  900, 3, true),
         new("tameable_near",  VegaTipPriority.Opportunity, 5,  900, 3, true),
         // Story signal (#1109): an unread net fragment is somewhere on this world — VEGA gives a rough
-        // bearing and marks it on the map, so the story is findable on purpose instead of by luck.
-        new("fragment_signal", VegaTipPriority.Opportunity, 5, 900, 3, true),
+        // bearing and marks it on the map, so the story is findable on purpose instead of by luck. As often as the
+        // VEGA story has fragments (#4723).
+        new("fragment_signal", VegaTipPriority.Opportunity, 5, 900, 6, true),
         new("player_near",    VegaTipPriority.Opportunity, 5,  900, 3, true),
         // Space (#1081).
         new("asteroid_near",  VegaTipPriority.Opportunity, 5,  900, 3, true),
@@ -474,7 +475,8 @@ public sealed partial class GameServer
 
         // The fragment signal (#1109) also marks the spoken-of fragment on everyone's map — the mention
         // carries its key ("frag:<key>"), and the POI drops off on its own once the fragment is picked up.
-        if (spec.Id == "fragment_signal" && mention.StartsWith("frag:", System.StringComparison.Ordinal))
+        if (spec.Id == "fragment_signal" && mention.StartsWith("frag:", System.StringComparison.Ordinal)
+            && !_meta.RevealedPois.Contains(_world.LocationId + "|" + mention))
         {
             RevealPoi(_world.LocationId + "|" + mention);
         }
@@ -759,11 +761,11 @@ public sealed partial class GameServer
 
         // A VEGA tip (#2470, synthesis §4.5 "VEGA-Tipps hängen am VEGA-Start"): only once the player's story track has
         // started — a newcomer in the basic training is not pointed at story finds (a fragment they pick up still reads).
-        if (StoryActive && _netFragments.Count > 0 && StoryTrackStarted(session))
+        if (StoryActive && _netFragments.Exists(FragmentUnread) && StoryTrackStarted(session))
         {
             GameServer.ServerNetFragment? nearest = null;
             double bestSq = double.MaxValue;
-            foreach (var f in _netFragments)
+            foreach (var f in _netFragments.Where(FragmentUnread))
             {
                 double d = WrapDistSq(p.Position, f.Pos);
                 if (d < bestSq)
