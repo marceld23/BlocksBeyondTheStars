@@ -525,7 +525,7 @@ While flying:
 | **V** | Toggle cockpit / third-person camera (see *The view from the cockpit* below) |
 | **Caps Lock** (hold) | Push-to-talk voice, as on foot (needs a **worn** radio; see §7 → Voice chat) |
 | **W/A/S/D** | Fly through the **system** — every planet/moon is out there at its real position |
-| **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
+| **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Once your story has started, it also shows the **signals of net fragments** you have not read yet. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
 | **E** | Board a nearby space station (within range of its hull; the ship flies round to the station's hangar mouth and docks there before you board) — or, next to a **wormhole**, fly through it (see *Wormholes* below). **Docked with a friend** whose ship floats parked within 64 m (they walk inside it, or are out on a spacewalk): **go over** into their ship as a guest — "E: go over to Lena's ship" (whichever is nearest — the friend's ship, a station or a planet — takes **E**). While the friend sits at the helm the line reads "Lena is flying"; **E** then asks them to step inside, and they get a message saying so |
 | **K** / **U** | **Dock** with the nearest other pilot within 64 m (never an NPC trader; they answer the usual docking request) / **undock**. Docked, the line under the crosshair reads "Docked with Lena · U: undock". Pad and touch: both are in the **Actions** list (L3 / ACT), together with *Go over to the docked ship* |
 | **Last hotbar slot → hold fire** | The **ship scanner** (every ship has one): point the nose at a planet, moon, asteroid, station, wreck, life pod, anomaly, wormhole or machine and **hold fire** until the ring fills. See *Ship scanner* in §5 |
@@ -2604,8 +2604,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     giving a stack a new form and a colour from the quick bar's slot actions, pasting a build copied with the blueprint
     tool, and where you change your look and find your photos.
   - **Explorer** (offered near a ruin, a revealed chest or a wreck's signal): emptying a chest or a cache, walking up to
-    a buried ruin or a crashed wreck (or, where your world has none, where else chests hide), settlers' tips and data
-    cubes, and a wreck in space.
+    a buried ruin or a crashed wreck (or, where your world has none, where else chests hide), settlers' tips and
+    DataQubes, and a wreck in space.
   - What you have already done counts: a forge you crafted before, blueprints you own, a jump drive already fitted, a
     base on the world, a ship or station you built, a companion at your side tick their step off by themselves; lessons
     your world cannot offer (no wormholes, no wrecks, no space combat, an undamaged hull, breathable air, no hunger …)
@@ -5018,20 +5018,28 @@ called **stories**:
   labelled with the lead and there until you follow it, or your flight target for a body in this star system; a fragment
   keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
   lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a net fragment or a
-  settlement job on this world — also when you have already done one in this chapter — else **"Explore …"**. Once the 40
-  machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
+  job from a settlement with a mission board on this world — also when you have already done one in this chapter — else
+  **"Explore …"**. The settlement's marker stays up while the chip asks for a job. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
   within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
   progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
   only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
   points.
 - **Fragment signals.** Once your story has started, VEGA marks every net fragment you have not read yet on the world you
-  are on, on the map and on your compass — also while the chip shows something else or the basic training is still running
-  (not while VEGA's hints are switched off). Close to one, the line under the compass also tells you the height: **"Signal
+  are on, on the map and on your compass — also while the chip shows something else, while the basic training is still
+  running or with VEGA's hints switched off. Close to one, the line under the compass also tells you the height: **"Signal
   3 m ▼ 16"** means 16 blocks below you, **▲** means above you. The line shows whichever is nearer, your goal or the
-  fragment; both stay visible as dots on the compass. When you collect the fragment, its signal disappears.
+  fragment, but beside a fragment that lies above or below you it always shows the fragment; both stay visible as dots on the
+  compass. When you collect the fragment, or a job or a settler gives you its text, its signal disappears. The **landing
+  map** shows the signals too (dots under the pads, named above the map), so you can choose a pad near one; signals inside
+  buried vaults and wrecks appear once you are on the world.
+- **When the story stands still, VEGA helps.** Played for about ten minutes without the story moving on, she names one thing
+  you can do right where you are: the nearest net fragment, a settlement's job, a job from your own ship's board or the
+  monument. She does this at most once per session, never in a fight, while you land or in the pause menu, and not with her
+  hints switched off. And when a lead lies in another star system and your ship has no **jump generator**, she says so once;
+  the Journal notes it beside the lead.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
-  (never during the basic training), with a few words from her: *Follow the Signal* (find a net fragment), *The Sealed
-  Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then
+  (during the basic training only if you **track** the story in the Journal: its **Track** button), with a few words from
+  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then
   help a settlement), *The Long Quiet* (board the old derelict and find her cargo manifest) and after it *The Fallen
   Giant* (find one of the huge fallen machines and scan it — then VEGA remembers who built them; on a world without them she
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
@@ -5044,8 +5052,8 @@ called **stories**:
 - **The chapter bonus.** The first time anyone on the world follows one of a chapter's leads — or finishes its story
   mission — the story moves on a little (once per chapter and world, before the Guardian's system appears). In
   multiplayer everyone has their own leads and missions.
-- The chip respects the **VEGA hints** setting — turn hints off and the story's chip (and its markers) clear once the
-  tutorial is done. On a world without machines (planet enemies *Off*, no hostile space) it never asks you to drive
+- The chip respects the **VEGA hints** setting — turn hints off and the story's chip (and the markers of its leads) clear
+  once the tutorial is done; the signals of net fragments stay on the map and the compass. On a world without machines (planet enemies *Off*, no hostile space) it never asks you to drive
   machines back.
 - **Peaceful worlds.** On a world without machines (the peaceful and family settings) the story needs the same effort as
   on one with combat — the missing machine share is made up — and there following a lead or reading a monument's runes
