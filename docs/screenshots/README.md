@@ -39,7 +39,12 @@ morning light, with the block selection frame and the first-person hand hidden (
 
 ## The current set (2026-12-27, v2026.12.28)
 
-All 79 pictures in this folder were re-shot on v2026.12.28, at the High preset, and reviewed one by one.
+All 79 pictures in this folder were re-shot on v2026.12.28, at the High preset, and reviewed one by one. 22 of them were
+taken again the same day, on the build with the reworked falls, water and crowns (#4715, #4718, #4724), from the same seeds:
+`en|de/planet_surface.png`, `en|de/surface_fungal.png`, `en|de/surface_jungle.png`, `en|de/surface_skylands.png`,
+`en/on_foot.png`, `world/creature_fungal.jpg`, `world/creature_meadow.jpg`, `world/life_reef.jpg`, `world/life_village.jpg`,
+`world/life_village_night.jpg` and the `world/world_*.jpg` of the flower fields, fungal, highland, icecap, jungle, savanna,
+skylands and toxica maxima worlds.
 
 - **Builds.** The main menu, the cockpit, the console, space flight and the editors come from the installed release
   (`-captureShots`, `-captureEditors`). The world stills, the per-planet HUD shots, the on-foot, VEGA and boss pictures and
@@ -266,7 +271,7 @@ since #401 a quit saves the live player position, so a reused save would resume 
 outside the ship, breaking the cockpit shots and the take-off. Before every shot the director
 dismisses VEGA's intro lines (`VegaPanel.DismissSpeechForCapture`) and clears the single-line HUD
 toast (`GameBootstrap.ShowMessage("")` + a 0.25 s settle — HudUi only copies the message to the label
-on its 10 Hz refresh), so lingering notices ("Data fragment recovered!", the mode line, space-return
+on its 10 Hz refresh), so lingering notices ("DataQube recovered!", the mode line, space-return
 messages) never land in a frame.
 
 ### Tuning
