@@ -5031,12 +5031,14 @@ called **stories**:
   fragment, but beside a fragment that lies above or below you it always shows the fragment; both stay visible as dots on the
   compass. When you collect the fragment, or a job or a settler gives you its text, its signal disappears. The **landing
   map** shows the signals too (dots under the pads, named above the map), so you can choose a pad near one; signals inside
-  buried vaults and wrecks appear once you are on the world.
+  buried vaults and wrecks appear once you are on the world. When only a few fragments are left to find (fewer than four),
+  the landing map shows no signals for a world nobody is on: they appear once you have landed.
 - **When the story stands still, VEGA helps.** Played for about ten minutes without the story moving on, she names one thing
-  you can do right where you are: the nearest net fragment, a settlement's job, a job from your own ship's board or the
-  monument. She does this at most once per session, never in a fight, while you land or in the pause menu, and not with her
-  hints switched off. And when a lead lies in another star system and your ship has no **jump generator**, she says so once;
-  the Journal notes it beside the lead.
+  you can do next: the nearest net fragment, a settlement's job, a job from your own ship's board or a monument whose runes
+  still move the story — and if there is nothing of that here, or you are flying, the lead the chapter is on (for example a
+  blueprint to research). She does this at most once per session, never in a fight, while you land or in the pause menu, and
+  not with her hints switched off. And when a lead lies in another star system and your ship has no **jump generator**, she
+  says so once; the Journal notes it beside the lead.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
   (during the basic training only if you **track** the story in the Journal: its **Track** button), with a few words from
   her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then

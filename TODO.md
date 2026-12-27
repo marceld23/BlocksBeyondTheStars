@@ -46,8 +46,9 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   it lies ("Signal 3 m ▼ 16"). When nothing of the chapter is open here, the chip names a net fragment or a settlement job again before "Explore", stops asking for machines after the 40 that count, and knows places a jump lane reaches. A
   collected fragment's marker goes at once (it stayed on the clients). One name per thing in all 14 languages: **net fragment** (story), **data fragment** (item), **DataQube** (minigame).
 - **VEGA helps when the story stands still (#4727)** (`GameServerStoryHelp`, `LandMapSignals`, `LandMapSpots`). A player who tracks the story in the Journal gets its missions and tips although the basic training is open. The landing map
-  shows the unread net fragments of the body. VEGA says once per lead when a place needs a jump generator, and the Journal row notes it. After ten minutes of the player's own play without progress she names one step that can be done here, at
-  most once per session and only in a quiet moment. Story points, thresholds and where fragments lie are unchanged.
+  shows the unread net fragments of the body; a world nobody is on shows none while fewer than four fragments are unread, because its wrecks and vaults could take the last ones before the surface gets them. VEGA says once per lead when a
+  place needs a jump generator, and the Journal row notes it. After ten minutes of the player's own play without progress she names one step that can be done here, else the chapter's current lead, at most once per session and only in a quiet
+  moment; a monument only while reading it still moves the story. Neither line is kept in VEGA's notes. Story points, thresholds and where fragments lie are unchanged.
 - **One look for all crowns (#4724)** (`CrownBodies`): giant flowers, giant mushroom caps and Fifi blossoms were large smooth blocks beside trees made of small cubes. High and Medium draw them as clusters of small cubes near the camera and as
   a painted cube beyond, the other presets as the painted cube, always in the blocks' own colours; the Fifi blossom keeps its picture and its glow. Collision and light are unchanged; a block a player placed stays smooth, except Fifi blossoms.
 - **The star is a place (#4725)** (`StarPlace`, `StarApproach`, `StarSight`, `StarWeather`; `SpaceStar`, `StarBall`): a ball with a radius of up to 48 units that grows as you fly toward it, with glowing gas, turning storms, eruptions, arcs on its
@@ -63,6 +64,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 - ✅ All 79 pictures under `docs/screenshots` re-shot on v2026.12.28 (High preset) and reviewed by Marcel picture by picture; no
   file added or removed. Fresh seeds for terrain generation 63. Details: docs/screenshots/README.md § "The current set".
+- ✅ 22 of them taken again on the build with the reworked falls, water and crowns (#4715, #4718, #4724), accepted by Marcel.
 - 📋 The capture tooling (menu walk, VEGA line, views turned toward a site) is still not merged. Only on request.
 - ✅ Seen on the way: vertical water faces (waterfalls of the skylands, the edge of an ice hole) showed coarse horizontal
   zigzag lines (#4715, above).
