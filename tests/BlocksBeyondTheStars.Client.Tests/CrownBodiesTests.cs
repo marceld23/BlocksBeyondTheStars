@@ -5,7 +5,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.World;
 using Xunit;
@@ -22,7 +21,7 @@ public sealed class CrownBodiesTests
     public void TheList_IsTheFourSolidCrownBlocks_AndNoTreeCrown()
     {
         Assert.Equal(new[] { "fifi_blossom", "mushroom_cap", "paul_leaf", "paul_petals" }, CrownBodies.Keys.OrderBy(k => k, StringComparer.Ordinal));
-        var content = ContentLoader.LoadFromDirectory(Path.Combine(ClientTestPaths.RepoRoot(), "data"));
+        var content = TestContent.Shared;
         foreach (string key in CrownBodies.Keys)
         {
             var block = content.GetBlock(key);
