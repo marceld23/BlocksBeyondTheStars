@@ -262,7 +262,7 @@ public sealed class StoryHelpTests : IDisposable
         Assert.Equal((site, "m_observatory.2"), (p.CurrentLocationId, server.MissionChipStepForTest(p)));
         server.TickStoryPacksForTest(p, 6); // the step's marker is due after five seconds
         server.TickStoryMissionsForTest(p);
-        Assert.Contains(server.VisibleMarkersForTest("Ann"), m => m.Story);
+        Assert.NotEmpty(server.StoryMarkersForTest("Ann"));
         Assert.Contains(SvGameServer.StepMarkedLine, t.LineKeys(p));
     }
 
