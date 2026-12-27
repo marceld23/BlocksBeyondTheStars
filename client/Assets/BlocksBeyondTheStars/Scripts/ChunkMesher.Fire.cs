@@ -104,7 +104,7 @@ namespace BlocksBeyondTheStars.Client
         private static void AddFireBed(ChunkMeshData data, MeshBuild ctx, Rect uv, int x, int y, int z, int wx, int wy, int wz)
         {
             var below = ctx.World(wx, wy - 1, wz);
-            if (below.IsAir || ctx.Traits.ExposesOpaqueFace(below) || ctx.ShapedNeighbourOpens(wx, wy - 1, wz))
+            if (below.IsAir || ctx.Traits.ExposesOpaqueFace(below) || ctx.FormNeighbourOpens(wx, wy - 1, wz))
             {
                 return;
             }

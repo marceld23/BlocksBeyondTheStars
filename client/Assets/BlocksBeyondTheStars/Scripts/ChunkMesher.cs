@@ -516,7 +516,8 @@ namespace BlocksBeyondTheStars.Client
                 // A cube face of foliage is a crown shell face (LeafCodeCrown); the cross billboards below write their own code.
                 // #3085: a cutout cube (the energy fence) clips the gaps of its tile like a torch — rigid, never swaying.
                 bool cutoutCube = (tf & TraitCutoutCube) != 0;
-                float leafFlag = foliage ? LeafCodeCrown : cutoutCube ? LeafCodeRigid : (tf & TraitClearGlass) != 0 ? -1f : 0f;
+                var body = build.CrownBodyAt(id, origin.X + x, origin.Y + y, origin.Z + z); // #4724, ChunkMesher.CrownBodies.cs
+                float leafFlag = foliage ? LeafCodeCrown : body != CrownBodyKind.None ? CrownBodyCode(body, recordCrowns) : cutoutCube ? LeafCodeRigid : (tf & TraitClearGlass) != 0 ? -1f : 0f;
                 // Water + fire render but don't collide — you swim/sink into water and walk through (and burn
                 // in) fire. Lava DOES collide: you stand on its surface (and take contact damage from the cell
                 // below) rather than dropping straight through it into a cave/void — you must not fall through
@@ -1040,6 +1041,11 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
+                if (body != CrownBodyKind.None && recordCrowns)
+                {
+                    RecordCrownBody(data, build, body, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint), floraFlag);
+                }
+
                 // Per-side tiles of a plain cube (#2124): a machine keeps its picture on its FRONT and wears a casing on
                 // its other sides, a crate gets a lid. The front is the face stored in the cell's descriptor or — for a
                 // generated / pre-#2124 cell, which stores none — the side that looks into the open (CubeFacing.DeriveFront),
@@ -1051,11 +1057,7 @@ namespace BlocksBeyondTheStars.Client
                     front = CubeFacing.FrontOf(shapeDesc);
                     if (front < 0)
                     {
-                        front = CubeFacing.DeriveFront(
-                            traits.ExposesOpaqueFace(worldBlock(wx + 1, wy, wz)),
-                            traits.ExposesOpaqueFace(worldBlock(wx - 1, wy, wz)),
-                            traits.ExposesOpaqueFace(worldBlock(wx, wy, wz + 1)),
-                            traits.ExposesOpaqueFace(worldBlock(wx, wy, wz - 1)));
+                        front = OpenFront(build, wx, wy, wz);
                     }
                 }
 
@@ -1089,8 +1091,8 @@ namespace BlocksBeyondTheStars.Client
                 // Edge bevel (T0): plain opaque cubes get their exposed convex edges chamfered. Fluids, glass/
                 // fields, flora + foliage keep hard edges (their shaders/geometry are special). openMask marks
                 // which of the 6 faces are exposed — used to inset only the beveled edges + emit chamfers/corners.
-                // #3085: a cutout cube too — a chamfer strip would sample its rails' edge texels across the gaps.
-                bool bevel = BevelAmount > 0f && atlas != null && !transparent && !isFlora && !isWood && !foliage && !cutoutCube
+                // #3085: a cutout cube too — a chamfer strip would sample its rails' edge texels across the gaps. #4724: a crown body too.
+                bool bevel = BevelAmount > 0f && atlas != null && !transparent && !isFlora && !isWood && !foliage && !cutoutCube && body == CrownBodyKind.None
                     && (tf & (TraitWater | TraitLava | TraitFire)) == 0
                     && designId == 0; // painted cubes keep hard edges — the bevel strips would sample the design edge texels
                 int openMask = 0;
@@ -1099,13 +1101,10 @@ namespace BlocksBeyondTheStars.Client
                     for (int bf = 0; bf < Faces.Length; bf++)
                     {
                         var bd = Faces[bf];
-                        int ox = wx + bd.X, oy = wy + bd.Y, oz = wz + bd.Z;
-                        var onb = worldBlock(ox, oy, oz);
                         // MUST agree with drawFace below: a face that is drawn but not "open" here gets no
                         // chamfer while its neighbouring face is still inset → a BevelAmount-wide slit along the
                         // edge you can look through (#1459: torches, plants, ladders, leaves beside a wall).
-                        if (traits.ExposesOpaqueFace(onb)
-                            || build.ShapedNeighbourOpens(ox, oy, oz))
+                        if (BevelFaceOpen(build, wx + bd.X, wy + bd.Y, wz + bd.Z))
                         {
                             openMask |= 1 << bf;
                         }
@@ -1162,7 +1161,7 @@ namespace BlocksBeyondTheStars.Client
                     // it (otherwise a cube beside a sphere/ramp would leave a hole). Only checked when the face
                     // would otherwise be culled, so chunks with no shapes pay nothing. #4708: water faces it only while it
                     // stands dry; a form in the water draws the water of its own cell.
-                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.ShapedNeighbourOpens(nx, ny, nz)))
+                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.NeighbourOpens(body, foliage || transparent, nx, ny, nz)))
                     {
                         drawFace = true;
                     }
@@ -1263,8 +1262,8 @@ namespace BlocksBeyondTheStars.Client
                     AddFace(verts, designId != 0 ? trisP : transparent ? trisT : tris, colors, uvs, tangents, new Vector3(x, y, z), f,
                         c0, c1, c2, c3, designId != 0 ? designRect : faceUv,
                         designId != 0 ? 0 : faceRot, bevelQuad); // rotate only top/bottom faces — sides keep their up-orientation (painted faces never rotate)
-                    data.MarkRelief(verts.Count - 4, designId == 0 && !transparent ? traits.ReliefOf(id) : 0f); // #3055
-                    if (collidable && !build.FormOnlyOpens(nx, ny, nz)) // Device forms: a face drawn only toward a formed device adds no collider face
+                    data.MarkRelief(verts.Count - 4, designId == 0 && !transparent && (body == CrownBodyKind.None || !ownTile) ? traits.ReliefOf(id) : 0f); // #3055
+                    if (collidable && !build.DrawnOnly(body, nb, nx, ny, nz)) // Device forms: a face drawn only toward a formed device adds no collider face
                     {
                         // Recorded as a direction bit; the greedy pass after the loop merges these into big
                         // rectangles. Uses the FULL unit face (not the bevel-inset quad the render mesh may
@@ -1352,7 +1351,7 @@ namespace BlocksBeyondTheStars.Client
                     else
                     {
                         var tint = designId != 0 ? Color.black : dyed ? dye : painted ? paint : speciesTint;
-                        var leaf = new Vector4(leafFlag, tint.r, tint.g, tint.b);
+                        var leaf = new Vector4(body != CrownBodyKind.None && !ownTile ? 0f : leafFlag, tint.r, tint.g, tint.b); // the gills under a cap are one closed face
                         leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf);
                     }
 

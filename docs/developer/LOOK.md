@@ -868,16 +868,40 @@ trunk. Their far stage keeps that outline.
   near range the chunk draws, instead of the block shell, a simple form inside the near form's outline: a needle bough as
   one closed wedge with the same slope, the spire as a frustum, fronds as two-sided cards, the palm heart as six spokes.
   Drawn through the existing far path, so the cross-fade to the near clusters is the same.
+- **Crown bodies** (#4724; `src/BlocksBeyondTheStars.Client.Core/CrownBodies.cs`, `Scripts/ChunkMesher.CrownBodies.cs`): the
+  giant flower's petals and leaves, the giant mushroom's cap and the Fifi blossom are solid blocks, not `TreeFoliage` keys
+  (that list also decides collision, light, fire, doors and creatures), but they are drawn like crowns: clusters near the
+  eye, the painted cube beyond, in the tile's own colours. Each small cube, near and painted, takes the tile's colour at its
+  own place (one of 8 × 8 fields, the mip three finer than the mean), so the cap keeps its dots; from 60 to 130 m that
+  settles to the mean. The boxes are in `CrownBodyBoxes`: small cubes on a lattice that never overlap, because two colours in
+  one plane would flicker. Petals and blossoms are loose cubes and sway; the cap and the giant leaf stand still, have a closed
+  75 cm cube in the middle and at least one small cube in every upright row around it, so nobody looks straight down through
+  the block they stand on; the cap also has a closed plate over its gills. The gills are one plain face at every distance. The
+  cubes do not shrink at the eye: nobody walks through these blocks. A glowing body (the Fifi blossom) gives its light from its
+  plain colour, untouched by `BbtsCrownBody` and the painted cubes' tones, and its cubes keep the tile's picture of many small
+  blossoms out to 30 m, fading to one colour each at 70 m. A cell a player placed or changed stays the smooth
+  cube, except the Fifi blossom, so that a planted Fifi plant looks like a wild one; the natural cells beside a mined one stay
+  crowns and close the side that opened.
+- **Faces beside a crown body**: where clusters are recorded, a body no longer hides what is behind it, so stem, ground and
+  slope draw the face toward it (`MeshBuild.ShapedNeighbourOpens`), and the body draws its painted cube toward them too,
+  because their edges are cut there. The two faces look in opposite directions, so only one is ever seen. Body beside body
+  draws nothing while both sway or both stand still; a petal beside a giant leaf opens a slit in the wind, so there both draw.
+  None of these adds a collider face (`FormOnlyOpens`, `DrawnOnly`); sunlight and lamp light treat the cell as the
+  solid block it is, and the cluster takes the light of the brightest cell around it.
 
-**Files.** As above, plus `Scripts/ChunkMesher.cs`, `Scripts/Sky.Look.cs` (`_Sc_LookLeaf`), `Scripts/GameLook.cs`.
+**Files.** As above, plus `Scripts/ChunkMesher.cs`, `Scripts/Sky.Look.cs` (`_Sc_LookLeaf`), `Scripts/GameLook.cs`,
+`Scripts/BlockShapeGeometry.CrownBodies.cs`. Tests: `CrownBodiesTests.cs`, `ChunkMesherCrownBodiesEditModeTests.cs`.
 
 **Tiers.** Clusters, crown forms and the leaf picture: desktop class, High 48 m, Medium 24 m; on Low, Potato and in the
 browser the mesher records no crown cells (`RecordCrownCells`) and every crown is the closed block. Needle and palm
 crowns beyond the clusters (`CrownFarFormsTier`): on High and Medium every cell draws its far form; on Low only the
 crown's outer cells do, plus the spire (the cells inside are covered by them); on Potato they are the plain leaf-block
-shell, no spire. The browser follows its preset.
+shell, no spire. The browser follows its preset. Crown bodies: clusters like the others on High and Medium; on Low, Potato and
+in the browser the painted cube at every distance, standing still, with no face more than before (their neighbours keep
+hiding what they hid). Counted from the generator on fungal worlds, every chunk in reach and none culled: at most about
+11,400 clusters on High and 4,900 on Medium, leaves included, against a budget of 20,000 (`GameLook.CrownBudget`).
 
-**Known limits.** A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
+**Known limits.** On ships and stations, dropped and in the hand, a crown body is the smooth cube. A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
 trunk as its axis. Far forms reach up to 0.4 of a block over a chunk border; the chunk visibility check was not reviewed
 for that. A far conifer costs about 2.6 times the triangles of its block shell on Medium and High (computed, not
 measured); Low draws only the outer cells, Potato the shell. A measurement taken while the crowns were built put dense

@@ -502,6 +502,7 @@ float3 BbtsDraught(float3 wp, float tip)
 // follows the leaf. `leafCode` is TEXCOORD2.x, the cutout code the chunk mesher writes:
 //   1 = a tree-crown shell face: sways as ONE rigid piece (constant reach). Every crown face at a shared corner gets the
 //       same offset (it depends on the world position only), so the leaf cubes of a crown never tear apart.
+//       1.2 = a crown body (petals, blossoms: ChunkMesher.CrownBodies.cs) sways the same, 1.3 = a stiff one stands still.
 //   2 = a rigid cutout prop (torch, lantern): clipped like foliage, never sways.
 //   3 = a cross-billboard plant: bends from its root (`tip` = the tile's 0 root … 1 tip).
 //   4 = a cross-billboard plant the water surrounds (kelp, seagrass): bends like 3, never sheltered (see below).
@@ -518,7 +519,7 @@ float3 BbtsDraught(float3 wp, float tip)
 // reads as current, so kelp and seagrass keep it.
 float3 BbtsBlockSway(float3 wp, float leafCode, float tintMode, float skylight, float tip)
 {
-    bool crown = leafCode > 0.5 && leafCode < 1.5;
+    bool crown = leafCode > 0.5 && leafCode < 1.25; // 1.3 = a stiff crown body (ChunkMesher.LeafCodeCrownBodyStill)
     bool plant = leafCode > 2.95 && leafCode < 3.5; // 2.9 = a stone's crossed picture (ChunkMesher.LeafCodeStone): it stands still
     bool aquatic = leafCode > 3.5 && leafCode < 4.5;
     bool solidFlora = abs(leafCode) < 0.5 && tintMode > 0.5 && tintMode < 1.5;
@@ -544,7 +545,7 @@ float3 BbtsBlockSway(float3 wp, float leafCode, float tintMode, float skylight, 
 // stronger with the wind; off with the wind-sway switch. The forward, shadow and depth passes all call it.
 float3 BbtsCrownFlutter(float3 wp, float leafCode, float phaseCode)
 {
-    if (_Sc_Look2.y < 1.5 || _Sc_Wind.w < 0.5 || leafCode < 0.5 || leafCode > 1.5)
+    if (_Sc_Look2.y < 1.5 || _Sc_Wind.w < 0.5 || leafCode < 0.5 || leafCode > 1.25)
     {
         return float3(0.0, 0.0, 0.0);
     }
