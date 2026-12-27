@@ -195,6 +195,16 @@ float BbtsWaterFacing(float3 Vw, float3 n, float lost)
     return saturate(dot(-Vw, normalize(float3(n.x * 1.7, n.y, n.z * 1.7))) + 0.8 * lost);
 }
 
+// The surface seen from under it, `slope` = its ripples. x = how far one looks out through it: Snell's window, open overhead and shut
+// beyond the critical angle (48.6 degrees, cosine 0.66), where water mirrors only itself. y = the light and dark sides of the ripples.
+float2 BbtsWaterBelow(float3 Vw, float2 slope)
+{
+    if (Vw.y <= 0.0) { return float2(1.0, 1.0); } // looked down on (the eye just over the surface, a pool farther down) it is a thin sheet
+    float steep = saturate(dot(Vw, normalize(float3(-slope.x, 1.0, -slope.y))));
+    float side = dot(slope, normalize(Vw.xz + float2(1e-3, 1e-3)));
+    return float2(0.85 * smoothstep(0.52, 0.80, steep), 1.0 + clamp(side * 2.0, -0.10, 0.14));
+}
+
 // The way a look at the water goes on into the sky. The waves too small to see show their near sides, which are tilted toward
 // the eye, so rough water mirrors a higher and darker part of the sky than a still pool: that sets a lake apart from the
 // bright horizon behind it. Only the last stretch before the horizon mirrors the horizon itself, so an open sea runs into the
@@ -436,6 +446,30 @@ float BbtsLavaFall(float3 wp, float t, bool fine)
     float strand = BbtsNoise2(float2(across * 1.9, wp.y * 0.35 + t * 1.6)).x;
     float drop = BbtsNoise2(float2(across * 4.3 + 11.0, wp.y * 0.9 + t * 3.4)).x;
     return 0.30 + 1.2 * smoothstep(0.3, 0.85, strand) + 0.5 * smoothstep(0.65, 0.95, drop);
+}
+
+// Falling water at `wp`: x = the white strands, y = the soft ripple under them, both 0..1. A strand is many times longer than it is wide,
+// so the lines run DOWN the fall (#4715: a phase that followed the height drew bright waves across it). `across` places a strand; its
+// share in the second coordinate only staggers where strands begin. x + z changes along every upright block face and is continuous
+// round a corner. `fine`: two layers that fall at 3 and 6 m/s, else one at 4.5. A layer goes over into its mean as its strands get
+// thinner than two pixels. `Vw` = from the eye to the water, `N` = the face's normal.
+float2 BbtsWaterFall(float3 wp, float3 N, float3 Vw, float dist, float t, bool fine)
+{
+    float across = wp.x + wp.z;
+    float slant = Vw.x * N.z - Vw.z * N.x; // a face seen from the side is narrower on the screen, but not lower
+    float px = BbtsPixelWide(dist) / sqrt(max(1.0 - slant * slant, 0.0025));
+    if (!fine)
+    {
+        float n = BbtsNoise2(float2(across * 3.7, wp.y * 0.40 + across * 1.3 + t * 1.8)).x;
+        float keep = 1.0 - smoothstep(0.2, 0.5, px * 3.7);
+        return lerp(float2(0.1245, 0.5), float2(smoothstep(0.686, 0.886, n), smoothstep(0.15, 0.85, n)), keep);
+    }
+
+    float wide = BbtsNoise2(float2(across * 2.6, wp.y * 0.32 + across * 0.9 + t * 0.96)).x;
+    float thin = BbtsNoise2(float2(across * 6.1 + wide + 11.0, wp.y * 0.55 - across * 1.7 + t * 3.3)).x;
+    float2 keep = 1.0 - smoothstep(0.2, 0.5, px * float2(2.6, 6.1));
+    float2 strand = smoothstep(0.755, 0.955, float2(wide, thin)) - 0.0642; // 0.0642 = the mean of each
+    return float2(saturate(0.1284 + dot(strand, keep)), 0.5 + (smoothstep(0.15, 0.85, wide) - 0.5) * keep.x);
 }
 
 // Points of frost that flash up one after the other as one walks past. 0 beyond 25 m, where a point is smaller than a pixel.

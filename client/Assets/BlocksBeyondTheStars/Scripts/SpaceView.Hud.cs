@@ -283,7 +283,8 @@ namespace BlocksBeyondTheStars.Client
             EnsureUi();
             // #2496: the flight HUD steps aside under a cutscene like the on-foot HUD (GameBootstrap.HudHidden — the T3 overlay
             // "Lift-off!" over the launch rise, the ending); the fade and the hit flash on their own canvas keep working.
-            bool hud = !GameBootstrap.HudHidden;
+            // #4719: the landing-pad chooser lies on this canvas and holds the ship, so the player's HUD-off key does not take it away.
+            bool hud = !GameBootstrap.HudHidden || (_confirmLand && !GameBootstrap.Cutscenes.HudHidden);
             if (_ui.enabled != hud)
             {
                 _ui.enabled = hud;

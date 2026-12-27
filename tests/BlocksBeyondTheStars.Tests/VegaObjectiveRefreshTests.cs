@@ -133,6 +133,7 @@ public sealed class VegaObjectiveRefreshTests : IDisposable
         // #2475: a current client reads the chapter lead — chapter 1's is the fragment on this world, named after the body.
         Assert.Equal(Shared.Story.StoryLeads.FragmentOnKey, chip.ObjectiveKey);
         Assert.Equal(homeName, chip.ObjectiveArg);
+        Assert.Equal((0, 0), (chip.ObjectiveProgress, chip.ObjectiveTarget)); // #4716: a story task has no number beside it
         Assert.Equal(Shared.Story.StoryLeads.FragmentOnKey, server.ObjectiveKeyForTest("Pilot"));
         Assert.Equal(homeName, server.ObjectiveArgForTest("Pilot"));
 

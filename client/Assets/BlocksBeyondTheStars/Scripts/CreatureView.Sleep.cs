@@ -32,7 +32,7 @@ namespace BlocksBeyondTheStars.Client
         /// (<see cref="CreatureRestPose"/>).</summary>
         private void UpdateSleep(Entry e, NetCreature c)
         {
-            if (!c.Asleep)
+            if (!c.Asleep || GameBootstrap.PlayerHudOff)
             {
                 e.Sleep?.Hide();
                 return;

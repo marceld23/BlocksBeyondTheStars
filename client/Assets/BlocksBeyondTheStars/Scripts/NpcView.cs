@@ -344,7 +344,7 @@ namespace BlocksBeyondTheStars.Client
         /// 28 m like the animals' sign and the nameplates — a sleeping village no longer shows across the map.</summary>
         private void UpdateZzz(Npc n)
         {
-            if (n.Pose != 2)
+            if (n.Pose != 2 || GameBootstrap.PlayerHudOff)
             {
                 if (n.Zzz != null && n.Zzz.activeSelf)
                 {

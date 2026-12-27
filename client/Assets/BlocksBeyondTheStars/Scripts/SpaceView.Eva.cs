@@ -495,7 +495,7 @@ namespace BlocksBeyondTheStars.Client
             Dictionary<Vector3i, BlockId> cells = null;
             Vector3 centre = Vector3.zero;
             float yawInGrid = 0f;
-            if (_evaHasAim && !Game.MenuOpen)
+            if (_evaHasAim && !Game.MenuOpen && !GameBootstrap.HudHidden)
             {
                 string item = Game.ItemInSlot(Game.SelectedHotbarSlot);
                 string placed = string.IsNullOrEmpty(item) ? null : Game.Content?.GetItem(item)?.PlacesBlock;
@@ -560,7 +560,7 @@ namespace BlocksBeyondTheStars.Client
                 t = StructTransform(_evaAimStructId, out _, out centre);
             }
 
-            if (!_evaHasAim || _root == null || t == null)
+            if (!_evaHasAim || _root == null || t == null || GameBootstrap.HudHidden)
             {
                 if (_aimHighlight != null) { _aimHighlight.SetActive(false); }
                 return;

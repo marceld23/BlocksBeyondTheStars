@@ -577,6 +577,7 @@ internal sealed class LoadedWorld
     public string PlanetWeatherMode { get; set; } = "dynamic";
     public double SinceEnvBroadcast { get; set; }
     public int SunColor { get; set; } = 0xFFF6E8;
+    public float DayLevel { get; set; } = 1f; // #4720: brighter near the star, dimmer far out
     public int CloudColor { get; set; } = 0xEDEFF2;
     public int SkyColor { get; set; } = 0x8CBFF2;
     public int FloraTint { get; set; } = 0xFFFFFF;

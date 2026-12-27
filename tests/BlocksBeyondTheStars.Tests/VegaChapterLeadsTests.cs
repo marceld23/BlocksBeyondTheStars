@@ -293,44 +293,32 @@ public sealed class VegaChapterLeadsTests : IDisposable
     }
 
     [Fact]
-    public void TheChipCounter_CountsTheWayToTheNextBeat_NotTheWholeArc()
+    public void TheStoryChip_NeverCarriesACounter_WhileTheJournalKeepsTheArc()
     {
-        // #2537: score 8, B1 (6) heard, B2 at 14 — the chip reads 2/8, not 8/204.
-        Assert.Equal((6, 14), (Vega.Beats[1].Threshold, Vega.Beats[2].Threshold));
-        Assert.Equal((2, 8), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = 2 }, 8));
-
-        Assert.Equal((0, 6), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = 1 }, 0));   // B0 is free
-        Assert.Equal((0, 8), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = 2 }, 3));   // never below the heard beat
-        Assert.Equal((8, 8), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = 2 }, 20));  // the reveal is a tick away
-        Assert.Equal((10, 28), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = 12 }, 186)); // B12 is the last gap
-
-        // Every beat heard — the finale is in reach: no counter at all (the client hides a target of 0).
-        Assert.Equal((0, 0), StoryEngine.NextBeatProgress(Vega, new StoryState { BeatsRevealed = Vega.Beats.Count }, 204));
-        Assert.Equal((0, 0), StoryEngine.NextBeatProgress(new StoryDefinition(), new StoryState(), 5));
-    }
-
-    [Fact]
-    public void TheStoryChip_ShowsTheNextBeatsGap_AndHidesItsCounterAfterTheLastBeat()
-    {
-        var (server, _) = World("chip_next_beat", TutorialOff);
+        // #4716: the story's points beside one task read as that task's count ("(2/16)" monuments, "(8/204)" fragments).
+        var (server, _) = World("chip_no_counter", TutorialOff);
         Join(server, 1, "Pilot");
-        AdvanceTo(server, 2);
-        Assert.Equal(V, server.ObjectivePackForTest("Pilot"));
 
-        int revealed = server.StorySnapshot.BeatsRevealed;
-        int floor = Vega.Beats[revealed - 1].Threshold;
-        int gap = Vega.Beats[revealed].Threshold - floor;
-        var (progress, target) = server.ObjectiveCounterForTest("Pilot");
-        Assert.Equal(gap, target); // the gap to the next beat, never the arc's 204
-        Assert.Equal(server.StoryProgressShownForTest - floor, progress);
-        Assert.InRange(progress, 0, target);
+        for (int beat = 2; beat < Vega.Beats.Count; beat += 3)
+        {
+            AdvanceTo(server, beat);
+            Assert.Equal(V, server.ObjectivePackForTest("Pilot"));
+            Assert.Equal((0, 0), server.ObjectiveCounterForTest("Pilot"));
 
-        // The finale: every beat is heard, the chip keeps its task but drops the counter.
+            // Points on the way to the next beat move the journal's meter, never the chip.
+            int before = server.StoryProgressShownForTest;
+            server.AdminAdvanceStory(1);
+            Assert.True(server.StoryProgressShownForTest > before);
+            Assert.False(string.IsNullOrEmpty(server.ObjectiveKeyForTest("Pilot")));
+            Assert.Equal((0, 0), server.ObjectiveCounterForTest("Pilot"));
+        }
+
+        // The finale keeps its task without a counter as well.
         server.AdminRevealFinale();
         Assert.Equal(Vega.Beats.Count, server.StorySnapshot.BeatsRevealed);
         Assert.False(string.IsNullOrEmpty(server.ObjectiveKeyForTest("Pilot")));
         Assert.Equal((0, 0), server.ObjectiveCounterForTest("Pilot"));
-        Assert.True(server.StoryStateForTest("Pilot")!.Progress > 0); // the journal's meter keeps the whole arc
+        Assert.True(server.StoryStateForTest("Pilot")!.Progress > 0);
     }
 
     [Fact]
@@ -581,6 +569,30 @@ public sealed class VegaChapterLeadsTests : IDisposable
         server.RaiseGameEventForTest(a, GameEventKeys.ScanAny, "monument");
         Assert.True(Has(a, LeadKey("guardian", 1)));
         Assert.NotEqual(StoryLeadTypes.Monument, server.CurrentLeadForTest(a)?.Kind);
+    }
+
+    /// <summary>#4717: the task asks for runes, and a fossil is all bones. The marker passes over it, however near it lies.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMonumentLead_NeverPointsAtAFossil(bool obeliskToo)
+    {
+        var (server, _) = World("lead_fossil_" + obeliskToo, TutorialOff);
+        var a = Join(server, 1, "Ann");
+        var at = a.State.Position;
+        server.SpawnMonumentForTest(new Vector3f(at.X + 12, at.Y, at.Z + 12), "fossil_skull");
+        if (obeliskToo)
+        {
+            server.SpawnMonumentForTest(new Vector3f(at.X + 80, at.Y, at.Z), "obelisk");
+        }
+
+        AdvanceTo(server, 5); // chapter 3, "The Guardian": the monument lead
+        var lead = server.CurrentLeadForTest(a);
+        Assert.Equal(obeliskToo, lead?.Kind == StoryLeadTypes.Monument);
+        if (obeliskToo)
+        {
+            Assert.Equal(at.X + 80, lead!.GroundTarget!.Value.X, 0.5f);
+        }
     }
 
     /// <summary>#2742: the lead's marker used to be a 30-second ping raised once per lead — gone before VEGA's line was read,

@@ -510,12 +510,8 @@ public sealed class VillageFestivalTests
 
         FinishChain(w.Server, w.Player);
 
-        NpcLinesRequest cheer, thanks;
-        lock (ai.Requests)
-        {
-            cheer = Assert.Single(ai.Requests, r => r.Purpose == NpcLinePurposes.Cheer);
-            thanks = Assert.Single(ai.Requests, r => r.Purpose == NpcLinePurposes.FestivalThanks);
-        }
+        var cheer = Assert.Single(ai.Requests, r => r.Purpose == NpcLinePurposes.Cheer);
+        var thanks = Assert.Single(ai.Requests, r => r.Purpose == NpcLinePurposes.FestivalThanks);
 
         Assert.Equal("en", cheer.Language);
         Assert.Equal(6, cheer.LineCount);

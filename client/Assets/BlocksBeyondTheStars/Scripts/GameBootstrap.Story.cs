@@ -111,7 +111,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2496: true while the HUD steps aside — a cutscene owns the screen, or a scene hides only the HUD (its
         /// <c>hideHud</c> on a T3 overlay such as the tutorial's "Lift-off!", the controls stay free). Read by the HUD, the flight
         /// HUD, the space radar and the name tags; the touch controls, the chat and the controls keep reading
-        /// <see cref="CutsceneActive"/>, so a touch pilot keeps the stick under an overlay.</summary>
+        /// <see cref="CutsceneActive"/>, so a touch pilot keeps the stick under an overlay.
+        /// #4719: whatever draws on a canvas of its own or marks a cell in the world asks this too, or stays behind when the player
+        /// hides the HUD. VEGA, the chat lane and the sleepers' sign ask <see cref="PlayerHudOff"/> alone: a scene that hides only
+        /// the HUD keeps them. HudOffWiringTests lists them all.</summary>
         public static bool HudHidden => Cutscenes.HudHidden || PlayerHudOff; // a scene hides it, or the player's own key
 
         /// <summary>A fresh process (or an Editor play session without a domain reload) starts with no cutscene.</summary>

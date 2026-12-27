@@ -443,6 +443,7 @@ namespace BlocksBeyondTheStars.Client
             float evened = constantLight ? 0f : EvenedShare(sunColor, sunHeight);
             tint = constantLight ? tint : MoonLight(AdaptedLight(tint, evened), sunColor, seenDay);
             tint = constantLight || spaceSky ? tint : GoldenLight(tint, sunColor, sunHeight, weatherIntensity, ColdWorld());
+            tint = SunDistanceLook.OnLight(tint, Game); // #4720: a little brighter near the star, a little dimmer far out
 
             // A lightning strike lights the WORLD for a moment (#900), not just the screen: the block light
             // global is pushed toward a cold white, so the whole landscape flares out of a dark storm.

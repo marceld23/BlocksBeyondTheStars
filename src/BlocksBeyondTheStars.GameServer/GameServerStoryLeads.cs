@@ -167,7 +167,7 @@ internal sealed class StoryLeadCache
 /// for VEGA at most six chapters × 6 points = 36 before B12.</item>
 /// <item><b>Pacing</b>: every reader of the score goes through ONE wrapper, <see cref="StoryScale"/> — the world's density times
 /// <see cref="StoryDriverNormalisation"/>, which on a world without machines makes up the kill share it can never earn
-/// (<see cref="StoryEngine.UnavailableKillNormalisation"/>, VEGA ≈ 1.244). The meter, the chip and the knowledge level show
+/// (<see cref="StoryEngine.UnavailableKillNormalisation"/>, VEGA ≈ 1.244). The meter and the knowledge level show
 /// <see cref="StoryProgressShown"/> (clamped: never below the last revealed beat, never above the target). An existing peaceful
 /// save crosses one or two beats at its first start with this build; the join catch-up (the recap, the Journal line, the
 /// cutscene cooldown) absorbs them. There a followed lead or a monument read unlocks the next personal memory
@@ -219,7 +219,7 @@ public sealed partial class GameServer
 
     /// <summary>The ONE scale every reader of the story score uses (#2475): the world's density
     /// (<see cref="Shared.Configuration.GameRules.StoryProgressScale"/>) times <see cref="StoryDriverNormalisation"/>. The beat
-    /// reveal, the meter, the chip, the knowledge level and the admin's <c>reveal_finale</c> all read it, so they never
+    /// reveal, the meter, the knowledge level and the admin's <c>reveal_finale</c> all read it, so they never
     /// disagree.</summary>
     private float StoryScale => Rules.StoryProgressScale * StoryDriverNormalisation;
 
@@ -232,7 +232,7 @@ public sealed partial class GameServer
     /// <summary>The score now (what the beats reveal by).</summary>
     private int StoryProgressNow() => _story is null ? 0 : StoryEngine.Progress(_story, _storyState, StoryScale);
 
-    /// <summary>The score as the meter, the chip and the knowledge level show it (clamped, <see cref="StoryEngine.DisplayProgress"/>).</summary>
+    /// <summary>The score as the meter and the knowledge level show it (clamped, <see cref="StoryEngine.DisplayProgress"/>).</summary>
     private int StoryProgressShown() => _story is null ? 0 : StoryEngine.DisplayProgress(_story, _storyState, StoryProgressNow());
 
     // ---------------------------------------------------------------------------------------------
@@ -717,14 +717,15 @@ public sealed partial class GameServer
     private string GalaxyBodyName(string? bodyId)
         => string.IsNullOrEmpty(bodyId) ? string.Empty : _galaxy?.FindBody(bodyId!)?.Name ?? string.Empty;
 
-    /// <summary>The nearest monument on the player's world whose runes they have not read (their scan ledger), or null.</summary>
+    /// <summary>The nearest monument with runes on the player's world that they have not read (their scan ledger), or null.</summary>
     private static MonumentInstance? UnreadMonument(PlayerSession s, LoadedWorld world)
     {
         MonumentInstance? best = null;
         double bestSq = double.MaxValue;
         foreach (var m in world.Monuments)
         {
-            if (s.State.ScannedNames.ContainsKey($"monument:{world.LocationId}:{m.Archetype}"))
+            if (WorldGeneration.MonumentGenerator.IsFossil(m.Archetype) // bones carry no runes (#4717)
+                || s.State.ScannedNames.ContainsKey($"monument:{world.LocationId}:{m.Archetype}"))
             {
                 continue;
             }

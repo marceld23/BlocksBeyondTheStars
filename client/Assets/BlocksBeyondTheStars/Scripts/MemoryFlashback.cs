@@ -52,7 +52,7 @@ namespace BlocksBeyondTheStars.Client
         /// own lines used to start a flashback under its credits), or an ending that is about to start.</summary>
         private bool Suppressed()
             => Game.MenuOpen || Game.SpaceViewActive || Game.VegaPrologueActive || Game.CinematicCameraActive
-               || GameBootstrap.CutsceneActive
+               || GameBootstrap.CutsceneActive || GameBootstrap.PlayerHudOff // without her line the bars would say nothing
                || (Game.Views.Director?.HoldsScreen ?? false) // a director card drives the grade itself (#2468)
                || (Game.Views.Resolution != null && Game.Views.Resolution.Pending);
 

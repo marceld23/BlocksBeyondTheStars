@@ -786,7 +786,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>True while a VEGA line is on screen (typing or waiting for continue) — gates the touch
         /// NEXT button and the context-actions entry (#1041); the panel itself stays non-modal.</summary>
-        public bool LineShowing => _speechText != null && _current.Length > 0;
+        public bool LineShowing => _speechText != null && _current.Length > 0 && !GameBootstrap.PlayerHudOff;
 
         private InputDeviceKind _hintDevice = (InputDeviceKind)(-1);
 
@@ -824,8 +824,11 @@ namespace BlocksBeyondTheStars.Client
             // HUD does under a card; every other scene takes the whole panel away.
             // #4420: so does a menu that covers her (the pause menu, trade, the calendar …): her line waits unread under it
             // instead of showing "Continue · [N]" beneath a window that keeps the key.
+            // #4719: and so does the player's own HUD-off key: chip, speech and voice go, her lines wait until the HUD is back. Not
+            // HudHidden: her own prologue is a scene and must not hide itself.
             var ending = Game.Views.Resolution;
             bool hideAll = menus == VegaMenuState.Hidden
+                           || (GameBootstrap.PlayerHudOff && !_prologueStarted)
                            || GameBootstrap.Cutscenes.ActiveOtherThan(CutsceneGate.Prologue)
                            || (ending != null && ending.Pending && !_prologueStarted)
                            || ((Game.Views.Director?.HoldsScreen ?? false) && !(Game.Views.Director?.ShowsCard ?? false));

@@ -379,7 +379,7 @@ namespace BlocksBeyondTheStars.Client
 
             _age += Time.unscaledDeltaTime;
             PlaceCard();
-            bool hide = _game == null || !_game.SpaceViewActive || _game.MenuOpen;
+            bool hide = _game == null || !_game.SpaceViewActive || _game.MenuOpen || GameBootstrap.HudHidden;
             float fade = _age > _showFor ? 1f - (_age - _showFor) / 1.2f : 1f;
             _group.alpha = hide ? 0f : Mathf.Clamp01(fade);
             if (_group.alpha > 0f)

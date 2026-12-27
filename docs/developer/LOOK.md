@@ -530,6 +530,11 @@ round ceiling lamp has a lens in a steel ring.
 - **Lava** (`BbtsLavaFloes`, `BbtsLavaFall`): plates of cold rock drift on the melt, with cracks that open where it is
   hottest; far out the pattern gives way to a slow glow. Low, Potato and the browser draw slow waves of glow
   (`BbtsLavaCrust`).
+- **Falling water** (`BbtsWaterFall`): white strands that run down the fall, many times longer than wide. Medium and High draw two
+  layers, broad ones at 3 m/s and thin ones at 6 m/s; Low, Potato and the browser one at 4.5 m/s. A layer goes over into its mean as
+  its strands get thinner than two pixels, so a far fall neither flickers nor changes its brightness. On every tier a fall
+  takes the mean colour of the water tile instead of its picture. Until #4715 the streaks were waves over the
+  height, and the tile has level bands of its own: both drew bright lines across the fall.
 - **Ceiling lamps** (`BbtsLampLens`, Medium and High): the lens and its steel ring are drawn at the screen's resolution
   instead of from the 64-texel tile. The lens is cut glass: a clear eye and eight steps with dark grooves and fine ribs,
   which melt into their mean far away; the plate beside the ring catches a little of its light. Aboard a ship the lens takes two
@@ -1217,8 +1222,17 @@ brings back the shallows as they were, for a comparison and to measure their cos
 back the surface before the open one, near and far: `_Sc_LookWater.x` is 2 with it and 1 without, and at 1 the older functions of
 `LookSurface.hlsl` (`BbtsWaterSlope`, `BbtsWaterMirror`, `BbtsMirrorClouds`, `BbtsSunPath`) draw it as before.
 
-The sides of a body of water, a painted water tile and the view from below keep the plain rule, and the other fluids keep
-their own picture.
+The sides of a body of water and a painted water tile keep the plain rule, and the other fluids keep their own picture.
+
+**From below** (`BbtsWaterBelow`, Medium and High, #4718): overhead a diver looks out through a round window at the world above,
+gently bent by the ripples. Flatter than the critical angle of water (48.6 degrees from straight up) the surface mirrors only the
+water, so it takes the colour of the murk (`_Sc_FogSky`) with faint light and dark ripples and runs into the haze without an edge.
+It mirrors neither the sky nor anything on the screen; only a lamp shows in it. Until then it mirrored the sky at 30 % at every
+angle, and where a ripple's ray met something on the screen the image was blue instead of the sky's red: at sunset the surface was
+full of specks. In a cave the surface is as dark as the light that reaches it. A surface the eye looks down on while the camera
+counts as under water — the last hand's breadth before it comes up, a pool farther down — is a thin sheet over the bed, like the
+sides. A painted water tile keeps its picture. Low, Potato and the browser never mirrored anything from below and keep their plain
+sheet.
 
 **Known limits.** The shore's mirror image comes from the picture on the screen: what stands outside it is missing
 there, and the sky takes its place; where one thing hides another, a small bright gap can show at its edge. Only the eight

@@ -298,7 +298,7 @@ namespace BlocksBeyondTheStars.Client
             // Non-modal centre hint (no cursor): undock, go home from a visit, or trade/dock a nearby player — and in flight
             // (#2724) the docked line or whom K docks with. Formatted only when what it says changes.
             string hint = null;
-            if (!dock && !trade && !tradeAsk && !Game.MenuOpen && !GameBootstrap.CutsceneActive)
+            if (!dock && !trade && !tradeAsk && !Game.MenuOpen && !GameBootstrap.HudHidden)
             {
                 hint = CurrentHint(loc);
             }

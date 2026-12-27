@@ -6,7 +6,9 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
+using BlocksBeyondTheStars.WorldGeneration.Sources;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Tests;
@@ -125,6 +127,68 @@ public sealed class TemplatePropShapeTests
         });
         Assert.NotEmpty(pots);
         Assert.All(pots, s => Assert.Equal((int)BlockShape.Pot, s));
+    }
+
+    /// <summary>Sources whose cube beds the server turns into real ones while it stamps them (#4701, #1941).</summary>
+    private static readonly HashSet<string> FormsItsBedsLater = new(StringComparer.Ordinal) { "wreck" };
+
+    public static TheoryData<string> CodeBuiltSources()
+    {
+        var data = new TheoryData<string>();
+        foreach (var source in StructureSources.All)
+        {
+            data.Add(source.Key);
+        }
+
+        return data;
+    }
+
+    /// <summary>#4721: the same for what is built in code. A lodge in the wild gave its beds, table and bench their form and forgot
+    /// the campfire, which stood as a cube with the fire's picture on every side; the templates above could not show it.</summary>
+    [Theory]
+    [MemberData(nameof(CodeBuiltSources))]
+    public void NoStructureBuiltInCode_PlacesAPropAsAPlainCube(string key)
+    {
+        var content = Shipped.Value;
+        var source = StructureSources.Get(key)!;
+        var requests = new List<(string Name, StructureBuildRequest Request)>();
+        foreach (long seed in new[] { 20_261_227L, -987_654_321_987L, 0x5EED_1234_ABCDL })
+        {
+            requests.Add(($"seed {seed}", new StructureBuildRequest(content, seed)));
+        }
+
+        foreach (var parameter in source.GetParams(content).Where(p => p.Type == StructureParamType.Choice && p.Options.Count <= 16))
+        {
+            foreach (var option in parameter.Options)
+            {
+                requests.Add(($"{parameter.Key}={option}", new StructureBuildRequest(content, 20_261_227L)
+                {
+                    Params = new Dictionary<string, string> { [parameter.Key] = option.ToString()! },
+                }));
+            }
+        }
+
+        var offenders = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var (name, request) in requests)
+        {
+            var built = source.Build(request);
+            for (int i = 0; i < built.Blocks.Length; i++)
+            {
+                string? id = built.Blocks[i] == 0 ? null : content.BlockById(new BlockId(built.Blocks[i]))?.Key;
+                if (id is null or "ladder" || PropShapes.DefaultPlaceShape(id) == 0 || (id == "bed" && FormsItsBedsLater.Contains(key)))
+                {
+                    continue;
+                }
+
+                int z = i % built.Length, y = i / built.Length % built.Height, x = i / built.Length / built.Height;
+                if (ShapeCode.ShapeOf(built.GetShape(x, y, z)) == 0)
+                {
+                    offenders.Add($"{id} ({name})");
+                }
+            }
+        }
+
+        Assert.True(offenders.Count == 0, $"{key} stamps props as plain cubes: " + string.Join(", ", offenders));
     }
 
     [Fact]

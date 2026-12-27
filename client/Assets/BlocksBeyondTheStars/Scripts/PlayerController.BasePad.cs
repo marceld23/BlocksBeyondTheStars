@@ -42,7 +42,7 @@ namespace BlocksBeyondTheStars.Client
         /// otherwise hides it. Parked-ship cells get none (a pad is no ship part).</summary>
         private void UpdateBasePadPreview(string held)
         {
-            if (!HoldsBasePad(held) || !AimTarget(out _, out var placeCell, out var ship, PlaceFluidAim()) || ship != null)
+            if (GameBootstrap.HudHidden || !HoldsBasePad(held) || !AimTarget(out _, out var placeCell, out var ship, PlaceFluidAim()) || ship != null)
             {
                 _basePadPreview?.Hide();
                 return;

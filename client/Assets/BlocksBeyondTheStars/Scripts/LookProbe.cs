@@ -151,6 +151,7 @@ namespace BlocksBeyondTheStars.Client
                 case "cloudlight": AirLook.CloudLightOff = true; return true;
                 case "thinglow": AirLook.ThinGlowOff = true; return true;
                 case "nightrim": AirLook.NightRimOff = true; return true;
+                case "sundistance": SunDistanceLook.Off = true; return true;
                 case "water": WaterLook.SurfaceOff = true; return true;
                 case "lakeice": WaterLook.LakeIceOff = true; return true;
                 case "frostpoints": WaterLook.FrostPointsOff = true; return true;

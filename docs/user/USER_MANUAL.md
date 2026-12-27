@@ -900,7 +900,9 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
 - **Underwater haze and light patterns**: under water the view closes in to a few metres in the water's colour,
   sunlight dances on the sea floor, and bubbles rise past your visor. All of it — and the water's tint over the screen —
   follows the camera: while it is above the water (floating with your head out, or the third-person camera behind you)
-  you see the world as it is; only once the camera itself is under water does the view turn blue.
+  you see the world as it is; only once the camera itself is under water does the view turn blue. Look up while you dive:
+  overhead you see the sky through a round window in the surface, and farther out the surface shows only the water's own
+  colour (Medium and up).
 - **Light shafts** reach into cave mouths, pits and canopy gaps when you stand in the shade and the sun is up.
 - **Lava and crystals light caves**: lava, crystal blocks and the glowing flora cast a quiet light of their own — a
   lava lake glows at its shores, a crystal cavern in its colours. (The light index is built as chunks load, so
@@ -4990,10 +4992,9 @@ called **stories**:
 
 ### Story: finding the thread
 - **Leads.** Once your story has started, the **objective chip** shows the current chapter's **lead** — what VEGA
-  thinks is worth doing next, with the way to VEGA's **next story beat** as its counter (e.g. "(2/8)": 2 of the 8
-  points until VEGA tells you more — not a number of fragments; once every beat is told, the counter disappears, and
-  the Journal's story meter keeps the whole story): "VEGA: Find the net fragment on Kepler-3 b",
-  "VEGA: Visit the Sealed Observatory on …", "VEGA: Read the runes of a monument on this world", "VEGA: Help a
+  thinks is worth doing next (it has no number beside it: how far the story has come is what the Journal's **story
+  meter** shows): "VEGA: Find the net fragment on Kepler-3 b",
+  "VEGA: Visit the Sealed Observatory on …", "VEGA: Find this world's monument and scan its runes", "VEGA: Help a
   settlement: do a job from its board", "VEGA: Go to the heal tank aboard your ship", "VEGA: Research the blueprint:
   Radar Array", … Each chapter has one or two; the chip shows the first one you can follow from where you are, and
   when it has a place, a marker only you see points at it (a **violet goal flag** on this world's map and your compass,
@@ -5001,7 +5002,9 @@ called **stories**:
   keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
   lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a fragment or a settlement job
   on this world, else **"Explore …"**. Leads never hold the story back: the story moments still come with the world's
-  progress, whatever you do.
+  progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
+  only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
+  points.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
   (never during the basic training), with a few words from her: *Follow the Signal* (find a net fragment), *The Sealed
   Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then

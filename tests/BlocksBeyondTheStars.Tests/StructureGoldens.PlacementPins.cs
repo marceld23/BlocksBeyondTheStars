@@ -10,7 +10,8 @@ namespace BlocksBeyondTheStars.Tests;
 /// pipeline refactor (#3510). Never edit by hand; never re-pin for terrain generation ≤ 37. One deliberate exception, decided
 /// 2026-12-15: the `edits` of six worlds were re-pinned for #4415 (set-dressing props rest on their ground in every
 /// generation — the props under and beside the structures changed, so the block edits the boot wrote did; the records,
-/// features, stations and loot did not move).</summary>
+/// features, stations and loot did not move). A second one, 2026-12-27: the `edits` of the four worlds with a lodge, for #4721 (the
+/// campfire in front of it was stamped as a full block; it takes its low form in every generation).</summary>
 public sealed partial class StructurePlacementGoldenTests
 {
     /// <summary>The placement-record kinds that exist today. A record of any other kind (a later one) is not hashed.</summary>
@@ -49,7 +50,7 @@ public sealed partial class StructurePlacementGoldenTests
         ["asteroid_kuba_w_20261112:loot"] = "af63bd4c8601b7df",
         ["asteroid_kuba_w_20261112:records"] = "af63bd4c8601b7df",
         ["asteroid_kuba_w_20261112:stations"] = "af63bd4c8601b7df",
-        ["desert_20261112:edits"] = "e93ca0c752150232", // #4415
+        ["desert_20261112:edits"] = "46d370b367c6c9a6", // #4415
         ["desert_20261112:features"] = "92b990d9c0d513c6",
         ["desert_20261112:loot"] = "327eafe8dcce1c6d",
         ["desert_20261112:records"] = "62d5d7dafca19df6",
@@ -69,12 +70,12 @@ public sealed partial class StructurePlacementGoldenTests
         ["gds_desert_20261107:loot"] = "1d02f64ddd56423b",
         ["gds_desert_20261107:records"] = "0997b1c288ecf39e",
         ["gds_desert_20261107:stations"] = "af63bd4c8601b7df",
-        ["landmarks_meadowlands_20261111:edits"] = "cee4053848bc5e92", // #4415
+        ["landmarks_meadowlands_20261111:edits"] = "3f65bd4717e078c2", // #4415
         ["landmarks_meadowlands_20261111:features"] = "a86e12e1a1d2f230",
         ["landmarks_meadowlands_20261111:loot"] = "6038a9a95a5ead0a",
         ["landmarks_meadowlands_20261111:records"] = "f3d7c420faeb8dca",
         ["landmarks_meadowlands_20261111:stations"] = "af63bd4c8601b7df",
-        ["meadowlands_20261112:edits"] = "4cec4d78a4504adc", // #4415
+        ["meadowlands_20261112:edits"] = "a5273dc085c0ed30", // #4415
         ["meadowlands_20261112:features"] = "79f6d20709d81daa",
         ["meadowlands_20261112:loot"] = "168c0493abb6c559",
         ["meadowlands_20261112:records"] = "b924f19f431d16b3",
@@ -104,7 +105,7 @@ public sealed partial class StructurePlacementGoldenTests
         ["visit_observatory:loot"] = "45383a2079418e16",
         ["visit_observatory:records"] = "756064248e053a76",
         ["visit_observatory:stations"] = "af63bd4c8601b7df",
-        ["visit_shrine:edits"] = "58b0b7cc907871b6",
+        ["visit_shrine:edits"] = "438fdc3e32dc06d6",
         ["visit_shrine:features"] = "9e15cabb68c64fe5",
         ["visit_shrine:loot"] = "75a4cc6022ade3e8",
         ["visit_shrine:records"] = "f7ae53ff374d26bf",

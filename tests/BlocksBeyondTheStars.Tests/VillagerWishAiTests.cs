@@ -39,13 +39,7 @@ public sealed class VillagerWishAiTests
         return w;
     }
 
-    private static int WishCalls(FakeNpcLines ai, string purpose)
-    {
-        lock (ai.Requests)
-        {
-            return ai.Requests.Count(r => r.Purpose == purpose);
-        }
-    }
+    private static int WishCalls(FakeNpcLines ai, string purpose) => ai.Requests.Count(r => r.Purpose == purpose);
 
     [Fact]
     public void AiOff_NeverAsks_AndEverythingStaysAuthored()
@@ -73,11 +67,7 @@ public sealed class VillagerWishAiTests
 
         // The standings go out while the player stands in the village → the offers' wording is asked for.
         w.Server.SendNpcStandingsForTest(pid);
-        NpcLinesRequest request;
-        lock (ai.Requests)
-        {
-            request = ai.Requests.First(r => r.Purpose == NpcLinePurposes.WishAsk);
-        }
+        var request = ai.Requests.First(r => r.Purpose == NpcLinePurposes.WishAsk);
 
         Assert.Contains(AiLineTokens.Count, request.Tokens);
         Assert.Contains(AiLineTokens.Item, request.Tokens);

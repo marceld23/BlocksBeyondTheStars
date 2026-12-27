@@ -534,7 +534,9 @@ namespace BlocksBeyondTheStars.Client
                 own = true;
             }
 
-            MistColorLit = ToColor(lit);
+            // #4720: a mist with a colour of its own lies on the ground and takes the ground's day level; a colourless one is the
+            // sky, which has it. The cloud band below stays with the clouds, the cloud sea and the landing cover (#3635).
+            MistColorLit = own ? SunDistanceLook.OnMist(ToColor(lit)) : ToColor(lit);
             Color mistLinear = ShaderColor.Srgb(MistColorLit);
             Shader.SetGlobalVector(MistColorId, new Vector4(mistLinear.r, mistLinear.g, mistLinear.b, own ? 1f : 0f));
 

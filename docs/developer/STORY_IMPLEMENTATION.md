@@ -364,17 +364,19 @@ that is at most the six chapters before B12 = 18 milestones = 36 points (Normal 
 finale).
 
 **Pacing — the one wrapper.** Every reader of the score uses `StoryScale` = the density scale × `StoryDriverNormalisation`:
-the beat reveal (`AdvanceStory`), the meter (`BuildStoryState`), the chip counter, the knowledge level and the admin's
+the beat reveal (`AdvanceStory`), the meter (`BuildStoryState`), the knowledge level and the admin's
 `reveal_finale`. On a world whose rules field no machines (`StoryMachinesActive` false: planet enemies off or Creative,
 and no space hostiles — the peaceful, family and peaceful-creative presets) and a pack with `normaliseUnavailableDrivers`,
 the factor is `StoryEngine.UnavailableKillNormalisation` = `T / (T − cap·Wk)` from the pack (VEGA 204/164 ≈ 1.244), so a
-peaceful world needs the same work as one with combat (93 → 73 milestones; with the bonus ≈ 55). The meter, the chip and
-the knowledge level read `StoryProgressShown` = `StoryEngine.DisplayProgress` — clamped to the last revealed beat's
+peaceful world needs the same work as one with combat (93 → 73 milestones; with the bonus ≈ 55). The meter and the
+knowledge level read `StoryProgressShown` = `StoryEngine.DisplayProgress` — clamped to the last revealed beat's
 threshold (switching hostiles on mid-save lowers the factor; beats stay, the meter never runs backwards) and to the
-target. The meter and the knowledge level show that whole-arc score; the **chip counter** (#2537) shows only the way to
-the next beat — `StoryEngine.NextBeatProgress`: the points since the last revealed beat's threshold out of the gap to the
-next one (score 8, B1 = 6 heard, B2 = 14 → 2/8), and no counter (0/0) once every beat is revealed — because the arc's
-score next to a single task ("Find the net fragment (8/204)") read as a fragment count. `HandleSetWorldRules` runs `AdvanceStory` when the factor changed. **An existing peaceful save** crosses one or two
+target. The meter and the knowledge level show that whole-arc score; the **chip** of the world story never has a counter
+(#4716, always 0/0): any score next to a single task reads as that task's count — the arc's as fragments ("(8/204)",
+#2537), the way to the next beat as monuments ("(2/16)"), which a machine kill then moved too. VEGA's own story missions take
+the lead's place on this chip and show none either (the Journal has their steps). The steps of a player pack — the training, the
+other stories — keep theirs, because those really count their own task. The monument lead skips the fossils
+(`MonumentGenerator.IsFossil`): bones carry no runes, and the task asks for them (#4717). `HandleSetWorldRules` runs `AdvanceStory` when the factor changed. **An existing peaceful save** crosses one or two
 beats at its first start with this build (`LoadStoryState` → `AdvanceStory`); the players' join catch-up absorbs them
 (two or more missed beats → silently into the Journal with one line, the recap and the current chapter's opening; one →
 its card).

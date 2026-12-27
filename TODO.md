@@ -27,13 +27,26 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 💧 Waterfalls that run down, water from below without specks, a story task without a wrong number (#4715–#4718) — 🔨 2026-12-27 (client shaders + server + Shared + data + tests + docs; changed texts in 14 languages; no save, protocol or terrain change, works in existing worlds)
+
+- **Falling water runs down in white strands (#4715)** (`BbtsWaterFall`). Before, bright waves lay across every fall about 1.65 m apart, on every preset: the streaks followed the height, and the water tile has level
+  bands of its own. Medium and High draw two layers, Low, Potato and the browser one; a fall takes the tile's mean colour on every preset. Guard: `WaterfallLookTests`.
+- **A story task shows no number (#4716).** "(2/16)" beside VEGA's task counted story points, so shooting Guardian machines moved it and it stood still once the 40 machines that count were shot. The Journal's story meter
+  shows how far the story is. The training and the other stories keep their real counts.
+- **The monument tasks say what to do (#4717)**: find the monument and scan its runes; VEGA's hint names the rune stone and the scanner, 14 languages. Her marker no longer leads to a fossil: bones carry no runes.
+- **The water's surface seen from below (#4718)** (`BbtsWaterBelow`, Medium and High): overhead a round window to the world above, farther out only the water's own colour, dark in a cave. Before, it mirrored the sky at every angle, and
+  rays that met something on the screen drew blue specks into the red of a sunset. Low, Potato and the browser never had this and stay as they were.
+- **A test helper that failed the CI of `main` once** (`FakeNpcLines.Requests` hands out a copy now): work started before the test could still add a request while the test read the list.
+- Found on the way, not done: slow glow bands lie across falling lava on Low, Potato and in the browser for the same reason; six kinds of monuments (bridge, watchtower, tomb, ziggurat, colossus, aqueduct) have no name
+  and no text on the scan card; the scattered net fragments lie within about 420 blocks of a world's origin on each axis (only those in wrecks, vaults and monuments lie elsewhere), so who lands far away walks for kilometres.
+
 ### 📸 Screenshots re-shot on v2026.12.28 (2026-12-27) — ✅
 
 - ✅ All 79 pictures under `docs/screenshots` re-shot on v2026.12.28 (High preset) and reviewed by Marcel picture by picture; no
   file added or removed. Fresh seeds for terrain generation 63. Details: docs/screenshots/README.md § "The current set".
 - 📋 The capture tooling (menu walk, VEGA line, views turned toward a site) is still not merged. Only on request.
-- 📋 Seen on the way, cause unknown: vertical water faces (waterfalls of the skylands, the edge of an ice hole) show coarse
-  horizontal zigzag lines.
+- ✅ Seen on the way: vertical water faces (waterfalls of the skylands, the edge of an ice hole) showed coarse horizontal
+  zigzag lines (#4715, above).
 
 ### 🌊 Water without dry boxes, geysers with a real opening (#4707–#4710) — ✅ 2026-12-26 (PR #4711, `9f74c0c7f`), released in v2026.12.28 (client + Client.Core + Shared + server + tests + docs; no new texts, no save, protocol or terrain change, works in existing worlds)
 

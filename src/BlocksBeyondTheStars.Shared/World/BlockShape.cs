@@ -213,12 +213,16 @@ public static class PropShapes
         _ => 0,
     };
 
-    /// <summary>#4572: the form (packed, as a cell keeps it) a STORED cell takes. Cities built before v2026.12.20 stored their
-    /// flower pots without a form (#4462), and a pot without one is a dirt-filled cube nobody ever meant: placing a pot always
-    /// stamps its form, and the pot is not shapeable. Every other prop keeps what the save says — a rug laid into a floor and
-    /// the beds of a giant wreck in a world older than the abandoned beds are plain cubes on purpose.</summary>
+    /// <summary>The props a save may hold as a plain cube nobody ever meant: placing one always stamps its form, none of them can
+    /// be shaped, but a builder of the world once forgot it. Cities built before v2026.12.20 stored their flower pots that way
+    /// (#4462, #4572), the lodges in the wild their campfire (#4721).</summary>
+    public static readonly System.Collections.Generic.IReadOnlyList<string> HealedWhenStored = new[] { "flower_pot", "campfire", "campfire_off" };
+
+    /// <summary>#4572: the form (packed, as a cell keeps it) a STORED cell takes: a prop of <see cref="HealedWhenStored"/> without
+    /// a form gets the one its placement gives it. Every other prop keeps what the save says — a rug laid into a floor and the
+    /// beds of a giant wreck in a world older than the abandoned beds are plain cubes on purpose.</summary>
     public static int StoredShape(string? blockKey, int shape)
-        => shape == 0 && blockKey == "flower_pot" ? ShapeCode.Pack(BlockShape.Pot, 0) : shape;
+        => shape == 0 && (blockKey is "flower_pot" or "campfire" or "campfire_off") ? ShapeCode.Pack(DefaultPlaceShape(blockKey), 0) : shape;
 
     /// <summary>#2264: the closed trapdoor — a panel flipped to the top of its cell (up-face −Y), flush with the floor it
     /// is built into; <paramref name="yaw"/> remembers the hinge side (the geometry yaw whose local +Z is the hinge).</summary>

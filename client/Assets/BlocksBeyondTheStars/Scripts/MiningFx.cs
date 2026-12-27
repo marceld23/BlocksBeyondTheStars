@@ -183,7 +183,7 @@ namespace BlocksBeyondTheStars.Client
                 var center = new Vector3(bx + 0.5f, by + GrowthOutline.MiddleAt(Game, bx, by, bz, high), bz + 0.5f);
                 _outline.transform.position = center;
                 _outline.transform.localScale = new Vector3(1f, high, 1f);
-                _outline.SetActive(true);
+                _outline.SetActive(!GameBootstrap.HudHidden); // the frame is HUD, the cracks and the heat below are the block's own
 
                 // Crack + tint while this block is being worked (fresh progress for this very cell).
                 bool working = bx == _crackX && by == _crackY && bz == _crackZ && Time.time - _crackAt < 0.6f;

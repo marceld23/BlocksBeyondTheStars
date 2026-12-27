@@ -116,7 +116,7 @@ namespace BlocksBeyondTheStars.Client
             float top = Mathf.Max(linear.r, Mathf.Max(linear.g, linear.b), 1e-4f);
             float want = top * Mathf.Lerp(1f, 1.8f, amount);
             float held = Mathf.Lerp(want, want / (1f + (0.35f * want * want)), amount);
-            Color lifted = linear * (Mathf.Max(held, top) / top);
+            Color lifted = linear * (Mathf.Max(held, top) / top * SunDistanceLook.Share); // #4720: in step with the light
             lifted.a = 1f;
             return lifted.gamma;
         }

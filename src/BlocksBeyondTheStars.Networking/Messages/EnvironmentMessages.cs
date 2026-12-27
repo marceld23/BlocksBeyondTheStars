@@ -75,6 +75,11 @@ public sealed class WorldEnvironment
     /// <summary>Sun/star light colour, packed 0xRRGGBB.</summary>
     public int SunColor { get; set; } = 0xFFF6E8;
 
+    /// <summary>#4720: how bright this world's day is by its distance from the star (<c>Shared.World.SunDistance</c>), a factor on
+    /// the linear light: above 1 near the star, below 1 far out. Display only. Additive: an older client ignores it, an older
+    /// server sends none, which reads as 1 — every world as bright as before.</summary>
+    public float DayLevel { get; set; } = 1f;
+
     /// <summary>Base cloud tint for this planet, packed 0xRRGGBB (storms darken it on the client).</summary>
     public int CloudColor { get; set; } = 0xEDEFF2;
 

@@ -77,7 +77,7 @@ Waterfall *rendering* needs **zero** server simulation. A vertical run of water 
 worldgen has water above and air on ≥2 sides, which is exactly what `WaterfallDetect.IsFalling`
 (geometric) keys on. So a static column lights up automatically as:
 
-- the cascade shader streak (`BlockAtlasTransparent.shader` fall mode), and
+- the cascade's strands (`BlockAtlasTransparent.shader`, water mode 4; `BbtsWaterFall`, see [LOOK.md](LOOK.md)), and
 - **mist** at the impact — `WaterfallMistView.cs` (on the `FallImpactFx` base, wired in `WorldRig`)
   bursts pale spray where the drop exceeds 3 blocks, capped/gravity-arced/shrink-fade.
 

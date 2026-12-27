@@ -235,7 +235,7 @@ public static class LodgeGenerator
 
         if (campfire != 0)
         {
-            Set(2, 1, 9, campfire);
+            Set(2, 1, 9, campfire, ShapeCode.Pack(PropShapes.DefaultPlaceShape("campfire"), 0)); // its own low form, as a player's (#4721)
             markers.Add(new SettlementMarker(MarkerCampfire, new Vector3i(2, 1, 9)));
         }
 

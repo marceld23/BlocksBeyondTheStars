@@ -65,6 +65,27 @@ public sealed class WaterSurfaceWiringTests
         Assert.Contains("BbtsSeaBankLine(i.wp, Vw, t, screenUV, eyeDist)", Water);
     }
 
+    /// <summary>From below the surface mirrored the sky at one strength everywhere, and a ray for each ripple either met something on
+    /// the screen or not: red and blue specks at sunset (#4718). Nothing is mirrored there now but the water's own murk.</summary>
+    [Fact]
+    public void FromBelow_NothingIsMirroredButTheWater()
+    {
+        string water = Water;
+        Assert.Contains("float mirror = dive ? 0.0\n", water);
+        int none = water.IndexOf("steps = dive ? 0 : steps;", StringComparison.Ordinal);
+        Assert.InRange(none, 1, water.IndexOf("[loop] for (int k = 0; k < steps; k++)", StringComparison.Ordinal));
+
+        int from = water.IndexOf("if (dive)\n", StringComparison.Ordinal);
+        string below = water[from..water.IndexOf("else\n", from, StringComparison.Ordinal)];
+        Assert.Contains("top ? BbtsWaterBelow(Vw, lull)", below);
+        Assert.Contains("_Sc_FogSky.rgb", below); // the murk: _Sc_Sky keeps the colour of the sky under water
+        Assert.DoesNotContain("_Sc_Sky", below);
+        Assert.DoesNotContain("BbtsMirrorSky", below);
+        Assert.Contains("BbtsSkyLightScale(i.sky)", below); // the murk knows no cave: a pool in one would glow
+        Assert.Contains("painted ? lerp(own, col, alpha) : own", below); // a player's own water picture stays
+        Assert.Contains("if (Vw.y <= 0.0) { return float2(1.0, 1.0); }", Read("Shaders", "LookSurface.hlsl")); // no lid on the lake while the eye comes up through it
+    }
+
     /// <summary>The surface reads the depth and the scene's copy, which Low and Potato do not have.</summary>
     [Fact]
     public void TheOpenSurface_StaysInsideTheBlockThatHasTheDepth()

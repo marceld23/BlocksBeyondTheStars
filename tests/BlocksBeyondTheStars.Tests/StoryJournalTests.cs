@@ -325,6 +325,7 @@ public sealed class StoryJournalTests : IDisposable
         list = server.ObjectiveListForTest(p);
         Assert.Equal(StoryRegistry.DefaultStoryId, list.Items[0].PackId);
         Assert.StartsWith(StoryLeads.ObjPrefix, list.Items[0].Key); // #2475: the chapter lead's key
+        Assert.Equal((0, 0), (list.Items[0].Progress, list.Items[0].Target)); // #4716: no story points beside the task
         Assert.Equal(StoryRegistry.DefaultStoryId, server.ObjectivePackForTest("Pilot"));
         Assert.True(list.Items.Length <= ObjectiveList.MaxItems);
         Assert.Equal(list.Items.Length, list.Items.Select(i => i.PackId).Distinct().Count());
