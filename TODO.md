@@ -27,6 +27,14 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 📸 Screenshots re-shot on v2026.12.28 (2026-12-27) — ✅
+
+- ✅ All 79 pictures under `docs/screenshots` re-shot on v2026.12.28 (High preset) and reviewed by Marcel picture by picture; no
+  file added or removed. Fresh seeds for terrain generation 63. Details: docs/screenshots/README.md § "The current set".
+- 📋 The capture tooling (menu walk, VEGA line, views turned toward a site) is still not merged. Only on request.
+- 📋 Seen on the way, cause unknown: vertical water faces (waterfalls of the skylands, the edge of an ice hole) show coarse
+  horizontal zigzag lines.
+
 ### 🌊 Water without dry boxes, geysers with a real opening (#4707–#4710) — ✅ 2026-12-26 (PR #4711, `9f74c0c7f`), released in v2026.12.28 (client + Client.Core + Shared + server + tests + docs; no new texts, no save, protocol or terrain change, works in existing worlds)
 
 From a local test of the build with #4705: plants in a shallow pond stood in boxes without water, and the geysers' flat picture looked cheap beside the new ground.

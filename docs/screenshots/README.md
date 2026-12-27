@@ -13,8 +13,7 @@ docs/screenshots/
 The world stills carry no text, so there is one set for every language. They come from
 `scripts/capture-stills.ps1` (see [World stills](#world-stills--capture-stillsps1) below); the HUD set
 from `scripts/capture-screenshots.ps1`. The per-planet HUD shots `de|en/surface_<key>.png` stay in place
-as reference images for other material that links them (re-shot with the new look on 2026-11-23); the
-README does not show them.
+as reference images for other material that links them; the README does not show them.
 
 ## The HUD set
 
@@ -22,7 +21,7 @@ Gallery shows the English set (`en/`); a matching German set lives in `de/`.
 
 <table>
   <tr>
-    <td width="50%"><img src="en/start_screen.png" width="100%" alt="Main menu"><br><sub><b>start_screen.png</b> — Main menu with the Continue card (shot from a local build, so its dev version label shows bottom right)</sub></td>
+    <td width="50%"><img src="en/start_screen.png" width="100%" alt="Main menu"><br><sub><b>start_screen.png</b> — Main menu with the Continue card</sub></td>
     <td width="50%"><img src="en/cockpit_hud.png" width="100%" alt="Cockpit HUD"><br><sub><b>cockpit_hud.png</b> — The ship cockpit with the in-game HUD</sub></td>
   </tr>
   <tr>
@@ -38,14 +37,29 @@ Gallery shows the English set (`en/`); a matching German set lives in `de/`.
 `planet_surface.png` stands at the best view near the landed ship (the `vista` pose, see below) in
 morning light, with the block selection frame and the first-person hand hidden (#2765).
 
+## The current set (2026-12-27, v2026.12.28)
+
+All 79 pictures in this folder were re-shot on v2026.12.28, at the High preset, and reviewed one by one.
+
+- **Builds.** The main menu, the cockpit, the console, space flight and the editors come from the installed release
+  (`-captureShots`, `-captureEditors`). The world stills, the per-planet HUD shots, the on-foot, VEGA and boss pictures and
+  the menus come from a local build of the same commit with capture tooling that is not merged.
+- **Seeds.** Terrain generation 63 gives other worlds than the round before, so the views were searched again on several seeds and
+  chosen by eye. The `pick` values in `scripts/shot-manifests/marketing.json` still belong to an older round: `-Publish`
+  does not reproduce this set.
+- **Guardian giants.** Only about one in four can wake up (`GuardianGiantSites.CanWake`), so the boss picture and the
+  waking giant need a seed whose giant can.
+
+The two sections below describe earlier rounds. Their pictures have been replaced; how they were made still applies.
+
 ## The new look (2026-11-23)
 
 Every picture in this folder was re-shot for the reworked look (#3949, always on since v2026.11.27): the HUD set,
 the per-planet surface shots, the menus and editors (EN; the German set has the HUD set and the surface shots) and
 all world stills. Two world stills are new: `world/creature_savanna.jpg` and `world/life_village.jpg`.
 
-- **Builds.** Most pictures come from a v2026.11.27 build. Nine were re-taken after review on v2026.11.28 and so also
-  show its terrain drawn as micro-cube forms (#3964) and the floating-island fix in the far view (#3963):
+- **Builds.** Most pictures came from a v2026.11.27 build. Nine were re-taken after review on v2026.11.28 and so also
+  showed its terrain drawn as micro-cube forms (#3964) and the floating-island fix in the far view (#3963):
   `en/surface_jungle.png`, `en|de/surface_lava.png`, `en/surface_skylands.png`, `en/vega_guardian_giant.png`,
   `en/vega_labyrinth.png`, `world/world_skylands.jpg`, `world/life_village.jpg`, `world/life_village_night.jpg`.
 - **Seeds.** Terrain generation 48 gives every world a new colour palette, so the earlier picks no longer applied.
