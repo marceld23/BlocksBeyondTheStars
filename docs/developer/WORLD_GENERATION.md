@@ -97,7 +97,8 @@ The data shapes are in [`Galaxy.cs`](../../src/BlocksBeyondTheStars.Shared/World
   and launching *from* an asteroid spawns a dense 9-rock local field instead of the classic trio.
   The flight chart draws grouped members as one translucent belt band (`ui.map.belt`) instead of
   stacked per-body orbit rings — and so does the travel screen's small system chart (#2745,
-  `Client.Core/SystemOrreryLayout`, the same grouping on the star map's bodies).
+  `Client.Core/SystemOrreryLayout`, the same grouping on the star map's bodies; where it spreads orbits that lie too close
+  to read, a belt keeps its width and moves as one band, `OrbitSpacing`, #4726).
 
 - **Wormholes (#2242):** after the galaxy is built, [`WormholePlacer.cs`](../../src/BlocksBeyondTheStars.WorldGeneration/WormholePlacer.cs)
   links a few procedural systems in two-way pairs (world option `Wormholes`, default *Rare* = one pair per 12

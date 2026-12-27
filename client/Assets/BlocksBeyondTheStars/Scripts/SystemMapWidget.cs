@@ -12,9 +12,10 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The small system chart in the travel screen's detail pane (#2745): the selected system's star and its bodies as
     /// coloured dots over a faint projection disc — a static snapshot of the REAL system, laid out like the flight system
-    /// chart (<see cref="SpaceMap"/>): every body at its real position, the chart centred on the star, an orbit ring
-    /// through every planet and asteroid that circles the star, a belt as one band, the same orientation. Moons (and a
-    /// station hanging over a planet) sit just outside their planet's dot in the direction they really lie
+    /// chart (<see cref="SpaceMap"/>): every body in its real direction and at its real distance — unless orbits lie too
+    /// close to be read (<see cref="OrbitSpacing"/>, #4726) — the chart centred on the star, an orbit ring through every
+    /// planet and asteroid that circles the star, a belt as one band, the same orientation. Moons (and a station hanging
+    /// over a planet) sit just outside their planet's dot in the direction they really lie
     /// (<see cref="SystemOrreryLayout"/>). It used to invent its orbits from the list index and keep the dots circling at
     /// made-up speeds. Drawn entirely with uGUI (no camera / RenderTexture); rebuilt when the shown system changes.
     /// </summary>
@@ -68,11 +69,11 @@ namespace BlocksBeyondTheStars.Client
             var centre = new Vector2(size.x * 0.5f, -size.y * 0.5f); // top-left-anchored content → its centre
             float chartHalf = Mathf.Max(20f, Mathf.Min(size.x, size.y) * 0.5f - RimMargin);
             var layout = SystemOrreryLayout.Layout(bodies, chartHalf, HaloPad,
-                b => DotSize(b, activeBodyId, selectedBodyId) * 0.5f);
+                b => DotSize(b, activeBodyId, selectedBodyId) * 0.5f, OrbitSpacing.TravelChart, b => DotSize(b, null, null) * 0.5f);
 
             // The star at the true centre with a soft corona — drawn first, so the orbit rings read on top of its glow.
             AddDot(centre, 34f, new Color(1f, 0.86f, 0.5f, 0.18f));
-            AddDot(centre, 18f, new Color(1f, 0.9f, 0.62f));
+            AddDot(centre, OrbitSpacing.TravelChart.StarRadius * 2f, new Color(1f, 0.9f, 0.62f));
 
             // Belts (#683): one translucent band each instead of a stack of rings. UiOrbitRing is centre-anchored, so
             // Vector2.zero is the chart's centre — the same point as `centre` for the top-left-anchored dots.
@@ -182,8 +183,8 @@ namespace BlocksBeyondTheStars.Client
         /// Neptune) draws like the gas giant.</summary>
         internal static float DotScale(NetBody body) => BodySize.LooksGiant(body) ? 1.5f : DotScale(body.PlanetType);
 
-        /// <summary>A planet-type → dot colour mapping (a few known biomes, else a stable hash hue); stations
-        /// and asteroid fields get neutral greys. Shared with the flight system chart (#597).</summary>
+        /// <summary>A planet-type → dot colour mapping (the real colours of Sol's bodies, #4726; a few known biomes, else a
+        /// stable hash hue); stations and asteroid fields get neutral greys. Shared with the flight system chart (#597).</summary>
         internal static Color PlanetColor(string type, string kind)
         {
             if (string.IsNullOrEmpty(type))
@@ -191,6 +192,11 @@ namespace BlocksBeyondTheStars.Client
                 return kind == "AsteroidField" ? new Color(0.55f, 0.5f, 0.45f)
                     : kind == "Wreck" ? new Color(0.85f, 0.65f, 0.35f) // scorched amber, like its radar/chart marker (#1664)
                     : new Color(0.6f, 0.7f, 0.8f);
+            }
+
+            if (BodyChartColours.TryGet(type, out int rgb))
+            {
+                return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
             }
 
             string t = type.ToLowerInvariant();

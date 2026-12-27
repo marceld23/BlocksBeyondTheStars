@@ -52,7 +52,7 @@ public sealed class SolSystemTests : IDisposable
 
     /// <summary>The bodies that orbit the star, in their real order outward.</summary>
     private static readonly string[] SunOrder =
-        { "mercury", "venus", "earth", "mars", "ceres", "vesta", "jupiter", "saturn", "uranus", "neptune", "pluto" };
+        { "mercury", "venus", "earth", "mars", "vesta", "ceres", "jupiter", "saturn", "uranus", "neptune", "pluto" };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_sol_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = TestContent.Shared;
