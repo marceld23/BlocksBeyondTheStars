@@ -28,7 +28,7 @@ public sealed class MoonLaunchWiringTests
         Assert.True(ladder >= 0 && parent > ladder && slot > parent && moons > slot,
             "the planet of a launch moon is placed and the launch moon's slot reserved before the moons are laid out");
         Assert.Contains("current.Kind == \"Moon\" && !string.IsNullOrEmpty(current.ParentId) ? current.ParentId : null", scene);
-        Assert.Contains("SystemBodyLayout.SeparateXZ(", scene); // the relax pass that also holds the launch column clear
+        Assert.Contains("StarPlace.Settle(", scene); // runs SystemBodyLayout.SeparateXZ, which also holds the launch column clear
     }
 
     [Fact]

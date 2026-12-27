@@ -330,15 +330,10 @@ namespace BlocksBeyondTheStars.Client
 
         internal struct ShipSystem { public string Label; public string Kind; public string WeaponKey; }
 
-        // System sun: a bright billboard far off in a fixed direction, tinted by the star's colour, plus a
-        // screen-space lens flare that blooms when you look toward it.
-        private Transform _sun;
-        private Material _sunMat;
-        private Color _sunColor = new Color(1f, 0.96f, 0.88f);
-        private static readonly Vector3 SunDir = new Vector3(-0.45f, 0.32f, 1f).normalized;
+        private SpaceStar _star; // null outside the flight
         // The system star's position in the scene (the bodies are laid out relative to the launched-from body,
         // so the star sits at -currentSystemPos·scale). Drives the sun-lit phase on each body + aims the visible
-        // sun billboard at the true star. Falls back to the fixed SunDir when there's no star map.
+        // sun at the true star. Falls back to the fixed SpaceStar.SomeWay when there's no star map.
         private Vector3 _starLocal;
         private bool _hasStar;
 
@@ -432,8 +427,7 @@ namespace BlocksBeyondTheStars.Client
                 RebuildShipModel();
             }
 
-            RetintSunOnNewMap(); // #3075 — it and the preset may drop the far skins, which ReconcileStructs makes again
-            FollowPreset();
+            FollowStar(); // #3075 — may drop the far skins, which ReconcileStructs makes again
 
             // item 20 S3: build/update/remove the voxel asteroid bodies as their designs arrive.
             ReconcileStructs();
@@ -543,7 +537,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             PlaceCamera();
-            BillboardSun();
+            _star?.Draw(Camera, _hasStar, PilotPosition);
 
             FlightAudio.UpdateFlightAudio(); // #3248: the layered engine, the cockpit bed, the RCS puffs and the other ships' engines
 
@@ -775,10 +769,7 @@ namespace BlocksBeyondTheStars.Client
             ShipCinematicFx.DestroyWithMeshes(_hatchDoor); // #3159: lived under the destroyed _ship; its meshes are its own
             _hatchDoor = null;
             _hatchMarker = null;
-            _sun = null; // sun billboard lived under _root (destroyed); flare sprites persist on _ui
-            _sunMat = null;
-            _sunCoreMat = null;
-            _sunMap = null;
+            _star = null; // its objects lived under _root (destroyed); flare sprites persist on _ui
             _hatchMat = null; // hatch marker material lived under the destroyed ship
             _hullMat = null;
             _appliedHullRgb = -1;

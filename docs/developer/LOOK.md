@@ -98,7 +98,7 @@ What each tier gets:
 | Terrain steps (§17) | yes | yes | no (not looked for) | no | no |
 | Far terrain (§19), with the far view on | steps, trees where the woods are, rock caps on stems | as High | smooth slopes, rock caps on stems | as Low | as Low |
 | Mountain ranges at the horizon (§20), with the far view on | four rows | three rows | no | no | no |
-| Space (§24) | drawn nebula (1024 px a face), 3600 stars, engine cores, navigation lights, two soft lights, drawn coasts, clouds and rings, round globes | as High, nebula 512 px a face, half the noise | painted clouds, 1500 stars, plain engine flames, one even light, plain globes | as Low | as Low |
+| Space (§24) | drawn nebula (1024 px a face), 3600 stars, engine cores, navigation lights, two soft lights, drawn coasts, clouds and rings, round globes; the star near by with six storms, eruptions, arcs and wisps | as High, nebula 512 px a face, half the noise; four storms, one size of cells | painted clouds, 1500 stars, plain engine flames, one even light, plain globes; the star near by with one size of cells and three storms | as Low | as Low |
 
 ## 1. Light and sky (#3927, #4598, #4599)
 
@@ -1463,8 +1463,9 @@ the screen's animation.
 what it circles, its distance, its direction at second 0 and its speed. The speed comes from the body's orbital period
 (`NetBody.OrbitPeriodDays`, negative = the other way): one orbit takes 12 s × √days, held to 24–90 s around the star
 and 6–20 s around a planet, because a real orbit takes hours and a moon's is a hundred times shorter than an outer
-planet's. The satellites of one body turn together at the pace of the slowest, and so do the members of a belt — they
-share a ring or a band and would run through each other. A body without a period (a station, a wreck) keeps its place.
+planet's. Orbits on the star or on each other are spread first by the charts' shared rule (`OrbitSpacing`, #4726,
+[FIXED_SYSTEMS.md](FIXED_SYSTEMS.md) § "The small charts"). The satellites of one body turn together at the pace of the
+slowest, and so do the members of a belt — they share a ring or a band and would run through each other. A body without a period (a station, a wreck) keeps its place.
 In flight space the bodies stand still, so the map drifts away from the flight chart; that is intended. The map hangs
 on the desk's turning child at `StationDecorForms.HoloMapHeight`, tilted by `HoloMapTilt`; a test pins that its sheet
 passes over every corner of the desk and stays in the cell. It is built when the player comes within five blocks, and
@@ -1972,7 +1973,10 @@ which the nearest world lies as a soft glow. A big wreck or station is a body to
 of the world below on the other sides, and from afar with a thin bright edge where the star stands behind it. Globes are round wherever they stand in the picture; they wear a thin line of
 air that shines where the star stands on it, clouds with wisps, and coasts with bays. Rings are bright on the star's side
 and dim on the other, with thin divisions and a grain that glints. Engines burn with a white-hot heart in a blue cone, lit
-cabins shine through their panes, and ships carry a red, a green and a white light.
+cabins shine through their panes, and ships carry a red, a green and a white light. The star is a place: from afar the
+glowing disc it always was, on the way there a growing ball with cells of gas, bands that turn at different speeds and dark
+spots, and near by with storms whose arms turn, eruptions that swell and sink, and arcs of gas on its edge. A ship slows down softly
+before it and slides round it.
 
 **How.**
 
@@ -1987,6 +1991,35 @@ cabins shine through their panes, and ships carry a red, a green and a white lig
 - **The star's light** (`StarLight` in `Scripts/SpaceView.Sun.cs`, `Sky.PublishSpaceLook` in `Scripts/Sky.Space.cs`):
   one light for hulls, models and suits. The light on a globe that hangs between the ship and the star comes round
   (`StarLight.OnGlobe`), so half of its disc still lies in the day; the planet the ship is at keeps the true direction.
+  Within 150 units of the star's limit it grows by up to a quarter (`StarLight.Gain`), but not while a big hull's blocks are drawn:
+  its far skin has the plain light in its colours, and the hull would jump where the blocks take over.
+- **The star as a ball** (#4725; `Scripts/SpaceStar.cs`, `Scripts/StarBall.cs`, `Shaders/StarBall.shader`, `StarCorona.shader`,
+  `StarSurface.hlsl`; the rules without Unity in `Client.Core`):
+  - *Its place* (`StarPlace`): the ball has a radius of up to 48 and stands where the system has its star; nobody gets nearer than
+    10 units to it. It takes the room that the launch column, the planets and the stations leave; moons and rocks give way
+    (`SystemBodyLayout.SeparateXZ` holds them out of the limit), a planet by 15 units at most. The scene is built before the hulls
+    arrive, so `RoomBesideStation` reads a hull's reach off the place the server gives it (stations ahead, wrecks behind). Where not even a ball of 12 has room, on
+    some moons close to their star and in the finale, the star stays a picture in the sky. Only the client knows of it.
+  - *Its limit* (`StarApproach`): the shell is one more sphere in `SpaceView._keepOut`. Over the last 20 units the speed toward
+    the star, and only that, goes down to a quarter of the top speed, except in a planet's landing zone. The autopilot steers at a point
+    beside the limit while the star is in its way.
+  - *The change from picture to ball* (`StarSight`): it goes by the angle the ball fills, at 2000 to 1400 units for a full-sized
+    one, where the ball is a little larger than the picture's disc and shaded like the picture of the same tier: a white-hot disc on
+    Medium and High, a soft glow without an edge on the others (`StarFromAfar`, `StarBall.PlainGlowFar`). The gas comes in later,
+    from 1600 to 300 units, the storms from 800 to 170, and on the lower tiers the ball gets its edge with the gas.
+  - *Drawing*: the ball is a quad in the plane of its outline, and the shader finds the surface on the ray from the eye. What hides the
+    ball is always nearer than that plane and what it hides always farther, so the quad's depth sorts planets, ships and stars
+    without a depth per pixel. It is opaque but for its soft edge and the change from the picture. The glow is drawn before
+    every body, so it lies over no planet. As an angle it grows by 60 % at most.
+  - *The gas* (`StarSurface.hlsl`): noise on the ball in its own frame, laid out by `StarWeather` from the star's id. Bands at different
+    speeds would draw a pattern out into threads, so it is drawn twice, followed for 44 seconds each, half a turn apart. Hot gas
+    wells up in bright threads between darker cells. All colours are powers of the star's own (`StarColour`), each channel with its own
+    power, so a cream star is gold in its cells and white only in its threads. A storm winds the gas up inside its rim and travels with
+    its band; the storms lie within 32 degrees of the equator, each a golden angle on from the one before, so that the three of the
+    lower tiers also face every side. An arc is laid flat into the glow's quad on the CPU (`StarSight.ArcOnOutline`). Sixteen stand all
+    round; the strongest five of those on the edge are drawn (`StarWeather.Strongest`), and one fades before it loses its place.
+  - *Calm*: nothing blinks; an eruption lasts 20 to 35 seconds, an arc about a minute. Reduced effects: a third of the pace,
+    paler contrasts, no eruptions, arcs or wisps. Reduced flashes: no eruptions.
 - **Bright side, dark side** (`Scripts/SpaceLook.cs`): 2.00 from the star and 0.38 from around, against 1.20 and 0.86 on the
   lower tiers, where nothing else lights the dark side. Two soft lights of `FxLights` keep it readable and give it a form:
   the gas clouds' cool one (0.50) from across the star and a little from one side, and that of the worlds around in the
@@ -2045,9 +2078,11 @@ the far skin of a hull keep what they were built with: for a before/after pair g
 
 **Tiers.** Nebula map, fine stars, engine cores, navigation lights, calm hulls and everything in `SpaceLook`: desktop class on
 Medium and High; the noise has four sizes on High and two on Medium. Low, Potato and the browser: painted clouds, 1500
-stars, plain engine flames, globes and rings, and the one even light.
+stars, plain engine flames, globes and rings, and the one even light. The star's ball: High reads five noises a pixel (three values
+each) and up to six storms, Medium three and four; the others one plain noise and three storms, without arcs and streamers
+(`BBTS_STAR_FINE`; a WebGL 2 tab compiles the short surface only).
 
-**Known limits.** The nebula is a picture of the system, not a place: one cannot fly into it. The soft lights and the light on a big hull throw no shadow.
+**Known limits.** A planet behind the star's glow is not veiled by it. The nebula is a picture of the system, not a place: one cannot fly into it. The soft lights and the light on a big hull throw no shadow.
 Of two big hulls close together only the nearer one has its light, and the shining edge belongs to the far skin alone.
 Stations and rocks at the side of the picture keep the lens' stretch: they are near, and the ship can touch them.
 

@@ -79,6 +79,8 @@ namespace BlocksBeyondTheStars.Client.EditorTools
             "BlocksBeyondTheStars/ScatterLit",
             "BlocksBeyondTheStars/SkyBodyPhase",
             "BlocksBeyondTheStars/Starfield",
+            "BlocksBeyondTheStars/StarBall",     // #4725: the flight view's star near by, and the glow round it (StarBall.cs)
+            "BlocksBeyondTheStars/StarCorona",
             "BlocksBeyondTheStars/SunGlow",
             "BlocksBeyondTheStars/SunRays",
             "BlocksBeyondTheStars/Thermal",

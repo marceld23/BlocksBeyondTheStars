@@ -148,6 +148,8 @@ public static class SystemBodyLayout
     /// that, nothing stopped the pass from shoving one of those back into it.</para>
     /// <para>The launch column never gives way either (#3919): every other body is held clear of it
     /// (<see cref="ClearLaunchColumn"/>), so no climb ends inside a body's keep-out shell.</para>
+    /// <para>Nor does the star (#4725): bodies of the flight plane are held out of its limit (<see cref="ClearStar"/>).
+    /// Only the client passes it; the server's estimates of where a body hangs do without the whole pass.</para>
     /// </summary>
     /// <param name="x">Body x coordinates, updated in place.</param>
     /// <param name="z">Body z coordinates, updated in place.</param>
@@ -157,6 +159,9 @@ public static class SystemBodyLayout
     /// <param name="fixedRadius">Radius of the body that never moves.</param>
     /// <param name="boundToFixed">Indices laid out in the fixed body's plane, which must clear it.</param>
     /// <param name="iterations">Relaxation budget. Runs once per launch, never per frame.</param>
+    /// <param name="starX">x of the star.</param>
+    /// <param name="starZ">z of the star.</param>
+    /// <param name="starLimit">How near the star's middle a ship may come; 0 = the star takes no room.</param>
     public static void SeparateXZ(
         System.Span<float> x,
         System.Span<float> z,
@@ -165,7 +170,10 @@ public static class SystemBodyLayout
         float fixedZ,
         float fixedRadius,
         System.ReadOnlySpan<int> boundToFixed,
-        int iterations = 24)
+        int iterations = 24,
+        float starX = 0f,
+        float starZ = 0f,
+        float starLimit = 0f)
     {
         int count = radius.Length;
         for (int iter = 0; iter < iterations; iter++)
@@ -220,6 +228,7 @@ public static class SystemBodyLayout
                 moved = true;
             }
 
+            moved |= starLimit > 0f && ClearStar(x, z, radius, boundToFixed, starX, starZ, starLimit);
             moved |= ClearLaunchColumn(x, z, radius, boundToFixed);
             if (!moved)
             {
@@ -257,6 +266,34 @@ public static class SystemBodyLayout
 
         return moved;
     }
+
+    /// <summary>Pushes every body of the flight plane whose keep-out shell reaches into the star's limit straight out of it, and a
+    /// little around it: a moon that hangs exactly between its planet and the star would otherwise be pushed to and fro.</summary>
+    /// <returns>True when a body moved.</returns>
+    private static bool ClearStar(System.Span<float> x, System.Span<float> z, System.ReadOnlySpan<float> radius,
+        System.ReadOnlySpan<int> boundToFixed, float starX, float starZ, float starLimit)
+    {
+        bool moved = false;
+        for (int a = 0; a < radius.Length; a++)
+        {
+            float need = radius[a] + KeepOutMargin + starLimit;
+            float dx = x[a] - starX, dz = z[a] - starZ;
+            float dist = System.MathF.Sqrt((dx * dx) + (dz * dz));
+            if (dist >= need || Contains(boundToFixed, a))
+            {
+                continue;
+            }
+
+            (dx, dz) = dist > 0.0001f ? (dx / dist, dz / dist) : (1f, 0f);
+            x[a] = starX + ((dx - (dz * StarSidestep)) * need);
+            z[a] = starZ + ((dz + (dx * StarSidestep)) * need);
+            moved = true;
+        }
+
+        return moved;
+    }
+
+    private const float StarSidestep = 0.12f;
 
     private static bool Contains(System.ReadOnlySpan<int> indices, int value)
     {

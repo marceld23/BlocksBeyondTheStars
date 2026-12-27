@@ -49,7 +49,8 @@ slot). That is enough to fly to: the dive itself is drawn by the client at the b
 moon, both sides place its planet with `SystemBodyLayout.HomeParentPosition` (#3919: its true direction, at its first
 moon slot and never closer than its keep-out shell + `LaunchColumnClearance` to the launch column — the star map's
 21.6 units put the climb's end inside the shell) and its sibling moons a slot above the launch moon (`NextMoonOrbit`);
-the client's relax pass (`SeparateXZ`) also holds every other body clear of the launch column.
+the client's relax pass (`SeparateXZ`) also holds every other body clear of the launch column, and moons and rocks clear
+of the star's ball (#4725, `StarPlace`; a planet moves by 15 units at most for it).
 
 *The dive on the client* (`SpaceView.TraderDescent.cs`, numbers in `Client.Core/NpcDescentPath`): the ship named by
 `Subject` is taken off its server pose and flown from where it is drawn to the surface point under it — slow off the

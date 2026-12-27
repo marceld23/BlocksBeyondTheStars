@@ -393,20 +393,22 @@ namespace BlocksBeyondTheStars.Client
         {
             if (_autopilot && TryAutopilotTarget(out var apTarget, out float apArriveSq))
             {
+                Vector3 at = _ship.transform.localPosition;
+                apTarget = _star != null ? _star.Reachable(at, apTarget) : apTarget;
                 // Manual input takes the helm back instantly.
                 if (Mathf.Abs(InputMap.MoveY()) > 0.25f || Mathf.Abs(InputMap.MoveX()) > 0.25f)
                 {
                     SetAutopilot(false);
                 }
-                else if ((apTarget - _ship.transform.localPosition).sqrMagnitude <= apArriveSq)
+                else if ((apTarget - at).sqrMagnitude <= apArriveSq)
                 {
                     SetAutopilot(false); // arrived — the E dock/land prompt takes over
                     StopFlightDrift();   // the autopilot parks the ship: no coasting on past the dock range
                 }
                 else
                 {
-                    // Steer the nose onto the target and cruise at full throttle.
-                    Vector3 to = (apTarget - _ship.transform.localPosition).normalized;
+                    // Steer the nose onto the target, or round the star that hangs before it, and cruise at full throttle.
+                    Vector3 to = ((_star != null ? _star.Course(at, apTarget) : apTarget) - at).normalized;
                     float wantYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                     float wantPitch = -Mathf.Asin(Mathf.Clamp(to.y, -1f, 1f)) * Mathf.Rad2Deg;
                     _yaw = Mathf.MoveTowardsAngle(_yaw, wantYaw, 60f * Time.deltaTime);
@@ -423,7 +425,7 @@ namespace BlocksBeyondTheStars.Client
         private Vector3 FlyCruiseStep(float fwd, float strafe)
         {
             var rot = Quaternion.Euler(_pitch, _yaw, 0f);
-            var move = FlightStep(rot, fwd, strafe);
+            var move = BrakeAtStar(_ship.transform.localPosition, FlightStep(rot, fwd, strafe), MoveSpeed * _shipSpeedMul * BoostFactor);
             _ship.transform.localRotation = BankedRotation(rot);
             var pos = _ship.transform.localPosition + move;
             if (pos.magnitude > FlightClamp)

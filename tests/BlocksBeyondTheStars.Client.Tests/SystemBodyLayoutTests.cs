@@ -28,7 +28,8 @@ public sealed class SystemBodyLayoutTests
         return (8f + WorldConstants.CircumferenceFor(id, cls, sizeBias) / 220f) * 0.5f;
     }
 
-    private static float RadiusOf(CelestialBody b) => RadiusOf(b.Id, b.Kind, b.PlanetType, b.SizeBias);
+    private static float RadiusOf(CelestialBody b)
+        => b.Fixed is { VisibleDiameter: > 0f } drawn ? drawn.VisibleDiameter * 0.5f : RadiusOf(b.Id, b.Kind, b.PlanetType, b.SizeBias);
 
     [Fact]
     public void ClearGap_NeverDropsBelowTheShipsOwnKeepOutMargin()
@@ -231,17 +232,25 @@ public sealed class SystemBodyLayoutTests
     // ---- the scene, laid out as SpaceView.BuildSystemBodies does ----
 
     /// <summary>One flight scene: every body but the launch body, after the relax pass.</summary>
-    private sealed record Scene(float[] X, float[] Y, float[] Z, float[] R, int[] HomeMoons, float HomeRadius, string[] Ids);
+    internal sealed record Scene(float[] X, float[] Y, float[] Z, float[] R, int[] HomeMoons, float HomeRadius, string[] Ids, bool[] Planets);
 
     private const float HomeX = SystemBodyLayout.HomeX, HomeY = SystemBodyLayout.HomeY, HomeZ = SystemBodyLayout.HomeZ;
 
     /// <summary>Mirrors SpaceView.BuildSystemBodies for a launch from <paramref name="home"/>: planets at their scaled
     /// orbit coords (a moon home's parent at its clear distance, #3919), moons on their ascending orbit slots around their
     /// parent (#548), asteroids straight from their disc coords, then the relax pass.</summary>
-    private static Scene LayOut(StarSystem system, CelestialBody home)
+    internal static Scene LayOut(StarSystem system, CelestialBody home)
+    {
+        var scene = Plan(system, home);
+        SystemBodyLayout.SeparateXZ(scene.X, scene.Z, scene.R, HomeX, HomeZ, scene.HomeRadius, scene.HomeMoons);
+        return scene;
+    }
+
+    /// <summary>The same before the relax pass.</summary>
+    internal static Scene Plan(StarSystem system, CelestialBody home)
     {
         float homeTrueRadius = RadiusOf(home);
-        float homeRadius = homeTrueRadius * SystemBodyLayout.HomeDiameterFactor;
+        float homeRadius = SystemBodyLayout.HomeDiameter(homeTrueRadius * 2f) * 0.5f;
         var xs = new List<float>();
         var ys = new List<float>();
         var zs = new List<float>();
@@ -310,11 +319,8 @@ public sealed class SystemBodyLayoutTests
                 RadiusOf(b.Id, b.Kind, type, b.SizeBias));
         }
 
-        var bx = xs.ToArray();
-        var bz = zs.ToArray();
-        var br = radii.ToArray();
-        SystemBodyLayout.SeparateXZ(bx, bz, br, HomeX, HomeZ, homeRadius, homeMoons.ToArray());
-        return new Scene(bx, ys.ToArray(), bz, br, homeMoons.ToArray(), homeRadius, ids.ToArray());
+        var planets = ids.Select(id => system.Bodies.First(b => b.Id == id).Kind == CelestialKind.Planet).ToArray();
+        return new Scene(xs.ToArray(), ys.ToArray(), zs.ToArray(), radii.ToArray(), homeMoons.ToArray(), homeRadius, ids.ToArray(), planets);
     }
 
     /// <summary>A moon's parent: by ParentId (authoritative, #548), else the nearest planet — as SpaceView does.</summary>
@@ -342,7 +348,7 @@ public sealed class SystemBodyLayoutTests
         return best;
     }
 
-    private static void AssertClearGaps(Scene s, string where)
+    internal static void AssertClearGaps(Scene s, string where)
     {
         for (int a = 0; a < s.R.Length; a++)
         {
@@ -369,7 +375,7 @@ public sealed class SystemBodyLayoutTests
 
     /// <summary>The climb ends at the top of the launch column (the scene's origin); there the keep-out rules start. No
     /// body's shell may hold that point, with <see cref="SystemBodyLayout.LaunchColumnClearance"/> to spare.</summary>
-    private static void AssertColumnClear(Scene s, string where)
+    internal static void AssertColumnClear(Scene s, string where)
     {
         for (int a = 0; a < s.R.Length; a++)
         {
