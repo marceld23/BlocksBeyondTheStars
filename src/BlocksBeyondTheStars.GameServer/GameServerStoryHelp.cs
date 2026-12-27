@@ -83,8 +83,8 @@ public sealed partial class GameServer
     /// <summary>Nothing concrete to name: seconds until the next look.</summary>
     internal const double NextStepRetrySeconds = 30.0;
 
-    internal const string LeadNeedsJumpLine = "vega.hint.lead_jump";
-    internal const string NextStepLine = "vega.hint.story_next";
+    internal const string LeadNeedsJumpLine = StoryNarratorLines.LeadNeedsJump;
+    internal const string NextStepLine = StoryNarratorLines.NextStep;
     internal const string ShipJobKey = "vega.hint.story_ship_job";
     private const string FragmentSignalTip = "fragment_signal";
 
@@ -241,7 +241,7 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>Names one thing the player can do for the story where they are: the nearest net fragment, a settlement's job, a
-    /// job from their own ship's board, the monument, else the chapter's current lead. False when there is nothing
+    /// job from their own ship's board, a monument that still counts, else the chapter's current lead. False when there is nothing
     /// concrete. With the finale open only the finale counts.</summary>
     private bool SayNextStep(PlayerSession s)
     {
@@ -274,7 +274,7 @@ public sealed partial class GameServer
 
         string? step = NearestSettlementCentre(s, world) is { } settlement ? StepWithWay("settlement_help", settlement)
             : ReferenceEquals(world, _worlds.Active) && OwnShipBoardWithin(s.State, -1f) ? Localize(s.Locale, ShipJobKey)
-            : UnreadMonument(s, world) is { } monument ? StepWithWay("monument", monument.Center)
+            : MonumentStillCounts(s, world) && UnreadMonument(s, world) is { } monument ? StepWithWay("monument", monument.Center)
             : null;
         if (step is null)
         {
@@ -286,6 +286,12 @@ public sealed partial class GameServer
 
         string StepWithWay(string lead, Vector3f to) => Localize(s.Locale, StoryLeads.ObjPrefix + lead) + " (" + WayTo(s, at, to, circ) + ")";
     }
+
+    /// <summary>Whether reading a monument here moves the story: only the first runes read on a world score, whoever read them;
+    /// after that a monument counts only for a player whose chapter still asks for one.</summary>
+    private bool MonumentStillCounts(PlayerSession s, LoadedWorld world)
+        => !_storyState.MilestoneKeys.Contains("monument:" + world.LocationId)
+           || LeadsFor(s).Leads.Exists(l => l is { Kind: StoryLeadTypes.Monument, Done: false });
 
     /// <summary>A story objective as a sentence in the player's language, its place filled in.</summary>
     private string StoryObjectiveText(PlayerSession s, string key, string arg)

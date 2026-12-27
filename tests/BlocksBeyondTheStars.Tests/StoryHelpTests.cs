@@ -436,6 +436,47 @@ public sealed class StoryHelpTests : IDisposable
         Assert.StartsWith("Help a settlement: do a job from its board (", t.Lines(p, Next)[1].LineArg, StringComparison.Ordinal);
     }
 
+    /// <summary>A world scores its first runes once, whoever reads them: the others are a step only for a chapter that asks.</summary>
+    [Fact]
+    public void AMonumentWhoseWorldCountedAlready_IsNamedOnlyWhileTheChapterAsksForOne()
+    {
+        var (server, t) = World("help_runes");
+        var ann = Join(server, 1, "Ann");
+        var ben = Join(server, 2, "Ben");
+        NoFragments(server);
+        foreach (var p in new[] { ann, ben })
+        {
+            p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1));
+            p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 2)); // nothing to follow here
+            foreach (var name in server.MonumentsForTest().Select(m => m.Archetype))
+            {
+                p.State.ScannedNames[$"monument:{p.CurrentLocationId}:{name}"] = name;
+            }
+
+            p.State.ScannedNames.Remove($"monument:{p.CurrentLocationId}:obelisk");
+        }
+
+        var at = ann.State.Position;
+        var stone = new Vector3f(at.X + 100f, at.Y, at.Z);
+        server.SpawnMonumentForTest(stone, "obelisk");
+        ben.State.Position = stone;
+        int before = server.StoryProgressShownForTest;
+        server.ScanSubject("Ben", "block", "rune_stone");
+        Assert.Contains($"monument:{ben.CurrentLocationId}:obelisk", ben.State.ScannedNames.Keys);
+        Assert.True(server.StoryProgressShownForTest > before); // Ben's reading scored for the save
+
+        Settled(server, ann);
+        server.SetStoryHelpClockForTest(ann, 700);
+        Play(server, ann, 40);
+        Assert.Equal(0, Said(t, ann)); // Ann has not read it, but it moves nothing any more
+
+        server.AdminAdvanceStory((int)Math.Ceiling(_content.Stories[V].Beats[5].Threshold / server.StoryScaleForTest / 2f) + 1);
+        Assert.Contains(server.LeadsForTest(ann), l => l.Kind == StoryLeadTypes.Monument && !l.Done);
+        ScenesOver(server, ann);
+        Again(server, ann);
+        Assert.StartsWith("Find this world's monument and scan its runes (100 m ", Assert.Single(t.Lines(ann, Next)).LineArg, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheOwnShipsBoard_IsAStepToo()
     {

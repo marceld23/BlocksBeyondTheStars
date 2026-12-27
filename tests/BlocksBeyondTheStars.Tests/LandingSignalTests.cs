@@ -41,8 +41,9 @@ public sealed class LandingSignalTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch { /* best-effort temp cleanup */ }
     }
 
-    /// <summary>A world without buildings: every fragment lies on the surface unless a test puts one in a structure.</summary>
-    private (SvGameServer Server, RecordingTransport Transport) World(string name, GameContent? content = null)
+    /// <summary>A world without buildings, where every fragment lies on the surface unless a test puts one in a structure — or
+    /// with <paramref name="structures"/>, as in the game.</summary>
+    private (SvGameServer Server, RecordingTransport Transport) World(string name, GameContent? content = null, bool structures = false)
     {
         var config = new ServerConfig
         {
@@ -52,7 +53,12 @@ public sealed class LandingSignalTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             ViewDistanceChunks = 1,
             PlaceStarterShip = false,
-        }.Lean();
+        };
+        if (!structures)
+        {
+            config.Lean();
+        }
+
         config.Rules.FreeSpaceFlight = true;
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
         _repos.Add(repo);
@@ -157,6 +163,42 @@ public sealed class LandingSignalTests : IDisposable
         }
 
         Assert.Fail($"{bodies.Count} bodies: {marked} with a signal, {empty} without");
+    }
+
+    /// <summary>A world's wrecks, vaults and relics take their fragments before the surface does: with few left the marked spot
+    /// would be bare. So such a world shows nothing until it stands, and with enough left every signal is true.</summary>
+    [Theory]
+    [InlineData(SvGameServer.LandingSignalMinUnread, 4)]
+    [InlineData(SvGameServer.LandingSignalMinUnread - 1, 1)]
+    [InlineData(1, 1)]
+    public void ASignalOfAWorldWithBuildings_IsThereOnArrival_OrNotSent(int unread, int visits)
+    {
+        var (server, transport) = World("signals_few_" + unread, structures: true);
+        var pilot = server.AddLocalPlayer("Pilot");
+        server.StartStoryTrackForTest(pilot);
+        server.Ship.Modules.Add("jump_generator");
+        var bodies = server.Galaxy.AllBodies()
+            .Where(b => b.Id != server.ActiveLocationId && b.Kind is CelestialKind.Planet or CelestialKind.Moon)
+            .Where(b => TestContent.Shared.GetPlanet(b.PlanetType ?? string.Empty) is { Void: false })
+            .Take(40).ToList();
+        var marked = bodies.Where(b => Map(server, transport, pilot, b.Id).Length > 0).ToList();
+        Assert.True(marked.Count >= visits, $"{marked.Count} of {bodies.Count} bodies with a signal");
+        foreach (var f in TestContent.Shared.DefaultStory.Fragments.Skip(unread))
+        {
+            server.RecordStoryFragmentForTest(f.Key);
+        }
+
+        int sent = 0;
+        foreach (var body in marked.Where(b => !server.HasWorldLoadedForTest(b.Id)).Take(visits))
+        {
+            var signals = Map(server, transport, pilot, body.Id);
+            sent += signals.Length;
+            server.Travel("Pilot", body.Id);
+            Assert.Subset(Lying(server).ToHashSet(), Columns(signals).ToHashSet());
+            Assert.Equal(Lying(server), Columns(Map(server, transport, pilot, body.Id))); // loaded: what lies there shows either way
+        }
+
+        Assert.Equal(unread >= SvGameServer.LandingSignalMinUnread, sent > 0);
     }
 
     [Fact]

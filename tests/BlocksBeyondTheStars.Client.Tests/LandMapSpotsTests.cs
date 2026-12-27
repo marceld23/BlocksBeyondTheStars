@@ -99,6 +99,13 @@ public sealed class LandMapSpotsTests
         Assert.Empty(book.SignalsFor("home"));
         Assert.Empty(book.SignalsFor("elsewhere"));
         Assert.Empty(book.SignalsFor(null));
+
+        int version = book.Version;
+        book.ForgetSignals("moon"); // the chooser asks again: a fragment read meanwhile must not flash up
+        book.ForgetSignals("elsewhere");
+        Assert.Empty(book.SignalsFor("moon"));
+        Assert.NotNull(book.PadsFor("moon"));
+        Assert.Equal(version, book.Version);
     }
 
     [Fact]
@@ -108,6 +115,9 @@ public sealed class LandMapSpotsTests
         int signals = map.IndexOf("LandMapSignals.Attach(", StringComparison.Ordinal);
         Assert.True(signals > 0 && signals < map.IndexOf("AddPadMarker(panel, p,", StringComparison.Ordinal));
         Assert.True(signals < map.IndexOf("DrawBaseMarkers(panel.transform, pads", StringComparison.Ordinal));
+
+        int forget = map.IndexOf("ForgetSignals(_choosePadBody)", StringComparison.Ordinal);
+        Assert.True(forget > 0 && forget < map.IndexOf("SendRequestLandingPads(_choosePadBody)", forget, StringComparison.Ordinal));
 
         string layer = ClientTestPaths.ScriptPartsText("LandMapSignals");
         Assert.Contains("WorldMap.PoiLook(", layer);

@@ -352,9 +352,12 @@ body's unread fragments, for the same players (`FragmentSignalsFor`: track start
 loaded world — the one the ship just left, or one another player is on — answers with the fragments that lie there, the ones
 in structures included. For a world that is not loaded `RollSurfaceFragments` gives the columns `StampNetFragments` would use
 now, from the seed, the pity budget and the found keys, without loading it and without spending the budget; what its vaults,
-wrecks and relic caches hold is not known before they stand, so it does not show. The answer holds for the next world to
+wrecks and relic caches hold is not known before they stand, so it does not show. Those structures are stamped first and draw
+from the same unread fragments: when they take the last ones, the surface spot stays bare. So a world that is not loaded sends
+no signals while fewer than `LandingSignalMinUnread` (4) fragments are unread. The answer holds for the next world to
 load: when another world loads first, the budget may move and with it the one fragment it guarantees. The request reveals
-nothing, and the list sent on a world entry has no signals. The client draws them in a layer of their own under the pads
+nothing, and the list sent on a world entry has no signals. The chooser drops the signals it knows before it asks again
+(`LandingPadLists.ForgetSignals`). The client draws them in a layer of their own under the pads
 (`LandMapSignals`, places from `LandMapSpots` in Client.Core), round both seams of the world; one a pad's marker would hide
 stands at the pad's edge.
 
@@ -462,7 +465,9 @@ spend nothing); the Journal row carries `NeedsKey` (the jump generator's name) f
 
 **The next step** (`SayNextStep`): after `NextStepAfterSeconds` (600) of the player's own play without progress VEGA names one
 thing, once per session: the nearest unread fragment of their world (the `fragment_signal` line, booked against that tip), a
-settlement's job, a job from the board of their own ship parked there, an unread monument, else the current lead. "Explore",
+settlement's job, a job from the board of their own ship parked there, an unread monument, else the current lead (in flight
+always). A world scores its first runes only once (`monument:<body>`), whoever reads them, so after that a monument is named only
+while the player's chapter has an open `monument` lead (`MonumentStillCounts`). "Explore",
 the machines and the relays are not concrete and are never named; with the finale open only the finale is. Nothing to name:
 she looks again after 30 seconds. The clock counts seconds in which the player moved or looked around within the last minute;
 it starts again when the score changes (the world's, so another player's find counts), when the player follows a lead and
@@ -1395,7 +1400,8 @@ mode = the Journal), `VegaPanel` (chip label + "Show all objectives"), `GameBoot
   the hints switch like the chip (`ObjectiveTracker.ExtraRows`).
 - **Notes.** "VEGA's notes" = the VEGA log (`GameBootstrap.VegaLogKeys`): the `VegaJournal` snapshot + `RelayInsightKeys`
   + `NoteKeys` + this session's lines; lines that only point at the Journal (`VegaText.IsTransientLine`:
-  `vega.journal.news`, `vega.step.marked_station`) are shown but never kept.
+  `vega.journal.news`, `vega.step.marked_station` …) or say nothing without their argument (#4727: `vega.hint.story_next`,
+  `vega.hint.lead_jump`) are shown but never kept.
 - **Catch-up (B09).** A started `packs1` player who missed `CatchUpCollapseThreshold` = 2 or more beats gets them heard
   silently (knowledge credited, the story state re-sent) and ONE system line `vega.journal.news` ({0} = how many);
   one missed beat still speaks, an older client still gets every line. #2474: the current chapter's opening is committed

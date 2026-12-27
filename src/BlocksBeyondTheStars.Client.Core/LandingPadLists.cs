@@ -53,6 +53,16 @@ namespace BlocksBeyondTheStars.Client
         public NetPoi[] SignalsFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.Signals ?? Array.Empty<NetPoi>() : Array.Empty<NetPoi>();
 
+        /// <summary>#4727: drops a body's signals before its list is asked for again: a fragment read since then would show until the
+        /// answer comes. Not a new version, so an open map does not redraw for it.</summary>
+        public void ForgetSignals(string? bodyId)
+        {
+            if (bodyId != null && _byBody.TryGetValue(bodyId, out var list))
+            {
+                list.Signals = Array.Empty<NetPoi>();
+            }
+        }
+
         /// <summary>The day fraction a landing on <paramref name="bodyId"/> arrives at, from its last list; null when unknown.</summary>
         public float? TimeOfDayFor(string? bodyId)
             => bodyId != null && _byBody.TryGetValue(bodyId, out var list) ? list.TimeOfDay : (float?)null;

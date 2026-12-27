@@ -328,10 +328,15 @@ public sealed partial class GameServer
     /// <summary>The most signals one landing map carries; a body has one or two on its surface and a few in its structures.</summary>
     internal const int MaxLandingSignals = 12;
 
+    /// <summary>With fewer unread fragments than this, a world that is not loaded shows no signal: its wrecks, vaults and relics
+    /// draw from the same few when it loads, before the surface does, and could leave the marked spot empty.</summary>
+    internal const int LandingSignalMinUnread = 4;
+
     /// <summary>The unread net fragments of <paramref name="body"/> for the landing map (#4727), for whoever the compass would show
     /// them to on arrival. A loaded world answers with the fragments that lie there; the surface ones of a world that is not
-    /// loaded are rolled as its load would roll them, without loading it. What such a world's vaults, wrecks and relics hold is
-    /// known only once they stand. Reveals nothing: that stays with <see cref="RevealFragmentSignals"/>.</summary>
+    /// loaded are rolled as its load would roll them, without loading it, while enough are unread
+    /// (<see cref="LandingSignalMinUnread"/>). What such a world's vaults, wrecks and relics hold is known only once they stand.
+    /// Reveals nothing: that stays with <see cref="RevealFragmentSignals"/>.</summary>
     private NetPoi[] LandingSignalsFor(PlayerSession session, CelestialBody body)
     {
         if (!FragmentSignalsFor(session))
@@ -345,7 +350,8 @@ public sealed partial class GameServer
                 .Select(f => FragmentPoi(session, f.Pos.X, f.Pos.Y, f.Pos.Z)).ToArray();
         }
 
-        if (_content.GetPlanet(body.PlanetType ?? string.Empty) is not { } planet || !NetFragmentsLieOn(planet, body.Id))
+        if (_story!.Fragments.Count(f => !_storyState.FoundFragmentKeys.Contains(f.Key)) < LandingSignalMinUnread
+            || _content.GetPlanet(body.PlanetType ?? string.Empty) is not { } planet || !NetFragmentsLieOn(planet, body.Id))
         {
             return System.Array.Empty<NetPoi>();
         }

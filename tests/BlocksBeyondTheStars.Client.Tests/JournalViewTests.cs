@@ -543,6 +543,8 @@ public sealed class JournalViewTests
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.StepMarkedStation));
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.StepMarkedSpot)); // #2570: its marker goes with the step
         Assert.True(VegaText.IsTransientLine(StoryNarratorLines.ChapterNothingLeft)); // #2500: the answer to a click
+        Assert.True(VegaText.IsTransientLine(StoryNarratorLines.NextStep));      // #4727: nothing without the step it named
+        Assert.True(VegaText.IsTransientLine(StoryNarratorLines.LeadNeedsJump)); // #4727: the lead's row says it
         Assert.False(VegaText.IsTransientLine("story.vega.guardian_revealed"));
         Assert.False(VegaText.IsTransientLine(null));
     }

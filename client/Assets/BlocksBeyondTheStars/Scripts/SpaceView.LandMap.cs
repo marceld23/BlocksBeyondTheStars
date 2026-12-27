@@ -69,6 +69,7 @@ namespace BlocksBeyondTheStars.Client
             _choosePadBody = bodyId ?? string.Empty;
             _padRequestAt = Time.time;
             _padRequestRetried = false;
+            Game.LandingPadBook.ForgetSignals(_choosePadBody); // #4727: the answer brings the ones still unread
             Game.Network?.SendRequestLandingPads(_choosePadBody);
         }
 
