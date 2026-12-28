@@ -131,13 +131,19 @@ components, a category sidebar and blueprint state.
     bump: old rows read 0, unlocked. A door whose lock is not in the book loads without one.
   - *Trust.* A client may know every id; the server believes only the key in the hand's slot of the server-side inventory.
     The Sandbox catalog and the give command hand out blanks (`DoorKeys.WithoutLock`).
-  - *Which doors.* `PlayerBuilt` and worked by hand. Ship doors and stamped doors are not saved as doors, so they take none.
+  - *Which doors.* Every `PlayerBuilt` door, since #4743 the sliding and energy ones too. Ship doors and stamped doors are not
+    saved as doors, so they take none. An automatic door obeys `Locked` in `TickDoors`; unlocked it opens by itself.
+  - *Leaves side by side* share a lock (`DoorPairing.AreLeavesBeside`, any kind; the whole row of a wide gate). E swinging both
+    leaves (`IsPartner`) stays a matter of hand doors.
   - *The press* is the ordinary `DoorInteractIntent`; only linking has its own intent (`LinkDoorKeyIntent`, 384), because it
-    brings a name. `DoorList.Locks` tells the clients about the hung hand doors, `DoorLockNames` (385) names the locks for
+    brings a name. `DoorList.Locks` tells the clients about the hung doors, `DoorLockNames` (385) names the locks for
     the keys. No protocol bump: an older client sees a door that refuses, as with a crystal signal.
   - *People* (`KeepsNpcsOut`): a locked door is a wall to the route search and is never swung open.
   - *Client.* `DoorLockState` (Client.Core) decides the line over the door and whether E opens `DoorKeyDialog`;
-    `DoorLockFace` draws the names and plays the click.
+    `DoorLockFace` draws the names and plays the click. An automatic door is an E target only while the crosshair is on its
+    doorway and the hand holds a blank for it or its key (`WorksAutomaticDoor`); otherwise it only shows a line when it is
+    locked. The doorway counts, not the leaf, because the door stands open for whoever is near. The aim ray runs through
+    doors: `InteractFacts.DoorFirst` puts a shut door, or one the held key is for, before what stands behind it.
   - *Taking a door down* (`PlayerDoorRefusal`, #4617) follows the protection of the cell it hangs in; a locked one needs its
     owner or an admin on top, also from a spacewalk (`StationDoorLockRefusal`).
 - **The light switch (#4587).** `LightSwitchRules` (Shared) says what it switches: every light with an unlit `_off` twin, up
@@ -149,7 +155,8 @@ components, a category sidebar and blueprint state.
     its link and its light; a press loads nothing). A mined lamp drops out at once, one that went some other way at the
     next press. A mined switch forgets its lamps.
   - *Rights.* Anyone in reach may press. Connecting needs the right to build at the switch **and** at the lamp,
-    disconnecting only at the switch; aboard, only the ship's owner connects.
+    disconnecting only at the switch; aboard, only the ship's owner connects. Pick and drop are also accepted from beside
+    the lamp, within the switch's range (#4745); everything else needs the switch in reach.
   - *Wire.* `LightSwitchIntent` (flip, list, pick, drop) and the answer `LightSwitchLamps`: the lamps around the switch, the
     picked ones first, at most 64. A press on a switch without lamps answers with the list. No protocol bump: an older
     side drops the tags.
@@ -159,6 +166,12 @@ components, a category sidebar and blueprint state.
     tested headless). E flips the lamps; the second key is the one that packs up a vehicle (X), and pad and tablet find
     "Connect lamps" in the Actions list. Right beside an own parked vehicle that key and E still mean the vehicle, as
     everywhere.
+  - *Pointing (#4745).* `LampPointer` runs the mode the panel starts: no menu owner, the player walks. `LampPointing`
+    (Client.Core, tested headless) says what E does with the aimed lamp and when the mode ends; the pick is
+    `InteractKind.PointedLamp`, so prompt and key agree and E stays free for everything that is no lamp. The answers of the
+    server update the mode instead of opening the panel. Its board lies above the touch layer on a tablet, or the look pad
+    would take the taps on Done. `LampFrames` draws the frames of panel and mode: one mesh of bars,
+    one draw call, the same on every preset.
 - **Hull looks: form, facing, dye and glow in every hull (#4344).** One value type, `HullCellLook(Shape, Tint, Glow)`
   (`GameServerHullLooks.cs`), is what a hull cell wears beyond its block — the values a world cell keeps. Where it is
   stored, all additive:
@@ -377,6 +390,13 @@ components, a category sidebar and blueprint state.
   (`PlayerAvatar.Distru.cs`). `PlayerAvatar` may not gain state (#4319), so its five materials are found again by name
   in the figure's own material list (`DistruMaterial`) instead of five new fields. An older client meets style 7 in the
   `default:` branch of each `Build…Set` and draws the plain piece of the slot (the generic bit stays set).
+  **Closed suits (#4747):** plates leave the joints free, but the DISTRU suit and the Ressaw diving suit are one piece.
+  `Client.Core/ClosedSuit.cs` says from the mask which body part wears what: the chest piece closes shoulders, arms and
+  elbows and gives the hands gloves, the leg piece closes pelvis, legs and knees; the feet are the boots' business.
+  `PlayerAvatar.ClosedSuit.cs` lays that cloth on inside `ApplyBodyPaint`, after the figure's own colour or painting and
+  before the cloak's glass, and `SetGear` runs those parts again when a closed piece comes on or goes off — so every order
+  of clothes, dye, painting and cloak ends in the same look. The first-person hand asks `SuitSleeve` for the same
+  colours. A new closed set is one more style in `ClosedSuit` and its two colours. Tests: `ClosedSuitTests`.
   **Clearance (#3752):** no face of a plate may lie in the plane of a face of the body box it covers — two such faces
   flicker against each other and the skin's colour flashes through the plate. The body boxes under the plates (pelvis,
   abdomen, chest, shoulders, upper leg) and the two plate boxes every set draws (`ChestPlate`: back 2 cm behind the body's

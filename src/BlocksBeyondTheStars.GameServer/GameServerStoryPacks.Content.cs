@@ -374,6 +374,13 @@ public sealed partial class GameServer
     internal NetStoryText[] UnlockedPackTextsForTest(PlayerSession s, string packId)
         => TryGetPlayerPack(packId, out var pack) ? UnlockedPackTexts(s, pack) : Array.Empty<NetStoryText>();
 
+    /// <summary>Test/inspection: authored-character instances grouped per place on the active world.</summary>
+    public IReadOnlyList<(string CharacterId, string Place, int Count)> AuthoredCastingForTest()
+        => _npcs.Where(n => !string.IsNullOrEmpty(n.CharacterId))
+            .GroupBy(n => (n.CharacterId, n.Settlement))
+            .Select(g => (g.Key.CharacterId, g.Key.Settlement, g.Count()))
+            .ToList();
+
     /// <summary>Test seam: a villager at <paramref name="pos"/> made the pack character <paramref name="characterId"/> by
     /// <see cref="ApplyStoryCharacter"/> (a code-spawned NPC, like the Sounders' Echoes). Returns its id.</summary>
     internal int AddCharacterNpcForTest(Shared.Geometry.Vector3f pos, string characterId)

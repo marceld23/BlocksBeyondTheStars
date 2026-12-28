@@ -1,31 +1,58 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+using BlocksBeyondTheStars.Networking.Messages;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// While the player is aboard an orbital station, this renders the view <b>outside</b> the windows:
-    /// the planet the station orbits and the system's sun, far off in fixed directions. Combined with the
-    /// transparent glass/force-field rendering and the <see cref="Starfield"/>, looking out a station
-    /// viewport shows real space — the nearby planet, the star, and the stars beyond. Opaque hull walls
-    /// occlude the backdrop, so it only shows through the windows. Hidden everywhere else (it follows the
-    /// camera so the bodies stay at "infinity"). Presentation only.
-    /// The REST of the system — its moons, neighbour planets, asteroids — is no longer faked here (#1856: the
-    /// old grey "moon" and "ice sibling" spheres were decoration with no body behind them); since the server
-    /// sends the station's body id as the active location, <see cref="SkyBodiesView"/> renders the real
-    /// bodies of the host's sky, and this keeps only what that view leaves out: the host itself and the sun.
+    /// While the player is aboard an orbital station or a wreck, this renders the view <b>outside</b> the windows: the planet
+    /// the station belongs to and the system's sun, far off in fixed directions. Combined with the transparent
+    /// glass/force-field rendering and the <see cref="Starfield"/>, looking out a station viewport shows real space. The hull
+    /// covers the backdrop, so it only shows through the windows. Hidden everywhere else (it follows the camera so the bodies
+    /// stay at "infinity"). Presentation only.
+    /// <para>The planet is the real one (#4731): <see cref="StationHost"/> says which, and <see cref="OrbitBodyBuilder"/> draws it
+    /// with its map, clouds, air, rings and light, as the flight view does. It takes the flight view's map from the cache or has
+    /// it baked off the main thread; until then the planet wears its flat colour. A station without a host has no planet outside.</para>
+    /// <para>The rest of the system (its moons, neighbour planets, asteroids) is drawn by <see cref="SkyBodiesView"/>, which
+    /// leaves out only the host and the sun (#1856).</para>
     /// </summary>
     public sealed class StationBackdrop : MonoBehaviour
     {
+        /// <summary>Where the planet hangs and how wide it is: at eye level and big (#1474), 55 degrees across. It stands nearer than
+        /// the discs of <see cref="SkyBodiesView"/>, so no moon behind it cuts into its edge.</summary>
+        private static readonly Vector3 PlanetPlace = new Vector3(0f, 24f, 416f);
+        private const float PlanetDiameter = 384f;
+
+        /// <summary>The ring is a little narrower than in flight: at full width it would reach past the station itself.</summary>
+        private const float RingScale = 0.85f;
+
+        private static readonly Vector3 SunPlace = new Vector3(560f, 200f, 140f); // +X wall
+
+        /// <summary><c>_SkyDepth</c> of the planet and its ring: behind every part of the station, by distance among themselves
+        /// (SkyDepth.hlsl). The ring comes close to the eye and would show in front of the far end of a long hull.</summary>
+        private const float SkyDepthByDistance = 1f;
+
+        private static readonly int SkyDepthId = Shader.PropertyToID("_SkyDepth");
+
         public GameBootstrap Game;
         public Camera Camera;
 
+        private readonly List<Object> _owned = new List<Object>();
         private GameObject _root;
         private Transform _sun;
-        private Material _sunMat;
-        private string _builtKey = string.Empty; // rebuild when the orbited planet / sun colour changes
+        private OrbitBodyBuilder.Body _planet;
+        private Material _ringMat;
+        private string _planetId = string.Empty;
+
+        // What the scene was last checked against: the host is only looked up again when one of these changes.
+        private StarMapData _map;
+        private string _station;
+        private int _sunColor = -1;
+        private string _builtId;
+        private int _builtSun;
 
         private void LateUpdate()
         {
@@ -35,7 +62,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (_root != null && _root.activeSelf)
                 {
-                    _root.SetActive(false);
+                    _root.SetActive(false); // kept: boarding the same station again builds nothing
                 }
 
                 return;
@@ -47,149 +74,150 @@ namespace BlocksBeyondTheStars.Client
             // Ride with the camera so the planet + sun stay at a fixed direction/distance (no parallax),
             // like a skybox — the hull walls still occlude them, so they only show through the windows.
             _root.transform.position = Camera.transform.position;
-            if (_sun != null)
+            _sun.rotation = Quaternion.LookRotation(_sun.position - Camera.transform.position, Vector3.up);
+            if (_planet != null)
             {
-                _sun.rotation = Quaternion.LookRotation(_sun.position - Camera.transform.position, Vector3.up);
+                DressPlanet();
             }
         }
 
+        private void OnDestroy() => Clear();
+
         private void Ensure()
         {
-            string key = (Game.Environment != null ? Game.Environment.SunColor : 0) + "|" + PlanetBiome();
-            if (_root != null && key == _builtKey)
+            int sunColor = Game.Environment != null ? Game.Environment.SunColor : 0xFFF5E0;
+            if (_root != null && ReferenceEquals(_map, Game.StarMap) && _station == Game.StationName && _sunColor == sunColor)
             {
                 return;
             }
 
-            if (_root != null)
+            _map = Game.StarMap;
+            _station = Game.StationName;
+            _sunColor = sunColor;
+            var host = StationHost.Aboard(_map, _station);
+            string id = host?.Host.Id ?? string.Empty;
+            if (_root != null && id == _builtId && sunColor == _builtSun)
             {
-                Destroy(_root);
+                return; // a fresh star map, but the same planet and the same sun
             }
 
-            _builtKey = key;
-            Build();
-        }
-
-        private void Build()
-        {
+            Clear();
+            _builtId = id;
+            _builtSun = sunColor;
             _root = new GameObject("StationBackdrop");
             _root.transform.SetParent(transform, false);
+            BuildSun(Rgb(sunColor));
+            if (host is { } found)
+            {
+                BuildPlanet(found.System, found.Host, Rgb(sunColor));
+            }
+        }
 
-            // The planet the station orbits — a big, distant sphere (opaque, so hull walls occlude it).
-            var planet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            planet.name = "BackdropPlanet";
-            StripCollider(planet);
-            planet.transform.SetParent(_root.transform, false);
-            // #1474: at eye level and big — the old (230,-80,620)/300 sat below the horizon on one wall only,
-            // so every other window showed bare stars ("I built windows, where are the planets?").
-            planet.transform.localPosition = new Vector3(0f, 30f, 520f);
-            planet.transform.localScale = Vector3.one * 480f;
-            var litShader = Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
-            string biome = PlanetBiome();
-            // Data-driven planet colour (surface block + flora/water blend) with the palette as backstop.
-            var planetCol = PlanetOrbitLook.GroundColor(
-                Game.Content, Game.Atlas, Game.WorldSeed, Game?.LocationName ?? string.Empty, biome, PlanetColor(biome));
-            planet.GetComponent<Renderer>().sharedMaterial = new Material(litShader) { color = ShaderColor.Srgb(planetCol) };
+        /// <summary>The planet, by the flight view's own renderer and with the same keys as its home planet, so both share one map.</summary>
+        private void BuildPlanet(NetStarSystem system, NetBody host, Color sun)
+        {
+            float top = Mathf.Max(sun.r, Mathf.Max(sun.g, sun.b));
+            var spec = new OrbitBodySpec
+            {
+                Content = Game.Content,
+                Atlas = Game.Atlas,
+                WorldSeed = Game.WorldSeed,
+                Key = host.Id,
+                FloraKey = PlanetOrbitLook.LocationKeyFor(system.Name, host.Name),
+                PlanetType = string.IsNullOrEmpty(host.PlanetType) ? "asteroid" : host.PlanetType,
+                Kind = host.Kind,
+                Circumference = BodySize.CircumferenceOf(host),
+                Terrain = Game.Terrain,
+                RingSeed = host.RingSeed,
+                SunHue = top > 0.001f ? new Color(sun.r / top, sun.g / top, sun.b / top) : Color.white,
+                MapPriority = 10,
+                MapWidth = OrbitBodyBuilder.NearMapWidth,
+                MapHeight = OrbitBodyBuilder.NearMapWidth / 2,
+            };
+            _planet = OrbitBodyBuilder.Build(spec, _root.transform, "BackdropPlanet", PlanetPlace, PlanetDiameter, PlanetLight(), _owned);
+            _planetId = host.Id;
+            if (_planet.Ring != null)
+            {
+                _planet.Ring.localScale = Vector3.one * RingScale;
+                _ringMat = _planet.Ring.GetComponent<Renderer>().sharedMaterial;
+            }
+        }
 
-            // The system's sun, in its own colour (additive glow billboard).
-            Color sunCol = Game.Environment != null ? Rgb(Game.Environment.SunColor) : new Color(1f, 0.96f, 0.88f);
+        /// <summary>The way from the planet to the sun outside the other window (the root never turns, so it is world space).</summary>
+        private static Vector3 PlanetLight() => OrbitBodyBuilder.LightWay(SunPlace.normalized, -PlanetPlace, PlanetDiameter * 0.5f);
+
+        /// <summary>Per frame, as in flight: the light and the preset, the planet's own time of day, the drift of its clouds.</summary>
+        private void DressPlanet()
+        {
+            Vector3 toStar = PlanetLight();
+            OrbitBodyBuilder.Light(_planet.SurfaceMat, _planet.Planet, _planet.ShellMat, _planet.HazeMat, _ringMat, toStar, PlanetDiameter * 0.5f);
+            _planet.SurfaceMat.SetFloat(SkyDepthId, SkyDepthByDistance); // every frame: set only once it does not arrive on WebGPU (#2843)
+            if (_ringMat != null)
+            {
+                _ringMat.SetFloat(SkyDepthId, SkyDepthByDistance);
+            }
+
+            float wind = 0.2f;
+            if (PlanetWeatherVisuals.TryBodyWeather(Game, _planetId, out var weather))
+            {
+                wind = weather.WindSpeed;
+                PlanetWeatherVisuals.Spin(_planet.Sphere, PlanetWeatherVisuals.TimeOfDay(Game, weather, _planet.Planet), SunPlace);
+                if (_planet.Ring != null)
+                {
+                    _planet.Ring.localRotation = Quaternion.Inverse(_planet.Sphere.localRotation) * _planet.RingBase; // a ring does not turn with the day
+                }
+            }
+
+            if (_planet.Shell != null)
+            {
+                _planet.ShellPhaseDeg = Mathf.Repeat(_planet.ShellPhaseDeg + (Time.deltaTime * (0.2f + (0.8f * wind))), 360f);
+                _planet.Shell.localRotation = Quaternion.Euler(0f, _planet.ShellPhaseDeg, 0f);
+            }
+        }
+
+        /// <summary>The system's sun, in its own colour (additive glow billboard).</summary>
+        private void BuildSun(Color color)
+        {
             var sun = GameObject.CreatePrimitive(PrimitiveType.Quad);
             sun.name = "BackdropSun";
             StripCollider(sun);
             sun.transform.SetParent(_root.transform, false);
-            sun.transform.localPosition = new Vector3(560f, 200f, 140f); // +X wall
+            sun.transform.localPosition = SunPlace;
             sun.transform.localScale = Vector3.one * 150f;
             var sunShader = Shader.Find("BlocksBeyondTheStars/SunGlow") ?? Shader.Find("Unlit/Color");
-            _sunMat = new Material(sunShader) { mainTexture = GlowTexture() };
-            _sunMat.SetColor("_Color", ShaderColor.Srgb(sunCol));
+            var glow = GlowTexture();
+            var sunMat = new Material(sunShader) { mainTexture = glow };
+            sunMat.SetColor("_Color", ShaderColor.Srgb(color));
+            _owned.Add(glow);
+            _owned.Add(sunMat);
             var smr = sun.GetComponent<MeshRenderer>();
-            smr.sharedMaterial = _sunMat;
+            smr.sharedMaterial = sunMat;
             smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             smr.receiveShadows = false;
             _sun = sun.transform;
-
-            // The other walls used to get a hard-coded grey moon (-Z) and an "ice" sibling world (-X) so no window
-            // looked at empty black (#1474). Gone with #1856: SkyBodiesView now hangs the system's REAL moons,
-            // planets and asteroids in the station sky, in their true directions, so the fakes only contradicted them.
-
-            _root.SetActive(false);
         }
 
-        /// <summary>The orbited planet's type: the active star-map body if known, else the current biome.</summary>
-        private string PlanetBiome()
+        /// <summary>Removes the scene with the materials and textures it made (the shared planet map stays in its cache).</summary>
+        private void Clear()
         {
-            var map = Game?.StarMap;
-            if (map?.Systems != null)
+            if (_root != null)
             {
-                // The boarded station's HOST body. #1856: the server sends the station's body id as the active
-                // location, and a player station carries its host in ParentId — a direct lookup. Older servers
-                // (no body id / no ParentId) fall back to the #1474 route: the station by name, then the planet or
-                // moon at the station's system coordinates (AddStationBodyToGalaxy places it on top of its host).
-                BlocksBeyondTheStars.Networking.Messages.NetBody station = null;
-                foreach (var sys in map.Systems)
-                {
-                    foreach (var b in sys.Bodies)
-                    {
-                        if (b.Kind == "SpaceStation" && (b.Id == map.ActiveLocationId || (station == null && b.Name == Game.StationName)))
-                        {
-                            station = b;
-                        }
-                    }
-                }
+                Destroy(_root);
+                _root = null;
+            }
 
-                if (station != null)
+            foreach (var o in _owned)
+            {
+                if (o != null)
                 {
-                    foreach (var sys in map.Systems)
-                    {
-                        foreach (var b in sys.Bodies)
-                        {
-                            if ((b.Kind == "Planet" || b.Kind == "Moon") && !string.IsNullOrEmpty(b.PlanetType)
-                                && (b.Id == station.ParentId
-                                    || (Mathf.Abs(b.SystemX - station.SystemX) < 0.5f && Mathf.Abs(b.SystemZ - station.SystemZ) < 0.5f)))
-                            {
-                                return b.PlanetType;
-                            }
-                        }
-                    }
-                }
-
-                foreach (var sys in map.Systems)
-                {
-                    foreach (var b in sys.Bodies)
-                    {
-                        if (b.Id == map.ActiveLocationId && !string.IsNullOrEmpty(b.PlanetType))
-                        {
-                            return b.PlanetType;
-                        }
-                    }
+                    Destroy(o);
                 }
             }
 
-            string biome = Game?.Environment?.Biome;
-            return string.IsNullOrEmpty(biome) ? "rock" : biome;
-        }
-
-        /// <summary>Planet tint per biome/type (mirrors the space-view palette).</summary>
-        private static Color PlanetColor(string key)
-        {
-            switch ((key ?? string.Empty).ToLowerInvariant())
-            {
-                case "jungle":
-                case "forest": return new Color(0.32f, 0.55f, 0.30f);
-                case "desert": return new Color(0.82f, 0.68f, 0.42f);
-                case "ice":
-                case "frozen": return new Color(0.72f, 0.86f, 0.96f);
-                case "lava":
-                case "volcanic": return new Color(0.78f, 0.32f, 0.18f);
-                case "swamp": return new Color(0.40f, 0.45f, 0.30f);
-                case "crystal": return new Color(0.55f, 0.65f, 0.92f);
-                case "ocean":
-                case "water": return new Color(0.24f, 0.46f, 0.72f);
-                case "barren":
-                case "asteroid":
-                case "rock": return new Color(0.52f, 0.50f, 0.47f);
-                default: return new Color(0.40f, 0.52f, 0.66f);
-            }
+            _owned.Clear();
+            _planet = null;
+            _ringMat = null;
+            _planetId = string.Empty;
         }
 
         private static Texture2D GlowTexture()

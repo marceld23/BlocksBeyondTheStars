@@ -40,12 +40,12 @@ public sealed class DoorList
 {
     public NetDoor[] Doors { get; set; } = System.Array.Empty<NetDoor>();
 
-    /// <summary>#4620: the hand doors players hung, the ones a key can be linked to. A list of its own, because a city has
+    /// <summary>#4620, #4743: the doors players hung, the ones a key can be linked to. A list of its own, because a city has
     /// hundreds of doors that never take one. Empty from an older server.</summary>
     public NetDoorLock[] Locks { get; set; } = System.Array.Empty<NetDoorLock>();
 }
 
-/// <summary>#4620: what a hand door a player hung tells about its lock.</summary>
+/// <summary>#4620: what a door a player hung tells about its lock.</summary>
 public sealed class NetDoorLock
 {
     public int DoorId { get; set; }

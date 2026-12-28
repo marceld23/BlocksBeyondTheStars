@@ -146,6 +146,9 @@ public static class GuardianGiantRules
     /// <summary>The <c>WorldFx</c> kind of the thrown rock's impact at the aim point (<c>Radius</c> = <see cref="ThrowRadius"/>).</summary>
     public const string RockFx = "guardian_giant_rock";
 
+    /// <summary>#4738: the <c>WorldFx</c> kind of a hit that bounced off the giant's armour, at the spot that was hit.</summary>
+    public const string BounceFx = "guardian_giant_bounce";
+
     /// <summary>The share of placed giants that can wake (seeded per site): about one in four.</summary>
     public const double WakeShare = 0.25;
 
@@ -162,10 +165,14 @@ public static class GuardianGiantRules
     public const float FightRange = 64f;
 
     /// <summary>The awake giant's hull when <c>data/enemies.json</c> has no entry (the shipped entry says the same).</summary>
-    public const float DefaultHull = 600f;
+    public const float DefaultHull = 800f;
 
     /// <summary>The share of the hull at which the rage phase starts and the robots come.</summary>
     public const float RageAt = 0.5f;
+
+    /// <summary>#4738: a shot of a gun without a cooldown of its own counts against the giant at most once per this many
+    /// seconds and player; the shots between bounce off.</summary>
+    public const float GunInterval = 0.8f;
 
     /// <summary>How many Guardian robots one <see cref="GuardianGiantMove.Summon"/> brings.</summary>
     public const int SummonCount = 2;
@@ -274,6 +281,15 @@ public static class GuardianGiantRules
     public static bool IsAttack(GuardianGiantMove move)
         => move is GuardianGiantMove.Stomp or GuardianGiantMove.JumpAttack or GuardianGiantMove.Laser
             or GuardianGiantMove.Throw or GuardianGiantMove.Summon;
+
+    /// <summary>Whether nothing can hurt it during a move (#4738): while it rises and while it flies into its rage.</summary>
+    public static bool IsArmoured(GuardianGiantMove move) => move is GuardianGiantMove.Rise or GuardianGiantMove.Enrage;
+
+    /// <summary>Whether <see cref="GunInterval"/> holds for this weapon (#4738): a gun that only suit energy slows down. One
+    /// with a cooldown of its own, or one without energy (it fires at the default pause), keeps its pace. The tick of a held
+    /// beam looks like such a gun; the server lets it through.</summary>
+    public static bool IsRapidGun(ToolProperties? tool)
+        => MeleeRules.IsRanged(tool) && tool!.CooldownSeconds <= 0f && tool.EnergyPerUse > 0f;
 
     /// <summary>A shock wave's damage at <paramref name="distance"/> from its centre: full there, <see cref="EdgeShare"/> of it
     /// at <paramref name="radius"/>, none beyond.</summary>

@@ -26,6 +26,21 @@ namespace BlocksBeyondTheStars.Client
         public byte Form;         // BlockShapeGeometry.CrownForm*: 0 = a cube cluster, else a bough, a spire, a frond, a rosette, a crown body
         public byte Variant;      // the form's variant (a bough's reach, a frond's level piece or drooping end)
         public float Yaw;         // degrees about Y that point the form's +X away from the tree's axis
+        public uint OpenFaces;    // the faces that look into air, for the tufts of the middle distance (Medium); 0 = none, and always for a formed cell
+
+        private const int FaceBits = 5, FaceMask = (1 << FaceBits) - 1;
+
+        /// <summary>The bits of an open face (the mesher's face order) with the skylight (0..1) of the air it looks into: each
+        /// face has its own, or the underside of a crown would be as bright as its top.</summary>
+        public static uint OpenFace(int face, float sky) => (uint)(1 + Mathf.RoundToInt(Mathf.Clamp01(sky) * (FaceMask - 1))) << (face * FaceBits);
+
+        /// <summary>Whether a face looks into air, and the skylight there.</summary>
+        public bool FaceOpen(int face, out float sky)
+        {
+            uint bits = (OpenFaces >> (face * FaceBits)) & FaceMask;
+            sky = bits > 0 ? (bits - 1) / (float)(FaceMask - 1) : 0f;
+            return bits > 0;
+        }
     }
 
     /// <summary>
@@ -39,7 +54,7 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed class CrownClusters : MonoBehaviour
     {
-        private const int BatchSize = 1023; // Graphics.DrawMeshInstanced hard cap per call
+        internal const int BatchSize = 1023; // Graphics.DrawMeshInstanced hard cap per call
         private const int OuterSlots = 4;   // cluster kinds one chunk uses for its outer cells (× 4 turns)
         private const int InnerSlots = 2;
         private const int LeafSlots = OuterSlots + InnerSlots;
@@ -99,6 +114,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>True while the chunk holds something for this drawer; the detail pass (GameBootstrap.Detail.cs) skips
         /// the chunk otherwise.</summary>
         public bool HasData { get; private set; }
+
+        /// <summary>The recorded cells; <see cref="CrownTufts"/> reads the same list for the middle distance.</summary>
+        internal List<CrownCell> Cells => _cells;
+
+        /// <summary>The clusters the last frame submitted (diagnostics).</summary>
+        internal static int LastClusters { get; private set; }
 
         /// <summary>The once-a-frame step (camera, the range the last frame's count steers) and how far the near crowns
         /// reach this frame — 0 without a camera or on a preset without them.</summary>
@@ -213,6 +234,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 GameLook.AdaptCrownRange(_frameClusters); // what the last frame submitted steers this frame's range
+                LastClusters = _frameClusters;
                 _frameClusters = 0;
                 _range = GameLook.CrownRangeNow;
                 _shadowRange = GameLook.CrownShadowNow;
@@ -223,7 +245,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The instancing twin of the chunks' block atlas material: the same shader and textures with GPU
         /// instancing on. Re-synced now and then, so a normal or height atlas bound later arrives here too.</summary>
-        private static Material MaterialFor(Material chunkMaterial)
+        internal static Material MaterialFor(Material chunkMaterial)
         {
             if (chunkMaterial == null)
             {
@@ -252,7 +274,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Squared distance from a point to the chunk's box.</summary>
-        private static float DistanceSqToChunk(Vector3 p, Vector3 origin)
+        internal static float DistanceSqToChunk(Vector3 p, Vector3 origin)
         {
             float n = WorldConstants.ChunkSize;
             float dx = Mathf.Max(0f, Mathf.Max(origin.x - p.x, p.x - (origin.x + n)));
@@ -450,6 +472,14 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            return Uploaded(name, size, verts, normals, tangents, colors, places, leaf, cube, tris);
+        }
+
+        /// <summary>A crown mesh out of its vertex lists, handed to the graphics card for good; <paramref name="size"/> = the edge of
+        /// its bounds about the cell's middle.</summary>
+        internal static Mesh Uploaded(string name, float size, List<Vector3> verts, List<Vector3> normals, List<Vector4> tangents,
+            List<Color> colors, List<Vector2> places, List<Vector4> leaf, List<Vector3> cube, List<int> tris)
+        {
             var mesh = new Mesh { name = name };
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
@@ -481,7 +511,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>What a crown face carries per vertex besides its position and normal: its tone, its colour (the
         /// cube's class as k/255 and its shade; a twig darker) and its tangent.</summary>
-        private static void CrownFaceLook(BlockShapeGeometry.Face face, Vector3 nrm, Vector3 edge1, Vector3 edge2, out float tone,
+        internal static void CrownFaceLook(BlockShapeGeometry.Face face, Vector3 nrm, Vector3 edge1, Vector3 edge2, out float tone,
             out Color col, out Vector4 tan)
         {
             float shade = Mathf.Clamp(0.76f + (0.24f * nrm.y), 0.5f, 1f);
@@ -496,7 +526,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>One instanced draw: up to <see cref="BatchSize"/> matrices and four per-instance vectors. Reused across
         /// rebuilds (grown, never shrunk).</summary>
-        private sealed class Batch
+        internal sealed class Batch
         {
             private readonly List<Matrix4x4> _matrices = new List<Matrix4x4>();
             private readonly List<Vector4> _tile = new List<Vector4>();
@@ -508,6 +538,16 @@ namespace BlocksBeyondTheStars.Client
             private GpuInstances _gpu; // #4046: the same instances on the graphics card
 
             public int Count => _matrices.Count;
+
+            /// <summary>Makes room for <paramref name="count"/> instances at once: lists that grow step by step leave twice their size to
+            /// the garbage collector.</summary>
+            public void Reserve(int count)
+            {
+                if (_matrices.Capacity < count)
+                {
+                    _matrices.Capacity = _tile.Capacity = _tint.Capacity = _light.Capacity = _lightDir.Capacity = count;
+                }
+            }
 
             public void Begin()
             {

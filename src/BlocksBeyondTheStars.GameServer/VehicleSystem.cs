@@ -60,10 +60,10 @@ internal interface IVehicleHost : IServerHost
 
     void EmitVibration(Vector3f at, Shared.Definitions.VibrationSource source, string playerId = "");
 
-    // #4504: the armed vehicle's shot (GameServerVehicleLaser.cs) — who it may hit, and the hit through the attack path
+    // #4504: the armed vehicle's shot (GameServerVehicleLaser.cs) — who it may hit, and the hit through the attack path (false: it bounced off, #4738)
     CombatEntity? VehicleWeaponTarget(Vector3f from, float yawDegrees, float range);
 
-    void LandVehicleWeaponHit(PlayerSession session, CombatEntity target, Shared.Definitions.ToolProperties weapon, Vector3f muzzle);
+    bool LandVehicleWeaponHit(PlayerSession session, CombatEntity target, Shared.Definitions.ToolProperties weapon, Vector3f muzzle);
 
     // #4523: the shot with no target — the beam every player sees, straight ahead, up to `reach` blocks from the barrel
     void FireVehicleWeaponFreely(Vector3f muzzle, float yawDegrees, float reach, Shared.Definitions.ToolProperties weapon);

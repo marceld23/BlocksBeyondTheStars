@@ -666,9 +666,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The pad's place trigger (LT) on its own — see <see cref="PadTriggerMineHeld"/>.</summary>
         public static bool PadTriggerPlaceHeld() => !MenuPresses.Secondary.Owned && _pad.TriggerPlaceHeld();
 
-        /// <summary>Hotbar slot 0..8 picked directly this frame (number keys), or −1. Pad + touch have no
-        /// direct pick (they cycle via <see cref="HotbarScroll"/>), so this is the keyboard's answer. #3346: none while the
-        /// melody bar is open — the number keys play its tones then.</summary>
+        /// <summary>Hotbar slot 0..8 picked directly this frame (a number key, or a finger's tap on the slot, #4748), or −1. The
+        /// pad has no direct pick (it cycles via <see cref="HotbarScroll"/>). #3346: none while the melody bar is open — the
+        /// number keys play its tones then.</summary>
         public static int HotbarSlotDown()
         {
             if (MelodyBarCapture)
@@ -677,7 +677,21 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int s = _desktop.HotbarSlotDown();
-            return s >= 0 ? s : _pad.HotbarSlotDown();
+            s = s >= 0 ? s : _pad.HotbarSlotDown();
+            return s >= 0 ? s : TouchHotbarSlotDown();
+        }
+
+        /// <summary>#4748: the hotbar slot a finger tapped this frame, or −1. The spacewalk asks for it on its own, beside its
+        /// number keys.</summary>
+        public static int TouchHotbarSlotDown()
+        {
+            int s = MelodyBarCapture ? -1 : _touch.HotbarSlotDown();
+            if (s >= 0)
+            {
+                InputReportSampler.Steps.Add(HotbarStepSource.Touch, Time.unscaledTime);
+            }
+
+            return s;
         }
 
         /// <summary>Locale key of an action's human name (<c>ui.key.*</c>) — the settings rebind rows and the

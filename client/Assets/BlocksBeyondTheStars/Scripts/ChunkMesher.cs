@@ -679,9 +679,10 @@ namespace BlocksBeyondTheStars.Client
                 // #1902: a dry plant poking out of the water above also leaves the surface open.
                 bool isWaterSurface = isWater && build.IsWaterSurface(wx, wy, wz);
                 // Falling-water column (a waterfall): fed from above + open on its sides. Its vertical flanks
-                // would normally be culled (see the submerged-fluid test below) so the cascade reads flat; keep
-                // them and tag them mode 4 so the transparent shader streaks them downward.
-                bool isFallingWater = isWater && WaterfallDetect.IsFalling(worldBlock, id, wx, wy, wz, water.LoadedFn);
+                // are tagged mode 4 so the transparent shader streaks them downward. #4728: only where it runs down free; the
+                // lower layers of a lake that is open at the side get a calm side, marked so its bright edge stays on top.
+                bool isFallingWater = isWater && water.RunsFree(wx, wy, wz);
+                bool isUnderWater = isWater && id.Value == build.WetWaterId.Value && water.WaterContinues(wx, wy + 1, wz);
                 // #2128: the gas sea meshes like water (inset surface, corner light) but is shaded as a drifting haze of
                 // its own — every gas face carries mode 5 in TEXCOORD2 instead of the water-body weights.
                 bool isGas = (tf & TraitGas) != 0;
@@ -941,13 +942,17 @@ namespace BlocksBeyondTheStars.Client
                 {
                     bool clInner = true;
                     float clSky = 0f;
+                    uint clOpen = 0u; // on Medium the faces that look into air (CrownCell.OpenFaces)
                     for (int clF = 0; clF < Faces.Length; clF++)
                     {
                         var clDir = Faces[clF];
-                        if (!traits.Has(worldBlock(wx + clDir.X, wy + clDir.Y, wz + clDir.Z), TraitFoliage))
+                        var clNb = worldBlock(wx + clDir.X, wy + clDir.Y, wz + clDir.Z);
+                        if (!traits.Has(clNb, TraitFoliage))
                         {
                             clInner = false;
-                            clSky = Mathf.Max(clSky, light.Skylight(wx + clDir.X, wy + clDir.Y, wz + clDir.Z));
+                            float clFaceSky = light.Skylight(wx + clDir.X, wy + clDir.Y, wz + clDir.Z);
+                            clSky = Mathf.Max(clSky, clFaceSky);
+                            clOpen |= build.RecordTufts && clNb.IsAir ? CrownCell.OpenFace(clF, clFaceSky) : 0u;
                         }
                     }
 
@@ -967,6 +972,12 @@ namespace BlocksBeyondTheStars.Client
                         CrownShapeOf(traits, worldBlock, id, wx, wy, wz, out clForm, out clFormVariant, out clYaw);
                     }
 
+                    // A giant conifer is told from the other giants by its whole crown: boughs and a spire (ChunkMesher.CrownGiants.cs).
+                    if (recordCrowns && id.Value == traits.GiantLeavesOf())
+                    {
+                        build.GiantConifers.ShapeOf(wx, wy, wz, ref clForm, ref clFormVariant, ref clYaw);
+                    }
+
                     if (recordCrowns)
                     {
                         data.CrownCells.Add(new CrownCell
@@ -975,6 +986,7 @@ namespace BlocksBeyondTheStars.Client
                             Sky = clSky, Light = light.BlockLightAt(wx, wy + 1, wz), LightDir = light.BlockLightDirAt(wx, wy + 1, wz),
                             Tile = uv.center, Metal = matG, Emission = emission,
                             Form = clForm, Variant = clFormVariant, Yaw = clYaw,
+                            OpenFaces = clForm != 0 ? 0u : clOpen,
                         });
                     }
 
@@ -1034,7 +1046,7 @@ namespace BlocksBeyondTheStars.Client
                             AddShapedBlock(verts, tris, colliderTris, colliderVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
                                 0, 0, ShapeCode.UpPlusY, new Vector3(x, y, z), uv, matR, matG, emission, clTint, floraFlag, clSky,
                                 light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz), leafCode: LeafCodeCrown,
-                                cluster: CrownFarFaces(clForm, clFormVariant, CrownFarYaw(clForm, clYaw, clHash)));
+                                cluster: CrownFarFaces(clForm, build.GiantConifers.FarVariant(id, wx, wy, wz, clForm, clFormVariant), CrownFarYaw(clForm, clYaw, clHash)));
                         }
 
                         continue;
@@ -1168,7 +1180,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // Crown far forms, ChunkMesher.CrownFar.cs: a needle or frond neighbour that draws its far
                     // form no longer fills its cell, so a crown shell cell beside it draws the face between them.
-                    if (!drawFace && foliage && crownForms && CrownFarFormedAt(traits, worldBlock, nb, nx, ny, nz))
+                    if (!drawFace && foliage && crownForms && (CrownFarFormedAt(traits, worldBlock, nb, nx, ny, nz) || build.GiantConifers.FormedAt(nb, nx, ny, nz)))
                     {
                         drawFace = true;
                     }
@@ -1176,16 +1188,19 @@ namespace BlocksBeyondTheStars.Client
                     drawFace &= !traits.IsCaplessSill(id, dir.Y); // #3220: the open lift gate has no lid
                     drawFace &= !(burning && FireBodyHides(build, fuel, nb, nx, ny, nz)); // #4519: charred body behind charred body
 
-                    // A submerged fluid cell (the same fluid sits directly above it) must NOT draw its vertical
-                    // SIDE faces: they'd paint the surface-looking water tile onto an underwater edge — e.g. the
-                    // step between deep (swimmable) and shallow water — which looks wrong seen from below (B43).
-                    // Only the true top layer (air above) keeps its faces, so the real water surface still shows.
-                    if (drawFace && dir.Y == 0 && (tf & TraitFluid) != 0
-                        && (isWater ? water.WaterContinues(wx, wy + 1, wz) : worldBlock(wx, wy + 1, wz).Value == id.Value)
-                        && !isFallingWater && !isFallingLava)
+                    // A submerged cell of another fluid (the same fluid sits directly above it) must NOT draw its vertical
+                    // SIDE faces: they'd paint the surface-looking tile onto an edge below the surface (B43). Water did the same
+                    // until #4728; its sides look like water now, and without them one looked past a lake at its bed.
+                    if (drawFace && dir.Y == 0 && (tf & TraitFluid) != 0 && !isWater && !isFallingLava
+                        && worldBlock(wx, wy + 1, wz).Value == id.Value)
                     {
                         drawFace = false;
                     }
+
+                    // #4728: the open side of a layer below the top one. None toward a machine or a trapdoor the water stands around:
+                    // it takes no water in, and would stand in a box of four walls on the bed.
+                    bool calmSide = isUnderWater && !isFallingWater && dir.Y == 0;
+                    drawFace &= !(calmSide && build.ClosedUnderWater(nx, ny, nz));
 
                     if (!drawFace)
                     {
@@ -1231,9 +1246,8 @@ namespace BlocksBeyondTheStars.Client
                     // Water SURFACE cells (#658): drop the top face by WaterSurfaceInset and shorten the exposed
                     // side faces to match, so shallow/standing water sits visibly IN the terrain hollow instead
                     // of ending flush with the bank like a glass cube. Bottom face stays flush; submerged cells
-                    // (water above) keep the full cube (B43 culls their sides), and a falling column is never a
-                    // surface cell (it has water above), so cascades keep their full flanks. Water never bevels,
-                    // so bevelQuad is free here.
+                    // (water above) keep the full cube, calm sides (#4728) and falling flanks alike, so the layers meet
+                    // without a gap. Water never bevels, so bevelQuad is free here.
                     if (isWaterSurface && dir.Y >= 0)
                     {
                         bevelQuad = WaterSurfaceQuad(new Vector3(x, y, z), f);
@@ -1259,7 +1273,7 @@ namespace BlocksBeyondTheStars.Client
                         }
                     }
 
-                    AddFace(verts, designId != 0 ? trisP : transparent ? trisT : tris, colors, uvs, tangents, new Vector3(x, y, z), f,
+                    AddFace(verts, designId != 0 ? trisP : calmSide ? build.LowerSides : transparent ? trisT : tris, colors, uvs, tangents, new Vector3(x, y, z), f,
                         c0, c1, c2, c3, designId != 0 ? designRect : faceUv,
                         designId != 0 ? 0 : faceRot, bevelQuad); // rotate only top/bottom faces — sides keep their up-orientation (painted faces never rotate)
                     data.MarkRelief(verts.Count - 4, designId == 0 && !transparent && (body == CrownBodyKind.None || !ownTile) ? traits.ReliefOf(id) : 0f); // #3055
@@ -1344,9 +1358,11 @@ namespace BlocksBeyondTheStars.Client
                     }
                     else if (isFallingWater && dir.Y == 0)
                     {
-                        // Falling-water flank: mode 4 → the transparent shader scrolls a bright streak straight down.
-                        var fall = new Vector4(4f, 0f, 0f, 0f);
-                        leafUv.Add(fall); leafUv.Add(fall); leafUv.Add(fall); leafUv.Add(fall);
+                        AddWaterMode(leafUv, FallingWaterMode);
+                    }
+                    else if (calmSide && designId == 0)
+                    {
+                        AddWaterMode(leafUv, LowerSideMark);
                     }
                     else
                     {
@@ -1395,6 +1411,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            build.GiantConifers.AddCaps(data); // boughs around a giant conifer's bare top, before the normals are worked out
+
             // Flat per-face normals + bounds computed analytically here (every face owns its own
             // unwelded vertices, so each vertex normal is just its triangle's geometric normal — this
             // reproduces what Mesh.RecalculateNormals did for this mesh). Doing it as pure data, instead
@@ -1406,6 +1424,7 @@ namespace BlocksBeyondTheStars.Client
             // identical surface — just with far fewer triangles to cook/bake.
             EmitGreedyColliderFaces(colliderFaces, colliderVerts, colliderTris, n);
 
+            build.PlaceLowerSides(); // #4728
             var normals = data.Normals;
             for (int i = 0; i < verts.Count; i++)
             {

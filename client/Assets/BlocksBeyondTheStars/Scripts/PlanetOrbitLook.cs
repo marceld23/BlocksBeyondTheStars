@@ -34,8 +34,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The mixed orbital ground colour for a body, or <paramref name="fallback"/> when the
         /// planet type is unknown to the content registry. With the body's id and the save's terrain generation the
         /// vegetation and the water are the ones of the world's colour harmony (generation 48) — the colours the baked map
-        /// shows a moment later, so the sphere does not change its hue when the map arrives. Without them (the planet
-        /// behind a station window, which names no body) the classic rolls.</summary>
+        /// shows a moment later, so the sphere does not change its hue when the map arrives. Without them the classic
+        /// rolls.</summary>
         public static Color GroundColor(GameContent content, BlockTextureAtlas atlas, long worldSeed,
             string locationKey, string planetTypeKey, Color fallback, string bodyId = null, int terrainGeneration = 0)
         {

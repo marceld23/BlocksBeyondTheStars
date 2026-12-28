@@ -73,9 +73,11 @@ public sealed partial class GameServer
         return best;
     }
 
-    /// <summary>The shot lands: every player sees the blue tracer from the barrel, and the hit is booked like a blow.</summary>
-    private void LandVehicleWeaponHit(PlayerSession session, CombatEntity target, ToolProperties weapon, Vector3f muzzle)
+    /// <summary>The shot lands: every player sees the blue tracer from the barrel, and the hit is booked like a blow.
+    /// False when it bounced off an armoured guardian giant (#4738): then the shot is not paid.</summary>
+    private bool LandVehicleWeaponHit(PlayerSession session, CombatEntity target, ToolProperties weapon, Vector3f muzzle)
     {
+        bool bounces = IsArmouredGuardianGiant(target);
         bool isCreature = _creatures.Contains(target);
         List<CombatEntity> list = isCreature ? _creatures : _bandits.Contains(target) ? _bandits : _planetEnemies;
         BroadcastToWorld(new SentryShot
@@ -90,6 +92,7 @@ public sealed partial class GameServer
         var to = Unwrapped(muzzle, target.Position);
         var dir = new Vector3f(to.X - muzzle.X, to.Y - muzzle.Y, to.Z - muzzle.Z);
         LandHit(session, target, list, isCreature, weapon.Damage, knockback: null, dir);
+        return !bounces;
     }
 
     /// <summary>The shot that finds no target (#4523): every player sees the tracer run from the barrel straight along the
@@ -150,7 +153,7 @@ public sealed partial class GameServer
     CombatEntity? IVehicleHost.VehicleWeaponTarget(Vector3f from, float yawDegrees, float range)
         => VehicleWeaponTarget(from, yawDegrees, range);
 
-    void IVehicleHost.LandVehicleWeaponHit(PlayerSession session, CombatEntity target, ToolProperties weapon, Vector3f muzzle)
+    bool IVehicleHost.LandVehicleWeaponHit(PlayerSession session, CombatEntity target, ToolProperties weapon, Vector3f muzzle)
         => LandVehicleWeaponHit(session, target, weapon, muzzle);
 
     void IVehicleHost.FireVehicleWeaponFreely(Vector3f muzzle, float yawDegrees, float reach, ToolProperties weapon)

@@ -491,6 +491,11 @@ layer, added to `InputMap`'s combine exactly like the pad — no gameplay change
   holds MINE or JUMP does not steer — its movement goes to the look pad (`TouchLookPad.AddDelta`) while the button stays
   pressed. JUMP / MINE / PLACE / USE sit where the right thumb rests while it steers, and a drag that started on one
   used to press it and stop the view.
+- **A tap on a hotbar slot (#4748).** The look pad lies over the whole HUD, so it hands the tap on: `HudUi.HotbarSlotAt`
+  asks `HotbarLayout.SlotAt` (`Client.Core` — the numbers the hotbar is drawn from) which slot is under the finger,
+  `HotbarTap` holds it for exactly one frame, and `InputMap.HotbarSlotDown` returns it like a number key (a spacewalk asks
+  `TouchHotbarSlotDown`). Fingers only; nothing while the bar is hidden or the melody bar is open. The buttons around the
+  bar keep off the slots (`TouchBarButtons`, see [UI_LAYOUT.md](UI_LAYOUT.md)).
 
 ## Text entry on a gamepad (#1211)
 

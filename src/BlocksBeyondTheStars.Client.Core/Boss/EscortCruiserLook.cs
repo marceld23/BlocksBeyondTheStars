@@ -3,16 +3,14 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// The escort cruiser's look (#3900) in numbers: how the flight view recognises the boss among the cruisers, how big
-    /// its model, its brackets, its plumes and its explosion are, and where the parts sit that carry the player idea's
-    /// picture — a row of red glowing windows along the bridge and, above them, a long barrel pointing forward. The Unity
-    /// builder (<c>SpaceView.BuildEscortCruiserModel</c>) places its cubes by these numbers, so the muzzle the mega laser
-    /// starts at is the barrel's real front end. All lengths are in the model's own units, before its scale; the model
-    /// faces +Z.
+    /// The escort cruiser's look (#3900) in numbers: how the flight view recognises the boss among the cruisers, and how big its
+    /// brackets, its plumes and its explosion are. The ship itself is <see cref="EscortCruiserHull"/> (#4739); every size here
+    /// follows that hull, in flight units.
     /// </summary>
     public static class EscortCruiserLook
     {
@@ -24,54 +22,23 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="EscortCruiserRules.ModelScale"/>.</summary>
         public const float BossScaleFrom = 2f;
 
-        /// <summary>The hull: width, height, length (centred on the model's origin).</summary>
-        public const float HullWidth = 2.4f, HullHeight = 1.3f, HullLength = 7.6f;
-
-        /// <summary>The bridge block the windows sit in: its centre and size.</summary>
-        public const float BridgeY = 1.0f, BridgeZ = 1.6f, BridgeWidth = 1.5f, BridgeHeight = 0.75f, BridgeLength = 2.8f;
-
-        /// <summary>The windows on each side of the bridge: how many, their height on the hull and their size.</summary>
-        public const int WindowsPerSide = 5;
-
-        /// <summary>See <see cref="WindowsPerSide"/>.</summary>
-        public const float WindowY = 1.05f, WindowHeight = 0.26f, WindowLength = 0.34f;
-
-        /// <summary>The barrel above the windows: its centre line's height, where it starts (on its mount) and its length.</summary>
-        public const float BarrelY = 1.62f, BarrelStartZ = 1.4f, BarrelLength = 5.1f, BarrelThickness = 0.34f;
-
-        /// <summary>The muzzle — the barrel's front end — in the model's own frame: where the charge gathers and the
-        /// aiming line and the beam start.</summary>
-        public const float MuzzleX = 0f, MuzzleY = BarrelY, MuzzleZ = BarrelStartZ + BarrelLength;
-
         /// <summary>Whether a space entity is drawn as the escort cruiser: a cruiser a live boss status names, or one
         /// that is simply as big as the boss.</summary>
         public static bool IsEscortCruiser(string? kind, float scale, bool namedByBossStatus)
             => string.Equals(kind, Kind, StringComparison.Ordinal) && (namedByBossStatus || scale >= BossScaleFrom);
 
-        /// <summary>The model's scale for the entity's wire scale. A boss the status names but whose scale says nothing
-        /// (1, or a broken value) gets the rule's size; a real value is kept within sane bounds.</summary>
-        public static float ModelScale(float entityScale)
-            => entityScale >= 1.5f && entityScale <= 6f ? entityScale : EscortCruiserRules.ModelScale;
+        /// <summary>The boss's rough radius in the flight frame, where the whole ship must fit (scan box, enrage flash, explosion):
+        /// half its length with a little air, like every voxel ship's. The plain cruiser's is 4.5. What a pilot sees of it is
+        /// <see cref="EscortCruiserSight"/>.</summary>
+        public static float TargetRadius(Vector3f halfSize) => 1.1f * Math.Max(halfSize.X, Math.Max(halfSize.Y, halfSize.Z));
 
-        /// <summary>The boss's rough radius in the flight frame (lock brackets, effect box) — the plain cruiser's is 4.5.</summary>
-        public static float TargetRadius(float modelScale) => 5.5f * Math.Max(1f, modelScale);
+        /// <summary>The explosion's size factor — the plain cruiser's is 2.2. It grows slower than the ship, so the flash of the
+        /// boss's end stays a picture and not a white screen.</summary>
+        public static float ExplosionScale(Vector3f halfSize) => 2.2f + (0.12f * TargetRadius(halfSize));
 
-        /// <summary>The explosion's size factor — the plain cruiser's is 2.2. It grows slower than the model, so the
-        /// flash of the boss's end stays a picture and not a white screen.</summary>
-        public static float ExplosionScale(float modelScale) => 2.2f * (1f + (0.6f * (Math.Max(1f, modelScale) - 1f)));
-
-        /// <summary>The size of one engine plume — the plain cruiser's is 1.3 — hotter (longer, wider) once enraged.</summary>
-        public static float PlumeSize(float modelScale, bool enraged) => 1.3f * Math.Max(1f, modelScale) * (enraged ? 1.45f : 1f);
-
-        /// <summary>The Z of window <paramref name="index"/> (0 … <see cref="WindowsPerSide"/> − 1) on a side of the
-        /// bridge: an even row from its rear to its front, a margin left at both ends.</summary>
-        public static float WindowZ(int index)
-        {
-            int i = Math.Max(0, Math.Min(WindowsPerSide - 1, index));
-            float first = BridgeZ - (BridgeLength * 0.5f) + (WindowLength * 0.5f) + 0.18f;
-            float last = BridgeZ + (BridgeLength * 0.5f) - (WindowLength * 0.5f) - 0.18f;
-            return WindowsPerSide <= 1 ? BridgeZ : first + ((last - first) * i / (WindowsPerSide - 1));
-        }
+        /// <summary>The size of an engine's plume: the size every ship in flight gives an engine of that many nozzles
+        /// (<see cref="ShipExhausts.Exhaust.Size"/>), hotter (longer, wider) once enraged.</summary>
+        public static float PlumeSize(float engineSize, bool enraged) => Math.Max(1f, engineSize) * (enraged ? 1.45f : 1f);
 
         /// <summary>How brightly the windows (and the engines' cores) glow at <paramref name="time"/>, 0 … 1: a calm,
         /// steady red in the first phase; brighter and pulsing once enraged. With reduced motion the enraged glow is the

@@ -1,5 +1,5 @@
 """The escort cruiser's boarded hull (#3902): the mid-sized warship of the Service's escort wing that the Guardian core
-took (canon C22). The flying boss is drawn by the client; THIS is the hull a player walks through after the fight — the
+took (canon C22). The client draws the flying boss from this very ship (#4739); it is also the hull a player walks through after the fight — the
 server registers it as a wreck where the boss fell (pin-only: no planet and no galaxy pass ever rolls it).
 
     uv run --no-project python tools/gen_giant_ships.py --only escort_cruiser --out artifacts/gs/ships --preview

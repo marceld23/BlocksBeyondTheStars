@@ -513,6 +513,11 @@ A beaten escort cruiser (the space boss, [SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_
 vanish: it goes dark and stays where it fell as a wreck the players can board (canon C22). It is the first wreck that is
 **registered at runtime** instead of by the galaxy pass, and the first that is **fresh** instead of centuries old.
 
+**The flying cruiser is the same ship** (#4739): the client draws the boss from this template too, unruined
+(`GiantShipGenerator.BuildIntact`) and at half scale like every ship in flight — a change to the template changes the ship in
+the fight as well. Its hull must keep three things: a barrel whose end is the foremost point, `engine_nozzle` bells open to
+the stern, and `entrance` markers behind openings of at most 24 cells (they are shut in flight).
+
 **The template.** `data/giant_ships/escort_cruiser.json` from `tools/giant_ships/escort_cruiser.py` — a mid-sized warship
 (31 × 25 × 88; the length stays under 96, where the ruin pass starts breaking a hull in two) and `pinOnly`, so no planet and
 no galaxy pass ever rolls it (`GiantShipsFor` leaves a pin-only ship out; `CruiserWreckTests` asserts it for every planet
@@ -595,7 +600,10 @@ carries it to the flight it fell in, the star map is re-sent.
   open flights at once, and removed for good — the record, the delta blob, the derived record, the door records, the
   interior overlay, block edits and containers, the chest marks — as soon as nobody is aboard: now, at the next defeat or
   at the next start (`CruiserWreckRecord.Replaced`).
-- **The record** (`WorldMetadata.CruiserWrecks`, additive): id, system, serial, position, yaw, seed, template, base hash,
+- **Its planet (#4731).** The record keeps the body in whose orbit the boss fell (`CruiserWreckRecord.BodyId`). It is the
+  wreck's parent on the star map, the planet outside its windows and the orbit a player who leaves the wreck comes out in. A
+  record from before the field has none and keeps the first world of its system.
+- **The record** (`WorldMetadata.CruiserWrecks`, additive): id, system, body, serial, position, yaw, seed, template, base hash,
   `CarriesEcho`, `ConsoleOpened`, `EchoFreed`, `Replaced`, the fighters, who got a crate, who got a core. Every start
   re-registers the wrecks from it (`RegisterCruiserWrecks`); the hull is rebuilt from the seed at its first need and the
   stored changes are laid over it. Like a giant wreck's pin, a base that no longer comes out as recorded keeps the wreck
@@ -628,7 +636,9 @@ and the record is marked (a second chip is never taken: `srv.cruiser.console_don
   VEGA reads the core's record into the Journal (`ReadEchoMemoryCore`, the 1 Hz story pass — the lore text
   `cruiser_echo_core` of site `cruiser_bridge`). ECHO never becomes a companion.
 - **A later cruiser**: the lamps turn blue and the console shows one of the ship's logs (the other texts of site
-  `cruiser_bridge`; `TryRevealLoreText` with a filter never draws ECHO's record there), no core.
+  `cruiser_bridge`; `TryRevealLoreText` with a filter never draws ECHO's record there), no core. A log that tells that the
+  crew is gone and a machine flies the ship (`CruiserWreckRules.ExplainingLogs`) comes before the others (#4740); VEGA's
+  line at the first boarding and the scan card say it too.
 
 **Tests** (`CruiserWreckTests`): the template loads, validates and is never rolled; the bridge markers stay out of the
 editor's palette; the pinned hashes of the wrecks without the option; a fresh wreck (holes, no soot, no scrap, red lamps,

@@ -170,7 +170,7 @@ public sealed partial class GameServer
             // No reveal check here, unlike the map POI: an admin looking for the wreck is doing support, not
             // playing the discovery content.
             var (wx, wz) = WreckPoiCenter();
-            list.Add(new TeleportTarget("wreck", 1, Named("wreck", 1, _wreckName),
+            list.Add(new TeleportTarget("wreck", 1, Named("wreck", 1, WreckNameFor(_wreckName, session.Locale)),
                 SurfaceSpot((int)MathF.Floor(wx), (int)MathF.Floor(wz))));
         }
 
@@ -229,7 +229,7 @@ public sealed partial class GameServer
         foreach (var b in AllBuilds().Where(b => b.Body == session.CurrentLocationId))
         {
             int number = byKind[b.Kind] = byKind.GetValueOrDefault(b.Kind) + 1;
-            list.Add(new TeleportTarget(b.Kind, number, Named(b.Kind, number, b.Name),
+            list.Add(new TeleportTarget(b.Kind, number, Named(b.Kind, number, b.Kind == "base" ? BaseNameFor(b.Name, b.Owner, session.Locale) : b.Name),
                 new Vector3f(b.Cell.X + 0.5f, b.Cell.Y + 2f, b.Cell.Z + 0.5f)));
         }
 

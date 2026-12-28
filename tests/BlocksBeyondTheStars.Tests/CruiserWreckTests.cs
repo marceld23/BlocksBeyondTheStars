@@ -612,6 +612,47 @@ public sealed class CruiserWreckTests : IDisposable
         Assert.Equal("station:" + id, again.CurrentLocationId);
     }
 
+    /// <summary>#4731: the wreck belongs to the world the cruiser fell at — not to the first one of the system — over a
+    /// restart too, and leaving it comes out there. #4732: aboard, its name is in the player's language. A record from before
+    /// the field keeps the system's first world.</summary>
+    [Fact]
+    public void TheWreck_BelongsToTheWorldItFellAt_AndIsNamedInThePlayersLanguage()
+    {
+        string id, where, first;
+        {
+            var (s1, transport) = Start("cw_host");
+            var alice = Fly(s1, Alice, 0f);
+            s1.LeaveSpace(Alice);
+            var home = s1.Galaxy.FindBody(alice.CurrentLocationId)!;
+            var worlds = s1.Galaxy.Systems.First(s => s.Id == home.SystemId).Bodies.Where(b => !string.IsNullOrEmpty(b.PlanetType)).ToList();
+            first = worlds[0].Id;
+            where = worlds.Last(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon).Id;
+            Assert.NotEqual(first, where);
+            s1.Travel(Alice, where);
+            Assert.Equal(where, alice.CurrentLocationId);
+            s1.EnterSpace(Alice);
+            s1.ShipMove(Alice, 0f, 0f, 0f);
+            id = Defeat(s1, carriesEcho: false, Alice);
+            Assert.Equal(where, s1.CruiserWreckRecordForTest(id)!.BodyId);
+            Assert.Equal(where, s1.Galaxy.FindBody(id)!.ParentId);
+
+            alice.Locale = "de";
+            Board(s1, Alice, id);
+            Assert.Equal("Wrack eines Geleitkreuzers", transport.To<StationBoarded>(alice).Last().Name);
+            var map = transport.To<StarMapData>(alice).Last();
+            Assert.Equal(id, map.ActiveLocationId);
+            Assert.Equal(where, map.Systems.SelectMany(s => s.Bodies).Single(b => b.Id == id).ParentId);
+            Stop(s1);
+        }
+
+        var (s2, _) = Start("cw_host");
+        Assert.Equal(where, s2.Galaxy.FindBody(id)!.ParentId);
+        s2.CruiserWreckRecordForTest(id)!.BodyId = string.Empty; // a save from before
+        Stop(s2);
+        var (s3, _) = Start("cw_host");
+        Assert.Equal(first, s3.Galaxy.FindBody(id)!.ParentId);
+    }
+
     // ---------------- the scanner ----------------
 
     /// <summary>#3915: the ship scanner reads the wreck as a ship's wreck — not "a derelict station" — measures to its hull
@@ -748,7 +789,7 @@ public sealed class CruiserWreckTests : IDisposable
         // A later cruiser: one of the ship's logs, never ECHO's record — no core, no event, no ECHO.
         var read = Assert.Single(transport.To<LoreTextRevealed>(alice));
         Assert.Equal(CruiserWreckRules.LoreSite, read.Site);
-        Assert.NotEqual(CruiserWreckRules.EchoLoreKey, read.Key);
+        Assert.Contains(read.Key, CruiserWreckRules.ExplainingLogs); // #4740: who flew it comes first
         Assert.Equal(0, alice.State.Inventory.CountOf(CruiserWreckRules.EchoCoreItem));
         Assert.Empty(freed.Events);
         Assert.DoesNotContain(transport.To<ShipAiLine>(alice), l => SvGameServer.EchoLines.Contains(l.LineKey));
@@ -759,6 +800,30 @@ public sealed class CruiserWreckTests : IDisposable
         Assert.Equal(2, alice.State.Inventory.CountOf(CruiserWreckRules.ChipItem));
         Assert.Contains("@srv.cruiser.console_done", transport.TextsTo(alice));
         Assert.Empty(transport.To<LoreTextRevealed>(alice));
+    }
+
+    [Fact]
+    public void ALaterCruisersConsole_ExplainsWhoFlewIt_BeforeAnyOtherLog()
+    {
+        var (server, transport) = Start("cw_logs", story: true);
+        var alice = Fly(server, Alice, 0f);
+        string id = Defeat(server, carriesEcho: false, Alice);
+        Board(server, Alice, id);
+        for (int round = 0; round < 6; round++) // the pick is drawn by lot: the order must hold every time
+        {
+            transport.Sent.Clear();
+            alice.State.Milestones.RemoveWhere(m => m.StartsWith("lore:cruiser_", StringComparison.Ordinal));
+            for (int i = 0; i < 3; i++)
+            {
+                server.CruiserWreckRecordForTest(id)!.ConsoleOpened = false;
+                alice.State.Inventory.Add(CruiserWreckRules.ChipItem, 1, 16);
+                Assert.True(server.UseBridgeConsoleForTest(Alice));
+            }
+
+            var read = transport.To<LoreTextRevealed>(alice).Select(l => l.Key).ToList();
+            Assert.Equal(CruiserWreckRules.ExplainingLogs.OrderBy(k => k, StringComparer.Ordinal), read.Take(2).OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal("cruiser_log_patrol", read[2]);
+        }
     }
 
     [Fact]

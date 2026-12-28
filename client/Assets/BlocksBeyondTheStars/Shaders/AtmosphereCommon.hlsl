@@ -164,6 +164,9 @@ float4 _Sc_CabinMax;
 // glowing seam where dark rock meets melt and the light of a lake of it on its canyon's walls, z = crystal as a clear body, the
 // wide pools of lamps at night and the sheen of a lamp on metal and wet ground, w = a crown as one body with a cool top at night.
 BBTS_FINE_SWITCH(float4, _Sc_LookEdge);
+// The tufts on the leaf faces behind the near clusters (GameLook.CrownMid.cs, CrownTufts.cs), in metres from the eye: x = where they
+// start to grow, y = where they are whole, z = where the last one is gone (0 = none), w = the band before that over which they shrink.
+BBTS_FINE_SWITCH(float4, _Sc_LookCrownMid);
 TEXTURE2D(_Sc_CloudNoise); SAMPLER(sampler_Sc_CloudNoise);
 
 // 1 inside a parked ship's cabin, 0 outside, over half a metre across its hull. A surface asks a little in front of its
@@ -538,6 +541,12 @@ float3 BbtsBlockSway(float3 wp, float leafCode, float tintMode, float skylight, 
     return lerp(BbtsDraught(wp, tip), offset, BbtsSwayShelter(skylight));
 }
 
+// Whether a vertex or a pixel belongs to a tuft of the middle distance (ChunkMesher.LeafCodeCrownTuft = 0.8).
+bool BbtsCrownTuft(float leafCode)
+{
+    return _Sc_LookCrownMid.z > 0.0 && leafCode > 0.7 && leafCode < 0.9;
+}
+
 // Micro-block crowns (_Sc_Look2.y = 2) — on top of the crown's rigid sway every small cube rocks a little on
 // its own, so the leaves move in the wind. `phaseCode` is the vertex colour's gloss channel: the mesher writes the
 // cube's class there as k/255, the same on all of a cube's vertices, so a cube moves as one piece (the world term below
@@ -545,7 +554,7 @@ float3 BbtsBlockSway(float3 wp, float leafCode, float tintMode, float skylight, 
 // stronger with the wind; off with the wind-sway switch. The forward, shadow and depth passes all call it.
 float3 BbtsCrownFlutter(float3 wp, float leafCode, float phaseCode)
 {
-    if (_Sc_Look2.y < 1.5 || _Sc_Wind.w < 0.5 || leafCode < 0.5 || leafCode > 1.25)
+    if (_Sc_Look2.y < 1.5 || _Sc_Wind.w < 0.5 || leafCode < 0.5 || leafCode > 1.25 || BbtsCrownTuft(leafCode)) // a tuft stays on its face
     {
         return float3(0.0, 0.0, 0.0);
     }
@@ -587,6 +596,25 @@ float BbtsCrownCubeScale(float3 cubeWs, float3 eye)
     }
 
     return _Sc_Look4.z > 0.0 ? smoothstep(_Sc_Look4.w, _Sc_Look4.z, d) : 1.0;
+}
+
+// The size of one small cube of an instanced crown, the same in the forward and the depth passes. A tuft's cube grows out of its leaf
+// face (`cubeWs` = the middle of its foot there) before the cluster in front of it thins out, and sinks back at the end of its range.
+float BbtsCrownPartScale(float3 cubeWs, float3 eye, float leafCode)
+{
+    if (!BbtsCrownTuft(leafCode))
+    {
+        return BbtsCrownCubeScale(cubeWs, eye);
+    }
+
+    float d = distance(cubeWs, eye);
+    return smoothstep(_Sc_LookCrownMid.x, _Sc_LookCrownMid.y, d) * (1.0 - smoothstep(_Sc_LookCrownMid.z - _Sc_LookCrownMid.w, _Sc_LookCrownMid.z, d));
+}
+
+// What the screen-door cross-fade leaves of an instanced crown's pixel, below 0 = nothing (for clip). A tuft is whole at any size.
+float BbtsCrownPartShown(float3 wp, float3 eye, float2 px, float leafCode)
+{
+    return BbtsCrownTuft(leafCode) ? 1.0 : BbtsCrownNearShare(wp, eye) - BbtsIgn(px) - 0.0001;
 }
 
 // Plant bodies. A small plant that has a body (PlantBodies.cs) keeps its crossed picture in the chunk mesh as

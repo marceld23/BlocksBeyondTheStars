@@ -700,8 +700,8 @@ to **game events** and decides with **conditions**. Nothing here changes what a 
 **The event bus.** `GameServer.RaiseGameEvent(PlayerSession actor, string key, string arg = "", int amount = 1)`
 (`GameServerGameEvents.cs`) is one line at each gameplay site, **next to** the existing hooks — achievements keep
 `OnAchievement*` → `Advance`, VEGA keeps `ShipAiOn*` and `RecordStory*`; the bus never replaces one, so their behaviour
-cannot drift. It persists nothing (in particular nothing in `AchievementCounters`, which travels whole on every
-achievement change). A consumer implements `IGameEventListener.OnGameEvent(actor, key, arg, amount)` and registers per
+cannot drift. It persists nothing (in particular nothing in `AchievementCounters`, which travels whole, once per
+tick and player at most, whenever a counter moved). A consumer implements `IGameEventListener.OnGameEvent(actor, key, arg, amount)` and registers per
 key with `AddGameEventListener(keyOrPattern, listener)` — an exact key or a prefix ending in `*` (`craft:*`, `*`);
 `RemoveGameEventListener`, `HasGameEventListener(key)`. Cost: with no listener a raise is one integer compare; otherwise
 one dictionary lookup (plus a short prefix scan while a wildcard listener exists). The listener arrays are

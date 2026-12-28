@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class HudUi
     {
-        private const int Slots = 9;
+        private const int Slots = HotbarLayout.Slots;
 
         private UiKit.QuickSlot[] _hotbar;
         private GameObject _hotbarRoot; // backplate + cells + rings, toggled together when flying
@@ -67,9 +67,11 @@ namespace BlocksBeyondTheStars.Client
             hbRt.anchorMin = Vector2.zero; hbRt.anchorMax = Vector2.one; hbRt.offsetMin = hbRt.offsetMax = Vector2.zero;
             var hbParent = _hotbarRoot.transform;
             _hotbar = new UiKit.QuickSlot[Slots];
-            const float sw = 72f, pitch = 80f;
-            float total = (Slots - 1) * pitch + sw, x0 = (W - total) / 2f, hy = H - sw - 40f;
-            UiKit.QuickBackplate(hbParent, x0 - 12f, hy - 10f, total + 24f, sw + 20f);
+            // #4748: the numbers live in HotbarLayout — a finger's tap finds its slot with the same ones.
+            const float sw = HotbarLayout.SlotSize, pitch = HotbarLayout.SlotPitch;
+            const float total = HotbarLayout.RowW, x0 = HotbarLayout.RowX, hy = HotbarLayout.RowY;
+            var plate = HotbarLayout.Backplate;
+            UiKit.QuickBackplate(hbParent, plate.X, plate.Y, plate.W, plate.H);
             for (int i = 0; i < Slots; i++)
             {
                 _hotbar[i] = UiKit.MakeQuickSlot(hbParent, x0 + i * pitch, hy, sw, named: false);
@@ -84,12 +86,18 @@ namespace BlocksBeyondTheStars.Client
             UiText.Style(_slotActionBadge, UiText.Look.Outline);
             _quiet.Back(0.78f, _slotActionBadge); // small blue letters over a light floor were lost
 
-            // Pickup feed anchors (#745): rows sit flush with the backplate's right edge, stacking upward
-            // from just above it.
-            _pickupRightX = x0 + total + 12f;
-            _pickupAnchorY = hy - 14f;
+            _pickupRightX = x0 + total + 12f; // the pickup feed's right edge (#745, PickupFeedLayout), and the gear strip's left
             _hotbarY = hy;
             _quiet.PlaceHeldName(hbParent, W, hy);
+        }
+
+        /// <summary>#4748: the hotbar slot under a finger's tap, or −1: beside the bar, while the bar is hidden (at the helm, in
+        /// a vehicle, under a menu), or while the melody bar is open and its tones take the hands.</summary>
+        internal int HotbarSlotAt(Vector2 screenPos)
+        {
+            bool live = _hotbarRoot != null && _hotbarRoot.activeInHierarchy && !MelodyBarShown && _canvas != null && _canvas.enabled
+                        && (_rootGroup == null || _rootGroup.alpha >= 0.05f);
+            return live ? HotbarLayout.SlotAt(screenPos.x, screenPos.y, Screen.width, Screen.height, UiKit.UserScale) : -1;
         }
 
         /// <summary>The top of the held item's name: over the bar and its slot-action badge, above the melody bar while that is

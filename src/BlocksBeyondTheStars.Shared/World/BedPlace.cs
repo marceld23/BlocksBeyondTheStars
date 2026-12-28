@@ -14,7 +14,9 @@ namespace BlocksBeyondTheStars.Shared.World;
 public sealed class BedPlace
 {
     /// <summary>How far a body on a one-cell bed or bunk moves back from its middle, against the head's direction: the body is
-    /// longer than the cell, so the head stays inside it (usually a wall stands behind) and the feet stick out.</summary>
+    /// longer than the cell and usually a wall stands behind the head, so the feet stick out. The shift alone does not keep the
+    /// head inside the cell — a figure in full size would reach 0.29 blocks into the wall; the drawing side fits it to the bed
+    /// (#4733, <c>BedFigure</c> in Client.Core), and then its crown ends at the edge of the cell.</summary>
     public const float ShortBedShift = 0.4f;
 
     /// <summary>A bunk that fills its cell carries the body half a block higher than a low bed.</summary>

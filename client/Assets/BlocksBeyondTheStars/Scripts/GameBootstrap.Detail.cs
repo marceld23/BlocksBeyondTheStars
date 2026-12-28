@@ -10,9 +10,9 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// GameBootstrap's detail pass (#4046): one walk per frame over the chunks that carry ground detail or near-drawer
     /// data — tufts (<see cref="GroundScatter"/>), the grass carpet and its flowers (<see cref="GrassShells"/>), grass
-    /// clumps (<see cref="GrassClumps"/>), plant bodies (<see cref="PlantBodies"/>) and crown clusters
-    /// (<see cref="CrownClusters"/>). Before, each of the five ran its own <c>Update()</c> on every loaded chunk every
-    /// frame, also far out of its range; at view distance 8 that was several thousand script calls a frame that each read
+    /// clumps (<see cref="GrassClumps"/>), plant bodies (<see cref="PlantBodies"/>), crown clusters
+    /// (<see cref="CrownClusters"/>) and the tufts on the crowns behind them (<see cref="CrownTufts"/>). Before, each ran its
+    /// own <c>Update()</c> on every loaded chunk every frame, also far out of its range; at view distance 8 that was several thousand script calls a frame that each read
     /// a few engine properties only to return. Here a chunk out of range costs one distance sum in managed code, a preset
     /// or a platform on which no drawer runs costs nothing per chunk, and what is drawn — the same instanced calls, by the
     /// drawers' own rules — does not change.
@@ -39,7 +39,7 @@ namespace BlocksBeyondTheStars.Client
         {
             bool has = (view.Scatter != null && view.Scatter.HasData) || (view.Shells != null && view.Shells.HasData)
                 || (view.Clumps != null && view.Clumps.HasData) || (view.Plants != null && view.Plants.HasData)
-                || (view.Crowns != null && view.Crowns.HasData);
+                || (view.Crowns != null && view.Crowns.HasData) || (view.Tufts != null && view.Tufts.HasData);
             if (has == (view.DetailIndex >= 0))
             {
                 return;
@@ -82,14 +82,15 @@ namespace BlocksBeyondTheStars.Client
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             float scatter = GroundScatter.FrameReach(), shells = GrassShells.FrameReach(), clumps = GrassClumps.FrameReach();
             float plants = PlantBodies.FrameReach(), crowns = CrownClusters.FrameReach();
-            float reach = Mathf.Max(Mathf.Max(scatter, shells), Mathf.Max(clumps, Mathf.Max(plants, crowns)));
+            float tufts = CrownTufts.FrameReach(); // after the clusters: they start where the clusters end this frame
+            float reach = Mathf.Max(Mathf.Max(scatter, shells), Mathf.Max(clumps, Mathf.Max(plants, Mathf.Max(crowns, tufts))));
             var cam = reach > 0f && _detailViews.Count > 0 ? Camera.main : null;
             GroundPush.Tick(this, cam, Mathf.Max(shells, Mathf.Max(clumps, plants))); // who the grass gives way to
             int inReach = 0;
             if (cam != null)
             {
                 Vector3 eye = cam.transform.position;
-                float all = Reach(reach), s = Reach(scatter), g = Reach(shells), c = Reach(clumps), p = Reach(plants), k = Reach(crowns);
+                float all = Reach(reach), s = Reach(scatter), g = Reach(shells), c = Reach(clumps), p = Reach(plants), k = Reach(crowns), t = Reach(tufts);
                 for (int i = 0; i < _detailViews.Count; i++)
                 {
                     var view = _detailViews[i];
@@ -105,7 +106,10 @@ namespace BlocksBeyondTheStars.Client
                     if (d <= c && view.Clumps != null && view.Clumps.HasData) { view.Clumps.Draw(); }
                     if (d <= p && view.Plants != null && view.Plants.HasData) { view.Plants.Draw(); }
                     if (d <= k && view.Crowns != null && view.Crowns.HasData) { view.Crowns.Draw(); }
+                    if (d <= t && view.Tufts != null && view.Tufts.HasData) { view.Tufts.Draw(); }
                 }
+
+                CrownTufts.BuildAhead();
             }
 
             DetailChunksInReach = inReach;

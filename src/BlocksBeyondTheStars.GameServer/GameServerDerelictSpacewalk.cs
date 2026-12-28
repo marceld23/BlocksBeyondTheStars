@@ -115,7 +115,7 @@ public sealed partial class GameServer
             return;
         }
 
-        SendVegaLine(session, "vega.derelict.spacewalk", 3, station.Name); // system kind: a safety line is never muted
+        SendVegaLine(session, "vega.derelict.spacewalk", 3, StationNameFor(session, station)); // system kind: a safety line is never muted
         _log.Info($"Player '{p.Name}' fell out of derelict '{station.Name}' — spacewalk at ({suit.X:0.0}, {suit.Y:0.0}, {suit.Z:0.0}).");
     }
 

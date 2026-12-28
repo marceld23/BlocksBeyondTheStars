@@ -427,7 +427,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>EVA aim + build/mine: highlights the targeted cell; LMB mines it (ship hull or asteroid ore),
         /// RMB places the held block in the empty cell before it. Server-authoritative — it validates + broadcasts.</summary>
-        /// <summary>Lets the EVA player pick the active hotbar slot (1–9 keys or scroll), mirroring the on-foot
+        /// <summary>Lets the EVA player pick the active hotbar slot (1–9 keys, a tap or scroll), mirroring the on-foot
         /// controls — so they can choose which block/tool to build with while floating in space.</summary>
         private void UpdateEvaHotbarSelect()
         {
@@ -439,6 +439,9 @@ namespace BlocksBeyondTheStars.Client
                     SelectEvaSlot(i);
                 }
             }
+
+            int tapped = InputMap.TouchHotbarSlotDown(); // #4748
+            if (tapped >= 0) { SelectEvaSlot(tapped); }
 
             float scroll = InputMap.HotbarScroll();
             if (scroll > 0f) { SelectEvaSlot((Game.SelectedHotbarSlot + slots - 1) % slots); }

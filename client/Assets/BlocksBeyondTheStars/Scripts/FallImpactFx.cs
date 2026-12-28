@@ -26,7 +26,9 @@ namespace BlocksBeyondTheStars.Client
         protected const int MinDrop = 4;           // strictly "more than 3 blocks"
         protected const float ScanInterval = 0.6f;
 
-        protected readonly Dictionary<Vector3Int, float> Impacts = new(); // landing cell → emit accumulator
+        /// <summary>Landing cell → the particles due there, and its drop. The drop is measured at the rescan only: it walks the whole
+        /// column, too much for every frame.</summary>
+        protected readonly Dictionary<Vector3Int, (float Due, int Drop)> Impacts = new();
         private readonly List<Vector3Int> _scratch = new();
         private float _scanTimer;
         private BlockId _fluidId;
@@ -38,6 +40,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Block key of the falling fluid ("water", "lava").</summary>
         protected abstract string FluidKey { get; }
+
+        /// <summary>How many cells of the fluid fall onto a landing cell, 0 where nothing does (<see cref="WaterfallDetect"/>).</summary>
+        protected virtual int DropAt(System.Func<int, int, int, BlockId> world, BlockId fluid, Vector3Int landing)
+            => WaterfallDetect.ImpactDrop(world, fluid, landing.x, landing.y, landing.z, DropCap);
 
         /// <summary>Hard cap on simultaneous particles.</summary>
         protected abstract int MaxLive { get; }
@@ -100,9 +106,13 @@ namespace BlocksBeyondTheStars.Client
             foreach (var c in _scratch)
             {
                 if (Mathf.Abs(c.x - px) > ScanR + 2 || Mathf.Abs(c.y - py) > ScanRY + 2 || Mathf.Abs(c.z - pz) > ScanR + 2
-                    || WaterfallDetect.ImpactDrop(wb, _fluidId, c.x, c.y, c.z, DropCap) < MinDrop)
+                    || DropAt(wb, _fluidId, c) is var drop && drop < MinDrop)
                 {
                     Impacts.Remove(c);
+                }
+                else
+                {
+                    Impacts[c] = (Impacts[c].Due, drop);
                 }
             }
 
@@ -110,14 +120,10 @@ namespace BlocksBeyondTheStars.Client
             for (int dy = -ScanRY; dy <= ScanRY; dy++)
             for (int dz = -ScanR; dz <= ScanR; dz++)
             {
-                int wx = px + dx, wy = py + dy, wz = pz + dz;
-                if (WaterfallDetect.ImpactDrop(wb, _fluidId, wx, wy, wz, DropCap) >= MinDrop)
+                var cell = new Vector3Int(px + dx, py + dy, pz + dz);
+                if (!Impacts.ContainsKey(cell) && DropAt(wb, _fluidId, cell) is var drop && drop >= MinDrop)
                 {
-                    var cell = new Vector3Int(wx, wy, wz);
-                    if (!Impacts.ContainsKey(cell))
-                    {
-                        Impacts[cell] = 0f;
-                    }
+                    Impacts[cell] = (0f, drop);
                 }
             }
         }
@@ -130,16 +136,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             EnsureMaterials();
-            System.Func<int, int, int, BlockId> wb = Game.World.GetBlock;
-
             _scratch.Clear();
             foreach (var c in Impacts.Keys) _scratch.Add(c);
             foreach (var cell in _scratch)
             {
-                int drop = WaterfallDetect.ImpactDrop(wb, _fluidId, cell.x, cell.y, cell.z, DropCap);
+                var (due, drop) = Impacts[cell];
                 // Taller falls throw more particles, but flatten off so a huge drop doesn't drown the pool in them.
                 float rate = EmitPerSecond * Mathf.Lerp(0.7f, RateCeiling, Mathf.Clamp01((drop - MinDrop) / 8f));
-                float acc = Impacts[cell] + rate * dt;
+                float acc = due + rate * dt;
                 Vector3 at = Game.ScenePos(cell.x + 0.5f, cell.y + 1f, cell.z + 0.5f); // just above the landing, seam-aware
                 while (acc >= 1f)
                 {
@@ -147,7 +151,7 @@ namespace BlocksBeyondTheStars.Client
                     Spawn(at);
                 }
 
-                Impacts[cell] = acc;
+                Impacts[cell] = (acc, drop);
             }
         }
 

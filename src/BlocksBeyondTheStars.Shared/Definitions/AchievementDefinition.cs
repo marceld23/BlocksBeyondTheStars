@@ -44,10 +44,11 @@ public sealed class AchievementDefinition
 /// </summary>
 public static class AchievementCounters
 {
-    /// <summary>Any block mined, whatever it was.</summary>
+    /// <summary>Any block mined. Plants and liquids are no blocks here (<see cref="MinedBlockRules.CountsAsBlock"/>, #4749).</summary>
     public const string MineAny = "mine:any";
 
-    /// <summary>A specific block mined — <c>mine:&lt;blockKey&gt;</c>, e.g. <c>mine:iron_ore</c>.</summary>
+    /// <summary>A specific block mined — <c>mine:&lt;blockKey&gt;</c>, e.g. <c>mine:iron_ore</c>. Plants and liquids have one
+    /// too. <c>mine:crystal</c> counts every block that gives crystals (<see cref="MinedBlockRules.GivesCrystal"/>, #4749).</summary>
     public static string Mine(string blockKey) => "mine:" + blockKey;
 
     /// <summary>Any block placed.</summary>

@@ -44,7 +44,7 @@ bit for bit.
   between the two, and the automatic calibration never steps above Low. So the browser gets what its preset gets, minus
   what needs a desktop-class client.
 - **Changing the preset in a loaded world.** When the change alters what the mesher emits (`MeshTierKey` — every change
-  that crosses Low; Medium to High does not), every loaded chunk is meshed again (`Scripts/GameBootstrap.LookTier.cs`).
+  that crosses Low, and between Medium and High for the tufts of the crowns, §6), every loaded chunk is meshed again (`Scripts/GameBootstrap.LookTier.cs`).
   The emitter reach is fixed per loaded world (the light index keeps each source's reach from the moment its chunk
   arrived), and the rounding of figures and tools is fixed for the run: a change to or from Potato shows at the next
   start.
@@ -79,6 +79,8 @@ What each tier gets:
 | Grass, flowers and plants part for walkers (§5) | yes | yes | no | no | no |
 | Plant bodies, vines | 32 m | 16 m | no (not recorded); baked far picture | no; the crossed tile picture | no; the crossed tile picture |
 | Crown clusters, crown forms, leaf picture | 48 m | 24 m | no (not recorded) | no | no |
+| Tufts on the leaf faces behind the clusters (§6) | no (not recorded) | 24 to 48 m | no (not recorded) | no | no |
+| Giant conifers with boughs and a spire (§6) | yes | yes | no, leaf cubes | no | no |
 | Needle and palm crowns beyond the clusters | far forms on every cell | far forms on every cell | far forms on the outer cells + spire | leaf-block shell | as its preset |
 | Fur, feathers, toes, rounded creature boxes | yes | half the felt | no | no | no |
 | Relief of scales, plates and leather; the sun through ears and fins (§7) | yes | yes | no | no | no |
@@ -838,7 +840,8 @@ triangles, not measured. Other players and townspeople do not part the grass yet
 **What the player sees.** Near the camera a crown is a cluster of small cubes with real gaps between them that rock in
 the wind, with the leaf picture running across the cubes; very close to the eye the cubes shrink away so they do not
 fill the view. Farther out the crown is a closed block with a painted cube pattern, and dense forests get a closed
-canopy. Conifers are cones of sloping boughs under a spire; palms carry long feathered fronds and a rosette over the
+canopy. On Medium small cubes stick out of that block's faces up to 48 m away, so its outline is one of leaves. Conifers are cones
+of sloping boughs under a spire, the giant ones too; palms carry long feathered fronds and a rosette over the
 trunk. Their far stage keeps that outline.
 
 **How.**
@@ -862,8 +865,31 @@ trunk. Their far stage keeps that outline.
   cell becomes a bough that slopes outward in three flat steps, its length cut to a cone under the tree's top; a bare
   trunk block at the top of a generated conifer gets a spire (display only, one cell above the trunk). A frond cell
   becomes a long frond pointing away from the trunk, level while the frond continues in the next cell and drooping at its
-  end; over the trunk sits a rosette of six short fronds. Without a trunk nearby the cell stays a cluster. Broadleaf,
-  giant leaf and blossom crowns are unchanged.
+  end; over the trunk sits a rosette of six short fronds. Without a trunk nearby the cell stays a cluster. Broadleaf
+  and blossom crowns are unchanged, and so are the giant trees but the conifer.
+- **Giant conifers** (#4729, `Scripts/ChunkMesher.CrownGiants.cs`; Medium and High on a desktop): all giants share one leaf block, so
+  the mesher tells the conifer by its build (`src/BlocksBeyondTheStars.Client.Core/GiantTrunkFinder.cs`). It looks for a square of at least
+  3 × 3 giant logs within 13 cells and follows it up and down. A conifer has two leaf cells on the axis above the trunk with nothing beside the lower one, or a layer of leaves closed around the trunk with two
+  open ones below it. The hollow crowns of the broadleaf and the jungle giant have neither. The outermost leaf cell of
+  each layer is then a bough, the longest on every full layer (each third one), the upper cell on the axis is the spire, and boughs in air cells close
+  the bare end of the trunk (display only, and none where a leaf was cut away). A crown has about 900 boughs, so their far forms are lighter than the small conifer's: the
+  side toward the trunk is left out, and those between two full layers are ridges of three quads (`CrownFarForms.RootHidden`, `Light`). A leaf cell a player placed stays a leaf cube, and a pillar of logs a player built is no tree.
+  Every chunk of a crown decides on its own and must get the same answer as its neighbours, or a face between two of them is missing. So
+  the rule holds while a player digs: a layer of the trunk needs its four corners and half of its logs, the widest layer of the trunk counts, and the trunk
+  goes on over up to four layers without a log. A tunnel or a shaft leaves the crown as it is; a crown whose trunk is gone turns back into cubes.
+  Before and after each change in or beside a giant tree the client reads the trunks close by, and only when the crown itself reads differently all its
+  chunks are meshed again, in the same step as the edited one (`GiantCrownEdits`, `GameBootstrap.GiantTreeEdge.cs`). The same comparison runs when a chunk
+  streams in, so the other giants cost no second mesh.
+  `LookProbe.GiantBoughsOff` (`giantboughs=off`) shows the old crown.
+- **Tufts of the middle distance** (#4729, `Scripts/CrownTufts.cs`, `Scripts/GameLook.CrownMid.cs`; Medium on a desktop only): the mesher
+  records which faces of a leaf cell look into air, and each of them wears a tuft: three small cubes that stick 13 to 25 cm out of it, an
+  instance of a shared mesh of 30 triangles. The painted cube behind stays, so nothing can open. A tuft has no fade: it grows out of its
+  face between 18 and 21 m, before the cluster in front of it thins out, and sinks back over the last 8 m before 48 m
+  (`BbtsCrownPartScale`, the same in the forward and the depth passes). It casts no shadow, the cube does, so only chunks in the view are drawn.
+  Boughs, fronds and crown bodies have none. A budget of 8,000 tufts a frame shortens the outer range by the rule of the clusters.
+  A chunk's tufts are made in steps of 256 faces or one buffer, and after 1 ms the rest waits for the next frame; until it is done the chunk shows the
+  tufts it had. A chunk has up to about 900 of them, a third of a millisecond. In the trial one build held a frame for 6.4 ms; repeated in
+  the editor, such stalls came from the garbage of growing lists and from making buffers. So the lists get their size at once and up to 16 batches with their buffers are used again (they go back with the preset and with the world). `LookProbe.CrownMidOff` (`crownmid=off`).
 - **Far forms** (`Scripts/ChunkMesher.CrownFar.cs`, `src/BlocksBeyondTheStars.Client.Core/CrownFarForms.cs`): beyond the
   near range the chunk draws, instead of the block shell, a simple form inside the near form's outline: a needle bough as
   one closed wedge with the same slope, the spire as a frustum, fronds as two-sided cards, the palm heart as six spokes.
@@ -890,7 +916,8 @@ trunk. Their far stage keeps that outline.
   solid block it is, and the cluster takes the light of the brightest cell around it.
 
 **Files.** As above, plus `Scripts/ChunkMesher.cs`, `Scripts/Sky.Look.cs` (`_Sc_LookLeaf`), `Scripts/GameLook.cs`,
-`Scripts/BlockShapeGeometry.CrownBodies.cs`. Tests: `CrownBodiesTests.cs`, `ChunkMesherCrownBodiesEditModeTests.cs`.
+`Scripts/BlockShapeGeometry.CrownBodies.cs`, `Scripts/BlockShapeGeometry.CrownTufts.cs`. Tests: `CrownBodiesTests.cs`,
+`ChunkMesherCrownBodiesEditModeTests.cs`, `CrownFarFormsTests.cs`, `GiantTrunkFinderTests.cs`, `ChunkMesherCrownGiantsEditModeTests.cs`.
 
 **Tiers.** Clusters, crown forms and the leaf picture: desktop class, High 48 m, Medium 24 m; on Low, Potato and in the
 browser the mesher records no crown cells (`RecordCrownCells`) and every crown is the closed block. Needle and palm
@@ -901,7 +928,14 @@ in the browser the painted cube at every distance, standing still, with no face 
 hiding what they hid). Counted from the generator on fungal worlds, every chunk in reach and none culled: at most about
 11,400 clusters on High and 4,900 on Medium, leaves included, against a budget of 20,000 (`GameLook.CrownBudget`).
 
-**Known limits.** On ships and stations, dropped and in the hand, a crown body is the smooth cube. A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
+**What the tufts cost** (#4729, reference laptop, 1600 × 900, a dense wood with giants): on Medium 0.59 ms of the graphics card with
+7,945 tufts in view, of 10.9 ms for the whole picture. High had them in a trial from 48 to 72 m: 1.54 ms with 15,876 tufts, of 28 ms for the whole
+picture, for crowns that fill a few per cent of it. So High has none.
+The giant conifer's form was counted, not measured: a whole tree of middle size has 13,236 triangles in the chunk meshes instead of 7,256 (the smallest
+7,600 instead of 4,144, the largest 20,868 instead of 11,794), and 6 % fewer as clusters.
+
+**Known limits.** On ships and stations, dropped and in the hand, a crown body is the smooth cube. The leaf faces inside a hollow giant
+crown wear tufts too and count into the budget, though nobody outside sees them. A closed crown lets no sun flecks through. In dense forests a cell may take the neighbouring tree's
 trunk as its axis. Far forms reach up to 0.4 of a block over a chunk border; the chunk visibility check was not reviewed
 for that. A far conifer costs about 2.6 times the triangles of its block shell on Medium and High (computed, not
 measured); Low draws only the outer cells, Potato the shell. A measurement taken while the crowns were built put dense
@@ -1266,6 +1300,30 @@ lighter, further down a little darker, and the edge is a thin line of light that
 tiers. The edge is found by the tile's coordinate, so it is right for a whole block of water under a ceiling too. Before, the side
 kept the tile's picture for the lamp's light, and at night the old bright net stood at every step of a stream. The lower tiers now
 take the mean colour for the top of the water as well, except above a diver, where the picture is all they draw.
+
+**The layers below the top one** (every tier, #4728). A side stands over the whole depth of the water, toward open cells only:
+air, a dry plant, a dry form; never toward water, stone or a chunk that has not arrived. Water with water above it is in one of two
+states. If it runs down free it is a waterfall (mode 4). Otherwise it is calm: the mesher marks the side with 0.25
+(`ChunkMesher.LowerSideMark`), which is still a side for the shader but has no bright edge, only the darker tone the layer above ends
+in. `WaterfallDetect.RunsFree` decides, once for a whole open column (plants and forms standing in the water count as water). A cell
+is thin if fewer than three cells of water stand behind its open side; one block with water on both its sides, a post or a stone, is
+looked past. A column with three thin cells is a sheet and runs, and so does a column of at most three cells with two thin ones; one
+or two thin cells under a deeper side are the lake's own uneven bed. An open side more than eight cells high always runs, or the wide
+falls off a sky island would stand still. Before, only the thin sheet had sides below its top layer and every long lake side counted
+as one: a lake beside a dug bank ran down its own side, and where a plant stood in it a layer was missing. Toward a machine or a
+trapdoor with water around it there is no calm side: it takes no water in and would stand in a box of four walls. Spray and the sound
+of a fall follow the same rule.
+
+The see-through part writes no depth and is drawn in the order of its triangles. Along a view that goes down, the surface of a lake
+lies before the walls in its depth; along one that goes up, out of a dug pit or a dry room, the wall lies before the surface. So the
+mesher places every calm side twice (`PlaceLowerSides`): before the rest of the see-through part with the mark 0.25, and after it with
+0.375 (`LowerSideMarkUp`). The shader clips the one that does not fit the view (`BbtsLowerSide`), so each side is still painted once.
+
+An edit re-meshes what it can turn: water that came or went as before, plus ten cells up and down close by; stone or air beside an open
+side or in the way behind it (`WaterfallDetect.EditTurnsASide`) only those. Limits: a curtain thicker than two cells and no higher
+than eight reads as calm, and so does a sheet of one or two cells under a deeper stream; a trench of one or two cells opened along its
+length runs, and so does a side with three cells of steep rock right behind it. Lava, gas seas and the Ressaw fluid keep their own
+rules.
 
 **From below** (`BbtsWaterBelow`, Medium and High, #4718): overhead a diver looks out through a round window at the world above,
 gently bent by the ripples. Flatter than the critical angle of water (48.6 degrees from straight up) the surface mirrors only the
@@ -2070,7 +2128,11 @@ before it and slides round it.
 
 Over a planet the same nebula shows faintly at night (`NebulaField.NightFactor`), and so do the stars. The planet of the
 menu, of the intro film and of the story's vista is built by the same `OrbitBodyBuilder` and wears the same coasts, clouds, air
-and ring; the automatic quality choice measures that menu picture.
+and ring; so is the planet outside the windows of a station or a wreck (`StationBackdrop.cs`, #4731) — the host the star map
+names, found by `StationHost` in Client.Core, the same rule by which `SkyBodiesView` leaves that body out of the sky. It is
+built once and kept, its map is asked for in the background, and without a host nothing is drawn. The globe stands in the sky's
+depth there (`_SkyDepth`), so it does not hide the far half of its cloud shell: the shell draws its near side only (`_Cull` of
+`Cloud.shader`). The automatic quality choice measures the menu picture.
 
 **Switch.** `SpaceLook.Off` (`space=off` in a capture or measuring run) gives the one even light, the plain globes, clouds
 and rings, the lens' own eggs and the former flames, stars and navigation lights. The stars, the rim of the coloured lenses and

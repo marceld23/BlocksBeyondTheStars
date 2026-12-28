@@ -177,7 +177,7 @@ namespace BlocksBeyondTheStars.Client
         private Color _torsoColor, _armsColor, _legsColor;
 
         private bool _seated;     // sit pose (#806): thighs forward, knees bent — set from the presence flag
-        private bool _lying;      // #1869: asleep in bed — limbs straight and still (the caller lays the root flat)
+        private readonly BedFigure _bed = new BedFigure(); // #1869, #4733: lying, and the size the figure gets back on getting up
         private bool _crouched;   // #2435: the squat — thighs forward, knees deep, arms down (the caller lowers the root)
         private float _crouchBlend; // 0 = standing, 1 = fully squatted — eased so a remote crouch does not snap
         private float _lookPitch;   // #2434: the look pitch (degrees, up negative) the head nods to
@@ -978,17 +978,30 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Poses the avatar lying asleep (#1869) — limbs straight and still. The caller rotates the root onto
-        /// its back along the bed and lifts it onto the mattress.</summary>
-        public void SetLying(bool lying) => _lying = lying;
+        /// its back along the bed and lifts it onto the mattress. Up again, the figure has its full size back (#4733).</summary>
+        public void SetLying(bool lying)
+        {
+            if (_bed.Lie(lying) is { } size)
+            {
+                transform.localScale = Vector3.one * size;
+            }
+        }
+
+        private bool _lying => _bed.Lying;
 
         /// <summary>Lays this figure into a bed (#1869, #4573): <paramref name="middle"/> is the middle of the bed on the floor of
         /// its cells, <paramref name="headYaw"/> the heading from the foot to the head in degrees. The avatar's pivot is its feet,
         /// so they go half a body toward the foot; the root lies on its back (pitched up) with the head toward the headboard, on
-        /// the mattress. The pose itself is <see cref="SetLying"/>.</summary>
+        /// the mattress. #4733: the figure is fitted to the bed, a little further down and a little smaller
+        /// (<see cref="BedFigure"/>), so its head stays out of the headboard and the wall. The pose itself is
+        /// <see cref="SetLying"/>, which gives the full size back.</summary>
         public void LayInBed(Vector3 middle, float headYaw)
         {
             var headward = Quaternion.Euler(0f, headYaw, 0f) * Vector3.forward;
-            transform.position = middle - (headward * (0.9f * transform.localScale.y)) + (Vector3.up * 0.62f);
+            bool child = _head != null && _head.localScale.y > ChildFigure.HeadSize * 1.1f;
+            var (size, soles) = _bed.InBed(transform.localScale.y, ChildFigure.Top(child));
+            transform.localScale = Vector3.one * size;
+            transform.position = middle + (headward * soles) + (Vector3.up * BedFigure.Lift);
             transform.rotation = Quaternion.Euler(-90f, headYaw + 180f, 0f);
         }
 
@@ -1232,7 +1245,9 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            int before = _gearMask;
             _gearMask = mask;
+            RedressBody(before); // #4747: a closed suit covers the skin between its plates
             foreach (var g in _gear)
             {
                 if (g != null)
@@ -1821,6 +1836,7 @@ namespace BlocksBeyondTheStars.Client
         private void ApplyBodyPaint(int part)
         {
             ApplyBodyPaintCore(part);
+            CloseSuitOver(part); // #4747
             if (_shimmer)
             {
                 // #2291: the bake swapped these parts' materials under the cloak — remember the new ones, keep the glass.

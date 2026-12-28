@@ -73,7 +73,12 @@ namespace BlocksBeyondTheStars.Client
                 _shown = null;
             }
 
-            if (_pending.Count == 0)
+            if (_pending.Count > 1 && !CanDraw(_pending.Peek()))
+            {
+                _pending.Enqueue(_pending.Dequeue()); // the others first
+            }
+
+            if (_pending.Count == 0 || !CanDraw(_pending.Peek()))
             {
                 if (_cam != null && _cam.enabled)
                 {
@@ -95,6 +100,9 @@ namespace BlocksBeyondTheStars.Client
             _lamp.enabled = true;
         }
 
+        /// <summary>#4739: the escort cruiser's hull is built beside the game on first need; its portrait waits for it.</summary>
+        private static bool CanDraw(string key) => key != EnemyCatalog.EscortCruiser || SpaceEscortCruisers.PortraitReady(_game);
+
         private static GameObject BuildModel(string key, Transform parent) => key switch
         {
             // #4435: the Guardian drone / UFO ship's block hull, as in flight; the hand-built model without the ship
@@ -102,7 +110,7 @@ namespace BlocksBeyondTheStars.Client
             EnemyCatalog.SpaceDroneCommander => GuardianHullOr(key, parent, SpaceView.BuildDroneModel), // #4449: its own hull, a layout that is no ship
             EnemyCatalog.Ufo => GuardianHullOr(key, parent, SpaceView.BuildUfoModel),
             EnemyCatalog.Cruiser => SpaceView.BuildCruiserModel(parent),
-            EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent), // #3900: the boss — the windows, the long barrel
+            EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent, _game, picture: true), // #4739: the boss — its own ship
             EnemyCatalog.BanditShip => SpaceView.BuildBanditShipModel(parent), // the hand-built raider (its voxel hull is the server's)
             EnemyCatalog.HunterShuttle => SpaceView.BuildHunterShuttleModel(parent), // #3097: the hand-built lander
             GuardianGiantRules.EnemyKey => GuardianGiantModel.BuildPortrait(parent), // #3676: the block-limb boss, standing and lit

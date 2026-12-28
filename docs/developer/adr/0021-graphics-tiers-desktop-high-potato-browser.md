@@ -48,7 +48,8 @@ client on High the graphics shall look as good as they can; on Potato the deskto
   classic emitter reach, draws needle and palm crowns as far forms on the outer crown cells plus the spire, device forms
   with hard edges, rounded avatar and tool parts, and bakes the plant far pictures on the desktop. **Potato** is Low
   minus the rest: needle and palm crowns are the plain leaf-block shell, avatar and tool parts are plain boxes, and no
-  plant far picture is baked. A preset change in a loaded world remeshes the loaded chunks when it crosses Low; the
+  plant far picture is baked. A preset change in a loaded world remeshes the loaded chunks when it crosses Low (and
+  between Medium and High since #4729: the tufts of the crowns are Medium's alone); the
   emitter reach is fixed per world and the figures' rounding per run.
 - A feature that differs by tier has to be looked at on the tiers it names, the browser included. For the 2026-11-22
   look neither the frame cost on the four presets nor a browser build has been checked yet; that is the open issue

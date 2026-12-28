@@ -14,13 +14,14 @@ namespace BlocksBeyondTheStars.GameServer;
 /// (#4482) is coined at the settlement's mission board, but it names the officer as its giver and a child asks the officer.
 /// His talk (<c>data/dialogs.json</c>, <c>job: police_officer</c>) has three replies:
 /// <list type="bullet">
-/// <item><b>"Got a job for me?"</b> (<see cref="PoliceJobConsequence"/>): a caught robber of THIS station is turned in here
-/// (as at the board); a robber still at large is named again; otherwise this settlement's "Wanted: …" job — the very id its
+/// <item><b>"Got a job for me?"</b> (<see cref="PoliceJobConsequence"/>): a caught robber — of any station, #4742 — is turned
+/// in here (as at the board); a robber still at large is named again, and when he is not to be found from here the officer
+/// offers to swap the job (<c>GameServerPoliceSwap.cs</c>); otherwise this settlement's "Wanted: …" job — the very id its
 /// board offers (<see cref="EnsurePoliceMission"/>), the same rules (one police job at a time) — is taken in conversation,
 /// its hideout goes on the map, and the officer says who it is (and that he sells shock cuffs when the player has none).
 /// Without bandits (the option off, or Creative/Sandbox) it is quiet here: no robbers, no job.</item>
 /// <item><b>"Where is the robber?"</b> (<see cref="PoliceWhereConsequence"/>): the hideout of the robber the player is
-/// after goes on the map again.</item>
+/// after goes on the map again. With a job from another city or world the officer says so (#4734).</item>
 /// <item>"Bye".</item>
 /// </list>
 /// His banter line (the bubble beside the panel and the greeting at the counter) points to the wanted poster while a job is on
@@ -49,8 +50,9 @@ public sealed partial class GameServer
 
         string boardKey = SettlementPlaceKey(s);
         var p = session.State;
-        if (CaughtPoliceMission(p, boardKey) is { } caught)
+        if (CaughtPoliceMission(p) is { } caught)
         {
+            EnsurePoliceMissionDef(caught.MissionId, s);
             _dialogResponseOverride = Localize(locale, HandleTurnInMission(session, caught.MissionId, fromOfficer: true)
                 ? "dlg.police_officer.r_thanks"
                 : "dlg.police_officer.r_turnin_later");
@@ -59,9 +61,7 @@ public sealed partial class GameServer
 
         if (HeldPoliceMission(p) is { } held && PoliceMissionIds.TryParse(held.MissionId, out var heldParts))
         {
-            bool atLarge = OpenPoliceMission(p)?.MissionId == held.MissionId;
-            _dialogResponseOverride = Localize(locale, atLarge ? "dlg.police_officer.r_busy" : "dlg.police_officer.r_report_elsewhere")
-                .Replace("{name}", Localize(locale, ArrestRules.NicknameKey(heldParts.Nickname)));
+            AnswerWithRobberAtLarge(session, s, held.MissionId, heldParts);
             return;
         }
 
@@ -78,6 +78,13 @@ public sealed partial class GameServer
             return;
         }
 
+        SayPoliceJobTaken(session, parts);
+    }
+
+    /// <summary>The officer's answer to a job just taken: the robber's name, and where to get shock cuffs.</summary>
+    private void SayPoliceJobTaken(PlayerSession session, PoliceMissionIds.Parsed parts)
+    {
+        string locale = session.Locale;
         string text = Localize(locale, "dlg.police_officer.r_job").Replace("{name}", Localize(locale, ArrestRules.NicknameKey(parts.Nickname)));
         if (!CarriesItem(session, ShockCuffsItem))
         {
@@ -87,8 +94,27 @@ public sealed partial class GameServer
         _dialogResponseOverride = text;
     }
 
-    /// <summary>"Where is the robber?" — the hideout goes on the map again (the marker list is re-sent).</summary>
-    private void ApplyPoliceWhereConsequence(PlayerSession session)
+    /// <summary>What the officer says about a robber still at large (#4734): <paramref name="hereKey"/> when he hides near
+    /// this officer's own city, else that the job is from another city or another world — the map of this world shows no
+    /// marker for the latter — or that nobody can find his hideout right now.</summary>
+    private string RobberAtLargeKey(string missionId, PoliceMissionIds.Parsed parts, string boardKey, string hereKey)
+    {
+        if (PoliceSettlement(parts.Place) is not { } from)
+        {
+            return "dlg.police_officer.r_other_world";
+        }
+
+        if (!TryWantedHideout(from, missionId, out _))
+        {
+            return "dlg.police_officer.r_hidden";
+        }
+
+        return parts.Place == boardKey ? hereKey : "dlg.police_officer.r_other_city";
+    }
+
+    /// <summary>"Where is the robber?" — the hideout goes on the map again (the marker list is re-sent), or the officer says
+    /// why it is not there (<see cref="RobberAtLargeKey"/>).</summary>
+    private void ApplyPoliceWhereConsequence(PlayerSession session, ServerNpc npc)
     {
         if (OpenPoliceMission(session.State) is not { } open || !PoliceMissionIds.TryParse(open.MissionId, out var parts))
         {
@@ -97,7 +123,8 @@ public sealed partial class GameServer
         }
 
         SendMarkers(session);
-        _dialogResponseOverride = Localize(session.Locale, "dlg.police_officer.r_where")
+        string boardKey = OfficerSettlement(npc) is { } s ? SettlementPlaceKey(s) : string.Empty;
+        _dialogResponseOverride = Localize(session.Locale, RobberAtLargeKey(open.MissionId, parts, boardKey, "dlg.police_officer.r_where"))
             .Replace("{name}", Localize(session.Locale, ArrestRules.NicknameKey(parts.Nickname)));
     }
 
@@ -137,17 +164,9 @@ public sealed partial class GameServer
         return null;
     }
 
-    /// <summary>The held police mission of this station whose robber is caught (ready to turn in), or null.</summary>
-    private static MissionProgress? CaughtPoliceMission(PlayerState player, string boardKey)
-    {
-        if (HeldPoliceMission(player) is not { } held || !PoliceMissionIds.TryParse(held.MissionId, out var parts)
-            || parts.Place != boardKey)
-        {
-            return null;
-        }
-
-        return held.ObjectiveProgress.Count > 0 && held.ObjectiveProgress[0] >= 1 ? held : null;
-    }
+    /// <summary>The held police mission whose robber is caught (ready to turn in, at any station: #4742), or null.</summary>
+    private static MissionProgress? CaughtPoliceMission(PlayerState player)
+        => HeldPoliceMission(player) is { ObjectiveProgress: { Count: > 0 } progress } held && progress[0] >= 1 ? held : null;
 
     /// <summary>The police job this station's board offers the player right now (the board's own coin), or null.</summary>
     private string? OfferedPoliceMission(PlayerState player, string boardKey, SettlementInstance s)

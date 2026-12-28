@@ -503,6 +503,12 @@ public sealed class EarthCityBuildingsTests : IDisposable
             Assert.Contains(officer.Held, CityPosts.PoliceWeapons);
             Assert.Equal(CityPosts.PoliceTheme, officer.Theme);
         }
+
+        // #4741: a repaired Guardian finds its place beside the counter in every one of these stations, too.
+        server.SetPoliceNightForTest(1, 1);
+        server.RespawnSettlementNpcsForTest(7);
+        var stations = server.SettlementInstancesForTest.Where(s => !s.Ruined && s.Markers.Any(m => m.Type == CityPosts.PoliceOfficer)).Select(s => s.Name);
+        Assert.Equal(stations.OrderBy(n => n, StringComparer.Ordinal), server.RepairedGuardiansForTest.Select(g => g.Settlement).OrderBy(n => n, StringComparer.Ordinal));
     }
 
     /// <summary>The share of the nine cities, over 200 world seeds, whose draw of <paramref name="kitKey"/> holds

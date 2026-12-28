@@ -24,10 +24,34 @@ public sealed class FakeLauncher : IInstanceLauncher
         StartCount++;
         string id = "container-" + StartCount;
         Running.Add(id);
+        _containerOf[world.Id] = id;
         return id;
     }
 
-    public void Stop(string containerId) => Running.Remove(containerId);
+    public void Stop(string containerId)
+    {
+        if (!IgnoreStop)
+        {
+            Running.Remove(containerId);
+        }
+    }
+
+    /// <summary>True: a stopped container stays up, as a real one does while it drains and saves.</summary>
+    public bool IgnoreStop;
+
+    private readonly Dictionary<string, string> _containerOf = new(StringComparer.Ordinal);
+
+    /// <summary>Runs once, right after the next answer of <see cref="IsWorldRunning"/>: something happens behind the check.</summary>
+    public Action? AfterNextAnswer;
+
+    public bool IsWorldRunning(string worldId)
+    {
+        bool running = _containerOf.TryGetValue(worldId, out var id) && Running.Contains(id);
+        var after = AfterNextAnswer;
+        AfterNextAnswer = null;
+        after?.Invoke();
+        return running;
+    }
 
     /// <summary>World ids whose container object was removed (`docker rm -f bbs-world-&lt;id&gt;`).</summary>
     public readonly List<string> Removed = new();

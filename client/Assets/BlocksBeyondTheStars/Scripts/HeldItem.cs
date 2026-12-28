@@ -69,6 +69,7 @@ namespace BlocksBeyondTheStars.Client
         /// — called by GameBootstrap when the world's content goes away.</summary>
         public static void ClearItemResolvers()
         {
+            SuitSleeve.Follow(null); // #4747
             ModelResolver = null;
             StanceResolver = null;
         }
@@ -439,9 +440,10 @@ namespace BlocksBeyondTheStars.Client
         {
             if (HeldHandLook.On)
             {
-                var atlas = HandPaintAtlas(tint);
+                bool suit = SuitSleeve.Worn; // #4747: a closed suit covers the arm
+                var atlas = suit ? null : HandPaintAtlas(tint);
                 HeldHandLook.Build(parent, HandForms.Dress(boxes, curl, parts), left, atlas != null, cloth => HandMaterial(
-                    atlas != null ? Color.white : cloth == HandForms.Cloth.Cuff ? CuffShade(tint) : tint, atlas, cloth == HandForms.Cloth.Glove));
+                    suit ? SuitSleeve.ColorOf(cloth) : atlas != null ? Color.white : cloth == HandForms.Cloth.Cuff ? CuffShade(tint) : tint, atlas, cloth == HandForms.Cloth.Glove));
                 return;
             }
 
@@ -451,7 +453,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private static Color CuffShade(Color under) => new Color(under.r * 0.7f, under.g * 0.7f, under.b * 0.7f);
+        internal static Color CuffShade(Color under) => new Color(under.r * 0.7f, under.g * 0.7f, under.b * 0.7f);
 
         /// <summary>
         /// #2777: the first-person suit hand holding <paramref name="held"/> — the holder <see cref="Build"/> returned — in the
@@ -609,10 +611,10 @@ namespace BlocksBeyondTheStars.Client
             go.transform.localScale = new Vector3(box.Size.X, box.Size.Y, box.Size.Z);
             PlayerAvatar.RoundLabPart(go, go.transform.localScale); // The avatar's own rounded edges
             var renderer = go.GetComponent<Renderer>();
-            if (box.Piece == HeldHands.Piece.Cuff)
+            if (SuitSleeve.Worn || box.Piece == HeldHands.Piece.Cuff)
             {
-                // #3178: a painted arm's own colour, not the blue tint under the painting
-                renderer.sharedMaterial = HandMaterial(CuffShade(HandCuffColor(tint)), null);
+                // #3178: a painted arm's own colour, not the blue tint under the painting; #4747: a closed suit's own
+                renderer.sharedMaterial = HandMaterial(SuitSleeve.Worn ? SuitSleeve.ColorOf(box.Piece) : CuffShade(HandCuffColor(tint)), null);
                 return;
             }
 

@@ -382,7 +382,7 @@ public sealed partial class GameServer
             p.ScannedWhere[ledgerKey] = site;
         }
 
-        Send(session, DiscoveryDelta(ledgerKey, name, site));
+        Send(session, DiscoveryDelta(session, ledgerKey, name, site));
         _repo.SavePlayer(p);
     }
 

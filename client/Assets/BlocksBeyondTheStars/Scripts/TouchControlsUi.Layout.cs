@@ -19,8 +19,12 @@ namespace BlocksBeyondTheStars.Client
         private TouchCluster _publishedCluster = (TouchCluster)(-1);
         private Vector2 _publishedCanvas;
         private float _publishedScale;
+        private TouchBarState _publishedBar;
         private HudRect _nextPlaced;
         private float _nextK;
+
+        /// <summary>#4748: the hotbar slot a finger tapped; the look pad writes it, the game reads it for one frame.</summary>
+        internal readonly HotbarTap SlotTap = new HotbarTap();
 
         /// <summary>The control context the layer shows: flight (and the EVA), a driven speeder, or on foot.</summary>
         private TouchCluster CurrentCluster()
@@ -28,8 +32,21 @@ namespace BlocksBeyondTheStars.Client
                 : Game.DrivenSpeeder != null ? TouchCluster.Speeder
                 : TouchCluster.OnFoot;
 
-        /// <summary>Publishes this context's controls in HUD units when the context, the canvas size (aspect, window) or the UI
-        /// scale changed — a few compares a frame otherwise.</summary>
+        /// <summary>What the bottom of the HUD holds (#4748): the hotbar shows on foot and on a spacewalk, with the melody bar
+        /// above it while that is open; at the helm and in a vehicle there is none.</summary>
+        private TouchBarState CurrentBar(TouchCluster cluster)
+        {
+            if (cluster == TouchCluster.Speeder || (cluster == TouchCluster.Flight && !Game.InEva))
+            {
+                return TouchBarState.None;
+            }
+
+            return (Game.Views.Hud?.MelodyBarShown ?? false) ? TouchBarState.MelodyBar : TouchBarState.Hotbar;
+        }
+
+        /// <summary>Publishes this context's controls in HUD units when the context, the canvas size (aspect, window), the UI
+        /// scale or the bar at the bottom changed — a few compares a frame otherwise — and moves the buttons around the hotbar
+        /// to the same places.</summary>
         private void PublishReservation(TouchCluster cluster)
         {
             var size = ((RectTransform)_rootPanel.transform).rect.size;
@@ -39,7 +56,8 @@ namespace BlocksBeyondTheStars.Client
                 return; // the canvas scaler has not sized the canvas yet
             }
 
-            if (cluster == _publishedCluster && size == _publishedCanvas && Mathf.Approximately(scale, _publishedScale))
+            var bar = CurrentBar(cluster);
+            if (cluster == _publishedCluster && bar == _publishedBar && size == _publishedCanvas && Mathf.Approximately(scale, _publishedScale))
             {
                 return;
             }
@@ -47,7 +65,22 @@ namespace BlocksBeyondTheStars.Client
             _publishedCluster = cluster;
             _publishedCanvas = size;
             _publishedScale = scale;
-            HudZones.SetTouch(TouchReservation.For(cluster, size.x, size.y, scale));
+            _publishedBar = bar;
+            HudZones.SetTouch(TouchReservation.For(cluster, size.x, size.y, scale, bar));
+
+            var spots = TouchBarButtons.Place(cluster, size.x, size.y, scale, bar);
+            MoveTo(_prev, spots[TouchControl.Prev]);
+            MoveTo(_next, spots[TouchControl.Next]);
+            MoveTo(_contextActions, spots[TouchControl.ContextActions]);
+            MoveTo(_slotActions, spots[TouchControl.SlotActions]);
+        }
+
+        /// <summary>Puts a button on a rectangle of the touch canvas (top-left origin, y down).</summary>
+        private static void MoveTo(TouchButton button, HudRect spot)
+        {
+            var rt = (RectTransform)button.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(spot.X + (spot.W / 2f), -(spot.Y + (spot.H / 2f)));
         }
 
         /// <summary>

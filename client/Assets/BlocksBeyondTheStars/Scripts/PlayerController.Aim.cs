@@ -111,10 +111,14 @@ namespace BlocksBeyondTheStars.Client
         private bool TryAimDoor(out Vector3Int cell) => TryAimDoor(out _, out cell);
 
         /// <summary>As <see cref="TryAimDoor(out Vector3Int)"/>, also naming the door (#2147).</summary>
-        private bool TryAimDoor(out int doorId, out Vector3Int cell)
+        private bool TryAimDoor(out int doorId, out Vector3Int cell) => TryAimDoor(out doorId, out cell, out _);
+
+        /// <summary>… and how far along the aim ray it stands (#4743).</summary>
+        private bool TryAimDoor(out int doorId, out Vector3Int cell, out float doorDist)
         {
             doorId = 0;
             cell = default;
+            doorDist = float.PositiveInfinity;
             if (Game?.Views.Doors == null || Camera == null || Game?.World == null)
             {
                 return false;
@@ -122,7 +126,7 @@ namespace BlocksBeyondTheStars.Client
 
             Vector3 o = Camera.transform.position;
             Vector3 dir = Camera.transform.forward;
-            if (!Game.Views.Doors.AimDoor(o, dir, AimRayLength, out doorId, out cell, out float doorDist)
+            if (!Game.Views.Doors.AimDoor(o, dir, AimRayLength, out doorId, out cell, out doorDist)
                 || !AimCellInReach(cell.x, cell.y, cell.z))
             {
                 doorId = 0;
@@ -146,13 +150,13 @@ namespace BlocksBeyondTheStars.Client
             return true;
         }
 
-        /// <summary>#2147: the hand door E works — the aimed door when it swings by hand and its latch is within the
-        /// server's reach (3 blocks), else the nearest hand door, else 0. Distance alone used to swing the door
-        /// beside the one you were looking at. #3088: <paramref name="aimed"/> says whether it is the door under the
-        /// crosshair (the aimed tier of the interact pick) or just the nearest one (the nearby tier).</summary>
-        private int TargetHandDoor(out bool aimed)
+        /// <summary>#2147: the door E works — the aimed door when it swings by hand (#4743: or takes the key in the hand) and is
+        /// within the server's reach (3 blocks), else the nearest hand door, else 0. Distance alone used to swing the door
+        /// beside the one you were looking at. #3088: <paramref name="aimedAt"/> is how far away the door under the crosshair
+        /// stands (the aimed tier of the interact pick), infinite when it is just the nearest one (the nearby tier).</summary>
+        private int TargetDoor(out float aimedAt)
         {
-            aimed = false;
+            aimedAt = float.PositiveInfinity;
             var view = Game?.Views.Doors;
             if (view == null)
             {
@@ -160,14 +164,15 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int nearest = view.NearestHinge(transform.position, 3f);
-            if (nearest == 0)
+            if (nearest == 0 && !BlocksBeyondTheStars.Shared.State.DoorKeys.IsKey(Game.ItemInSlot(Game.SelectedHotbarSlot)))
             {
-                return 0; // no hand door in reach at all — spare the aim test
+                return 0; // no hand door in reach, and no key for another one — spare the aim test
             }
 
-            if (TryAimDoor(out int aimedDoor, out _) && view.IsHandDoor(aimedDoor) && view.DoorWithin(aimedDoor, transform.position, 3f))
+            // The doorway counts, not the leaf: a door that opens by itself stands open for whoever is near (#4743).
+            if (TryAimDoor(out int aimedDoor, out _, out float distance) && view.Locks.TakesPress(aimedDoor) && view.DoorWithin(aimedDoor, transform.position, 3f))
             {
-                aimed = true;
+                aimedAt = distance;
                 return aimedDoor;
             }
 
@@ -181,17 +186,16 @@ namespace BlocksBeyondTheStars.Client
         {
             var view = Game.Views.Doors;
             var loc = Game.Localizer;
-            if (view != null && BlocksBeyondTheStars.Shared.State.DoorKeys.IsKey(Game.ItemInSlot(Game.SelectedHotbarSlot)))
+            if (view != null && (!view.IsHandDoor(doorId)
+                || BlocksBeyondTheStars.Shared.State.DoorKeys.IsKey(Game.ItemInSlot(Game.SelectedHotbarSlot))))
             {
-                // #4620: with a key in the hand, what E does with it at this door.
-                Game.ShowMessage(view.IsHandDoor(doorId) ? view.Locks.HintFor(doorId, view.IsDoorOpen(doorId)) : loc?.Get("srv.door_key.opens_itself"));
+                // #4620: with a key in the hand, what E does with it at this door. #4743: a door that opens by itself says so,
+                // or who locked it.
+                Game.ShowMessage(view.Locks.HintFor(doorId, view.IsDoorOpen(doorId)));
                 return;
             }
 
-            string text = view != null && view.IsHandDoor(doorId)
-                ? (loc?.Get("ui.door.use_key") ?? "Open doors with {key}.").Replace("{key}", view.InteractKeyName())
-                : loc?.Get("ui.door.opens_itself") ?? "This door opens by itself when you walk up to it.";
-            Game.ShowMessage(text);
+            Game.ShowMessage((loc?.Get("ui.door.use_key") ?? "Open doors with {key}.").Replace("{key}", view?.InteractKeyName() ?? "E"));
         }
 
         /// <summary>Like <see cref="AimBlock"/>, but the march also targets the cells of parked ship OBJECTS

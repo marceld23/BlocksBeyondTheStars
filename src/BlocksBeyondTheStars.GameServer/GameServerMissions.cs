@@ -38,10 +38,11 @@ public sealed partial class GameServer
 
     private MissionDefinition? GetMissionDef(string id) => _missionDefs.TryGetValue(id, out var m) ? m : null;
 
-    /// <summary>Called when a player mines a block, to advance any matching Mine objectives.</summary>
-    private void OnBlockMined(PlayerSession session, string blockKey)
+    /// <summary>Called when a player mines a block, to advance any matching Mine objectives. <paramref name="given"/> is what
+    /// the block itself gave, without the contents of a crate.</summary>
+    private void OnBlockMined(PlayerSession session, string blockKey, IEnumerable<ItemAmount> given)
     {
-        OnAchievementMine(session, blockKey); // "Baue 5 Eisen ab" and friends ride the same event
+        OnAchievementMine(session, blockKey, given); // "Baue 5 Eisen ab" and friends ride the same event
 
         foreach (var pr in session.State.Missions)
         {
@@ -188,7 +189,8 @@ public sealed partial class GameServer
 
     /// <summary>Test hook: simulate a player mining a block — Mine objectives advance, Build objectives
     /// must NOT regress (#1116).</summary>
-    public void SimulateMineForTest(PlayerSession session, string blockKey) => OnBlockMined(session, blockKey);
+    public void SimulateMineForTest(PlayerSession session, string blockKey)
+        => OnBlockMined(session, blockKey, _content.GetBlock(blockKey)?.Drops ?? new List<ItemAmount>());
 
     /// <summary>Test hook: a mission definition's first objective, or null for an unknown mission.</summary>
     public MissionObjective? FirstObjectiveForTest(string missionId) => GetMissionDef(missionId)?.Objectives.FirstOrDefault();

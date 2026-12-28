@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.State;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace BlocksBeyondTheStars.WorldHost;
@@ -52,7 +53,7 @@ internal static class WorldEndpoints
 
         worlds.MapPost("/{id}/save", Task<IResult> (HttpContext ctx, string id) => UploadSaveAsync(s, log, ctx, id));
 
-        worlds.MapGet("/{id}/save", (HttpContext ctx, string id) => DownloadSave(s, ctx, id));
+        worlds.MapGet("/{id}/save", Task<IResult> (HttpContext ctx, string id) => DownloadSaveAsync(s, log, ctx, id));
     }
 
     internal static IResult List(WorldHostServices s, HttpContext ctx)
@@ -65,7 +66,11 @@ internal static class WorldEndpoints
         // needsNewerServer (#2464): the current server image refused the world's save as written by a newer build.
         var worlds = s.Registry.ListWorlds(account.Id)
             .Select(w => new { id = w.Id, name = w.DisplayName, status = w.Status, subdomain = w.Subdomain, hasPassword = w.HasPassword, isPublic = w.IsPublic, needsNewerServer = s.Orchestrator.NeedsNewerServer(w) });
-        return Results.Json(new { worlds });
+
+        // #4746: what an upload may be and whether one is refused anyway, so the game can say so before it sends a world.
+        string uploadRefused = account.AcceptedTermsVersion < s.Config.TermsVersion ? "terms_outdated"
+            : s.UploadLimit.IsExhausted(account.Id) ? "rate_limited" : string.Empty;
+        return Results.Json(new { worlds, saveVersion = WorldMetadata.CurrentSaveVersion, uploadMaxBytes = s.Config.UploadMaxBytes, uploadRefused });
     }
 
     // Public world browser: worlds their owners opted into listing. Requires a signed-in account (joining
@@ -460,7 +465,7 @@ internal static class WorldEndpoints
 
         if (WorldHostApi.GuardAccount(s.Config, account) is { } blocked)
         {
-            return blocked;
+            return await RefuseUploadAsync(s, ctx, blocked);
         }
 
         if (!HostRegistry.IsValidWorldId(id) || s.Registry.GetWorld(id) is not { } world)
@@ -475,25 +480,24 @@ internal static class WorldEndpoints
 
         if (!s.UploadLimit.TryPass(account.Id))
         {
-            return WorldHostApi.RateLimited(s.Metrics);
+            return await RefuseUploadAsync(s, ctx, WorldHostApi.RateLimited(s.Metrics));
         }
 
         // Only while stopped: the instance owns the file when it runs, and a mid-write copy would corrupt.
-        if (s.Registry.GetWorld(id)!.Status != WorldStatus.Stopped || s.Launcher.IsRunning(world.ContainerId))
+        if (!await s.Orchestrator.IsDownAsync(world.Id))
         {
-            return WorldHostApi.ApiError("Stop the world before uploading a save.");
+            return await RefuseUploadAsync(s, ctx, WorldHostApi.ApiError("Stop the world before uploading a save."));
         }
 
         // Stream to a temp file with a hard size cap, then validate BEFORE it replaces anything. The cap is the portal's
         // own (UploadMaxBytes): Kestrel's default request-body limit of 30,000,000 bytes sits below the 50 MB default and
         // cut every save between the two with a bare 413 before this code saw it (#2922), so this route sets Kestrel's
         // limit to the cap. A body Kestrel still refuses — declared or streamed past the cap — gets the portal's answer.
-        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodyLimit)
-        {
-            bodyLimit.MaxRequestBodySize = s.Config.UploadMaxBytes;
-        }
+        AllowUploadBody(s, ctx);
 
-        string tmp = Path.Combine(Path.GetTempPath(), $"bbs-upload-{world.Id}-{Guid.NewGuid():N}.db");
+        // The temp file lies beside the worlds, on their drive: putting it in place is then a rename. Between two drives a move
+        // is a copy, and one that breaks off (a full disk) would leave half a save as the world (#4746).
+        string tmp = SavePaths.NewUploadFile(s.Config, world.Id);
         try
         {
             await using (var file = File.Create(tmp))
@@ -531,30 +535,70 @@ internal static class WorldEndpoints
                 return WorldHostApi.ApiError(error);
             }
 
-            // Keep exactly one previous generation as a manual-recovery net, then move the upload into place.
-            string target = SavePaths.WorldDbPath(s.Config, world.Id);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            if (File.Exists(target))
+            // Keep exactly one previous generation as a manual-recovery net, then move the upload into place. A friend may
+            // have woken the world while the file came in (#4737), so it is checked again, with no wake in between.
+            string problem = string.Empty;
+            if (!await s.Orchestrator.WhileDownAsync(world.Id,
+                    () => problem = SavePaths.InstallUploadedSave(tmp, SavePaths.WorldDbPath(s.Config, world.Id))))
             {
-                File.Copy(target, target + ".bak", overwrite: true);
+                return WorldHostApi.ApiError("Stop the world before uploading a save.");
             }
 
-            File.Move(tmp, target, overwrite: true);
+            if (problem.Length > 0)
+            {
+                log.LogWarning("World {Id}: the replaced save could not be folded into one file ({Problem}); its write-ahead file is kept as world.db.bak-wal.", world.Id, problem);
+            }
+
             s.Registry.ClearSaveTooNew(world.Id); // #2464: a different save — whether the image opens it is a new question
             log.LogInformation("World '{Name}' ({Id}): save uploaded by {Account}.", WorldHostApi.LogSafe(world.DisplayName), world.Id, WorldHostApi.LogSafe(account.Name));
             return Results.Ok();
         }
         finally
         {
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* best effort */ }
+            try
+            {
+                File.Delete(tmp);
+                SavePaths.DeleteWriteAhead(tmp); // the check opened the file, which can leave its side files behind
+            }
+            catch
+            {
+                // best effort
+            }
         }
+    }
+
+    private static void AllowUploadBody(WorldHostServices s, HttpContext ctx)
+    {
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodyLimit)
+        {
+            bodyLimit.MaxRequestBodySize = s.Config.UploadMaxBytes;
+        }
+    }
+
+    // Refuses an upload before its save is wanted (#4746). The save is on its way already, and a sender reads the answer only
+    // when it has sent everything: with the body left unread Kestrel cuts the line after a few seconds (at once over its own
+    // 30 MB) and the owner reads "the connection broke" instead of the reason. So the rest is read and thrown away.
+    // "Expect: 100-continue" would spare the bytes, but the proxy in front does not wait for our word before it sends on.
+    private static async Task<IResult> RefuseUploadAsync(WorldHostServices s, HttpContext ctx, IResult refusal)
+    {
+        AllowUploadBody(s, ctx);
+        try
+        {
+            await ctx.Request.Body.CopyToAsync(Stream.Null, ctx.RequestAborted);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException)
+        {
+            // over the limit, or the sender is gone
+        }
+
+        return refusal;
     }
 
     // The answer to a save over UploadMaxBytes, whichever noticed first: Kestrel's body limit or the counted copy.
     private static IResult UploadTooLarge(WorldHostServices s)
         => WorldHostApi.ApiError($"Save exceeds the {s.Config.UploadMaxBytes / (1024 * 1024)} MB upload limit.");
 
-    internal static IResult DownloadSave(WorldHostServices s, HttpContext ctx, string id)
+    internal static async Task<IResult> DownloadSaveAsync(WorldHostServices s, ILogger log, HttpContext ctx, string id)
     {
         if (WorldHostApi.Caller(s.Registry, ctx) is not { } account)
         {
@@ -571,7 +615,7 @@ internal static class WorldEndpoints
             return WorldHostApi.NotWorldOwner();
         }
 
-        if (s.Registry.GetWorld(id)!.Status != WorldStatus.Stopped || s.Launcher.IsRunning(world.ContainerId))
+        if (!await s.Orchestrator.IsDownAsync(world.Id))
         {
             return WorldHostApi.ApiError("Stop the world before downloading its save.");
         }
@@ -582,6 +626,29 @@ internal static class WorldEndpoints
             return WorldHostApi.ApiError("This world has no save yet (it was never started).");
         }
 
-        return Results.File(path, "application/octet-stream", $"{world.Id}-world.db");
+        // #4737: a killed instance leaves its newest changes in the write-ahead file, and only world.db is sent. A copy goes
+        // out (#4750): somebody may wake the world while a slow line still reads, and the instance then writes into the file.
+        string problem = string.Empty;
+        string copy = SavePaths.NewUploadFile(s.Config, world.Id);
+        if (!await s.Orchestrator.WhileDownAsync(world.Id, () =>
+            {
+                problem = SavePaths.FoldInWriteAhead(path).Error;
+                SavePaths.CopyWhole(path, copy);
+            }))
+        {
+            return WorldHostApi.ApiError("Stop the world before downloading its save.");
+        }
+
+        if (problem.Length > 0)
+        {
+            log.LogWarning("World {Id}: the save could not be folded into one file ({Problem}); the download may miss the newest changes.", world.Id, problem);
+        }
+
+        ctx.Response.OnCompleted(() =>
+        {
+            File.Delete(copy);
+            return Task.CompletedTask;
+        });
+        return Results.File(copy, "application/octet-stream", $"{world.Id}-world.db");
     }
 }

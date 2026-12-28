@@ -190,7 +190,7 @@ public sealed partial class GameServer
             _bandits.Add(scout);
         }
 
-        string baseName = string.IsNullOrEmpty(b.Name) ? owner.State.Name ?? "?" : b.Name;
+        string baseName = string.IsNullOrEmpty(b.Name) ? owner.State.Name ?? "?" : BaseNameFor(b, owner.Locale);
         Send(owner, new ServerMessage { Text = "@srv.base.scouts:" + baseName });
         _scoutVisitToldByVega.Remove(b.Id); // a new visit: nothing said about it yet
         if (GuardReportsScouts(b, owner))

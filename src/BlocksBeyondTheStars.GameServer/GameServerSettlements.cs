@@ -151,7 +151,7 @@ public sealed partial class GameServer
         if (_wreckStamped && !_wreckClaimed && _meta.RevealedPois.Contains(_world.LocationId + "|wreck"))
         {
             var (wx, wz) = WreckPoiCenter();
-            pois.Add(new NetPoi { Type = "wreck", Name = _wreckName, X = wx, Z = wz });
+            pois.Add(new NetPoi { Type = "wreck", Name = WreckNameFor(_wreckName, session.Locale), X = wx, Z = wz });
         }
 
         foreach (var cont in _containers)

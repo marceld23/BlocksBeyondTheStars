@@ -67,6 +67,8 @@ internal interface ILightSwitchHost : IServerHost
 /// A lamp in a part of the world that is not loaded keeps its link and its light.</item>
 /// <item><b>Who may what.</b> Anyone in reach may press a switch, like opening a door. Only who may build at the switch and at
 /// the lamp may connect it; disconnecting needs the switch only.</item>
+/// <item><b>From where.</b> A lamp may also be connected or disconnected from beside the lamp (#4745): the player points it
+/// out in the next room. It has to be within the switch's range, as always.</item>
 /// </list>
 /// The links are saved per switch (<see cref="StoredLightSwitch"/>), aboard in ship-local cells under the ship's store id.
 /// </summary>
@@ -118,13 +120,13 @@ internal sealed class LightSwitchSystem
             return;
         }
 
-        if (!_host.InReach(session, cell))
+        var lamp = _host.CanonicalCell(new Vector3i(intent.LampX, intent.LampY, intent.LampZ));
+        if (!_host.InReach(session, cell) && LampReachRefusal(session, cell, lamp, intent.Action) is { } refusal)
         {
-            _host.Reject(session, Verb, "@out_of_reach");
+            _host.Reject(session, Verb, refusal);
             return;
         }
 
-        var lamp = _host.CanonicalCell(new Vector3i(intent.LampX, intent.LampY, intent.LampZ));
         switch (intent.Action)
         {
             case LightSwitchIntent.ActionFlip:
@@ -144,6 +146,19 @@ internal sealed class LightSwitchSystem
                 Drop(session, cell, lamp, intent.Frame);
                 return;
         }
+    }
+
+    /// <summary>#4745: why somebody away from the switch may not do this either, or null: a lamp in their reach and in the
+    /// switch's range may be connected and disconnected.</summary>
+    private string? LampReachRefusal(PlayerSession session, Vector3i cell, Vector3i lamp, int action)
+    {
+        if (action is not (LightSwitchIntent.ActionPick or LightSwitchIntent.ActionDrop) || !_host.InReach(session, lamp))
+        {
+            return "@out_of_reach";
+        }
+
+        var step = _host.Step(cell, lamp);
+        return LightSwitchRules.InRange(step.X, step.Y, step.Z) ? null : "@srv.light_switch.too_far";
     }
 
     // ---------------------------------------------------------------------------------------------- the press

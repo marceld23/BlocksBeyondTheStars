@@ -134,10 +134,19 @@ namespace BlocksBeyondTheStars.Client
 
                 var crownOrigin = WorldConstants.ChunkOrigin(coord);
                 view.Crowns.Setup(data.CrownCells, new Vector3Int(crownOrigin.X, crownOrigin.Y, crownOrigin.Z));
+                if (view.Tufts == null && GameLook.RecordCrownTufts)
+                {
+                    view.Tufts = view.Go.AddComponent<CrownTufts>();
+                }
             }
             else if (view.Crowns != null)
             {
                 view.Crowns.Setup(null, default);
+            }
+
+            if (view.Tufts != null)
+            {
+                view.Tufts.Setup(view.Crowns); // also when the preset no longer has any: then the cells name no open face
             }
         }
 

@@ -193,6 +193,10 @@ public sealed partial class GameServer
         return npc.Id;
     }
 
+    /// <summary>Test seam (#1793): the palette + look the client will render for every NPC.</summary>
+    public IReadOnlyList<(int Id, string Role, bool IsRobot, uint SkinRgb, uint OutfitRgb, uint LegsRgb, string Look)> NpcLooksForTest
+        => _npcs.Select(n => (n.Id, n.Role, n.IsRobot, n.SkinRgb, n.OutfitRgb, n.LegsRgb, n.Look)).ToList();
+
     /// <summary>Test seam: every NPC of the active world as one line — id, place, role, job, theme, nameplate, name, what it
     /// holds, its look, its spots, its bed and seat, its keys — in spawn order. Two runs that spawn the same people give the
     /// same lines.</summary>

@@ -16,6 +16,14 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The near crown clusters draw nothing (the far cubes stay): <c>crowns=off</c>.</summary>
         public static bool CrownsOff;
 
+        /// <summary>No tufts on the leaf faces of the middle distance (<see cref="CrownTufts"/>), only the closed far cubes there:
+        /// <c>crownmid=off</c>.</summary>
+        public static bool CrownMidOff;
+
+        /// <summary>Giant conifers are leaf cubes to the top, without boughs and spire (ChunkMesher.CrownGiants.cs):
+        /// <c>giantboughs=off</c>. Read when a chunk is meshed.</summary>
+        public static bool GiantBoughsOff;
+
         /// <summary>The grass clumps and the ground cover of bare ground draw nothing: <c>clumps=off</c>.</summary>
         public static bool ClumpsOff;
 
@@ -106,6 +114,8 @@ namespace BlocksBeyondTheStars.Client
             switch (part)
             {
                 case "crowns": CrownsOff = true; return true;
+                case "crownmid": CrownMidOff = true; return true;
+                case "giantboughs": GiantBoughsOff = true; return true;
                 case "clumps": ClumpsOff = true; return true;
                 case "plants": PlantsOff = true; return true;
                 case "growthforms": GrowthFormsOff = true; return true;

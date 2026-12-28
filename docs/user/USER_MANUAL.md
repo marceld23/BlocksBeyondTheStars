@@ -91,6 +91,17 @@ Last updated: 2026-11-22.
   **glitch.fun arcade worlds** have no player admins at all; the game's operators look after them. A world
   marked **"needs a server update"** (amber) was saved by a newer version of the game than the official
   servers run — it opens again once they are updated.
+  - **Put one of your own worlds online** (desktop version): stop the online world in its **Manage** dialog, press
+    **Upload save** and pick a world from the list of *My worlds*. The game copies it; your own world stays as it is. It asks
+    before the copy replaces the online world, because everything that was in the online world is gone then. While it
+    uploads you see how far it is, and **Cancel** stops it; the online world then is as it was before. A world may have
+    50 MB at most. If the game says that the world is still open or was not closed properly (after a crash), open it once in *My
+    worlds*, leave it through the menu and try again. If it was saved by a newer version of the game than the official servers
+    run, wait until they are updated.
+  - **Download save** keeps a copy of the online world on your computer. *Upload save* offers it again as **Downloaded
+    backup**, under the list.
+  - Before a world goes on the public list, the dialog reminds you that others can see the **signs, pictures and names**
+    in it.
 - **Join a server** (Multiplayer → *Join a server*): enter the server address, port and (if the server has one) the
   password — your player name comes from the main menu. The servers you joined before are listed on the right under
   **Recently joined**: one click on *Connect* joins again, the bin button forgets one. **Name verification:** the first join under a name claims it for your installation — later
@@ -437,7 +448,8 @@ cutscene they step aside — tap its **Skip** button to leave it, or the **Conti
 |---|---|
 | **Left stick** (bottom-left) | Move / thrust / steer |
 | **Drag** anywhere on the right | Look / steer the ship — a clear swipe that starts on a button (JUMP, MINE, FIRE, …) turns the view too while the button stays pressed, so you can hold MINE and sweep along a wall. Only the buttons act: touching the stick or the free screen never mines, places or fires |
-| **◄ ►** | Cycle hotbar slot (ship-systems bar — laser ↔ tractor beam — at the helm) |
+| **Tap a hotbar slot** | Select it — on foot and on a spacewalk. A swipe that starts on the bar still turns the view; while the melody bar is open, its tones take the taps |
+| **◄ ►** (beside the hotbar — above or below it, depending on the screen) | Cycle hotbar slot (ship-systems bar — laser ↔ tractor beam — at the helm) |
 | **…** (beside ►) | **Hotbar slot actions** on the selected slot (see §5); shown only when the menu can open |
 | **ACT** (beside ◄) | **Actions** — a list of everything you can do right now: rotate the held block, trade / dock with the player beside you, undock, back to my ship from a friend's ship, dock / undock / go over to the docked ship at the helm and on a spacewalk, loot / stash, repair a wreck, lamp, thermal vision, deploy a station in EVA, leave / refuel the speeder, … Tap an entry to do it. Shown only when something applies. A hint on screen that reads "ACT: undock" or "Store all materials (ACT)" means: find it in this list |
 | **NEXT ▶** (top-centre) | **VEGA: continue** — advance or dismiss the ship AI's line; also opens the folded VEGA tab; shown only while a line is up |
@@ -663,7 +675,9 @@ separate unlock; admins can still disable it through server world rules.
   blueprint, your own station or ship, the Guardian finale). The left bar filters them: **All** (with the Progress
   block), **To do**, **Done**, and each **category** (Mining, Building, Crafting, Exploring, Survival, Research, Story,
   Festivals) with how many of it you have done ("Mining 1/8"); click an achievement to see its description, progress
-  and **reward** on the right. Almost every goal pays an item reward — the gold banner names it
+  and **reward** on the right. The mining goals count **blocks**: grass, flowers, other plants and pumped liquids are not
+  counted; leaves, logs, crystal groups and finger corals are. The crystal goal counts every block that gives crystals. When you reach a goal, a gold
+  banner says what you did (*"Mine 10 blocks."*) and names the item reward that almost every goal pays
   (*"Reward: Pumpkin lantern ×4, Lantern ×6"*). If your pockets are full when you earn one, an orange **"Reward waiting —
   make room!"** banner names the reward and how many slots to free; as soon as there is room (drop, use or stash
   something, or board your ship when its cargo hold has space) the reward arrives by itself with the usual banner — no
@@ -1020,7 +1034,7 @@ frame rate and never changes a world's own colours or how the game plays.
   away they are pictures with the same outline); tree crowns are clusters of small cubes with gaps and leaves, and the
   giant flower, the caps of giant mushrooms and the blossoms of the Fifi plant are drawn the same way (you can still stand
   on them; a petal, leaf or cap block you place yourself stays a smooth block); conifers
-  are cones of boughs under a spire and palms have long fronds; strands hang from the crowns; animals have rounded
+  are cones of boughs under a spire, the giant ones too, and palms have long fronds; strands hang from the crowns; animals have rounded
   edges, wear fur and feathers and have toes; shallow water is clear, with the bed and the sun's light on it; the edges
   of devices and of your own forms are softened; lava, crystals and glowing plants light their surroundings farther.
   Natural rock, soil and grass show **terrain steps** — broken edges and set-back walls that run through several blocks,
@@ -1028,7 +1042,8 @@ frame rate and never changes a world's own colours or how the game plays.
   tunnel or a room you **dug out yourself** — walls you cut out of a mountain stay flat (in old worlds too).
   The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
   the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
-  clouds.
+  clouds. On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
+  look like a stack of blocks.
 - **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; by day the air
   around you is clear and the land behind it lies in cooler, paler layers; behind the last land stand soft mountain
   ranges in closed rows, each paler than the one before it (a picture, not a place — over open sea there are
@@ -1045,7 +1060,8 @@ frame rate and never changes a world's own colours or how the game plays.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
-- **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low; how
+- **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low or goes
+  between Medium and High; how
   far lava and crystals shine changes at the next world you enter.
 - **World colours (worlds created since generation 48):** every new world rolls a colour mood — balanced, vivid,
   pastel, earthy or gloomy, chosen to suit the kind of planet — and its plants, clouds, mist and water answer the colour
@@ -1268,7 +1284,8 @@ round.
   - **Energy cells recharge it on the road:** hold one and press **right-click** (gamepad: the place control), pick
     **Use** in its hotbar action ring, or press **Use** in the backpack. An **Energy Cell I** gives **50** suit energy, a
     **Power Cell** fills the suit up. The cell is used up; a full suit refuses it and you keep it. When the suit runs low
-    and you carry a cell, VEGA says so.
+    and you carry a cell, VEGA says so. A melee weapon that needs energy (the Guardian blades, for example) tells you the
+    same when the suit is too empty for a hit.
 - **Temperature** (Survival only): roughly **−5…40 °C is free**. Beyond that the suit's climate control
   drains **suit energy** — the further past the band (ice-world night, lava plain at noon, vacuum on an
   EVA), the faster — and once the energy is empty you slowly take exposure damage (≤ 3/s, the HUD says
@@ -1387,6 +1404,12 @@ round.
   tank. Press **E** on a placed bed to make it your **home spawn** (same death choice as the tank), and
   resting near it slowly mends your health — but a bed never feeds you and never recharges the suit;
   those stay the heal tank's job. A bed is **two cells long**: the foot half lands on the cell you are facing.
+- **Your own bed at home.** Press **E** on a bed in your own base (or in an ally's) and it is **your bed** from then on,
+  with a line that says so: no settler takes it, and it does not count for how many people live there. Whoever slept in it
+  gets another bed or waits for one; when there are fewer beds than people, somebody moves out as always. Every
+  player in a base can have a bed of their own. It stays yours until the bed is taken away or you set your home spawn
+  somewhere else. In a world you already play it starts the next time you use your bed. Crew bunks are never taken by
+  settlers anyway.
 - **Abandoned beds.** In a world created with this version or later, the beds in ruins and wrecks — a fallen
   village, the buried G.D.S. ruins, a giant ship wreck on a planet or in space — are **abandoned beds**: they look
   like any bed, but nobody lives there any more. You cannot lie down in one or make it your home spawn, it does not
@@ -1405,7 +1428,8 @@ round.
   effects* on, the view cuts to the pillow instead of gliding there. A bed someone is already sleeping in stays
   theirs: you get *"Someone is already sleeping here."* and stay on your feet — a tavern's **guest bed** is always free
   for travellers. Other players **see you lying** in the bed, and so do you in the third-person view (**V** switches the
-  view while you lie). A settler whose bed you borrowed waits beside it until you get up.
+  view while you lie); a figure in bed is drawn a little smaller, so its head rests on the pillow and not in the wall.
+  A settler whose bed you borrowed waits beside it until you get up.
 - **Warning tones at home.** Aboard your ship or under the roof of your own base, a vital that runs low beeps
   once instead of every few seconds; its bar keeps blinking.
 - **Campfire** (hand-crafted from logs + stone): a contained flame that never spreads. It lights the camp
@@ -2044,12 +2068,15 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     atmosphere and on worlds without air the tank counts down as usual. Three pieces do nothing special. The backpack
     and the hose belong to the suit, so the back and tank slots stay free for a jetpack and a tank.
   - **What armour looks like on you:** a chest piece plates your **upper arms, forearms and waist** too, a leg piece
-    your **shins** — so a full set covers most of your figure (your hands stay free). Every set has its own outline:
+    your **shins** — so a full set covers most of your figure (your joints and hands stay free). Every set has its own outline:
     the iron set is plain, the titanium set has a crest, a visor brim and two-tier shoulder pads, the guardian set
     a helmet closed at the front with a narrow blue slit before the eyes (#4679), cheek guards, short fins on the crown
     and stepped shoulders, the Sounders' obsidian set its tall ear fins and
     domed shoulders, the DISTRU suit a closed yellow hood with a black breathing mask, two tubes at the cheeks and a
-    glass eye strip, a black backpack with a hose and black boots. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
+    glass eye strip, a black backpack with a hose and black boots. Two suits are **closed**: under the chest piece of the
+    DISTRU suit and of the Ressaw diving suit your arms and hands are the suit's own (yellow with black gloves, milky
+    white with purple gloves), under the leg piece your legs and knees — in first person too, whatever colour or painting
+    you wear. Take the piece off and your own look is back. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
     obsidian set still need only helmet, chest and legs.
   - **Robber disguise** — the **robber mask** (head, with two breathing filters) and the black **robber jacket**
     (chest), sewn by hand from **robber cloth** that robbers drop. They protect you not at all, but wearing **both**,
@@ -2252,19 +2279,25 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   of the doorway don't count as wall. **Every door holds air** at a base and on a station (see *Bases (Grundstein)*): a closed
   room behind any door breathes, and a door is a bulkhead — a hole in one room never empties the rooms behind it.
   A door is as protected as the walls around it: in someone else's base, only they and their allies can take it down.
-- **Keys and locks:** a **Blank Key** (one iron ingot, by hand) locks a **wooden** or **hinged door** you hung yourself.
+- **Keys and locks:** a **Blank Key** (one iron ingot, by hand) locks **every door you hung yourself**.
   Hold the blank key, stand at your door and press **E**: give the door a **name** (up to 24 letters, checked like a
   sign's text) and the blank becomes its key — *"Workshop key"*. The name floats over the door. With the key in your hand
   **E** locks the door, and **E** again unlocks and opens it; the line over the door always says what E does. An
   unlocked door opens and closes as always, whatever you hold. A **locked** door stays shut for everybody without the
-  key, you included, and says which key it needs.
+  key, you included, and says which key it needs and whose door it is.
+  - **Sliding** and **energy doors** you hung yourself take a key too: look at the doorway with the blank or the key in your
+    hand and press **E**. Unlocked they open by themselves as before, locked they stay shut.
+  - With the key in your hand **E** is for the door you look at, also when a crate or a bed stands behind it. The same goes
+    for any hand door that is shut. To use the crate, step through the doorway or take something else in your hand.
   - **Whoever holds the key gets in.** Give it away, trade it, put it into a crate. For a **spare key** hold another
     blank at your own door and press **E** — also when you lost the first one.
-  - A **double door** has one lock and one name. Settlers and crew do not open a locked door and look for another way.
+  - A **double door** has one lock and one name; so does a wider gate of doors side by side. For settlers and crew a
+    **locked door is a wall**: they look for another way. Lock the only door between them and their beds or their work and
+    they cannot get there.
   - **Taking it down:** a locked door comes off only for its owner (or an admin), wherever it hangs. You get the plain
     door back; the name and the lock are gone, and the old key fits no other door.
-  - **Sliding** and **energy doors** open by themselves and take no key; neither do the doors of ships and villages. A
-    **crystal conduit** beside the door decides instead of the key.
+  - The doors of ships, villages and stations take no key. A **crystal conduit** beside the door decides instead of the
+    key.
 - The **transmuter** (the *matter forge* block or ship module, both unlocked as a blueprint) compacts spare terrain
   (sand, dirt, stone, …) into *matter dust* and synthesises it back into ore — a sink for surplus digging.
   With the **matter resynth** blueprint it also rebuilds titanium, silver and cobalt ore and lithium from dust
@@ -2932,8 +2965,10 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   warning) until you patch it — the rooms behind its doors keep their air. A **force-field block** seals an
   opening you want to keep. **Crew** (two civilians) moves in once you build a **trading post** or a **mission
   board** aboard — in a closed room; a post open to space stays unstaffed until you seal it (a hole elsewhere
-  only takes the keeper of that room). Visiting traders still dock regardless. Windows show the planet you orbit,
-  the sun and a moon. The crew keeps the **station clock**: at station night the deck lights dim and the crew
+  only takes the keeper of that room). Visiting traders still dock regardless. Windows show the planet you orbit —
+  the real one, with its lands, seas, clouds and rings, as from your cockpit — the sun and a moon. The same goes for every
+  station and every wreck you board; the wreck of an escort cruiser hangs over the planet where the cruiser fell.
+  Leave a wreck you boarded from the map and you come out at the planet it drifts beside. The crew keeps the **station clock**: at station night the deck lights dim and the crew
   sleeps in a bed on the station — one in the room of its post if there is one, else the nearest free bed
   anywhere aboard; a bed you build later is taken within seconds (see *Daily routines & jobs*).
 - **Stations are built from modules.** A new station is assembled from docking segments — an arrival hall,
@@ -2991,7 +3026,8 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   goes home. The **evening is longer**: people
   sit together from late afternoon and go to bed one by one — in a new village, when the tavern is full, some spend a
   dry evening on the **benches of the plaza**. A town has a **night watch** who walks the streets with a
-  lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
+  lantern; a city has two, each at the other end of the round, and where there is a police station the officer often walks
+  along. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
   have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
@@ -3147,7 +3183,20 @@ two town houses behind it.
 - **Asking for a job** — the officer's talk has the replies **"Do you have a job for me?"** (takes the station's
   *Wanted: …* job right there — the same one the mission board offers — names the robber and marks his hideout on
   your map; with a caught robber, it hands him over and pays the reward), **"Where is the robber hiding?"** (marks the
-  hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job.
+  hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job — and
+  none either while there is no spot around the city where a robber could hide. A **caught robber** can be reported at
+  **any police station**, not only where you got the job.
+- **Swapping a job** — are you still after a robber from **another city or another world**, or can nobody find his hideout?
+  Ask for a job: the officer offers to **swap**. You give the old job back and get the one from here. It costs nothing;
+  each station swaps **once a day**. If you say no, you keep your job, and "Where is the robber hiding?" tells you where
+  it was from.
+- **At night** — on most nights (about five of seven) the officer walks the **night round** through the city with a lantern.
+  You can talk to the officer on the way, too. Come to the station with a caught robber in the evening or at night, and the officer comes back to
+  the counter. After a night on the round the officer is up a little later. (Not in Earth's big cities.)
+- **The repaired Guardian** — in about **one of three** stations of a city stands an old machine that the officers repaired: a
+  **white** body with a chequered police band, a badge, a light bar on its head and **blue lights**. It is not an enemy and never fights.
+  By day it stands beside the counter, every night it walks the round (in Earth's big cities it stays at the counter). Talk to it (**E**). Worlds that already exist have
+  it, too.
 - **The counter** — the officer sells **police gear** for credits: binoculars, now and then thermal binoculars, shock
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
@@ -3205,7 +3254,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   next to each other. A bed, crate, post or machine inside two of your (or your allies') bases counts for the one
   whose core is **nearest**, so nothing is counted twice. All your bases on one world hold up to **32 residents
   together**; every base keeps at least its founding settler. **Mining** a base core removes that base. Walk up and
-  press **E** on a stone to **name or rename** that base and see who lives there (only the owner can).
+  press **E** on a stone to **name or rename** that base and see who lives there (only the owner can). A base nobody named
+  yet is called after its owner, and every player reads that name in their own language (*"Alex's Base"*, *"Basis von Alex"*).
 - **Who sees your base** (#2997): you, your allies and your crew mates always see it on the planet map. Anyone else
   sees it only once they have **found** it — by coming within about **64 blocks** of its core, or with a **Quantum
   scanner** planet scan of the world (*"You found a base: …"*). Found bases stay on the map. Colours: your own **teal**,
@@ -3585,7 +3635,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
   red), a **sentry post** (OFF = holds its fire), the **thumper** (a pulse starts its run), a **water spout**
-  (OFF stops the water), an **energy gate** (ON lets animals through) and a **hydro tray** (a pulse harvests the
+  (OFF stops the water), an **energy fence gate** (ON lets animals through) and a **hydro tray** (a pulse harvests the
   crop into the crate beside it). Also a **force field** (ON = open; a whole field wall switches together), an
   **energy fence** (ON lets animals through), a **campfire** and a **forge** (they burn only while ON), a **heal
   tank** (OFF = it does not heal), a **flower pot** (a pulse harvests into the crate beside it), a **bed** and a
@@ -3694,11 +3744,11 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   Device Eyes, the sound blocks, lamps, phase blocks, trapdoors, displays, signal senders and receivers and the
   **ship sensor** work in your own ship — and the ship's own doors follow its wires. The ship's circuits run while
   the ship is parked (landed, or with you inside out in space) and rest in flight. Everything else — drills,
-  machines, bridges, pistons, lifts, the radio beacon, beam pad, sentry post, thumper, water spout, energy gate,
+  machines, bridges, pistons, lifts, the radio beacon, beam pad, sentry post, thumper, water spout, energy fence gate,
   hydro tray and the bio lab block — is **decoration only** in a ship: you can build it in, it just does nothing
   there, and VEGA tells you so the first time. (Aboard, the bio lab is the **Bio Lab ship module** instead — see
   § The bio lab.) On a station, build devices **aboard on the deck**, where they work; from a spacewalk the station
-  takes ordinary blocks, lamps, the sentry post, the energy gate, the hydro tray and the bio lab only.
+  takes ordinary blocks, lamps, the sentry post, the energy fence gate, the hydro tray and the bio lab only.
 - **Limits, in plain words.** A network can hold 256 blocks, a world 64 networks and 32 sensors — and one player
   may use half of each, so nobody gets locked out — 8 sound devices can play at once, and each player gets 4
   auto-drills, 4 matter senders, 4 fabricators, 2 clone tanks, 6 living clones, 8 bridge motors, 8 pistons, 4
@@ -3844,7 +3894,10 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   off and on.
 - **Light switch.** Made at the **workshop** (no blueprint) and placed on a wall. It needs no conduit: you pick its lamps
   from a list. The first **E** opens that list; later **X** ("Connect lamps") opens it again — with a gamepad or on a
-  tablet you find "Connect lamps" in the **Actions** list. The list shows every lamp within 16 blocks with its distance and
+  tablet you find "Connect lamps" in the **Actions** list. **Point at lamps** in that list lets you choose in the world:
+  walk around, look at a lamp and press **E** to connect or disconnect it, also in the next room. Connected lamps have a
+  frame. **Esc** ends it (**B** on a gamepad, the **Done** button on a tablet), and so does opening a menu or walking away.
+  The lamp of the row you point to in the list has a frame too. The list shows every lamp within 16 blocks with its distance and
   direction, and you connect up to **16** of them: furniture lamps, modern lamps, light blocks, strip lights, lanterns and
   torches. From then on **E** turns them all off, or all on when none is lit. One lamp may hang on several switches. A
   lamp with a crystal conduit beside it keeps following the Crystal Net. Anybody may press your switch, but only
@@ -3951,7 +4004,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 - **Nothing hides under a frozen sea** (worlds created since generation 27): villages, camps, ruins, chests and the
   other buildings stand on dry land — and where one has to go onto a frozen sea, it stands on stilts **above** the ice,
   never on the seabed under it. A **crashed wreck** near your landing spot lies on dry land too, or on top of the ice
-  (or floating at the water line) when there is no dry ground close by. Your ship may still land on thick sea ice.
+  (or floating at the water line) when there is no dry ground close by. Its name (*"Wreck of the …"*) is in your language. Your ship may still land on thick sea ice.
 - **SPS access codes** (`access_code`) are the rare item used to claim a factory as your base. You get them
   two ways, both uncommon: as loot from a **treasure chest**, or by **buying** one from a general trader (it costs a
   lot of credits and is in stock only every third day). Keep one if you find it — it's your key to turning a factory
@@ -4174,7 +4227,13 @@ worlds created with a game version that has generation 43 have them; an older wo
     shadow.
   - **Its eyes glow** → a **laser** along its gaze — get behind a wall or a block; cover stops it.
   - **It tears a rock out of the ground** → it **throws** it at where you stood — keep moving.
-  - At **half its armour** it gets angry: it is faster, attacks more often and calls **two Guardian robots** (twice at most).
+  - At **half its armour** it gets angry at once: it is faster, attacks more often and calls **two Guardian robots** (twice at
+    most).
+  - **While it stands up and while it flies into its rage nothing can hurt it**: your hits bounce off with a flash and a
+    clang and cost no suit energy (nor the Guardian speeder's). Wait a moment, then strike again.
+  - Its armour also slows down **fast guns** (laser pistol, blasters, the Guardian laser's single shots): one shot about
+    every 0.8 seconds counts, the ones between bounce off and are free. Swords, bows, slower guns and the Guardian laser's
+    held beam work as always. Friends each count for themselves.
   - If you hide, it stands still and **searches** with its eye. It never breaks a block, and it never walks into deep
     water, into lava or down a cliff — and never far from where it lay. Hit it between its attacks: melee, guns, your
     base's sentry posts and your hunter robot all hurt it.
@@ -4271,16 +4330,22 @@ worlds created with a game version that has generation 43 have them; an older wo
 
 ### The escort cruiser (the space boss)
 - Sometimes VEGA warns of **a jump signature** — and about twelve seconds later a big Guardian cruiser with a long
-  barrel comes out of hyperspace, far away from you. A boss bar at the top shows its hull and shield, and the boss music
+  barrel comes out of hyperspace, far away from you. It is many times as long as your own ship — and it is the very ship
+  whose wreck you can board later. You can hit it anywhere from the bow to the stern. A boss bar at the top shows its hull and shield, and the boss music
   plays. It never comes in the start system or in a peaceful world, and only when your ship carries weapons.
 - Its **mega laser** warns you first: the barrel glows, a thin aiming line points at your ship and the HUD says so. Do a
   **barrel roll** just before it fires, fly out of its reach or get behind an asteroid. A hit never destroys a healthy
   ship at once. At half hull the cruiser gets angry, fires more often and calls two drones.
-- **Flying away is fine**: if nobody is near for a while, it jumps away again.
+- An **ion pulse** drops its shield at once.
+- **Flying away is fine**: if nobody is near for a while, it jumps away again. If you lose your ship to it, VEGA gives you
+  a short tip for the next try: use the ion pulse, and repair your hull first.
 - A beaten cruiser stays as a **wreck you can board** — dock, or go in through a hole on a spacewalk. Only robots are
   aboard. Every pilot who fought finds a crate of their own near the way in, and on the bridge stands a console with a
-  red light: a hacking chip turns it blue. The fight left its marks inside: charred plating round the holes, dark
-  screens and a few loose hull plates on the decks.
+  red light: a hacking chip turns it blue. Nobody was at the controls – a machine flew the ship; VEGA tells you when you
+  first come aboard, and the console, once a chip opened it, shows a log about it (on the cruiser from VEGA's story it
+  holds something else). The fight left its marks inside: charred plating round the holes, dark
+  screens and a few loose hull plates on the decks. Aboard, the line with your place says *Wreck of an escort cruiser*; it
+  is not called a station.
 - **Scan the wreck** from your ship: it reads as an *Escort cruiser wreck*, and the first scan of each wreck is worth
   knowledge.
 - With several ships in a fight, a ship that is shot down sends only its own crew home; the others fly on.
@@ -4494,7 +4559,7 @@ worlds created with a game version that has generation 43 have them; an older wo
   board — *Sneaky Sid*, *Sock Snatcher Sam* and their friends. Take the job and the robber shows up in a hideout
   **near the settlement**, marked on your planet map (key **M**). Only an **arrest with the shock cuffs** counts:
   knock him down, then cuff him while he lies there. Beat him in a normal fight and he just runs off — about a minute
-  later he is back in his hideout. Report back at the board — or to the station's **police officer** — for
+  later he is back in his hideout. Report back at a board — or to the **police officer** of any station — for
   **credits** and a small reward. The officer also hands the job out in conversation (*"Do you have a job for me?"*).
   You can hold **one police job at a time**; the robber belongs to you (another player may arrest him for you — you
   still get the reward). The job survives a restart; police jobs follow the **Bandits** option like all bounties.
@@ -4669,7 +4734,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   door, a crate or a ship station. Without looking at anyone, **E** talks to the nearest person when nothing else is
   close by (a door, a beam pad or a station keeps its own E then, and the prompt says *Look at … to talk*). Someone just
   out of reach gets you a short *Too far away to talk* instead of silence. At a
-  **vendor**, E asks *Trade or talk?* — **E** once more opens the **trade screen**, **Talk** the conversation.
+  **vendor**, the prompt reads *Trade or talk?* and E asks just that — **E** once more opens the **trade screen**, **Talk** the conversation.
   A **quartermaster** answers *Show me the jobs!* by opening the **Missions** tab on their board's jobs.
   The trade screen belongs to **the vendor you picked**: it shows their name, what they deal in (*Medicine and first
   aid*, *Monorail parts*, …), what they sell and what they buy from you — for credits (see *Vendors / market* under
@@ -4768,6 +4833,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   fortress), and your residents walk that far too. On a huge base a bed out in the open yard may take a few seconds
   before it counts — the base checks a big wall ring bit by bit. A **village's own** beds, shops and machines never count for your base, even when your
   walls take the village in — the villagers keep their homes; what you build there yourself counts as usual.
+  A bed that is a player's own (see *Your own bed at home*) brings nobody.
   **Placing a bed tells you what it did**: *"This bed counts — residents 2/32"*, that it is
   outside your base, or that your base is full; aiming at your own core shows *Residents: 2/32* too. Residents
   **take stairs, not ladders** — build a staircase to the upper floors (one-block steps; the hole in the ceiling only
@@ -4782,7 +4848,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 - **Who lives here?** Press **E** at your own base core: under the rename field a list shows **everyone who lives at
   the base** — name and job, what they are doing right now (working, resting, asleep …), **where they are** from the
   core (*"12 m to the northeast"*, or *"not here right now"*) and whether they **have a bed**. While there is room it
-  also reminds you that every bed brings one more resident. A long list scrolls (mouse wheel or the scrollbar).
+  also reminds you that every bed brings one more resident, except a player's own bed. A long list scrolls (mouse wheel or the scrollbar).
 - **E to talk.** Look at someone (or stand next to them with nothing else around) and the prompt shows
   *"Talk to … (E)"*. **Everyone talks about their job** — the trader, the quartermaster, the guard, the gardener, the
   craftsman, the woodcutter of a *Lumberjack* base and every profession; a resident without a post talks about the
@@ -6136,9 +6202,10 @@ controls line at the bottom leaves out the quick-bar keys.
   where two elements only touch diagonally (a 10 × 10 pen takes 36 elements). **One block high is enough** (it guards
   the air above too, see below), and the fence **needs no power**. Placed side by side, the blocks join into one fence —
   metal rails along the top and bottom and glowing energy beams running from block to block, with gaps you can
-  see through (but nothing can pass). Add an **energy gate** (`energy_gate`,
-  workshop — 2 metal panels + 1 energy cell + 1 circuit board) as the entrance: you and settlement folk
-  walk straight through its membrane while fauna bounce off; there is nothing to open or close.
+  see through (but nothing can pass). Add an **energy fence gate** (`energy_gate`,
+  workshop — 2 metal panels + 1 energy cell + 1 circuit board; it was called *energy gate* before) as the entrance: you and
+  settlement folk walk straight through its membrane while fauna bounce off; there is nothing to open or close. It belongs
+  into a fence: for a **house** take the **sliding door** or the **energy door**.
   **Your own penned pet stays in its pen** when you walk away: a companion more than 24 blocks behind is normally
   brought back to your side, but not while an energy fence (or a closed gate) stands between it and you.
   **The fence guards the air above it too** (#3148): a flying creature cannot cross a fence line either, up to the

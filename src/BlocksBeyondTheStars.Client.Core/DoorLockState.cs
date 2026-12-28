@@ -8,10 +8,10 @@ using BlocksBeyondTheStars.Shared.State;
 
 namespace BlocksBeyondTheStars.Client
 {
-    /// <summary>What a press of E does at a hand door, seen from the item in the player's hand (#4620).</summary>
+    /// <summary>What a press of E does at a door, seen from the item in the player's hand (#4620).</summary>
     public enum DoorUse
     {
-        /// <summary>The door opens or closes.</summary>
+        /// <summary>The lock has no say: a hand door opens or closes, one that opens by itself has nothing to press.</summary>
         Swing,
 
         /// <summary>A blank key at the own door without a lock: ask for the name, then link it.</summary>
@@ -58,7 +58,7 @@ namespace BlocksBeyondTheStars.Client
     }
 
     /// <summary>
-    /// The client's mirror of the door locks (#4620): which hand doors of this world take a key, their names and states, and
+    /// The client's mirror of the door locks (#4620): which doors of this world take a key, their names and states, and
     /// the names of all locks for the keys in the inventory. It decides what the label over a door offers and whether E opens
     /// the name dialog; the server decides again what really happens.
     /// </summary>
@@ -166,7 +166,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The lock entry of a door, or null for a door that takes no key.</summary>
         public NetDoorLock? Of(int doorId) => _byDoor.TryGetValue(doorId, out var entry) ? entry : null;
 
-        /// <summary>What E does at a hand door with <paramref name="heldItem"/> in the hand. <paramref name="mode"/> is the door's
+        /// <summary>What E does at a door with <paramref name="heldItem"/> in the hand. <paramref name="mode"/> is the door's
         /// Crystal Net mode (<see cref="NetDoor.Mode"/>): a cable beside the door wins over the lock.</summary>
         public DoorUse UseFor(int doorId, int mode, string? heldItem, string localPlayerId)
         {
@@ -186,6 +186,39 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return entry.Locked && mode == 0 ? DoorUse.NeedsKey : DoorUse.Swing;
+        }
+
+        /// <summary>#4743: whether E does something at a door that opens by itself: only with a blank for it or its key in the
+        /// hand. Without one the door is no target, and the press stays free for whatever else is there.</summary>
+        public static bool WorksAutomaticDoor(DoorUse use)
+            => use is DoorUse.LinkKey or DoorUse.SpareKey or DoorUse.Lock or DoorUse.Unlock or DoorUse.CableDecides;
+
+        /// <summary>#4743: whether E goes to the aimed door before the things behind it: nobody reaches through a shut door,
+        /// and whoever holds something for the lock means the door.</summary>
+        public static bool GoesFirst(DoorUse use, bool open) => !open || WorksAutomaticDoor(use);
+
+        /// <summary>#4743: whether a door that opens by itself tells somebody close by, unasked, why it does not help them: it is
+        /// locked, or it takes no key while the hand holds a blank.</summary>
+        public bool ExplainsItself(int doorId, int mode, string? heldItem, string localPlayerId)
+            => UseFor(doorId, mode, heldItem, localPlayerId) == DoorUse.NeedsKey || (DoorKeys.IsBlank(heldItem) && Of(doorId) == null);
+
+        /// <summary>The locale key of the line at a door: as <see cref="HintKey"/>, but a locked door of somebody else names its
+        /// owner (<c>{owner}</c>), and one that opens by itself says so where nothing can be pressed.</summary>
+        public string LineKey(int doorId, int mode, string? heldItem, string localPlayerId, bool handDoor, bool open)
+        {
+            var use = UseFor(doorId, mode, heldItem, localPlayerId);
+            var entry = Of(doorId);
+            if (use == DoorUse.NeedsKey && !string.IsNullOrEmpty(entry?.Owner) && entry!.Owner != localPlayerId)
+            {
+                return "ui.door_key.hint_locked_by";
+            }
+
+            if (use == DoorUse.Swing && !handDoor)
+            {
+                return entry == null && DoorKeys.IsKey(heldItem) ? "srv.door_key.opens_itself" : "ui.door.opens_itself";
+            }
+
+            return HintKey(use, open);
         }
 
         /// <summary>The locale key of the line over the door for a use: <c>{key}</c> is the interact key, <c>{name}</c> the

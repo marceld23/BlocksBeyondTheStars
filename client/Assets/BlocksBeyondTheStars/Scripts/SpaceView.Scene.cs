@@ -734,43 +734,37 @@ namespace BlocksBeyondTheStars.Client
         /// lens' own picture.</summary>
         private void LightBody(OrbitBody ob, Vector3 cam, float radius)
         {
-            bool turned = HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
-            Vector3 toStar = _root.transform.TransformDirection(turned ? StarLight.OnGlobe(ob.SunLocal, cam - ob.Pos, radius) : ob.SunLocal);
+            Vector3 toStar = _root.transform.TransformDirection(OrbitBodyBuilder.LightWay(ob.SunLocal, cam - ob.Pos, radius));
             if (toStar.sqrMagnitude < 1e-6f)
             {
                 return;
             }
 
             float round = SpaceLook.Round(radius);
-            if (ob.Sphere.TryGetComponent<Renderer>(out var globe))
+            var globe = ob.Sphere.TryGetComponent<Renderer>(out var globeDraw) ? globeDraw.sharedMaterial : null;
+            var ring = ob.Ring != null && ob.Ring.TryGetComponent<Renderer>(out var ringDraw) ? ringDraw.sharedMaterial : null;
+            OrbitBodyBuilder.Light(globe, ob.Planet, ob.ShellMat, ob.HazeMat, ring, toStar, radius);
+            if (globe != null)
             {
-                globe.sharedMaterial.SetVector(GlobeSunId, toStar);
-                globe.sharedMaterial.SetFloat(RoundId, round);
-                OrbitBodyBuilder.FollowPreset(globe.sharedMaterial, ob.Planet);
+                globe.SetFloat(RoundId, round);
             }
 
             if (ob.ShellMat != null)
             {
-                OrbitBodyBuilder.FollowPreset(ob.ShellMat, toStar);
                 ob.ShellMat.SetFloat(RoundId, round);
             }
 
             if (ob.HazeMat != null)
             {
-                ob.HazeMat.SetVector(RimSunId, toStar);
                 ob.HazeMat.SetFloat(RoundId, round);
-                OrbitBodyBuilder.FollowPreset(ob.HazeMat);
             }
 
-            if (ob.Ring != null && ob.Ring.TryGetComponent<Renderer>(out var ring))
+            if (ring != null)
             {
-                PlanetRings.LightFrom(ring.sharedMaterial, toStar, radius);
-                ring.sharedMaterial.SetFloat(RoundId, round);
+                ring.SetFloat(RoundId, round);
             }
         }
 
-        private static readonly int GlobeSunId = Shader.PropertyToID("_PhaseSunDir");
-        private static readonly int RimSunId = Shader.PropertyToID("_SunDir");
         private static readonly int RoundId = Shader.PropertyToID("_Round");
 
         /// <summary>The haze rim under the body's world-level weather: fog thickens it, a heatwave warms it.</summary>

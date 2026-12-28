@@ -35,7 +35,7 @@ public sealed partial class GameServer
                                                      // so it stays sealed where you spawn (centre) yet reliably
                                                      // opens before you reach it on the way out (B?: was 1.8 — so
                                                      // tight the hatch could stay shut against you, blocking the exit)
-    private const double SlideDoorAutoClose = 1.4;   // …and closes this many seconds after the last one leaves
+    internal const double SlideDoorAutoClose = 1.4;   // …and closes this many seconds after the last one leaves
     private const float HingeDoorReach = 3f;         // how close a player must stand to toggle a hinge door
 
     /// <summary>A door living in the world. Only on the server; the client sees a <see cref="NetDoor"/>.</summary>
@@ -80,13 +80,18 @@ public sealed partial class GameServer
         /// partners.
         /// </summary>
         public static bool IsPartner(ServerDoor door, ServerDoor other)
+            => DoorBlocks.IsHandOperated(door.Kind) && AreLeavesBeside(door, other);
+
+        /// <summary>#4743: the same neighbourhood for every kind of door a player hung. Two sliding or energy doors side by side
+        /// open by themselves and need no partner for that, but they share one lock.</summary>
+        public static bool AreLeavesBeside(ServerDoor door, ServerDoor other)
         {
             if (ReferenceEquals(door, other) || !door.PlayerBuilt || !other.PlayerBuilt)
             {
                 return false;
             }
 
-            if (!DoorBlocks.IsHandOperated(door.Kind) || door.Kind != other.Kind || door.AxisX != other.AxisX)
+            if (door.Kind != other.Kind || door.AxisX != other.AxisX)
             {
                 return false;
             }
@@ -390,9 +395,9 @@ public sealed partial class GameServer
     private void HandleDoorInteract(PlayerSession session, DoorInteractIntent intent)
     {
         var door = _doors.FirstOrDefault(d => d.Id == intent.DoorId);
-        if (door is null || !DoorBlocks.IsHandOperated(door.Kind))
+        if (door is null)
         {
-            return; // unknown door, or a slide door (those are server-automatic)
+            return;
         }
 
         if (!InDoorReach(session, door))
@@ -403,6 +408,11 @@ public sealed partial class GameServer
         if (_doorLockSystem.HandlePress(session, door))
         {
             return; // #4620: the key turned, or the lock said no
+        }
+
+        if (!DoorBlocks.IsHandOperated(door.Kind))
+        {
+            return; // #4743: a sliding or an energy door has a lock at most; it opens by itself (TickDoors)
         }
 
         if (door.Mode != Shared.Definitions.DoorMode.Normal)
@@ -435,7 +445,7 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Test/util entrypoint: a player toggles a hinge door they're standing at (mirrors pressing E).</summary>
+    /// <summary>Test/util entrypoint: a player presses E at a door they're standing at.</summary>
     public void InteractDoorForTest(PlayerSession session, int doorId)
         => HandleDoorInteract(session, new DoorInteractIntent { DoorId = doorId });
 

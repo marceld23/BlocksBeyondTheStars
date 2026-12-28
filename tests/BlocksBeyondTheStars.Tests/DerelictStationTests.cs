@@ -570,6 +570,28 @@ public sealed class DerelictStationTests : IDisposable
         }
     }
 
+    /// <summary>#4731: leaving a derelict boarded from the map comes out at the world it drifts beside, the one its windows show.</summary>
+    [Fact]
+    public void ADerelictBoardedFromTheMap_LetsOutAtTheWorldItDriftsBeside()
+    {
+        var server = NewServer("drl_beside", out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Justus");
+            var derelict = server.Galaxy.FindBody(GuaranteedDerelict(server))!;
+            Assert.Contains(server.Galaxy.Systems.First(s => s.Id == derelict.SystemId).Bodies, b => b.Id == derelict.ParentId);
+
+            var worlds = server.Galaxy.Systems.First(s => s.Id == derelict.SystemId).Bodies.Where(b => !string.IsNullOrEmpty(b.PlanetType)).ToList();
+            derelict.ParentId = worlds.Last(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon).Id;
+            Assert.NotEqual(worlds[0].Id, derelict.ParentId);
+            server.Travel("Justus", derelict.Id);
+            Assert.True(server.InStation("Justus"));
+            server.LeaveStation("Justus");
+            Assert.Equal(derelict.ParentId, p.CurrentLocationId);
+            server.Stop();
+        }
+    }
+
     [Fact]
     public void MinedBlocks_StayMined_AcrossARestart_TheHullFollows_AndTheBrokenPostDropsAVendor()
     {

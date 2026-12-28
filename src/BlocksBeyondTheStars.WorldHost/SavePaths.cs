@@ -26,6 +26,48 @@ public static class SavePaths
     public static string ArchivedSavesDir(WorldHostConfig config, string worldId)
         => Path.GetFullPath(Path.Combine(config.WorldsDir, "_archive", worldId, "saves"));
 
+    /// <summary>A fresh file for a save on its way in or out, on the drive of the live saves (<c>_uploads</c>, like
+    /// <c>_archive</c>, can't collide with a world id). The caller deletes it.</summary>
+    public static string NewUploadFile(WorldHostConfig config, string worldId)
+    {
+        string dir = UploadsDir(config);
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, $"{worldId}-{Guid.NewGuid():N}.db");
+    }
+
+    /// <summary>Copies a save. A copy that breaks off (a full disk) does not stay.</summary>
+    public static void CopyWhole(string save, string copy)
+    {
+        try
+        {
+            File.Copy(save, copy);
+        }
+        catch
+        {
+            File.Delete(copy);
+            throw;
+        }
+    }
+
+    /// <summary>Throws away what a WorldHost that was killed during an upload left behind. For the start, before any request:
+    /// nothing else ever looks at these files, and they are copies of players' worlds.</summary>
+    public static void ClearUploads(WorldHostConfig config)
+    {
+        try
+        {
+            if (Directory.Exists(UploadsDir(config)))
+            {
+                Directory.Delete(UploadsDir(config), recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // best effort — the next start tries again
+        }
+    }
+
+    private static string UploadsDir(WorldHostConfig config) => Path.GetFullPath(Path.Combine(config.WorldsDir, "_uploads"));
+
     /// <summary>Moves a world's saves into the archive. True when something was moved; false when there
     /// was nothing to move (a world that was never started has no saves — archiving it is just the
     /// status flip).</summary>
@@ -58,6 +100,79 @@ public static class SavePaths
                 // best effort — a straggling file handle must not block the account deletion itself
             }
         }
+    }
+
+    /// <summary>
+    /// Brings a STOPPED world's save to a clean state (#4737): writes what a killed instance left in the write-ahead file
+    /// (<c>world.db-wal</c>) into <c>world.db</c>, so the one file is the whole world. False (with the reason) when SQLite
+    /// cannot read the save; the files then stay as they are.
+    /// </summary>
+    public static (bool Ok, string Error) FoldInWriteAhead(string dbPath)
+    {
+        if (!File.Exists(dbPath) || new FileInfo(dbPath + "-wal") is not { Exists: true, Length: > 0 })
+        {
+            return (true, string.Empty);
+        }
+
+        try
+        {
+            // Unpooled (#2768): the last connection to close removes the emptied side files.
+            using var db = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
+            db.Open();
+            using var fold = db.CreateCommand();
+            fold.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            bool busy = Convert.ToInt32(fold.ExecuteScalar()) != 0; // the first column of the answer
+            return busy ? (false, "the save is in use") : (true, string.Empty);
+        }
+        catch (SqliteException ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Puts a validated upload in the place of a stopped world's save (#4737). The old save is kept as <c>world.db.bak</c>,
+    /// folded into one file; its write-ahead files go, because SQLite would replay them onto the new save.
+    /// Returns why the old save could not be folded, or an empty text: the upload is installed either way — it is also how
+    /// an owner replaces a damaged world. In that case the write-ahead file is kept too, as <c>world.db.bak-wal</c>, where
+    /// SQLite finds it when somebody opens the <c>.bak</c>.
+    /// </summary>
+    public static string InstallUploadedSave(string uploaded, string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        string problem = string.Empty;
+        if (File.Exists(target))
+        {
+            string kept = target + ".bak";
+            CopySave(target, kept);
+            problem = FoldInWriteAhead(kept).Error;
+            if (problem.Length > 0)
+            {
+                CopySave(target, kept); // SQLite may have emptied or removed the copy's write-ahead file while it tried
+            }
+        }
+
+        DeleteWriteAhead(target);
+        File.Move(uploaded, target, overwrite: true);
+        return problem;
+    }
+
+    /// <summary>Copies a save with its write-ahead file, over an older copy.</summary>
+    private static void CopySave(string from, string to)
+    {
+        DeleteWriteAhead(to);
+        File.Copy(from, to, overwrite: true);
+        if (File.Exists(from + "-wal"))
+        {
+            File.Copy(from + "-wal", to + "-wal");
+        }
+    }
+
+    /// <summary>Removes the write-ahead files beside a save (no error when there are none).</summary>
+    public static void DeleteWriteAhead(string dbPath)
+    {
+        File.Delete(dbPath + "-wal");
+        File.Delete(dbPath + "-shm");
     }
 
     private static bool MoveDir(string from, string to)
@@ -108,7 +223,14 @@ public static class SavePaths
 
             // Unpooled (#2768): leaving this scope closes the read-only handle, so the caller can move or delete the temp
             // file — without clearing every SQLite pool of the process, which could dispose a connection being opened elsewhere.
-            using var db = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
+            // "immutable": nobody else touches the upload, and a plain read-only look leaves -wal and -shm files beside it (#4746).
+            var look = new SqliteConnectionStringBuilder
+            {
+                DataSource = new Uri(Path.GetFullPath(path)).AbsoluteUri + "?immutable=1",
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            };
+            using var db = new SqliteConnection(look.ConnectionString);
             db.Open();
 
             using (var check = db.CreateCommand())

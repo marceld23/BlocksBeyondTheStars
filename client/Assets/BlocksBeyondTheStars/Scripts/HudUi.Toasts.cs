@@ -28,9 +28,9 @@ namespace BlocksBeyondTheStars.Client
         private Image _researchGlow;
         private RectTransform _researchShine;
         private TMP_Text _researchHead, _researchName;
-        private TMP_Text _researchDetail; // #3082: the reward line under an achievement's name (empty for research and festivals)
+        private HudBannerLines _researchLines; // the lines under the name: what was done (#4749) and the reward (#3082)
         private float _researchAge = -1f; // <0 = idle, no toast up
-        private const float ResearchW = 480f, ResearchH = 86f, ResearchY = 64f;
+        private const float ResearchW = AchievementBannerLayout.Width, ResearchH = AchievementBannerLayout.Height, ResearchY = AchievementBannerLayout.Top;
         private const float ResearchPop = 0.25f, ResearchHold = 3.0f, ResearchFade = 0.5f;
         private const float AchievementHold = 4.0f;
         private float _toastHoldNow = ResearchHold;                   // the hold of the toast that is up
@@ -202,7 +202,7 @@ namespace BlocksBeyondTheStars.Client
             if (sweeping)
             {
                 var ap = _researchShine.anchoredPosition;
-                ap.x = Mathf.Lerp(-80f, ResearchW + 40f, sweep);
+                ap.x = Mathf.Lerp(-80f, _researchRect.sizeDelta.x + 40f, sweep);
                 _researchShine.anchoredPosition = ap;
             }
         }
@@ -241,9 +241,12 @@ namespace BlocksBeyondTheStars.Client
             _researchName.text = string.IsNullOrEmpty(name) || name == nameKey ? loc.Get("ui.achv.title") : name;
             _researchHead.color = new Color(AchievementGold.r * 0.85f, AchievementGold.g * 0.85f, AchievementGold.b * 0.85f);
             _researchName.color = AchievementGold;
-            // #3082: the banner names the present too — "Reward: Pumpkin lantern ×4, Lantern ×6" (nothing for a reward-less one).
-            SetToastDetail(AchievementRewardText.RewardLine(AchievementRewardText.RewardsOf(Game.Content, key),
-                Game.RewardItemName, Game.RewardText), _researchHead.color);
+            // What was done (#4749: "Mine 10 blocks."), and the present — "Reward: Pumpkin lantern ×4, Lantern ×6" (#3082); an
+            // achievement without a text or without a reward leaves that line out.
+            _researchLines.Show(
+                AchievementRewardText.WhatLine(key, Game.RewardText),
+                AchievementRewardText.RewardLine(AchievementRewardText.RewardsOf(Game.Content, key), Game.RewardItemName, Game.RewardText),
+                _researchHead.color);
             var star = UiKit.Icon("map_mark_star");
             _researchIcon.enabled = star != null;
             if (star != null)
@@ -299,17 +302,8 @@ namespace BlocksBeyondTheStars.Client
             ClientAudio.Instance?.Cue("ai_blip", 0.9f);
         }
 
-        /// <summary>#3082: the banner's third line (the reward, or the slots to free). Empty hides it, and the head and the name
-        /// sit where they always sat; with a line the two move up to make room for it.</summary>
-        private void SetToastDetail(string text, Color color)
-        {
-            bool show = !string.IsNullOrEmpty(text);
-            _researchDetail.text = show ? text : string.Empty;
-            _researchDetail.color = color;
-            _researchDetail.gameObject.SetActive(show);
-            _researchHead.rectTransform.anchoredPosition = new Vector2(_researchHead.rectTransform.anchoredPosition.x, show ? -8f : -16f);
-            _researchName.rectTransform.anchoredPosition = new Vector2(_researchName.rectTransform.anchoredPosition.x, show ? -30f : -40f);
-        }
+        /// <summary>#3082: the banner's one line under the name (the slots to free, a place's offers). Empty hides it.</summary>
+        private void SetToastDetail(string text, Color color) => _researchLines.Show(string.Empty, text, color);
 
         private static readonly Color FestivalAmber = new Color(1f, 0.72f, 0.35f);
 
@@ -398,17 +392,11 @@ namespace BlocksBeyondTheStars.Client
             _researchIcon = iconGo.AddComponent<RawImage>();
             _researchIcon.raycastTarget = false;
 
-            _researchHead = UiText.Add(_researchGo.transform, 92f, 16f, ResearchW - 104f, 22f, string.Empty, 15, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _researchName = UiText.Add(_researchGo.transform, 92f, 40f, ResearchW - 104f, 30f, string.Empty, 20, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _researchHead = UiText.Add(_researchGo.transform, AchievementBannerLayout.TextX, 16f, ResearchW - 104f, 22f, string.Empty, AchievementBannerLayout.HeadSize, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _researchName = UiText.Add(_researchGo.transform, AchievementBannerLayout.TextX, 40f, ResearchW - 104f, 30f, string.Empty, AchievementBannerLayout.NameSize, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             UiText.Style(_researchHead, UiText.Look.Outline);
             UiText.Style(_researchName, UiText.Look.Outline);
-            // #3082: the reward line under an achievement's name; hidden (and head + name in their old places) when empty.
-            _researchDetail = UiText.Add(_researchGo.transform, 92f, 60f, ResearchW - 104f, 20f, string.Empty, 13, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiText.Style(_researchDetail, UiText.Look.Outline);
-            _researchDetail.enableAutoSizing = true; // a three-item present must fit the banner's width
-            _researchDetail.fontSizeMin = 9f;
-            _researchDetail.fontSizeMax = 13f;
-            _researchDetail.gameObject.SetActive(false);
+            _researchLines = new HudBannerLines(_researchRect, (RectTransform)_canvas.transform, _researchHead, _researchName);
 
             var shine = UiKit.AddImage(_researchGo.transform, -80f, -20f, 46f, ResearchH + 40f, UiKit.SolidSprite, new Color(1f, 1f, 1f, 0.16f));
             shine.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);

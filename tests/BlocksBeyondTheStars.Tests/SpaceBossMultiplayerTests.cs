@@ -180,6 +180,49 @@ public sealed class SpaceBossMultiplayerTests : IDisposable
         Assert.False(ShipOf(pilots[Bob]).Downed);
     }
 
+    // ---------------- a fight lost to the cruiser (#4740) ----------------
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AShipLostToTheCruiser_BringsVegasAdvice_ToItsPilotAlone(bool friendFlies)
+    {
+        var (server, transport, pilots) = friendFlies ? Flying("cruiser_lost_two", Alice, Bob) : Flying("cruiser_lost_one", Alice);
+        var boss = server.SpawnEscortCruiserForTest(Alice, at: new Vector3f(0f, 0f, 30f))!;
+        boss.Boss!.Speed = 0.001f;
+        boss.HeavyDamage = 0f;
+        ShipOf(pilots[Alice]).Hull = 0.5f;
+        ShipOf(pilots[Alice]).Shield = 0f;
+
+        Run(server, 1.0);
+
+        Assert.False(server.InSpace(Alice));
+        Assert.Single(transport.LineKeys(pilots[Alice]), k => k == SvGameServer.CruiserLostLine);
+        if (friendFlies)
+        {
+            Assert.True(server.InSpace(Bob));
+            Assert.DoesNotContain(SvGameServer.CruiserLostLine, transport.LineKeys(pilots[Bob]));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShipLostToSomethingElse_BringsNoCruiserAdvice(bool cruiserFarAway)
+    {
+        var (server, transport, pilots) = Flying("not_the_cruiser_" + cruiserFarAway, Alice);
+        if (cruiserFarAway)
+        {
+            server.SpawnEscortCruiserForTest(Alice, at: new Vector3f(0f, 0f, 900f))!.Boss!.Speed = 0.001f;
+        }
+
+        AlmostDown(server, pilots[Alice], Alice, 0f);
+        Run(server, 1.0);
+
+        Assert.False(server.InSpace(Alice));
+        Assert.DoesNotContain(SvGameServer.CruiserLostLine, transport.LineKeys(pilots[Alice]));
+    }
+
     // ---------------- a boss's loot ----------------
 
     /// <summary>Puts the boss between Alice and Bob (both in cannon range, outside its steady guns' damage for the

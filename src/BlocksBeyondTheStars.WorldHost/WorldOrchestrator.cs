@@ -40,6 +40,12 @@ public sealed class WorldOrchestrator
     /// #2223). WorldHost does not reference the game server, so the number is mirrored here; a test pins both.</summary>
     public const int SaveTooNewExitCode = 3;
 
+    private const string NotFoundError = "World not found.";
+    private const string NoCapacityError = "No capacity available right now — please try again later.";
+
+    /// <summary>The answer when a world is not up within the wake timeout, or its last stop is still saving then.</summary>
+    public const string NotUpInTimeError = "The world did not come up in time — please try again.";
+
     /// <summary>The wake answer for a world whose save the server image refused as too new (#2464) — mapped to the
     /// <c>world_needs_newer_server</c> code.</summary>
     public const string SaveTooNewError =
@@ -237,7 +243,7 @@ public sealed class WorldOrchestrator
     {
         if (_registry.GetWorld(worldId) is not { } world)
         {
-            return (null, "World not found.");
+            return (null, NotFoundError);
         }
 
         var gate = _wakeLocks.GetOrAdd(world.Id, _ => new SemaphoreSlim(1, 1));
@@ -282,34 +288,84 @@ public sealed class WorldOrchestrator
                 return (null, SaveTooNewError);
             }
 
-            // Capacity gate: per-instance memory caps bound ONE world, this bounds the SUM — MaxActive ×
-            // InstanceMemory is sized to fit the host, so overload becomes a friendly "try again" instead
-            // of an OOM lottery. Already-running worlds are unaffected (they returned above).
-            if (_config.MaxActiveInstances > 0 && _registry.ListActiveWorlds().Count >= _config.MaxActiveInstances)
-            {
-                return (null, "No capacity available right now — please try again later.");
-            }
-
-            string containerId;
-            try
-            {
-                _registry.SetWorldStatus(world.Id, WorldStatus.Starting, string.Empty);
-                containerId = _launcher.Start(world);
-                _registry.SetWorldStatus(world.Id, WorldStatus.Starting, containerId);
-            }
-            catch (Exception)
-            {
-                _registry.SetWorldStatus(world.Id, WorldStatus.Stopped, string.Empty);
-                return (null, "The world could not be started — please try again in a moment.");
-            }
-
-            _metrics.Woke();
-            return await AwaitHealthyAsync(_registry.GetWorld(world.Id)!).ConfigureAwait(false);
+            return await StartOnceDrainedAsync(world.Id).ConfigureAwait(false);
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    /// <summary>Starts a stopped world. It may still be saving, and starting removes its container and would cut the save off,
+    /// so that is waited for (#4750). The wait can take a while and an owner may delete the world meanwhile, which takes no
+    /// wake lock: the row and the fleet are looked at again behind it, and once more behind the start.</summary>
+    private async Task<(WorldRecord? World, string Error)> StartOnceDrainedAsync(string worldId)
+    {
+        if (FleetIsFull())
+        {
+            return (null, NoCapacityError);
+        }
+
+        if (!await WaitUntilDrainedAsync(worldId).ConfigureAwait(false))
+        {
+            return (null, NotUpInTimeError);
+        }
+
+        if (_registry.GetWorld(worldId) is not { } world)
+        {
+            return (null, NotFoundError);
+        }
+
+        if (FleetIsFull())
+        {
+            return (null, NoCapacityError);
+        }
+
+        try
+        {
+            _registry.SetWorldStatus(worldId, WorldStatus.Starting, string.Empty);
+            string containerId = _launcher.Start(world);
+            _registry.SetWorldStatus(worldId, WorldStatus.Starting, containerId);
+        }
+        catch (Exception)
+        {
+            _registry.SetWorldStatus(worldId, WorldStatus.Stopped, string.Empty);
+            return (null, "The world could not be started — please try again in a moment.");
+        }
+
+        if (_registry.GetWorld(worldId) is not { } started)
+        {
+            _launcher.Remove(worldId); // deleted while it started: nobody could ever stop this container again
+            return (null, NotFoundError);
+        }
+
+        _metrics.Woke();
+        return await AwaitHealthyAsync(started).ConfigureAwait(false);
+    }
+
+    /// <summary>Capacity gate: per-instance memory caps bound ONE world, this bounds the SUM — MaxActive × InstanceMemory is
+    /// sized to fit the host, so overload becomes a friendly "try again" instead of an OOM lottery.</summary>
+    private bool FleetIsFull()
+        => _config.MaxActiveInstances > 0 && _registry.ListActiveWorlds().Count >= _config.MaxActiveInstances;
+
+    /// <summary>Waits, under the wake lock, until a world's old container is down. The registry reads "stopped" from the
+    /// moment somebody presses Stop, while the instance drains and saves behind it. False when it is still up after the wake
+    /// timeout: then the stop is asked for again (harmless while one is pending), and the next join finds the world down.</summary>
+    private async Task<bool> WaitUntilDrainedAsync(string worldId)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(_config.WakeTimeoutSeconds);
+        while (_launcher.IsWorldRunning(worldId))
+        {
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                StopContainerInBackground(DockerCliLauncher.ContainerName(worldId));
+                return false;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     private async Task<(WorldRecord? World, string Error)> AwaitHealthyAsync(WorldRecord world)
@@ -347,7 +403,7 @@ public sealed class WorldOrchestrator
             return (null, SaveTooNewError);
         }
 
-        return (null, "The world did not come up in time — please try again.");
+        return (null, NotUpInTimeError);
     }
 
     /// <summary>True when the current server image already refused this world's save as written by a newer build
@@ -393,6 +449,11 @@ public sealed class WorldOrchestrator
     {
         string containerId = world.ContainerId; // captured before SetWorldStatus clears it
         _registry.SetWorldStatus(world.Id, WorldStatus.Stopped, string.Empty);
+        StopContainerInBackground(containerId);
+    }
+
+    private void StopContainerInBackground(string containerId)
+    {
         // LongRunning = its OWN thread, not a pooled one. `docker stop` blocks for as long as the world takes
         // to drain (up to the 180 s stop-timeout), and parking a thread-pool thread for minutes is how you
         // starve every other request on a busy host — the very thing this method exists to avoid.
@@ -418,6 +479,59 @@ public sealed class WorldOrchestrator
     /// <summary>Test seam: the drain started by the last <see cref="StopWorldInBackground"/>, so a test can
     /// await it instead of racing it. Nothing in production reads this — the whole point is not to wait.</summary>
     public Task? BackgroundStopForTest { get; private set; }
+
+    /// <summary>How long <see cref="IsDownAsync"/> waits for a container that is still saving after a stop.</summary>
+    public TimeSpan DrainPatience { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Whether a world is stopped and its container really down (#4737). "Stopped" alone is not enough: the
+    /// registry says so the moment the owner presses Stop, while the instance still saves. That mostly takes a few
+    /// seconds, so this waits a little before it says no.</summary>
+    public async Task<bool> IsDownAsync(string worldId)
+    {
+        var deadline = DateTimeOffset.UtcNow + DrainPatience;
+        while (_registry.GetWorld(worldId) is { Status: WorldStatus.Stopped })
+        {
+            if (!_launcher.IsWorldRunning(worldId))
+            {
+                return true;
+            }
+
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                return false;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+
+        return false;
+    }
+
+    /// <summary>Runs <paramref name="work"/> on a world's save files while nobody can wake the world (#4737): under its wake
+    /// lock, with status and container read again. False, and nothing done, when the world is up or being woken.</summary>
+    public async Task<bool> WhileDownAsync(string worldId, Action work)
+    {
+        var gate = _wakeLocks.GetOrAdd(worldId, _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false))
+        {
+            return false; // a join is waking it right now
+        }
+
+        try
+        {
+            if (_registry.GetWorld(worldId) is not { Status: WorldStatus.Stopped } || _launcher.IsWorldRunning(worldId))
+            {
+                return false;
+            }
+
+            work();
+            return true;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     /// <summary>Emergency lever: kills the instance outright (SIGKILL, no drain, no save) for a container
     /// that will not go down on its own. Everything since the last autosave is lost, so this is the

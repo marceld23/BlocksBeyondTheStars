@@ -287,7 +287,7 @@ public sealed partial class GameServer
         {
             if (s.State.Milestones.Add("derelict:guardian:" + station.Id))
             {
-                SendVegaLine(s, "vega.derelict.guardian", 2, station.Name);
+                SendVegaLine(s, "vega.derelict.guardian", 2, StationNameFor(s, station));
                 _repo.SavePlayer(s.State);
             }
         }

@@ -51,7 +51,7 @@ public sealed partial class GameServer
 
         if (anyChange)
         {
-            SendAchievements(session);
+            session.AchievementListDue = true;
         }
     }
 
@@ -173,16 +173,32 @@ public sealed partial class GameServer
 
         if (any)
         {
-            SendAchievements(session);
+            session.AchievementListDue = true;
+        }
+    }
+
+    /// <summary>#4749, the tick's last word on achievements: every player whose counters moved since the last tick gets the list
+    /// once, whatever moved them — a wide mining beam breaks 27 blocks in one swing. The unlock itself is not held back
+    /// (<see cref="TryAward"/>). Runs in a held world too. Nothing is lost when the player leaves first: the counters are
+    /// saved, and a join sends the list.</summary>
+    private void SendDueAchievements()
+    {
+        foreach (var s in _sessions.Values)
+        {
+            if (s.Joined && s.AchievementListDue)
+            {
+                SendAchievements(s);
+            }
         }
     }
 
     private static int CounterOf(Shared.State.PlayerState p, string counter)
         => p.AchievementCounters.TryGetValue(counter, out int v) ? v : 0;
 
-    /// <summary>Sends the player their full achievement list with live progress (join snapshot + every update).</summary>
+    /// <summary>Sends the player their full achievement list with live progress (the join, and <see cref="SendDueAchievements"/>).</summary>
     private void SendAchievements(PlayerSession session)
     {
+        session.AchievementListDue = false;
         if (_content.Achievements.Count == 0)
         {
             return;
@@ -208,19 +224,25 @@ public sealed partial class GameServer
 
     // --- Where the counters come from -----------------------------------------------------------------
 
-    /// <summary>A block was mined: bumps the "any block" tally and the per-block one, so both
-    /// <c>mine:any</c> and e.g. <c>mine:iron_ore</c> achievements advance off one event.</summary>
-    private void OnAchievementMine(PlayerSession session, string blockKey)
+    /// <summary>A block was mined: bumps the "any block" tally and the per-block one, so both <c>mine:any</c> and e.g.
+    /// <c>mine:iron_ore</c> achievements advance off one event. #4749: plants and liquids stay out of the "any block" tally
+    /// (<see cref="MinedBlockRules.CountsAsBlock"/>), and whatever <paramref name="given"/> holds crystals counts as a mined
+    /// crystal, as a craft counts under the item it makes.</summary>
+    private void OnAchievementMine(PlayerSession session, string blockKey, IEnumerable<ItemAmount> given)
     {
-        Advance(session, AchievementCounters.MineAny);
+        if (MinedBlockRules.CountsAsBlock(_content.GetBlock(blockKey)))
+        {
+            Advance(session, AchievementCounters.MineAny);
+        }
+
         if (!string.IsNullOrEmpty(blockKey))
         {
             Advance(session, AchievementCounters.Mine(blockKey));
         }
 
-        if (blockKey == Shared.World.GrowthForms.PrismClusterKey)
+        if (blockKey != MinedBlockRules.CrystalItem && MinedBlockRules.GivesCrystal(given))
         {
-            Advance(session, AchievementCounters.Mine("crystal")); // on such a world the groups stand where the loose crystals were
+            Advance(session, AchievementCounters.Mine(MinedBlockRules.CrystalItem));
         }
     }
 

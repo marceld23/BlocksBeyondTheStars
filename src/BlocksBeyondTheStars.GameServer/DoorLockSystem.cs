@@ -50,10 +50,11 @@ internal interface IDoorLockHost : IServerHost
 /// <item><b>The lock</b> is an id with a name and an owner in one small named document of the save. A door only keeps the id
 /// and whether it is shut; a key carries the id behind its item key (<see cref="DoorKeys"/>). An entry stays when its door is
 /// taken down, so an id is never given twice and an old key never fits a new door.</item>
-/// <item><b>Which doors.</b> A door a player hung in the world and works by hand. Its owner links the first key.</item>
+/// <item><b>Which doors.</b> Every door a player hung in the world. Its owner links the first key. A sliding or an energy door
+/// opens by itself while it is unlocked (#4743). Doors of settlements and ships take no key.</item>
 /// <item><b>Who may use it.</b> Whoever holds the key in the hand, wherever it came from. The owner without the key stands
 /// outside too, and links another blank as a spare.</item>
-/// <item><b>A double door</b> shares one lock. <b>A crystal cable</b> beside the door wins over the lock.</item>
+/// <item><b>Leaves side by side</b> share one lock. <b>A crystal cable</b> beside the door wins over the lock.</item>
 /// </list>
 /// </summary>
 internal sealed class DoorLockSystem
@@ -92,13 +93,13 @@ internal sealed class DoorLockSystem
     /// signal holds open is open for them too.</summary>
     internal static bool KeepsNpcsOut(GameServer.ServerDoor door) => door.Locked && door.Mode != DoorMode.HeldOpen;
 
-    /// <summary>A key is linked to a door a player hung and works by hand; sliding and energy doors open by themselves.</summary>
-    private static bool TakesKey(GameServer.ServerDoor door) => door.PlayerBuilt && DoorBlocks.IsHandOperated(door.Kind);
+    /// <summary>A key is linked to a door a player hung, whatever its kind; a settlement's or a ship's door takes none.</summary>
+    private static bool TakesKey(GameServer.ServerDoor door) => door.PlayerBuilt;
 
     // ---------------- the player's hand ----------------
 
-    /// <summary>E at a hand door in reach: the door's key turns the lock, and a locked door stays shut for everything else.
-    /// False when the lock has no say and the door swings as always.</summary>
+    /// <summary>E at a door in reach: the door's key turns the lock, and a locked door stays shut for everything else.
+    /// False when the lock has no say: a hand door swings as always, an automatic one does nothing.</summary>
     internal bool HandlePress(PlayerSession session, GameServer.ServerDoor door)
     {
         if (door.LockId == 0)
@@ -129,8 +130,9 @@ internal sealed class DoorLockSystem
         return true;
     }
 
-    /// <summary>Locks or unlocks the door and the other leaf of the same lock. Locking shuts it, unlocking opens it: with the
-    /// key in the hand one press is enough to get in, and one more to leave it locked.</summary>
+    /// <summary>Locks or unlocks the door and the other leaves of the same lock. Locking shuts it, unlocking opens it: with the
+    /// key in the hand one press is enough to get in, and one more to leave it locked. An unlocked automatic door shuts behind
+    /// the last player by itself (<c>TickDoors</c>).</summary>
     private void Turn(PlayerSession session, GameServer.ServerDoor door, bool locked)
     {
         foreach (var leaf in LeavesOf(door).Where(d => d.LockId == door.LockId).ToList())
@@ -138,6 +140,7 @@ internal sealed class DoorLockSystem
             leaf.Locked = locked;
             leaf.Open = !locked;
             leaf.NpcHeldUntil = 0;
+            leaf.AutoCloseTimer = GameServer.SlideDoorAutoClose; // or a leaf nobody stands at would snap shut again at once
             _host.StoreDoor(leaf);
             _host.DoorStateChanged(leaf);
         }
@@ -189,14 +192,9 @@ internal sealed class DoorLockSystem
 
     private string? LinkRefusal(PlayerSession session, GameServer.ServerDoor door)
     {
-        if (!DoorBlocks.IsHandOperated(door.Kind))
-        {
-            return "@srv.door_key.opens_itself";
-        }
-
         if (!TakesKey(door))
         {
-            return "@srv.door_key.not_here";
+            return DoorBlocks.IsHandOperated(door.Kind) ? "@srv.door_key.not_here" : "@srv.door_key.opens_itself";
         }
 
         if (!DoorKeys.IsBlank(HeldItem(session)))
@@ -214,7 +212,7 @@ internal sealed class DoorLockSystem
         return owner.Length == 0 ? _host.BuildRefusal(session, door) : "@srv.door_key.not_yours";
     }
 
-    /// <summary>Fits a new lock to the door, and to its other leaf when that one is the player's or an ally's and has no lock
+    /// <summary>Fits a new lock to the door, and to every other leaf that is the player's or an ally's and has no lock
     /// yet. The lock starts unlocked.</summary>
     private void FitLock(PlayerSession session, GameServer.ServerDoor door, string name)
     {
@@ -284,7 +282,7 @@ internal sealed class DoorLockSystem
 
         foreach (var other in _host.Doors)
         {
-            if (other.LockId == 0 || !GameServer.DoorPairing.IsPartner(door, other) || !Locks.TryGetValue(other.LockId, out var entry)
+            if (other.LockId == 0 || !GameServer.DoorPairing.AreLeavesBeside(door, other) || !Locks.TryGetValue(other.LockId, out var entry)
                 || (entry.Owner != door.Owner && !(alliesToo && _host.AreAllied(entry.Owner, door.Owner))))
             {
                 continue;
@@ -354,9 +352,18 @@ internal sealed class DoorLockSystem
 
     // ---------------- the book ----------------
 
-    /// <summary>The door and the other leaf of a double door.</summary>
-    private IEnumerable<GameServer.ServerDoor> LeavesOf(GameServer.ServerDoor door)
-        => _host.Doors.Where(d => ReferenceEquals(d, door) || GameServer.DoorPairing.IsPartner(door, d));
+    /// <summary>The door and every leaf that hangs beside it without a gap: the other half of a double door, or the whole row
+    /// of a wide gate.</summary>
+    private List<GameServer.ServerDoor> LeavesOf(GameServer.ServerDoor door)
+    {
+        var row = new List<GameServer.ServerDoor> { door };
+        for (int i = 0; i < row.Count; i++)
+        {
+            row.AddRange(_host.Doors.Where(d => !row.Contains(d) && GameServer.DoorPairing.AreLeavesBeside(row[i], d)).ToList());
+        }
+
+        return row;
+    }
 
     /// <summary>An id no lock of this save ever had. Drawn at random, so the keys of one save say nothing about the next.</summary>
     private uint NewId()

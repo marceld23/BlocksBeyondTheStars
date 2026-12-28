@@ -190,7 +190,7 @@ What a run reports (#4044), besides the frame times, the GPU time and the main a
   far view has every patch.
 - **Chunk work per phase** — the mesher's build time per chunk on its thread (median, p90, the longest, and how many
   cores that kept busy), the main thread's chunk pass per frame with its two parts (the copy a dispatch makes, the
-  uploads), the detail pass (tufts, meadow, clumps, plant bodies, crown clusters), the receive path (a chunk payload's
+  uploads), the detail pass (tufts, meadow, clumps, plant bodies, crown clusters and their tufts), the receive path (a chunk payload's
   decode and its handler) and the largest backlog. The pipeline feeds these counters on every platform
   (`Client.Core/ChunkWorkStats.cs`); they cost a stopwatch read per chunk.
 - **The screen** — resolution, refresh rate, render scale, MSAA and the rendering threading mode, without which a GPU
@@ -201,6 +201,16 @@ hovers 30 m up while fresh chunks stream in, so its GPU time swings from run to 
 third phase that stands the player on open ground near the spawn (`PerfProbe.Outdoor.cs` looks for the nearest column of
 land with free air around it): the still outdoor picture to compare. Its log line names the spot — check it before a
 series depends on it.
+
+`-perfAt x,y,z,yaw,pitch` puts the outdoor phase, and the sweep after it, at a place of your choice (`PerfProbe.Spot.cs`): the
+block the feet stand in, the view in degrees (0 = north, 90 = east) and how far it looks up. It waits until the land there is meshed and
+holds the view until the run ends. `Player.log` warns when the player came to rest somewhere else, and says what the crowns there cost
+to build. Use it when the thing you measure does not stand beside the spawn, a giant tree for example.
+
+Every phase has a line `crowns:` in the report (`CrownWorkStats`; `crowns` in the JSON file): the crown clusters a frame submitted, the
+tufts of the middle distance in reach and in view, the ranges they had at that moment, and how long building tufts held the main
+thread (all of it, the longest one chunk took in a frame, the longest frame). Compare the cluster count of two runs before
+you compare their times: another number means another place or another wood.
 
 `-perfFeature "a=off,b=…"` switches single cost-bearing parts off for one run, so a sweep at a fixed preset and view
 distance itemises a preset's cost; the tokens are listed in `PerfProbe.Features.cs`. Two of them compare a rule of the
@@ -233,9 +243,9 @@ one at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs
   smallest and largest round, and what the main thread saves. `within noise` means less than 0.15 ms, or rounds that do not
   agree on the sign. A negative number says that the picture without the part is dearer.
 
-The parts of the look with a switch in `LookProbe` are in the list, together with half the pixels, MSAA, a shorter shadow
+The parts of the look with a switch in `LookProbe` are in the list (`crownmid`, the tufts of the crowns, only on Medium, which alone has them), together with half the pixels, MSAA, a shorter shadow
 distance (`shadow50`), post-processing and the "Details (High)" extras. Missing are the parts that are built into meshes and
-figures, or read when a thing is made (`bevel`, `animals`, `felt`, `hand`, `cabin`, `critters`, `sleepers`, `faces`, `fargroves`), and three
+figures, or read when a thing is made (`bevel`, `giantboughs`, `animals`, `felt`, `hand`, `cabin`, `critters`, `sleepers`, `faces`, `fargroves`), and three
 that the sweep's scene does not show: `cabinlamps` and `cabinstrips` light nothing outdoors, `weatherbits` has nothing to draw in the clear
 weather the sweep holds. For all of them compare two runs, one of them with `-lookOff <part,part>`; for the cabin lamps look at the idle
 phase, which stands aboard the ship. No option holds bad weather, so two runs tell the cost of `weatherbits` only if the same weather falls

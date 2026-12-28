@@ -71,6 +71,12 @@ public sealed class GiantWreckClientTests
         Assert.Equal("<station.cruiser_wreck.name>", GiantWreckText.ChartLabel(wreck, "Wreck of an escort cruiser", Text));
         Assert.Equal("Old Halden · <ui.map.kind_derelict>", GiantWreckText.ChartLabel("derelict:sys0-0", "Old Halden", Text));
         Assert.Equal("Wanderer Seven · <ui.map.kind_giant_wreck>", GiantWreckText.ChartLabel(GiantShipRules.IdPrefix + "sys0-0", "Wanderer Seven", Text));
+
+        // #4732: aboard, the HUD's place line calls no ship's wreck a station.
+        Assert.Equal("Wrack eines Geleitkreuzers", GiantWreckText.PlaceLabel(wreck, "Wrack eines Geleitkreuzers", Text));
+        Assert.Equal("Wanderer Seven  (<ui.map.kind_giant_wreck>)", GiantWreckText.PlaceLabel(GiantShipRules.IdPrefix + "sys0-0", "Wanderer Seven", Text));
+        Assert.Equal("Old Halden  (<ui.hud.station>)", GiantWreckText.PlaceLabel("derelict:sys0-0", "Old Halden", Text));
+        Assert.Equal("Rocky Station  (<ui.hud.station>)", GiantWreckText.PlaceLabel(null, "Rocky Station", Text));
         Assert.True(GiantWreckText.IsShipWreck(GiantShipRules.IdPrefix + "sys0-0"));
         Assert.False(GiantWreckText.IsShipWreck("derelict:sys0-0"));
 
@@ -88,6 +94,7 @@ public sealed class GiantWreckClientTests
         // The Unity side asks these helpers (PR CI never compiles it).
         string scripts = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
         Assert.Contains("GiantWreckText.ChartLabel(e.Id, e.Name, L)", File.ReadAllText(Path.Combine(scripts, "SpaceMap.cs")));
+        Assert.Contains("GiantWreckText.PlaceLabel(Game.StarMap?.ActiveLocationId, Game.StationName, loc.Get)", File.ReadAllText(Path.Combine(scripts, "HudUi.cs")));
         Assert.Contains("AddWrappedDetailLine(L(BlocksBeyondTheStars.Client.Core.GiantWreckText.DerelictDetail(body.Id))", File.ReadAllText(Path.Combine(scripts, "CraftingTechShipUI.Map.cs")));
     }
 

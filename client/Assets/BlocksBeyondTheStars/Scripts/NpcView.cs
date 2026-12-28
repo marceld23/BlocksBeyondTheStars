@@ -1010,6 +1010,10 @@ namespace BlocksBeyondTheStars.Client
                     {
                         avatar.SetGuardianLook(); // #1793: the G.D.S. machines — red stripe band, glowing eyes
                     }
+                    else if (RepairedGuardianLook.Is(nd.Look))
+                    {
+                        avatar.SetRepairedGuardianLook(); // #4741: a police station's repaired machine — police band, badge, blue lights
+                    }
                     else if (EscortGuardLook.Wears(nd.Look))
                     {
                         avatar.SetEscortGuardLook(); // #3897, #4480: the Guardian armour with blue lights (PlayerAvatar.EscortGuard.cs)
@@ -1209,7 +1213,8 @@ namespace BlocksBeyondTheStars.Client
         private string Label(NetNpc nd)
         {
             var loc = Game?.Localizer;
-            string role = loc != null ? loc.Get(nd.NameKey) : nd.Role;
+            // A newer server's NPC may bring a name key this client has no text for: then the plain role, not the bare key.
+            string role = loc == null ? nd.Role : loc.Get(loc.Has(nd.NameKey) ? nd.NameKey : "npc.role." + nd.Role);
             // "Name · Role" (item 12); fall back to just the role for any NPC without a coined name.
             return string.IsNullOrEmpty(nd.Name) ? role : $"{nd.Name} · {role}";
         }

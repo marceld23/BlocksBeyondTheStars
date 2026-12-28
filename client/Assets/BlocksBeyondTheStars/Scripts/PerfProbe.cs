@@ -29,7 +29,8 @@ namespace BlocksBeyondTheStars.Client
     /// Results go to <c>&lt;out&gt;/perf_baseline_&lt;platform&gt;.json</c> plus a human-readable .txt and the
     /// log; the process exits when done, so a script can run this end-to-end. Flags: <c>-perfProbe</c>,
     /// <c>-perfOut &lt;dir&gt;</c>, <c>-seed &lt;n&gt;</c>, <c>-perfIdle &lt;sec&gt;</c>, <c>-perfWalk &lt;sec&gt;</c>,
-    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs), <c>-perfSweep [list]</c>
+    /// <c>-perfOutdoor &lt;sec&gt;</c> (a third phase standing on open ground, PerfProbe.Outdoor.cs), <c>-perfAt x,y,z,yaw,pitch</c>
+    /// (at a chosen place instead, PerfProbe.Spot.cs), <c>-perfSweep [list]</c>
     /// and <c>-perfSweepRounds &lt;n&gt;</c> (at that spot, each cost-bearing part off and on again in one run, PerfProbe.Sweep.cs),
     /// <c>-lookOff a,b</c> (the whole run without these parts of the look, <see cref="LookProbe"/>),
     /// <c>-perfPreset &lt;name&gt;</c>, <c>-perfVd &lt;n&gt;</c>, and <c>-perfFeature "ssao=off|half|full,depth=off,
@@ -519,6 +520,7 @@ namespace BlocksBeyondTheStars.Client
             public float chunkPassTotalMs, chunkPassP50Ms, chunkPassP90Ms, chunkPassMaxMs;
             public float receiveTotalMs, receiveP90Ms, receiveMaxMs, storeTotalMs;
             public float detailPassTotalMs, detailPassP50Ms, detailPassP90Ms, detailPassMaxMs; // #4046
+            public CrownWorkStats.Window crowns; // the tree crowns: what was submitted, how far, and what building it took
             public float detailChunksAvg; // chunks inside a drawer's reach, per frame
             public float meshLatencyP50Ms, meshLatencyP90Ms, meshLatencyMaxMs; // from a chunk's arrival to its first mesh
         }

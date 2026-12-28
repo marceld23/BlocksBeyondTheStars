@@ -15,7 +15,10 @@ namespace BlocksBeyondTheStars.Tests;
 /// Hosted-worlds control plane (fleet phase 1): accounts (privacy-minimal, PBKDF2), the world registry
 /// with its operator quotas and stable port allocation, and the orchestrator's route-or-wake allocation —
 /// driven against a fake launcher, so the logic is covered without Docker.
+/// <para>In <see cref="RealTimeSensitiveCollection"/> for the joins that wait for a save (#4750): their half second of waiting
+/// hands the thread back, and outside the collection the test then waited minutes for xunit's queue.</para>
 /// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class WorldHostTests : IDisposable
 {
     private readonly string _root;
@@ -220,6 +223,87 @@ public sealed class WorldHostTests : IDisposable
         Assert.Equal(new[] { world.Id }, launcher.Removed);               // …and its container object dropped:
         Assert.Null(registry.GetWorld(world.Id));                         // nothing will ever wake it again
         Assert.True(System.IO.Directory.Exists(savesDir), "a plain delete must leave the saves recoverable");
+    }
+
+    /// <summary>#4750: "Stop" marks the world stopped at once while its container still saves. A join in that time must not
+    /// remove the container; it waits until the save is through.</summary>
+    [Fact]
+    public async Task JoinRightAfterStop_WaitsForTheSave_BeforeItStartsTheWorldAgainAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Saving").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true; // the container drains and saves
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        int startsWhileSaving = -1;
+        launcher.AfterNextAnswer = () =>
+        {
+            startsWhileSaving = launcher.StartCount;
+            launcher.Running.Clear(); // the save is through
+        };
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.NotNull(running);
+        Assert.Equal(string.Empty, error);
+        Assert.Equal(1, startsWhileSaving);
+        Assert.Equal(2, launcher.StartCount);
+    }
+
+    [Fact]
+    public async Task WorldDeletedWhileAJoinWaitsForItsSave_IsNotStartedAgainAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Deleted").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true;
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        launcher.AfterNextAnswer = () =>
+        {
+            orchestrator.DeleteWorld(registry.GetWorld(world.Id)!, purgeSaves: false);
+            launcher.Running.Clear(); // `docker rm -f`
+        };
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.Null(running);
+        Assert.Equal("World not found.", error);
+        Assert.Equal(1, launcher.StartCount);
+        Assert.Empty(launcher.Running);
+    }
+
+    [Fact]
+    public async Task JoinWhileTheOldContainerStaysUp_IsRefused_AndRemovesNothingAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Stuck").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true;
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        config.WakeTimeoutSeconds = 0;
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.Null(running);
+        Assert.Equal(WorldOrchestrator.NotUpInTimeError, error);
+        Assert.Equal(1, launcher.StartCount);
+        Assert.Single(launcher.Running);
+        Assert.Equal(WorldStatus.Stopped, registry.GetWorld(world.Id)!.Status);
     }
 
     [Fact]

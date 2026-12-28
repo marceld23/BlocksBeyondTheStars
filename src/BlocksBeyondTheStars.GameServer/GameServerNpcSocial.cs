@@ -96,7 +96,7 @@ public sealed partial class GameServer
     /// their job when it has a name of its own (#2598: "Innkeeper", "Doctor"), else the role.</summary>
     private void HandleRequestKnownNpcs(PlayerSession session)
     {
-        Send(session, new KnownNpcList { People = KnownNpcEntries(session.State) });
+        Send(session, new KnownNpcList { People = KnownNpcEntries(session) });
         RaiseGameEvent(session, Shared.Story.GameEventKeys.NpcPeople); // #2482: the neighbours course
     }
 

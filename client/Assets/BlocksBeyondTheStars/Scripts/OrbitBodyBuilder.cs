@@ -87,7 +87,9 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int ShadeColorId = Shader.PropertyToID("_ShadeColor");
         private static readonly int CloudSunDirId = Shader.PropertyToID("_CloudSunDir");
         private static readonly int SunShadeId = Shader.PropertyToID("_SunShade");
+        private static readonly int GlobeSunId = Shader.PropertyToID("_PhaseSunDir");
         private static readonly int BulgeId = Shader.PropertyToID("_Bulge");
+        private static readonly int CullId = Shader.PropertyToID("_Cull");
 
         /// <summary>The parts of one built body, for the owner's per-frame look (weather, spin, drift).</summary>
         internal sealed class Body
@@ -160,6 +162,38 @@ namespace BlocksBeyondTheStars.Client
             return body;
         }
 
+        /// <summary>The way to the star as a globe seen from <paramref name="toEye"/> (from its middle) is lit: on a desktop from
+        /// Medium up <see cref="StarLight.OnGlobe"/>, on the plain tiers the true direction.</summary>
+        public static Vector3 LightWay(Vector3 toStar, Vector3 toEye, float radius)
+            => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? StarLight.OnGlobe(toStar, toEye, radius) : toStar;
+
+        /// <summary>Lights the parts of a body from one side (<paramref name="toStar"/>, world space) and lets them follow the
+        /// graphics preset of the moment. Parts it does not have are null.</summary>
+        public static void Light(Material globe, PlanetType planet, Material clouds, Material rim, Material ring, Vector3 toStar, float radius)
+        {
+            if (globe != null)
+            {
+                globe.SetVector(GlobeSunId, toStar);
+                FollowPreset(globe, planet);
+            }
+
+            if (clouds != null)
+            {
+                FollowPreset(clouds, toStar);
+            }
+
+            if (rim != null)
+            {
+                rim.SetVector(SunDirId, toStar);
+                FollowPreset(rim);
+            }
+
+            if (ring != null)
+            {
+                PlanetRings.LightFrom(ring, toStar, radius);
+            }
+        }
+
         /// <summary>What the bare map lacks from orbit: the air over the lit part of the disc and — from Medium up — a fine
         /// structure that hides the small map's raster. The night side keeps the shader's own floor.</summary>
         private static void DressSurface(Body body, Vector3 sunDir)
@@ -196,6 +230,7 @@ namespace BlocksBeyondTheStars.Client
         public static void FollowPreset(Material clouds, Vector3 toStar)
         {
             clouds.SetVector(CloudSunDirId, toStar);
+            clouds.SetFloat(CullId, (float)UnityEngine.Rendering.CullMode.Back); // the shell's far half shows through a globe that stands in the sky's depth (StationBackdrop)
             var wanted = SpaceLook.Fine ? DrawnClouds : PlainClouds;
             if (wanted == null)
             {

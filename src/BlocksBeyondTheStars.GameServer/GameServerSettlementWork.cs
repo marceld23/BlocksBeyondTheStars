@@ -37,6 +37,10 @@ public sealed partial class GameServer
         {
             TickChildPlay(npc);
         }
+        else if (npc.Phase == NpcPhase.NightRound)
+        {
+            TickNightWatch(npc); // #4741: the officer or a repaired Guardian
+        }
         else if (GoesOnErrands(npc))
         {
             TickNpcErrand(npc);
@@ -102,7 +106,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>The watch's round: the plaza, where the roads leave the place and its lanterns, in the order of their
-    /// bearing from the plaza (a loop), at most <see cref="NightWatchWaypoints"/>.</summary>
+    /// bearing from the plaza (a loop), at most <see cref="NightWatchWaypoints"/> — each clear of every door (#4741,
+    /// <see cref="ClearRoundStop"/>).</summary>
     private List<Vector3f> NightWatchRound(SettlementInstance settlement)
     {
         var plaza = SettlementSquareCentre(settlement);
@@ -112,31 +117,73 @@ public sealed partial class GameServer
         {
             if (a.Kind is PlaceAnchorKind.Lamp or PlaceAnchorKind.Exit || (a.Kind == PlaceAnchorKind.Plaza && !plazaTaken))
             {
-                plazaTaken |= a.Kind == PlaceAnchorKind.Plaza;
-                points.Add(a.Spot);
+                if (ClearRoundStop(a.Spot) is { } stop && !points.Contains(stop))
+                {
+                    plazaTaken |= a.Kind == PlaceAnchorKind.Plaza;
+                    points.Add(stop);
+                }
             }
         }
 
         points.Sort((p, q) => Math.Atan2(p.Z - plaza.Z, p.X - plaza.X).CompareTo(Math.Atan2(q.Z - plaza.Z, q.X - plaza.X)));
-        while (points.Count > NightWatchWaypoints)
-        {
-            points.RemoveAt(points.Count - 1 - (points.Count % 2)); // thin it evenly enough, keep the loop's order
-        }
-
-        return points;
+        return ThinRound(points, NightWatchWaypoints);
     }
 
-    /// <summary>On duty (the routine's "Day" for the watch is the evening and the night): from waypoint to waypoint.</summary>
+    /// <summary>At most <paramref name="most"/> points of a loop, taken evenly all the way round and in its order (#4735):
+    /// the old way dropped the last bearings, so one side of a big city was never patrolled.</summary>
+    internal static List<Vector3f> ThinRound(List<Vector3f> loop, int most)
+    {
+        if (loop.Count <= most)
+        {
+            return loop;
+        }
+
+        var kept = new List<Vector3f>(most);
+        for (int i = 0; i < most; i++)
+        {
+            kept.Add(loop[i * loop.Count / most]);
+        }
+
+        return kept;
+    }
+
+    /// <summary>Where on its round a watch begins (#4735): the walkers of one place are spread over it, so a city's second
+    /// one starts half a round further on instead of walking beside the first. The police (#4741) begin by
+    /// <see cref="PoliceRoundStart"/>.</summary>
+    private int NightWatchStart(ServerNpc npc, int waypoints)
+    {
+        int walkers = 0, before = 0;
+        foreach (var other in _npcs)
+        {
+            if (other.Job != NightWatchJob || other.Settlement != npc.Settlement)
+            {
+                continue;
+            }
+
+            walkers++;
+            before += other.Id < npc.Id ? 1 : 0;
+        }
+
+        return walkers > 1 ? before * waypoints / walkers : 0;
+    }
+
+    /// <summary>On duty (the routine's "Day" for the watch is the evening and the night; <c>NightRound</c> for the police,
+    /// #4741): from waypoint to waypoint.</summary>
     private void TickNightWatch(ServerNpc npc)
     {
-        if (npc.Phase != NpcPhase.Day || npc.Pose != 0 || npc.Goal is not null
+        if (npc.Phase != (npc.Job == NightWatchJob ? NpcPhase.Day : NpcPhase.NightRound) || npc.Pose != 0 || npc.Goal is not null
             || (npc.TalkWith is not null && _uptime < npc.TalkUntil) || _uptime < npc.AttendUntil || _uptime < npc.StartledUntil)
         {
             return;
         }
 
-        if (npc.Held != NightWatchLantern)
+        if (npc.Held != NightWatchLantern && !IsRepairedGuardian(npc)) // the machine has lights of its own
         {
+            if (npc.Job != NightWatchJob)
+            {
+                npc.ErrandHeld ??= npc.Held; // the officer's weapon is back in the hand in the morning (ClearErrand)
+            }
+
             npc.Held = NightWatchLantern;
             npc.ActivityKey = NightWatchActivityKey;
             BroadcastNpcs();
@@ -154,10 +201,16 @@ public sealed partial class GameServer
             return;
         }
 
+        if (_worlds.Active.NpcPathQueue.Count > ErrandQueueSlack)
+        {
+            npc.SiteUntil = _uptime + 3.0; // the routes are busy
+            return;
+        }
+
         if (npc.Patrol is null && SettlementOfNpc(npc) is { Ruined: false } settlement)
         {
             npc.Patrol = NightWatchRound(settlement);
-            npc.PatrolIndex = 0;
+            npc.PatrolIndex = npc.Job == NightWatchJob ? NightWatchStart(npc, npc.Patrol.Count) : PoliceRoundStart(npc, npc.Patrol);
         }
 
         if (npc.Patrol is not { Count: > 1 } round)
@@ -167,15 +220,24 @@ public sealed partial class GameServer
             return;
         }
 
-        if (_worlds.Active.NpcPathQueue.Count > ErrandQueueSlack)
+        GoToNextRoundStop(npc, round);
+    }
+
+    /// <summary>On to the next stop — past one a player has hung a door at since the evening (#4741).</summary>
+    private void GoToNextRoundStop(ServerNpc npc, List<Vector3f> round)
+    {
+        for (int i = 0; i < round.Count; i++)
         {
-            npc.SiteUntil = _uptime + 3.0; // the routes are busy
-            return;
+            npc.PatrolIndex = (npc.PatrolIndex + 1) % round.Count;
+            if (ClearOfDoorways(round[npc.PatrolIndex]))
+            {
+                npc.SiteUntil = 0;
+                SetNpcGoal(npc, round[npc.PatrolIndex], NpcArrival.None, ErrandLeash);
+                return;
+            }
         }
 
-        npc.PatrolIndex = (npc.PatrolIndex + 1) % round.Count;
-        npc.SiteUntil = 0;
-        SetNpcGoal(npc, round[npc.PatrolIndex], NpcArrival.None, ErrandLeash);
+        npc.SiteUntil = _uptime + 30.0;
     }
 
     /// <summary>The lantern goes out when the shift ends.</summary>
@@ -186,7 +248,7 @@ public sealed partial class GameServer
             npc.Held = string.Empty;
         }
 
-        if (npc.Job == NightWatchJob)
+        if (npc.Job == NightWatchJob || npc.Job == Shared.Definitions.CityPosts.PoliceOfficer || IsRepairedGuardian(npc))
         {
             npc.Patrol = null; // read again at the next shift: a lantern may have come or gone
         }

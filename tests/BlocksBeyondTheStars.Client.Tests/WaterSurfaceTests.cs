@@ -142,11 +142,12 @@ public sealed class WaterSurfaceTests
     {
         // #1903: re-meshing only the edited chunk and its face neighbours left stale foam in chunks a few blocks
         // away. Brute force: every surface cell within MeshReach on the edit's level or the one below must land in
-        // one of the returned chunks, and no chunk may be returned that holds none of them.
+        // one of the returned chunks, and no chunk may be returned that holds none of them. #4728: the same goes for the
+        // open sides above and below the cell, close by, that may belong to a fall.
         const int circumference = 12000;
-        foreach (var (wx, wy, wz) in new[] { (35, 40, 40), (8, 8, 8), (16, 16, 16), (15, 0, -1), (-20, 33, 100) })
+        foreach (var (wx, wy, wz) in new[] { (35, 40, 40), (8, 8, 8), (16, 16, 16), (15, 0, -1), (-20, 33, 100), (31, 27, 47), (40, 25, 40) })
         {
-            var got = new HashSet<ChunkCoord>();
+            var got = new HashSet<ChunkCoord>(); // the set folds the chunks both parts name
             WaterSurface.ChunksInWaterReach(wx, wy, wz, circumference, got);
 
             var expected = new HashSet<ChunkCoord>();
@@ -158,6 +159,19 @@ public sealed class WaterSurfaceTests
                         expected.Add(WorldConstants.CanonicalChunk(c, circumference));
                     }
 
+            var sides = new HashSet<ChunkCoord>();
+            for (int y = wy - WaterfallDetect.HeightReach; y <= wy + WaterfallDetect.HeightReach; y++)
+                for (int x = wx - WaterfallDetect.SideReach; x <= wx + WaterfallDetect.SideReach; x++)
+                    for (int z = wz - WaterfallDetect.SideReach; z <= wz + WaterfallDetect.SideReach; z++)
+                    {
+                        var c = new ChunkCoord(WorldConstants.WorldToChunk(x), WorldConstants.WorldToChunk(y), WorldConstants.WorldToChunk(z));
+                        sides.Add(WorldConstants.CanonicalChunk(c, circumference));
+                    }
+
+            var narrow = new HashSet<ChunkCoord>();
+            WaterSurface.ChunksInSideReach(wx, wy, wz, circumference, narrow); // an edit of stone beside the water: only these
+            Assert.Equal(sides.OrderBy(c => (c.X, c.Y, c.Z)), narrow.OrderBy(c => (c.X, c.Y, c.Z)));
+            expected.UnionWith(sides);
             Assert.Equal(expected.OrderBy(c => (c.X, c.Y, c.Z)), got.OrderBy(c => (c.X, c.Y, c.Z)));
         }
     }

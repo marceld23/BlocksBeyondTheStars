@@ -498,7 +498,7 @@ tick (at least 4096 cells), and until it is done the level answers from its last
 finished one reads open, and so does every cell outside the last finished fill's box (a box that grew is open in its
 new strip until the refill is done). The budget is the full 8 cells per column up to the cap (≈1.19M cells at 385×385; the old
 600k cap starved boxes past reach ~136); running fills share a 16 MB scratch cap, finished levels a 32 MB cache cap.
-Fail-open on unloaded columns, shut doors and closed energy gates count as walls; fliers and cave dwellers stay
+Fail-open on unloaded columns, shut doors and closed energy fence gates count as walls; fliers and cave dwellers stay
 ungated — except that a flier neither spawns nor stays over a closed yard of a base that uses energy fences (#3148,
 `InFencedBaseYard` in `GameServerFences.cs`: the fence guards the air above it), hostile machines are out of scope. Independent of that fill, no land animal (nor an amphibian ashore) spawns **on a block a player
 placed** (#2521, `OnPlayerBuiltFloor`: the cell under the feet — plus the feet cell when a slab fills it — has an

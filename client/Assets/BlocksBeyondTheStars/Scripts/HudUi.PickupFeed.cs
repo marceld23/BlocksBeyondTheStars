@@ -27,13 +27,14 @@ namespace BlocksBeyondTheStars.Client
             public GameObject Go;
             public CanvasGroup Fade;
             public TMP_Text Label;
-            public float Y = float.NaN; // where it was put last
+            public Vector2 At = new Vector2(float.NaN, float.NaN); // right edge and top, where it was put last
         }
 
         private readonly System.Collections.Generic.List<PickupRow> _pickupRows = new System.Collections.Generic.List<PickupRow>();
-        private const int PickupMaxRows = 4;
-        private const float PickupRowH = 26f, PickupRowW = 380f, PickupLife = 2.5f, PickupFadeTime = 0.5f;
-        private float _pickupRightX, _pickupAnchorY; // right edge + top of the hotbar backplate
+        private readonly System.Collections.Generic.List<HudRect> _pickupTaken = new System.Collections.Generic.List<HudRect>();
+        private const int PickupMaxRows = PickupFeedLayout.MaxRows;
+        private const float PickupRowH = PickupFeedLayout.RowH, PickupRowW = 380f, PickupLife = 2.5f, PickupFadeTime = 0.5f;
+        private float _pickupRightX; // right edge of the hotbar backplate
 
         private Canvas _flyCanvas; // own overlay canvas so the visor distortion can't bend the fly-ins
 
@@ -176,33 +177,42 @@ namespace BlocksBeyondTheStars.Client
                 row.Fade.alpha = UiKit.ReducedMotion ? 1f : Mathf.Clamp01(row.Ttl / PickupFadeTime);
             }
 
-            if (changed || _pickupRows.Count > 1)
+            if (changed || _pickupRows.Count > 1 || (HudZones.Touch.Any && _pickupRows.Count > 0))
             {
-                PlacePickupRows(); // from the second row on every frame: the held item's name beside them changes with the slot
+                PlacePickupRows(); // from the second row on (by touch from the first) every frame: what stands beside them changes
             }
         }
 
         /// <summary>Stacks the rows upward from the backplate: the newest sits closest to the hotbar, and a row whose words
-        /// would run into the held item's name stands above that name, with the rows over it.</summary>
+        /// would run into the held item's name stands above that name, with the rows over it. By touch the column also keeps
+        /// clear of the thumb buttons, the gear strip and VEGA's panel (<see cref="PickupFeedLayout"/>).</summary>
         private void PlacePickupRows()
         {
-            const float iconW = 30f, gap = 12f; // the words end left of the icon (MakePickupRow) and run on to the left
-            var name = _quiet.HeldNamePlace;
-            float y = _pickupAnchorY;
+            _pickupTaken.Clear();
+            _pickupTaken.Add(_quiet.HeldNamePlace);
+            var touch = HudZones.Touch;
+            if (touch.Any)
+            {
+                _pickupTaken.AddRange(touch.Controls);
+                CollectBottomBand(_pickupTaken);
+                var vega = Game.Views.Vega;
+                if (vega != null && vega.SpeechVisible)
+                {
+                    _pickupTaken.Add(new HudRect(vega.SpeechAt.x, vega.SpeechAt.y, VegaPanel.SpeechW, VegaPanel.SpeechH));
+                    _pickupTaken.Add(vega.TouchNextSpot);
+                }
+            }
+
+            float right = PickupFeedLayout.Right(touch), y = PickupFeedLayout.Bottom;
             for (int i = _pickupRows.Count - 1; i >= 0; i--)
             {
                 var row = _pickupRows[i];
-                y -= PickupRowH;
-                float left = _pickupRightX - iconW - row.Label.preferredWidth - gap;
-                if (name.W > 0f && new HudRect(left, y + 3f, _pickupRightX - left, 20f).Overlaps(name))
+                y = PickupFeedLayout.RowY(right, row.Label.preferredWidth, y, _pickupTaken);
+                var at = new Vector2(right, y);
+                if (row.At != at)
                 {
-                    y = name.Y - PickupRowH;
-                }
-
-                if (!Mathf.Approximately(row.Y, y))
-                {
-                    row.Y = y;
-                    UiKit.Place(row.Go, _pickupRightX - PickupRowW, y, PickupRowW, PickupRowH);
+                    row.At = at;
+                    UiKit.Place(row.Go, right - PickupRowW, y, PickupRowW, PickupRowH);
                 }
             }
         }

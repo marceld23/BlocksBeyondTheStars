@@ -35,6 +35,7 @@ public sealed class WebGl2ShaderSizeTests
         "_Sc_CloudLook",
         "_Sc_RangeStyle",
         "_Sc_LookEdge",        // ... the finer light (GameLook.PublishEdgeLight)
+        "_Sc_LookCrownMid",    // ... the tufts of the crowns in the middle distance (GameLook.CrownMidNow)
         "_Sc_LookNear",        // ... the material up close (GameLook.PublishNearSurface)
         "_Sc_LookNearFine",
         "_Sc_LookGround",

@@ -78,6 +78,15 @@ forges, crops, hydro trays, saplings, sentry posts.
   (`MachineCellInside` — a machine is often stacked or under a shelf). Cached on the index (`FoundingMachines`) until its
   next rebuild; a founded base never asks. Since one bed founds a base, that bed brings two people (the founder and its
   own resident).
+- **A player's own bed (#4744, `OwnBedSystem`):** setting the respawn point at a bed of an own or allied base claims it.
+  The claim is the optional field `PlayerState.CustomSpawnBed` (the head cell as `"x,y,z"`, on `CustomSpawnBodyId`), so an
+  old save has none until the bed is used again. `ClassifyBaseIndexCell` leaves a claimed bed out of `BedHeads` — with it
+  go the count, the founding rule and the free beds. A claim is read from all stored players once, so it holds while its
+  owner is offline. It ends when the respawn point moves (another bed, a heal tank, a crew bunk) or when the block is no bed
+  any more (`OnFurnitureCellSet`). A friend's claim counts only while the alliance or the crew lasts (`RefreshBasesFor`
+  recounts); after that it ends as soon as the base's owner or an ally uses the bed. A bed has one owner; a second player gets
+  the respawn point only. The resident who slept there looks for a bed first and is not the one who moves out while somebody
+  else sleeps rough (`NextToLeave`).
 - **What a placed bed did (#2679, `OnBaseBedPlaced`, from the placement path):** a bed within the reach of a base its
   placer owns or is allied with — not aboard a parked ship, not on a station — rescans that base at once and tells the
   placer, resolved on the server in their language (two numbers do not fit one `@srv.*:arg` token):
@@ -119,7 +128,7 @@ forges, crops, hydro trays, saplings, sentry posts.
   when it changed, so a reload or a return to the planet respawns the same people in the same beds at the same jobs.
   Additive JSON, no save bump; a dissolved base's entry is pruned by `SweepDissolvedBaseResidents`. Per scan:
   1. a resident whose bed is no longer in the index *lost it in this scan*;
-  2. count unchanged (`min(32, 1 + beds)` once founded — a plan with slot 0 is founded). The surplus moves out: first a
+  2. count unchanged (`min(32, 1 + beds)` once founded, players' own beds aside — a plan with slot 0 is founded). The surplus moves out: first a
      resident who lost the bed in this scan, else the bedless resident with the highest slot, never slot 0;
   3. whoever is missing moves in at the **lowest free slot** (look, name and memory follow from the slot — a rebuilt
      bed brings back the same person — and are pinned in the record from then on);
@@ -237,6 +246,7 @@ Now and then one of them has a cold and stays at home (§6c).
 | Evening | the spot in front of `Seat` | `SitDown` → `Pose = 1` |
 | Night | the spot beside `Bed` | `LieDown` → `Pose = 2` (position mid-bed, facing foot → head) |
 | Festival (#2604, §15) | the attendee's ring spot around the village square | stand still, face the square |
+| NightRound (#4741, [POLICE.md](POLICE.md) §3) | the stops of the night watch's round (a police officer or a repaired Guardian) | stand a moment, then on |
 | Sick (§6c) | the spot in front of a chair in its own room, or beside `Bed` | `Pose = 1` or `2`, until bedtime |
 
 No seat / no bed → the resting spot, `ActivityKey = npc.activity.resting`. `StandUp` puts the NPC back on the
@@ -291,10 +301,15 @@ is within `SeatReach` and nobody lies in it; every other message of that kind cl
   gear mask (`GearLook.LyingInBed`) — no new field. The player's own position never changes, so `LyingIn` ends the pose by
   itself once the player is no longer beside the bed (a respawn, a teleport, a vehicle, space).
 - `BedPlace` (Shared) is the one answer to "where in the bed", for a sleeping NPC, for other players and for the own figure
-  in the third-person view. On a one-cell bed or bunk the body lies back by 0.4, so the head stays inside the cell.
+  in the third-person view. On a one-cell bed or bunk the body lies back by 0.4, toward the foot.
 - An NPC that arrives at its bed while a player lies in it rests beside it (`SeatWait`, like beside a taken seat) and lies
   down at a later routine check (`TakeFurnitureNowFree`).
-- Client: `PlayerAvatar.LayInBed` places all three figures. `RemotePlayers.ShowLying` drops the interpolation buffer on lying
+- Client: `PlayerAvatar.LayInBed` places all three figures, and the sleeper in a train's berth. The figure is 2.09 blocks
+  tall, longer than a bed, so it is **fitted to the bed when it is drawn** (#4733, `BedFigure` in Client.Core): its crown ends
+  at the headboard (0.9 from the middle of the place; on a one-cell bed or a bunk that is the edge of the cell) and its soles
+  inside the footboard. A grown-up is drawn at 0.89 of a full figure and lies 0.16 further down; a child only moves or shrinks
+  as far as it has to. `SetLying(false)` gives the full size back. The server's place in the bed knows nothing of it.
+  `RemotePlayers.ShowLying` drops the interpolation buffer on lying
   down and on getting up, so the figure does not slide across the room; `AnyLyingOn` feeds the "Someone is already sleeping
   here" check.
 

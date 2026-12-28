@@ -566,13 +566,59 @@ public sealed class EscortCruiserTests : IDisposable
         Assert.True(server.SpaceBossForTest(Pilot)!.Boss!.CarriesEcho);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShotAtItsBowOrItsStern_Hits_AndOnePastTheHullMisses(bool autoAim)
+    {
+        const string wing = "Wing";
+        var (server, transport, _) = InSpace("hull_" + autoAim, r => r.AutoAim = autoAim);
+        var shooter = server.AddLocalPlayer(wing);
+        shooter.Ships[shooter.ActiveShipId].Modules.Add("ship_cannon_1");
+        server.EnterSpace(wing);
+
+        // It faces the nearer pilot (toward +Z), so the wing pilot sees the whole 44 units of its side.
+        var boss = server.SpawnEscortCruiserForTest(Pilot, at: new Vector3f(100f, 0f, 0f))!;
+        boss.Boss!.Speed = 0.001f;
+        boss.DamagePerSecond = 0f;
+        boss.HeavyDamage = 0f;
+        server.ShipMove(Pilot, 100f, 0f, 30f);
+        server.ShipMove(wing, 60f, 0f, 0f);
+
+        bool Hits(float dirX, float dirZ)
+        {
+            server.Tick(1.2); // the cannon is ready again
+            server.ShipMove(wing, 60f, 0f, 0f);
+            float before = boss.Hull + boss.Shield;
+            server.FireWeapon(wing, "ship_cannon_1", boss.Id, dirX, 0f, dirZ);
+            return boss.Hull + boss.Shield < before;
+        }
+
+        Assert.True(Hits(40f, 0f), "amidships");
+        Assert.True(Hits(40f, 20f), "the bow");
+        Assert.True(Hits(40f, -20f), "the stern");
+        if (!autoAim)
+        {
+            Assert.False(Hits(40f, 40f), "well ahead of the bow");
+            Assert.Contains(transport.To<ActionRejected>(shooter), r => r.Reason == "@srv.space.missed");
+        }
+
+        Assert.False(Hits(-40f, 0f), "the other way");
+        server.ShipMove(wing, 100f, 0f, -60f); // out behind it, and past the cannon's reach to its middle: the range stays
+        server.Tick(1.2);
+        float left = boss.Hull + boss.Shield;
+        server.ShipMove(wing, 100f, 0f, -70f);
+        server.FireWeapon(wing, "ship_cannon_1", boss.Id, 0f, 0f, 1f);
+        Assert.Equal(left, boss.Hull + boss.Shield);
+    }
+
     [Fact]
     public void EveryLineOfTheBoss_ExistsInEnglishAndGerman()
     {
         string[] keys =
         {
             "enemy.escort_cruiser.name", "enemy.escort_cruiser.desc", "enemy.escort_cruiser.tip",
-            "vega.cruiser.incoming", "vega.cruiser.enraged", "vega.cruiser.gone", "vega.cruiser.down",
+            "vega.cruiser.incoming", "vega.cruiser.enraged", "vega.cruiser.gone", "vega.cruiser.down", "vega.cruiser.lost",
             "srv.cruiser.not_flying", "srv.cruiser.rules_off", "srv.cruiser.already", "srv.cruiser.summoned",
             "srv.space.ally_ship_down", "ui.space.mega_laser_warn", "ui.admin.help_cruiser",
         };

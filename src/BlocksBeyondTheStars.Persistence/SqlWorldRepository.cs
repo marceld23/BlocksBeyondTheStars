@@ -303,6 +303,7 @@ public abstract partial class SqlWorldRepository : IWorldRepository
                 LastPlayedUtc = DateTime.UtcNow.ToString("o"),
                 Mode = WorldSaveSummary.ModeOf(metadata), // #3664: the picker shows each world's mode
                 Seed = metadata.Seed, // #4079: and its seed
+                SaveVersion = metadata.SaveVersion, // #4746: and whether an online server can open it
                 Players = RosterForSidecar(), // #4495: and its players, so it can ask before a new name makes a fresh character
             };
             File.WriteAllText(_paths.MetaSidecarFile, JsonSerializer.Serialize(summary, JsonOptions));

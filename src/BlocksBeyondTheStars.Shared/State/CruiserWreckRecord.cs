@@ -19,6 +19,10 @@ public sealed class CruiserWreckRecord
     /// <summary>The star system it drifts in (a contact of every orbit of that system).</summary>
     public string SystemId { get; set; } = string.Empty;
 
+    /// <summary>#4731: the world in whose orbit the boss fell — the planet outside the wreck's windows, and where leaving it
+    /// comes out. Empty in a save from before (then the system's first world, as it always was).</summary>
+    public string BodyId { get; set; } = string.Empty;
+
     /// <summary>How many wrecks the system has held, this one included (the <c>n</c> of the id).</summary>
     public int Serial { get; set; }
 

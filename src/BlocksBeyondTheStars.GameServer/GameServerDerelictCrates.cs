@@ -202,7 +202,7 @@ public sealed partial class GameServer
                 p.ScannedWhere[key] = site;
             }
 
-            Send(session, DiscoveryDelta(key, writer, site));
+            Send(session, DiscoveryDelta(session, key, writer, site));
             Send(session, new ServerMessage { Text = string.Format(Localize(session.Locale, set.FoundToastKey), writer) });
         }
     }

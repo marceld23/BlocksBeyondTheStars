@@ -2759,7 +2759,7 @@ public sealed partial class GameServer
             {
                 Reason = reason,
                 SalvageCapsuleDropped = salvaged,
-                CustomLabel = p.CustomSpawnLabel,
+                CustomLabel = PlaceNameFor(session, p.CustomSpawnLabel),
             });
             SendInventory(session); // the salvage capsule already emptied the pockets — reflect it under the modal
             _repo.SavePlayer(p);    // a disconnect mid-choice re-offers the choice on the next join (health 0)
@@ -5547,7 +5547,7 @@ public sealed partial class GameServer
             return; // a machine's break (#3503: or an observer's): no VEGA, no mission progress, no flowerling grudge
         }
 
-        OnBlockMined(session, def.Key);
+        OnBlockMined(session, def.Key, yield.Take(fixedDrops));
         OnBlockMinedHints(session, def); // #2257: the first crystal tells what crystal can do; #2964: the first find in the backpack
         RaiseGameEvent(session, GameEventKeys.MineAny, def.Key); // #2465: the story-pack steps
         ShipAiOnBlockBroken(session, def.Key); // VEGA context tips (#1077): digging score, by-hand streak, rare-ore learned
@@ -6897,7 +6897,7 @@ public sealed partial class GameServer
             ExposureHot = session.Hazards.ExposureHot,
             Uneasy = session.Hazards.MoodUneasy,
             LifeSupportSource = p.LifeSupportSource,
-            StationName = CurrentStationName(p.PlayerId),
+            StationName = CurrentStationName(p.PlayerId, session),
             AiCoreTier = VegaCoreTier(session),
             InSpeeder = p.InSpeeder,
             InTrain = p.InTrain, // #2113
@@ -6996,7 +6996,7 @@ public sealed partial class GameServer
             LandedBodyIds = landed.ToArray(),
             KnownSystemIds = known.ToArray(),
             MyStationBodyIds = MyStationBodyIds(session.State.PlayerId), // bodies the player has a station orbiting
-            MyBases = MyBaseList(session.State.PlayerId),                // bodies the player has founded a base on
+            MyBases = MyBaseList(session.State.PlayerId, session.Locale),                // bodies the player has founded a base on
             Wormholes = WormholesFor(session, hereBody?.SystemId),           // #2242: the rifts they can see, and where the known ones lead
         });
     }
@@ -7110,7 +7110,7 @@ public sealed partial class GameServer
         return new NetBody
         {
             Id = b.Id,
-            Name = CruiserWreckNameFor(receiver, b.Id, StarMapBodyName(receiver, b)), // #3902, #3969: a cruiser's wreck and a fixed body in the receiver's language
+            Name = StarMapBodyName(receiver, b), // #3902, #3969: a cruiser's wreck and a fixed body in the receiver's language
             Kind = b.Kind.ToString(),
             PlanetType = b.PlanetType,
             Status = b.Status.ToString(),

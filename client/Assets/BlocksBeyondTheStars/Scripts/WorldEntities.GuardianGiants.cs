@@ -74,9 +74,16 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A guardian giant's shock wave landed (<see cref="GuardianGiantRules.WaveFx"/>: a stomp, a leap's landing):
         /// the local player on foot near it is pushed away from its centre (<see cref="GuardianGiantPose.WavePush"/>, falling off
-        /// like the damage). The dust, the ring and the camera shake are the giant view's, on the move's own clock.</summary>
+        /// like the damage). The dust, the ring and the camera shake are the giant view's, on the move's own clock. #4738: a hit that
+        /// bounced off its armour (<see cref="GuardianGiantRules.BounceFx"/>) is shown here too.</summary>
         private void OnGiantWorldFx(WorldFx fx)
         {
+            if (Game != null && fx != null && fx.Kind == GuardianGiantRules.BounceFx)
+            {
+                GuardianGiantView.Bounce(Game.ScenePos(fx.X, fx.Y, fx.Z), Game.PlayerPosition); // #4738
+                return;
+            }
+
             if (Game == null || fx == null || fx.Kind != GuardianGiantRules.WaveFx || Game.Aboard)
             {
                 return;

@@ -84,6 +84,19 @@ public sealed class GiantShipGeneratorTests
     }
 
     [Fact]
+    public void Intact_IsTheShipAsItWasBuilt_BeforeAnyRuin()
+    {
+        var ship = GiantShipGenerator.BuildIntact(Ship, Content);
+        var wreck = GiantShipGenerator.BuildSpace(Ship, 1, Content);
+        Assert.Equal((Hull.W, Hull.H, Hull.L), (ship.Width, ship.Height, ship.Length));
+        Assert.Equal(Hull.Blocks.Count, ship.SolidCells);
+        Assert.Equal(ship.SolidCells, ship.IntactCells);
+        Assert.True(wreck.SolidCells < ship.SolidCells);
+        Assert.Equal(Hull.Markers.Count, ship.Markers.Count); // every marker, the wreck's lost ones too
+        Assert.Equal(Hash(ship), Hash(GiantShipGenerator.BuildIntact(Ship, Content)));
+    }
+
+    [Fact]
     public void Water_FreezesWithoutAir_AndStaysWaterWithIt()
     {
         ushort water = Id("water"), ice = Id("ice");

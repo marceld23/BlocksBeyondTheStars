@@ -44,6 +44,14 @@ namespace BlocksBeyondTheStars.Client
             BoostLit = false;
         }
 
+        /// <summary>Where the own shot at an entity ends: on the hull of the escort cruiser (#4739 — its middle lies 22 units
+        /// inside it), at the middle of everything else.</summary>
+        private Vector3 ShotEnd(NetCombatEntity e)
+        {
+            Vector3 middle = EntityWorld(e);
+            return _ship != null ? EscortCruisers.HullPoint(e.Id, _ship.transform.position, middle, _ship.transform.forward) : middle;
+        }
+
         /// <summary>Where an entity is drawn right now (its view, which interpolates) — else where the server put it.</summary>
         private Vector3 EntityWorld(NetCombatEntity e)
             => _entities.TryGetValue(e.Id, out var go) && go != null
@@ -202,6 +210,11 @@ namespace BlocksBeyondTheStars.Client
             else
             {
                 ShowShotAt(target, look, mining, first: true);
+                if (EscortCruisers.EscortRig(target.Id) != null)
+                {
+                    end = _root.transform.InverseTransformPoint(ShotEnd(target)); // #4739: the others see it end on the hull too
+                }
+
                 CollectScatterTargets(def, target, WeaponRangeFor(weaponKey), shipPos);
                 foreach (var other in _scatterTargets)
                 {
@@ -217,10 +230,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>One shot at one entity; where it carries a shield, the bubble answers when the shot arrives.</summary>
         private void ShowShotAt(NetCombatEntity target, FxLook look, bool mining, bool first)
         {
-            Vector3 hit = EntityWorld(target);
+            Vector3 hit = ShotEnd(target);
             string id = target.Id;
             var entity = target;
-            SpaceFx.Fire(look, _ship.transform, ShipLocalBounds(), hit, mining, () => EntityWorld(entity), first);
+            SpaceFx.Fire(look, _ship.transform, ShipLocalBounds(), hit, mining, () => ShotEnd(entity), first);
             if (target.Shield > 0.01f)
             {
                 var from = _ship.transform;
@@ -321,7 +334,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var shield = ShieldFor(id, go.transform, LocalBoundsOf(go));
+            var shield = ShieldFor(id, go.transform, EscortCruisers.HullBounds(id) ?? LocalBoundsOf(go)); // #4739: the boss's bubble is as long as the boss
             if (shield == null)
             {
                 return;
@@ -390,13 +403,13 @@ namespace BlocksBeyondTheStars.Client
                 if (_shieldSeen.TryGetValue(e.Id, out float last) && last > 0.01f && e.Shield <= 0.01f
                     && _entities.TryGetValue(e.Id, out var host) && host != null)
                 {
-                    ShieldFor(e.Id, host.transform, LocalBoundsOf(host))?.Shatter();
+                    ShieldFor(e.Id, host.transform, EscortCruisers.HullBounds(e.Id) ?? LocalBoundsOf(host))?.Shatter();
                 }
 
                 _shieldSeen[e.Id] = e.Shield;
                 if (spark && e.Staggered && _entities.TryGetValue(e.Id, out var dazed) && dazed != null)
                 {
-                    SpaceCombatFx.IonBurst(IonCol, IonCore, dazed.transform.position, 0.35f); // an ion pulse holds it
+                    SpaceCombatFx.IonBurst(IonCol, IonCore, EscortCruisers.SparkPoint(e.Id, _ship.transform.position, dazed.transform.position), 0.35f); // an ion pulse holds it
                 }
             }
 

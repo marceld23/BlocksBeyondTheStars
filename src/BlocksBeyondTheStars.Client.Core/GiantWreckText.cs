@@ -83,6 +83,12 @@ public static class GiantWreckText
     public static string ChartLabel(string? id, string? name, Func<string, string> text)
         => IsCruiserWreck(id) ? text(CruiserWreckRules.NameKey) : name + " · " + text(DerelictKind(id));
 
+    /// <summary>#4732: the place line of the HUD aboard a station or a wreck. A ship's wreck is no station: a giant wreck reads
+    /// its name and its kind word, an escort cruiser's wreck its name alone (it says "wreck" already); every other place aboard
+    /// reads its name and "station". <paramref name="id"/> is the active place of the star map.</summary>
+    public static string PlaceLabel(string? id, string? name, Func<string, string> text)
+        => IsCruiserWreck(id) ? name ?? string.Empty : $"{name}  ({text(IsGiantWreck(id) ? KindKey : "ui.hud.station")})";
+
     /// <summary>The travel screen's detail key of a derelict body: the giant wreck's own, the escort cruiser's ship text
     /// for its wreck (what it is, who is aboard, what waits on the bridge), else the derelict station's.</summary>
     public static string DerelictDetail(string? id)

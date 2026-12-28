@@ -557,7 +557,7 @@ public sealed partial class GameServer
         }
 
         lines.Add(L("srv.basewalls.base")
-            .Replace("{name}", string.IsNullOrWhiteSpace(nearest.Name) ? "#" + nearest.Id : nearest.Name)
+            .Replace("{name}", string.IsNullOrWhiteSpace(nearest.Name) ? "#" + nearest.Id : BaseNameFor(nearest, session.Locale))
             .Replace("{x}", nearest.Cell.X.ToString()).Replace("{y}", nearest.Cell.Y.ToString()).Replace("{z}", nearest.Cell.Z.ToString())
             .Replace("{dist}", nearestDist.ToString()).Replace("{reach}", BaseWallReach(nearest).ToString()));
 

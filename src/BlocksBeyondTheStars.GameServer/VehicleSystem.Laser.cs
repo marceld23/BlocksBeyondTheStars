@@ -17,7 +17,7 @@ internal enum VehicleShot
     /// <summary>#4523: nothing valid stood in front — the beam went straight ahead, harmed nothing and cost nothing.</summary>
     Beam,
 
-    /// <summary>The beam went to a target, hit it and was paid from the vehicle's cell.</summary>
+    /// <summary>The beam went to a target, hit it and was paid from the vehicle's cell — or bounced off it for free (#4738).</summary>
     Hit,
 }
 
@@ -76,8 +76,12 @@ internal sealed partial class VehicleSystem
             return VehicleShot.Beam;
         }
 
+        if (!_host.LandVehicleWeaponHit(session, target, weapon, muzzle))
+        {
+            return VehicleShot.Hit; // #4738: it bounced off a guardian giant's armour, so the cell keeps its charge
+        }
+
         s.Rec.Fuel = Math.Max(0f, s.Rec.Fuel - cost);
-        _host.LandVehicleWeaponHit(session, target, weapon, muzzle);
         if (cost > 0f && now - s.LastGaugeSentAt >= SpeederGaugeInterval)
         {
             s.LastGaugeSentAt = now;

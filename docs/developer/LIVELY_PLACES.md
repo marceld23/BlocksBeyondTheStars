@@ -180,7 +180,12 @@ queue, a short hold, a soft chime); `PlaceSignView` hangs the signs; `PlaceAmbie
   and it comes back when the rain stops. Settlements without bench markers seat people exactly as before.
 - **Night watch**: a town has one, a city two (`AssignNightWatch`, job `watch`, given after all the spawn draws so no
   name moves). On its round with a lantern (`npc_lantern`, the client lights it) through evening and night, asleep
-  until noon. Passing a player on its round it says a line of its own (`npc.hello.watch.1`–`3`, no name in them — a
+  until noon. The round has at most ten stops, taken evenly all the way round the place (`ThinRound`).
+  The walkers of one place are spread over it (`NightWatchStart`, #4735): a city's second one begins
+  half a round further on. No stop lies before a door or in a passage one block wide (`ClearRoundStop`, #4741). In a city with
+  a police station the officer walks too on about five nights of seven, and a repaired Guardian every night
+  ([POLICE.md](POLICE.md) §3); they begin at the
+  stop farthest from where the others are on the round at that moment (`PoliceRoundStart`). Passing a player on its round it says a line of its own (`npc.hello.watch.1`–`3`, no name in them — a
   stranger hears them too).
 - **Market day** (`GameServerPlaceEvents.cs`): every third in-game day per settlement with a vendor (not a hamlet), one
   to three travelling merchants walk in from a road exit and stand at the stalls from morning to 0.60; the place's state

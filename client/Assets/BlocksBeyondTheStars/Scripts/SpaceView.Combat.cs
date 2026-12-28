@@ -66,7 +66,7 @@ namespace BlocksBeyondTheStars.Client
             _entityKinds.TryGetValue(m.Id, out var kind);
             float scale = kind switch
             {
-                "Cruiser" => EscortCruisers.CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its model's scale
+                "Cruiser" => EscortCruisers.CruiserExplosionScale(m.Id), // 2.2; #3900: the escort cruiser by its hull
                 "BanditShip" => 1.5f,
                 "HunterShuttle" => 1.3f, // #3097: shot down before it could land
                 "Ufo" or "Drone" => BlocksBeyondTheStars.Client.Core.NpcHullLook.ExplosionScale(kind, _voxelRaiders.Contains(m.Id)), // #4435: 1.2 / 0.9, a hull's a bit more
@@ -419,14 +419,15 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 float align = Vector3.Dot(to / dist, fwd); // 1 = dead ahead
+                bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt); // #4739: the long boss, from bow to stern
                 if (autoAim)
                 {
-                    if (align < SpaceAutoAimCone)
+                    if (align < SpaceAutoAimCone && !onHull)
                     {
                         continue;
                     }
 
-                    float score = align - (dist / range) * 0.25f; // prefer aligned + close
+                    float score = EscortCruiserSight.FireScore(align, dist, range, onHull, hullAt); // prefer aligned + close
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -437,7 +438,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     // Boresight: perpendicular distance of the nose ray from the body's centre must be
                     // inside its (generous) radius. Nearest pierced body wins.
-                    float along = align * dist;
+                    float along = onHull ? hullAt : align * dist;
                     if (along <= 0f || along >= bestDist)
                     {
                         continue;
@@ -445,7 +446,7 @@ namespace BlocksBeyondTheStars.Client
 
                     float missSq = dist * dist - along * along;
                     float radius = BlocksBeyondTheStars.Client.Core.NpcHullLook.AimPickRadius(e.Scale, ShownHullRadius(e)); // #4435: a guardian hull is a little wider than its body
-                    if (missSq <= radius * radius)
+                    if (onHull || missSq <= radius * radius)
                     {
                         bestDist = along;
                         best = e;
@@ -594,7 +595,7 @@ namespace BlocksBeyondTheStars.Client
                 float cd = (_hostileFireCd.TryGetValue(e.Id, out var v) ? v : 0f) - dt;
                 if (cd <= 0f)
                 {
-                    SpawnHostileShot(from, shipLp);
+                    SpawnHostileShot(e.Id, from, shipLp);
                     cd = Random.Range(0.4f, 0.8f);
                 }
 
@@ -607,7 +608,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private void SpawnHostileShot(Vector3 from, Vector3 to)
+        private void SpawnHostileShot(string id, Vector3 from, Vector3 to)
         {
             // #2156: a glowing red bolt (was a lance cube). Where it lands on the shield bubble the hex shield ripples;
             // with the shield down the hull sparks instead. Purely visual — the server's aura owns the damage.
@@ -618,6 +619,7 @@ namespace BlocksBeyondTheStars.Client
 
             _ = to;
             var wFrom = _root.transform.TransformPoint(from);
+            wFrom = EscortCruisers.HullPoint(id, _ship.transform.position, wFrom); // #4739: the boss fires from its hull, not from inside it
             FlightAudio.PlayHostileShotSound(wFrom); // #3248: the enemy's shot is heard at the enemy, not only seen
             if (Evading)
             {

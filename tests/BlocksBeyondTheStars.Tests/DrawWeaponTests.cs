@@ -305,6 +305,31 @@ public sealed class DrawWeaponTests : IDisposable
         Assert.Contains(t.To<ActionRejected>(p), r => r.Reason == "@srv.attack.no_energy");
     }
 
+    /// <summary>A blade without energy used to say "not enough suit energy to fire" — it does not shoot. Its own sentence
+    /// names the remedy.</summary>
+    [Fact]
+    public void AMeleeWeaponWithoutEnergy_HasItsOwnSentence()
+    {
+        var t = new RecordingTransport();
+        var server = NewServer("melee_empty", t);
+        var p = OnFoot(server, "Alice", 100.5f, 100.5f, "guardian_sword");
+        var machine = Machine(server, 102.5f, 100.5f);
+        p.State.SuitEnergy = 0.1f;
+
+        server.AttackEntity("Alice", machine.Id, 1f, 0f, 0f);
+
+        Assert.Equal(1000f, machine.Hull, 2);
+        Assert.Equal("@srv.attack.no_energy:melee", Assert.Single(t.To<ActionRejected>(p)).Reason);
+    }
+
+    /// <summary>The blade's sentence hangs on the argument, so an older client still reads the plain key it knows.</summary>
+    [Theory]
+    [InlineData("srv.attack.no_energy", "melee", "srv.attack.no_energy_melee")]
+    [InlineData("srv.attack.no_energy", null, "srv.attack.no_energy")]
+    [InlineData("srv.attack.no_line", "melee", "srv.attack.no_line")]
+    public void ReasonKey_ReadsTheMeleeSentenceFromItsOwnKey(string key, string? arg, string expected)
+        => Assert.Equal(expected, MeleeRules.ReasonKey(key, arg));
+
     [Fact]
     public void AWeaponWithoutADraw_IgnoresTheClaim()
     {

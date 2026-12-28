@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Primitives;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -22,6 +23,10 @@ namespace BlocksBeyondTheStars.Client
         protected override float EmitPerSecond => 16f; // base spray rate per impact
         protected override float RateCeiling => 1.6f;
         protected override string ParticleName => "waterfall_mist_p";
+
+        /// <summary>#4728: only water that runs down free, by the rule it is drawn with; the open side of a lake throws no spray.</summary>
+        protected override int DropAt(System.Func<int, int, int, BlockId> world, BlockId fluid, Vector3Int landing)
+            => Game.WaterProbeNow().FreeDrop(landing.x, landing.y, landing.z, DropCap);
 
         protected override void OnParticleCreated(GameObject go) => go.GetComponent<Renderer>().sharedMaterial = _mistMat;
 

@@ -32,6 +32,11 @@ public interface IInstanceLauncher
     /// <summary>Whether the container is still running — false once an idle shutdown has exited it.</summary>
     bool IsRunning(string containerId);
 
+    /// <summary>Whether a world's container is still up, asked by the world and not by a container id (#4737): a stop
+    /// clears the id in the registry at once, while the container drains and saves for up to three minutes behind it.
+    /// Whoever touches the save file asks this one. True as well when Docker gives no usable answer.</summary>
+    bool IsWorldRunning(string worldId);
+
     /// <summary>The exit code of a container that has stopped, or null when it is still running, unknown or
     /// gone. Read after a wake died (#2464): the game server exits with <c>3</c> when the world's save was
     /// written by a newer build (<c>GameServer.SaveTooNewExitCode</c>), and that must not read as a generic wake
@@ -65,6 +70,9 @@ public sealed class DockerCliLauncher : IInstanceLauncher
 
     public DockerCliLauncher(WorldHostConfig config) => _config = config;
 
+    /// <summary>The one handle on a world's container that outlives the id in the registry.</summary>
+    public static string ContainerName(string worldId) => $"bbs-world-{worldId}";
+
     public string Start(WorldRecord world)
     {
         // Bind mount (not a named volume) so WorldHost itself can implement save upload/export by touching
@@ -78,7 +86,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         // `-v` drops the container's ANONYMOUS volumes with it (the image declares VOLUMEs we do not mount);
         // without it every wake leaked them — 92 GB of orphans on the VPS by 2026-08-30 (#1414). The saves
         // are a bind mount, which `-v` never touches.
-        Run(new List<string> { "rm", "-f", "-v", $"bbs-world-{world.Id}" });
+        Run(new List<string> { "rm", "-f", "-v", ContainerName(world.Id) });
 
         var (exitCode, stdout, stderr) = Run(BuildRunArgs(_config, world, savesDir));
         if (exitCode != 0)
@@ -96,7 +104,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         var args = new List<string>
         {
             "run", "-d",
-            "--name", $"bbs-world-{world.Id}",
+            "--name", ContainerName(world.Id),
             "--restart=no",
             "--stop-timeout", "180", // match the compose stop_grace_period: drain + save needs time — a stop during initial worldgen (#243) must outlast generation on the CPU fence
             "--network", config.DockerNetwork,
@@ -243,7 +251,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
 
         // By NAME, not container id: the registry row is about to disappear, and the name is the one
         // handle that survives a crashed/replaced container (Start() removes stale ones the same way).
-        Run(new List<string> { "rm", "-f", "-v", $"bbs-world-{worldId}" });
+        Run(new List<string> { "rm", "-f", "-v", ContainerName(worldId) });
     }
 
     public bool IsRunning(string containerId)
@@ -256,6 +264,27 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         var (exitCode, stdout, _) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", containerId });
         return exitCode == 0 && stdout.Trim() == "true";
     }
+
+    public bool IsWorldRunning(string worldId)
+    {
+        try
+        {
+            var (exitCode, stdout, stderr) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", ContainerName(worldId) });
+            return ParseInspectRunning(exitCode, stdout, stderr);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false; // no docker on this machine (a developer's portal): nothing can run
+        }
+    }
+
+    /// <summary>Reads the answer of <c>docker inspect</c> on a container's name: false for a stopped container and for one
+    /// that does not exist, true for a running one and for anything unexpected (a daemon that hangs says nothing about the
+    /// save). Public + pure so it is unit-testable without Docker.</summary>
+    public static bool ParseInspectRunning(int exitCode, string stdout, string stderr)
+        => exitCode == 0
+            ? stdout.Trim() != "false"
+            : !stderr.Contains("no such", StringComparison.OrdinalIgnoreCase);
 
     public int? ExitCode(string containerId)
     {

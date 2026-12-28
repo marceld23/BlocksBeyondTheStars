@@ -261,10 +261,16 @@ public sealed partial class GameServer
             TargetId = target.Id,
             ColorRgb = RobotGear.TracerRgb(weapon),
         });
-        target.Hull -= RobotGear.ShotDamage(weapon, RobotShotDamage, robot.RobotWeapon);
+        float damage = RobotGear.ShotDamage(weapon, RobotShotDamage, robot.RobotWeapon);
         robot.RobotTargetId = target.Id;
         robot.RobotLastShotAt = _uptime;
         robot.RobotLastFightAt = _uptime;
+        if (HitGuardianGiant(target, damage, owner.State.PlayerId, muzzle, byMachine: true))
+        {
+            return (false, true); // #3676/#4738: by its own rules — its armour, its rage, its collapse
+        }
+
+        target.Hull -= damage;
         if (target.Hull > 0f)
         {
             if (isCreature)

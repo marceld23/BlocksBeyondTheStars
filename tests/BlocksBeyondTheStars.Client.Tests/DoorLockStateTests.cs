@@ -58,6 +58,57 @@ public sealed class DoorLockStateTests
         Assert.Equal(DoorUse.Swing, shut.UseFor(1, 2, string.Empty, Me)); // held open: the server says why nothing moves
     }
 
+    /// <summary>#4743: a door that opens by itself is an E target only for a blank that fits or its key; otherwise the press stays
+    /// free, and the door speaks up only when it does not let the player through.</summary>
+    [Fact]
+    public void AnAutomaticDoor_TakesThePressOnlyWithSomethingForItsLock()
+    {
+        var fresh = State(Lock(1));
+        var shut = State(Lock(1, "Other", 42, "Den", true));
+        var open = State(Lock(1, "Other", 42, "Den"));
+        bool Works(DoorLockState s, string held, int mode = 0) => DoorLockState.WorksAutomaticDoor(s.UseFor(1, mode, held, Me));
+        Assert.True(Works(fresh, DoorKeys.Item));
+        Assert.True(Works(shut, Key));
+        Assert.True(Works(open, Key));
+        Assert.True(Works(shut, Key, mode: 1)); // the cable's own answer
+        Assert.False(Works(fresh, "stone"));
+        Assert.False(Works(open, DoorKeys.Item)); // somebody else's
+        Assert.False(Works(shut, string.Empty));
+        Assert.False(DoorLockState.WorksAutomaticDoor(fresh.UseFor(2, 0, DoorKeys.Item, Me))); // a village's door
+
+        Assert.True(DoorLockState.GoesFirst(DoorUse.Swing, open: false)); // nobody reaches through a shut door
+        Assert.True(DoorLockState.GoesFirst(DoorUse.LinkKey, open: true)); // it opened by itself for whoever holds the blank
+        Assert.False(DoorLockState.GoesFirst(DoorUse.Swing, open: true));
+
+        Assert.True(shut.ExplainsItself(1, 0, string.Empty, Me));
+        Assert.True(fresh.ExplainsItself(2, 0, DoorKeys.Item, Me));
+        Assert.False(shut.ExplainsItself(1, 0, Key, Me)); // there the press has a line of its own
+        Assert.False(open.ExplainsItself(1, 0, string.Empty, Me));
+        Assert.False(fresh.ExplainsItself(2, 0, "stone", Me));
+    }
+
+    [Fact]
+    public void TheLine_NamesTheOwnerOfALockedDoor_AndSaysWhichDoorOpensByItself()
+    {
+        var theirs = State(Lock(1, "Other", 42, "Den", true));
+        var mine = State(Lock(1, Me, 42, "Den", true));
+        Assert.Equal("ui.door_key.hint_locked_by", theirs.LineKey(1, 0, string.Empty, Me, handDoor: false, open: false));
+        Assert.Equal("ui.door_key.hint_locked_by", theirs.LineKey(1, 0, string.Empty, Me, handDoor: true, open: false));
+        Assert.Equal("ui.door_key.hint_locked", mine.LineKey(1, 0, string.Empty, Me, handDoor: false, open: false));
+        Assert.Equal("ui.door_key.hint_unlock", mine.LineKey(1, 0, Key, Me, handDoor: false, open: false));
+        Assert.Equal("ui.door_key.hint_link", State(Lock(1)).LineKey(1, 0, DoorKeys.Item, Me, handDoor: false, open: true));
+        Assert.Equal("ui.door.opens_itself", mine.LineKey(1, 1, string.Empty, Me, handDoor: false, open: false));
+        Assert.Equal("srv.door_key.opens_itself", mine.LineKey(2, 0, DoorKeys.Item, Me, handDoor: false, open: false));
+        Assert.Equal("ui.door.hint_close", mine.LineKey(2, 0, DoorKeys.Item, Me, handDoor: true, open: true));
+        foreach (string language in new[] { "en", "de" })
+        {
+            string text = Localization(language).Get("ui.door_key.hint_locked_by");
+            Assert.Contains("{owner}", text, StringComparison.Ordinal);
+            Assert.Contains("{name}", text, StringComparison.Ordinal);
+            Assert.True(Localization(language).Has("ui.door.opens_itself") && Localization(language).Has("srv.door_key.opens_itself"));
+        }
+    }
+
     [Fact]
     public void ADoubleDoor_HasOnePlateInItsMiddle_AndOtherDoorsKeepTheirOwn()
     {
@@ -145,6 +196,8 @@ public sealed class DoorLockStateTests
         string Script(string file) => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));
         Assert.Contains("Locks.Use(_aim.Door)", ClientTestPaths.PlayerControllerSources());
         Assert.Contains("Locks.HintFor(near, d.Open)", Script("DoorView.cs"));
+        Assert.Contains("Locks.TakesPress(", ClientTestPaths.PlayerControllerSources()); // #4743: an automatic door leaves E alone otherwise
+        Assert.Contains("Locks.GoesFirst(", ClientTestPaths.PlayerControllerSources());
         Assert.Contains("AddComponent<DoorKeyDialog>()", Script("WorldRig.cs"));
         Assert.Contains("DoorKeys.IsKey(key)", Script("IconResolver.cs"));
     }

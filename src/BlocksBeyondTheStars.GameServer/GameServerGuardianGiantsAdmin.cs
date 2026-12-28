@@ -219,13 +219,12 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Test seam: takes hull off the awake giant through the damage hook, as a blow by <paramref name="attackerId"/>.</summary>
+    /// <summary>Test seam: a hit on the awake giant through the damage path, as a blow by <paramref name="attackerId"/>.</summary>
     internal void DamageGuardianGiantForTest(float amount, string attackerId)
     {
         if (GuardianGiantEntityForTest() is { } e)
         {
-            e.Hull -= amount;
-            OnGuardianGiantDamaged(e, attackerId);
+            HitGuardianGiant(e, amount, attackerId, e.Position);
         }
     }
 

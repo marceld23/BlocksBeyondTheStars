@@ -44,8 +44,8 @@ namespace BlocksBeyondTheStars.Client
         public bool SecondaryDown() => Live && Ui.PlaceDown;
         public bool SecondaryHeld() => Live && Ui.PlaceHeld;
 
-        // No 1..9 pick on touch — the hotbar is cycled via the ◄ ► buttons (HotbarScroll).
-        public int HotbarSlotDown() => -1;
+        // #4748: a tap on a slot of the hotbar; the ◄ ► buttons cycle it (HotbarScroll).
+        public int HotbarSlotDown() => Live ? Ui.SlotTap.Slot : -1;
 
         // Discrete actions come from the per-context button clusters (USE / LAND / SHIP / AUTO / VIEW / MAP /
         // ROTATE / ATTACK / DEPLOY / EXIT / FUEL / NEXT, with BOOST and ATTACK also as holds). Everything else

@@ -40,7 +40,7 @@ public sealed partial class GameServer : IDoorLockHost
 
     void IDoorLockHost.BroadcastDoors() => BroadcastDoors();
 
-    /// <summary>Whether the player stands close enough to a hand door to reach the latch.</summary>
+    /// <summary>Whether the player stands close enough to a door to press it or turn its lock.</summary>
     private bool InDoorReach(PlayerSession session, ServerDoor door)
         => WrapDistSq(session.State.Position, door.Pos) <= HingeDoorReach * HingeDoorReach;
 

@@ -406,6 +406,8 @@ public sealed partial class GameServer
                     otherSide = BumpOtherSideSnapshot(session), // #4024: over there or not, how, and the entry gate
                 },
                 tutorial, // #2555: active training steps + tutorial / VEGA hint milestones
+                rules = BumpRulesSnapshot(), // the game mode and which enemies the world allows
+                missions = BumpMissionsSnapshot(p), // the held missions: id, status, progress
                 story = BumpStorySnapshot(session), // #3386: the world story, the finale, the player's track + cutscene ledger
                 spaceHostility = BumpSpaceHostilitySnapshot(p.CurrentLocationId), // #3413: may ambient hostiles fly here, and why
                 rails = worldResident && !inSpace ? BumpRailSnapshot(session) : null, // #3447: lines, trains, trips, the nearest base's stops and guests

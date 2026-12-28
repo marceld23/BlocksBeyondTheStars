@@ -415,7 +415,11 @@ namespace BlocksBeyondTheStars.Client
             // of water plants carries the water just as far, so an edit in or beside one reaches those chunks too.
             if (Content != null && WaterProbeNow().EditReachesWater(oldId.Value, m.Block, m.X, m.Y, m.Z))
             {
-                MarkWaterReachDirty(m.X, m.Y, m.Z);
+                MarkWaterReachDirty(m.X, m.Y, m.Z, sidesOnly: false);
+            }
+            else if (Content != null && WaterProbeNow().EditTurnsASide(oldId.Value, m.Block, m.X, m.Y, m.Z))
+            {
+                MarkWaterReachDirty(m.X, m.Y, m.Z, sidesOnly: true); // #4728: a bank dug away can turn the side above it into a fall
             }
 
             // #2951: a lamp placed, mined or recoloured, or a cell turned from light-stopping to open (or back) inside a

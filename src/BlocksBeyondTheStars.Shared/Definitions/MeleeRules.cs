@@ -64,4 +64,20 @@ public static class MeleeRules
     /// weapon as a gun (the recoil, not the slash) and falls back to a beam effect for it. The client used to guess it from
     /// the item key, and the plasma sword ("plasma") was held like a gun.</summary>
     public static bool IsRanged(ToolProperties? tool) => tool is { Kind: ToolKind.Weapon } && tool.Range > MeleeReach;
+
+    /// <summary>The refusal of a shot when the suit is too empty.</summary>
+    public const string NoEnergyToken = "@srv.attack.no_energy";
+
+    /// <summary>The same refusal for a melee weapon. A blade does not shoot, so it reads <see cref="NoEnergyMeleeKey"/>;
+    /// it is an argument and not a token of its own because an older client would show an unknown key as it is — this way
+    /// it keeps the sentence it knows.</summary>
+    public const string NoEnergyMeleeToken = NoEnergyToken + ":melee";
+
+    /// <summary>The locale key of the melee weapon's sentence, which names the remedy — see <see cref="ReasonKey"/>.</summary>
+    public const string NoEnergyMeleeKey = "srv.attack.no_energy_melee";
+
+    /// <summary>The locale key a client shows for a server token's key and argument: the energy refusal of a melee weapon
+    /// reads <see cref="NoEnergyMeleeKey"/>; every other token is its own key.</summary>
+    public static string ReasonKey(string key, string? arg)
+        => "@" + key + ":" + arg == NoEnergyMeleeToken ? NoEnergyMeleeKey : key;
 }

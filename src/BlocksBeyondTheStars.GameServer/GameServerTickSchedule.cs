@@ -82,6 +82,7 @@ public sealed partial class GameServer
             // #996: an observer neither holds nor counts toward the pause (#973) and keeps flying — without
             // streaming they run off the already-sent chunks into void until somebody resumes the world.
             TickStep.Plain("SpectatorChunks", StreamChunksToSpectators),
+            TickStep.Plain("AchievementLists", SendDueAchievements), // #4749: what the last action before the pause counted
         };
     }
 
@@ -201,6 +202,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickIncidents", TickIncidents), // #4152: the mini events end when run out or left; the per-player roll schedule (1 Hz)
             TickStep.Plain("TickJournal", TickJournal), // #2471: the Journal's coalesced pushes (only players whose stories changed)
             TickStep.Dt("DeferredRewards", TickDeferredRewards), // #3082: a reward that waited for room is handed over once it fits
+            TickStep.Plain("AchievementLists", SendDueAchievements), // #4749: one list per player per tick, after everything that counts
             TickStep.Plain("PlaytestWatches", TickPlaytestWatches), // the Test Pilot page: the tick's watched events, added up, to their watchers
             TickStep.Dt("TickAmbientWeather", TickAmbientWeather), // #2173: the weather of every body in an occupied system
             TickStep.Dt("SampleHistories", SampleHistories), // also advances _uptime

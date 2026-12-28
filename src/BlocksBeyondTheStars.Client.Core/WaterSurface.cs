@@ -73,15 +73,27 @@ namespace BlocksBeyondTheStars.Client
         /// (#1903): the cells within <see cref="MeshReach"/> blocks horizontally on the edit's level (their shore runs
         /// pass through it) and the level below (its corners test the cell above for air). Re-meshing only the edited
         /// chunk and its direct face neighbours left the old foam band and wave flattening standing along a former
-        /// coastline once a flood spread inland. Coordinates come back canonical for a world of
-        /// <paramref name="circumference"/>; duplicates (tiny worlds wrap onto themselves) are the caller's to fold.
+        /// coastline once a flood spread inland. #4728: the open sides of the water up to
+        /// <see cref="WaterfallDetect.HeightReach"/> cells above and below, close by, can turn from a lake's into a fall's.
+        /// Coordinates come back canonical for a world of <paramref name="circumference"/>; duplicates (tiny worlds wrap onto
+        /// themselves, the two parts overlap) are the caller's to fold.
         /// </summary>
         public static void ChunksInWaterReach(int wx, int wy, int wz, int circumference, ICollection<ChunkCoord> into)
         {
-            int x0 = WorldConstants.WorldToChunk(wx - MeshReach), x1 = WorldConstants.WorldToChunk(wx + MeshReach);
-            int z0 = WorldConstants.WorldToChunk(wz - MeshReach), z1 = WorldConstants.WorldToChunk(wz + MeshReach);
-            int y0 = WorldConstants.WorldToChunk(wy - 1), y1 = WorldConstants.WorldToChunk(wy);
-            for (int cy = y0; cy <= y1; cy++)
+            AddChunks(wx, wz, MeshReach, wy - 1, wy, circumference, into);
+            ChunksInSideReach(wx, wy, wz, circumference, into);
+        }
+
+        /// <summary>#4728: only the second part of <see cref="ChunksInWaterReach"/>, the open sides above and below the cell, close by:
+        /// what an edit of air or stone beside the water can change (<see cref="WaterfallDetect.EditTurnsASide"/>).</summary>
+        public static void ChunksInSideReach(int wx, int wy, int wz, int circumference, ICollection<ChunkCoord> into)
+            => AddChunks(wx, wz, WaterfallDetect.SideReach, wy - WaterfallDetect.HeightReach, wy + WaterfallDetect.HeightReach, circumference, into);
+
+        private static void AddChunks(int wx, int wz, int reach, int fromY, int toY, int circumference, ICollection<ChunkCoord> into)
+        {
+            int x0 = WorldConstants.WorldToChunk(wx - reach), x1 = WorldConstants.WorldToChunk(wx + reach);
+            int z0 = WorldConstants.WorldToChunk(wz - reach), z1 = WorldConstants.WorldToChunk(wz + reach);
+            for (int cy = WorldConstants.WorldToChunk(fromY); cy <= WorldConstants.WorldToChunk(toY); cy++)
             {
                 for (int cx = x0; cx <= x1; cx++)
                 {

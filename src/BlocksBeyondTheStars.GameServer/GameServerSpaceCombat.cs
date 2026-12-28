@@ -1291,7 +1291,8 @@ public sealed partial class GameServer
         }
 
         // #3758: a homing shot (the missile) finds its target by itself — the nose need not point at it.
-        if (!weapon.Homing && !ValidateSpaceAim(session, shipPos, target, dirX, dirY, dirZ))
+        if (!weapon.Homing && !NoseMeetsCruiserHull(instance, shipPos, target, new Vector3f(dirX, dirY, dirZ))
+            && !ValidateSpaceAim(session, shipPos, target, dirX, dirY, dirZ))
         {
             return;
         }
@@ -2616,6 +2617,7 @@ public sealed partial class GameServer
             ?? string.Empty;
 
         SettleLostShip(keepShip, shipOwnerId);
+        bool toCruiser = LosingToEscortCruiser(instance, currentId);
 
         foreach (var playerId in instance.Players.ToList())
         {
@@ -2651,6 +2653,7 @@ public sealed partial class GameServer
             // is from before the loss, and it kept showing that damage and its price beside a hull bar that read
             // something else, until the next landing.
             SendShipRepairStatus(session);
+            AdviseAfterCruiserLoss(session, toCruiser); // #4740
         }
 
         instance.Players.Clear();

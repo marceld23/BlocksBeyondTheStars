@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class HudUi
     {
-        private const float MelodyToneSize = 66f, MelodyTonePitch = 74f, MelodyBarW = 620f, MelodyBarH = 132f;
+        private const float MelodyToneSize = 66f, MelodyTonePitch = 74f, MelodyBarW = HotbarLayout.MelodyW, MelodyBarH = HotbarLayout.MelodyH;
 
         /// <summary>#3677: the ring around the key to press next — how far it stands out around the key, and its pulse.</summary>
         private const float MelodyGlowPad = 4f, MelodyGlowPulseHz = 1.3f;
@@ -30,8 +30,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3677: the glow ring's colour — the warm chip yellow of the spelling line's mark.</summary>
         private static readonly Color MelodyGlowColor = new Color(1f, 0.82f, 0.48f, 1f);
 
-        /// <summary>The melody bar's top edge in HUD units: above the hotbar's backplate (its cells start at H − 112).</summary>
-        public const float MelodyBarTop = H - 72f - 40f - 12f - MelodyBarH - 10f;
+        /// <summary>The melody bar's top edge in HUD units: above the hotbar's backplate (its cells start at H − 112); the
+        /// numbers live in <see cref="HotbarLayout"/>, the touch buttons keep clear of them (#4748).</summary>
+        public const float MelodyBarTop = HotbarLayout.MelodyY;
 
         /// <summary>#3426: how the spelling line marks the letter the player is at (TMP rich text — the warm chip yellow).</summary>
         private const string MelodySpellMarkOpen = "<color=#ffd27a><b>", MelodySpellMarkClose = "</b></color>";

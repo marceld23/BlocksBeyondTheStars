@@ -49,28 +49,33 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// The reservation of one control context on a touch canvas of <paramref name="touchW"/> × <paramref name="touchH"/>
-        /// touch units (the live canvas) at UI scale <paramref name="uiScale"/>: the shared controls plus the cluster's.
+        /// touch units (the live canvas) at UI scale <paramref name="uiScale"/>: the shared controls plus the cluster's. The
+        /// buttons around the hotbar stand where <see cref="TouchBarButtons"/> puts them for <paramref name="bar"/>.
         /// </summary>
-        public static TouchReservation For(TouchCluster cluster, float touchW, float touchH, float uiScale)
+        public static TouchReservation For(TouchCluster cluster, float touchW, float touchH, float uiScale, TouchBarState bar)
         {
             float k = TouchLayout.HudPerTouch(uiScale);
+            var around = TouchBarButtons.Place(cluster, touchW, touchH, uiScale, bar);
             var rects = new List<HudRect>();
             foreach (var spec in TouchLayout.All)
             {
                 if (spec.Control != TouchControl.VegaNext && (spec.Cluster == TouchCluster.Shared || spec.Cluster == cluster))
                 {
-                    rects.Add(TouchLayout.RectOnCanvas(spec, touchW, touchH).Scaled(k));
+                    var rect = around.TryGetValue(spec.Control, out var spot) ? spot : TouchLayout.RectOnCanvas(spec, touchW, touchH);
+                    rects.Add(rect.Scaled(k));
                 }
             }
 
             return new TouchReservation(rects, touchW * k, touchH * k, k);
         }
 
-        /// <summary>For a screen of <paramref name="screenW"/> × <paramref name="screenH"/> pixels — the headless tests' way in.</summary>
-        public static TouchReservation ForScreen(TouchCluster cluster, float screenW, float screenH, float uiScale)
+        /// <summary>For a screen of <paramref name="screenW"/> × <paramref name="screenH"/> pixels — the headless tests' way in. The
+        /// hotbar shows on foot, not at the helm and not in a vehicle; <paramref name="bar"/> names another state (a spacewalk,
+        /// the open melody bar).</summary>
+        public static TouchReservation ForScreen(TouchCluster cluster, float screenW, float screenH, float uiScale, TouchBarState? bar = null)
         {
             var (w, h) = TouchLayout.ExpandCanvas(screenW, screenH, TouchLayout.RefW, TouchLayout.RefH);
-            return For(cluster, w, h, uiScale);
+            return For(cluster, w, h, uiScale, bar ?? (cluster == TouchCluster.OnFoot ? TouchBarState.Hotbar : TouchBarState.None));
         }
 
         /// <summary>The lowest bottom edge of a top-row control over the columns <paramref name="x0"/> … <paramref name="x1"/>

@@ -23,6 +23,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<(int X, int Y, int Z), bool> _wet = new Dictionary<(int X, int Y, int Z), bool>();
         private readonly Func<int, int, int, ushort> _valueFn;
         private readonly Func<int, int, int, bool> _nonFullFn;
+        private readonly Func<int, int, int, bool> _continuesFn;
         private Func<int, int, int, BlockId>? _block;
         private Func<int, int, int, bool>? _loaded;
         private Func<BlockId, bool>? _passable;
@@ -35,6 +36,7 @@ namespace BlocksBeyondTheStars.Client
         {
             LoadedFn = Loaded;
             PassableFn = PassableInWater;
+            _continuesFn = WaterContinues;
             _valueFn = (x, y, z) => _block!(x, y, z).Value;
             _nonFullFn = NonFull;
         }
@@ -124,6 +126,16 @@ namespace BlocksBeyondTheStars.Client
         /// form.</summary>
         public bool WaterContinues(int x, int y, int z)
             => (!_water.IsAir && _block!(x, y, z).Value == _water.Value) || (NonFull(x, y, z) && Wet(x, y, z));
+
+        /// <summary>#4728: whether the water of a cell runs down free, a waterfall and not the open side of a lake
+        /// (<see cref="WaterfallDetect.RunsFree"/>). Plants and forms standing in the water belong to it: they are part of a lake as
+        /// of a fall, and may be the asked cell themselves.</summary>
+        public bool RunsFree(int x, int y, int z)
+            => WaterfallDetect.RunsFree(_block!, _water, x, y, z, LoadedFn, _continuesFn);
+
+        /// <summary>#4728: whether water stands around the cell closely enough to flood it, whatever block is in it. A machine or a
+        /// trapdoor takes no water in, and the lake around it still shows no wall toward it.</summary>
+        public bool WaterStandsAround(int x, int y, int z) => Wet(x, y, z);
 
         /// <summary>Water shows a face toward this cell: loaded air, or a plant/prop the water does NOT surround (the bank).</summary>
         public bool OpenForWater(int x, int y, int z) => OpenForWaterBlock(_block!(x, y, z), x, y, z);

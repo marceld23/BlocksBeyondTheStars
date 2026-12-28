@@ -51,6 +51,7 @@ public static class WorldHostApp
             app.UseForwardedHeaders();
         }
         var log = app.Logger;
+        SavePaths.ClearUploads(services.Config);
 
         PortalEndpoints.Map(app, services, log);
         GlitchEndpoints.Map(app, services, log);

@@ -187,11 +187,15 @@ namespace BlocksBeyondTheStars.Client
         /// factor. Follows a preset change live.</summary>
         public static float CrownRangeNow => CrownRangeWanted * _crownAdapt;
 
-        private static float CrownRangeWanted
+        private static float CrownRangeWanted => LookProbe.CrownsOff ? 0f : CrownRangeByPreset;
+
+        /// <summary>The range the preset asks for, also while a measurement takes the clusters away: the tufts of the middle
+        /// distance start where the clusters end (GameLook.CrownMid.cs).</summary>
+        private static float CrownRangeByPreset
         {
             get
             {
-                if (!HighDetails.DesktopClass || LookProbe.CrownsOff)
+                if (!HighDetails.DesktopClass)
                 {
                     return 0f;
                 }
@@ -209,21 +213,21 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Keeps the near clusters inside <see cref="CrownBudget"/>: called once a frame with the clusters the
         /// last frame submitted. Over the budget the range shrinks by 3 % a frame (down to a third), well under it it
-        /// grows back by 1 % — slow steps the cross-fade hides, with a dead band so the range does not swing.</summary>
+        /// grows back by 1 % — slow steps the cross-fade hides, with a dead band so the range does not swing. It
+        /// holds still while a measurement takes the clusters away, or they would come back with another range.</summary>
         public static void AdaptCrownRange(int submitted)
+            => _crownAdapt = LookProbe.CrownsOff ? _crownAdapt : AdaptedRange(_crownAdapt, submitted, CrownBudget);
+
+        /// <summary>The next frame's share of a range whose drawer may submit <paramref name="budget"/> instances (0 = no limit).</summary>
+        private static float AdaptedRange(float share, int submitted, float budget)
         {
-            if (CrownBudget <= 0f)
+            if (budget <= 0f)
             {
-                _crownAdapt = 1f;
+                return 1f;
             }
-            else if (submitted > CrownBudget)
-            {
-                _crownAdapt = Mathf.Max(0.33f, _crownAdapt * 0.97f);
-            }
-            else if (submitted < CrownBudget * 0.8f)
-            {
-                _crownAdapt = Mathf.Min(1f, _crownAdapt * 1.01f);
-            }
+
+            return submitted > budget ? Mathf.Max(0.33f, share * 0.97f)
+                : submitted < budget * 0.8f ? Mathf.Min(1f, share * 1.01f) : share;
         }
 
         /// <summary>How far the near clusters cast their own shadows right now: <see cref="CrownShadow"/>, never beyond the

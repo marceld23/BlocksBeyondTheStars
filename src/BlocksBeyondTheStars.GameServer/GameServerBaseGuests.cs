@@ -967,7 +967,7 @@ public sealed partial class GameServer
     private string GuestGreetText(BaseGuest g, ServerNpc npc, PlayerSession s)
     {
         string raw = GuestGreetAuthored(g, s.Locale);
-        var values = GuestLineValues(g, npc);
+        var values = GuestLineValues(g, npc, s.Locale);
         string authored = FillAiLine(raw, s, values) ?? raw;
         var ai = GuestGreetAiLines(g, npc, s, raw);
         return ai is { Length: > 0 } && FillAiLine(ai[0], s, values) is { Length: > 0 } text ? text : authored;
@@ -978,12 +978,12 @@ public sealed partial class GameServer
 
     /// <summary>The token values of a guest's lines: <c>{place}</c> = the neighbour's village (else the place a traveller
     /// asks about, else the base), <c>{npc}</c> = the guest.</summary>
-    private Dictionary<string, string> GuestLineValues(BaseGuest g, ServerNpc npc)
+    private Dictionary<string, string> GuestLineValues(BaseGuest g, ServerNpc npc, string locale)
     {
         string place = g.Place;
         if (place.Length == 0 && _bases.FirstOrDefault(b => b.Id == g.BaseId) is { } home)
         {
-            place = home.Name;
+            place = BaseNameFor(home, locale);
         }
 
         return new Dictionary<string, string>(StringComparer.Ordinal)

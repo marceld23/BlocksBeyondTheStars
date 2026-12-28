@@ -288,6 +288,11 @@ public sealed partial class GameServer
         bool isCreature = _creatures.Contains(target); // #1699: animals ride the creature wire, not the enemy list
         BroadcastToWorld(new SentryShot { X = muzzle.X, Y = muzzle.Y, Z = muzzle.Z, TargetId = target.Id });
 
+        if (HitGuardianGiant(target, SentryDamage, home.OwnerId, muzzle, byMachine: true))
+        {
+            return (true, false); // #3676/#4738: by its own rules — its armour, its rage, its collapse
+        }
+
         target.Hull -= SentryDamage;
         if (target.Hull > 0f)
         {
@@ -397,11 +402,6 @@ public sealed partial class GameServer
     /// only names it in the log).</summary>
     private void KillBySentry(CombatEntity target, Vector3i sentryCell, string ownerId, string shooter = "Sentry")
     {
-        if (OnGuardianGiantDamaged(target, ownerId))
-        {
-            return; // #3676: a guardian giant at zero collapses by its own rules — its body stays, its loot goes to its fighters
-        }
-
         bool isCreature = _creatures.Contains(target);
         _planetEnemies.Remove(target);
         _bandits.Remove(target);

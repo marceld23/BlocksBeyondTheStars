@@ -127,7 +127,7 @@ public sealed partial class GameServer
         }
 
         arrival = ArrivalBeside(b.Cell);
-        reason = PlaceReason(b.Name);
+        reason = PlaceReason(BaseNameFor(b, FindSessionByPlayerId(me)?.Locale ?? "en"));
         return true;
     }
 

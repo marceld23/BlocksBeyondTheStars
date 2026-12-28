@@ -14,7 +14,7 @@ using Xunit;
 
 namespace BlocksBeyondTheStars.Tests;
 
-/// <summary>#4620: a blank key linked to the own hand door locks it; whoever holds the key gets in.</summary>
+/// <summary>#4620, #4743: a blank key linked to the own door locks it, whatever its kind; whoever holds the key gets in.</summary>
 public sealed class DoorKeyTests : IDisposable
 {
     private static readonly Vector3i Cell = DoorKeyWorld.Spot;
@@ -76,16 +76,139 @@ public sealed class DoorKeyTests : IDisposable
     }
 
     [Theory]
-    [InlineData("door_slide")]
-    [InlineData("door_energy")]
-    public void ADoorThatOpensByItself_TakesNoKey(string item)
+    [InlineData("door_slide", "@srv.door_key.opens_itself")]
+    [InlineData("door_energy", "@srv.door_key.opens_itself")]
+    [InlineData("door_wood", "@srv.door_key.not_here")]
+    public void ADoorNobodyHung_TakesNoKey(string item, string refusal)
     {
         var p = _w.Join("Owner");
         int id = _w.Hang(p, Cell, item);
+        _w.Door(id).PlayerBuilt = false; // as a settlement's or a ship's door
         DoorKeyWorld.Hold(p, DoorKeys.Item);
-        Assert.Equal("@srv.door_key.opens_itself", _w.Link(p, id));
-        Assert.Equal(DoorKeys.Item, DoorKeyWorld.Held(p));
-        Assert.Empty(_w.Transport.To<DoorList>(p).Last().Locks);
+        Assert.Equal(refusal, _w.Link(p, id));
+        Assert.Equal((0u, DoorKeys.Item), (_w.Door(id).LockId, DoorKeyWorld.Held(p)));
+        _w.Hang(p, Beside);
+        Assert.DoesNotContain(_w.Transport.To<DoorList>(p).Last().Locks, l => l.DoorId == id);
+    }
+
+    // ---------------- doors that open by themselves (#4743) ----------------
+
+    [Theory]
+    [InlineData("door_slide")]
+    [InlineData("door_energy")]
+    public void ALockedAutomaticDoor_StaysShut_AndOpensByItselfAgainOnceUnlocked(string item)
+    {
+        var p = _w.Join("Owner");
+        int id = _w.HangLinked(p, Cell, "Den", item);
+        string key = DoorKeyWorld.Held(p);
+        Ticks(1);
+        Assert.True(_w.Door(id).Open); // linked is not locked: it opens for whoever is near
+
+        Assert.Null(_w.Press(p, id));
+        Assert.Equal((true, false), (_w.Door(id).Locked, _w.Door(id).Open));
+        Assert.True(_w.Transport.To<DoorList>(p).Last().Locks.Single().Locked);
+        Ticks(2);
+        Assert.False(_w.Door(id).Open); // not even for the owner, who stands right there
+
+        Assert.Null(_w.Press(p, id));
+        Assert.Equal((false, true), (_w.Door(id).Locked, _w.Door(id).Open));
+        p.State.Position = new Vector3f(Cell.X + 30, Cell.Y, Cell.Z);
+        Ticks(3);
+        Assert.False(_w.Door(id).Open); // shuts behind the last one …
+        p.State.Position = new Vector3f(Cell.X + 0.5f, Cell.Y, Cell.Z + 1.5f);
+        DoorKeyWorld.Hold(p, null);
+        Ticks(1);
+        Assert.True(_w.Door(id).Open); // … and opens without the key
+        Assert.Equal(key, DoorKeys.KeyFor(_w.Door(id).LockId));
+    }
+
+    [Theory]
+    [InlineData("door_slide")]
+    [InlineData("door_energy")]
+    public void WithoutTheKey_ALockedAutomaticDoorSaysWhichOneItNeeds_AndAnUnlockedOneIgnoresThePress(string item)
+    {
+        var owner = _w.Join("Owner");
+        var stranger = _w.Join("Stranger");
+        int id = _w.HangLinked(owner, Cell, "Den", item);
+        string key = DoorKeyWorld.Held(owner);
+        DoorKeyWorld.Hold(stranger, null);
+        Ticks(1);
+        Assert.Null(_w.Press(stranger, id));
+        Assert.True(_w.Door(id).Open); // E swings hand doors only
+
+        _w.Press(owner, id);
+        Assert.Equal("@srv.door_key.needs:Den", _w.Press(stranger, id));
+        Ticks(1);
+        Assert.False(_w.Door(id).Open);
+        Assert.Equal("@srv.door_key.take_down:Den", _w.Mine(stranger, Cell));
+        DoorKeyWorld.Hold(stranger, DoorKeys.Item);
+        Assert.Equal("@srv.door_key.not_yours", _w.Link(stranger, id));
+
+        DoorKeyWorld.Hold(owner, DoorKeys.Item); // the key is lost: another one at one's own door
+        Assert.Null(_w.Link(owner, id));
+        Assert.Equal(key, DoorKeyWorld.Held(owner));
+        Assert.True(_w.Door(id).Locked);
+    }
+
+    [Theory]
+    [InlineData("door_slide")]
+    [InlineData("door_energy")]
+    public void AutomaticDoorsSideBySide_LockTogether(string item)
+    {
+        var p = _w.Join("Owner");
+        int left = _w.Hang(p, Cell, item);
+        int middle = _w.Hang(p, Beside, item);
+        int alone = _w.Hang(p, new Vector3i(Cell.X - 3, Cell.Y, Cell.Z), item);
+        Assert.Equal(_w.Door(left).AxisX, _w.Door(middle).AxisX);
+        DoorKeyWorld.Hold(p, DoorKeys.Item);
+        Assert.Null(_w.Link(p, left, "Gate"));
+        string key = DoorKeyWorld.Held(p);
+        Assert.Null(_w.Press(p, middle));
+        Ticks(1);
+        Assert.All(new[] { left, middle }, id => Assert.Equal((true, false), (_w.Door(id).Locked, _w.Door(id).Open)));
+        Assert.Equal((0u, false), (_w.Door(alone).LockId, _w.Door(alone).Locked));
+
+        int right = _w.Hang(p, new Vector3i(Cell.X + 2, Cell.Y, Cell.Z), item); // a third leaf joins the locked gate …
+        Assert.True(_w.Door(right).Locked);
+        DoorKeyWorld.Hold(p, key);
+        Assert.Null(_w.Press(p, left)); // … and the whole row turns with one press
+        Assert.All(new[] { left, middle, right }, id => Assert.False(_w.Door(id).Locked));
+    }
+
+    /// <summary>The far leaves of a wide gate stay open as long as any automatic door does, and do not snap shut at once.</summary>
+    [Fact]
+    public void AWideGate_OpensWhole_AndShutsBehindThePlayer()
+    {
+        var p = _w.Join("Owner");
+        var row = Enumerable.Range(0, 8).Select(i => _w.Hang(p, new Vector3i(Cell.X + i, Cell.Y, Cell.Z), "door_slide")).ToArray();
+        DoorKeyWorld.Hold(p, DoorKeys.Item);
+        Assert.Null(_w.Link(p, row[0], "Gate"));
+        _w.Press(p, row[0]);
+        Ticks(3);
+        Assert.All(row, id => Assert.False(_w.Door(id).Open));
+
+        Assert.Null(_w.Press(p, row[0]));
+        Ticks(0.5);
+        Assert.All(row, id => Assert.True(_w.Door(id).Open));
+        Ticks(3);
+        Assert.True(_w.Door(row[0]).Open);
+        Assert.False(_w.Door(row[7]).Open); // nobody stands there
+    }
+
+    [Fact]
+    public void ALockedAutomaticDoor_IsAWallForPeople_AndStaysLockedAfterARestart()
+    {
+        var p = _w.Join("Owner");
+        int id = _w.HangLinked(p, Cell, "Den", "door_slide");
+        Assert.False(DoorLockSystem.KeepsNpcsOut(_w.Door(id)));
+        _w.Press(p, id);
+        Assert.True(DoorLockSystem.KeepsNpcsOut(_w.Door(id)));
+
+        _w.Restart();
+        _w.Join("Owner");
+        id = _w.Server.DoorSnapshots.Single().Id;
+        Ticks(1);
+        Assert.Equal((true, false), (_w.Door(id).Locked, _w.Door(id).Open));
     }
 
     [Fact]

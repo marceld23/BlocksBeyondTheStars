@@ -705,7 +705,6 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        /// <summary>The nearest hinge door within reach of a point (for the player's E-toggle), or 0 if none.</summary>
         /// <summary>#1746: the door the aim ray crosses first within <paramref name="reach"/> — as the base cell
         /// the server keys doors on (the floor of the doorway centre, the same formula <c>RemovePlayerDoorAt</c>
         /// matches with) plus its distance along the ray. Each door is tested as a slab the depth of its
@@ -740,33 +739,31 @@ namespace BlocksBeyondTheStars.Client
             return distance <= reach;
         }
 
-        /// <summary>#2147: whether the door swings by hand (E) rather than opening by itself.</summary>
+        /// <summary>#2147: whether the door swings by hand rather than opening by itself.</summary>
         public bool IsHandDoor(int id) => _doors.TryGetValue(id, out var d) && IsHinged(d.Kind);
 
         /// <summary>#4620: the Crystal Net's say about a door (0 normal, 1 locked, 2 held open).</summary>
         public int DoorMode(int id) => _doors.TryGetValue(id, out var d) ? d.Mode : 0;
 
-        /// <summary>#4620: the doorway (scene position) of the nearest door within reach that opens by itself; false while a
-        /// hand door is as near, whose own line is shown then.</summary>
-        public bool NearestSelfOpening(Vector3 worldPos, float reach, out Vector3 doorway)
+        /// <summary>#4743: the nearest door within reach that opens by itself, and its doorway (scene position); false while a
+        /// hand door is nearer, whose own line is shown then.</summary>
+        public bool NearestAutomatic(Vector3 worldPos, float reach, out int id, out Vector3 doorway)
         {
+            id = 0;
             doorway = default;
             bool found = false;
             float bestSq = reach * reach;
-            if (NearestHinge(worldPos, reach) != 0)
+            foreach (var kv in _doors)
             {
-                return false;
-            }
-
-            foreach (var d in _doors.Values)
-            {
+                var d = kv.Value;
                 Vector3 at = Game != null ? Game.ScenePos(d.World.x, d.World.y, d.World.z) : d.World;
                 float sq = (at - worldPos).sqrMagnitude;
                 if (sq <= bestSq)
                 {
                     bestSq = sq;
+                    id = kv.Key;
                     doorway = at;
-                    found = true;
+                    found = !IsHinged(d.Kind);
                 }
             }
 
@@ -789,20 +786,21 @@ namespace BlocksBeyondTheStars.Client
             return (doorScene - worldPos).sqrMagnitude <= reach * reach;
         }
 
-        /// <summary>#2147: the player controller names the hand door E works this frame (the aimed one before the
-        /// nearest), so the label hangs over the very door a press will swing.</summary>
+        /// <summary>#2147: the player controller names the door E works this frame (the aimed one before the nearest hand
+        /// door), so the label hangs over the very door a press will work.</summary>
         public void SetInteractTarget(int id)
         {
             _eTarget = id;
             _eTargetFrame = Time.frameCount;
         }
 
-        /// <summary>#2147: the key — or touch button — that works a hand door, as the player has it bound.</summary>
+        /// <summary>#2147: the key — or touch button — that works a door, as the player has it bound.</summary>
         public string InteractKeyName()
             => InputMap.ActiveDevice == InputDeviceKind.Touch
                 ? (Game?.Localizer?.Get("ui.touch.use") ?? "USE")
                 : InputMap.Glyph(InputAction.Interact);
 
+        /// <summary>The nearest hand door within reach of a point (for the player's E-toggle), or 0 if none.</summary>
         public int NearestHinge(Vector3 worldPos, float reach)
         {
             int best = 0;
@@ -832,7 +830,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void LateUpdate()
         {
-            // Show the key hint over the hinge door a press of E would swing (#2147: the bound key, open or close).
+            // Show the key hint over the door a press of E would work (#2147: the bound key, open or close).
             var cam = Camera.main;
             if (cam == null || Game == null)
             {
@@ -843,7 +841,14 @@ namespace BlocksBeyondTheStars.Client
             if (near != 0 && _doors.TryGetValue(near, out var d))
             {
                 string hint = Locks.HintFor(near, d.Open); // #4620: … or what the key in the hand does here
-                ScreenLabelLayer.Instance.World(cam, d.Go.transform.position + Vector3.up * 2.2f, hint, UiKit.Cyan, occludeIn: Game); // #2531
+                if (IsHinged(d.Kind))
+                {
+                    ScreenLabelLayer.Instance.World(cam, d.Go.transform.position + Vector3.up * 2.2f, hint, UiKit.Cyan, occludeIn: Game); // #2531
+                }
+                else if (Game.Interaction == InteractKind.AimedDoor)
+                {
+                    Locks.DrawLine(cam, d.Go.transform.position, hint); // #4743: only while the press really goes to the door
+                }
             }
         }
 

@@ -126,7 +126,7 @@ public sealed partial class GameServer
             Job = npc.Job,
             Theme = npc.Theme,
             IsRobot = npc.IsRobot,
-            Settlement = !string.IsNullOrEmpty(npc.Settlement) ? npc.Settlement
+            Settlement = !string.IsNullOrEmpty(npc.Settlement) ? PlaceNameFor(session, npc.Settlement)
                 : npc.LodgeKey.Length > 0 ? LodgeAiPlaceOf(npc) // #2641: a lodge resident lives in no village (#2682: a pioneer in an outpost)
                 : IsWandererNpc(npc) ? WandererAiPlace // #2646: a wanderer is on the road
                 : _settlementName,

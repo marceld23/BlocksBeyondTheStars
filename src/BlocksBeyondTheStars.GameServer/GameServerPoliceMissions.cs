@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// he leaves when the holder leaves the world or the mission ends, and comes back when they return. Only an arrest with
 /// the shock cuffs counts (<c>GameServerShockCuffs.cs</c>) — whoever cuffs him, the holder's objective completes. Beaten in
 /// a fight he runs off (no loot: he carries nothing) and is back at his hideout after <see cref="ArrestRules.ReturnSeconds"/>.
-/// The holder reports back at a settlement board, as for every board job.</para>
+/// The holder reports back at a settlement board, as for every board job, or at any police officer (#4742).</para>
 /// </summary>
 public sealed partial class GameServer
 {
@@ -45,9 +45,9 @@ public sealed partial class GameServer
         return false;
     }
 
-    /// <summary>Puts this board's police mission on offer (only with a police station, only while bandits exist and the
-    /// player holds no other one) and keeps the police missions the player holds from this board on it, so they are turned
-    /// in here.</summary>
+    /// <summary>Puts this board's police mission on offer (only with a police station, only while bandits exist, the player
+    /// holds no other one and the robber has a spot to hide, #4734) and keeps the police missions the player holds from this
+    /// board on it, so they are turned in here.</summary>
     private void EnsurePoliceMission(PlayerState player, string boardKey, SettlementInstance s, HashSet<string> currentBoardIds)
     {
         int nextSlot = 0;
@@ -78,11 +78,24 @@ public sealed partial class GameServer
             return;
         }
 
-        var rng = BoardRng(boardKey, "police", nextSlot, legacy: false);
+        _ = TryOfferPoliceSlot(boardKey, s, nextSlot, currentBoardIds);
+    }
+
+    /// <summary>Coins the police job number <paramref name="slot"/> of this board and puts it on offer; null (nothing offered) when its
+    /// robber has no spot to hide.</summary>
+    private string? TryOfferPoliceSlot(string boardKey, SettlementInstance s, int slot, HashSet<string> currentBoardIds)
+    {
+        var rng = BoardRng(boardKey, "police", slot, legacy: false);
         int nickname = rng.Next(1, ArrestRules.NicknameCount + 1);
         bool gunner = rng.NextDouble() < 0.4;
-        string id = PoliceMissionIds.Build(boardKey, nextSlot, nickname, gunner);
-        OfferPoliceMission(id, boardKey, new PoliceMissionIds.Parsed(boardKey, nextSlot, nickname, gunner), s, currentBoardIds);
+        string id = PoliceMissionIds.Build(boardKey, slot, nickname, gunner);
+        if (!TryWantedHideout(s, id, out _))
+        {
+            return null; // #4734: no spot around the city — the robber could never appear, and the job would block every other one
+        }
+
+        OfferPoliceMission(id, boardKey, new PoliceMissionIds.Parsed(boardKey, slot, nickname, gunner), s, currentBoardIds);
+        return id;
     }
 
     private void OfferPoliceMission(string id, string boardKey, PoliceMissionIds.Parsed parsed, SettlementInstance s, HashSet<string> currentBoardIds)
@@ -94,6 +107,19 @@ public sealed partial class GameServer
 
         s.MissionIds.Add(id);
         currentBoardIds.Add(id);
+    }
+
+    /// <summary>A job of another world is known here only from its id (the definitions are not saved): coined again from it, with
+    /// the very same reward, so that it can be turned in at any station (#4742).</summary>
+    private void EnsurePoliceMissionDef(string id, SettlementInstance here)
+    {
+        if (_missionDefs.ContainsKey(id) || !PoliceMissionIds.TryParse(id, out var parsed))
+        {
+            return;
+        }
+
+        var home = _settlements.Find(s => !s.Ruined && SettlementPlaceKey(s) == parsed.Place) ?? here;
+        _missionDefs[id] = BuildPoliceMission(id, parsed.Place, parsed, PoliceGiverName(home));
     }
 
     /// <summary>Coins a police mission: catch the wanted robber (the cuffs objective), a few titanium plates — a gold bar on

@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <list type="number">
 /// <item>everyone gone for <see cref="GuardianGiantLeashSeconds"/> (or the machines rule switched off) → it walks back and lies
 /// down (lit, healed);</item>
-/// <item>half the hull gone → the rage once;</item>
+/// <item>half the hull gone → the rage once, started by the hit itself (GameServerGuardianGiantsArmour.cs), whatever it does;</item>
 /// <item>the target: the nearest player on foot within <see cref="GuardianGiantRules.FightRange"/> it may hurt, seen from the
 /// visor; only hidden ones → it stands and searches;</item>
 /// <item>an attack when its pause is over (GameServerGuardianGiantsAttacks.cs), else it walks toward the target — never past
@@ -92,6 +92,9 @@ public sealed partial class GameServer
         public readonly HashSet<string> Fighters = new(System.StringComparer.Ordinal);
 
         public readonly List<string> SummonIds = new();
+
+        /// <summary>What its armour remembers of its attackers (#4738).</summary>
+        public readonly GuardianGiantArmour Armour = new();
 
         // The last ground probe (the walk asks the same column over and over).
         public int ProbeX = int.MinValue, ProbeZ = int.MinValue, ProbeRef = int.MinValue, ProbeFeet;
@@ -212,25 +215,13 @@ public sealed partial class GameServer
     private bool GuardianGiantMayTarget(PlayerSession s)
         => !s.State.AboardShip && s.State.Health > 0f && !s.Respawn.ChoicePending && !HostilesIgnore(s.State);
 
-    /// <summary>The next move of a giant whose move ended or loops: home, the rage, an attack, the walk, the search or idle.</summary>
+    /// <summary>The next move of a giant whose move ended or loops: home, an attack, the walk, the search or idle.</summary>
     private void ChooseGuardianGiantMove(GuardianGiantFight f, double now, double dt)
     {
         var e = f.Entity!;
         if (f.Returning)
         {
             ReturnGuardianGiantStep(f, now, dt);
-            return;
-        }
-
-        if (!f.Rage && e.Hull <= e.HullMax * GuardianGiantRules.RageAt)
-        {
-            f.Rage = true;
-            StartGuardianGiantMove(f, GuardianGiantMove.Enrage, e.Position, now);
-            foreach (var s in GuardianGiantAudience(e.Position))
-            {
-                SendGuardianGiantVega(s, GuardianGiantVegaMoment.Rage);
-            }
-
             return;
         }
 

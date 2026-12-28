@@ -62,6 +62,10 @@ public sealed class PlayerState
     /// <summary>Display label for the custom spawn (base/station name at set time; purely cosmetic).</summary>
     public string CustomSpawnLabel { get; set; } = string.Empty;
 
+    /// <summary>#4744: the player's own bed — the head cell on <see cref="CustomSpawnBodyId"/> as "x,y,z", or empty when the
+    /// home spawn is no bed of a base (or was set before this field existed).</summary>
+    public string CustomSpawnBed { get; set; } = string.Empty;
+
     /// <summary>#2263: the signal receiver this player's remote control flips, as "locationId|x,y,z" (empty = unpaired).
     /// One pairing per player — the remote is a switch in the pocket.</summary>
     public string RemoteReceiver { get; set; } = string.Empty;

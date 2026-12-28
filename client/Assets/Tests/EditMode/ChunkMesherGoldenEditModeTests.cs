@@ -126,10 +126,15 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // beside it no longer closes toward it, and water under a dry form ends at the surface height. Vertices and transparent
         // triangles went from 19330 / 15423 and 306 / 140 to 19310 / 15411 and 296 / 134; the opaque triangles (8744 / 6997), the
         // collider triangles (3316 / 2886) and the sky chunk are unchanged.
+        // Re-pinned 2026-12-28 (the lower layers of open water, #4728): every open side of water is drawn now, where only the top layer
+        // was. The deep chunk gained seven sides beside air pockets and dry forms, the surface chunk three; the calm ones among them
+        // (seven and two) are there twice, for a view that goes down and one that goes up (19310 / 15411 -> 19366 / 15431 verts,
+        // 296 / 134 -> 324 / 144 transparent tris). The opaque triangles (8744 / 6997), the collider triangles (3316 / 2886) and the
+        // sky chunk are unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0xeb9491d59d65101bUL,
-            ["surface (5,2,7)"] = 0x3e840eaf044f8bf5UL,
+            ["deep (5,1,7)"] = 0x601584520e700959UL,
+            ["surface (5,2,7)"] = 0xfd63d11b3e6d4e38UL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 

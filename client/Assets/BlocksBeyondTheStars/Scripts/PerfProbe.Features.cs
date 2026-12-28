@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
     ///   <item><b>High details</b> — <c>relief</c>, <c>grass</c> (the carpet), <c>flowers</c>, <c>rooms</c> (room
     ///   reflections), <c>decals</c>, <c>volumetric</c>, <c>lampshadows</c>, <c>indirectlight</c> (the traced light,
     ///   #4361): the player's switches of the High preset.</item>
-    ///   <item><b>The look's near drawers</b> — <c>crowns</c>, <c>clumps</c>, <c>plants</c>, <c>felt</c>,
+    ///   <item><b>The look's near drawers</b> — <c>crowns</c>, <c>crownmid</c>, <c>giantboughs</c>, <c>clumps</c>, <c>plants</c>, <c>felt</c>,
     ///   <c>nearshadows</c> (crowns and plants cast none of their own), <c>growthforms</c>, <c>surfaceforms</c>, <c>cabinlamps</c>, <c>cabinstrips</c>, <c>grassshadow=single</c>, <c>dof</c>,
     ///   <c>glows</c>, <c>ranges</c>, <c>clouds</c>, <c>edgelight</c>, <c>figurelight</c>, <c>neardetail</c>, <c>shallows</c>, <c>bigplanet</c>, <c>smallmoons</c>,
     ///   <c>coolshade</c>, <c>meltlight</c>, <c>highlights</c>, <c>brightglows</c>, <c>calmjoints</c>, <c>patches</c>, <c>metalwear</c>, <c>growth</c>, <c>push</c>,

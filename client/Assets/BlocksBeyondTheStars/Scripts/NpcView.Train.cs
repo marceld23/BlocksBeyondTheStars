@@ -51,12 +51,9 @@ namespace BlocksBeyondTheStars.Client
             n.Yaw = NpcTrainRide.DrawnYawDegrees(wagon.rotation.eulerAngles.y, n.RideYaw);
             if (n.Pose == 2)
             {
-                // #3473: asleep in a sleeper's berth, laid out like a villager in bed — the berth's middle is the ride point and
-                // the facing points from its foot to its head, so the feet go half a body toward the foot, the root lies on
-                // its back on the mattress.
-                var headward = Quaternion.Euler(0f, n.Yaw, 0f) * Vector3.forward;
-                n.Go.transform.position = at - (headward * (0.9f * n.Go.transform.localScale.y)) + (Vector3.up * RailWagonLayout.BerthTop);
-                n.Go.transform.rotation = Quaternion.Euler(-90f, n.Yaw + 180f, 0f);
+                // #3473: asleep in a sleeper's berth, laid out like a villager in bed — the berth is a two-cell bed, its middle is
+                // the ride point and the facing points from its foot to its head.
+                n.Avatar.LayInBed(at, n.Yaw);
                 n.SettledWorld = n.Target;
                 return true;
             }

@@ -359,8 +359,7 @@ public sealed partial class GameServer
     {
         string[] tags = { "SC", "RV", "ISV", "XN", "KV" };
         int num = 100 + rng.Next(900);
-        string prefix = origin == "alien" ? "Derelict" : origin == ShipWreckRules.OriginGuardian ? "Guardian" : "Wreck of the";
-        return $"{prefix} {tags[rng.Next(tags.Length)]}-{num}";
+        return CoinedNames.Wreck(origin, $"{tags[rng.Next(tags.Length)]}-{num}"); // sent through WreckNameFor
     }
 
     /// <summary>Repairs one wreck hull cell if the player has the exact matching block item.</summary>
@@ -606,7 +605,7 @@ public sealed partial class GameServer
     private void SendWreckRepairStatus(PlayerSession session)
         => Send(session, new WreckRepairStatus
         {
-            WreckName = _wreckName,
+            WreckName = WreckNameFor(_wreckName, session.Locale),
             ShipType = _wreck?.ShipType ?? string.Empty,
             Remaining = WreckRepairRemaining,
             Total = WreckRepairTotal,

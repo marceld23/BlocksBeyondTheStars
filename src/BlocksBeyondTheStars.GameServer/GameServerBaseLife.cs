@@ -156,9 +156,9 @@ public sealed partial class GameServer
     /// reload or a return to the planet brings back the same people in the same beds at the same jobs.
     /// <list type="number">
     /// <item>A resident whose bed is gone (or no longer counts) lost it in this scan.</item>
-    /// <item>The count: 1 + one per bed, at most <see cref="BaseResidentCap"/>, once the base is founded. The surplus moves
+    /// <item>The count: 1 + one per bed that is no player's own (#4744), at most <see cref="BaseResidentCap"/>, once the base is founded. The surplus moves
     /// out — first a resident who lost the bed in this scan, else the bedless resident with the highest slot, never the
-    /// founding settler (slot 0) — and the owner hears who left (#2715).</item>
+    /// founding settler (slot 0; <see cref="NextToLeave"/>) — and the owner hears who left (#2715).</item>
     /// <item>Whoever is missing moves in at the lowest free slot. Look, name and memory follow from the slot, so a rebuilt
     /// bed brings back the person who left; a resident's identity is pinned in the plan once it moves in (#2716,
     /// <see cref="PinResidentIdentity"/>), so the base id shifting after a restart never makes them someone else.</item>
@@ -196,6 +196,7 @@ public sealed partial class GameServer
         // 1. A bed that is gone — mined, moved, or no longer inside — was lost in this scan.
         var beds = new HashSet<Vector3i>(idx.BedHeads);
         var lostBed = new HashSet<int>();
+        var gaveBed = new HashSet<int>(); // #4744: … or it is a player's own now
         var heldBeds = new HashSet<Vector3i>();
         foreach (var r in plan.OrderBy(r => r.Slot))
         {
@@ -206,7 +207,7 @@ public sealed partial class GameServer
             else if (!beds.Contains(cell))
             {
                 r.Bed = string.Empty;
-                lostBed.Add(r.Slot);
+                (_ownBedSystem.IsTaken(b.Planet, cell, b.OwnerId) ? gaveBed : lostBed).Add(r.Slot);
             }
             else if (!heldBeds.Add(cell))
             {
@@ -225,9 +226,7 @@ public sealed partial class GameServer
         bool changed = false;
         while (plan.Count > desired)
         {
-            var leaving = plan.Where(r => r.Slot != 0 && lostBed.Contains(r.Slot)).OrderByDescending(r => r.Slot).FirstOrDefault()
-                ?? plan.Where(r => r.Slot != 0 && r.Bed.Length == 0).OrderByDescending(r => r.Slot).FirstOrDefault()
-                ?? plan.OrderByDescending(r => r.Slot).First();
+            var leaving = NextToLeave(plan, lostBed, gaveBed);
             plan.Remove(leaving);
             string leaverName = string.Empty;
             if (live.TryGetValue(leaving.Slot, out var gone))
@@ -275,6 +274,7 @@ public sealed partial class GameServer
         // An index built over unloaded chunks cannot tell a post that went from a room it cannot see (nor a walled round from
         // open ground): it keeps the jobs the residents hold until the area is loaded and the index rebuilt.
         AssignBaseJobs(plan, BaseJobs(idx, patrol, BaseFocusOf(b)), provisional: !idx.BuiltLoaded);
+        lostBed.UnionWith(gaveBed); // both go first for a free bed
         AssignBaseBeds(b, idx, plan, live, lostBed, patrol);
         foreach (var r in plan)
         {
@@ -1124,11 +1124,11 @@ public sealed partial class GameServer
                 // #2596: no radio in reach (or its cadence) — VEGA passes the news on instead of losing it.
                 if (slot == 0)
                 {
-                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler_first", new[] { npc.Name, b.Name, InvariantText(BaseResidentRoom(b)) });
+                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler_first", new[] { npc.Name, BaseNameFor(b, owner.Locale), InvariantText(BaseResidentRoom(b)) });
                 }
                 else
                 {
-                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler", new[] { npc.Name, b.Name });
+                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler", new[] { npc.Name, BaseNameFor(b, owner.Locale) });
                 }
             }
 

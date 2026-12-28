@@ -33,6 +33,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int LookIceId = Shader.PropertyToID("_Sc_LookIce");
         private static readonly int LookGemId = Shader.PropertyToID("_Sc_LookGem");
         private static readonly int LookLeafId = Shader.PropertyToID("_Sc_LookLeaf");
+        private static readonly int LookCrownMidId = Shader.PropertyToID("_Sc_LookCrownMid");
         private static readonly int LookStyleId = Shader.PropertyToID("_Sc_LookStyle");
 
         /// <summary>Publishes the look's globals for this frame and returns the hue of the shade (luminance 1),
@@ -334,6 +335,7 @@ namespace BlocksBeyondTheStars.Client
             Shader.SetGlobalVector(Look4Id, new Vector4(
                 crownRange, Mathf.Clamp(GameLook.CrownFade, 0.5f, Mathf.Max(0.5f, crownRange)), crownNear, crownNear * 0.4f));
             Shader.SetGlobalVector(LookLeafId, GameLook.LeafPictureNow);
+            Shader.SetGlobalVector(LookCrownMidId, GameLook.CrownMidNow); // the tufts of the middle distance (CrownTufts)
 
             var eye = Camera.main;
             if (eye != null)

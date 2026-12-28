@@ -137,6 +137,45 @@ public sealed class CrownFarFormsTests
         Assert.Equal(0.78f, heart.Max(p => new Vector2(p.X - 0.5f, p.Z - 0.5f).Length()), 2);
     }
 
+    /// <summary>#4729: a giant conifer's bough leaves out the side that lies in the block behind it, and nothing else.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ABoughWithItsRootHidden_LacksTheSideTowardTheTrunkOnly(int variant)
+    {
+        var whole = CrownFarForms.Of(CrownFarForms.NeedleBough, variant);
+        var open = CrownFarForms.Of(CrownFarForms.NeedleBough, variant | CrownFarForms.RootHidden);
+        var gone = Assert.Single(whole, q => !open.Any(o => SameQuad(o, q)));
+        Assert.Equal(whole.Count - 1, open.Count);
+        Assert.True(Vector3.Normalize(gone.Normal).X < -0.999f, "the side that looks at the trunk");
+        Assert.All(new[] { gone.A, gone.B, gone.C, gone.D }, p => Assert.True(p.X < 0f, "it lies inside the block behind the bough"));
+    }
+
+    /// <summary>The light bough of a giant conifer stays inside the wedge it stands for (seen from the side and from above), looks outward
+    /// on all three sides and is planar.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ALightBough_StaysInsideTheWedge_WithHalfItsQuads(int variant)
+    {
+        var whole = CrownFarForms.Of(CrownFarForms.NeedleBough, variant);
+        var light = CrownFarForms.Of(CrownFarForms.NeedleBough, variant | CrownFarForms.Light);
+        Assert.Equal(whole.Count / 2, light.Count);
+        var middle = light.Aggregate(Vector3.Zero, (sum, q) => sum + (q.Centre / light.Count));
+        Assert.All(light, q =>
+        {
+            Assert.True(Vector3.Dot(q.Normal, q.Centre - middle) > 0f, "a side faces into the bough");
+            Assert.True(Math.Abs(Vector3.Dot(q.C - q.A, Vector3.Normalize(q.Normal))) < 1e-4f, "a bent quad");
+            foreach (var p in new[] { q.A, q.B, q.C, q.D })
+            {
+                Assert.All(whole, w => Assert.True(Vector3.Dot(p - w.Centre, Vector3.Normalize(w.Normal)) < 0.001f, $"{p} sticks out of the wedge"));
+            }
+        });
+        Assert.Equal(whole.Max(q => Math.Max(q.A.X, q.C.X)), light.Max(q => Math.Max(q.A.X, q.C.X)), 4); // as long as the wedge
+    }
+
     [Theory]
     [InlineData(CrownFarForms.NeedleBough, 0, 6)]
     [InlineData(CrownFarForms.NeedleBough, 2, 6)]

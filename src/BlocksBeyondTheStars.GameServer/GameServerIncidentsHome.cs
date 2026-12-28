@@ -116,7 +116,7 @@ public sealed partial class GameServer
         }
 
         inc.Vars[BaseGlitchBaseVar] = home.Id.ToString(CultureInfo.InvariantCulture);
-        string name = home.Name.Length > 0 ? home.Name : IncidentText(lead, BaseGlitchBaseFallback);
+        string name = home.Name.Length > 0 ? BaseNameFor(home, lead.Locale) : IncidentText(lead, BaseGlitchBaseFallback);
         IncidentSay(lead, inc, BaseGlitchStartLine, new[] { name }, (BaseGlitchFixLabel, "fix"), (BaseGlitchLaterLabel, "later"));
         SetIncidentObjective(inc, BaseGlitchChip);
         return true;

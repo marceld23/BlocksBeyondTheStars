@@ -249,7 +249,44 @@ public sealed class InteractResolverTests
         Assert.Equal((int)InteractKind.Loot + 1, (int)InteractKind.AimedPinboard); // #4585
         Assert.Equal((int)InteractKind.AimedPinboard + 1, (int)InteractKind.HoloComputer); // #4583
         Assert.Equal((int)InteractKind.HoloComputer + 1, (int)InteractKind.LightSwitch); // #4587
-        Assert.Equal(InteractKind.LightSwitch, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+        Assert.Equal((int)InteractKind.LightSwitch + 1, (int)InteractKind.PointedLamp); // #4745
+        Assert.Equal(InteractKind.PointedLamp, Enum.GetValues(typeof(InteractKind)).Cast<InteractKind>().Max());
+    }
+
+    /// <summary>#4743: the aim ray runs through doors. A shut door, or one the key in the hand is for, goes before the crate, the bed
+    /// or the lamp behind it; an open one leaves E to them.</summary>
+    [Fact]
+    public void ADoorThatGoesFirst_BeatsWhatStandsBehindIt()
+    {
+        foreach (var behind in new System.Action<InteractFacts>[] { f => f.Crate = true, f => f.SpawnBed = true, f => f.Seat = true, f => f.LightSwitch = true, f => f.PointedLamp = true, f => f.LookedStation = "workshop" })
+        {
+            var f = new InteractFacts { AimedDoor = true, DoorFirst = true };
+            behind(f);
+            Assert.Equal(InteractKind.AimedDoor, InteractResolver.Resolve(f));
+            f.DoorFirst = false;
+            Assert.NotEqual(InteractKind.AimedDoor, InteractResolver.Resolve(f));
+        }
+
+        var person = new InteractFacts { AimedDoor = true, DoorFirst = true, AimedNpc = true };
+        Assert.Equal(InteractKind.AimedTalk, InteractResolver.Resolve(person)); // in front of the door; one behind it is no fact
+        person.Clear();
+        Assert.False(person.DoorFirst);
+        Assert.Equal(InteractKind.None, InteractResolver.Resolve(new InteractFacts { DoorFirst = true }));
+    }
+
+    /// <summary>#4745: while lamps are pointed out, E on a lamp is for its switch, also where the lamp hangs on something that
+    /// takes E itself; a person under the crosshair still goes first.</summary>
+    [Fact]
+    public void ThePointedLamp_BeatsEveryAimedBlock_ButNotAPerson()
+    {
+        var f = new InteractFacts { PointedLamp = true, UsableBlock = true, LightSwitch = true, AimedDoor = true, TalkNear = true, NearStation = "workshop" };
+        Assert.Equal(InteractKind.PointedLamp, InteractResolver.Resolve(f));
+        Assert.True(InteractResolver.IsAimed(InteractKind.PointedLamp));
+        Assert.False(InteractResolver.IsPerson(InteractKind.PointedLamp));
+        f.AimedNpc = true;
+        Assert.Equal(InteractKind.AimedTalk, InteractResolver.Resolve(f));
+        f.Clear();
+        Assert.False(f.PointedLamp);
     }
 
     /// <summary>#4340: the wardrobe (opens the outfit screen) and the toilet (flushes) are aimed things — E on the block under
