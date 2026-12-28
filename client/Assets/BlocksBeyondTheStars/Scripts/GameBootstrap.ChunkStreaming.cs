@@ -729,11 +729,20 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#1903: a cell turned into or out of water. Every other already-meshed chunk whose shore foam / wave
-        /// weights read that cell is parked for a refresh (the edited chunk and its face neighbours rebuild at once).</summary>
-        private void MarkWaterReachDirty(int wx, int wy, int wz)
+        /// weights read that cell is parked for a refresh (the edited chunk and its face neighbours rebuild at once).
+        /// <paramref name="sidesOnly"/> (#4728): no water came or went, only its open sides close by can look different.</summary>
+        private void MarkWaterReachDirty(int wx, int wy, int wz, bool sidesOnly)
         {
             _waterReachScratch.Clear();
-            WaterSurface.ChunksInWaterReach(wx, wy, wz, Circumference, _waterReachScratch);
+            if (sidesOnly)
+            {
+                WaterSurface.ChunksInSideReach(wx, wy, wz, Circumference, _waterReachScratch);
+            }
+            else
+            {
+                WaterSurface.ChunksInWaterReach(wx, wy, wz, Circumference, _waterReachScratch);
+            }
+
             float now = Time.time;
             foreach (var c in _waterReachScratch)
             {

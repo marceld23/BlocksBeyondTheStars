@@ -288,6 +288,14 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                 return bed + clamp((bed - 0.25 * BedAround(uv, 0.8 * _CameraOpaqueTexture_TexelSize.xy)) * amount, -most, most);
             }
 
+            // A side of standing water below its top layer is there twice (#4728, ChunkMesher.PlaceLowerSides): 0.25 is drawn before the
+            // rest of the water and shows where the view goes down, 0.375 after it, where the view goes up.
+            void BbtsLowerSide(float mark, float height)
+            {
+                bool side = mark > 0.125 && mark < 0.5;
+                clip(side && (mark > 0.3125) != (height > _WorldSpaceCameraPos.y) ? -1.0 : 1.0);
+            }
+
             // The world's water colour at `wp` (#1758); mode 2 lays static rainbow bands across the world. White for the classic water.
             float3 WaterTintAt(float3 wp)
             {
@@ -302,6 +310,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
             half4 frag(Varyings i) : SV_Target
             {
+                BbtsLowerSide(i.water.x, i.wp.y);
                 float4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 float panePx = clamp(max(length(ddx(i.uv)), length(ddy(i.uv))) * 64.0, 1e-4, 0.5); // a pixel in tile units
                 float3 albedo = tex.rgb;
@@ -570,8 +579,9 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     // The open side of a body of water belongs to its surface (#4722): lighter just below the edge, where the light comes
                     // in, and a little darker further down. `under` = how far below the face's own upper edge, by the tile's coordinate
                     // (its inset is 0.001 of the atlas): under a ceiling a side is a whole block high, elsewhere it ends at the surface.
+                    // The layers below the top one (#4728, the mesher's marks 0.25 and 0.375) have no edge and go on in its lower tone.
                     bool brink = plainFlank && abs(N.y) < 0.5 && !dive;
-                    float under = brink ? 1.0 - saturate((frac(i.uv.y * 32.0) - 0.032) / 0.936) : 1.0;
+                    float under = brink && i.water.x < 0.125 ? 1.0 - saturate((frac(i.uv.y * 32.0) - 0.032) / 0.936) : 1.0;
                     col *= brink ? lerp(1.25, 0.90, smoothstep(0.0, 1.0, under)) : 1.0;
 
                     float3 ownBody = col; // the body alone: what lies on it is added once the depth is known
@@ -1231,6 +1241,14 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                 return o;
             }
 
+            // A side of standing water below its top layer is there twice (#4728, ChunkMesher.PlaceLowerSides): 0.25 is drawn before the
+            // rest of the water and shows where the view goes down, 0.375 after it, where the view goes up.
+            void BbtsLowerSide(float mark, float height)
+            {
+                bool side = mark > 0.125 && mark < 0.5;
+                clip(side && (mark > 0.3125) != (height > _WorldSpaceCameraPos.y) ? -1.0 : 1.0);
+            }
+
             float FallHash(float2 p)
             {
                 float3 p3 = frac(float3(p.xyx) * 0.1031);
@@ -1250,6 +1268,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
             fixed4 frag(v2f i) : SV_Target
             {
+                BbtsLowerSide(i.water.x, i.wp.y);
                 fixed4 tex = tex2D(_MainTex, i.uv);
                 fixed3 albedo = tex.rgb;
                 fixed3 light = (_Sc_Light.a < 0.5) ? fixed3(1, 1, 1) : _Sc_Light.rgb;

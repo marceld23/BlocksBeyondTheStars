@@ -74,26 +74,28 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // beside water, as in the classic golden, and the vent of the planet scene has a rim, a shaft and a frame of ground instead of
         // the flat picture. The relief and cut runs behind them start at other vertices, so the record sums moved as well. The ship
         // scene has neither and kept its pins on every tier.
+        // Re-pinned 2026-12-28 (the lower layers of open water, #4728): the synthetic scenes gained the water sides named in the classic
+        // golden, on every tier. The records behind the new sides start at other vertices. Both feature scenes kept their pins.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
-            ["synthetic deep @ Potato"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
-            ["synthetic surface @ Potato"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
-            ["synthetic surface, terrain forms @ Potato"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["synthetic deep @ Potato"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
+            ["synthetic surface @ Potato"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
+            ["synthetic surface, terrain forms @ Potato"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["features, planet @ Potato"] = (0x22020ac7c38ac950UL, 0xe499aa9ba971b056UL),
             ["features, ship @ Potato"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
-            ["synthetic deep @ Low"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
-            ["synthetic surface @ Low"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
-            ["synthetic surface, terrain forms @ Low"] = (0x3e840eaf044f8bf5UL, 0xfd09c05b9d620177UL),
+            ["synthetic deep @ Low"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
+            ["synthetic surface @ Low"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
+            ["synthetic surface, terrain forms @ Low"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["features, planet @ Low"] = (0x491ffcbd8911374bUL, 0x8b52de2b3b496031UL),
             ["features, ship @ Low"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
-            ["synthetic deep @ Medium"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
-            ["synthetic surface @ Medium"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
-            ["synthetic surface, terrain forms @ Medium"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["synthetic deep @ Medium"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
+            ["synthetic surface @ Medium"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
+            ["synthetic surface, terrain forms @ Medium"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["features, planet @ Medium"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
             ["features, ship @ Medium"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
-            ["synthetic deep @ High"] = (0xeb9491d59d65101bUL, 0x7a024b6dc3a42054UL),
-            ["synthetic surface @ High"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
-            ["synthetic surface, terrain forms @ High"] = (0x48dd2216f8ff6044UL, 0x1c3155eff10cd416UL),
+            ["synthetic deep @ High"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
+            ["synthetic surface @ High"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
+            ["synthetic surface, terrain forms @ High"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["features, planet @ High"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
             ["features, ship @ High"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
         };

@@ -245,6 +245,146 @@ public sealed class WaterBedAndFormTests
         Assert.False(WaterSurface.EditReachesWater((_, _, _) => coral, _ => true, 0, coral, coral, 0, 0, 0)); // no water block, no water
     }
 
+    /// <summary>#4728: a lake three deep that is open at the side, right at a chunk border, with sea grass in the middle layer and a
+    /// lily on top: every layer has an open side, and none of them runs down like a fall.</summary>
+    [Theory]
+    [InlineData(N - 1)] // the open side looks into the second chunk
+    [InlineData(N + 1)] // the lake behind it lies in the first one
+    public void TheOpenSideOfALake_Stands_AcrossAChunkBorder(int edge)
+    {
+        var scene = Scene.Pond(edge - 9, edge, 2, 12);
+        scene.Fill(edge - 9, edge, Y - 1, 2, 12, "water");
+        scene.Fill(edge - 9, edge, Y - 2, 2, 12, "water");
+        scene.Set(edge, Y - 1, 6, "flora_seagrass");
+        scene.Set(edge, Y, 9, "flora_lily");
+        for (int y = Y - 2; y <= Y; y++)
+        {
+            scene.Fill(edge + 1, edge + 3, y, 2, 12, "air");
+        }
+
+        var world = scene.World();
+        var cells = Cells(world);
+        for (int z = 2; z <= 12; z++)
+            for (int y = Y - 2; y <= Y; y++)
+            {
+                Assert.True(cells.WaterContinues(edge, y, z));
+                Assert.True(cells.OpenForWater(edge + 1, y, z));
+                Assert.False(cells.RunsFree(edge, y, z));
+            }
+
+        Assert.True(WaterfallDetect.IsFalling(world.GetBlock, Id("water"), edge, Y - 2, 4)); // by its shape alone it would
+        if (edge < N)
+        {
+            Assert.False(Cells(scene.World(second: false)).OpenForWater(edge + 1, Y - 1, 6)); // no side toward a missing chunk
+        }
+    }
+
+    /// <summary>#4728: a curtain of water down a wall with a kelp in it, once in the middle and once at its foot.</summary>
+    [Fact]
+    public void APlantInAFall_HangsInIt_AndOneInALakeDoesNot()
+    {
+        var scene = Scene.Pond(2, 10, 2, 10);
+        for (int y = Y + 1; y <= Y + 7; y++)
+        {
+            scene.Fill(2, 10, y, 11, 11, "stone");
+            scene.Fill(3, 9, y, 10, 10, "water");
+        }
+
+        scene.Set(6, Y + 4, 10, "flora_kelp");
+        scene.Set(4, Y + 1, 10, "flora_kelp");
+        var cells = Cells(scene.World());
+        Assert.True(cells.RunsFree(5, Y + 4, 10));
+        Assert.True(cells.WetProp(6, Y + 4, 10));
+        for (int y = Y + 1; y <= Y + 6; y++)
+        {
+            Assert.True(cells.RunsFree(6, y, 10), $"y {y}"); // the plant and the water above and below it
+            Assert.True(cells.RunsFree(4, y, 10), $"y {y}");
+        }
+
+        Assert.False(cells.RunsFree(6, Y, 6));
+    }
+
+    /// <summary>#4728: an open side eleven cells high runs over its whole length, also where kelp stands in it.</summary>
+    [Fact]
+    public void KelpInAHighOpenSide_DoesNotCutTheFallIntoStrips()
+    {
+        var scene = Scene.Pond(2, 10, 2, 12);
+        for (int y = Y; y <= N - 1; y++)
+        {
+            scene.Fill(2, 10, y, 2, 12, "water");
+        }
+
+        scene.Set(10, Y + 5, 7, "flora_kelp");
+        for (int y = Y + 4; y <= Y + 6; y++)
+        {
+            scene.Set(10, y, 4, "flora_kelp");
+        }
+
+        var cells = Cells(scene.World());
+        for (int z = 2; z <= 12; z++)
+            for (int y = Y + 1; y < N - 1; y++)
+            {
+                Assert.True(cells.RunsFree(10, y, z), $"y {y}, z {z}");
+            }
+    }
+
+    /// <summary>#4728: the spray and the sound ask by the rule of the picture. A calm lake side with plants behind it is no fall.</summary>
+    [Theory]
+    [InlineData("water")]
+    [InlineData("flora_seagrass")]
+    [InlineData("flora_kelp")]
+    public void SprayAndSound_FollowThePicture(string behind)
+    {
+        var scene = Scene.Pond(2, 11, 2, 12); // the lake's side is open at x = 10, a pool lies at its foot
+        for (int y = Y + 1; y <= Y + 6; y++)
+        {
+            scene.Fill(2, 10, y, 2, 12, "water");
+        }
+
+        for (int y = Y; y <= Y + 5; y++)
+        {
+            scene.Fill(8, 8, y, 2, 12, behind);
+        }
+
+        var world = scene.World();
+        var cells = Cells(world);
+        var probe = new WaterProbe(world, Content);
+        for (int z = 3; z <= 11; z++)
+        {
+            for (int y = Y + 1; y <= Y + 5; y++)
+            {
+                Assert.False(cells.RunsFree(10, y, z), $"y {y}, z {z}");
+                Assert.False(probe.RunsFree(10, y, z), $"y {y}, z {z}");
+            }
+
+            Assert.Equal(0, probe.FreeDrop(10, Y, z, 24));
+        }
+
+        scene.Fill(2, 9, Y + 1, 2, 12, "stone"); // the same side as a sheet down a rock
+        for (int y = Y + 2; y <= Y + 6; y++)
+        {
+            scene.Fill(2, 9, y, 2, 12, "stone");
+        }
+
+        probe = new WaterProbe(scene.World(), Content);
+        Assert.True(probe.RunsFree(10, Y + 1, 5));
+        Assert.Equal(5, probe.FreeDrop(10, Y, 5, 24));
+    }
+
+    /// <summary>#4728: a machine or a trapdoor on the bed of a lake: water stands around it although it takes none in.</summary>
+    [Theory]
+    [InlineData("workbench", (BlockShape)0)]
+    [InlineData("trapdoor", BlockShape.Panel)]
+    public void WaterStandsAround_AMachineOnTheBed_NotOneInTheBank(string key, BlockShape shape)
+    {
+        var scene = Scene.Pond(2, 10, 2, 10);
+        scene.Set(6, Y, 6, key, shape);
+        scene.Set(11, Y, 6, key, shape);
+        var cells = Cells(scene.World());
+        Assert.True(cells.WaterStandsAround(6, Y, 6));
+        Assert.False(cells.WaterStandsAround(11, Y, 6));
+    }
+
     [Fact]
     public void TheWalkThroughABed_StaysInsideTheReachAnEditReMeshes()
         // The edit is one step beside the bed, and the mesher reads one cell further to hide or draw a face.

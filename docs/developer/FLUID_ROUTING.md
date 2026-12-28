@@ -74,8 +74,8 @@ The whole pipeline is **fluid-agnostic** and parameterised by a fill fluid:
 ## 3. Waterfalls (free on the client)
 
 Waterfall *rendering* needs **zero** server simulation. A vertical run of water blocks written by
-worldgen has water above and air on ≥2 sides, which is exactly what `WaterfallDetect.IsFalling`
-(geometric) keys on. So a static column lights up automatically as:
+worldgen has water above and air beside it, and that geometry is what `WaterfallDetect` keys on (`RunsFree` for water,
+`IsFalling` for lava, see below). So a static column lights up automatically as:
 
 - the cascade's strands (`BlockAtlasTransparent.shader`, water mode 4; `BbtsWaterFall`, see [LOOK.md](LOOK.md)), and
 - **mist** at the impact — `WaterfallMistView.cs` (on the `FallImpactFx` base, wired in `WorldRig`)
@@ -87,6 +87,12 @@ looked like a cascade and the top of a cut-off ocean looked like a surface. `IsF
 `WaterSurface.Classify` therefore take an optional `loaded` predicate (supplied by the chunk mesher from the
 same neighbourhood snapshot), and the mesher culls see-through faces toward chunks it does not have. Opaque
 faces still draw toward them — that edge must close off as a wall rather than open a hole.
+
+**The open side of a lake has the same shape (#4728).** For water the mesher, the mist and the sound therefore ask
+`WaterfallDetect.RunsFree`: a thin sheet without a body of water behind it, the column that feeds it, and any open side more than
+eight cells high. Everything else is a calm side (see [LOOK.md](LOOK.md) § 11). The mist and the sound go through
+`WaterProbe.RunsFree` and `WaterProbe.FreeDrop`, which count plants and forms standing in the lake as a part of it, like the mesher
+does. The mist measures a drop at its rescan (every 0.6 s), not in every frame. Lava still uses `IsFalling` and `ImpactDrop`.
 
 A catch basin is carved at the foot of each fall so the column has a plunge pool to land in. The new
 asset is the **sound**: `client/Assets/Resources/audio/water_fall.mp3` (ElevenLabs loop), selected

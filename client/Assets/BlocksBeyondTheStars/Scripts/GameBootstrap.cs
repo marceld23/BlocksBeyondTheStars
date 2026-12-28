@@ -125,7 +125,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The probe of the world and content held now (both are swapped on a world change).</summary>
-        private WaterProbe WaterProbeNow()
+        public WaterProbe WaterProbeNow()
         {
             if (_waterProbe == null || !_waterProbe.IsFor(World, Content))
             {

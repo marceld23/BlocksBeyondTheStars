@@ -753,8 +753,9 @@ namespace BlocksBeyondTheStars.Client
             // A waterfall takes priority over the calm beds: the cell is either part of the falling column
             // itself, or the landing it pours onto (drop > three blocks, the same gate the mist VFX uses).
             // Inferred from block ids exactly like WaterfallMistView, so it works on every world / old save.
-            if (WaterfallDetect.IsFalling(world.GetBlock, id, wx, wy, wz)
-                || WaterfallDetect.ImpactDrop(world.GetBlock, id, wx, wy, wz, 24) >= 4)
+            // #4728: by the rule the water is drawn with, so the open side of a calm lake is no waterfall.
+            var probe = Game.WaterProbeNow();
+            if (probe.RunsFree(wx, wy, wz) || probe.FreeDrop(wx, wy, wz, 24) >= 4)
             {
                 return "water_fall";
             }

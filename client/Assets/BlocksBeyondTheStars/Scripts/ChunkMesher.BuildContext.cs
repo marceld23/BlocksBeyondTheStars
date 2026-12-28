@@ -78,6 +78,9 @@ namespace BlocksBeyondTheStars.Client
             /// </summary>
             public byte[] ColliderFaces;
 
+            /// <summary>#4728: the triangles of the calm water sides below the top layer, placed by <see cref="PlaceLowerSides"/>.</summary>
+            public readonly List<int> LowerSides = new List<int>();
+
             /// <summary>#2209: the forms of the bred plants met in this build (packed form → its resolved tiles and look).</summary>
             private readonly Dictionary<int, BredLook> _bredLooks = new Dictionary<int, BredLook>();
 
@@ -150,6 +153,7 @@ namespace BlocksBeyondTheStars.Client
                 int n = WorldConstants.ChunkSize;
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
                 System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);
+                LowerSides.Clear();
                 if (_bredLooks.Count > 0)
                 {
                     _bredLooks.Clear();
@@ -239,7 +243,7 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>
             /// #1902: the water volume of a wet plant/prop cell, or (<paramref name="form"/>, #4708) of a wet building form or
             /// lamp — the faces a water block in that cell would draw (toward open air and dry bank plants, the inset surface on
-            /// top, no flanks under water), in the transparent submesh with the water tile and the water-surface corner weights.
+            /// top, calm sides under water, #4728), in the transparent submesh with the water tile and the water-surface corner weights.
             /// The block itself is meshed as usual.
             /// </summary>
             public void EmitWetCellWater(int lx, int ly, int lz, int cwx, int cwy, int cwz, bool form = false)
@@ -251,18 +255,20 @@ namespace BlocksBeyondTheStars.Client
                 float waterEmission = Traits.EmissionOf(WetWaterId);
                 bool surface = IsWaterSurface(cwx, cwy, cwz);
                 bool submerged = Water.WaterContinues(cwx, cwy + 1, cwz);
+                bool falls = submerged && Water.RunsFree(cwx, cwy, cwz);
                 for (int f = 0; f < Faces.Length; f++)
                 {
                     var dir = Faces[f];
                     int nx = cwx + dir.X, ny = cwy + dir.Y, nz = cwz + dir.Z;
                     bool draw = Water.OpenForWater(nx, ny, nz) || DryFormOpensWater(nx, ny, nz);
-                    if (!draw || (dir.Y == 0 && submerged))
+                    bool lower = submerged && dir.Y == 0 && !falls;
+                    if (!draw || (lower && ClosedUnderWater(nx, ny, nz)))
                     {
                         continue;
                     }
 
                     var col = new Color(waterMat.x, waterMat.y, FaceShade(f), waterEmission);
-                    AddFace(d.Verts, d.TransparentTris, d.Colors, d.Uvs, d.Tangents, cell, f, col, col, col, col, waterUv, 0,
+                    AddFace(d.Verts, lower ? LowerSides : d.TransparentTris, d.Colors, d.Uvs, d.Tangents, cell, f, col, col, col, col, waterUv, 0,
                         WetCellQuad(cell, f, surface, form));
                     if (surface && dir.Y == 1)
                     {
@@ -277,7 +283,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                     else
                     {
-                        AddFlatFaceLight(d, Light.Skylight(nx, ny, nz), Light.BlockLightAt(nx, ny, nz));
+                        AddFlatFaceLight(d, Light.Skylight(nx, ny, nz), Light.BlockLightAt(nx, ny, nz), falls && dir.Y == 0 ? FallingWaterMode : lower ? LowerSideMark : 0f);
                     }
 
                     Vector3 faceBlDir = Light.BlockLightDirAt(nx, ny, nz);
@@ -285,13 +291,68 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            private static void AddFlatFaceLight(ChunkMeshData d, float sky, Vector3 faceBl)
+            /// <summary>#4728: whether the cell holds a machine or a door the water stands around: it takes no water in (#4708), and the
+            /// layers below the top one show no wall toward it. One in the bank, with water on one side, keeps the wall.</summary>
+            public bool ClosedUnderWater(int px, int py, int pz)
+                => !World(px, py, pz).IsAir && Water.WaterStandsAround(px, py, pz);
+
+            /// <summary>
+            /// #4728: puts the calm lower sides into the see-through part. It writes no depth and is drawn in the order of its triangles.
+            /// Along a view that goes down the surface of a lake lies before the walls in its depth, along one that goes up (out of a
+            /// dug pit or a dry room) the wall lies before the surface. So each side is there twice, before everything else and after
+            /// it, and the shader shows the one that fits the view (<see cref="LowerSideMark"/>, <see cref="LowerSideMarkUp"/>).
+            /// </summary>
+            public void PlaceLowerSides()
+            {
+                var d = Data;
+                for (int t = 0; t < LowerSides.Count; t += 6)
+                {
+                    int from = LowerSides[t], to = d.Verts.Count;
+                    for (int v = from; v < from + 4; v++)
+                    {
+                        d.Verts.Add(d.Verts[v]);
+                        d.Colors.Add(d.Colors[v]);
+                        d.Uvs.Add(d.Uvs[v]);
+                        d.Tangents.Add(d.Tangents[v]);
+                        d.SkyUv.Add(d.SkyUv[v]);
+                        d.BlockLight.Add(d.BlockLight[v]);
+                        d.BlockLightDir.Add(d.BlockLightDir[v]);
+                    }
+
+                    AddWaterMode(d.LeafUv, LowerSideMarkUp);
+                    for (int i = t; i < t + 6; i++)
+                    {
+                        d.TransparentTris.Add(LowerSides[i] - from + to);
+                    }
+                }
+
+                d.TransparentTris.InsertRange(0, LowerSides);
+            }
+
+            private static void AddFlatFaceLight(ChunkMeshData d, float sky, Vector3 faceBl, float mode)
             {
                 d.SkyUv.Add(new Vector2(sky, 0f)); d.SkyUv.Add(new Vector2(sky, 0f));
                 d.SkyUv.Add(new Vector2(sky, 0f)); d.SkyUv.Add(new Vector2(sky, 0f));
                 d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl); d.BlockLight.Add(faceBl);
-                d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero); d.LeafUv.Add(Vector4.zero);
+                AddWaterMode(d.LeafUv, mode);
             }
+        }
+
+        /// <summary>#4728: TEXCOORD2.x of a calm water side with water above it. Below the 0.5 from which the transparent shader
+        /// reads a water mode, so the side stays one (0 = the side of the top layer), without the bright edge of the surface.</summary>
+        public const float LowerSideMark = 0.25f;
+
+        /// <summary>The same side once more, for a view that goes up; <see cref="LowerSideMark"/> shows only where the view goes
+        /// down.</summary>
+        public const float LowerSideMarkUp = 0.375f;
+
+        /// <summary>TEXCOORD2.x of a falling flank: the transparent shader draws strands that run straight down.</summary>
+        public const float FallingWaterMode = 4f;
+
+        private static void AddWaterMode(List<Vector4> leafUv, float mode)
+        {
+            var v = new Vector4(mode, 0f, 0f, 0f);
+            leafUv.Add(v); leafUv.Add(v); leafUv.Add(v); leafUv.Add(v);
         }
 
         /// <summary>Starts the per-build context of one <see cref="BuildGeometry"/> call.</summary>

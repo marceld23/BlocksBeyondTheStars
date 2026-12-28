@@ -1267,6 +1267,30 @@ tiers. The edge is found by the tile's coordinate, so it is right for a whole bl
 kept the tile's picture for the lamp's light, and at night the old bright net stood at every step of a stream. The lower tiers now
 take the mean colour for the top of the water as well, except above a diver, where the picture is all they draw.
 
+**The layers below the top one** (every tier, #4728). A side stands over the whole depth of the water, toward open cells only:
+air, a dry plant, a dry form; never toward water, stone or a chunk that has not arrived. Water with water above it is in one of two
+states. If it runs down free it is a waterfall (mode 4). Otherwise it is calm: the mesher marks the side with 0.25
+(`ChunkMesher.LowerSideMark`), which is still a side for the shader but has no bright edge, only the darker tone the layer above ends
+in. `WaterfallDetect.RunsFree` decides, once for a whole open column (plants and forms standing in the water count as water). A cell
+is thin if fewer than three cells of water stand behind its open side; one block with water on both its sides, a post or a stone, is
+looked past. A column with three thin cells is a sheet and runs, and so does a column of at most three cells with two thin ones; one
+or two thin cells under a deeper side are the lake's own uneven bed. An open side more than eight cells high always runs, or the wide
+falls off a sky island would stand still. Before, only the thin sheet had sides below its top layer and every long lake side counted
+as one: a lake beside a dug bank ran down its own side, and where a plant stood in it a layer was missing. Toward a machine or a
+trapdoor with water around it there is no calm side: it takes no water in and would stand in a box of four walls. Spray and the sound
+of a fall follow the same rule.
+
+The see-through part writes no depth and is drawn in the order of its triangles. Along a view that goes down, the surface of a lake
+lies before the walls in its depth; along one that goes up, out of a dug pit or a dry room, the wall lies before the surface. So the
+mesher places every calm side twice (`PlaceLowerSides`): before the rest of the see-through part with the mark 0.25, and after it with
+0.375 (`LowerSideMarkUp`). The shader clips the one that does not fit the view (`BbtsLowerSide`), so each side is still painted once.
+
+An edit re-meshes what it can turn: water that came or went as before, plus ten cells up and down close by; stone or air beside an open
+side or in the way behind it (`WaterfallDetect.EditTurnsASide`) only those. Limits: a curtain thicker than two cells and no higher
+than eight reads as calm, and so does a sheet of one or two cells under a deeper stream; a trench of one or two cells opened along its
+length runs, and so does a side with three cells of steep rock right behind it. Lava, gas seas and the Ressaw fluid keep their own
+rules.
+
 **From below** (`BbtsWaterBelow`, Medium and High, #4718): overhead a diver looks out through a round window at the world above,
 gently bent by the ripples. Flatter than the critical angle of water (48.6 degrees from straight up) the surface mirrors only the
 water, so it takes the colour of the murk (`_Sc_FogSky`) with faint light and dark ripples and runs into the haze without an edge.
