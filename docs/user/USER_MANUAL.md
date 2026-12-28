@@ -4342,7 +4342,8 @@ worlds created with a game version that has generation 43 have them; an older wo
 - A beaten cruiser stays as a **wreck you can board** — dock, or go in through a hole on a spacewalk. Only robots are
   aboard. Every pilot who fought finds a crate of their own near the way in, and on the bridge stands a console with a
   red light: a hacking chip turns it blue. Nobody was at the controls – a machine flew the ship; VEGA tells you when you
-  come aboard, and the console shows a log about it. The fight left its marks inside: charred plating round the holes, dark
+  first come aboard, and the console, once a chip opened it, shows a log about it (on the cruiser from VEGA's story it
+  holds something else). The fight left its marks inside: charred plating round the holes, dark
   screens and a few loose hull plates on the decks. Aboard, the line with your place says *Wreck of an escort cruiser*; it
   is not called a station.
 - **Scan the wreck** from your ship: it reads as an *Escort cruiser wreck*, and the first scan of each wreck is worth

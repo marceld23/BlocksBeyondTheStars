@@ -297,6 +297,7 @@ public sealed partial class GameServer
                 break;
             case NpcPhase.NightRound:
                 npc.ActivityKey = NightWatchActivityKey; // #4741: TickNightWatch leads it from stop to stop
+                npc.Arrival = NpcArrival.None; // still on the way to a chair or a bed: it does not sit or lie down there now
                 break;
             default:
                 npc.ActivityKey = JobActivityKey(npc.Job);

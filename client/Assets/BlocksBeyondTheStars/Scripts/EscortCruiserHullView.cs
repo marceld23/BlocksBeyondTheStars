@@ -380,7 +380,6 @@ namespace BlocksBeyondTheStars.Client
         {
             var origin = WorldConstants.ChunkOrigin(coord);
             var go = new GameObject($"CruiserChunk {coord.X},{coord.Y},{coord.Z}");
-            go.SetActive(false); // all of them appear together, in the frame the skin goes
             go.transform.SetParent(_body, false);
             go.transform.localPosition = new Vector3(origin.X, origin.Y, origin.Z);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -388,7 +387,8 @@ namespace BlocksBeyondTheStars.Client
             r.sharedMaterials = _game.ChunkMaterialTransparent != null
                 ? new[] { _game.ChunkMaterial, _game.ChunkMaterialTransparent }
                 : new[] { _game.ChunkMaterial };
-            go.AddComponent<OwnedProceduralMesh>();
+            go.AddComponent<OwnedProceduralMesh>(); // before the switch-off: a part that was never on would not free its mesh
+            go.SetActive(false); // all of them appear together, in the frame the skin goes
             _chunks.Add(go);
         }
 

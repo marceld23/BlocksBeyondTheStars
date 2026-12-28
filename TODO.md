@@ -27,7 +27,99 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way, one look for all crowns, a sun to fly to (#4715–#4727) — 🔨 2026-12-27 (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
+### 🚀 Evening reports: a cruiser made of blocks, a harder Guardian giant, police at night, keys for every door, an own bed, own worlds online, giant trees and water from the side (#4728, #4729, #4731–#4750) — 🔨 2026-12-28 (client + shaders + Client.Core + Shared + server + WorldHost + data + tests + docs; new and changed texts in 14 languages; optional save and message fields only, no block, terrain, save-version or protocol change, works in existing worlds)
+
+- ✅ **The open side of water is closed over its whole depth (#4728, 2026-12-28)**: where water ends at air, a dry plant or a dry form, every layer has its side now, also with sea grass, kelp, a lily
+  or a stair in it; air pockets and dry rooms under a lake are closed all around. Only the top layer has the bright edge, the layers below are calm. Each calm side is in the mesh twice
+  (`ChunkMesher.LowerSideMark` / `LowerSideMarkUp`), and the shader shows the one that fits a view going down or up, so it is right from above the lake and from inside a pit. Only water that really
+  falls runs down (`WaterfallDetect.RunsFree`, one answer per open column: a thin sheet, or an open side more than eight cells high); a stone, a post or a rising bed behind the side leaves a lake
+  calm, and a one-wide fall in a rock slot runs. Spray and sound follow the same rule through `WaterProbe`, and the spray measures its drop at the rescan only. No calm side toward a machine or
+  trapdoor with water around it. Digging beside or behind an open side re-meshes the chunks close by. Lava, gas seas and the Ressaw fluid are unchanged. Known limits: a curtain three or more cells
+  thick and at most eight high reads as calm, and so does a sheet of one or two cells under a deeper stream; a trench of one or two cells opened along its length runs. 📋 Open: a look at it in the
+  game; the cost of the wider re-mesh on slow devices and in the browser is not measured; `ChunkMesherTimingEditModeTests` (explicit, by name only) was reported to fail with a parameter mismatch.
+- ✅ **Giant trees look like trees from farther away (#4729)**. On **Medium and High** the giant conifer has sloping boughs and a spire instead of leaf cubes (`ChunkMesher.CrownGiants.cs`; a whole tree
+  has 7,600 / 13,236 / 20,868 triangles in the chunk meshes instead of 4,144 / 7,256 / 11,794, near clusters 5 to 8 % fewer; leaves a player placed stay cubes). The crown keeps its boughs while a
+  player digs a tunnel or a shaft into the trunk (`GiantTrunkFinder`), and when a change does turn the crown, all its chunks are meshed again together, so no hole opens (`GiantCrownEdits`). On
+  **Medium only**, small cubes stick out of the leaf faces from 24 to 48 m (`CrownTufts.cs`, at most 8,000 a frame, 0.59 ms GPU on the reference laptop); High has none, the trial cost 1.54 ms there.
+  Tufts are built in small steps with 1 ms a frame, after one build held a frame for 6.4 ms in the trial. Low, Potato and the browser are unchanged. New for measuring: `-perfAt`, the `crowns:` report
+  line, `crownmid`, `giantboughs`. Switching between Medium and High now meshes the loaded chunks again. **Open:** visual acceptance (tufts on Medium, giant conifers on both presets, digging into
+  one), GPU time of the giant conifers (only counted), local Unity player build, Linux/macOS.
+- ✅ **#4731 The real planet outside station and wreck windows** (2026-12-28): `StationBackdrop` builds the host with `OrbitBodyBuilder` (map, clouds, air, ring, light) and shares the flight view's
+  map; one host rule (`StationHost`, Client.Core) for the backdrop and `SkyBodiesView`; no host, no planet. The plain cloud shell of Low, Potato and the browser draws its near side only (`_Cull` of
+  `Cloud.shader`). A new cruiser wreck remembers the world it fell at (optional field `CruiserWreckRecord.BodyId`), old wrecks keep theirs. Leaving a derelict or wreck boarded from the map comes out
+  at the world it drifts beside. Open: a look on all presets and in the browser.
+- ✅ **#4732 Names of wrecks and default bases in the player's language** (2026-12-28): the stored English text stays, `GameServerCoinedNames` turns it into the receiver's language wherever it is sent
+  (four new keys in all 14 languages); typed names stay, also one that only looks like a default name ("Dragon's Base"), and so do settlement names. Aboard a ship's wreck the HUD no longer says
+  "(Station)".
+- ✅ **#4733 A lying figure fits its bed** (2026-12-28): drawn at 0.89 size and 0.16 further toward the foot, children only as far as needed, full size again on getting up (`BedFigure`, Client.Core);
+  for the own figure, other players, settlers and sleepers in a train berth, on two-block beds, one-block beds and bunks. Drawing only, the server's place in the bed is unchanged. Open: a look in the
+  game.
+- ✅ **#4736 The energy gate is now the "energy fence gate"** (2026-12-28): renamed in all 14 languages, its description sends a house builder to the sliding door or the energy door; fence texts,
+  Crystal Net blueprint, wiki and manual follow. Key and saves unchanged.
+- ✅ **Guardian giant: a real fight (#4738, 2026-12-28)** — 800 hull instead of 600; nothing hurts it while it rises or flies into its rage (hits bounce off with the shield flash and sound, one short
+  hint, no suit or speeder energy spent; at most one sign per 0.2 s, only for players near); the hit that takes it to half starts the rage at once, whatever it does and whoever hit it; guns without a
+  cooldown count once per 0.8 s and player, blades, bows, slow guns and the held beam keep their pace. One way for all damage (`HitGuardianGiant`: player, speeder laser, thrown block, sentry post,
+  hunter robot). Open: play test.
+- ✅ **Escort cruiser explained (#4740, 2026-12-28)** — VEGA's boarding line and the scan card say that nobody was at the controls and a machine flew the ship; a later cruiser's console shows the
+  explaining logs before the patrol log; after a ship lost to the cruiser VEGA advises the ion pulse and a repaired hull; the Codex tip names the ion pulse. 14 languages, fight values unchanged. Open:
+  play test.
+- ✅ #4739 The escort cruiser in the space fight is built from the blocks of its own template at the flight scale of every ship (`EscortCruiserRules.FlightScale` 0.5: 15.5 × 12.5 × 44 units), the same
+  ship whose wreck stays behind. Each client builds the hull itself (nothing is sent): a merged far skin (3,568 triangles, 1 draw call), near by the real blocks (21,234 triangles, 20 chunks), made on
+  a worker thread or in slices in the browser. Muzzle, aiming line, plumes, shield bubble, explosion, ion sparks and Codex portrait follow the hull; shots at bow and stern count on client and server
+  (`EscortCruiserAim`). Auto-aim, "target ahead", the ship scanner and the bracket frames go by the hull the pilot sees (`EscortCruiserSight`), so a drone beside or behind it can still be told apart.
+  Fight values and ranges unchanged. Open: local Unity build, a look in the game, timing in the browser.
+- ✅ **#4741 The police at night (2026-12-28):** in a city with a police station the officer walks the night watch's round on about five nights of seven, besides the two residents, and is up a little
+  later the next morning. Each of the police begins at the stop farthest from where the others are on the round at that moment, and nobody waits before a door. Whoever comes with a caught robber in
+  the evening or at night finds the officer back at the counter. In about one station of three stands a repaired Guardian: white body, chequered police band, badge, light bar, blue lights. It never
+  fights, stands beside the counter by day and walks every night. In Earth's big cities, which have no night watch, the officer does not walk and the Guardian stays at the counter. Existing worlds
+  have both. Open: a look in the game.
+- ✅ **#4742 Swapping a police job (2026-12-28):** who asks for a job while still after a robber from another city or world, or one whose hideout cannot be found, is offered a swap: no penalty, the
+  normal reward, once a day per station. A caught robber can be reported at any police station, also after a restart on another world. The radio call afterwards names the giver's own city. Also: hand
+  gadgets with an empty suit have a sentence of their own instead of the drill's.
+- ✅ **Vendor prompt and police answers (#4734, 2026-12-28)** — the prompt at a vendor NPC reads "Trade or talk?" (trade machines keep "Trade"). With an open police job from another city or another
+  world the officer says so instead of pointing to a marker that is not there, and he says so too when no hideout can be found. No police job is offered while there is no spot around the city for the
+  robber. Three new texts in all 14 languages. Tests: `PoliceTalkTests`, `InteractWiringTests`.
+- ✅ **Night watchmen spread over the round (#4735, 2026-12-28)** — a city's second watchman starts half a round further on (`NightWatchStart`), and the round of a big city goes all the way round it
+  again (`ThinRound`; the old thinning dropped one side). Test: `PlaceEventTests`.
+- ✅ **Upload and download of a hosted world (#4737, 2026-12-28)** — a left-over `world.db-wal` is folded in before a download and into the kept `.bak`, and an upload removes the old `-wal`/`-shm`
+  files; the write-ahead file of a save that cannot be read is kept as `world.db.bak-wal`. Both routes wait until the container is really down, and an upload is refused when somebody woke the world
+  meanwhile (`IsDownAsync`, `WhileDownAsync`). Tests: `WorldHostHttpTests`, `WorldHostSaveVersionTests`. **Open:** WorldHost deploy; before it, look once for stopped worlds with a `world.db.bak` and a
+  non-empty `world.db-wal` older than `world.db`, and move that `-wal` aside (HOSTED_WORLDS.md).
+- ✅ **Two small things from the reports of 2026-12-27 (no issue, 2026-12-28)** — a melee weapon without suit energy has its own sentence that names the remedy (energy cell or ship), in all 14
+  languages; older clients keep the old sentence (`MeleeRules.ReasonKey`). The bump report's JSON carries `rules` (game mode, ground enemies, bandits) and `missions` (id, status and progress of the
+  held ones). Tests: `DrawWeaponTests`, `BumpTests`.
+- ✅ **Keys lock self-built sliding and energy doors too (#4743, 2026-12-28).** A key is linked to every door a player hung. Unlocked, sliding and energy doors open by themselves as before; locked,
+  they stay shut for everybody without the key and for settlers, and show the name and the owner. Leaves side by side lock together. Doors of settlements and ships still take no key. E goes to such a
+  door only with a blank or its key in the hand and the crosshair on the doorway; a shut door, or one the held key is for, goes before a crate, a bed or a person behind it. This replaces the decision
+  of 24 December (#4620). Open: a look in the game; a crate behind a locked automatic door can still be opened from outside when it is in reach.
+- ✅ **A bed of one's own in a base full of settlers (#4744, 2026-12-28).** Setting the respawn point at a bed in an own or allied base makes it the player's bed (`OwnBedSystem`, optional field
+  `PlayerState.CustomSpawnBed`): no settler takes it and it does not count for the number of residents. Whoever slept there gets another bed or waits. It ends when the bed is taken away or the respawn
+  point moves, and a former ally's claim ends when the owner of the base or an ally uses the bed. Old worlds get it the next time the bed is used.
+- ✅ **Connect a light switch with lamps by looking at them (#4745, 2026-12-28).** "Point at lamps" in the switch's panel: look at a lamp and press E, also in the next room (the server accepts being
+  near the switch, or near a lamp within its range). Connected lamps and the lamp of the chosen row have a frame. Esc, B or the Done button ends it. Open: a look in the game on keyboard, gamepad and
+  tablet.
+- ✅ **Put one's own world into an online world from a list (#4746)** — "Upload save" in the Manage dialog of an online world shows the list of "My worlds" (and the downloaded backup) instead of
+  looking for a file with the world's id. The game copies the chosen world and only reads it; it refuses a world that is open, was not closed cleanly, is too big or is newer than the online server
+  before anything is sent, asks before it replaces the online world, and shows progress with a Cancel. The time limit follows the size of the save. A failed or cancelled upload leaves the online world
+  as it was (the WorldHost keeps the incoming file on the drive of the worlds, so putting it in place is a rename, and empties that folder when it starts). An upload the server refuses early now tells
+  the real reason (rules, hourly limit, world not stopped) instead of "the connection broke": the server reads the save to its end first, and the game asks for a refusal that is already certain before
+  it sends. Before a world is listed publicly the dialog says that others can see signs, pictures and names in it. New optional fields: `saveVersion`, `uploadMaxBytes` and `uploadRefused` in `GET
+  /api/worlds`, `SaveVersion` in `world.meta.json`. Desktop only. **Open:** a Unity build and a look at the dialogs in the game.
+- ✅ **The DISTRU suit and the Ressaw diving suit are closed (#4747)**: under the chest piece, shoulders, arms and elbows wear the suit's cloth and the hands its gloves (yellow and black; milky white
+  and purple); under the leg piece, hips, legs and knees do. The first-person hand matches, and taking a piece off brings the figure's own look back. Other armour keeps its free joints. Rule in
+  `Client.Core/ClosedSuit`, tests `ClosedSuitTests`. Open: visual check in the game.
+- ✅ **Touch: a tap on a hotbar slot selects it (#4748)**, on foot and on a spacewalk; a swipe that starts on the bar still turns the view, and mouse, keyboard and gamepad are unchanged. The ◄ ►
+  buttons (and ACT / "…" where they lay on a slot) move to the nearest spot off the slots at every screen shape and UI scale, and the pickup feed steps aside for them (`Client.Core/HotbarLayout`,
+  `TouchBarButtons`, `PickupFeedLayout`, tests `HotbarTouchTests`). Open: try it on a tablet and a phone.
+- ✅ **Achievements say what was done and count what is meant (#4749, 2026-12-28)** — the gold banner shows the achievement's own text ("Mine 10 blocks.") above the reward, grows wider for long lines
+  and stays on the screen at every HUD size (`AchievementBannerLayout`, `HudBannerLines`). The block goals count blocks only: plants and liquids keep their own counters but are no mined blocks,
+  crystal clusters and finger corals are (`MinedBlockRules`); progress already made stays. The crystal goal counts every block that gives crystals. The achievement list goes out once per tick and
+  player instead of once per block of a wide beam; the unlock itself still arrives at once. Dutch and Turkish texts for mined blocks reworded. Open: look at the banner in the game, also at 160 % HUD
+  size.
+- ✅ **Online worlds: a join waits for the save (#4750, 2026-12-28)** — starting a world removes its old container, so a join right after Stop could cut the save off; now it waits until the container is down
+  (`WaitUntilDrainedAsync`). A world deleted during the wait is not started again. A download sends a copy, so a world somebody wakes meanwhile cannot change it. Tests: `WorldHostTests`, `WorldHostUploadTests`. **Open:** WorldHost deploy.
+
+### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way, one look for all crowns, a sun to fly to (#4715–#4727) — ✅ 2026-12-28 (PR #4730, `8a564f5d3`) (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
 
 - **Falling water runs down in white strands (#4715)** (`BbtsWaterFall`). Before, bright waves lay across every fall about 1.65 m apart, on every preset: the streaks followed the height, and the water tile has level
   bands of its own. Medium and High draw two layers, Low, Potato and the browser one; a fall takes the tile's mean colour on every preset. Guard: `WaterfallLookTests`.
@@ -58,7 +150,6 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - **A test helper that failed the CI of `main` once** (`FakeNpcLines.Requests` hands out a copy now): work started before the test could still add a request while the test read the list.
 - Found on the way, not done: slow glow bands lie across falling lava on Low, Potato and in the browser for the same reason; six kinds of monuments (bridge, watchtower, tomb, ziggurat, colossus, aqueduct) have no name
   and no text on the scan card; the scattered net fragments lie within about 420 blocks of a world's origin on each axis (only those in wrecks, vaults and monuments lie elsewhere), so who lands far away walks for kilometres. Trader ships, hostile ships and drifting rocks do not know the star's limit and may cross its ball.
-- 📋 Next: the last water sides without their own layers (#4728); giant trees far away without their crown form (#4729, measure first).
 
 ### 📸 Screenshots re-shot on v2026.12.28 (2026-12-27) — ✅
 

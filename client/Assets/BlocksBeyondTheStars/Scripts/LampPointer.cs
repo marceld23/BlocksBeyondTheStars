@@ -21,7 +21,8 @@ namespace BlocksBeyondTheStars.Client
     {
         public LightSwitchUi Panel;
 
-        private const float W = 620f, H = 104f, Top = 150f; // where the taming board stands; never both at once
+        // In HUD units, between the boss bar and the status toast: a banner, a boss and this board can all be up at once.
+        private const float W = 520f, H = 58f, Top = 210f, SideW = 124f;
 
         private readonly LampPointing _rules = new LampPointing();
         private int _epoch;
@@ -30,6 +31,7 @@ namespace BlocksBeyondTheStars.Client
         private Canvas _canvas;
         private Text _hint, _count, _exit;
         private Button _done;
+        private RectTransform _board;
         private (LightSwitchLamps List, InputDeviceKind Device) _written;
 
         private GameBootstrap Game => Panel != null ? Panel.Game : null;
@@ -173,6 +175,7 @@ namespace BlocksBeyondTheStars.Client
             _exit.text = touch ? string.Empty
                 : (now.ActiveDevice == InputDeviceKind.Gamepad ? InputMap.Glyph(InputAction.UiCancel) : "Esc") + ": " + done;
             _done.gameObject.SetActive(touch); // on foot the mouse looks around: only a finger can press it
+            _board.anchoredPosition = new Vector2(0f, -Top * UiKit.UserScale); // the HUD's lanes grow with the HUD size, the board does not: it must stay above the crosshair
             _canvas.sortingOrder = touch ? TouchControlsUi.SortingOrder + 1 : 41; // over the look pad, or the button gets no tap; else below every panel
         }
 
@@ -181,15 +184,17 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The board. No pad focus on it (UiNav): the stick and A keep walking and jumping.</summary>
         private void Build()
         {
-            _canvas = UiKit.CreateCanvas("LampPointer");
-            var board = UiKit.AddPanel(_canvas.transform, 960f - (W * 0.5f), Top, W, H, UiKit.CardFill).transform;
-            _hint = UiKit.AddText(board, 18f, 8f, W - 36f, 48f, string.Empty, 18, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiKit.FitLabel(_hint, 12, 18);
-            _count = UiKit.AddText(board, 18f, 60f, 340f, 34f, string.Empty, 16, UiKit.Cyan, TextAnchor.MiddleLeft);
-            UiKit.FitLabel(_count, 11, 16);
-            _exit = UiKit.AddText(board, W - 18f - 220f, 60f, 220f, 34f, string.Empty, 16, UiKit.TextCol, TextAnchor.MiddleRight, FontStyle.Bold);
-            UiKit.FitLabel(_exit, 11, 16);
-            _done = UiKit.AddTierButton(board, W - 18f - 180f, 56f, 180f, 42f, L("ui.light_switch.point_done"), End, ButtonTier.Secondary, "btn_close");
+            _canvas = UiKit.CreateCanvas("LampPointer", UiKit.HudRefW, UiKit.HudRefH);
+            _board = UiKit.AddPanel(_canvas.transform, 0f, Top, W, H, UiKit.CardFill).rectTransform;
+            _board.anchorMin = _board.anchorMax = _board.pivot = new Vector2(0.5f, 1f); // the middle of the screen at every shape
+            float side = W - 10f - SideW, text = side - 22f;
+            _hint = UiKit.AddText(_board, 12f, 3f, text, 34f, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.FitLabel(_hint, 11, 14);
+            _count = UiKit.AddText(_board, 12f, 37f, text, 18f, string.Empty, 13, UiKit.Cyan, TextAnchor.MiddleLeft);
+            UiKit.FitLabel(_count, 11, 13);
+            _exit = UiKit.AddText(_board, side, 10f, SideW, 38f, string.Empty, 14, UiKit.TextCol, TextAnchor.MiddleRight, FontStyle.Bold);
+            UiKit.FitLabel(_exit, 11, 14);
+            _done = UiKit.AddTierButton(_board, side, 10f, SideW, 38f, L("ui.light_switch.point_done"), End, ButtonTier.Secondary, "btn_close");
             UiKit.AddHitArea(_done);
         }
 

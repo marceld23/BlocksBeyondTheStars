@@ -253,6 +253,33 @@ public sealed class WorldHostTests : IDisposable
     }
 
     [Fact]
+    public async Task WorldDeletedWhileAJoinWaitsForItsSave_IsNotStartedAgainAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Deleted").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true;
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        launcher.AfterNextAnswer = () =>
+        {
+            orchestrator.DeleteWorld(registry.GetWorld(world.Id)!, purgeSaves: false);
+            launcher.Running.Clear(); // `docker rm -f`
+        };
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.Null(running);
+        Assert.Equal("World not found.", error);
+        Assert.Equal(1, launcher.StartCount);
+        Assert.Empty(launcher.Running);
+    }
+
+    [Fact]
     public async Task JoinWhileTheOldContainerStaysUp_IsRefused_AndRemovesNothingAsync()
     {
         var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };

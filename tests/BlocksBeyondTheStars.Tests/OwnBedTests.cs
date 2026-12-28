@@ -8,6 +8,7 @@ using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
@@ -18,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// it does not count for how many live there, until it is taken away or the respawn point moves.</summary>
 public sealed class OwnBedTests
 {
-    private const string Claimed = "@srv.base.own_bed";
+    private const string Claimed = OwnBedText.Token;
     private const int X = NpcLifeWorld.Cx, Z = NpcLifeWorld.Cz;
     private readonly GameContent _content = TestContent.Shared;
 

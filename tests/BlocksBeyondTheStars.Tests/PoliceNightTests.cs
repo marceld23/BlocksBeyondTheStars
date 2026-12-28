@@ -34,6 +34,7 @@ public sealed class PoliceNightTests : IDisposable
     private const double LateNight = 0.05;
     private const double Morning = 0.28;
     private const double Day = 0.45;
+    private const double Dusk = 0.70;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_policenight_" + Guid.NewGuid().ToString("N"));
     private readonly ITestOutputHelper _out;
@@ -223,6 +224,27 @@ public sealed class PoliceNightTests : IDisposable
         Assert.True(Dist(w.Server.NpcRoutineForTest(officer).Pos, home) < 1.5);
     }
 
+    /// <summary>The night can begin while the officer still walks to an evening seat (a player who lands shortly before): the
+    /// walk ends there, but nobody sits down for the night.</summary>
+    [Fact]
+    public void OnTheWayToAChair_WhenTheNightBegins_TheOfficerDoesNotSitDown()
+    {
+        using var w = CityWorld("police_late_chair");
+        w.Server.SetWeatherForTest("clear");
+        int officer = OfficerOf(w);
+        w.Server.GiveBenchSeatForTest(officer, w.Chair(NpcLifeWorld.Cx - 9, NpcLifeWorld.Cz + 3));
+        w.TickAt(Dusk, 90, until: () => w.Server.NpcRoutineForTest(officer).Pose != 0);
+        Assert.Equal(1, w.Server.NpcRoutineForTest(officer).Pose); // that is where the evening goes
+
+        w.TickAt(Day, 200, until: () => Dist(w.Server.NpcRoutineForTest(officer).Pos, At(w, 3, 3)) < 1.5);
+        w.TickAt(Dusk, 20, until: () => Dist(w.Server.NpcRoutineForTest(officer).Pos, At(w, 3, 3)) > 2);
+        Assert.True(w.Server.NpcHasGoalForTest(officer));
+        bool sat = false;
+        w.TickAt(Night, 120, every: () => sat |= w.Server.NpcRoutineForTest(officer).Pose != 0);
+        Assert.False(sat);
+        Assert.True(Dist(w.Server.NpcRoutineForTest(officer).Pos, At(w, 3, 3)) > 2);
+    }
+
     [Fact]
     public void OnANightOff_TheOfficerSleeps_AndInATownNobodyOfThePoliceWalks()
     {
@@ -312,7 +334,6 @@ public sealed class PoliceNightTests : IDisposable
     [Fact]
     public void ThePolice_BeginAwayFromTheResidents_WhereverThoseAreByThen()
     {
-        const double Dusk = 0.70;
         using var w = CityWorld("police_apart");
         int officer = OfficerOf(w);
         int machine = w.Server.AddRepairedGuardianForTest(City, At(w, 4, 3));
