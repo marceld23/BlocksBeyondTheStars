@@ -95,6 +95,10 @@ namespace BlocksBeyondTheStars.Client
             return Own(new Material(_unlitShader) { color = ShaderColor.Srgb(c) });
         }
 
+        /// <summary>Material that shows a mesh's own vertex colours, unlit (a hull's far skin).</summary>
+        internal static Material VertexColoured()
+            => Own(new Material(Shader.Find("BlocksBeyondTheStars/VertexColorOpaque") ?? Shader.Find("Unlit/Color")) { name = "HullSkin" });
+
         /// <summary>Lit material (fixed key light) with an optional tiled block texture.</summary>
         internal static Material Lit(Color c, Texture2D tex = null, Vector2 tiling = default)
         {

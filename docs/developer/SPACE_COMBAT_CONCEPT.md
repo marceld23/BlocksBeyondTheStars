@@ -448,21 +448,43 @@ core ECHO then speaks once and says goodbye. The whole of it is in
 
 **The client: how the boss is recognised and drawn.** Everything the client decides is presentation; the numbers are
 Unity-free in `Client.Core/Boss/` (`BossBarState`, `EscortCruiserLook`, `MegaLaserAim`) and `Client.Core/Music/BossMusicRules`
-and tested headless (`BossBarStateTests`, `EscortCruiserLookTests`, and `EscortCruiserClientTests` against the real server).
+and tested headless (`BossBarStateTests`, `EscortCruiserLookTests`, `EscortCruiserHullTests`, `EscortCruiserSightTests`, and `EscortCruiserClientTests` against the real server).
 
 - *Which cruiser is the boss.* `GameBootstrap.BossBar` (a `BossBarState`) takes every `BossStatus`. When the flight view
   first sees an entity of kind `Cruiser` it builds the boss model if a live status of source `space` names that id
   (`IsSpaceBoss` — the status arrives before the state, so this holds at first sight) or, as a fallback, if its `Scale`
   is at least `EscortCruiserLook.BossScaleFrom` (2); every other cruiser is the plain model as before.
-- *The model* (`SpaceEscortCruisers.cs`, `BuildEscortCruiserModel` — also the Codex portrait): the cruiser's iron
-  hull and Guardian plating, longer and heavier, a bridge with a row of red glowing windows and, above them, a long
-  barrel pointing forward. The parts are placed by the constants of `EscortCruiserLook`, so
-  `SpaceView.EscortCruiserMuzzleLocal` is the barrel's real front end; effects start at
-  `model.TransformPoint(EscortCruiserMuzzleLocal)`. The server sends no heading for the cruiser, so the client turns
-  the model toward the pilot it hunts (the mega laser's target while it charges, else the nearest pilot's ship).
-  A small component on the model (`EscortCruiserRig`) keeps its scale and phase: at `Phase == 2` the windows pulse
-  brighter and the engine plumes burn hotter (one flash and ring mark the change). The lock brackets
-  (`TargetRadius`), the explosion and the plumes follow the model's scale; the lock label reads the boss's own name.
+- *The model* (#4739) is the ship whose wreck stays behind: the blocks of its own template
+  (`data/giant_ships/escort_cruiser.json`, 31 × 25 × 88) at `EscortCruiserRules.FlightScale` (0.5, the scale of every ship
+  in flight), so 15.5 × 12.5 × 44 units. That constant is the one place its size comes from; `EscortCruiserRules.ModelScale`
+  (2.5) only marks the boss on the wire. **The server sends nothing for the hull**: every client has the template and builds
+  the hull itself, once per session.
+  - `EscortCruiserHull` (Client.Core, Unity-free): `GiantShipGenerator.BuildIntact` — the cells the wreck starts from,
+    before any ruin pass —, then the three hull doors are shut, and everything open space cannot reach becomes one solid
+    filling. It names the parts the picture needs: the muzzle (the foremost blocks, the barrel's end), the engines
+    (one plume per bell), the red panes, the glowing discs in the engine bells, and a far skin of merged faces (`HullFace`).
+  - `EscortCruiserHullView` (Unity) draws it. Far away: the skin, one draw call. Nearer than 90 units to the hull (60 in the
+    browser, on Low and Potato): the real blocks, 20 chunk meshes, made one after another on a worker thread — in the
+    browser one per frame — while the cruiser comes closer, shown together when the last is there, then kept. The panes and
+    the engine discs are one mesh each. Near: about 21 000 triangles in 22 draw calls; far: about 3 600 in 3 (the hand-built
+    model it replaced: about 460 in 38). The Codex portrait is the skin.
+  - *Turning.* The wire carries a yaw, but no pitch; the client turns the model itself, up and down too, toward the pilot it
+    hunts (the mega laser's target while it charges, else the nearest pilot's ship).
+  - A small component on the model (`EscortCruiserRig`) keeps its phase: at `Phase == 2` the windows pulse brighter and the
+    engine plumes burn hotter (one flash and ring mark the change). The explosion, the plumes, the scan box and the
+    shield bubble follow the hull; the lock label reads the boss's own name. The bracket frames follow what the camera shows of
+    it (`EscortCruiserSight.FrameRadius`: narrow from the bow, wide from the side). The sparks of an ion pulse and the white
+    glow of a hit are drawn on the hull's blocks, which have no `_HitFlash`.
+- *Hitting a long ship* (#4739). `ValidateSpaceAim` measures round a target's centre; beside a ship of 44 units a shot at the
+  bow or the stern would miss. `EscortCruiserAim.NoseMeetsHull` (Shared) asks instead whether the nose's line passes the keel
+  from stern to bow within half the ship's width. The server asks it first (`GameServerEscortCruiserAim.cs`, plus 0.1 per unit
+  of distance; the bow points where the client turns it), the old check stays behind it; the client's target pick asks the
+  same without the extra reach. The drawn model eases into a turn and the server's bow does not: at its stand-off, up to 20° of lag, no shot at
+  the visible hull is refused; beyond that, and only without `AutoAim`, one at the outermost ends can be. It counts with and
+  without `AutoAim`; with it, a nose on the hull scores as dead ahead (`EscortCruiserSight.FireScore`), so a drone behind the
+  bow does not take the shot. "Target ahead" and the ship scanner score the hull along its keel (`EscortCruiserSight.AheadScore`). Range is
+  still measured to the centre, and no fight value changed. The pilot's own shot ends on the hull's blocks
+  (`EscortCruiserHull.DistanceToHull`), and the cruiser's bolts leave it there.
 - *The mega laser* (`SpaceView.MegaLaser.cs`, `SpaceCombatFx.MegaLaserCharge` / `MegaLaserBeam`): a heavy shot whose
   `Style` is `mega_laser` takes this path, the classic heavy shot is untouched. Charge: a glow gathers at the muzzle
   and a thin aiming line runs to the targeted ship, following both, pulsing faster toward the shot — every pilot sees

@@ -268,16 +268,7 @@ namespace BlocksBeyondTheStars.Client
                         continue;
                     }
 
-                    float radius = TargetRadius(e);
-                    float angle = Vector3.Angle(fwd, to);
-                    float apparent = Mathf.Atan2(radius, dist) * Mathf.Rad2Deg;
-                    if (angle > cone + apparent)
-                    {
-                        continue;
-                    }
-
-                    float score = angle - apparent; // smaller = better aligned
-                    if (score < bestScore)
+                    if (AheadScore(e, to, fwd, cone, out float score) && score < bestScore) // smaller = better aligned
                     {
                         bestScore = score;
                         best = new ScanTarget
@@ -287,7 +278,7 @@ namespace BlocksBeyondTheStars.Client
                             Kind = e.Kind,
                             Name = TargetName(e),
                             Local = pos,
-                            Radius = radius,
+                            Radius = TargetRadius(e),
                             Hostile = e.Hostile,
                         };
                     }
@@ -366,9 +357,7 @@ namespace BlocksBeyondTheStars.Client
                     var pos = new Vector3(e.X, e.Y, e.Z);
                     Vector3 to = pos - shipPos;
                     float dist = to.magnitude;
-                    float radius = TargetRadius(e);
-                    if (_view.ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f
-                        || Vector3.Angle(fwd, to) > cone + Mathf.Atan2(radius, dist) * Mathf.Rad2Deg)
+                    if (_view.ScanRangeDistance(e, shipPos, dist) > scanner.Range || dist < 0.01f || !AheadScore(e, to, fwd, cone, out _))
                     {
                         return false;
                     }
@@ -380,7 +369,7 @@ namespace BlocksBeyondTheStars.Client
                         Kind = e.Kind,
                         Name = TargetName(e),
                         Local = pos,
-                        Radius = radius,
+                        Radius = TargetRadius(e),
                         Hostile = e.Hostile,
                     };
                     return true;
@@ -423,6 +412,13 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        /// <summary>The cone rule for one entity: <see cref="SpaceTargeting.AheadScore"/> with its radius; the long escort cruiser
+        /// by the hull the pilot sees (#4739). <paramref name="to"/> is the way from the ship to it.</summary>
+        internal bool AheadScore(NetCombatEntity e, Vector3 to, Vector3 fwd, float cone, out float score)
+            => _view.EscortCruisers.EscortRig(e.Id) != null
+                ? _view.EscortCruisers.AheadScore(e.Id, to, fwd, cone, out score)
+                : SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, TargetRadius(e), cone, out score);
+
         /// <summary>An entity's rough size in the flight frame (brackets, effect box, apparent size). An instance method
         /// since #2357: a raider's radius follows the voxel design cached for it.</summary>
         internal float TargetRadius(NetCombatEntity e)
@@ -436,7 +432,7 @@ namespace BlocksBeyondTheStars.Client
                 case "Wormhole": return 22f;
                 case "Anomaly": return 3.5f;
                 case "EscapePod": return 2.5f;
-                case "Cruiser": return _view.EscortCruisers.CruiserTargetRadius(e); // 4.5; #3900: the escort cruiser by its model's scale
+                case "Cruiser": return _view.EscortCruisers.CruiserTargetRadius(e); // 4.5; #3900: the escort cruiser by its hull
                 case "DebrisField": return 6f;    // #2353: the recorder's beacon, roomy brackets
                 case "Debris": return 2f;         // #2353: a few cells of plating
                 case "SalvageCapsule": return 2f;
@@ -665,7 +661,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out anchored);
-                float r = target.Radius * _view._root.transform.lossyScale.x;
+                float r = _view.EscortCruisers.FrameRadius(target.Id, target.Radius) * _view._root.transform.lossyScale.x;
                 Vector3 edge = _view.Camera.WorldToScreenPoint(world + _view.Camera.transform.right * r);
                 half = Mathf.Clamp(Vector2.Distance(screen, edge) / scale * 1.25f, 26f, 240f);
             }

@@ -161,7 +161,7 @@ namespace BlocksBeyondTheStars.Client
             return SpaceLook.OnHull(StarFrom(at), worlds);
         }
 
-        private Vector3 StarFrom(Vector3 at) => _hasStar ? _starLocal - at : SpaceStar.SomeWay;
+        internal Vector3 StarFrom(Vector3 at) => _hasStar ? _starLocal - at : SpaceStar.SomeWay;
 
         /// <summary>Gives the blocks of the big hull nearest to <paramref name="viewer"/> the light its far skin has, or it would turn flat
         /// and much darker in the moment they take over.</summary>
@@ -322,13 +322,15 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private Color[] HullLodPalette(BlocksBeyondTheStars.Networking.Messages.NetLandmark model)
+            => HullLodPalette(Game.Atlas, model.Blocks ?? System.Array.Empty<ushort>(), model.Tints ?? System.Array.Empty<int>());
+
+        /// <summary>The colours of a far skin's blocks: the atlas's average, a dye mixed in.</summary>
+        internal static Color[] HullLodPalette(BlockTextureAtlas atlas, ushort[] blocks, int[] tints)
         {
-            var blocks = model.Blocks ?? System.Array.Empty<ushort>();
-            var tints = model.Tints ?? System.Array.Empty<int>();
             var colors = new Color[blocks.Length];
             for (int i = 0; i < blocks.Length; i++)
             {
-                Color c = Game.Atlas != null && blocks[i] != 0 ? Game.Atlas.AverageColor(blocks[i]) : new Color(0.45f, 0.44f, 0.42f);
+                Color c = atlas != null && blocks[i] != 0 ? atlas.AverageColor(blocks[i]) : new Color(0.45f, 0.44f, 0.42f);
                 int tint = i < tints.Length ? tints[i] : 0;
                 if (tint != 0)
                 {

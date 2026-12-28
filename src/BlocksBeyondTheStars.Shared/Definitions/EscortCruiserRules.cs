@@ -23,8 +23,14 @@ public static class EscortCruiserRules
     /// <summary><c>SpaceWarpFx.Style</c> of its arrival from hyperspace and of its jump away.</summary>
     public const string WarpStyle = "escort_cruiser";
 
-    /// <summary><c>NetCombatEntity.Scale</c> of the boss — the plain cruiser has 1.</summary>
+    /// <summary><c>NetCombatEntity.Scale</c> of the boss — the plain cruiser has 1. It marks the boss on the wire; how big the
+    /// ship is drawn and hit is <see cref="FlightScale"/>.</summary>
     public const float ModelScale = 2.5f;
+
+    /// <summary>Flight units per block of its hull (#4739) — the scale of every ship in flight. The one number the flying
+    /// cruiser's size comes from: its picture, muzzle, plumes, brackets and hit check read the ship's template
+    /// (<see cref="CruiserWreckRules.TemplateKey"/>, 31 × 25 × 88 blocks) through it.</summary>
+    public const float FlightScale = 0.5f;
 
     /// <summary>Seconds between VEGA's warning ("a jump signature") and the warp-in.</summary>
     public const double WarnSeconds = 12.0;

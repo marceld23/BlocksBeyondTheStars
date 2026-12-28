@@ -10,7 +10,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// #3609: a giant wreck as it drifts in space (<see cref="GiantShipGenerator.BuildSpace"/>) — the ruined cells in TEMPLATE
 /// coordinates (a wreck in space is never turned) with their modifiers, the markers that survived (chests, sounds, entrances,
 /// doorways — <see cref="SettlementMarker.Data"/> is the marker's settings line) and the boarding arrival. The derelict
-/// technique turns it into a station structure. Index of every array and dictionary: <c>(x * Height + y) * Length + z</c>.
+/// technique turns it into a station structure. <see cref="GiantShipGenerator.BuildIntact"/> returns the unruined ship in the
+/// same form. Index of every array and dictionary: <c>(x * Height + y) * Length + z</c>.
 /// </summary>
 public sealed class GiantSpaceLayout
 {

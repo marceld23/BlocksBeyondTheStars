@@ -513,6 +513,11 @@ A beaten escort cruiser (the space boss, [SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_
 vanish: it goes dark and stays where it fell as a wreck the players can board (canon C22). It is the first wreck that is
 **registered at runtime** instead of by the galaxy pass, and the first that is **fresh** instead of centuries old.
 
+**The flying cruiser is the same ship** (#4739): the client draws the boss from this template too, unruined
+(`GiantShipGenerator.BuildIntact`) and at half scale like every ship in flight — a change to the template changes the ship in
+the fight as well. Its hull must keep three things: a barrel whose end is the foremost point, `engine_nozzle` bells open to
+the stern, and `entrance` markers behind openings of at most 24 cells (they are shut in flight).
+
 **The template.** `data/giant_ships/escort_cruiser.json` from `tools/giant_ships/escort_cruiser.py` — a mid-sized warship
 (31 × 25 × 88; the length stays under 96, where the ruin pass starts breaking a hull in two) and `pinOnly`, so no planet and
 no galaxy pass ever rolls it (`GiantShipsFor` leaves a pin-only ship out; `CruiserWreckTests` asserts it for every planet

@@ -4299,7 +4299,8 @@ worlds created with a game version that has generation 43 have them; an older wo
 
 ### The escort cruiser (the space boss)
 - Sometimes VEGA warns of **a jump signature** — and about twelve seconds later a big Guardian cruiser with a long
-  barrel comes out of hyperspace, far away from you. A boss bar at the top shows its hull and shield, and the boss music
+  barrel comes out of hyperspace, far away from you. It is many times as long as your own ship — and it is the very ship
+  whose wreck you can board later. You can hit it anywhere from the bow to the stern. A boss bar at the top shows its hull and shield, and the boss music
   plays. It never comes in the start system or in a peaceful world, and only when your ship carries weapons.
 - Its **mega laser** warns you first: the barrel glows, a thin aiming line points at your ship and the HUD says so. Do a
   **barrel roll** just before it fires, fly out of its reach or get behind an asteroid. A hit never destroys a healthy

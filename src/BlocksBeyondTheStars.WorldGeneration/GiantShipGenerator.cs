@@ -162,6 +162,24 @@ public static partial class GiantShipGenerator
         return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact);
     }
 
+    /// <summary>
+    /// The ship of <paramref name="t"/> as it was built (#4739): every cell of the template, never turned, before any ruin pass,
+    /// with all its markers. The flying escort cruiser is drawn from it, so it is the very ship whose wreck stays behind
+    /// (<see cref="BuildSpace"/> starts from the same cells). Pure; safe on a worker thread.
+    /// </summary>
+    public static GiantSpaceLayout BuildIntact(StructureTemplate t, GameContent content)
+    {
+        var grid = Fill(t, 0, content, "stone", out var markers);
+        int solid = 0;
+        foreach (ushort b in grid.Blocks)
+        {
+            solid += b != 0 ? 1 : 0;
+        }
+
+        var entrance = markers.Find(m => m.Type == GiantShipRules.EntranceMarker);
+        return new GiantSpaceLayout(t.Key, grid, markers, entrance.LocalPos, solid);
+    }
+
     /// <summary>#4445: the slime's seed for a setting — its own mix, so it never shares a pattern with the ruin.</summary>
     private static long SlimeSeed(string setting, StructureTemplate t, long seed)
         => unchecked((long)StableHashing.Mixed("slime:giant:" + setting + ":" + t.Key, seed));

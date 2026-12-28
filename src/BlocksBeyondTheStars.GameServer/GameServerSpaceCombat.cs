@@ -1291,7 +1291,8 @@ public sealed partial class GameServer
         }
 
         // #3758: a homing shot (the missile) finds its target by itself — the nose need not point at it.
-        if (!weapon.Homing && !ValidateSpaceAim(session, shipPos, target, dirX, dirY, dirZ))
+        if (!weapon.Homing && !NoseMeetsCruiserHull(instance, shipPos, target, new Vector3f(dirX, dirY, dirZ))
+            && !ValidateSpaceAim(session, shipPos, target, dirX, dirY, dirZ))
         {
             return;
         }

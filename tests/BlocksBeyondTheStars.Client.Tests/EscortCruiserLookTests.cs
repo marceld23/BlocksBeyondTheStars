@@ -1,14 +1,14 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 
 namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
 /// #3900: the escort cruiser's look in numbers — how the flight view tells the boss from a plain cruiser, how its sizes
-/// follow the entity's scale, that the model really carries the player idea's picture (a row of windows along the bridge,
-/// a long barrel above them whose front end is the muzzle), and the mega laser's aiming line: it pulses faster toward the
+/// follow its hull (the hull itself: <see cref="EscortCruiserHullTests"/>), and the mega laser's aiming line: it pulses faster toward the
 /// shot and is strongest for the pilot it points at.
 /// </summary>
 public sealed class EscortCruiserLookTests
@@ -26,63 +26,14 @@ public sealed class EscortCruiserLookTests
     }
 
     [Fact]
-    public void TheSizes_FollowTheScale_AndThePlainCruiserKeepsItsOwn()
+    public void TheSizes_FollowTheHull_AndThePlainCruiserKeepsItsOwn()
     {
-        Assert.Equal(EscortCruiserRules.ModelScale, EscortCruiserLook.ModelScale(EscortCruiserRules.ModelScale));
-        Assert.Equal(3f, EscortCruiserLook.ModelScale(3f));
-        Assert.Equal(EscortCruiserRules.ModelScale, EscortCruiserLook.ModelScale(1f));    // named by the status only
-        Assert.Equal(EscortCruiserRules.ModelScale, EscortCruiserLook.ModelScale(0f));
-        Assert.Equal(EscortCruiserRules.ModelScale, EscortCruiserLook.ModelScale(500f));  // nonsense on the wire
-        Assert.Equal(EscortCruiserRules.ModelScale, EscortCruiserLook.ModelScale(float.NaN));
-
-        float boss = EscortCruiserRules.ModelScale;
-        Assert.True(EscortCruiserLook.TargetRadius(boss) > 4.5f * 2f, "the boss's brackets are clearly wider than a cruiser's");
-        Assert.True(EscortCruiserLook.TargetRadius(3f) > EscortCruiserLook.TargetRadius(2f));
-        Assert.Equal(2.2f, EscortCruiserLook.ExplosionScale(1f), 4); // the plain cruiser's explosion
-        Assert.InRange(EscortCruiserLook.ExplosionScale(boss), 3.5f, 2.2f * boss); // bigger, but slower than the model
-        Assert.Equal(1.3f, EscortCruiserLook.PlumeSize(1f, enraged: false), 4); // the plain cruiser's plume
-        Assert.Equal(1.3f * boss, EscortCruiserLook.PlumeSize(boss, enraged: false), 4);
-        Assert.True(EscortCruiserLook.PlumeSize(boss, enraged: true) > EscortCruiserLook.PlumeSize(boss, enraged: false) * 1.2f,
+        var half = EscortCruiserAim.HalfSize(TestContent.Shared.GetGiantShip(CruiserWreckRules.TemplateKey)!);
+        Assert.InRange(EscortCruiserLook.TargetRadius(half), half.Z, half.Z * 1.2f); // the scan box holds the whole ship
+        Assert.InRange(EscortCruiserLook.ExplosionScale(half), 2f * 2.2f, 6f);       // bigger, but slower than the ship
+        Assert.Equal(1f, EscortCruiserLook.PlumeSize(1f, enraged: false), 4);         // one nozzle: every ship's plume
+        Assert.True(EscortCruiserLook.PlumeSize(5f, enraged: true) > EscortCruiserLook.PlumeSize(5f, enraged: false) * 1.2f,
             "enraged, the engines burn hotter");
-    }
-
-    [Fact]
-    public void TheModel_IsLonger_WithWindowsAlongTheBridge_AndALongBarrelAboveThem()
-    {
-        Assert.True(EscortCruiserLook.HullLength > 5f * 1.3f, "longer than the plain cruiser's 5-unit hull");
-
-        // The windows: an even row inside the bridge's side, front to rear.
-        float rear = EscortCruiserLook.BridgeZ - (EscortCruiserLook.BridgeLength * 0.5f);
-        float front = EscortCruiserLook.BridgeZ + (EscortCruiserLook.BridgeLength * 0.5f);
-        float step = EscortCruiserLook.WindowZ(1) - EscortCruiserLook.WindowZ(0);
-        Assert.True(EscortCruiserLook.WindowsPerSide >= 4, "a row, not a pair");
-        Assert.True(step > EscortCruiserLook.WindowLength, "the windows do not touch");
-        for (int i = 0; i < EscortCruiserLook.WindowsPerSide; i++)
-        {
-            float z = EscortCruiserLook.WindowZ(i);
-            Assert.InRange(z - (EscortCruiserLook.WindowLength * 0.5f), rear, front);
-            Assert.InRange(z + (EscortCruiserLook.WindowLength * 0.5f), rear, front);
-            if (i > 0)
-            {
-                Assert.Equal(step, z - EscortCruiserLook.WindowZ(i - 1), 3);
-            }
-        }
-
-        Assert.Equal(EscortCruiserLook.WindowZ(0), EscortCruiserLook.WindowZ(-3)); // out of range: the nearest window
-        Assert.Equal(EscortCruiserLook.WindowZ(EscortCruiserLook.WindowsPerSide - 1), EscortCruiserLook.WindowZ(99));
-        float bridgeTop = EscortCruiserLook.BridgeY + (EscortCruiserLook.BridgeHeight * 0.5f);
-        float bridgeBottom = EscortCruiserLook.BridgeY - (EscortCruiserLook.BridgeHeight * 0.5f);
-        Assert.InRange(EscortCruiserLook.WindowY + (EscortCruiserLook.WindowHeight * 0.5f), bridgeBottom, bridgeTop);
-        Assert.InRange(EscortCruiserLook.WindowY - (EscortCruiserLook.WindowHeight * 0.5f), bridgeBottom, bridgeTop);
-
-        // The barrel: above the windows, long, pointing forward past the prow — and the muzzle is its front end.
-        Assert.True(EscortCruiserLook.BarrelY - (EscortCruiserLook.BarrelThickness * 0.5f) > EscortCruiserLook.WindowY + (EscortCruiserLook.WindowHeight * 0.5f),
-            "the barrel sits above the windows");
-        Assert.True(EscortCruiserLook.BarrelLength >= EscortCruiserLook.HullLength * 0.5f, "a long barrel");
-        Assert.Equal(EscortCruiserLook.BarrelStartZ + EscortCruiserLook.BarrelLength, EscortCruiserLook.MuzzleZ, 4);
-        Assert.Equal(EscortCruiserLook.BarrelY, EscortCruiserLook.MuzzleY);
-        Assert.Equal(0f, EscortCruiserLook.MuzzleX);
-        Assert.True(EscortCruiserLook.MuzzleZ > EscortCruiserLook.HullLength * 0.5f, "the muzzle is ahead of the hull");
     }
 
     [Fact]

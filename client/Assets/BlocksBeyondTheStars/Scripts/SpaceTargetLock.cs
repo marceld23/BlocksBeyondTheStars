@@ -313,7 +313,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 Vector3 to = new Vector3(e.X, e.Y, e.Z) - ship;
                 if (SpaceTargeting.InLockRange(e.Kind, to.magnitude, lockRange, ping)
-                    && SpaceTargeting.AheadScore(to.x, to.y, to.z, fwd.x, fwd.y, fwd.z, _view.Scanner.TargetRadius(e), cone, out float score)
+                    && _view.Scanner.AheadScore(e, to, fwd, cone, out float score)
                     && score < bestScore)
                 {
                     bestScore = score;
@@ -1062,7 +1062,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out var anchored);
-                float r = _lockRadius * _view._root.transform.lossyScale.x;
+                float r = _view.EscortCruisers.FrameRadius(_lockId, _lockRadius) * _view._root.transform.lossyScale.x;
                 Vector3 edge = _view.Camera.WorldToScreenPoint(world + _view.Camera.transform.right * r);
                 float half = SpaceTargeting.LockFrameHalf(Vector2.Distance(screen, edge) / scale); // #3659: capped, never screen-sized
                 float snap = FxKit.ReduceFlashes ? 1f : Mathf.Clamp01((Time.time - _lockSince) / 0.16f);

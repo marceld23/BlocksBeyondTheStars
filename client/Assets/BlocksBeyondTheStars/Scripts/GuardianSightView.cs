@@ -286,7 +286,7 @@ namespace BlocksBeyondTheStars.Client
                     if (pick >= 0)
                     {
                         var e = entities[pick];
-                        PlaceBracket(view, shown, e.Id, WorldOf(view, e), view.Scanner.TargetRadius(e), e.Hostile, e.Hull, e.HullMax, step);
+                        PlaceBracket(view, shown, e.Id, WorldOf(view, e), view.EscortCruisers.FrameRadius(e.Id, view.Scanner.TargetRadius(e)), e.Hostile, e.Hull, e.HullMax, step);
                     }
                     else
                     {

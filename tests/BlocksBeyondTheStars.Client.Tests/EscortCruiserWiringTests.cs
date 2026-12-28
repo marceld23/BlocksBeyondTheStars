@@ -56,15 +56,45 @@ public sealed class EscortCruiserWiringTests
         // #4399: a view without a game (the PlayMode test's stand-in) builds the plain cruiser instead of throwing.
         Assert.Contains("if (game == null || !EscortCruiserLook.IsEscortCruiser(e.Kind, e.Scale, game.BossBar.IsSpaceBoss(e.Id, now)))", view);
         Assert.Contains("return BuildCruiserModel(parent);", view); // every other cruiser is the plain model
-        Assert.Contains("internal static GameObject BuildEscortCruiserModel(Transform parent, float scale = 1f)", view);
-        Assert.Contains("new Vector3(EscortCruiserLook.MuzzleX, EscortCruiserLook.MuzzleY, EscortCruiserLook.MuzzleZ)", view);
+        Assert.Contains("public Vector3 Muzzle => transform.TransformPoint(_hull.Muzzle);", view); // the mega laser leaves the barrel
         Assert.Contains("case \"Cruiser\": return _view.EscortCruisers.CruiserTargetRadius(e);", view);
         Assert.Contains("\"Cruiser\" => EscortCruisers.CruiserExplosionScale(m.Id),", view);
         Assert.Contains("if (hostileShip && EscortCruisers.BossBarSpeaksFor(e.Id))", view); // no small health bar over the boss
         Assert.Contains("UpdateEscortCruisers();", view);
         Assert.Contains("ResetEscortCruisers();", view);
 
-        Assert.Contains("EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent),", Script("EnemyPortraitRig.cs"));
+        Assert.Contains("EnemyCatalog.EscortCruiser => SpaceEscortCruisers.BuildEscortCruiserModel(parent, _game, picture: true),", Script("EnemyPortraitRig.cs"));
+    }
+
+    /// <summary>#4739: the flying boss is its own ship's hull, at the one scale of every ship in flight, built beside the game.</summary>
+    [Fact]
+    public void TheBoss_IsDrawnFromItsOwnShip_AtTheScaleOfEveryShipInFlight()
+    {
+        string hull = Script("EscortCruiserHullView.cs");
+        Assert.Contains("_body.localScale = Vector3.one * EscortCruiserRules.FlightScale;", hull);
+        Assert.Contains("Task.Run(() => EscortCruiserHull.Build(content))", hull);
+        Assert.Contains("Task.Run(() => MeshChunk(hull, coord, content, atlas, lamps))", hull);
+        Assert.Contains("Application.platform == RuntimePlatform.WebGLPlayer", hull); // no worker threads there: slices
+        string scale = EscortCruiserRules.FlightScale.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"internal const float FlightShipScale = {scale}f;", Script("SpaceView.cs"));
+
+        string combat = Script("SpaceView.Combat.cs");
+        Assert.Contains("bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt);", combat);
+        Assert.Contains("if (onHull || missSq <= radius * radius)", combat);
+        Assert.Contains("float score = EscortCruiserSight.FireScore(align, dist, range, onHull, hullAt);", combat);
+        string weapons = Script("SpaceView.Weapons.cs");
+        Assert.Contains("Vector3 hit = ShotEnd(target);", weapons);
+        // Both places that make a shield bubble take the hull's box, and the sparks of an ion pulse jump on the hull.
+        Assert.Contains("ShieldFor(id, go.transform, EscortCruisers.HullBounds(id) ?? LocalBoundsOf(go))", weapons);
+        Assert.Contains("ShieldFor(e.Id, host.transform, EscortCruisers.HullBounds(e.Id) ?? LocalBoundsOf(host))", weapons);
+        Assert.Contains("EscortCruisers.SparkPoint(e.Id, _ship.transform.position, dazed.transform.position)", weapons);
+        Assert.Contains("EscortCruisers.HitGlow(e.Id);", Script("SpaceView.Entities.cs"));
+
+        // What lies ahead and how wide its frame is: by the hull the pilot sees, at every place that asks.
+        Assert.Contains("_view.Scanner.AheadScore(e, to, fwd, cone, out float score)", Script("SpaceTargetLock.cs"));
+        Assert.Contains("EscortCruisers.FrameRadius(_lockId, _lockRadius)", Script("SpaceTargetLock.cs"));
+        Assert.Contains("EscortCruisers.FrameRadius(target.Id, target.Radius)", Script("SpaceScanner.cs"));
+        Assert.Contains("EscortCruisers.FrameRadius(e.Id, view.Scanner.TargetRadius(e))", Script("GuardianSightView.cs"));
     }
 
     [Fact]

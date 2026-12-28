@@ -339,7 +339,7 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   per-frame shell; the rest is split into `SpaceView.<Concern>.cs` partials (`Flight`, `Docking`,
   `Combat`, `Eva`, `Scene`, `Hud`, `LandMap`, `Models`, …). Five concerns with state of their own are sibling
   classes instead (#4321): `SpaceFlightAudio` (the flight sounds), `SpaceEngineFx` (flame, trail, boost look),
-  `SpaceEscortCruisers` (the escort cruisers and their model, also the Codex portrait), `SpaceScanner` (the ship
+  `SpaceEscortCruisers` (the escort cruisers and their model — drawn by `EscortCruiserHullView` —, also the Codex portrait), `SpaceScanner` (the ship
   scanner) and `SpaceTargetLock` (the flight target lock). Each holds a back-reference to the view, is created on
   first use and is called at the statement where the view called its old partial — none has an `Update` of its
   own, so the frame order is unchanged. See [STATION_AS_LOCATION.md](STATION_AS_LOCATION.md).

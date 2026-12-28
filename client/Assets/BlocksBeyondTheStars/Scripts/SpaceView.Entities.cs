@@ -410,6 +410,7 @@ namespace BlocksBeyondTheStars.Client
                         if (_entityHull.TryGetValue(e.Id, out float prevHull) && e.Hull < prevHull - 0.05f)
                         {
                             FxDefeat.HitFlash(go, 0.8f);
+                            EscortCruisers.HitGlow(e.Id); // #4739: its blocks have no white flash of their own
                         }
 
                         _entityHull[e.Id] = e.Hull;
