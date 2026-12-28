@@ -246,6 +246,7 @@ Now and then one of them has a cold and stays at home (§6c).
 | Evening | the spot in front of `Seat` | `SitDown` → `Pose = 1` |
 | Night | the spot beside `Bed` | `LieDown` → `Pose = 2` (position mid-bed, facing foot → head) |
 | Festival (#2604, §15) | the attendee's ring spot around the village square | stand still, face the square |
+| NightRound (#4741, [POLICE.md](POLICE.md) §3) | the stops of the night watch's round (a police officer or a repaired Guardian) | stand a moment, then on |
 | Sick (§6c) | the spot in front of a chair in its own room, or beside `Bed` | `Pose = 1` or `2`, until bedtime |
 
 No seat / no bed → the resting spot, `ActivityKey = npc.activity.resting`. `StandUp` puts the NPC back on the

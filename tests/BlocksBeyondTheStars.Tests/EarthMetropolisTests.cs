@@ -226,7 +226,8 @@ public sealed class EarthMetropolisTests : IDisposable
         Assert.True(guards.Count >= 10, $"the G.D.S. tower's guard posts are staffed ({guards.Count})");
         Assert.All(guards, g => Assert.Equal("gds_guard", g.Look));
         Assert.Contains(server.NpcPostsForTest, n => n.LandmarkKey == "earth_gds_tower" && n.Role == "vendor");
-        Assert.DoesNotContain(server.NpcPostsForTest, n => n.Role == "guardian" && n.LandmarkKey.Length == 0 && n.Settlement.Length > 0);
+        Assert.DoesNotContain(server.NpcPostsForTest, n => n.Role == "guardian" && n.LandmarkKey.Length == 0 && n.Settlement.Length > 0
+            && n.Look != RepairedGuardian.Look); // #4741: a police station's repaired machine is none of the G.D.S.
     }
 
     private void ReportCity(SvGameServer server, PlaceDefinition place,

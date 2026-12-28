@@ -248,9 +248,9 @@ public sealed partial class GameServer
         {
             purpose = NpcLinePurposes.PassingHello;
             pool = KeyPool("npc.hello." + (tier is "known" or "trusted" ? tier : "stranger") + ".", 3);
-            if (npc.Job == NightWatchJob && npc.Held == NightWatchLantern)
+            if (npc.Held == NightWatchLantern)
             {
-                // The lively places: on its round the night watch has lines of its own (every other hello).
+                // The lively places: on its round the night watch (#4741: the officer too) has lines of its own (every other hello).
                 jobLine = "npc.hello.watch." + (_passingRng.Next(NightWatchHelloLines) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
         }

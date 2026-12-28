@@ -95,15 +95,32 @@ public sealed class PoliceTalkTests : IDisposable
     }
 
     /// <summary>Talks to the officer, picks <paramref name="choice"/> and returns the officer's answer.</summary>
-    private static string Ask(SvGameServer server, RecordingTransport transport, PlayerSession p, int officer, int choice)
+    private static string Ask(SvGameServer server, RecordingTransport transport, PlayerSession p, int officer, int choice, bool swap = false)
     {
         server.TalkToNpcForTest(p.State.PlayerId, officer);
         Assert.Equal("police_officer", server.ActiveDialogForTest(p.State.PlayerId)?.Key);
         server.ChooseDialogForTest(p.State.PlayerId, choice, officer);
         var answer = transport.To<NpcDialogState>(p).Last(d => d.NpcId == officer);
+        Assert.Equal(!swap, answer.End); // the swap is a second step with a yes and a no
+        Assert.Equal(swap ? 2 : 0, answer.Choices.Length);
+        return answer.Text;
+    }
+
+    /// <summary>What the officer says when he offers the swap (#4742): why, and the question.</summary>
+    private string SwapOffer(string reasonKey, string missionId)
+        => _en["dlg.police_officer." + reasonKey].Replace("{name}", Robber(missionId)) + "\n\n" + _en["dlg.police_officer.prompt_swap"];
+
+    /// <summary>Answers the officer's swap question and returns what he says.</summary>
+    private static string Swap(SvGameServer server, RecordingTransport transport, PlayerSession p, int officer, bool yes)
+    {
+        server.ChooseDialogForTest(p.State.PlayerId, yes ? 0 : 1, officer);
+        var answer = transport.To<NpcDialogState>(p).Last(d => d.NpcId == officer);
         Assert.True(answer.End);
         return answer.Text;
     }
+
+    private static MissionProgress OpenPoliceJob(PlayerSession p)
+        => Assert.Single(p.State.Missions, m => PoliceMissionIds.IsPoliceMission(m.MissionId) && m.Status != MissionStatus.TurnedIn);
 
     private string Robber(string missionId)
     {
@@ -189,11 +206,23 @@ public sealed class PoliceTalkTests : IDisposable
             p.State.Missions.Add(new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 0 } });
 
             string expected = _en["dlg.police_officer.r_other_world"].Replace("{name}", Robber(far));
-            Assert.Equal(expected, Ask(server, transport, p, officer, AskJob));
+            Assert.Equal(SwapOffer("r_swap_far", far), Ask(server, transport, p, officer, AskJob, swap: true));
             Assert.Equal(expected, Ask(server, transport, p, officer, AskWhere));
             Assert.DoesNotContain(transport.To<MarkerList>(p).Last().Markers, m => m.Id.EndsWith(far, StringComparison.Ordinal));
             server.Stop();
         }
+    }
+
+    /// <summary>A second city with a police station 300 blocks away: the player stands at its board, and its job.</summary>
+    private static string FarburgsJob(SvGameServer server, PlayerSession p)
+    {
+        var board = new Vector3f(p.State.Position.X + 300f, p.State.Position.Y, p.State.Position.Z);
+        var at = board.ToBlock();
+        server.RegisterTestSettlementForTest("Farburg", new Vector3i(at.X - 20, at.Y - 5, at.Z - 20), new Vector3i(at.X + 20, at.Y + 20, at.Z + 20));
+        server.AddSettlementMarkerForTest("Farburg", "mission_board", board);
+        server.SetPoliceStationsForTest(true);
+        p.State.Position = board;
+        return Assert.Single(server.AvailableBoardMissions(p.State.PlayerId), PoliceMissionIds.IsPoliceMission);
     }
 
     /// <summary>#4734: the robber of another city of this world is on the map, but not "just outside" this one.</summary>
@@ -205,18 +234,12 @@ public sealed class PoliceTalkTests : IDisposable
         {
             var p = OnFoot(server, "Ada");
             var home = p.State.Position;
-            var board = new Vector3f(home.X + 300f, home.Y, home.Z);
-            var at = board.ToBlock();
-            server.RegisterTestSettlementForTest("Farburg", new Vector3i(at.X - 20, at.Y - 5, at.Z - 20), new Vector3i(at.X + 20, at.Y + 20, at.Z + 20));
-            server.AddSettlementMarkerForTest("Farburg", "mission_board", board);
-            server.SetPoliceStationsForTest(true);
-            p.State.Position = board;
-            string far = Assert.Single(server.AvailableBoardMissions("Ada"), PoliceMissionIds.IsPoliceMission);
+            string far = FarburgsJob(server, p);
             p.State.Missions.Add(new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 0 } });
 
             p.State.Position = home;
             string expected = _en["dlg.police_officer.r_other_city"].Replace("{name}", Robber(far));
-            Assert.Equal(expected, Ask(server, transport, p, officer, AskJob));
+            Assert.Equal(SwapOffer("r_swap_far", far), Ask(server, transport, p, officer, AskJob, swap: true));
             Assert.Equal(expected, Ask(server, transport, p, officer, AskWhere));
             Assert.Contains(transport.To<MarkerList>(p).Last().Markers, m => m.Id.EndsWith(far, StringComparison.Ordinal));
             server.Stop();
@@ -242,8 +265,126 @@ public sealed class PoliceTalkTests : IDisposable
             Assert.Equal(_en["dlg.police_officer.r_hidden"].Replace("{name}", Robber(id)), Ask(server, transport, p, officer, AskWhere));
             Assert.DoesNotContain(server.AvailableBoardMissions("Ben"), PoliceMissionIds.IsPoliceMission);
             Assert.Equal(_en["dlg.police_officer.r_quiet"], Ask(server, transport, late, officer, AskJob));
+
+            // #4742: whoever holds it gets the station's next job whose robber can be found.
+            Assert.Equal(SwapOffer("r_swap_hidden", id), Ask(server, transport, p, officer, AskJob, swap: true));
+            Swap(server, transport, p, officer, yes: true);
+            var held = OpenPoliceJob(p);
+            Assert.NotEqual(id, held.MissionId);
+            Assert.True(PoliceMissionIds.TryParse(id, out var old));
+            Assert.True(PoliceMissionIds.TryParse(held.MissionId, out var now));
+            Assert.Equal(old.Place, now.Place);
+            Assert.True(now.Slot > old.Slot);
+            Assert.NotNull(server.PoliceHideoutForTest(held.MissionId));
+            Assert.Equal(_en["dlg.police_officer.r_busy"].Replace("{name}", Robber(held.MissionId)), Ask(server, transport, p, officer, AskJob));
             server.Stop();
         }
+    }
+
+    /// <summary>#4742: a job from elsewhere is swapped for the very job this station offers everybody, without a penalty, and
+    /// only once a day: no way to try for a better one.</summary>
+    [Fact]
+    public void AJobFromElsewhere_IsSwappedForTheOneFromHere_OnceADay()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talkswap");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            string here = Assert.Single(server.AvailableBoardMissions("Ada"), PoliceMissionIds.IsPoliceMission);
+            string far = PoliceMissionIds.Build("settle_1234567", 0, 3, gunner: false);
+            var held = new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 0 } };
+            p.State.Missions.Add(held);
+            var bag = p.State.Inventory.Slots.Select(s => s?.Item).ToList();
+            server.SetSystemTimeDaysForTest(10.4);
+
+            // "No": everything stays as it was, and he offers it again.
+            Ask(server, transport, p, officer, AskJob, swap: true);
+            Assert.Equal(_en["dlg.police_officer.r_keep"], Swap(server, transport, p, officer, yes: false));
+            Assert.Same(held, OpenPoliceJob(p));
+
+            // "Yes": the job of this station's own poster, the other one gone, nothing paid and nothing taken.
+            Ask(server, transport, p, officer, AskJob, swap: true);
+            string answer = Swap(server, transport, p, officer, yes: true);
+            Assert.StartsWith(_en["dlg.police_officer.r_job"].Replace("{name}", Robber(here)), answer, StringComparison.Ordinal);
+            Assert.Equal(here, OpenPoliceJob(p).MissionId);
+            Assert.DoesNotContain(p.State.Missions, m => m.MissionId == far);
+            Assert.Equal(bag, p.State.Inventory.Slots.Select(s => s?.Item));
+            Assert.Contains(transport.To<MarkerList>(p).Last().Markers, m => m.Id.EndsWith(here, StringComparison.Ordinal));
+
+            // The same day with a job from elsewhere again: not here; the next day he swaps it — for the very same job.
+            p.State.Missions.Clear();
+            p.State.Missions.Add(held);
+            Assert.Equal(_en["dlg.police_officer.r_other_world"].Replace("{name}", Robber(far)) + " " + _en["dlg.police_officer.r_swap_again"],
+                Ask(server, transport, p, officer, AskJob));
+            Assert.Same(held, OpenPoliceJob(p));
+            server.SetSystemTimeDaysForTest(11.4);
+            Ask(server, transport, p, officer, AskJob, swap: true);
+            Swap(server, transport, p, officer, yes: true);
+            Assert.Equal(here, OpenPoliceJob(p).MissionId);
+            Assert.Single(p.State.Milestones, m => m.StartsWith(SvGameServer.PoliceSwapMilestonePrefix, StringComparison.Ordinal));
+            server.Stop();
+        }
+    }
+
+    /// <summary>#4742: the robber of a job from another station is reported here — paid once, and then there is a new job.</summary>
+    [Fact]
+    public void ACaughtRobberFromElsewhere_IsReportedHere_Once()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talkanywhere");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            var home = p.State.Position;
+            string far = FarburgsJob(server, p);
+            p.State.Position = home;
+            server.AcceptMission("Ada", far); // at the board beside the player: the test city's board is only a marker of the settlement
+            var job = OpenPoliceJob(p);
+            Assert.Equal(far, job.MissionId);
+            job.ObjectiveProgress[0] = 1; // caught
+            KnowsTheGiver(server, p, far);
+
+            Assert.Equal(_en["dlg.police_officer.r_thanks"], Ask(server, transport, p, officer, AskJob));
+            var call = Assert.Single(transport.To<ChatMessage>(p), m => m.IsNpcCall);
+            Assert.EndsWith("(Farburg)", call.Sender, StringComparison.Ordinal); // the giver calls from their own city, not from here
+            Assert.Equal(MissionStatus.TurnedIn, p.State.Missions.Single(m => m.MissionId == far).Status);
+            int paid = p.State.Inventory.CountOf("titanium_plate");
+            Assert.True(paid >= 2, "the normal reward");
+
+            Assert.StartsWith("Yes!", Ask(server, transport, p, officer, AskJob), StringComparison.Ordinal);
+            Assert.NotEqual(far, OpenPoliceJob(p).MissionId);
+            Assert.Equal(paid, p.State.Inventory.CountOf("titanium_plate"));
+            server.Stop();
+        }
+    }
+
+    /// <summary>A job of another world is reported here like any other, also when this server has not seen that world yet (after a
+    /// restart); nobody of that world calls about "my board" here.</summary>
+    [Fact]
+    public void ACaughtRobberFromAnotherWorld_IsReportedHere_WithoutACall()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talkworld");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            string far = PoliceMissionIds.Build("settle_1234567", 0, 3, gunner: false);
+            p.State.Missions.Add(new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 1 } });
+            KnowsTheGiver(server, p, far);
+
+            Assert.Equal(_en["dlg.police_officer.r_thanks"], Ask(server, transport, p, officer, AskJob));
+            Assert.Equal(MissionStatus.TurnedIn, p.State.Missions.Single(m => m.MissionId == far).Status);
+            Assert.True(p.State.Inventory.CountOf("titanium_plate") >= 2, "the normal reward, coined again from the id");
+            Assert.DoesNotContain(transport.To<ChatMessage>(p), m => m.IsNpcCall);
+            server.Stop();
+        }
+    }
+
+    /// <summary>The player wears a radio and knows the people of the board this job is from, so they may call.</summary>
+    private static void KnowsTheGiver(SvGameServer server, PlayerSession p, string missionId)
+    {
+        Assert.True(PoliceMissionIds.TryParse(missionId, out var parts));
+        TestGear.Wear(p.State, "comm_radio");
+        p.State.NpcMemory[parts.Place + ":quartermaster"] = new NpcRelationship { Name = "Q", Role = "quartermaster", Value = 20 };
+        server.SkipNpcCallCooldownsForTest(p.State.PlayerId);
     }
 
     /// <summary>Puts water on every spot the robber of this mission may hide at.</summary>
@@ -285,11 +426,14 @@ public sealed class PoliceTalkTests : IDisposable
         Assert.Equal(
             new[] { SvGameServer.PoliceJobConsequence, SvGameServer.PoliceWhereConsequence, string.Empty },
             talk.Nodes[0].Choices.Select(c => c.Consequence).ToArray());
+        Assert.Equal(new[] { SvGameServer.PoliceSwapConsequence, string.Empty }, talk.Nodes[SvGameServer.PoliceSwapNode].Choices.Select(c => c.Consequence).ToArray());
         foreach (string key in new[]
         {
             "npc.police_officer.line.wanted", "dlg.police_officer.r_job", "dlg.police_officer.r_job_cuffs", "dlg.police_officer.r_busy",
-            "dlg.police_officer.r_report_elsewhere", "dlg.police_officer.r_thanks", "dlg.police_officer.r_turnin_later",
+            "dlg.police_officer.r_thanks", "dlg.police_officer.r_turnin_later",
             "dlg.police_officer.r_where", "dlg.police_officer.r_other_city", "dlg.police_officer.r_other_world", "dlg.police_officer.r_hidden",
+            "dlg.police_officer.r_swap_far", "dlg.police_officer.r_swap_hidden", "dlg.police_officer.prompt_swap", "dlg.police_officer.c_swap",
+            "dlg.police_officer.c_keep", "dlg.police_officer.r_keep", "dlg.police_officer.r_swap_again",
         })
         {
             Assert.True(_en.ContainsKey(key) && de.ContainsKey(key), $"{key} is missing");

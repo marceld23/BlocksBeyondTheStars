@@ -115,7 +115,8 @@ public sealed class SettlementNpcTests : IDisposable
             var npcs = server.NpcSnapshots;
             Assert.NotEmpty(npcs);
 
-            foreach (var npc in npcs)
+            var repaired = server.RepairedGuardiansForTest.Select(g => g.Id).ToHashSet(); // #4741: beside the police officer, on no marker
+            foreach (var npc in npcs.Where(n => !repaired.Contains(n.Id)))
             {
                 // Every NPC has a known role and stands exactly on a matching settlement marker.
                 // #1887: a settler lives in a bed and starts at its post (greenhouse, workshop, tavern) or at the

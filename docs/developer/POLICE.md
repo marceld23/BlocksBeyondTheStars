@@ -59,9 +59,19 @@ hideout (`TryWantedHideout` finds a spot, #4734 — otherwise the job could neve
 - **Texts:** `BoardPostingText` puts the localized poster ("Wanted: {name}", the job with `{name}` and `{giver}`) on the
   board; the AI board-text request skips police missions. The client labels the objective via
   `ui.missions.defeattarget.wanted_robber`.
-- **The officer's answer about a robber still at large** (`RobberAtLargeKey`, #4734), to both "a job?" and "where is he?":
-  near this officer's city `r_busy` / `r_where`; from another city of this world `r_other_city` (the marker is on this
-  map); from another world `r_other_world` (no marker here); no spot for the hideout right now `r_hidden`.
+- **The officer's answer about a robber still at large** (`RobberAtLargeKey`, #4734): near this officer's city `r_busy` /
+  `r_where`; from another city of this world `r_other_city` (the marker is on this map); from another world
+  `r_other_world` (no marker here); no spot for the hideout right now `r_hidden`. "Where is he?" always gets that answer;
+  "a job?" gets the swap instead of the last three where there is one.
+- **The swap** (`GameServerPoliceSwap.cs`, #4742): who asks for a job while holding one from another city or world, or one
+  without a hideout, is offered to hand it back for one of this station's — the second step of the talk (`police_officer`,
+  node 1, consequence `policeswap`). No penalty. The new job is the one this station would offer anyway, with its normal
+  reward; only for this station's own job without a hideout is it the next number whose robber has one (at most eight are
+  tried). The job handed back is its station's next job again, the very same id. One swap per player, station and in-game
+  day (milestone `police:swapped:<day>:<place>`; only today's are kept), so there is nothing to fish for.
+- **Reporting:** a caught robber can be reported at any police officer (`CaughtPoliceMission`, #4742) or at any settlement
+  board, once — the ordinary turn-in. After a restart on another world the job is known only from its id;
+  `EnsurePoliceMissionDef` coins it again for the officer, with the same reward.
 - **One at a time:** `HandleAcceptMission` refuses a second police mission with `@srv.police.one_at_a_time`.
 
 ### The wanted robber
@@ -86,11 +96,39 @@ hideout (`TryWantedHideout` finds a spot, #4734 — otherwise the job could neve
 - **Map:** `MarkerSystem` asks `AddPoliceMarkers` for a marker `police:<missionId>` at the hideout (danger icon, blue),
   labelled with the nickname, only for the holder and only on that world.
 
-## 3. Tests
+## 3. The police at night (#4741)
+
+`PoliceNightSystem.cs` decides, `GameServerPoliceNight.cs` is its host; the walking is the night watch's
+([LIVELY_PLACES.md](LIVELY_PLACES.md) §5). The round needs a station and a night watch (`PoliceWalksHere`); a metropolis has no
+night watch, so nobody of the police walks there. Nothing is stored or stamped, so existing worlds have both.
+
+- **The officer** walks on about five nights of seven, besides the two residents, with the lantern in the hand instead of
+  the weapon. One draw per station and night; the night is numbered from noon to noon (`NightAt`), so nothing changes at
+  midnight. The morning after, the officer sleeps until 0.34 of the day instead of the ordinary hour.
+- **The counter is not left empty:** from the officer's evening to the morning, while a player with a caught robber stands within
+  12 blocks of it, the officer comes back (or gets up) and walks on afterwards. The talk works anywhere on the round, too.
+- **The repaired Guardian** stands in about one station of three (`HasGuardian`, a draw of its own per station). Data:
+  `RepairedGuardian` in `Shared`. It is spawned after everybody else, with a generator of its own and ids from 1,000,000,
+  so no name, look or hour of anybody else moves. Its place is the nearest free floor cell beside the officer that is not in
+  a doorway, read from the stamped layout (`GuardianSpot`). By day it stands there, every night it walks. In a metropolis it
+  stands there at night too, and leaves out the line about its round.
+- **Beginning apart:** the police set out later than the residents, so the first stop of each is the one farthest from where
+  everybody else is on the round at that moment (`PoliceRoundStart`).
+- **It is no enemy.** An NPC in `_npcs`, never a combat entity: nothing can aim at it, no codex and no kill counts it, and it
+  never fights. It says three lines in turn (`npc.police_guardian.line.1`–`3`) — repaired, the light is blue again. They do
+  not say who made it an enemy ([LORE_STRUCTURE.md](LORE_STRUCTURE.md)).
+- **The look** (`RepairedGuardianLook`, `Client.Core`): white body, navy legs, a chequered band, a badge, a light bar on the
+  head and blue eyes. No enemy has a white body, squares or anything on its head, so it is told apart without colours.
+- **No stop before a door:** `ClearRoundStop` moves a stop off a door (a settlement's or a player's) or out of a passage one
+  block wide, or drops it; a door hung during the night is skipped (`GoToNextRoundStop`). This holds for the residents too.
+
+## 4. Tests
 
 `ShockCuffsTests` (knock-down, get-up, arrest only while lying, camp bounty credit, animals/machines unaffected, wire
 pose) and `PoliceMissionTests` (offer only with a police station, deterministic ids, placement away from players, arrest
 completes while a fight does not, return after 60 s, credits on turn-in, one at a time, persistence across a restart).
-`PoliceTalkTests` has the officer's talk, with the answers for a job from another city, another world and without a hideout.
+`PoliceTalkTests` has the officer's talk, with the answers for a job from another city, another world and without a hideout, the swap
+and the report at another station. `PoliceNightTests` has the draw, the round, the doors, the repaired Guardian and a real city;
+`RepairedGuardianLookTests` (client) the look.
 Test seams: `SetPoliceStationsForTest`, `WantedRobberForTest`, `PoliceHideoutForTest`, `PoliceMissionTextForTest`,
 `IsKnockedDownForTest`, `WirePoseForTest`.

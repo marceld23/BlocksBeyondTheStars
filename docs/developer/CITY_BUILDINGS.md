@@ -152,7 +152,8 @@ residents and before the children:
 - **on top of** `ResidentCap(tier)`, like the profession residents: a city at its cap still has its mayor;
 - none in a ruin (a ruined settlement spawns nobody).
 
-They keep their post like the professions: no errand rounds, no night watch, no pet, no rail trip, no base visit, no
+They keep their post like the professions: no errand rounds, no night watch (but the police officer walks along on most
+nights, [POLICE.md](POLICE.md) §3), no pet, no rail trip, no base visit, no
 wish. The mayor and the mechanic answer a talk with the ordinary residents' lines. The pharmacist is a vendor: the
 trade screen shows the `medics` counter (sells the doctor's goods, buys medical goods), but the pharmacist does not
 take the vendors' favour dialogues (`PickDialog` treats a trading city post like a profession).
@@ -461,7 +462,8 @@ and picks the weapon from one more draw of the post's own generator (taken only 
   shock gloves (stock 2), **shock cuffs** (stock 3, `exclusive`; a hand-set value of 60 Cr, the item has no recipe),
   a gauss pistol (stock 2) and a laser pistol (every second day, stock 1). It buys `@weapons` and `@armour`.
 - **What the police do.** The shock cuffs that arrest a robber (#4481) and the "Wanted:" jobs on the board of a
-  settlement with an officer (#4482) are mapped in [POLICE.md](POLICE.md).
+  settlement with an officer (#4482) are mapped in [POLICE.md](POLICE.md), and so are the officer's nights on the round and
+  the repaired Guardian that stands beside the counter in about one station of three (#4741, §3 there).
 
 ### Earth's metropolises
 

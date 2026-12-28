@@ -3024,7 +3024,8 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   goes home. The **evening is longer**: people
   sit together from late afternoon and go to bed one by one — in a new village, when the tavern is full, some spend a
   dry evening on the **benches of the plaza**. A town has a **night watch** who walks the streets with a
-  lantern; a city has two, each at the other end of the round. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
+  lantern; a city has two, each at the other end of the round, and where there is a police station the officer often walks
+  along. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
   have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
@@ -3181,8 +3182,19 @@ two town houses behind it.
   *Wanted: …* job right there — the same one the mission board offers — names the robber and marks his hideout on
   your map; with a caught robber, it hands him over and pays the reward), **"Where is the robber hiding?"** (marks the
   hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job — and
-  none either while there is no spot around the city where a robber could hide. If you are still after a robber from
-  **another city or another world**, the officer says so, so you know where to look for him.
+  none either while there is no spot around the city where a robber could hide. A **caught robber** can be reported at
+  **any police station**, not only where you got the job.
+- **Swapping a job** — are you still after a robber from **another city or another world**, or can nobody find his hideout?
+  Ask for a job: the officer offers to **swap**. You give the old job back and get the one from here. It costs nothing;
+  each station swaps **once a day**. If you say no, you keep your job, and "Where is the robber hiding?" tells you where
+  it was from.
+- **At night** — on most nights (about five of seven) the officer walks the **night round** through the city with a lantern.
+  You can talk to the officer on the way, too. Come to the station with a caught robber in the evening or at night, and the officer comes back to
+  the counter. After a night on the round the officer is up a little later. (Not in Earth's big cities.)
+- **The repaired Guardian** — in about **one of three** stations of a city stands an old machine that the officers repaired: a
+  **white** body with a chequered police band, a badge, a light bar on its head and **blue lights**. It is not an enemy and never fights.
+  By day it stands beside the counter, every night it walks the round (in Earth's big cities it stays at the counter). Talk to it (**E**). Worlds that already exist have
+  it, too.
 - **The counter** — the officer sells **police gear** for credits: binoculars, now and then thermal binoculars, shock
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
@@ -4544,7 +4556,7 @@ worlds created with a game version that has generation 43 have them; an older wo
   board — *Sneaky Sid*, *Sock Snatcher Sam* and their friends. Take the job and the robber shows up in a hideout
   **near the settlement**, marked on your planet map (key **M**). Only an **arrest with the shock cuffs** counts:
   knock him down, then cuff him while he lies there. Beat him in a normal fight and he just runs off — about a minute
-  later he is back in his hideout. Report back at the board — or to the station's **police officer** — for
+  later he is back in his hideout. Report back at a board — or to the **police officer** of any station — for
   **credits** and a small reward. The officer also hands the job out in conversation (*"Do you have a job for me?"*).
   You can hold **one police job at a time**; the robber belongs to you (another player may arrest him for you — you
   still get the reward). The job survives a restart; police jobs follow the **Bandits** option like all bounties.

@@ -84,6 +84,9 @@ public sealed partial class GameServer
         /// is left out); null = all of them.</summary>
         public int[]? Shown { get; set; }
 
+        /// <summary>#4742: the node a consequence leads to instead of the reply's own <c>next</c>; null = the reply's.</summary>
+        public int? NextNode { get; set; }
+
         public double StartedAt { get; }
 
         /// <summary>Uptime of the last step (the opening or a choice).</summary>
@@ -260,6 +263,12 @@ public sealed partial class GameServer
             // The lively places: a child answers with a line of its own — no dialogue, no wish, no memory, no AI.
             StopVillageChat(npc);
             SayChildLine(session, npc);
+            return;
+        }
+
+        if (IsRepairedGuardian(npc))
+        {
+            SayRepairedGuardianLine(session, npc); // #4741: a few written lines, nothing else
             return;
         }
 
@@ -622,7 +631,8 @@ public sealed partial class GameServer
         ApplyDialogConsequence(session, npc, npcKey, choice.Consequence, paysReward);
         RaiseGameEvent(session, GameEventKeys.NpcAnswered, npc.Role); // #2482: the neighbours course
 
-        bool end = choice.Next < 0 || choice.Next >= active.Dialog.Nodes.Count;
+        int nextNode = TakeNextNode(active, choice.Next, out bool led); // #4742: the consequence may lead on
+        bool end = nextNode < 0 || nextNode >= active.Dialog.Nodes.Count;
         if (end && active.Dialog.OncePerPlayer && !choice.KeepOpen)
         {
             p.Milestones.Add(DialogDoneMilestonePrefix + active.Dialog.Key + ":done");
@@ -654,12 +664,12 @@ public sealed partial class GameServer
             return;
         }
 
-        var next = active.Dialog.Nodes[choice.Next];
-        string text = Localize(session.Locale, choice.ResponseKey) + "\n\n" + Localize(session.Locale, next.PromptKey);
+        var next = active.Dialog.Nodes[nextNode];
+        string text = (led ? _dialogResponseOverride : Localize(session.Locale, choice.ResponseKey)) + "\n\n" + Localize(session.Locale, next.PromptKey);
         int[] nextShown = ShownChoices(session, next); // #3347: a reply's visibleIf
         if (nextShown.Length > 0)
         {
-            active.Node = choice.Next;
+            active.Node = nextNode;
             active.Shown = nextShown;
             HoldNpcForTalk(session, active);
         }
@@ -731,6 +741,10 @@ public sealed partial class GameServer
 
             case PoliceWhereConsequence:
                 ApplyPoliceWhereConsequence(session, npc); // #4501: the hideout goes on the map again
+                break;
+
+            case PoliceSwapConsequence:
+                ApplyPoliceSwapConsequence(session, npc); // #4742: the open job for one of this station's
                 break;
 
             case IncidentConsequence when parts.Length >= 3:
@@ -978,11 +992,4 @@ public sealed partial class GameServer
             session.Npc.DialogRewardCooldownUntil.Clear();
         }
     }
-
-    /// <summary>Test/inspection: authored-character instances grouped per place on the active world.</summary>
-    public IReadOnlyList<(string CharacterId, string Place, int Count)> AuthoredCastingForTest()
-        => _npcs.Where(n => !string.IsNullOrEmpty(n.CharacterId))
-            .GroupBy(n => (n.CharacterId, n.Settlement))
-            .Select(g => (g.Key.CharacterId, g.Key.Settlement, g.Count()))
-            .ToList();
 }

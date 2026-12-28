@@ -254,8 +254,9 @@ namespace BlocksBeyondTheStars.Client
 
             if (reason == "@no_energy")
             {
-                // A powered drill with an empty suit: the swing costs energy the player does not have.
-                return Localizer?.Get("ui.mine.no_energy")
+                // A powered drill with an empty suit: the swing costs energy the player does not have. A hand gadget reads
+                // a sentence of its own.
+                return Localizer?.Get(BlocksBeyondTheStars.Shared.Definitions.GadgetRules.NoEnergyKey(action))
                     ?? "Not enough suit energy — recharge, or switch to a drill that needs none.";
             }
 

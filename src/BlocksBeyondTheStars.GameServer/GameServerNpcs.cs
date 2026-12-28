@@ -153,6 +153,7 @@ public sealed partial class GameServer
         public Vector3i? Seat;            // chair / bench cell for the evening
         public Vector3i? SickSeat;        // the chair of its sick day (SickDaySystem.cs); null = well, or ill in bed
         public int SickLine;              // which of the ill people's answers comes next
+        public int GuardianLine;          // #4741: which of a repaired Guardian's answers comes next
         public bool SeatWait;             // #2122: somebody sat on the seat (#4573: lies in the bed) — resting beside it, looking again each check
         public long FurnitureGen;         // #2655: the world's furniture generation of this NPC's last look around (0 = never looked)
         public double BedlessSince;       // #2655: uptime since which it has had no bed — the fair queue: the longest-bedless picks first
@@ -236,8 +237,9 @@ public sealed partial class GameServer
     internal enum NpcArrival : byte { None, LieInBed, SitOnSeat }
 
     /// <summary>The routine phase an NPC is in (#1867); <c>Festival</c> = in the ring of a village festival (#2604),
-    /// <c>Sick</c> = at home with a cold until bedtime (SickDaySystem.cs).</summary>
-    internal enum NpcPhase : byte { Unset, Day, Evening, Night, Festival, Sick }
+    /// <c>Sick</c> = at home with a cold until bedtime (SickDaySystem.cs), <c>NightRound</c> = a police officer or a repaired
+    /// Guardian on the night watch's round (#4741, PoliceNightSystem.cs).</summary>
+    internal enum NpcPhase : byte { Unset, Day, Evening, Night, Festival, Sick, NightRound }
 
     private List<ServerNpc> _npcs => _worlds.Active.Npcs;
     private double _npcBroadcastTimer { get => _worlds.Active.NpcBroadcastTimer; set => _worlds.Active.NpcBroadcastTimer = value; }
@@ -250,10 +252,6 @@ public sealed partial class GameServer
 
     /// <summary>Number of NPCs currently populating the world's settlement.</summary>
     public int NpcCount => _npcs.Count;
-
-    /// <summary>Test seam (#1793): the palette + look the client will render for every NPC.</summary>
-    public IReadOnlyList<(int Id, string Role, bool IsRobot, uint SkinRgb, uint OutfitRgb, uint LegsRgb, string Look)> NpcLooksForTest
-        => _npcs.Select(n => (n.Id, n.Role, n.IsRobot, n.SkinRgb, n.OutfitRgb, n.LegsRgb, n.Look)).ToList();
 
     /// <summary>
     /// Populates every inhabited settlement (#1887): one resident per bed of its stamped layout, capped per size, the
@@ -284,6 +282,8 @@ public sealed partial class GameServer
         {
             SpawnLandmarkResidents(lm);
         }
+
+        SpawnRepairedGuardians(); // #4741: last, with ids and a generator of their own
 
         if (_npcs.Count > 0)
         {
@@ -536,7 +536,7 @@ public sealed partial class GameServer
                 // Loiter ↔ stroll around home: stand a while, then potter to a new spot within the leash, then stand
                 // again (instead of forever tracing one closed drift loop). Stray past the leash → head straight home.
                 float hx = (float)WorldConstants.WrapDeltaX((double)npc.Pos.X - npc.Home.X, _world.Circumference), hz = npc.Pos.Z - npc.Home.Z;
-                float leash = npc.Role == "guardian" ? GuardianLeash : npc.Leash; // #1793: guardians patrol; #1865: residents stroll wider
+                float leash = npc.Role == "guardian" && !IsRepairedGuardian(npc) ? GuardianLeash : npc.Leash; // #1793: guardians patrol; #1865: residents stroll wider
                 bool beyondLeash = backToCounter || hx * hx + hz * hz > leash * leash;
                 intent = beyondLeash ? MoveMode.Seek : leash <= 0.05f ? MoveMode.Pause : MoveMode.Roam;
                 target = beyondLeash ? Unwrapped(npc.Pos, npc.Home) : (Vector3f?)null;

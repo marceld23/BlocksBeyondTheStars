@@ -170,6 +170,13 @@
           { "textKey": "dlg.police_officer.c_where", "responseKey": "dlg.police_officer.r_where_none", "consequence": "policewhere" },
           { "textKey": "dlg.police_officer.c_bye", "responseKey": "dlg.police_officer.r_bye" }
         ]
+      },
+      {
+        "promptKey": "dlg.police_officer.prompt_swap",
+        "choices": [
+          { "textKey": "dlg.police_officer.c_swap", "responseKey": "dlg.police_officer.r_quiet", "consequence": "policeswap" },
+          { "textKey": "dlg.police_officer.c_keep", "responseKey": "dlg.police_officer.r_keep" }
+        ]
       }
     ]
   },

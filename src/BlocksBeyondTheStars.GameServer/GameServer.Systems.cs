@@ -40,6 +40,7 @@ public sealed partial class GameServer : IServerHost
     private ObserverSystem _observerSystem = null!;
     private OwnBedSystem _ownBedSystem = null!;
     private PeacefulGuardianSystem _peacefulGuardianSystem = null!;
+    private PoliceNightSystem _policeNightSystem = null!;
     private SchoolDaySystem _schoolDaySystem = null!;
     // ShipExtension: ShipExtensionGeometry is a static class (the glue stays in GameServerShipExtension.cs) — no field.
     private SickDaySystem _sickDaySystem = null!;
@@ -78,6 +79,7 @@ public sealed partial class GameServer : IServerHost
         _observerSystem = new ObserverSystem(this, _repo, _config);
         _ownBedSystem = new OwnBedSystem(this, _repo, _log);
         _peacefulGuardianSystem = new PeacefulGuardianSystem(this);
+        _policeNightSystem = new PoliceNightSystem(this);
         _schoolDaySystem = new SchoolDaySystem(this);
         // ShipExtension: ShipExtensionGeometry is static — nothing to build.
         _sickDaySystem = new SickDaySystem(this);

@@ -379,11 +379,22 @@ public sealed partial class GameServer
     }
 
     /// <summary>Board-refill hint (#1119): after a board turn-in the window slides — the quartermaster
-    /// mentions there is something new. Hint-category (muted by "missions only").</summary>
+    /// mentions there is something new. Hint-category (muted by "missions only"). A settlement's job can be turned in in
+    /// another one (#4742): the call names the giver's own place, and one of another world does not call.</summary>
     private void NpcRadioOnBoardTurnIn(PlayerSession session, string missionId, string giverName)
     {
         string place = NpcPlaceFor(session.State);
         string location = MemoryLocationOfBoardMission(missionId); // #2693: a job held from before names its place's new key
+        if (location.StartsWith(SettlementKeyPrefix, System.StringComparison.Ordinal))
+        {
+            if (_settlements.Find(s => !s.Ruined && SettlementPlaceKey(s) == location) is not { } home)
+            {
+                return;
+            }
+
+            place = home.Name;
+        }
+
         TryNpcRadioCall(session, NpcKey(location, "quartermaster"), giverName,
             string.IsNullOrEmpty(place) ? giverName : place, _world.LocationId,
             "board:" + location, "npc.call.board", string.Empty, isMission: false);

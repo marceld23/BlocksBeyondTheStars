@@ -26,6 +26,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <c>Festival</c> phase walks them into the ring; when the party ends, the next check returns them to their phase.</item>
 /// <item><b>A sick day</b> (SickDaySystem.cs): a villager or a child with a cold stays at home from morning to bedtime — the
 /// <c>Sick</c> phase, on a chair in its room or in bed.</item>
+/// <item><b>The police at night</b> (PoliceNightSystem.cs, #4741): on most nights a city's officer walks the night watch's
+/// round, and a repaired Guardian every night — the <c>NightRound</c> phase.</item>
 /// <item>Beds and seats belong to someone (#2655, GameServerNpcBeds.cs): kept while the block stands, a broken one sends
 /// its owner looking, a new one is taken by whoever has been without one longest. A base resident's come from the base
 /// scan; a villager looks around its resting spot (<see cref="FurnitureSearchReach"/>), a station's crew over the whole
@@ -179,6 +181,11 @@ public sealed partial class GameServer
 
         double t = LocalDayFraction(npc.Pos);
         var (eveningStart, nightStart, nightEnd) = RoutineHoursOf(npc);
+        if (_policeNightSystem.PhaseFor(npc, eveningStart, nightStart, nightEnd) is { } police)
+        {
+            return police; // #4741: the officer's nights on the round, and the repaired Guardian
+        }
+
         bool night = t >= nightStart || t < nightEnd;
         bool evening = !night && t >= eveningStart;
         if (npc.Job == "guard")
@@ -288,9 +295,13 @@ public sealed partial class GameServer
             case NpcPhase.Sick:
                 _sickDaySystem.Begin(npc);
                 break;
+            case NpcPhase.NightRound:
+                npc.ActivityKey = NightWatchActivityKey; // #4741: TickNightWatch leads it from stop to stop
+                break;
             default:
                 npc.ActivityKey = JobActivityKey(npc.Job);
-                float leash = npc.Job is "vendor" or "quartermaster" or "craftsman" or "innkeeper" || IsStandingProfession(npc.Job) ? WorkLeash
+                float leash = IsRepairedGuardian(npc) ? RepairedGuardianLeash
+                    : npc.Job is "vendor" or "quartermaster" or "craftsman" or "innkeeper" || IsStandingProfession(npc.Job) ? WorkLeash
                     : npc.BaseId > 0 ? ResidentLeash : NpcWanderLeash;
                 GoTo(npc, npc.HasWork ? npc.Work : npc.Rest, NpcArrival.None, leash);
                 break;
@@ -325,6 +336,7 @@ public sealed partial class GameServer
         BaseLumberjackJob => "npc.activity.chopping", // #3038
         "guard" => "npc.activity.patrolling",
         NightWatchJob => NightWatchActivityKey,
+        RepairedGuardian.Job => "npc.activity.working", // #4741: beside the police station's counter
         _ => NpcProfessions.ByJob(job)?.ActivityKey ?? CityPosts.ByJob(job)?.ActivityKey ?? string.Empty,
     };
 
