@@ -163,6 +163,30 @@ public sealed class WorldHostUploadTests : IClassFixture<WorldHostHttpFixture>, 
         Assert.Contains($"\"code\":\"{code}\"", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
+    /// <summary>#4750: somebody wakes the world while its owner still downloads it. The owner gets the save as it was.</summary>
+    [Fact]
+    public async Task ADownload_DoesNotChangeWhenTheWorldIsPlayedMeanwhileAsync()
+    {
+        var (token, id) = await NewWorldAsync("DownloadKeeper");
+        string live = SavePaths.WorldDbPath(_host.Config, id);
+        Directory.CreateDirectory(Path.GetDirectoryName(live)!);
+        byte[] save = new byte[24 * 1024 * 1024]; // far more than the line holds back
+        new Random(4750).NextBytes(save);
+        await File.WriteAllBytesAsync(live, save);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/worlds/{id}/save");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using (var answer = await _host.Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead))
+        {
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            await File.WriteAllBytesAsync(live, new byte[save.Length]); // the woken instance writes into its file
+            byte[] got = await answer.Content.ReadAsByteArrayAsync();
+            Assert.True(save.SequenceEqual(got), "the download changed on its way");
+        }
+
+        await NothingLeftAsync();
+    }
+
     private async Task<HttpResponseMessage> UploadAsync(string token, string id, HttpContent save)
     {
         using var client = new HttpClient { BaseAddress = _host.Client.BaseAddress };

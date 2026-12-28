@@ -626,9 +626,15 @@ internal static class WorldEndpoints
             return WorldHostApi.ApiError("This world has no save yet (it was never started).");
         }
 
-        // #4737: a killed instance leaves its newest changes in the write-ahead file, and only world.db is sent.
+        // #4737: a killed instance leaves its newest changes in the write-ahead file, and only world.db is sent. A copy goes
+        // out (#4750): somebody may wake the world while a slow line still reads, and the instance then writes into the file.
         string problem = string.Empty;
-        if (!await s.Orchestrator.WhileDownAsync(world.Id, () => problem = SavePaths.FoldInWriteAhead(path).Error))
+        string copy = SavePaths.NewUploadFile(s.Config, world.Id);
+        if (!await s.Orchestrator.WhileDownAsync(world.Id, () =>
+            {
+                problem = SavePaths.FoldInWriteAhead(path).Error;
+                SavePaths.CopyWhole(path, copy);
+            }))
         {
             return WorldHostApi.ApiError("Stop the world before downloading its save.");
         }
@@ -638,6 +644,6 @@ internal static class WorldEndpoints
             log.LogWarning("World {Id}: the save could not be folded into one file ({Problem}); the download may miss the newest changes.", world.Id, problem);
         }
 
-        return Results.File(path, "application/octet-stream", $"{world.Id}-world.db");
+        return Results.File(SavePaths.ReadOnce(copy), "application/octet-stream", $"{world.Id}-world.db");
     }
 }

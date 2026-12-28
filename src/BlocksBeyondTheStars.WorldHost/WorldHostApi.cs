@@ -40,7 +40,7 @@ internal static class WorldHostApi
         "World not found." => "world_not_found",
         NotWorldOwnerError => "not_world_owner",
         "The world could not be started — please try again in a moment." => "world_start_failed",
-        "The world did not come up in time — please try again." => "world_wake_failed",
+        WorldOrchestrator.NotUpInTimeError => "world_wake_failed",
         WorldOrchestrator.SaveTooNewError => "world_needs_newer_server", // #2464: the server image refused the save (exit 3)
         SavePaths.SaveTooNewError => "save_too_new", // #2464: an upload from a newer game build
         "Stop the world before uploading a save." or "Stop the world before downloading its save." => "stop_first",

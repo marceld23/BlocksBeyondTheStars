@@ -26,7 +26,7 @@ public static class SavePaths
     public static string ArchivedSavesDir(WorldHostConfig config, string worldId)
         => Path.GetFullPath(Path.Combine(config.WorldsDir, "_archive", worldId, "saves"));
 
-    /// <summary>A fresh file for an incoming upload, on the drive of the live saves (<c>_uploads</c>, like
+    /// <summary>A fresh file for a save on its way in or out, on the drive of the live saves (<c>_uploads</c>, like
     /// <c>_archive</c>, can't collide with a world id). The caller deletes it.</summary>
     public static string NewUploadFile(WorldHostConfig config, string worldId)
     {
@@ -34,6 +34,24 @@ public static class SavePaths
         Directory.CreateDirectory(dir);
         return Path.Combine(dir, $"{worldId}-{Guid.NewGuid():N}.db");
     }
+
+    /// <summary>Copies a save. A copy that breaks off (a full disk) does not stay.</summary>
+    public static void CopyWhole(string save, string copy)
+    {
+        try
+        {
+            File.Copy(save, copy);
+        }
+        catch
+        {
+            File.Delete(copy);
+            throw;
+        }
+    }
+
+    /// <summary>Reads such a copy; the file goes when the reader is closed (the answer that sends it does that).</summary>
+    public static FileStream ReadOnce(string copy)
+        => new(copy, FileMode.Open, FileAccess.Read, FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
 
     /// <summary>Throws away what a WorldHost that was killed during an upload left behind. For the start, before any request:
     /// nothing else ever looks at these files, and they are copies of players' worlds.</summary>

@@ -10090,7 +10090,7 @@
   "vega.cruiser.gone": "The cruiser has jumped away. It gave up the chase — well flown!",
   "vega.cruiser.down": "The escort cruiser is beaten! Everyone who fought gets a share of the salvage.",
   "vega.cruiser.lost": "This time the cruiser was too strong. An ion pulse drops its shield at once — and repair your hull before you try again.",
-  "vega.cruiser.wreck_boarded": "We're aboard the beaten cruiser. Only robots are aboard, so watch out for them. Nobody was at the controls — a machine flew this ship. There's no air here — your suit tank is your air. The bridge is at the front, right under the long barrel.",
+  "vega.cruiser.wreck_boarded": "We're aboard the beaten cruiser. Nobody was at the controls — a machine flew this ship. Only robots are left, so watch out. There's no air: your suit tank is your air. The bridge is at the front, under the long barrel.",
   "vega.hunter_site.landed_here": "A Guardian hunter shuttle has landed on this planet! Its camp is marked on your map. A hunter guards it, and glowing Guardian bays send out robots.",
   "vega.hunter_site.near": "That's the hunter shuttle's camp. See the glowing Guardian bays? They keep sending robots — mine them with your drill, and the camp is finished.",
   "vega.hunter_site.cleared": "All the Guardian bays are gone — the hunter shuttle's camp is finished! It left some loot in the shuttle's hold.",

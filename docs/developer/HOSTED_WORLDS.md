@@ -268,6 +268,11 @@ The SP↔hosted round-trip. Instances bind-mount `<BBS_WH_WORLDS_DIR>/<worldId>/
   (`WorldOrchestrator.IsDownAsync`) and then answer `stop_first`. The files themselves are touched only
   under the world's wake lock, with a second check (`WhileDownAsync`): a friend who joins during a long
   upload wakes the world, and the upload is refused.
+- **A join waits for the save, too** (#4750). Starting a world removes its old container first
+  (`docker rm -f`), so a join right after Stop used to cut the save off. Now it waits up to the wake timeout
+  (`WaitUntilDrainedAsync`); if the container is still up then, the player gets `world_wake_failed` ("please
+  try again") and nothing is removed. A download sends a copy from `_uploads/`, so a world that is woken
+  meanwhile cannot change it.
 - **Before the first deploy with #4737:** a world that got an upload from an older WorldHost and has not
   been woken since can still have the *old* write-ahead file beside the new save, and nothing can tell it
   from a good one. Look for stopped worlds with a `world.db.bak` and a non-empty `world.db-wal` that is older

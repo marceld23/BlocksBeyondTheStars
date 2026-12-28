@@ -222,6 +222,60 @@ public sealed class WorldHostTests : IDisposable
         Assert.True(System.IO.Directory.Exists(savesDir), "a plain delete must leave the saves recoverable");
     }
 
+    /// <summary>#4750: "Stop" marks the world stopped at once while its container still saves. A join in that time must not
+    /// remove the container; it waits until the save is through.</summary>
+    [Fact]
+    public async Task JoinRightAfterStop_WaitsForTheSave_BeforeItStartsTheWorldAgainAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Saving").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true; // the container drains and saves
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        int startsWhileSaving = -1;
+        launcher.AfterNextAnswer = () =>
+        {
+            startsWhileSaving = launcher.StartCount;
+            launcher.Running.Clear(); // the save is through
+        };
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.NotNull(running);
+        Assert.Equal(string.Empty, error);
+        Assert.Equal(1, startsWhileSaving);
+        Assert.Equal(2, launcher.StartCount);
+    }
+
+    [Fact]
+    public async Task JoinWhileTheOldContainerStaysUp_IsRefused_AndRemovesNothingAsync()
+    {
+        var config = new WorldHostConfig { WorldsDir = System.IO.Path.Combine(_root, "worlds") };
+        var registry = NewRegistry(config);
+        var launcher = new FakeLauncher();
+        var orchestrator = NewOrchestrator(registry, launcher, config);
+        var (_, _, accountId, _) = registry.CreateAccount("Owner", "super-secret-1", acceptedTermsVersion: Terms);
+        var world = registry.CreateWorld(accountId, "Stuck").World!;
+        Assert.NotNull((await orchestrator.EnsureRunningAsync(world.Id)).World);
+
+        launcher.IgnoreStop = true;
+        orchestrator.StopWorldInBackground(registry.GetWorld(world.Id)!);
+        config.WakeTimeoutSeconds = 0;
+
+        var (running, error) = await orchestrator.EnsureRunningAsync(world.Id);
+
+        Assert.Null(running);
+        Assert.Equal(WorldOrchestrator.NotUpInTimeError, error);
+        Assert.Equal(1, launcher.StartCount);
+        Assert.Single(launcher.Running);
+        Assert.Equal(WorldStatus.Stopped, registry.GetWorld(world.Id)!.Status);
+    }
+
     [Fact]
     public void DeleteWorld_Purge_ErasesLiveAndArchivedSaves()
     {

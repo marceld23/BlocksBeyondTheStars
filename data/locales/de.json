@@ -10090,7 +10090,7 @@
   "vega.cruiser.gone": "Der Kreuzer ist weggesprungen. Er hat die Jagd aufgegeben – gut geflogen!",
   "vega.cruiser.down": "Der Geleitkreuzer ist besiegt! Alle, die mitgekämpft haben, bekommen ihren Teil der Beute.",
   "vega.cruiser.lost": "Diesmal war der Kreuzer zu stark. Ein Ionenpuls legt seinen Schild sofort lahm – und repariere deine Hülle, bevor du es wieder versuchst.",
-  "vega.cruiser.wreck_boarded": "Wir sind an Bord des besiegten Kreuzers. Hier gibt es nur noch Roboter – nimm dich vor ihnen in Acht. Am Steuer saß niemand – eine Maschine hat dieses Schiff geflogen. Luft gibt es keine: Dein Anzugtank ist deine Luft. Die Brücke liegt vorn, direkt unter dem langen Rohr.",
+  "vega.cruiser.wreck_boarded": "Wir sind an Bord des besiegten Kreuzers. Am Steuer saß niemand – eine Maschine hat dieses Schiff geflogen. Hier gibt es nur noch Roboter, nimm dich in Acht. Luft gibt es keine: Dein Anzugtank ist deine Luft. Die Brücke liegt vorn, direkt unter dem langen Rohr.",
   "vega.hunter_site.landed_here": "Ein Jäger-Shuttle der Wächter ist auf diesem Planeten gelandet! Sein Lager ist auf deiner Karte markiert. Ein Jäger hält Wache, und leuchtende Wächter-Docks schicken Roboter los.",
   "vega.hunter_site.near": "Das ist das Lager des Jäger-Shuttles. Siehst du die leuchtenden Wächter-Docks? Sie schicken immer neue Roboter – bau sie mit deinem Bohrer ab, dann ist das Lager erledigt.",
   "vega.hunter_site.cleared": "Alle Wächter-Docks sind weg – das Lager des Jäger-Shuttles ist erledigt! Im Laderaum des Shuttles liegt noch Beute für dich.",

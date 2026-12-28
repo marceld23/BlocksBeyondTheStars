@@ -40,6 +40,9 @@ public sealed class WorldOrchestrator
     /// #2223). WorldHost does not reference the game server, so the number is mirrored here; a test pins both.</summary>
     public const int SaveTooNewExitCode = 3;
 
+    /// <summary>The answer when a world is not up within the wake timeout, or its last stop is still saving then.</summary>
+    public const string NotUpInTimeError = "The world did not come up in time — please try again.";
+
     /// <summary>The wake answer for a world whose save the server image refused as too new (#2464) — mapped to the
     /// <c>world_needs_newer_server</c> code.</summary>
     public const string SaveTooNewError =
@@ -290,6 +293,12 @@ public sealed class WorldOrchestrator
                 return (null, "No capacity available right now — please try again later.");
             }
 
+            // A stopped world may still be saving; starting removes its container and would cut the save off.
+            if (!await WaitUntilDrainedAsync(world.Id).ConfigureAwait(false))
+            {
+                return (null, NotUpInTimeError);
+            }
+
             string containerId;
             try
             {
@@ -310,6 +319,26 @@ public sealed class WorldOrchestrator
         {
             gate.Release();
         }
+    }
+
+    /// <summary>Waits, under the wake lock, until a world's old container is down. The registry reads "stopped" from the
+    /// moment somebody presses Stop, while the instance drains and saves behind it. False when it is still up after the wake
+    /// timeout: then the stop is asked for again (harmless while one is pending), and the next join finds the world down.</summary>
+    private async Task<bool> WaitUntilDrainedAsync(string worldId)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(_config.WakeTimeoutSeconds);
+        while (_launcher.IsWorldRunning(worldId))
+        {
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                StopContainerInBackground(DockerCliLauncher.ContainerName(worldId));
+                return false;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     private async Task<(WorldRecord? World, string Error)> AwaitHealthyAsync(WorldRecord world)
@@ -347,7 +376,7 @@ public sealed class WorldOrchestrator
             return (null, SaveTooNewError);
         }
 
-        return (null, "The world did not come up in time — please try again.");
+        return (null, NotUpInTimeError);
     }
 
     /// <summary>True when the current server image already refused this world's save as written by a newer build
@@ -393,6 +422,11 @@ public sealed class WorldOrchestrator
     {
         string containerId = world.ContainerId; // captured before SetWorldStatus clears it
         _registry.SetWorldStatus(world.Id, WorldStatus.Stopped, string.Empty);
+        StopContainerInBackground(containerId);
+    }
+
+    private void StopContainerInBackground(string containerId)
+    {
         // LongRunning = its OWN thread, not a pooled one. `docker stop` blocks for as long as the world takes
         // to drain (up to the 180 s stop-timeout), and parking a thread-pool thread for minutes is how you
         // starve every other request on a busy host — the very thing this method exists to avoid.

@@ -70,6 +70,9 @@ public sealed class DockerCliLauncher : IInstanceLauncher
 
     public DockerCliLauncher(WorldHostConfig config) => _config = config;
 
+    /// <summary>The one handle on a world's container that outlives the id in the registry.</summary>
+    public static string ContainerName(string worldId) => $"bbs-world-{worldId}";
+
     public string Start(WorldRecord world)
     {
         // Bind mount (not a named volume) so WorldHost itself can implement save upload/export by touching
@@ -83,7 +86,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         // `-v` drops the container's ANONYMOUS volumes with it (the image declares VOLUMEs we do not mount);
         // without it every wake leaked them — 92 GB of orphans on the VPS by 2026-08-30 (#1414). The saves
         // are a bind mount, which `-v` never touches.
-        Run(new List<string> { "rm", "-f", "-v", $"bbs-world-{world.Id}" });
+        Run(new List<string> { "rm", "-f", "-v", ContainerName(world.Id) });
 
         var (exitCode, stdout, stderr) = Run(BuildRunArgs(_config, world, savesDir));
         if (exitCode != 0)
@@ -101,7 +104,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         var args = new List<string>
         {
             "run", "-d",
-            "--name", $"bbs-world-{world.Id}",
+            "--name", ContainerName(world.Id),
             "--restart=no",
             "--stop-timeout", "180", // match the compose stop_grace_period: drain + save needs time — a stop during initial worldgen (#243) must outlast generation on the CPU fence
             "--network", config.DockerNetwork,
@@ -248,7 +251,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
 
         // By NAME, not container id: the registry row is about to disappear, and the name is the one
         // handle that survives a crashed/replaced container (Start() removes stale ones the same way).
-        Run(new List<string> { "rm", "-f", "-v", $"bbs-world-{worldId}" });
+        Run(new List<string> { "rm", "-f", "-v", ContainerName(worldId) });
     }
 
     public bool IsRunning(string containerId)
@@ -266,7 +269,7 @@ public sealed class DockerCliLauncher : IInstanceLauncher
     {
         try
         {
-            var (exitCode, stdout, stderr) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", $"bbs-world-{worldId}" });
+            var (exitCode, stdout, stderr) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", ContainerName(worldId) });
             return ParseInspectRunning(exitCode, stdout, stderr);
         }
         catch (System.ComponentModel.Win32Exception)
