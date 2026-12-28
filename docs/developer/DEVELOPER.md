@@ -784,7 +784,7 @@ A browser tab on WebGL 2 warms its variants on the loading screen too, and needs
 
 **Before the wait: the world picker (#3259).** The singleplayer world list is read off the main thread by
 `WorldListCache` (Client.Core; `LocalServerLauncher.WorldList`): the shell starts the scan when the main menu
-shows, with one `world.db` timestamp per world plus the sidecar (playtime, mode and — #4079 — seed), and drops the
+shows, with one `world.db` timestamp per world plus the sidecar (playtime, mode and — #4079 — seed; its save version, #4746, is read at an upload), and drops the
 list when a world is created, played or left (a delete just removes its entry). `UiSaveSelect` opens at once and builds
 its rows 25 per frame (`UiSaveSelect.WorldList.cs`); a list still being read shows a spinner and "Loading worlds…" after
 150 ms, and *Create* stays disabled until it is there (the dice button *Random world* is gone since #4078 — a new

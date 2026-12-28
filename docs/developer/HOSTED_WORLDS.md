@@ -116,8 +116,8 @@ through Caddy.
   (login's `termsOutdated` or any `terms_outdated` error opens the rules screen → `POST
   /api/accept-terms`), **create world** (name + optional join password), per-world **Manage** dialog
   (set/remove join password, stop, delete with type-the-name confirmation), **save backup
-  round-trip** (download to / upload from `persistentDataPath/portal_saves/<worldId>-world.db` — no
-  browser needed; world must be stopped, 50 MB cap), a **feedback** form (`POST /api/reports`,
+  round-trip** (download to `persistentDataPath/portal_saves/<worldId>-world.db`; upload an own world out of a list, or that
+  download, see "An own world into an online world" — no browser needed; world must be stopped, 50 MB cap), a **feedback** form (`POST /api/reports`,
   category `feedback`) and **account deletion** (type-the-name confirmation; deletes all worlds +
   saves, GDPR). Signup/login rate limits and all name/password validation stay server-side; the
   client mirrors only the cheap checks (mismatch, min length) and localizes the stable error codes
@@ -237,7 +237,8 @@ The SP↔hosted round-trip. Instances bind-mount `<BBS_WH_WORLDS_DIR>/<worldId>/
 `/app/saves` (a bind mount, not a named volume, precisely so WorldHost can do this):
 
 - `POST /api/worlds/{id}/save` (owner, world stopped, raw `world.db` bytes): streamed to a temp
-  file with a hard cap (`BBS_WH_UPLOAD_MAX_BYTES`, default 50 MB), then validated — SQLite magic
+  file in `<WorldsDir>/_uploads/` (on the drive of the live saves since #4746, so putting it in place is a rename and
+  never half a copy; the folder is emptied when the WorldHost starts) with a hard cap (`BBS_WH_UPLOAD_MAX_BYTES`, default 50 MB), then validated — SQLite magic
   header, `PRAGMA quick_check`, the game schema anchor (`world_meta` table) and the **save version**
   (#2464): a save whose stored `SaveVersion` is higher than the WorldHost build's
   `WorldMetadata.CurrentSaveVersion` was written by a newer game build and is refused with code
@@ -271,6 +272,31 @@ The SP↔hosted round-trip. Instances bind-mount `<BBS_WH_WORLDS_DIR>/<worldId>/
   been woken since can still have the *old* write-ahead file beside the new save, and nothing can tell it
   from a good one. Look for stopped worlds with a `world.db.bak` and a non-empty `world.db-wal` that is older
   than `world.db`, and move that `-wal` aside.
+
+### An own world into an online world (#4746)
+
+"Upload save" in the Manage dialog (desktop only) opens the list of "My worlds" (`UiSaveSelect.WorldListView`, the same view)
+instead of looking for a file with the world's id. The dialogs are `UiOfficialWorlds.OwnWorldUpload`; the rules are in
+`Client.Core/Portal` and tested headless:
+
+- **`OwnWorldCopy`** reads the local save into memory; nothing on the disk changes. It refuses, before anything is sent, a world
+  that is open (`Open`: on Windows the file cannot be opened with "nobody else writes"), one with a `-wal` or `-shm` file
+  beside it (`NotClosed`: a crash, or a running server on Linux — the client has no SQLite to fold the file in, and opening the
+  world once does it), one over the limit (`TooLarge`) and one with a higher save version than the server (`TooNew`).
+- **What the server takes** comes with `GET /api/worlds`: `saveVersion`, `uploadMaxBytes` and `uploadRefused` (`terms_outdated` or
+  `rate_limited` when every upload of this account would be refused right now, else empty). All are additive; an older WorldHost
+  sends none, then 50 MB count and the upload itself is refused with its code. The local world's version is the
+  `SaveVersion` in its `world.meta.json`, written with every save since #4746. The same list says whether the world is stopped.
+- **Always asked:** no answer of the server says whether the online world was played, so the question "becomes a copy of …" comes
+  every time. It carries the note about signs, pictures and names when the world is listed; "List publicly" shows the same note
+  first.
+- **`PortalUpload`** is the progress and the Cancel. The time limit follows the size (120 s plus 32 KB/s; it was 120 s for
+  everything). Each part is booked before it goes out, so a granted Cancel means that the server never gets the whole
+  save, and the server replaces nothing before it has the whole save and has checked it: the online world stays as it was.
+  A refusal that needs no save (rules, hourly limit, world not stopped) still reads the body to its end and throws it away:
+  the sender reads the answer only then, and with an unread body Kestrel cuts the line and the reason is lost.
+  Client-side codes: `upload_stopped`, `upload_broken` (the line broke or the time ran out — the only case where the
+  player has to look whether the world arrived).
 
 ## A save the server image cannot open — exit code 3 (implemented, #2464)
 

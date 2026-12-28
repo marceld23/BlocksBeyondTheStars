@@ -28,9 +28,13 @@ namespace BlocksBeyondTheStars.Client
         /// first click; each row says the world's mode, when it was last played and how long. The last-played world is
         /// selected when the list arrives, so Play is one click away as before.
         /// </para>
+        /// <para>The upload of an own world into an online world shows the same list (#4746, <c>UiOfficialWorlds</c>).</para>
         /// </summary>
-        private sealed class WorldListView : MonoBehaviour
+        internal sealed class WorldListView : MonoBehaviour
         {
+            /// <summary>The card the list is laid out for: it hangs under a heading and fills the card to the bottom.</summary>
+            public const float CardW = ListW, CardH = PaneH;
+
             private readonly List<Button> _gated = new List<Button>();
             private readonly List<GameObject> _loading = new List<GameObject>(2);
             private readonly Dictionary<string, Button> _rows = new Dictionary<string, Button>(System.StringComparer.OrdinalIgnoreCase);

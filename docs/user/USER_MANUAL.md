@@ -91,6 +91,17 @@ Last updated: 2026-11-22.
   **glitch.fun arcade worlds** have no player admins at all; the game's operators look after them. A world
   marked **"needs a server update"** (amber) was saved by a newer version of the game than the official
   servers run — it opens again once they are updated.
+  - **Put one of your own worlds online** (desktop version): stop the online world in its **Manage** dialog, press
+    **Upload save** and pick a world from the list of *My worlds*. The game copies it; your own world stays as it is. It asks
+    before the copy replaces the online world, because everything that was in the online world is gone then. While it
+    uploads you see how far it is, and **Cancel** stops it; the online world then is as it was before. A world may have
+    50 MB at most. If the game says that the world is still open or was not closed properly (after a crash), open it once in *My
+    worlds*, leave it through the menu and try again. If it was saved by a newer version of the game than the official servers
+    run, wait until they are updated.
+  - **Download save** keeps a copy of the online world on your computer. *Upload save* offers it again as **Downloaded
+    backup**, under the list.
+  - Before a world goes on the public list, the dialog reminds you that others can see the **signs, pictures and names**
+    in it.
 - **Join a server** (Multiplayer → *Join a server*): enter the server address, port and (if the server has one) the
   password — your player name comes from the main menu. The servers you joined before are listed on the right under
   **Recently joined**: one click on *Connect* joins again, the bin button forgets one. **Name verification:** the first join under a name claims it for your installation — later

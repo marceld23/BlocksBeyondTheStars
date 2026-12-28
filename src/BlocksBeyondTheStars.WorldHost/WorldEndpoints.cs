@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.State;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace BlocksBeyondTheStars.WorldHost;
@@ -65,7 +66,11 @@ internal static class WorldEndpoints
         // needsNewerServer (#2464): the current server image refused the world's save as written by a newer build.
         var worlds = s.Registry.ListWorlds(account.Id)
             .Select(w => new { id = w.Id, name = w.DisplayName, status = w.Status, subdomain = w.Subdomain, hasPassword = w.HasPassword, isPublic = w.IsPublic, needsNewerServer = s.Orchestrator.NeedsNewerServer(w) });
-        return Results.Json(new { worlds });
+
+        // #4746: what an upload may be and whether one is refused anyway, so the game can say so before it sends a world.
+        string uploadRefused = account.AcceptedTermsVersion < s.Config.TermsVersion ? "terms_outdated"
+            : s.UploadLimit.IsExhausted(account.Id) ? "rate_limited" : string.Empty;
+        return Results.Json(new { worlds, saveVersion = WorldMetadata.CurrentSaveVersion, uploadMaxBytes = s.Config.UploadMaxBytes, uploadRefused });
     }
 
     // Public world browser: worlds their owners opted into listing. Requires a signed-in account (joining
@@ -460,7 +465,7 @@ internal static class WorldEndpoints
 
         if (WorldHostApi.GuardAccount(s.Config, account) is { } blocked)
         {
-            return blocked;
+            return await RefuseUploadAsync(s, ctx, blocked);
         }
 
         if (!HostRegistry.IsValidWorldId(id) || s.Registry.GetWorld(id) is not { } world)
@@ -475,25 +480,24 @@ internal static class WorldEndpoints
 
         if (!s.UploadLimit.TryPass(account.Id))
         {
-            return WorldHostApi.RateLimited(s.Metrics);
+            return await RefuseUploadAsync(s, ctx, WorldHostApi.RateLimited(s.Metrics));
         }
 
         // Only while stopped: the instance owns the file when it runs, and a mid-write copy would corrupt.
         if (!await s.Orchestrator.IsDownAsync(world.Id))
         {
-            return WorldHostApi.ApiError("Stop the world before uploading a save.");
+            return await RefuseUploadAsync(s, ctx, WorldHostApi.ApiError("Stop the world before uploading a save."));
         }
 
         // Stream to a temp file with a hard size cap, then validate BEFORE it replaces anything. The cap is the portal's
         // own (UploadMaxBytes): Kestrel's default request-body limit of 30,000,000 bytes sits below the 50 MB default and
         // cut every save between the two with a bare 413 before this code saw it (#2922), so this route sets Kestrel's
         // limit to the cap. A body Kestrel still refuses — declared or streamed past the cap — gets the portal's answer.
-        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodyLimit)
-        {
-            bodyLimit.MaxRequestBodySize = s.Config.UploadMaxBytes;
-        }
+        AllowUploadBody(s, ctx);
 
-        string tmp = Path.Combine(Path.GetTempPath(), $"bbs-upload-{world.Id}-{Guid.NewGuid():N}.db");
+        // The temp file lies beside the worlds, on their drive: putting it in place is then a rename. Between two drives a move
+        // is a copy, and one that breaks off (a full disk) would leave half a save as the world (#4746).
+        string tmp = SavePaths.NewUploadFile(s.Config, world.Id);
         try
         {
             await using (var file = File.Create(tmp))
@@ -561,6 +565,33 @@ internal static class WorldEndpoints
                 // best effort
             }
         }
+    }
+
+    private static void AllowUploadBody(WorldHostServices s, HttpContext ctx)
+    {
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodyLimit)
+        {
+            bodyLimit.MaxRequestBodySize = s.Config.UploadMaxBytes;
+        }
+    }
+
+    // Refuses an upload before its save is wanted (#4746). The save is on its way already, and a sender reads the answer only
+    // when it has sent everything: with the body left unread Kestrel cuts the line after a few seconds (at once over its own
+    // 30 MB) and the owner reads "the connection broke" instead of the reason. So the rest is read and thrown away.
+    // "Expect: 100-continue" would spare the bytes, but the proxy in front does not wait for our word before it sends on.
+    private static async Task<IResult> RefuseUploadAsync(WorldHostServices s, HttpContext ctx, IResult refusal)
+    {
+        AllowUploadBody(s, ctx);
+        try
+        {
+            await ctx.Request.Body.CopyToAsync(Stream.Null, ctx.RequestAborted);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException)
+        {
+            // over the limit, or the sender is gone
+        }
+
+        return refusal;
     }
 
     // The answer to a save over UploadMaxBytes, whichever noticed first: Kestrel's body limit or the counted copy.

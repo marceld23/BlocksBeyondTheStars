@@ -26,6 +26,34 @@ public static class SavePaths
     public static string ArchivedSavesDir(WorldHostConfig config, string worldId)
         => Path.GetFullPath(Path.Combine(config.WorldsDir, "_archive", worldId, "saves"));
 
+    /// <summary>A fresh file for an incoming upload, on the drive of the live saves (<c>_uploads</c>, like
+    /// <c>_archive</c>, can't collide with a world id). The caller deletes it.</summary>
+    public static string NewUploadFile(WorldHostConfig config, string worldId)
+    {
+        string dir = UploadsDir(config);
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, $"{worldId}-{Guid.NewGuid():N}.db");
+    }
+
+    /// <summary>Throws away what a WorldHost that was killed during an upload left behind. For the start, before any request:
+    /// nothing else ever looks at these files, and they are copies of players' worlds.</summary>
+    public static void ClearUploads(WorldHostConfig config)
+    {
+        try
+        {
+            if (Directory.Exists(UploadsDir(config)))
+            {
+                Directory.Delete(UploadsDir(config), recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // best effort — the next start tries again
+        }
+    }
+
+    private static string UploadsDir(WorldHostConfig config) => Path.GetFullPath(Path.Combine(config.WorldsDir, "_uploads"));
+
     /// <summary>Moves a world's saves into the archive. True when something was moved; false when there
     /// was nothing to move (a world that was never started has no saves — archiving it is just the
     /// status flip).</summary>
@@ -181,7 +209,13 @@ public static class SavePaths
 
             // Unpooled (#2768): leaving this scope closes the read-only handle, so the caller can move or delete the temp
             // file — without clearing every SQLite pool of the process, which could dispose a connection being opened elsewhere.
-            using var db = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
+            // "immutable": nobody else touches the upload, and a plain read-only look leaves -wal and -shm files beside it (#4746).
+            using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = new Uri(Path.GetFullPath(path)).AbsoluteUri + "?immutable=1",
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ConnectionString);
             db.Open();
 
             using (var check = db.CreateCommand())

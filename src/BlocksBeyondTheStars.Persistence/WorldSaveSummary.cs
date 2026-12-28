@@ -48,6 +48,10 @@ public sealed class WorldSaveSummary
     /// next save of the world writes it.</summary>
     public long Seed { get; set; }
 
+    /// <summary>The save version of the build that last opened the world (#4746, <see cref="WorldMetadata.SaveVersion"/>):
+    /// the menu compares it with the online server's before it uploads the world. Absent (0) from older sidecars.</summary>
+    public int SaveVersion { get; set; }
+
     /// <summary>The world's players (#4495), sorted by name: the player name a client joins under (the record's id) and
     /// the hash of the install token that claimed it (empty while unclaimed). The picker asks before a world starts under a
     /// name it has no player for — the server would silently make a fresh character — and offers the names this install

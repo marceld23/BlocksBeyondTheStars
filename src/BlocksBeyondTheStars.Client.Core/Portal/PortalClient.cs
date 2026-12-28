@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 
 namespace BlocksBeyondTheStars.Client.Portal
 {
@@ -45,6 +46,9 @@ namespace BlocksBeyondTheStars.Client.Portal
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+
+        /// <summary><see cref="Status"/> of a world that is down — the only one that takes an upload.</summary>
+        public const string StatusStopped = "stopped";
 
         /// <summary>The creator protected this world with a join password (#250) — the UI shows a lock.</summary>
         public bool HasPassword { get; set; }
@@ -168,6 +172,17 @@ namespace BlocksBeyondTheStars.Client.Portal
         /// <summary>Stable machine code of the error (empty on success/unknown) — the UI localizes it.</summary>
         public string Code { get; set; } = string.Empty;
         public List<PortalWorldInfo> Worlds { get; set; } = new List<PortalWorldInfo>();
+
+        /// <summary>The newest save version the server takes at an upload (#4746); 0 when it names none — the public and the
+        /// operator list, an older WorldHost.</summary>
+        public int SaveVersion { get; set; }
+
+        /// <summary>The most bytes the server takes at an upload (#4746); 0 when it names none.</summary>
+        public long UploadMaxBytes { get; set; }
+
+        /// <summary>The code of a refusal every upload of this account would get right now (#4746: <c>terms_outdated</c>,
+        /// <c>rate_limited</c>); empty when there is none or the server does not say.</summary>
+        public string UploadRefused { get; set; } = string.Empty;
     }
 
     public sealed class PortalJoinResult
@@ -450,11 +465,33 @@ namespace BlocksBeyondTheStars.Client.Portal
             return ParseSave(status, bytes);
         }
 
-        /// <summary>Uploads a save (raw world.db bytes) — the world must be stopped; 50 MB server cap.</summary>
-        public PortalSimpleResult UploadSave(string session, string worldId, byte[] save)
+        /// <summary>Uploads a save (raw world.db bytes) — the world must be stopped; 50 MB server cap. The time it may take
+        /// follows the size of the save (<see cref="PortalUpload.TimeLimit"/>): at the two minutes of the other calls a slow
+        /// line never got a big world through (#4746). <paramref name="upload"/> shows how far it is and can stop it. Two
+        /// codes of its own: <c>upload_stopped</c> (the online world is as it was) and <c>upload_broken</c> (the line broke or
+        /// the time ran out).</summary>
+        public PortalSimpleResult UploadSave(string session, string worldId, byte[] save, PortalUpload upload)
         {
-            var (status, body) = PostBytes($"/api/worlds/{worldId}/save", save, session);
-            return ParseSimple(status, body);
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(upload.Token);
+            limit.CancelAfter(PortalUpload.TimeLimit(save.Length));
+            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; // the shared client's limit holds for every call
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/api/worlds/{worldId}/save")
+                {
+                    Content = new SaveUploadContent(save, upload, limit.Token),
+                };
+                Authorize(request, session);
+#pragma warning disable VSTHRD002 // Runs on a background Task (the menu awaits Task.Run) — no SynchronizationContext, cannot deadlock.
+                using var response = http.SendAsync(request, limit.Token).GetAwaiter().GetResult();
+                return ParseSimple((int)response.StatusCode, response.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+#pragma warning restore VSTHRD002
+            }
+            catch (Exception)
+            {
+                string code = upload.Stopped ? "upload_stopped" : upload.Started ? "upload_broken" : "offline";
+                return new PortalSimpleResult { Error = code, Code = code };
+            }
         }
 
         // ---------------- Response parsing (static + public: exercised directly by the test suite) ----------------
@@ -624,6 +661,9 @@ namespace BlocksBeyondTheStars.Client.Portal
             using (doc)
             {
                 result.Ok = true;
+                result.SaveVersion = (int)GetLong(doc!.RootElement, "saveVersion");
+                result.UploadMaxBytes = GetLong(doc!.RootElement, "uploadMaxBytes");
+                result.UploadRefused = GetString(doc!.RootElement, "uploadRefused");
                 if (doc!.RootElement.TryGetProperty("worlds", out var worlds) && worlds.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var w in worlds.EnumerateArray())
@@ -881,25 +921,6 @@ namespace BlocksBeyondTheStars.Client.Portal
             catch (Exception)
             {
                 return (0, System.Array.Empty<byte>());
-            }
-        }
-
-        private (int Status, string Body) PostBytes(string path, byte[] payload, string? session)
-        {
-            try
-            {
-                using var content = new ByteArrayContent(payload);
-                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
-                using var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + path) { Content = content };
-                Authorize(request, session);
-#pragma warning disable VSTHRD002 // Runs on a background Task (the menu awaits Task.Run) — no SynchronizationContext, cannot deadlock.
-                using var response = _http.SendAsync(request).GetAwaiter().GetResult();
-                return ((int)response.StatusCode, response.Content.ReadAsStringAsync().GetAwaiter().GetResult());
-#pragma warning restore VSTHRD002
-            }
-            catch (Exception)
-            {
-                return (0, string.Empty);
             }
         }
 

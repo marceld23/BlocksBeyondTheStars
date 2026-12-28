@@ -190,41 +190,6 @@ namespace BlocksBeyondTheStars.Client
             warn.text = _shell.L("ui.portal.save_downloaded");
         }
 
-        private async void DoUploadSave(string worldId, Text warn)
-        {
-            warn.color = WarnCol;
-            warn.text = _shell.L("ui.portal.working");
-            var portal = new PortalClient(PortalBase());
-            string session = _shell.Settings.PortalSessionToken;
-            string path = System.IO.Path.Combine(_saveBackupDir, worldId + "-world.db");
-            var r = await Task.Run(() =>
-            {
-                try
-                {
-                    if (!System.IO.File.Exists(path))
-                    {
-                        return new PortalSimpleResult { Code = "save_file_missing", Error = "save_file_missing" };
-                    }
-
-                    return portal.UploadSave(session, worldId, System.IO.File.ReadAllBytes(path));
-                }
-                catch (System.Exception ex)
-                {
-                    return new PortalSimpleResult { Error = ex.Message };
-                }
-            });
-            if (_pane == null || warn == null) { return; }
-            if (!r.Ok)
-            {
-                if (r.Code == "terms_outdated") { CloseModal(); PromptReaccept(); return; }
-                warn.text = PortalErr(r.Code, r.Error);
-                return;
-            }
-
-            warn.color = UiKit.Ok;
-            warn.text = _shell.L("ui.portal.save_uploaded");
-        }
-
         private void OpenSaveFolder()
         {
             System.IO.Directory.CreateDirectory(_saveBackupDir);
@@ -264,15 +229,22 @@ namespace BlocksBeyondTheStars.Client
             var stopHint = UiKit.AddText(mDlg, 360f, 200f, 600f, 40f, _shell.L("ui.portal.stop_hint"), 13, UiKit.CyanDim, TextAnchor.UpperLeft);
             stopHint.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            // Save backup round-trip (browser-free): download to / upload from a fixed local folder.
+            // Save backup round-trip (browser-free): download to a fixed local folder, upload an own world or that download.
             UiKit.AddText(mDlg, 40f, 262f, 920f, 22f, _shell.L("ui.portal.save_title"), 15, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var saveHint = UiKit.AddText(mDlg, 40f, 288f, 920f, 40f, _shell.L("ui.portal.save_hint"), 13, UiKit.CyanDim, TextAnchor.UpperLeft);
-            saveHint.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.AddTierButton(mDlg, 40f, 338f, 300f, 50f, _shell.L("ui.portal.save_download"), () => DoDownloadSave(world.Id, mWarn),
                 ButtonTier.Secondary, "cat_cargo");
-            UiKit.AddTierButton(mDlg, 352f, 338f, 300f, 50f, _shell.L("ui.portal.save_upload"), () => DoUploadSave(world.Id, mWarn),
-                ButtonTier.Secondary, "cat_cargo");
-            UiKit.AddTierButton(mDlg, 664f, 338f, 296f, 50f, _shell.L("ui.portal.save_folder"), OpenSaveFolder, ButtonTier.Quiet, "cat_cargo");
+            float folderX = 352f; // no gap where the upload button is missing
+            if (!Application.isMobilePlatform)
+            {
+                // #4746: an own world out of the list of "My worlds" (or the downloaded backup), desktop only.
+                folderX = 664f;
+                var saveHint = UiKit.AddText(mDlg, 40f, 288f, 920f, 40f, _shell.L("ui.portal.save_hint"), 13, UiKit.CyanDim, TextAnchor.UpperLeft);
+                saveHint.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UiKit.AddTierButton(mDlg, 352f, 338f, 300f, 50f, _shell.L("ui.portal.save_upload"), () => new OwnWorldUpload(this, world).OpenPicker(),
+                    ButtonTier.Secondary, "cat_cargo");
+            }
+
+            UiKit.AddTierButton(mDlg, folderX, 338f, 296f, 50f, _shell.L("ui.portal.save_folder"), OpenSaveFolder, ButtonTier.Quiet, "cat_cargo");
 
             // Danger zone: deletion needs the world's name typed back — a click can't do it by accident.
             UiKit.AddText(mDlg, 40f, 412f, 920f, 22f, _shell.L("ui.portal.delete_world"), 15, UiKit.Warn, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -293,7 +265,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 UiKit.AddTierButton(mDlg, 664f, 540f, 296f, 46f,
                     _shell.L(world.IsPublic ? "ui.portal.make_private" : "ui.portal.make_public"),
-                    () => DoSetVisibility(world.Id, !world.IsPublic, mWarn), ButtonTier.Secondary, "btn_singleplayer");
+                    () => { if (world.IsPublic) { DoSetVisibility(world.Id, false, mWarn); } else { AskListPublicly(world); } },
+                    ButtonTier.Secondary, "btn_singleplayer");
             }
 
             // Owner moderation (#497): the world owner's own ban list, the counterpart to the operator's
@@ -302,6 +275,25 @@ namespace BlocksBeyondTheStars.Client
                 ButtonTier.Secondary, "btn_multiplayer");
             UiKit.AddTierButton(mDlg, 510f, 700f, 340f, 54f, _shell.L("ui.menu.back"), CloseModal, ButtonTier.Quiet, "btn_back");
         }
+
+        // #4746: before a world goes on the public list its owner reads what others can see in it.
+        private void AskListPublicly(PortalWorldInfo world)
+        {
+            var dlg = OpenModalPanel(560f, 330f, 800f, 420f);
+            UiKit.AddText(dlg, 30f, 24f, 740f, 30f, world.Name, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var body = UiKit.AddText(dlg, 40f, 74f, 720f, 150f, _shell.L("ui.portal.public_hint") + "\n\n" + _shell.L("ui.portal.public_note"),
+                18, UiKit.TextCol, TextAnchor.UpperLeft);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var warn = UiKit.AddText(dlg, 76f, 240f, 684f, 48f, "", 15, WarnCol, TextAnchor.UpperLeft, FontStyle.Bold);
+            warn.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UiKit.AddSpinner(dlg, 42f, 240f, 26f, warn);
+            UiKit.AddTierButton(dlg, 40f, 320f, 350f, 54f, _shell.L("ui.portal.make_public"), () => DoSetVisibility(world.Id, true, warn),
+                ButtonTier.Primary, "btn_singleplayer");
+            UiKit.AddTierButton(dlg, 410f, 320f, 350f, 54f, _shell.L("ui.menu.back"), () => BackToManage(world), ButtonTier.Quiet, "btn_back");
+        }
+
+        // The Manage dialog of a world as the last refresh saw it: a listing or a password may have changed meanwhile.
+        private void BackToManage(PortalWorldInfo world) => OpenManage(_ownWorlds.Find(w => w.Id == world.Id) ?? world);
 
         // The owner's ban list for one world: who is blocked (with unblock), and who has played here
         // (with block/kick). Names come from the join grants the portal issued — the client has no
