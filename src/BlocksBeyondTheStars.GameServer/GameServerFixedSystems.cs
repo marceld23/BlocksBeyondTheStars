@@ -279,7 +279,8 @@ public sealed partial class GameServer
 
     /// <summary>The star-map name of a body for this player: a fixed body's name key in their language, else its name.</summary>
     private string StarMapBodyName(PlayerSession s, CelestialBody body)
-        => body.Fixed is { NameKey.Length: > 0 } def ? LocalizedOr(s.Locale, def.NameKey, body.Name) : body.Name;
+        => body.Fixed is { NameKey.Length: > 0 } def ? LocalizedOr(s.Locale, def.NameKey, body.Name)
+            : CruiserWreckNameFor(s, body.Id, body.Name); // #3902: a cruiser's wreck
 
     // ---------------- Test seams ----------------
 

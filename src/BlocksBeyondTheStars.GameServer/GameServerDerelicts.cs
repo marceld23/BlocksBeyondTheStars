@@ -407,7 +407,7 @@ public sealed partial class GameServer
         bool hinted = !session.State.Milestones.Contains("vega:hint:" + DerelictNoAirHint);
         if (hinted)
         {
-            ShipAiHintOnce(session, DerelictNoAirHint, station.Name, kind: 2);
+            ShipAiHintOnce(session, DerelictNoAirHint, StationNameFor(session, station), kind: 2);
         }
 
         if (firstHere && cruiser)
@@ -416,7 +416,7 @@ public sealed partial class GameServer
         }
         else if (firstHere && !hinted)
         {
-            SendVegaLine(session, giant ? "vega.giantwreck.boarded" : "vega.derelict.boarded", 2, station.Name);
+            SendVegaLine(session, giant ? "vega.giantwreck.boarded" : "vega.derelict.boarded", 2, StationNameFor(session, station));
         }
 
         if (firstHere)

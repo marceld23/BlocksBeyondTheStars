@@ -113,7 +113,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        Send(session, new ChatMessage { Sender = $"☎ {npcName} ({place})", Text = text, IsNpcCall = true });
+        Send(session, new ChatMessage { Sender = $"☎ {npcName} ({PlaceNameFor(session, place)})", Text = text, IsNpcCall = true });
         session.Npc.NpcCallReadyAt = _uptime + NpcCallGap;
         session.Npc.NpcCallCooldownUntil[cooldownKey] = _uptime + NpcCallRepeatCooldown;
         return true;

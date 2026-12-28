@@ -27,6 +27,7 @@ Shader "BlocksBeyondTheStars/Cloud"
         _Billow ("Billow texture", Float) = 0
         _Jelly ("Jelly bell", Float) = 0
         _SkyDepth ("Sky depth (0 = where it stands, 2 = behind all land)", Float) = 0
+        [HideInInspector] _Cull ("Cull (0 = both sides, 2 = a planet's cloud shell: the near side only)", Float) = 0
     }
 
     // ---------------- URP ----------------
@@ -34,7 +35,7 @@ Shader "BlocksBeyondTheStars/Cloud"
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" "RenderPipeline" = "UniversalPipeline" }
         Blend SrcAlpha OneMinusSrcAlpha
-        Cull Off
+        Cull [_Cull]
         ZWrite Off
         ZTest LEqual
 
@@ -312,7 +313,7 @@ Shader "BlocksBeyondTheStars/Cloud"
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         Blend SrcAlpha OneMinusSrcAlpha
-        Cull Off
+        Cull [_Cull]
         ZWrite Off
         ZTest LEqual
 

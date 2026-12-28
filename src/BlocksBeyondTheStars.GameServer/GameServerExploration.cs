@@ -95,7 +95,7 @@ public sealed partial class GameServer
         }
 
         string placeKey = PlaceLedgerPrefix + body.Id;
-        Send(session, DiscoveryDelta(placeKey, body.Name, session.State.ScannedWhere.TryGetValue(placeKey, out var site) ? site : null));
+        Send(session, DiscoveryDelta(session, placeKey, body.Name, session.State.ScannedWhere.TryGetValue(placeKey, out var site) ? site : null));
         if (!spawnWorld)
         {
             SendInventory(session); // the knowledge total just changed

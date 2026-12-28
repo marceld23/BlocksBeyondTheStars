@@ -595,7 +595,10 @@ carries it to the flight it fell in, the star map is re-sent.
   open flights at once, and removed for good — the record, the delta blob, the derived record, the door records, the
   interior overlay, block edits and containers, the chest marks — as soon as nobody is aboard: now, at the next defeat or
   at the next start (`CruiserWreckRecord.Replaced`).
-- **The record** (`WorldMetadata.CruiserWrecks`, additive): id, system, serial, position, yaw, seed, template, base hash,
+- **Its planet (#4731).** The record keeps the body in whose orbit the boss fell (`CruiserWreckRecord.BodyId`). It is the
+  wreck's parent on the star map, the planet outside its windows and the orbit a player who leaves the wreck comes out in. A
+  record from before the field has none and keeps the first world of its system.
+- **The record** (`WorldMetadata.CruiserWrecks`, additive): id, system, body, serial, position, yaw, seed, template, base hash,
   `CarriesEcho`, `ConsoleOpened`, `EchoFreed`, `Replaced`, the fighters, who got a crate, who got a core. Every start
   re-registers the wrecks from it (`RegisterCruiserWrecks`); the hull is rebuilt from the seed at its first need and the
   stored changes are laid over it. Like a giant wreck's pin, a base that no longer comes out as recorded keeps the wreck

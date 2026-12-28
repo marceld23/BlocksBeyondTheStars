@@ -109,7 +109,7 @@ Per world: `CrystalNetState` with `Cells` (cell → `ServerCrystalCell`) and `Ne
   furniture lamps of #4339, `table_lamp`, `floor_lamp`, `ceiling_lamp` and `wall_lamp`, and the modern ones of #4586,
   `neon_tube`, `light_panel` and `ring_lamp`, among them: the swap keeps their dye and the front of the two that hang on a
   wall, and their twins are device forms of their own; a **light switch** (#4587, no net device — see
-  [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md)) leaves a lamp that has joined a net to its net), beacons, beam pads, sentry posts, thumpers, water spouts, energy gates and hydro trays are *devices* (all of them
+  [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md)) leaves a lamp that has joined a net to its net), beacons, beam pads, sentry posts, thumpers, water spouts, energy fence gates and hydro trays are *devices* (all of them
   listeners — their own reports are statuses), but an old base's lamps must stay ordinary lamps:
   `OnCrystalBlockPlaced` registers such a block only when a net cell
   already touches it, and `DiscoverCrystalNeighbours` registers the ports around every fresh conduit / device
@@ -181,7 +181,7 @@ bandits as hostile), so twenty plates cost one pass over the entities. A sensor 
      stands there, swaps it if needed and returns whether the block was readable; true → `Synced`,
      `Applied = level`; false (chunk not loaded, the cell is air) → try again next beat. A lamp saved dark
      therefore lights up after a reload when its network is ON.
-   - **Level devices** (lamp, alarm siren, sentry, spout, energy gate, beacon alarm) follow when the level differs
+   - **Level devices** (lamp, alarm siren, sentry, spout, energy fence gate, beacon alarm) follow when the level differs
      from `Applied` and ≥ 500 ms passed since their last world change (`ActuatorMinIntervalSeconds`). A sentry, a
      spout and a heal tank (`RunsUntilDriven`) on a network that is not `Driven` follow ON (#3091): a wire nothing
      drives leaves them doing their job, and mining the last switch of a circuit hands them back to themselves. While
@@ -363,7 +363,7 @@ network (before #2092 a blocked machine latched its own control line ON).
   world grid. Built into a ship —
   landed ship, ship interior in space, hull on a spacewalk, keel site, commissioned self-built ship — every kind
   with `CrystalNetRules.NeedsRow` (all devices and the port blocks: radio beacon, beam pad, sentry post,
-  thumper, water spout, energy gate, hydro tray) and the bio lab is accepted like any block and does nothing
+  thumper, water spout, energy fence gate, hydro tray) and the bio lab is accepted like any block and does nothing
   there unless `CrystalNetRules.WorksAboard` names its kind (then it joins the ship's own net and no notice is
   sent). `NoteShipDecor` (GameServerSpaceStructure.cs) tells the player once, after the payment: it sets the
   once-flag `vega:hint:ship_decor` itself and sends `vega.hint.ship_decor` as a system line (`ShipAiLine.Kind`
@@ -371,13 +371,13 @@ network (before #2092 a blocked machine latched its own control line ON).
   flag would be used up unseen.
   Conduits and lamps send nothing. On a station spacewalk `NeedsWorldPlaceHandler` still refuses
   every kind the world place handler has to register (`srv.station.block_needs_deck`); lamps, the sentry
-  post, the energy gate and the hydro tray are read from the grid and stay allowed. A new kind is refused
+  post, the energy fence gate and the hydro tray are read from the grid and stay allowed. A new kind is refused
   there by default (`ShipFunctionBlockTests.TheLists_CoverEveryCrystalNetBlockOfTheContent`).
 - **Existing ports** (#2053) reach their own code: a beam pad beams everyone standing on it to `pair=` (owner /
   ally check as with a hand beam) and pulses the far pad's status ("someone arrived"); a hydro tray harvests the
   crop into the adjacent crate and schedules the regrow; a thumper starts its run; the sentry's firing pass goes
   through `FireSentryLinked` (disabled → holds fire; its status reads "has a target"); a spout is skipped by
-  `PourFromSpout` while closed and woken via `_activeFluid` when reopened; an open energy gate lets fauna pass.
+  `PourFromSpout` while closed and woken via `_activeFluid` when reopened; an open energy fence gate lets fauna pass.
 - **Remote beam cooldown (#2092).** `BeamStandingPlayers` skips a player whose normal beam cooldown
   (`_beamCooldown`, `BeamCooldownSeconds` = 6 s) is still running and sets it after the jump, so a player who
   just arrived stays put — no ping-pong between pads, whatever the wiring. A remote beam still costs no suit

@@ -536,7 +536,7 @@ public sealed partial class GameServer
                 BaseX = home.Cell.X,
                 BaseY = home.Cell.Y,
                 BaseZ = home.Cell.Z,
-                BaseName = home.Name,
+                BaseName = BaseNameFor(home, receiver.Locale),
                 OwnerName = NameOf(pad.OwnerId),
                 Relation = BaseRelation(home, me),
                 Access = (int)pad.Access,

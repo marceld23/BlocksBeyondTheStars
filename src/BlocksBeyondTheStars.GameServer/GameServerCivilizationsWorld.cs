@@ -160,7 +160,7 @@ public sealed partial class GameServer
             p.ScannedWhere[key] = where;
         }
 
-        Send(session, DiscoveryDelta(key, name, where));
+        Send(session, DiscoveryDelta(session, key, name, where));
         SendInventory(session); // the knowledge total just changed
         _repo.SavePlayer(p);
         return true;

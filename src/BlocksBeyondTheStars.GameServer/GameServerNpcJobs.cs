@@ -345,15 +345,15 @@ public sealed partial class GameServer
             _guardWarnedUntil[b.Id] = _uptime + GuardWarnCooldown;
             if (NpcRadioReaches(owner, b.Planet))
             {
-                string text = Localize(owner.Locale, "npc.call.guard_scouts").Replace("{0}", b.Name);
-                Send(owner, new ChatMessage { Sender = $"☎ {npc.Name} ({b.Name})", Text = text, IsNpcCall = true });
+                string text = Localize(owner.Locale, "npc.call.guard_scouts").Replace("{0}", BaseNameFor(b, owner.Locale));
+                Send(owner, new ChatMessage { Sender = $"☎ {npc.Name} ({BaseNameFor(b, owner.Locale)})", Text = text, IsNpcCall = true });
             }
             else if (seen.ScoutBaseId != b.Id || !_scoutVisitToldByVega.Contains(b.Id))
             {
                 // #2596: the ☎ used to go out with no radio at all — without one, VEGA passes the guard's report on (a
                 // warning about the player's home: the system channel, never muted; NPC calls "missions only" still hear it).
                 // #2602: one VEGA message per scout visit — not when she already explained these very scouts herself.
-                if (RelayBaseNewsViaVega(owner, "guard:" + b.Id, "vega.news.guard", new[] { npc.Name, b.Name },
+                if (RelayBaseNewsViaVega(owner, "guard:" + b.Id, "vega.news.guard", new[] { npc.Name, BaseNameFor(b, owner.Locale) },
                         cooldownSeconds: GuardWarnCooldown, urgent: true) && seen.ScoutBaseId == b.Id)
                 {
                     _scoutVisitToldByVega.Add(b.Id);

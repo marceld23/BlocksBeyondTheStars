@@ -85,7 +85,7 @@ public sealed partial class GameServer
             CellX = b.Cell.X,
             CellY = b.Cell.Y,
             CellZ = b.Cell.Z,
-            BaseName = b.Name,
+            BaseName = BaseNameFor(b, FindSessionByPlayerId(playerId)?.Locale ?? "en"),
             Beds = beds,
             Cap = BaseResidentRoom(b), // #2996: the residents a player's bases on one body hold together
             People = people.ToArray(),

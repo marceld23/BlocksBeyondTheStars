@@ -185,13 +185,10 @@ public sealed class AdminTeleportSitesTests : IDisposable
         return (server, transport, Admin(server), GiantWreckPlacer.BodyId(system, 0));
     }
 
-    /// <summary>The body a giant wreck in space undocks to — the first landable body of its system (a giant wreck has no
-    /// host body of its own): the planet the player flies at once they leave it (#4442).</summary>
+    /// <summary>The body a giant wreck in space undocks to — the one it drifts beside, which its windows show (#4731): the
+    /// planet the player flies at once they leave it (#4442).</summary>
     private static CelestialBody UndockBodyOf(SvGameServer server, string wreckId)
-    {
-        string system = server.Galaxy.FindBody(wreckId)!.SystemId;
-        return server.Galaxy.Systems.First(s => s.Id == system).Bodies.First(b => !string.IsNullOrEmpty(b.PlanetType));
-    }
+        => server.Galaxy.FindBody(server.Galaxy.FindBody(wreckId)!.ParentId)!;
 
     [Fact]
     public void TpGiantWreck_OffersTheSystemsWreckInSpace_AndBoardsItFromThePlanet()

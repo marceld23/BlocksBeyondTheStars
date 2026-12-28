@@ -1124,11 +1124,11 @@ public sealed partial class GameServer
                 // #2596: no radio in reach (or its cadence) — VEGA passes the news on instead of losing it.
                 if (slot == 0)
                 {
-                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler_first", new[] { npc.Name, b.Name, InvariantText(BaseResidentRoom(b)) });
+                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler_first", new[] { npc.Name, BaseNameFor(b, owner.Locale), InvariantText(BaseResidentRoom(b)) });
                 }
                 else
                 {
-                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler", new[] { npc.Name, b.Name });
+                    RelayBaseNewsViaVega(owner, callKey, "vega.news.settler", new[] { npc.Name, BaseNameFor(b, owner.Locale) });
                 }
             }
 

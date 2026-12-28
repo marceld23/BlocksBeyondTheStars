@@ -2094,7 +2094,11 @@ before it and slides round it.
 
 Over a planet the same nebula shows faintly at night (`NebulaField.NightFactor`), and so do the stars. The planet of the
 menu, of the intro film and of the story's vista is built by the same `OrbitBodyBuilder` and wears the same coasts, clouds, air
-and ring; the automatic quality choice measures that menu picture.
+and ring; so is the planet outside the windows of a station or a wreck (`StationBackdrop.cs`, #4731) — the host the star map
+names, found by `StationHost` in Client.Core, the same rule by which `SkyBodiesView` leaves that body out of the sky. It is
+built once and kept, its map is asked for in the background, and without a host nothing is drawn. The globe stands in the sky's
+depth there (`_SkyDepth`), so it does not hide the far half of its cloud shell: the shell draws its near side only (`_Cull` of
+`Cloud.shader`). The automatic quality choice measures the menu picture.
 
 **Switch.** `SpaceLook.Off` (`space=off` in a capture or measuring run) gives the one even light, the plain globes, clouds
 and rings, the lens' own eggs and the former flames, stars and navigation lights. The stars, the rim of the coloured lenses and

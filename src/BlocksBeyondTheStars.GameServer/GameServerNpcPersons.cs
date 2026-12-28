@@ -614,8 +614,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>The "People you know" list a player is sent (#1118, #2598): everyone with a standing, friendliest first.</summary>
-    private NetKnownNpc[] KnownNpcEntries(PlayerState p)
-        => p.NpcMemory
+    private NetKnownNpc[] KnownNpcEntries(PlayerSession session)
+        => session.State.NpcMemory
             .Where(e => e.Value.Value != 0 && !string.IsNullOrEmpty(e.Value.Name))
             .OrderByDescending(e => e.Value.Value)
             .Take(64)
@@ -624,7 +624,7 @@ public sealed partial class GameServer
                 Name = e.Value.Name,
                 RoleKey = KnownNpcRoleKey(e.Key, e.Value),
                 StageKey = NpcStageKey(e.Value.Value),
-                Place = e.Value.Place,
+                Place = PlaceNameFor(session, e.Value.Place),
                 Standing = e.Value.Value,
             })
             .ToArray();
@@ -668,7 +668,7 @@ public sealed partial class GameServer
 
     /// <summary>Test seam (#2598): the "People you know" list the player would be sent.</summary>
     public IReadOnlyList<NetKnownNpc> KnownNpcsForTest(string playerId)
-        => FindSessionByPlayerId(playerId) is { } s ? KnownNpcEntries(s.State) : Array.Empty<NetKnownNpc>();
+        => FindSessionByPlayerId(playerId) is { } s ? KnownNpcEntries(s) : Array.Empty<NetKnownNpc>();
 
     /// <summary>Test seam (#2598): a passing hello's standing, as the passing greeting pays it.</summary>
     public bool TryHelloStandingForTest(string playerId, string personKey)

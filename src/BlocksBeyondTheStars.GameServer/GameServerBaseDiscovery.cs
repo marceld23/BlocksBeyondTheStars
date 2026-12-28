@@ -126,7 +126,7 @@ public sealed partial class GameServer
         foreach (var b in found)
         {
             p.DiscoveredBases.Add(BaseDiscoveryKey(b));
-            Send(s, new ServerMessage { Text = "@srv.base.discovered:" + b.Name + " · " + b.OwnerId });
+            Send(s, new ServerMessage { Text = "@srv.base.discovered:" + BaseNameFor(b, s.Locale) + " · " + b.OwnerId });
         }
 
         _repo.SavePlayer(p);
@@ -170,6 +170,6 @@ public sealed partial class GameServer
     {
         Serve(session);
         string me = session.State.PlayerId;
-        return _bases.Where(b => b.Planet == session.CurrentLocationId && SeesBase(session, b)).Select(b => ToNetBaseFor(b, me)).ToList();
+        return _bases.Where(b => b.Planet == session.CurrentLocationId && SeesBase(session, b)).Select(b => ToNetBaseFor(b, me, session.Locale)).ToList();
     }
 }

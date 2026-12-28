@@ -426,7 +426,7 @@ namespace BlocksBeyondTheStars.Client
             string anchorId = map.ActiveLocationId;
             if (current != null && current.Kind == "SpaceStation")
             {
-                var host = HostBodyOf(system, current);
+                var host = StationHost.Of(system, current); // #4731: the rule the backdrop uses too
                 if (host != null)
                 {
                     current = host;
@@ -665,43 +665,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return BodySize.ApparentCircumferenceOf(b) / Mathf.Max(d, 40f); // #2691, #3970: the size the body is drawn at
-        }
-
-        /// <summary>The body a station orbits (#1856): its <c>ParentId</c> when the server set one (player
-        /// stations carry their host), else the nearest planet/moon of the system by system-space distance
-        /// (procedural stations share their host's coordinates). Null when the system holds no such body.</summary>
-        private static NetBody HostBodyOf(NetStarSystem system, NetBody station)
-        {
-            if (!string.IsNullOrEmpty(station.ParentId))
-            {
-                foreach (var body in system.Bodies)
-                {
-                    if (body.Id == station.ParentId)
-                    {
-                        return body;
-                    }
-                }
-            }
-
-            NetBody nearest = null;
-            float bestSq = float.MaxValue;
-            foreach (var body in system.Bodies)
-            {
-                if (body.Kind != "Planet" && body.Kind != "Moon")
-                {
-                    continue;
-                }
-
-                float dx = body.SystemX - station.SystemX, dy = body.SystemY - station.SystemY, dz = body.SystemZ - station.SystemZ;
-                float dsq = dx * dx + dy * dy + dz * dz;
-                if (dsq < bestSq)
-                {
-                    bestSq = dsq;
-                    nearest = body;
-                }
-            }
-
-            return nearest;
         }
 
         /// <summary>Sky tint per planet type — fallback only (the data-driven

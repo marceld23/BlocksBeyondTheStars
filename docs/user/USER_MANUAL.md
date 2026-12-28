@@ -1406,7 +1406,8 @@ round.
   effects* on, the view cuts to the pillow instead of gliding there. A bed someone is already sleeping in stays
   theirs: you get *"Someone is already sleeping here."* and stay on your feet — a tavern's **guest bed** is always free
   for travellers. Other players **see you lying** in the bed, and so do you in the third-person view (**V** switches the
-  view while you lie). A settler whose bed you borrowed waits beside it until you get up.
+  view while you lie); a figure in bed is drawn a little smaller, so its head rests on the pillow and not in the wall.
+  A settler whose bed you borrowed waits beside it until you get up.
 - **Warning tones at home.** Aboard your ship or under the roof of your own base, a vital that runs low beeps
   once instead of every few seconds; its bar keeps blinking.
 - **Campfire** (hand-crafted from logs + stone): a contained flame that never spreads. It lights the camp
@@ -2933,8 +2934,10 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   warning) until you patch it — the rooms behind its doors keep their air. A **force-field block** seals an
   opening you want to keep. **Crew** (two civilians) moves in once you build a **trading post** or a **mission
   board** aboard — in a closed room; a post open to space stays unstaffed until you seal it (a hole elsewhere
-  only takes the keeper of that room). Visiting traders still dock regardless. Windows show the planet you orbit,
-  the sun and a moon. The crew keeps the **station clock**: at station night the deck lights dim and the crew
+  only takes the keeper of that room). Visiting traders still dock regardless. Windows show the planet you orbit —
+  the real one, with its lands, seas, clouds and rings, as from your cockpit — the sun and a moon. The same goes for every
+  station and every wreck you board; the wreck of an escort cruiser hangs over the planet where the cruiser fell.
+  Leave a wreck you boarded from the map and you come out at the planet it drifts beside. The crew keeps the **station clock**: at station night the deck lights dim and the crew
   sleeps in a bed on the station — one in the room of its post if there is one, else the nearest free bed
   anywhere aboard; a bed you build later is taken within seconds (see *Daily routines & jobs*).
 - **Stations are built from modules.** A new station is assembled from docking segments — an arrival hall,
@@ -3208,7 +3211,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   next to each other. A bed, crate, post or machine inside two of your (or your allies') bases counts for the one
   whose core is **nearest**, so nothing is counted twice. All your bases on one world hold up to **32 residents
   together**; every base keeps at least its founding settler. **Mining** a base core removes that base. Walk up and
-  press **E** on a stone to **name or rename** that base and see who lives there (only the owner can).
+  press **E** on a stone to **name or rename** that base and see who lives there (only the owner can). A base nobody named
+  yet is called after its owner, and every player reads that name in their own language (*"Alex's Base"*, *"Basis von Alex"*).
 - **Who sees your base** (#2997): you, your allies and your crew mates always see it on the planet map. Anyone else
   sees it only once they have **found** it — by coming within about **64 blocks** of its core, or with a **Quantum
   scanner** planet scan of the world (*"You found a base: …"*). Found bases stay on the map. Colours: your own **teal**,
@@ -3588,7 +3592,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   stands on it to the partner pad chosen in its menu, free of suit energy; whoever just arrived stays put for a
   few seconds, so two wired pads never throw you back and forth), a **radio beacon** (ON turns its map marker
   red), a **sentry post** (OFF = holds its fire), the **thumper** (a pulse starts its run), a **water spout**
-  (OFF stops the water), an **energy gate** (ON lets animals through) and a **hydro tray** (a pulse harvests the
+  (OFF stops the water), an **energy fence gate** (ON lets animals through) and a **hydro tray** (a pulse harvests the
   crop into the crate beside it). Also a **force field** (ON = open; a whole field wall switches together), an
   **energy fence** (ON lets animals through), a **campfire** and a **forge** (they burn only while ON), a **heal
   tank** (OFF = it does not heal), a **flower pot** (a pulse harvests into the crate beside it), a **bed** and a
@@ -3697,11 +3701,11 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   Device Eyes, the sound blocks, lamps, phase blocks, trapdoors, displays, signal senders and receivers and the
   **ship sensor** work in your own ship — and the ship's own doors follow its wires. The ship's circuits run while
   the ship is parked (landed, or with you inside out in space) and rest in flight. Everything else — drills,
-  machines, bridges, pistons, lifts, the radio beacon, beam pad, sentry post, thumper, water spout, energy gate,
+  machines, bridges, pistons, lifts, the radio beacon, beam pad, sentry post, thumper, water spout, energy fence gate,
   hydro tray and the bio lab block — is **decoration only** in a ship: you can build it in, it just does nothing
   there, and VEGA tells you so the first time. (Aboard, the bio lab is the **Bio Lab ship module** instead — see
   § The bio lab.) On a station, build devices **aboard on the deck**, where they work; from a spacewalk the station
-  takes ordinary blocks, lamps, the sentry post, the energy gate, the hydro tray and the bio lab only.
+  takes ordinary blocks, lamps, the sentry post, the energy fence gate, the hydro tray and the bio lab only.
 - **Limits, in plain words.** A network can hold 256 blocks, a world 64 networks and 32 sensors — and one player
   may use half of each, so nobody gets locked out — 8 sound devices can play at once, and each player gets 4
   auto-drills, 4 matter senders, 4 fabricators, 2 clone tanks, 6 living clones, 8 bridge motors, 8 pistons, 4
@@ -3954,7 +3958,7 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 - **Nothing hides under a frozen sea** (worlds created since generation 27): villages, camps, ruins, chests and the
   other buildings stand on dry land — and where one has to go onto a frozen sea, it stands on stilts **above** the ice,
   never on the seabed under it. A **crashed wreck** near your landing spot lies on dry land too, or on top of the ice
-  (or floating at the water line) when there is no dry ground close by. Your ship may still land on thick sea ice.
+  (or floating at the water line) when there is no dry ground close by. Its name (*"Wreck of the …"*) is in your language. Your ship may still land on thick sea ice.
 - **SPS access codes** (`access_code`) are the rare item used to claim a factory as your base. You get them
   two ways, both uncommon: as loot from a **treasure chest**, or by **buying** one from a general trader (it costs a
   lot of credits and is in stock only every third day). Keep one if you find it — it's your key to turning a factory
@@ -4283,7 +4287,8 @@ worlds created with a game version that has generation 43 have them; an older wo
 - A beaten cruiser stays as a **wreck you can board** — dock, or go in through a hole on a spacewalk. Only robots are
   aboard. Every pilot who fought finds a crate of their own near the way in, and on the bridge stands a console with a
   red light: a hacking chip turns it blue. The fight left its marks inside: charred plating round the holes, dark
-  screens and a few loose hull plates on the decks.
+  screens and a few loose hull plates on the decks. Aboard, the line with your place says *Wreck of an escort cruiser*; it
+  is not called a station.
 - **Scan the wreck** from your ship: it reads as an *Escort cruiser wreck*, and the first scan of each wreck is worth
   knowledge.
 - With several ships in a fight, a ship that is shot down sends only its own crew home; the others fly on.
@@ -6139,9 +6144,10 @@ controls line at the bottom leaves out the quick-bar keys.
   where two elements only touch diagonally (a 10 × 10 pen takes 36 elements). **One block high is enough** (it guards
   the air above too, see below), and the fence **needs no power**. Placed side by side, the blocks join into one fence —
   metal rails along the top and bottom and glowing energy beams running from block to block, with gaps you can
-  see through (but nothing can pass). Add an **energy gate** (`energy_gate`,
-  workshop — 2 metal panels + 1 energy cell + 1 circuit board) as the entrance: you and settlement folk
-  walk straight through its membrane while fauna bounce off; there is nothing to open or close.
+  see through (but nothing can pass). Add an **energy fence gate** (`energy_gate`,
+  workshop — 2 metal panels + 1 energy cell + 1 circuit board; it was called *energy gate* before) as the entrance: you and
+  settlement folk walk straight through its membrane while fauna bounce off; there is nothing to open or close. It belongs
+  into a fence: for a **house** take the **sliding door** or the **energy door**.
   **Your own penned pet stays in its pen** when you walk away: a companion more than 24 blocks behind is normally
   brought back to your side, but not while an energy fence (or a closed gate) stands between it and you.
   **The fence guards the air above it too** (#3148): a flying creature cannot cross a fence line either, up to the

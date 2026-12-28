@@ -145,10 +145,11 @@ public sealed partial class GameServer
     /// <summary>Test seam (#1856): the friendly (system, body) names a location id resolves to.</summary>
     public (string System, string Planet) LocationNamesForTest(string locationId) => LocationNamesFor(locationId);
 
-    /// <summary>Name of the station the player is boarded on, or empty when not on one.</summary>
-    private string CurrentStationName(string playerId)
+    /// <summary>Name of the station the player is boarded on, or empty when not on one — in the language of
+    /// <paramref name="receiver"/> when it is sent to a player.</summary>
+    private string CurrentStationName(string playerId, PlayerSession? receiver = null)
         => _boardedStation.TryGetValue(playerId, out var id) && _stationsById.TryGetValue(id, out var st)
-            ? st.Name
+            ? receiver is null ? st.Name : StationNameFor(receiver, st)
             : string.Empty;
 
     /// <summary>Mission ids offered by station boards (test/inspection).</summary>
@@ -614,7 +615,7 @@ public sealed partial class GameServer
 
         Send(session, new SpaceClosed { Reason = "@srv.station.docked", ShipDisabled = false });
         // #1856: the station's own system, so the client labels "System · Station" and keys the sun colour right.
-        Send(session, new WorldReset { PlanetType = StationPlanetType, PlanetName = station.Name, SystemName = LocationNamesFor(stationLoc).System, Hyperjump = false, LocationId = session.CurrentLocationId });
+        Send(session, new WorldReset { PlanetType = StationPlanetType, PlanetName = StationNameFor(session, station), SystemName = LocationNamesFor(stationLoc).System, Hyperjump = false, LocationId = session.CurrentLocationId });
         SendPlayerState(session);
         SendEnvironment(session);
         SendInventory(session);
@@ -628,7 +629,7 @@ public sealed partial class GameServer
         Send(session, new StationBoarded
         {
             StationId = station.Id,
-            Name = station.Name,
+            Name = StationNameFor(session, station),
             X = session.State.Position.X,
             Y = session.State.Position.Y,
             Z = session.State.Position.Z,
@@ -700,12 +701,12 @@ public sealed partial class GameServer
         EnterBoardedStation(session, station);
     }
 
-    /// <summary>Where leaving a menu-boarded station drops the player: their station's host body if known, else the
+    /// <summary>Where leaving a menu-boarded station drops the player: the body the station or wreck belongs to if known, else the
     /// first landable body in the station's system (so the undock re-launch enters that system's space flight).</summary>
     private (string Loc, string Type) StationReturnLocation(string stationId, CelestialBody stationBody)
     {
-        if (_stationHostBody.TryGetValue(stationId, out var hostId)
-            && _galaxy?.FindBody(hostId) is { } hb && !string.IsNullOrEmpty(hb.PlanetType))
+        string hostId = _stationHostBody.TryGetValue(stationId, out var host) ? host : stationBody.ParentId; // #4731: the planet its windows show
+        if (!string.IsNullOrEmpty(hostId) && _galaxy?.FindBody(hostId) is { } hb && !string.IsNullOrEmpty(hb.PlanetType))
         {
             return (hb.Id, hb.PlanetType!);
         }
@@ -756,7 +757,7 @@ public sealed partial class GameServer
                 X = savedPosition.X,
                 Y = savedPosition.Y,
                 Z = savedPosition.Z,
-                Reason = "@srv.station.rejoined:" + station.Name,
+                Reason = "@srv.station.rejoined:" + StationNameFor(session, station),
             });
             SendPlayerState(session);
         }

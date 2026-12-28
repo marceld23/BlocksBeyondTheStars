@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
@@ -212,7 +213,7 @@ public sealed partial class GameServer
         {
             Id = _nextBaseId++,
             OwnerId = owner,
-            Name = (string.IsNullOrWhiteSpace(session.State.Name) ? "Player" : session.State.Name) + "'s Base",
+            Name = CoinedNames.DefaultBase(session.State.Name), // stored in English, sent through BaseNameFor
             Planet = body,
             Cell = pos,
         };
@@ -222,7 +223,7 @@ public sealed partial class GameServer
         _repo.SaveBase(ToStored(basePoint));
         BroadcastBasesOn(body);
         SendStarMap(session); // the player's travel-screen badge for this body lights up
-        Send(session, new ServerMessage { Text = "@srv.base.founded:" + basePoint.Name });
+        Send(session, new ServerMessage { Text = "@srv.base.founded:" + BaseNameFor(basePoint, session.Locale) });
         RecordStoryMilestone("base:first"); // the first base of the save advances the arc (#1105)
         RaiseGameEvent(session, GameEventKeys.BaseFounded, body); // #2465
         if (!AtmosphereBreathable)
@@ -279,6 +280,11 @@ public sealed partial class GameServer
             return; // refused by the content screen (#1221) — the player has been told
         }
 
+        if (name == SanitizeBaseName(BaseNameFor(basePoint, session.Locale)))
+        {
+            name = basePoint.Name; // sent back unchanged: the default name stays one that every language can read
+        }
+
         basePoint.Name = name;
         RenameBaseSettler(basePoint, name); // the settler + roster entry follow the name (#1262)
         _repo.SaveBase(ToStored(basePoint));
@@ -306,9 +312,9 @@ public sealed partial class GameServer
 
     /// <summary>The given player's bases, each with its body, current name and core cell (for the travel screen; #2996: one
     /// row per base, several may share a body).</summary>
-    private NetMapBase[] MyBaseList(string ownerId)
+    private NetMapBase[] MyBaseList(string ownerId, string locale)
         => _bases.Where(b => b.OwnerId == ownerId)
-            .Select(b => new NetMapBase { BodyId = b.Planet, Name = b.Name, CellX = b.Cell.X, CellY = b.Cell.Y, CellZ = b.Cell.Z })
+            .Select(b => new NetMapBase { BodyId = b.Planet, Name = BaseNameFor(b, locale), CellX = b.Cell.X, CellY = b.Cell.Y, CellZ = b.Cell.Z })
             .ToArray();
 
     private void BroadcastBasesOn(string planet)
@@ -327,13 +333,14 @@ public sealed partial class GameServer
         Send(session, new BaseList
         {
             Bases = _bases.Where(b => b.Planet == session.CurrentLocationId && SeesBase(session, b))
-                .Select(b => ToNetBaseFor(b, me)).ToArray(),
+                .Select(b => ToNetBaseFor(b, me, session.Locale)).ToArray(),
         });
     }
 
-    private NetBase ToNetBaseFor(ServerBase b, string viewerId)
+    private NetBase ToNetBaseFor(ServerBase b, string viewerId, string locale)
     {
         var net = ToNetBase(b);
+        net.Name = BaseNameFor(b, locale);
         net.Relation = BaseRelation(b, viewerId);
         net.YieldReady = b.OwnerId == viewerId ? BaseYieldReady(b) : 0;
         return net;

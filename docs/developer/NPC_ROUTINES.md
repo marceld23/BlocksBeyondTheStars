@@ -291,10 +291,15 @@ is within `SeatReach` and nobody lies in it; every other message of that kind cl
   gear mask (`GearLook.LyingInBed`) — no new field. The player's own position never changes, so `LyingIn` ends the pose by
   itself once the player is no longer beside the bed (a respawn, a teleport, a vehicle, space).
 - `BedPlace` (Shared) is the one answer to "where in the bed", for a sleeping NPC, for other players and for the own figure
-  in the third-person view. On a one-cell bed or bunk the body lies back by 0.4, so the head stays inside the cell.
+  in the third-person view. On a one-cell bed or bunk the body lies back by 0.4, toward the foot.
 - An NPC that arrives at its bed while a player lies in it rests beside it (`SeatWait`, like beside a taken seat) and lies
   down at a later routine check (`TakeFurnitureNowFree`).
-- Client: `PlayerAvatar.LayInBed` places all three figures. `RemotePlayers.ShowLying` drops the interpolation buffer on lying
+- Client: `PlayerAvatar.LayInBed` places all three figures, and the sleeper in a train's berth. The figure is 2.09 blocks
+  tall, longer than a bed, so it is **fitted to the bed when it is drawn** (#4733, `BedFigure` in Client.Core): its crown ends
+  at the headboard (0.9 from the middle of the place; on a one-cell bed or a bunk that is the edge of the cell) and its soles
+  inside the footboard. A grown-up is drawn at 0.89 of a full figure and lies 0.16 further down; a child only moves or shrinks
+  as far as it has to. `SetLying(false)` gives the full size back. The server's place in the bed knows nothing of it.
+  `RemotePlayers.ShowLying` drops the interpolation buffer on lying
   down and on getting up, so the figure does not slide across the room; `AnyLyingOn` feeds the "Someone is already sleeping
   here" check.
 

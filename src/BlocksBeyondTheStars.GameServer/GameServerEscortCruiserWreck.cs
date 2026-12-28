@@ -116,6 +116,7 @@ public sealed partial class GameServer
         {
             Id = id,
             SystemId = systemId,
+            BodyId = instance.Anchor is { } orbit && !string.IsNullOrEmpty(orbit.PlanetType) ? orbit.Id : string.Empty, // #4731
             Serial = serial,
             Yaw = boss.Yaw,
             Seed = unchecked((long)StableHashing.Mixed("cruiser-wreck:" + id, _meta.Seed)),
@@ -166,7 +167,8 @@ public sealed partial class GameServer
     private CruiserWreckSite AddCruiserWreckSite(CruiserWreckRecord record)
     {
         var sys = _galaxy.Systems.First(s => s.Id == record.SystemId);
-        var beside = sys.Bodies.FirstOrDefault(b => !string.IsNullOrEmpty(b.PlanetType)) ?? sys.Bodies.FirstOrDefault();
+        var worlds = sys.Bodies.Where(b => !string.IsNullOrEmpty(b.PlanetType)).ToList();
+        var beside = worlds.FirstOrDefault(b => b.Id == record.BodyId) ?? worlds.FirstOrDefault() ?? sys.Bodies.FirstOrDefault(); // #4731
         var body = new CelestialBody
         {
             Id = record.Id,

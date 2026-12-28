@@ -18,6 +18,13 @@ interior coordinates.
 Map markers used to be stored with the waypoint's scene X/Z as sent. `GameServer.HandleMarkerAction` now wraps a set or a
 ping into the canonical range and normalises the player's markers on the current world whenever they list or set one.
 
+**Names (#4732).** A base nobody named is stored as `<owner>'s Base` and a wreck on a planet as `Wreck of the <sign>`,
+`Derelict <sign>` or `Guardian <sign>`: English texts that saves and other rules read. They never change in the save. Where a
+name leaves the server, `GameServerCoinedNames.cs` turns it into the receiver's language (`CoinedNames` in Shared knows the
+forms, the keys are `srv.base.name_of` and `srv.wreck.name_*`). A name somebody typed goes out as typed — also one that
+only looks like a default name (`Dragon's Base` of a player called Alex): the server compares it with the owner of the base. A
+rename card sent back with the shown default name leaves the stored one alone.
+
 ## 2. Teleporter places (#2994) and the Quantum Teleporter (#2995)
 
 Three teleport systems exist side by side; the numbers live in `Shared/Definitions/TeleportRules` so the server's gates and

@@ -612,6 +612,47 @@ public sealed class CruiserWreckTests : IDisposable
         Assert.Equal("station:" + id, again.CurrentLocationId);
     }
 
+    /// <summary>#4731: the wreck belongs to the world the cruiser fell at — not to the first one of the system — over a
+    /// restart too, and leaving it comes out there. #4732: aboard, its name is in the player's language. A record from before
+    /// the field keeps the system's first world.</summary>
+    [Fact]
+    public void TheWreck_BelongsToTheWorldItFellAt_AndIsNamedInThePlayersLanguage()
+    {
+        string id, where, first;
+        {
+            var (s1, transport) = Start("cw_host");
+            var alice = Fly(s1, Alice, 0f);
+            s1.LeaveSpace(Alice);
+            var home = s1.Galaxy.FindBody(alice.CurrentLocationId)!;
+            var worlds = s1.Galaxy.Systems.First(s => s.Id == home.SystemId).Bodies.Where(b => !string.IsNullOrEmpty(b.PlanetType)).ToList();
+            first = worlds[0].Id;
+            where = worlds.Last(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon).Id;
+            Assert.NotEqual(first, where);
+            s1.Travel(Alice, where);
+            Assert.Equal(where, alice.CurrentLocationId);
+            s1.EnterSpace(Alice);
+            s1.ShipMove(Alice, 0f, 0f, 0f);
+            id = Defeat(s1, carriesEcho: false, Alice);
+            Assert.Equal(where, s1.CruiserWreckRecordForTest(id)!.BodyId);
+            Assert.Equal(where, s1.Galaxy.FindBody(id)!.ParentId);
+
+            alice.Locale = "de";
+            Board(s1, Alice, id);
+            Assert.Equal("Wrack eines Geleitkreuzers", transport.To<StationBoarded>(alice).Last().Name);
+            var map = transport.To<StarMapData>(alice).Last();
+            Assert.Equal(id, map.ActiveLocationId);
+            Assert.Equal(where, map.Systems.SelectMany(s => s.Bodies).Single(b => b.Id == id).ParentId);
+            Stop(s1);
+        }
+
+        var (s2, _) = Start("cw_host");
+        Assert.Equal(where, s2.Galaxy.FindBody(id)!.ParentId);
+        s2.CruiserWreckRecordForTest(id)!.BodyId = string.Empty; // a save from before
+        Stop(s2);
+        var (s3, _) = Start("cw_host");
+        Assert.Equal(first, s3.Galaxy.FindBody(id)!.ParentId);
+    }
+
     // ---------------- the scanner ----------------
 
     /// <summary>#3915: the ship scanner reads the wreck as a ship's wreck — not "a derelict station" — measures to its hull

@@ -511,7 +511,7 @@ public sealed partial class GameServer
             }
 
             // Append the new entry to the client's Codex discovery list.
-            Send(session, DiscoveryDelta(ledgerKey, ledgerName, site));
+            Send(session, DiscoveryDelta(session, ledgerKey, ledgerName, site));
 
             OnAchievementScan(session, readout.Kind); // "Scholar" / "Archaeologist" and friends (#1102)
             RaiseGameEvent(session, GameEventKeys.ScanAny, readout.Kind); // #2465: a discovery (first-time scan)
@@ -583,12 +583,12 @@ public sealed partial class GameServer
         for (int i = 0; i < entries.Length; i++)
         {
             // Pre-#484 entries have no recorded name — send empty and let the client show the raw key.
-            names[i] = p.ScannedNames.TryGetValue(entries[i], out var n) ? n : string.Empty;
+            names[i] = p.ScannedNames.TryGetValue(entries[i], out var n) ? LedgerNameFor(session, entries[i], n) : string.Empty;
 
             // Pre-#1843 entries (and unplaceable scans) have no site — all four empty, no location line.
             var site = p.ScannedWhere.TryGetValue(entries[i], out var s) ? s : null;
             bodyIds[i] = site?.BodyId ?? string.Empty;
-            bodyNames[i] = site?.BodyName ?? string.Empty;
+            bodyNames[i] = SiteNameFor(session, site);
             systemIds[i] = site?.SystemId ?? string.Empty;
             systemNames[i] = site?.SystemName ?? string.Empty;
         }
@@ -608,12 +608,12 @@ public sealed partial class GameServer
 
     /// <summary>A one-entry ledger delta (#1843): the key, its display name and — when known — where it was
     /// found. Shared by the scan path and the first-landing "Places" entry.</summary>
-    private static DiscoveryLog DiscoveryDelta(string ledgerKey, string name, ScanSite? site) => new()
+    private DiscoveryLog DiscoveryDelta(PlayerSession receiver, string ledgerKey, string name, ScanSite? site) => new()
     {
         Entries = new[] { ledgerKey },
-        Names = new[] { name },
+        Names = new[] { LedgerNameFor(receiver, ledgerKey, name) },
         BodyIds = new[] { site?.BodyId ?? string.Empty },
-        BodyNames = new[] { site?.BodyName ?? string.Empty },
+        BodyNames = new[] { SiteNameFor(receiver, site) },
         SystemIds = new[] { site?.SystemId ?? string.Empty },
         SystemNames = new[] { site?.SystemName ?? string.Empty },
         Full = false,
