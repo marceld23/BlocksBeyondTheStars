@@ -224,12 +224,13 @@ public static class SavePaths
             // Unpooled (#2768): leaving this scope closes the read-only handle, so the caller can move or delete the temp
             // file — without clearing every SQLite pool of the process, which could dispose a connection being opened elsewhere.
             // "immutable": nobody else touches the upload, and a plain read-only look leaves -wal and -shm files beside it (#4746).
-            using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+            var look = new SqliteConnectionStringBuilder
             {
                 DataSource = new Uri(Path.GetFullPath(path)).AbsoluteUri + "?immutable=1",
                 Mode = SqliteOpenMode.ReadOnly,
                 Pooling = false,
-            }.ConnectionString);
+            };
+            using var db = new SqliteConnection(look.ConnectionString);
             db.Open();
 
             using (var check = db.CreateCommand())

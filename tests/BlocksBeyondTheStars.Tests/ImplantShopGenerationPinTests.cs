@@ -114,7 +114,8 @@ public sealed class ImplantShopGenerationPinTests : IDisposable
     }
 
     /// <summary>Every NPC's id, place, role, job, theme, nameplate, name, prop, look, spots, bed, seat and keys, in spawn
-    /// order, of a real world whose start planet has a city.</summary>
+    /// order, of a real world whose start planet has a city. The repaired Guardian of a police station (#4741) is the one
+    /// newcomer; it comes last, with an id and a generator of its own, so everybody else is who they were.</summary>
     [Fact]
     public void TheCastOfAGeneration60City_IsWhatItWasBeforeTheImplantShop()
     {
@@ -122,10 +123,12 @@ public sealed class ImplantShopGenerationPinTests : IDisposable
         try
         {
             Assert.Contains(server.SettlementInstancesForTest, s => s.Tier == "city" && !s.Ruined);
-            var lines = server.NpcFingerprintForTest();
+            var guardians = server.RepairedGuardiansForTest.Select(g => g.Id.ToString(CultureInfo.InvariantCulture) + "|").ToList();
+            var lines = server.NpcFingerprintForTest().Where(l => !guardians.Exists(g => l.StartsWith(g, StringComparison.Ordinal))).ToList();
             string pin = $"{lines.Count}|{Fnv(string.Join("\n", lines)):X16}";
             _out.WriteLine("cast: " + pin + " tiers " + string.Join(",", server.SettlementInstancesForTest.Select(s => s.Tier)));
             Assert.Equal("160|49964F17D69FEEE6", pin);
+            Assert.Single(guardians);
         }
         finally
         {

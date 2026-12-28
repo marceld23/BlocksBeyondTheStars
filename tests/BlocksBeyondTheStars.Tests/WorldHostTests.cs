@@ -15,7 +15,10 @@ namespace BlocksBeyondTheStars.Tests;
 /// Hosted-worlds control plane (fleet phase 1): accounts (privacy-minimal, PBKDF2), the world registry
 /// with its operator quotas and stable port allocation, and the orchestrator's route-or-wake allocation —
 /// driven against a fake launcher, so the logic is covered without Docker.
+/// <para>In <see cref="RealTimeSensitiveCollection"/> for the joins that wait for a save (#4750): their half second of waiting
+/// hands the thread back, and outside the collection the test then waited minutes for xunit's queue.</para>
 /// </summary>
+[Collection(RealTimeSensitiveCollection.Name)]
 public sealed class WorldHostTests : IDisposable
 {
     private readonly string _root;
