@@ -11,6 +11,90 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.29] — 2026-12-28
+
+**A sun to fly to, a cruiser made of blocks and keys for every door.** The **star** of every system is a real place now: a glowing ball
+with gas storms that grows as you fly toward it. The Guardians' **escort cruiser** is built from real blocks in the fight, and the
+**Guardian giant** puts up a proper one. Your **keys** fit every door you built, you get a **bed of your own**, and one of your own worlds
+can go **online** from a simple list. **Waterfalls** run down at last, and the story tells you better where to go.
+
+ℹ️ **Compatibility:** nothing is converted this time. The **save version stays at 31**, the **network protocol at 15** and the **terrain
+generation at 63**, and the list of blocks is the same, so 2026.12.28 and 2026.12.29 can play together. It all works in old worlds too.
+Only police stations are found just in worlds created with 2026.12.20 (20 December 2026) or later. All new texts are there in all 14
+languages.
+
+### ☀️ The sun is a place (#4725, #4720, #4726)
+
+- **Fly toward a star and it grows** into a huge glowing ball. Its gas turns and storms spin on it, and on Medium and High arcs of gas
+  stand on its edge. Every star has its own storms and its own colour. You cannot fly into it: your ship slows down softly and slides
+  round it.
+- **Near a sun the days are a little brighter, far from it a little darker**, always bright enough to play. Nights stay as they were.
+- **In the Sol system** Vesta and Ceres stand in the right order, and the small charts show the planets in their real colours, with enough
+  room to tell them apart.
+
+### 🛸 The escort cruiser and the Guardian giant (#4738, #4739, #4740)
+
+- **The cruiser is made of blocks in the fight too.** It is the very ship you board afterwards, larger than before, and you can hit it at
+  the bow and at the stern. It is as strong as it was.
+- **Nobody sat at the controls:** VEGA, when you first come aboard a wreck, and the scan card tell you that a machine flew it. After a
+  lost fight VEGA says what helps: an ion pulse, and a repaired hull.
+- **The Guardian giant holds out longer.** It has 800 hull instead of 600, nothing hurts it while it rises or flies into its rage, and
+  very fast clicking helps less than it did.
+
+### 🚓 The police at night (#4741, #4742, #4734, #4735)
+
+- **The officer walks the night watch** on most nights, with a lantern. In about one police station of three stands a **repaired
+  Guardian** with blue lights. It is friendly, never sleeps and walks its round every night. In Earth's big cities both stay at the
+  station.
+- **Still after a robber from another city?** The officer offers you a swap, and you can report a caught robber at every police station.
+- **"Trade or talk?"**: the prompt at a vendor says now that you can talk to them as well.
+
+### 🏠 Your home (#4743, #4744, #4745, #4733, #4736)
+
+- **Keys fit every door you built**, sliding doors and energy doors too. A locked one stays shut for everybody without the key.
+- **A bed of your own:** set your respawn point at a bed in your base and it is yours. No settler takes it.
+- **Light switches:** choose "Point at lamps" at the switch, look at a lamp and press the use key to connect it, in the next room too.
+- **Lying in bed**, your head no longer sticks in the wall.
+- **The energy gate is called "energy fence gate" now**, because it belongs to the fence. For a house you take the sliding door or the
+  energy door.
+
+### 🌐 Your own world online (#4746, #4737, #4750)
+
+- **Pick one of your own worlds from a list** and the game puts a copy of it into your online world. Your own world stays as it is, and
+  the game asks before it replaces anything. This works in the desktop version, not in the browser and not on a tablet.
+- **Safer saves for online worlds:** a world that is still saving is no longer woken too early, and uploads and downloads cannot mix two
+  saves.
+
+### 🌊 Water, trees and flowers (#4715, #4718, #4722, #4728, #4724, #4729)
+
+- **Waterfalls run down** in white strands. The bright zigzag lines are gone.
+- **Look up while you dive:** on Medium and High you see the sky through a round window in the surface.
+- **Water that is open at the side** looks like water over its whole depth, also with plants or stairs in it.
+- **Giant flowers, mushroom caps and the blossoms of the Fifi plant** are made of small cubes like the tree crowns on Medium and High.
+- **Giant conifers** have real boughs and a tip on Medium and High, and on Medium the crowns of other giant trees no longer turn into
+  smooth blocks in the distance.
+
+### 📖 The story shows the way (#4716, #4717, #4723, #4727)
+
+- **VEGA marks every net fragment** you have not read yet on the world you are on, and near one she tells you how far above or below you
+  it lies. The landing map shows the signals too.
+- **The tasks say what to do.** A monument, for example: find it and scan its runes. The number beside the task that confused so many is
+  gone.
+- **When the story stands still**, VEGA names one step you can do right there.
+
+### 🚀 Also better
+
+- **F10 really hides everything** now, VEGA's task and lines as well (#4719).
+- **The DISTRU suit and the Ressaw diving suit** are closed all around: no bare elbows and knees any more (#4747).
+- **On a tablet or phone** a tap on the hotbar picks the slot (#4748).
+- **Achievements** say what you did, and the goals for mined blocks count blocks and no longer grass or flowers (#4749). What you have
+  already reached stays.
+- **Outside the windows of old ships and stations** hangs the planet they really belong to (#4731), and wrecks have names in your language
+  (#4732).
+- **The campfire in front of a lodge** is a real, low campfire (#4721).
+
+Thank you to everybody who sends in reports from the game. Most of this release started with one of them!
+
 ## [2026.12.28] — 2026-12-27
 
 **Coloured skies, real geysers and water without holes.** This release is about looking closely. Every world has its **own sky
@@ -14657,7 +14741,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.29...HEAD
+[2026.12.29]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...v2026.12.29
 [2026.12.28]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...v2026.12.28
 [2026.12.27]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...v2026.12.27
 [2026.12.26]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.25...v2026.12.26
