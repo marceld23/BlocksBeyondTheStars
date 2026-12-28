@@ -11,9 +11,10 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The words around an achievement's reward (#3082): the unlock banner's "Reward: Pumpkin lantern ×4, Lantern ×6" line, and
-    /// the notice when the reward does not fit yet — which reward, and how many slots to free. The notice used to be one
-    /// status line ("no room for the reward"), easy to miss and silent about what was waiting; Justus' Halloween present waited
-    /// four hours. The rewards come from the client's own content (the same <c>data/achievements.json</c> the server reads),
+    /// above it the line that says what was done (#4749), and the notice when the reward does not fit yet — which reward, and
+    /// how many slots to free. The notice used to be one status line ("no room for the reward"), easy to miss and silent about
+    /// what was waiting; Justus' Halloween present waited four hours. The rewards come from the client's own content (the same
+    /// <c>data/achievements.json</c> the server reads),
     /// so the server only sends the key and the slot count. Unity-free so the wording is covered by plain .NET tests.
     /// </summary>
     public static class AchievementRewardText
@@ -24,6 +25,15 @@ namespace BlocksBeyondTheStars.Client
         public const string RoomManyKey = "ui.achv.reward_room_many";
         public const string RoomKey = "ui.achv.reward_room";
         public const string StatusKey = "ui.achv.reward_full_named";
+
+        /// <summary>The unlock banner's line that says what was done: the achievement's own description ("Mine 10 blocks."), or
+        /// empty when this client has no text for the key — never the raw key.</summary>
+        public static string WhatLine(string achievementKey, Func<string, string> localize)
+        {
+            string key = $"achv.{achievementKey}.desc";
+            string text = localize(key);
+            return string.IsNullOrEmpty(text) || text == key || text == $"[{key}]" ? string.Empty : text;
+        }
 
         /// <summary>The rewards of an achievement from the client's content; empty when it is unknown or pays nothing.</summary>
         public static IReadOnlyList<ItemAmount> RewardsOf(GameContent? content, string achievementKey)

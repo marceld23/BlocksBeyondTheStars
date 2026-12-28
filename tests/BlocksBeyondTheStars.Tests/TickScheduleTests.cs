@@ -82,13 +82,14 @@ public sealed class TickScheduleTests : IDisposable
         string[] held = _server.TickScheduleNamesForTest(SvGameServer.TickPhase.Held);
         string[] post = _server.TickScheduleNamesForTest(SvGameServer.TickPhase.PostWorld);
 
-        Assert.Equal(new[] { "Moderation", "AdminView", "ConnectionGate", "HullRelay", "Maintenance", "HostedLifecycle", "SpectatorChunks" }, held);
+        Assert.Equal(new[] { "Moderation", "AdminView", "ConnectionGate", "HullRelay", "Maintenance", "HostedLifecycle", "SpectatorChunks", "AchievementLists" }, held);
         Assert.Contains("AdminView", post);      // #3505: the admin panel's roster runs whether or not the world is held
         Assert.Contains("Moderation", post);
         Assert.Contains("ConnectionGate", post); // #3194: the pre-join deadline runs whether or not the world is held
         Assert.Contains("HullRelay", post);      // #3196: so does the coalesced hull rebroadcast
         Assert.Contains("Maintenance", post);
         Assert.Contains("HostedLifecycle", post);
+        Assert.Contains("AchievementLists", post); // #4749: a list due when the world is held still goes out
         Assert.DoesNotContain("SpectatorChunks", _server.TickScheduleNamesForTest(SvGameServer.TickPhase.PreWorld));
         Assert.DoesNotContain("SpectatorChunks", _server.TickScheduleNamesForTest(SvGameServer.TickPhase.PerWorld));
         Assert.DoesNotContain("SpectatorChunks", post);

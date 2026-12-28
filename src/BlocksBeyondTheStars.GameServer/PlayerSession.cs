@@ -147,6 +147,9 @@ public sealed class PlayerSession
     /// <summary>#3082: the inventory changed while a reward waits — the next tick tries to hand it over.</summary>
     public bool RewardRetryDue { get; set; }
 
+    /// <summary>#4749: this player's achievement counters moved; the tick sends the list once.</summary>
+    public bool AchievementListDue { get; set; }
+
     /// <summary>#3147: the landing pads (per body, communal "pad:&lt;index&gt;" or base "basepad:&lt;cell&gt;") this admin was told about
     /// building on in this session — the "nobody lands here while it is built over" hint is said once per pad.</summary>
     public System.Collections.Generic.HashSet<string> PadBuildHints { get; } = new(System.StringComparer.Ordinal);

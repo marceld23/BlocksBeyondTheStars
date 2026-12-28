@@ -21,7 +21,7 @@ public interface IGameEventListener
 /// The game-event bus (#2465, synthesis §5.5): ONE server entry point, <see cref="RaiseGameEvent"/>, that every
 /// gameplay handler calls with a fact <c>(key, arg)</c> about what a player just did. It feeds the player-pack step
 /// runtime and nothing else: it persists nothing (in particular nothing in <c>AchievementCounters</c>, which travels
-/// whole on every achievement change), and it sits NEXT TO the existing hooks — achievements keep
+/// whole, once per tick and player at most, whenever a counter moved), and it sits NEXT TO the existing hooks — achievements keep
 /// <c>OnAchievement*</c> → <c>Advance</c>, VEGA keeps its <c>ShipAiOn*</c> and <c>RecordStory*</c> calls — never in their
 /// place, so their behaviour cannot change by accident.
 /// <para>Cost: with no listener registered a raise is one integer compare; otherwise one dictionary lookup on the key

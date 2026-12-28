@@ -663,7 +663,9 @@ separate unlock; admins can still disable it through server world rules.
   blueprint, your own station or ship, the Guardian finale). The left bar filters them: **All** (with the Progress
   block), **To do**, **Done**, and each **category** (Mining, Building, Crafting, Exploring, Survival, Research, Story,
   Festivals) with how many of it you have done ("Mining 1/8"); click an achievement to see its description, progress
-  and **reward** on the right. Almost every goal pays an item reward — the gold banner names it
+  and **reward** on the right. The mining goals count **blocks**: grass, flowers, other plants and pumped liquids are not
+  counted; leaves, logs, crystal groups and finger corals are. The crystal goal counts every block that gives crystals. When you reach a goal, a gold
+  banner says what you did (*"Mine 10 blocks."*) and names the item reward that almost every goal pays
   (*"Reward: Pumpkin lantern ×4, Lantern ×6"*). If your pockets are full when you earn one, an orange **"Reward waiting —
   make room!"** banner names the reward and how many slots to free; as soon as there is room (drop, use or stash
   something, or board your ship when its cargo hold has space) the reward arrives by itself with the usual banner — no

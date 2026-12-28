@@ -5547,7 +5547,7 @@ public sealed partial class GameServer
             return; // a machine's break (#3503: or an observer's): no VEGA, no mission progress, no flowerling grudge
         }
 
-        OnBlockMined(session, def.Key);
+        OnBlockMined(session, def.Key, yield.Take(fixedDrops));
         OnBlockMinedHints(session, def); // #2257: the first crystal tells what crystal can do; #2964: the first find in the backpack
         RaiseGameEvent(session, GameEventKeys.MineAny, def.Key); // #2465: the story-pack steps
         ShipAiOnBlockBroken(session, def.Key); // VEGA context tips (#1077): digging score, by-hand streak, rare-ore learned
