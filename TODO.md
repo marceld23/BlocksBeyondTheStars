@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🚀 Evening reports: a cruiser made of blocks, a harder Guardian giant, police at night, keys for every door, an own bed, own worlds online, giant trees and water from the side (#4728, #4729, #4731–#4750) — 🔨 2026-12-28 (client + shaders + Client.Core + Shared + server + WorldHost + data + tests + docs; new and changed texts in 14 languages; optional save and message fields only, no block, terrain, save-version or protocol change, works in existing worlds)
+### 🚀 Evening reports: a cruiser made of blocks, a harder Guardian giant, police at night, keys for every door, an own bed, own worlds online, giant trees and water from the side (#4728, #4729, #4731–#4750) — ✅ 2026-12-28 (PR #4751, `23aca5267`), released in v2026.12.29 (client + shaders + Client.Core + Shared + server + WorldHost + data + tests + docs; new and changed texts in 14 languages; optional save and message fields only, no block, terrain, save-version or protocol change, works in existing worlds)
 
 - ✅ **The open side of water is closed over its whole depth (#4728, 2026-12-28)**: where water ends at air, a dry plant or a dry form, every layer has its side now, also with sea grass, kelp, a lily
   or a stair in it; air pockets and dry rooms under a lake are closed all around. Only the top layer has the bright edge, the layers below are calm. Each calm side is in the mesh twice
@@ -43,7 +43,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   **Medium only**, small cubes stick out of the leaf faces from 24 to 48 m (`CrownTufts.cs`, at most 8,000 a frame, 0.59 ms GPU on the reference laptop); High has none, the trial cost 1.54 ms there.
   Tufts are built in small steps with 1 ms a frame, after one build held a frame for 6.4 ms in the trial. Low, Potato and the browser are unchanged. New for measuring: `-perfAt`, the `crowns:` report
   line, `crownmid`, `giantboughs`. Switching between Medium and High now meshes the loaded chunks again. **Open:** visual acceptance (tufts on Medium, giant conifers on both presets, digging into
-  one), GPU time of the giant conifers (only counted), local Unity player build, Linux/macOS.
+  one), GPU time of the giant conifers (only counted), Linux/macOS.
 - ✅ **#4731 The real planet outside station and wreck windows** (2026-12-28): `StationBackdrop` builds the host with `OrbitBodyBuilder` (map, clouds, air, ring, light) and shares the flight view's
   map; one host rule (`StationHost`, Client.Core) for the backdrop and `SkyBodiesView`; no host, no planet. The plain cloud shell of Low, Potato and the browser draws its near side only (`_Cull` of
   `Cloud.shader`). A new cruiser wreck remembers the world it fell at (optional field `CruiserWreckRecord.BodyId`), old wrecks keep theirs. Leaving a derelict or wreck boarded from the map comes out
@@ -67,7 +67,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   ship whose wreck stays behind. Each client builds the hull itself (nothing is sent): a merged far skin (3,568 triangles, 1 draw call), near by the real blocks (21,234 triangles, 20 chunks), made on
   a worker thread or in slices in the browser. Muzzle, aiming line, plumes, shield bubble, explosion, ion sparks and Codex portrait follow the hull; shots at bow and stern count on client and server
   (`EscortCruiserAim`). Auto-aim, "target ahead", the ship scanner and the bracket frames go by the hull the pilot sees (`EscortCruiserSight`), so a drone beside or behind it can still be told apart.
-  Fight values and ranges unchanged. Open: local Unity build, a look in the game, timing in the browser.
+  Fight values and ranges unchanged. Open: a look in the game, timing in the browser.
 - ✅ **#4741 The police at night (2026-12-28):** in a city with a police station the officer walks the night watch's round on about five nights of seven, besides the two residents, and is up a little
   later the next morning. Each of the police begins at the stop farthest from where the others are on the round at that moment, and nobody waits before a door. Whoever comes with a caught robber in
   the evening or at night finds the officer back at the counter. In about one station of three stands a repaired Guardian: white body, chequered police band, badge, light bar, blue lights. It never
@@ -104,7 +104,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   as it was (the WorldHost keeps the incoming file on the drive of the worlds, so putting it in place is a rename, and empties that folder when it starts). An upload the server refuses early now tells
   the real reason (rules, hourly limit, world not stopped) instead of "the connection broke": the server reads the save to its end first, and the game asks for a refusal that is already certain before
   it sends. Before a world is listed publicly the dialog says that others can see signs, pictures and names in it. New optional fields: `saveVersion`, `uploadMaxBytes` and `uploadRefused` in `GET
-  /api/worlds`, `SaveVersion` in `world.meta.json`. Desktop only. **Open:** a Unity build and a look at the dialogs in the game.
+  /api/worlds`, `SaveVersion` in `world.meta.json`. Desktop only. **Open:** a look at the dialogs in the game.
 - ✅ **The DISTRU suit and the Ressaw diving suit are closed (#4747)**: under the chest piece, shoulders, arms and elbows wear the suit's cloth and the hands its gloves (yellow and black; milky white
   and purple); under the leg piece, hips, legs and knees do. The first-person hand matches, and taking a piece off brings the figure's own look back. Other armour keeps its free joints. Rule in
   `Client.Core/ClosedSuit`, tests `ClosedSuitTests`. Open: visual check in the game.
@@ -119,7 +119,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **Online worlds: a join waits for the save (#4750, 2026-12-28)** — starting a world removes its old container, so a join right after Stop could cut the save off; now it waits until the container is down
   (`WaitUntilDrainedAsync`). A world deleted during the wait is not started again. A download sends a copy, so a world somebody wakes meanwhile cannot change it. Tests: `WorldHostTests`, `WorldHostUploadTests`. **Open:** WorldHost deploy.
 
-### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way, one look for all crowns, a sun to fly to (#4715–#4727) — ✅ 2026-12-28 (PR #4730, `8a564f5d3`) (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
+### 💧 Waterfalls that run down, water from every side, days by distance from the sun, a HUD that hides completely, a story that shows the way, one look for all crowns, a sun to fly to (#4715–#4727) — ✅ 2026-12-28 (PR #4730, `8a564f5d3`), released in v2026.12.29 (client + shaders + Client.Core + Shared + server + world generation + data + tests + docs; changed texts in 14 languages; additive message fields, no save or terrain change, works in existing worlds)
 
 - **Falling water runs down in white strands (#4715)** (`BbtsWaterFall`). Before, bright waves lay across every fall about 1.65 m apart, on every preset: the streaks followed the height, and the water tile has level
   bands of its own. Medium and High draw two layers, Low, Potato and the browser one; a fall takes the tile's mean colour on every preset. Guard: `WaterfallLookTests`.

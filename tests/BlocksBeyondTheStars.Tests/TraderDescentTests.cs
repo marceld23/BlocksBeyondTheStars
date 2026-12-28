@@ -204,14 +204,15 @@ public sealed class TraderDescentTests : IDisposable
         Assert.True(Distance(new Vector3f(fx.X, fx.Y, fx.Z), approach) < 7f, "the dive starts at the approach point");
         Assert.Contains(mine.OfType<ServerMessage>(), m => m.Text.Contains("landing on", StringComparison.Ordinal));
 
-        // The pose stays for the dive, then the trader is gone — and no departure flash was shown at its spot.
+        // The pose stays for the dive, then the trader is gone — and no departure flash was shown at its spot. Another trader
+        // of the ambient traffic (drawn without a seed) may be on its own dive by then, somewhere else on the shell.
         var diver = server.TraderRoutesForTest("Pilot").Single(r => r.Descending);
         for (int i = 0; i < 60; i++)
         {
             server.Tick(0.1);
         }
 
-        Assert.DoesNotContain(server.TraderRoutesForTest("Pilot"), r => r.Descending);
+        Assert.DoesNotContain(server.TraderRoutesForTest("Pilot"), r => r.Descending && Distance(r.Position, diver.Position) < 1f);
         Assert.DoesNotContain(
             transport.Sent.Select(x => x.Msg).OfType<SpaceWarpFx>(),
             f => f.Style.Length == 0 && !f.Arriving && Distance(new Vector3f(f.X, f.Y, f.Z), diver.Position) < 1f);
