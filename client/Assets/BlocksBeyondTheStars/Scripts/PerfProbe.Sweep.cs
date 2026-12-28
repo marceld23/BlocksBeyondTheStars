@@ -200,8 +200,9 @@ namespace BlocksBeyondTheStars.Client
             yield return ("edgelight", on => LookProbe.EdgeLightOff = !on);
             yield return ("figurelight", on => LookProbe.FigureLightOff = !on);
             yield return ("neardetail", on => LookProbe.NearDetailOff = !on);
-            if (FxKit.Preset == QualityPreset.Medium) // the short version is not built together with High's traced light
+            if (FxKit.Preset == QualityPreset.Medium) // High has no tufts, and the short version is not built together with its traced light
             {
+                yield return ("crownmid", on => LookProbe.CrownMidOff = !on);
                 yield return ("fineblocks", on => LookProbe.FineBlocksOff = !on);
             }
 

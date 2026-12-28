@@ -98,6 +98,7 @@ namespace BlocksBeyondTheStars.Client
         private void BeginChunkWork()
         {
             ChunkWorkStats.Reset();
+            CrownWorkStats.Reset();
             _phaseBacklogMax = 0;
             _phaseInFlightMax = 0;
             _phaseDetailChunks = 0;
@@ -127,6 +128,7 @@ namespace BlocksBeyondTheStars.Client
             r.detailChunksAvg = _phaseDetailChunks / (float)Mathf.Max(1, _phaseWatchFrames);
             var latency = ChunkWorkStats.MeshLatency.Snapshot(reset: false);
             (r.meshLatencyP50Ms, r.meshLatencyP90Ms, r.meshLatencyMaxMs) = (latency.P50Ms, latency.P90Ms, latency.MaxMs);
+            r.crowns = CrownWorkStats.Snapshot();
             r.backlogMax = _phaseBacklogMax;
             r.inFlightMax = _phaseInFlightMax;
         }
@@ -184,6 +186,7 @@ namespace BlocksBeyondTheStars.Client
                            + $"received {ph.chunksReceived} chunks {ph.receiveTotalMs / frames:0.00} ms/frame (p90 {ph.receiveP90Ms:0.000}, max {ph.receiveMaxMs:0.00} each; "
                            + $"store {ph.storeTotalMs / frames:0.00} ms/frame); from arrival to first mesh p50/p90/max "
                            + $"{ph.meshLatencyP50Ms:0}/{ph.meshLatencyP90Ms:0}/{ph.meshLatencyMaxMs:0} ms; backlog max {ph.backlogMax}, in flight max {ph.inFlightMax}");
+            txt.AppendLine($"    {ph.crowns}");
         }
     }
 }

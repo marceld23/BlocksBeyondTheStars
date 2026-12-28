@@ -26,6 +26,10 @@ namespace BlocksBeyondTheStars.Client
         /// There every block beside it hides its face behind the body, and a body that swayed would open a slit.</summary>
         public const float LeafCodeCrownBodyStill = 1.3f;
 
+        /// <summary>A tuft on a leaf face of the middle distance (<see cref="CrownTufts"/>; the shader's BbtsCrownTuft): below the crown
+        /// face's 1, inside its windows, so it sways with the cube it stands on.</summary>
+        public const float LeafCodeCrownTuft = 0.8f;
+
         internal static float CrownBodyCode(CrownBodyKind kind, bool clusters)
             => clusters && !CrownBodies.HasCore(kind) ? LeafCodeCrownBody : LeafCodeCrownBodyStill;
 

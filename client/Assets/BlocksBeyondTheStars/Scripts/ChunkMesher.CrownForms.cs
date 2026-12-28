@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
@@ -188,27 +189,32 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private static void AddConiferSpire(ChunkMeshData data, MeshBuild ctx, int x, int y, int z, int wx, int wy, int wz)
         {
-            var light = ctx.Light;
-            var atlas = ctx.Atlas;
             var needleId = new BlockId(ctx.Traits.NeedlesOf());
+            AddCrownDisplay(data, ctx, needleId, ctx.FloraTint(needleId), new Vector3(x, y + 1, z), new Vector3i(wx, wy + 1, wz),
+                (byte)BlockShapeGeometry.CrownFormNeedleTip, 0, 0f);
+        }
+
+        /// <summary>A crown form in an air cell, display only: recorded for the clusters where they run, and as its far form
+        /// (<paramref name="farBits"/> = <see cref="CrownFarForms.RootHidden"/>, <see cref="CrownFarForms.Light"/> or 0).</summary>
+        private static void AddCrownDisplay(ChunkMeshData data, MeshBuild ctx, BlockId leafId, Color tint, Vector3 local, Vector3i cell,
+            byte form, byte variant, float yaw, int farBits = 0)
+        {
+            float sky = ctx.Light.Skylight(cell.X, cell.Y, cell.Z);
+            Vector3 lamp = ctx.Light.BlockLightAt(cell.X, cell.Y, cell.Z), lampDir = ctx.Light.BlockLightDirAt(cell.X, cell.Y, cell.Z);
+            Rect tile = ctx.Atlas.TileUv(leafId.Value);
+            int hash = unchecked(cell.X * 92837111 ^ cell.Y * 689287499 ^ cell.Z * 283923481);
             if (ctx.RecordCrowns)
             {
                 data.CrownCells.Add(new CrownCell
                 {
-                    Local = new Vector3(x, y + 1, z), Hash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481),
-                    Inner = false, Tint = ctx.FloraTint(needleId), TintMode = 1f, Sky = light.Skylight(wx, wy + 1, wz),
-                    Light = light.BlockLightAt(wx, wy + 1, wz), LightDir = light.BlockLightDirAt(wx, wy + 1, wz),
-                    Tile = atlas.TileUv(needleId.Value).center, Metal = 0f, Emission = 0f,
-                    Form = (byte)BlockShapeGeometry.CrownFormNeedleTip,
+                    Local = local, Hash = hash, Inner = false, Tint = tint, TintMode = 1f, Sky = sky, Light = lamp, LightDir = lampDir,
+                    Tile = tile.center, Metal = 0f, Emission = 0f, Form = form, Variant = variant, Yaw = yaw,
                 });
             }
 
-            int tipHash = unchecked(wx * 92837111 ^ (wy + 1) * 689287499 ^ wz * 283923481);
             AddShapedBlock(data.Verts, data.OpaqueTris, data.ColliderTris, data.ColliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv,
-                data.LeafUv, data.BlockLight, data.BlockLightDir,
-                0, 0, ShapeCode.UpPlusY, new Vector3(x, y + 1, z), atlas.TileUv(needleId.Value), ctx.Traits.MaterialOf(needleId).x, 0f, 0f,
-                ctx.FloraTint(needleId), 1f, light.Skylight(wx, wy + 1, wz), light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz),
-                leafCode: LeafCodeCrown, cluster: CrownFarFaces(CrownFarForms.NeedleTip, 0, CrownFarYaw(CrownFarForms.NeedleTip, 0f, tipHash)));
+                data.LeafUv, data.BlockLight, data.BlockLightDir, 0, 0, ShapeCode.UpPlusY, local, tile, ctx.Traits.MaterialOf(leafId).x, 0f, 0f,
+                tint, 1f, sky, lamp, lampDir, leafCode: LeafCodeCrown, cluster: CrownFarFaces(form, variant | farBits, CrownFarYaw(form, yaw, hash)));
         }
     }
 }

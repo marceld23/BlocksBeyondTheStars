@@ -1034,7 +1034,7 @@ frame rate and never changes a world's own colours or how the game plays.
   away they are pictures with the same outline); tree crowns are clusters of small cubes with gaps and leaves, and the
   giant flower, the caps of giant mushrooms and the blossoms of the Fifi plant are drawn the same way (you can still stand
   on them; a petal, leaf or cap block you place yourself stays a smooth block); conifers
-  are cones of boughs under a spire and palms have long fronds; strands hang from the crowns; animals have rounded
+  are cones of boughs under a spire, the giant ones too, and palms have long fronds; strands hang from the crowns; animals have rounded
   edges, wear fur and feathers and have toes; shallow water is clear, with the bed and the sun's light on it; the edges
   of devices and of your own forms are softened; lava, crystals and glowing plants light their surroundings farther.
   Natural rock, soil and grass show **terrain steps** — broken edges and set-back walls that run through several blocks,
@@ -1042,7 +1042,8 @@ frame rate and never changes a world's own colours or how the game plays.
   tunnel or a room you **dug out yourself** — walls you cut out of a mountain stay flat (in old worlds too).
   The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
   the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
-  clouds.
+  clouds. On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
+  look like a stack of blocks.
 - **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; by day the air
   around you is clear and the land behind it lies in cooler, paler layers; behind the last land stand soft mountain
   ranges in closed rows, each paler than the one before it (a picture, not a place — over open sea there are
@@ -1059,7 +1060,8 @@ frame rate and never changes a world's own colours or how the game plays.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
-- **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low; how
+- **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low or goes
+  between Medium and High; how
   far lava and crystals shine changes at the next world you enter.
 - **World colours (worlds created since generation 48):** every new world rolls a colour mood — balanced, vivid,
   pastel, earthy or gloomy, chosen to suit the kind of planet — and its plants, clouds, mist and water answer the colour

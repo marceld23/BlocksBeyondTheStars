@@ -47,7 +47,7 @@ namespace BlocksBeyondTheStars.Client
             /// during the build cannot give one chunk two tiers (#4304): the near drawers' data only where they run, the crown
             /// far forms by tier, the terrain forms, the soft edges. The cells read only these.
             /// </summary>
-            public bool RecordCrowns, RecordPlants, RecordGrass;
+            public bool RecordCrowns, RecordTufts, RecordPlants, RecordGrass;
 
             /// <summary>The crown far-form tier (GameLook.CrownFarFormsTier).</summary>
             public int CrownFarTier;
@@ -88,6 +88,9 @@ namespace BlocksBeyondTheStars.Client
             public readonly MeshAo Ao = new MeshAo();
             public readonly WaterCells Water = new WaterCells();
 
+            /// <summary>The giant conifers around the chunk (ChunkMesher.CrownGiants.cs).</summary>
+            public readonly GiantConiferField GiantConifers = new GiantConiferField();
+
             /// <summary>#1823: <see cref="BlocksSight"/> as a delegate, bound once.</summary>
             public readonly System.Func<int, int, int, bool> BlocksSightFn;
 
@@ -106,6 +109,7 @@ namespace BlocksBeyondTheStars.Client
                 Light.End();
                 Ao.End();
                 Water.End();
+                GiantConifers.End();
                 Data = null;
                 Chunk = null;
                 Content = null;
@@ -141,6 +145,7 @@ namespace BlocksBeyondTheStars.Client
             public void BeginCells()
             {
                 RecordCrowns = GameLook.RecordCrownCells;
+                RecordTufts = GameLook.RecordCrownTufts;
                 RecordPlants = GameLook.RecordPlantCells;
                 RecordGrass = GameLook.RecordGrassClumps;
                 CrownFarTier = GameLook.CrownFarFormsTier;
@@ -372,6 +377,7 @@ namespace BlocksBeyondTheStars.Client
             b.FloraTint = floraTint;
             b.DeviceForms = atlas != null;
             b.BeginCells();
+            b.GiantConifers.Begin(b, origin);
 
             // Coloured block-light field: a per-channel flood-fill from nearby light sources (placed glow blocks + dedicated
             // light blocks), baked per-vertex so placed lights actually illuminate their surroundings (in caves/at night),

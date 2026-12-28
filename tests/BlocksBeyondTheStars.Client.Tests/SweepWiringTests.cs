@@ -44,6 +44,28 @@ public sealed class SweepWiringTests
         Assert.All(round.Except(PipelineParts), part => Assert.Contains($"case \"{part}\": ", probe));
     }
 
+    /// <summary>#4729: the crowns' tufts are Medium's alone. On any other preset the part would compare two equal pictures.</summary>
+    [Fact]
+    public void TheTuftsOfTheCrowns_AreAPartOnMediumOnly()
+    {
+        string parts = Method(Script("PerfProbe.Sweep.cs"), "> SweepParts(\n            ClientSettings s, ");
+        int medium = parts.IndexOf("if (FxKit.Preset == QualityPreset.Medium)", StringComparison.Ordinal);
+        Assert.InRange(parts.IndexOf("yield return (\"crownmid\", on => LookProbe.CrownMidOff = !on);", StringComparison.Ordinal), medium, parts.IndexOf('}', medium));
+        Assert.Contains("FxKit.Preset == QualityPreset.Medium && !LookProbe.CrownMidOff", Script("GameLook.CrownMid.cs"));
+        Assert.Contains("RecordCrownTufts => RecordCrownCells && FxKit.Preset == QualityPreset.Medium;", Script("GameLook.Tiers.cs"));
+        Assert.Contains("case \"giantboughs\": ", Script("LookProbe.cs")); // read when a chunk is meshed: two runs with -lookOff, no part of the sweep
+    }
+
+    /// <summary>A place given with <c>-perfAt</c> is the one the sweep stands at, and the view stays on it.</summary>
+    [Fact]
+    public void AChosenPlace_IsTheSweepsSpot()
+    {
+        string spot = Script("PerfProbe.Spot.cs");
+        Assert.Contains("yield return StandAt(boot, spot);", Method(Script("PerfProbe.Outdoor.cs"), "StandOutdoors(GameBootstrap boot, Vector3 spawn)"));
+        Assert.Contains("_outdoorSpot = boot.PlayerPosition;", Method(spot, "StandAt(GameBootstrap boot, "));
+        Assert.Contains("player.SetLookAngles(yaw, -up);", Method(spot, "HoldView(float yaw, float up)"));
+    }
+
     [Fact]
     public void EveryPartOfTheMediumList_IsInTheSweep()
     {

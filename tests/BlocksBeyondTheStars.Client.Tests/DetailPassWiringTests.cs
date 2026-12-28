@@ -6,7 +6,7 @@ using Xunit;
 namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
-/// The detail pass's Unity wiring, guarded as source text (the scripts cannot load headless) — #4046: the five chunk
+/// The detail pass's Unity wiring, guarded as source text (the scripts cannot load headless) — #4046: the six chunk
 /// drawers have no <c>Update()</c> of their own; GameBootstrap walks the chunks that carry their data once per frame; and
 /// #4045: the chunk pipeline asks the cores rule, not a count per frame.
 /// </summary>
@@ -21,6 +21,7 @@ public sealed class DetailPassWiringTests
     [InlineData("GrassClumps.cs")]
     [InlineData("PlantBodies.cs")]
     [InlineData("CrownClusters.cs")]
+    [InlineData("CrownTufts.cs")]
     public void ADrawer_HasNoUpdateOfItsOwn_AndOffersTheDetailPassItsReachAndItsDraw(string file)
     {
         string drawer = Script(file);
@@ -42,7 +43,7 @@ public sealed class DetailPassWiringTests
         Assert.True(chunks > 0 && detail > chunks, "the detail pass follows the chunk pass in Update");
 
         string pass = Script("GameBootstrap.Detail.cs");
-        foreach (string drawer in new[] { "GroundScatter", "GrassShells", "GrassClumps", "PlantBodies", "CrownClusters" })
+        foreach (string drawer in new[] { "GroundScatter", "GrassShells", "GrassClumps", "PlantBodies", "CrownClusters", "CrownTufts" })
         {
             Assert.Contains(drawer + ".FrameReach()", pass); // the once-a-frame step runs whether or not a chunk is in reach
         }

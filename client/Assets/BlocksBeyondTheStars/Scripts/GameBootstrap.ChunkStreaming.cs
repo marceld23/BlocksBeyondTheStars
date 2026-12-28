@@ -52,6 +52,7 @@ namespace BlocksBeyondTheStars.Client
             public GrassClumps Clumps;
             public PlantBodies Plants;
             public CrownClusters Crowns;
+            public CrownTufts Tufts;
             public int DetailIndex = -1;
         }
 
@@ -623,6 +624,7 @@ namespace BlocksBeyondTheStars.Client
             _chunkArrays[canonical] = blocks;
             MarkChunkAndNeighborsDirty(coord);
             DeferLitNeighbours(coord); // #2951: its lamps reach the edge and corner neighbours too
+            DeferGiantNeighbours(coord, blocks); // a giant's trunk tells the crown cells of the chunks around it what they are
             _lastChunkArrivalTime = Time.time; // feed the view-settle gate (#390)
 
             // #1113: remember this chunk's map cell for the session — the chunk itself may unload again
@@ -816,6 +818,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var oldId = World.GetBlock(m.X, m.Y, m.Z);
             int oldLight = World.LightSourceAt(m.X, m.Y, m.Z), reachBefore = World.LightReachThrough(m.X, m.Y, m.Z, ChunkMesher.WindowReachNow); // #2951
+            var giants = GiantsBeforeEdit(m.X, m.Y, m.Z);
             if (!World.ApplyBlockChange(m.X, m.Y, m.Z, m.Block, m.Tint, m.Glow, m.Shape, out var coord))
             {
                 return;
@@ -837,6 +840,7 @@ namespace BlocksBeyondTheStars.Client
 
             _dirty.Add(coord);
             MarkEditNeighboursDirty(m, coord, oldId, oldLight, reachBefore);
+            MarkGiantCrownsDirty(giants, m.X, m.Y, m.Z);
         }
 
         /// <summary>(A2) Kicks off an OFF-THREAD geometry build for one chunk; returns false (no work, no budget

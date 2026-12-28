@@ -32,6 +32,14 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The crown forms (the values of <c>BlockShapeGeometry.CrownForm*</c>).</summary>
         public const int Leaf = 0, NeedleBough = 1, NeedleTip = 2, Frond = 3, FrondRosette = 4;
 
+        /// <summary>Added to a bough's variant: the wedge comes without the side toward the trunk. For a crown that is closed behind the
+        /// bough, so nobody sees that side.</summary>
+        public const int RootHidden = 4;
+
+        /// <summary>Added to a bough's variant: a light bough for the layers that lie back between longer ones, closed behind like the other. A
+        /// ridge with two flanks and an underside that run to a point, 3 quads instead of the wedge's 6.</summary>
+        public const int Light = 8;
+
         /// <summary>One quad of a far form.</summary>
         public readonly struct Quad
         {
@@ -91,10 +99,21 @@ namespace BlocksBeyondTheStars.Client
             switch (form)
             {
                 case NeedleBough:
-                    float reach = BoughReach(variant);
+                    float reach = BoughReach(variant & 3);
+                    if ((variant & Light) != 0)
+                    {
+                        Ridge(q, -0.03f, 0.50f, 1.00f, 0.40f, reach + 0.16f, 0.28f);
+                        break;
+                    }
+
                     // The near bough: crest at the trunk −0.03..1.0 high, steps sinking 0.20 a step, the tip box at
                     // reach − 0.03 … reach + 0.16, 0.08 … 0.30 high, 0.36 … 0.64 wide; underneath down to 0.41 at the root.
                     Wedge(q, -0.03f, 0.50f, 1.00f, 0.40f, reach + 0.16f, 0.08f, 0.30f, 0.14f);
+                    if ((variant & RootHidden) != 0)
+                    {
+                        q.RemoveAt(0); // the hexahedron's first side looks along −x
+                    }
+
                     break;
                 case NeedleTip:
                     Frustum(q, 0.36f, 0.04f, 1.32f);
@@ -134,6 +153,22 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Hexahedron(q, c, 0);
+        }
+
+        /// <summary>The light bough along +X, a three-sided body about z = 0.5: at x0 its underside lies at y0b, ±h0 wide, its ridge at y0t; at x1
+        /// the same triangle shrunk to a point whose ridge is at y1t. The side toward the trunk is left out, and the opening at the point is
+        /// smaller than a pixel where far forms are seen.</summary>
+        private static void Ridge(List<Quad> q, float x0, float y0b, float y0t, float h0, float x1, float y1t)
+        {
+            const float Point = 0.12f;
+            float h1 = h0 * Point, y1b = y1t - ((y0t - y0b) * Point);
+            Vector3 ridge0 = new Vector3(x0, y0t, 0.5f), ridge1 = new Vector3(x1, y1t, 0.5f);
+            Vector3 left0 = new Vector3(x0, y0b, 0.5f - h0), left1 = new Vector3(x1, y1b, 0.5f - h1);
+            Vector3 right0 = new Vector3(x0, y0b, 0.5f + h0), right1 = new Vector3(x1, y1b, 0.5f + h1);
+            var middle = (ridge0 + ridge1 + left0 + left1 + right0 + right1) / 6f;
+            AddOutward(q, left0, ridge0, ridge1, left1, middle, 3);
+            AddOutward(q, right0, ridge0, ridge1, right1, middle, 3);
+            AddOutward(q, left0, left1, right1, right0, middle, 2);
         }
 
         /// <summary>The spire: a closed square frustum about the cell's vertical middle, half-width hb at y 0, ht at y top.</summary>

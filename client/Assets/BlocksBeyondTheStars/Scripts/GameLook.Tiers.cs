@@ -72,6 +72,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>True when the mesher records crown cells (and the conifer's spire) for <see cref="CrownClusters"/>.</summary>
         public static bool RecordCrownCells => StagedCrowns && NearDrawersRun;
 
+        /// <summary>True when the mesher also records which faces of a leaf cell look into air, for the tufts of the middle distance
+        /// (<see cref="CrownTufts"/>, GameLook.CrownMid.cs): Medium only.</summary>
+        public static bool RecordCrownTufts => RecordCrownCells && FxKit.Preset == QualityPreset.Medium;
+
         /// <summary>True when the mesher records the grass tops' open edges and the ground cover of bare ground for
         /// <see cref="GrassClumps"/> (the High carpet's tops are recorded on every preset as before).</summary>
         public static bool RecordGrassClumps => GrassClumps && NearDrawersRun;
@@ -113,6 +117,7 @@ namespace BlocksBeyondTheStars.Client
             => (RecordCrownCells ? 1 : 0) | (RecordGrassClumps ? 2 : 0) | (RecordPlantCells ? 4 : 0)
                | (CrownFarFormsTier << 3) | (BlockShapeGeometry.SoftTierAllows ? 32 : 0)
                | (TerrainFormsNow ? 64 : 0) // #3964 terrain forms (GameLook.TerrainForms.cs)
-               | ((FlameLook & (FlameFire | FlameTorch)) << 7); // #4519: the burning cell's body, the torch's stick (GameLook.Flames.cs)
+               | ((FlameLook & (FlameFire | FlameTorch)) << 7) // #4519: the burning cell's body, the torch's stick (GameLook.Flames.cs)
+               | (RecordCrownTufts ? 512 : 0); // #4729: Medium's leaf faces for the tufts
     }
 }

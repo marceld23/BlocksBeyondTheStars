@@ -942,13 +942,17 @@ namespace BlocksBeyondTheStars.Client
                 {
                     bool clInner = true;
                     float clSky = 0f;
+                    uint clOpen = 0u; // on Medium the faces that look into air (CrownCell.OpenFaces)
                     for (int clF = 0; clF < Faces.Length; clF++)
                     {
                         var clDir = Faces[clF];
-                        if (!traits.Has(worldBlock(wx + clDir.X, wy + clDir.Y, wz + clDir.Z), TraitFoliage))
+                        var clNb = worldBlock(wx + clDir.X, wy + clDir.Y, wz + clDir.Z);
+                        if (!traits.Has(clNb, TraitFoliage))
                         {
                             clInner = false;
-                            clSky = Mathf.Max(clSky, light.Skylight(wx + clDir.X, wy + clDir.Y, wz + clDir.Z));
+                            float clFaceSky = light.Skylight(wx + clDir.X, wy + clDir.Y, wz + clDir.Z);
+                            clSky = Mathf.Max(clSky, clFaceSky);
+                            clOpen |= build.RecordTufts && clNb.IsAir ? CrownCell.OpenFace(clF, clFaceSky) : 0u;
                         }
                     }
 
@@ -968,6 +972,12 @@ namespace BlocksBeyondTheStars.Client
                         CrownShapeOf(traits, worldBlock, id, wx, wy, wz, out clForm, out clFormVariant, out clYaw);
                     }
 
+                    // A giant conifer is told from the other giants by its whole crown: boughs and a spire (ChunkMesher.CrownGiants.cs).
+                    if (recordCrowns && id.Value == traits.GiantLeavesOf())
+                    {
+                        build.GiantConifers.ShapeOf(wx, wy, wz, ref clForm, ref clFormVariant, ref clYaw);
+                    }
+
                     if (recordCrowns)
                     {
                         data.CrownCells.Add(new CrownCell
@@ -976,6 +986,7 @@ namespace BlocksBeyondTheStars.Client
                             Sky = clSky, Light = light.BlockLightAt(wx, wy + 1, wz), LightDir = light.BlockLightDirAt(wx, wy + 1, wz),
                             Tile = uv.center, Metal = matG, Emission = emission,
                             Form = clForm, Variant = clFormVariant, Yaw = clYaw,
+                            OpenFaces = clForm != 0 ? 0u : clOpen,
                         });
                     }
 
@@ -1035,7 +1046,7 @@ namespace BlocksBeyondTheStars.Client
                             AddShapedBlock(verts, tris, colliderTris, colliderVerts, colors, uvs, tangents, skyUv, leafUv, blockLight, blockLightDir,
                                 0, 0, ShapeCode.UpPlusY, new Vector3(x, y, z), uv, matR, matG, emission, clTint, floraFlag, clSky,
                                 light.BlockLightAt(wx, wy + 1, wz), light.BlockLightDirAt(wx, wy + 1, wz), leafCode: LeafCodeCrown,
-                                cluster: CrownFarFaces(clForm, clFormVariant, CrownFarYaw(clForm, clYaw, clHash)));
+                                cluster: CrownFarFaces(clForm, build.GiantConifers.FarVariant(id, wx, wy, wz, clForm, clFormVariant), CrownFarYaw(clForm, clYaw, clHash)));
                         }
 
                         continue;
@@ -1169,7 +1180,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // Crown far forms, ChunkMesher.CrownFar.cs: a needle or frond neighbour that draws its far
                     // form no longer fills its cell, so a crown shell cell beside it draws the face between them.
-                    if (!drawFace && foliage && crownForms && CrownFarFormedAt(traits, worldBlock, nb, nx, ny, nz))
+                    if (!drawFace && foliage && crownForms && (CrownFarFormedAt(traits, worldBlock, nb, nx, ny, nz) || build.GiantConifers.FormedAt(nb, nx, ny, nz)))
                     {
                         drawFace = true;
                     }
@@ -1399,6 +1410,8 @@ namespace BlocksBeyondTheStars.Client
                         new CubeLook(hasCap, capUv, uvRot, cubeTiles, front, floraFlag, leafFlag, dyed ? dye : painted ? paint : speciesTint));
                 }
             }
+
+            build.GiantConifers.AddCaps(data); // boughs around a giant conifer's bare top, before the normals are worked out
 
             // Flat per-face normals + bounds computed analytically here (every face owns its own
             // unwelded vertices, so each vertex normal is just its triangle's geometric normal — this

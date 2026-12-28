@@ -273,7 +273,14 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     v.blDir = ccLightDir.xyz;
                     v.color.g = ccTile.w;
                     v.color.a = ccTile.z;
-                    float ccScale = BbtsCrownCubeScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos);
+                    // A tuft is turned to its face by the instance, so its shade comes from where a side looks in the world, by the
+                    // mesher's rule: 0.76 + 0.24 up, a little darker by the cube's class (CrownClusters.CrownFaceLook).
+                    if (BbtsCrownTuft(v.leaf.x))
+                    {
+                        v.color.b = clamp(0.76 + 0.24 * TransformObjectToWorldNormal(v.normal.xyz).y, 0.5, 1.0) * (1.0 - 0.03 * round(v.color.r * 255.0));
+                    }
+
+                    float ccScale = BbtsCrownPartScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos, v.leaf.x);
                     v.positionOS.xyz = lerp(v.cube, v.positionOS.xyz, ccScale);
                 #endif
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
@@ -1083,7 +1090,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 // Staged crowns: the screen-door cross-fade at the end of the near range — the near cluster dithers in over the
                 // far cube, and the cube dithers out behind it (BbtsCrownNearShare / BbtsIgn in AtmosphereCommon, BbtsCrownCoreGone).
                 #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    clip(BbtsCrownNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
+                    clip(BbtsCrownPartShown(i.wp, _WorldSpaceCameraPos, i.positionCS.xy, i.leaf.x));
                 #else
                     bool farCrown = closedCrown && _Sc_Look2.y > 2.5;
                     if (farCrown)
@@ -2610,7 +2617,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 UNITY_SETUP_INSTANCE_ID(v);
                 #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
                     // Staged crowns: the same shrink right at the eye as in the forward pass.
-                    float ccScale = BbtsCrownCubeScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos);
+                    float ccScale = BbtsCrownPartScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos, v.leaf.x);
                     v.positionOS.xyz = lerp(v.cube, v.positionOS.xyz, ccScale);
                 #endif
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
@@ -2666,7 +2673,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                 // Staged crowns: the same screen-door cross-fade as the forward pass, pixel for pixel.
                 #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    clip(BbtsCrownNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
+                    clip(BbtsCrownPartShown(i.wp, _WorldSpaceCameraPos, i.positionCS.xy, i.cut));
                 #else
                     if (_Sc_Look2.y > 2.5 && i.cut > 0.5 && i.cut < 1.5)
                     {
@@ -2732,7 +2739,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                 UNITY_SETUP_INSTANCE_ID(v);
                 #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
                     // Staged crowns: the same shrink right at the eye as in the forward pass.
-                    float ccScale = BbtsCrownCubeScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos);
+                    float ccScale = BbtsCrownPartScale(TransformObjectToWorld(v.cube), _WorldSpaceCameraPos, v.leaf.x);
                     v.positionOS.xyz = lerp(v.cube, v.positionOS.xyz, ccScale);
                 #endif
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
@@ -2789,7 +2796,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
                 // Staged crowns: the same screen-door cross-fade as the forward pass, pixel for pixel.
                 #if defined(UNITY_INSTANCING_ENABLED) || defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
-                    clip(BbtsCrownNearShare(i.wp, _WorldSpaceCameraPos) - BbtsIgn(i.positionCS.xy) - 0.0001);
+                    clip(BbtsCrownPartShown(i.wp, _WorldSpaceCameraPos, i.positionCS.xy, i.cut));
                 #else
                     if (_Sc_Look2.y > 2.5 && i.cut > 0.5 && i.cut < 1.5)
                     {

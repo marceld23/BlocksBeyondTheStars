@@ -52,6 +52,12 @@ namespace BlocksBeyondTheStars.Client
         /// world's admin) and waits for the view to stream and mesh.</summary>
         private IEnumerator StandOutdoors(GameBootstrap boot, Vector3 spawn)
         {
+            if (SpotFromArgs() is { } spot)
+            {
+                yield return StandAt(boot, spot); // -perfAt (PerfProbe.Spot.cs)
+                yield break;
+            }
+
             int aimX = Mathf.FloorToInt(spawn.x), aimZ = Mathf.FloorToInt(spawn.z + OutdoorAheadBlocks);
             var source = boot.FarView != null ? boot.FarView.MainThreadSource : null;
             (int x, int y, int z, int blocked) = source != null ? FreeSpot(boot.World, source, aimX, aimZ) : (aimX, Mathf.FloorToInt(spawn.y), aimZ, -1);
