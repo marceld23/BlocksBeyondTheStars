@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// everyone left, falls for good with a crate for each fighter, is laid back down after a restart, and its blows are
 /// announced, fall off with distance, are stopped by cover and never change a block.
 /// </summary>
-public sealed class GuardianGiantServerTests : IDisposable
+public sealed partial class GuardianGiantServerTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_guardiangiant_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = TestContent.Shared;
@@ -254,6 +254,7 @@ public sealed class GuardianGiantServerTests : IDisposable
         var p = Player(server, "Justus");
         var rec = Lay(server, p);
         var giant = Awake(server, p, rec);
+        server.StartGuardianGiantMoveForTest(GuardianGiantMove.Idle, giant.Position); // risen: it can be hurt (#4738)
         server.DamageGuardianGiantForTest(150f, p.State.PlayerId);
         Assert.Equal(giant.HullMax - 150f, giant.Hull);
 
@@ -305,13 +306,17 @@ public sealed class GuardianGiantServerTests : IDisposable
         var giant = Awake(server, a, rec);
         b.State.UnlockedBlueprints.UnionWith(new[] { "guardian_gear", "guardian_sword", "guardian_drill" });
 
+        server.StartGuardianGiantMoveForTest(GuardianGiantMove.Idle, giant.Position); // risen: it can be hurt (#4738)
         server.DamageGuardianGiantForTest(20f, a.State.PlayerId); // Justus hits it …
         Stand(server, b, giant.Position.X, giant.Position.Z, 3f, 0f); // … Marcel is hit by a stomp
         server.StartGuardianGiantMoveForTest(GuardianGiantMove.Stomp, giant.Position);
         server.TickGuardianGiantsForTest(GuardianGiantRules.Spec(GuardianGiantMove.Stomp).Impact + 0.1);
         Assert.Equal(new[] { "Justus", "Marcel" }, server.GuardianGiantFightersForTest().OrderBy(n => n));
 
-        server.DamageGuardianGiantForTest(10_000f, a.State.PlayerId);
+        server.DamageGuardianGiantForTest(10_000f, a.State.PlayerId); // the first big blow only brings the rage (#4738) …
+        Assert.Equal(GuardianGiantMove.Enrage, server.GuardianGiantMoveForTest());
+        server.StartGuardianGiantMoveForTest(GuardianGiantMove.Idle, giant.Position);
+        server.DamageGuardianGiantForTest(10_000f, a.State.PlayerId); // … the next one fells it
         Assert.Equal(GuardianGiantMove.Collapse, server.GuardianGiantMoveForTest());
         Assert.False(giant.Hostile);
         server.TickGuardianGiantsForTest(GuardianGiantRules.Spec(GuardianGiantMove.Collapse).Duration + 0.2);

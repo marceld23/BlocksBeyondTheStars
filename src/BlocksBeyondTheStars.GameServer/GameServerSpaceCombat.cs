@@ -2616,6 +2616,7 @@ public sealed partial class GameServer
             ?? string.Empty;
 
         SettleLostShip(keepShip, shipOwnerId);
+        bool toCruiser = LosingToEscortCruiser(instance, currentId);
 
         foreach (var playerId in instance.Players.ToList())
         {
@@ -2651,6 +2652,7 @@ public sealed partial class GameServer
             // is from before the loss, and it kept showing that damage and its price beside a hull bar that read
             // something else, until the next landing.
             SendShipRepairStatus(session);
+            AdviseAfterCruiserLoss(session, toCruiser); // #4740
         }
 
         instance.Players.Clear();

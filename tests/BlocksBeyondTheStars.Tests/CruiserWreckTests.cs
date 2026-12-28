@@ -789,7 +789,7 @@ public sealed class CruiserWreckTests : IDisposable
         // A later cruiser: one of the ship's logs, never ECHO's record — no core, no event, no ECHO.
         var read = Assert.Single(transport.To<LoreTextRevealed>(alice));
         Assert.Equal(CruiserWreckRules.LoreSite, read.Site);
-        Assert.NotEqual(CruiserWreckRules.EchoLoreKey, read.Key);
+        Assert.Contains(read.Key, CruiserWreckRules.ExplainingLogs); // #4740: who flew it comes first
         Assert.Equal(0, alice.State.Inventory.CountOf(CruiserWreckRules.EchoCoreItem));
         Assert.Empty(freed.Events);
         Assert.DoesNotContain(transport.To<ShipAiLine>(alice), l => SvGameServer.EchoLines.Contains(l.LineKey));
@@ -800,6 +800,30 @@ public sealed class CruiserWreckTests : IDisposable
         Assert.Equal(2, alice.State.Inventory.CountOf(CruiserWreckRules.ChipItem));
         Assert.Contains("@srv.cruiser.console_done", transport.TextsTo(alice));
         Assert.Empty(transport.To<LoreTextRevealed>(alice));
+    }
+
+    [Fact]
+    public void ALaterCruisersConsole_ExplainsWhoFlewIt_BeforeAnyOtherLog()
+    {
+        var (server, transport) = Start("cw_logs", story: true);
+        var alice = Fly(server, Alice, 0f);
+        string id = Defeat(server, carriesEcho: false, Alice);
+        Board(server, Alice, id);
+        for (int round = 0; round < 6; round++) // the pick is drawn by lot: the order must hold every time
+        {
+            transport.Sent.Clear();
+            alice.State.Milestones.RemoveWhere(m => m.StartsWith("lore:cruiser_", StringComparison.Ordinal));
+            for (int i = 0; i < 3; i++)
+            {
+                server.CruiserWreckRecordForTest(id)!.ConsoleOpened = false;
+                alice.State.Inventory.Add(CruiserWreckRules.ChipItem, 1, 16);
+                Assert.True(server.UseBridgeConsoleForTest(Alice));
+            }
+
+            var read = transport.To<LoreTextRevealed>(alice).Select(l => l.Key).ToList();
+            Assert.Equal(CruiserWreckRules.ExplainingLogs.OrderBy(k => k, StringComparer.Ordinal), read.Take(2).OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal("cruiser_log_patrol", read[2]);
+        }
     }
 
     [Fact]

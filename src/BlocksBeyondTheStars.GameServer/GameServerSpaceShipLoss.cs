@@ -53,6 +53,7 @@ public sealed partial class GameServer
 
         string playerId = pilot.State.PlayerId;
         bool keepShip = Rules.KeepShipOnDeath;
+        bool toCruiser = LosingToEscortCruiser(instance, playerId);
         SettleLostShip(keepShip, playerId);
 
         SendShipGuestHome(pilot, "@srv.visit.host_left"); // a friend docked aboard this ship goes home with it
@@ -75,6 +76,7 @@ public sealed partial class GameServer
         RecoverToShip(pilot, reason, salvaged: false, died: false, parkShip: !keepShip);
         SendShipCombatStatus(pilot);
         SendShipRepairStatus(pilot); // the wreck's job, or (#4428) the rescued ship's — never the card from before the loss
+        AdviseAfterCruiserLoss(pilot, toCruiser); // #4740
 
         foreach (var other in PilotsIn(instance))
         {

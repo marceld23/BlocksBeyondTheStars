@@ -326,6 +326,14 @@ namespace BlocksBeyondTheStars.Client
         private static void Cue(string clip, Vector3 at, float pitch = 1f, float volume = 1f)
             => ClientAudio.Instance?.At(clip, at, pitch, volume);
 
+        /// <summary>#4738: a hit bounced off the armour at <paramref name="at"/> — the flash, ring and sparks of a shot that
+        /// scatters off a ship's shield, thrown back toward <paramref name="viewer"/>, and that shield's sound.</summary>
+        internal static void Bounce(Vector3 at, Vector3 viewer)
+        {
+            SpaceCombatFx.ShieldDeflect(at, viewer - at, Color.white);
+            Cue("ship_shield_hit", at, 1.15f, 0.8f);
+        }
+
         /// <summary>A warning ring: a flat red circle with a faint fill on the ground (the FxRing shader), hidden until placed.</summary>
         private MeshRenderer NewRing(string name)
         {

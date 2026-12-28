@@ -572,7 +572,7 @@ public sealed class EscortCruiserTests : IDisposable
         string[] keys =
         {
             "enemy.escort_cruiser.name", "enemy.escort_cruiser.desc", "enemy.escort_cruiser.tip",
-            "vega.cruiser.incoming", "vega.cruiser.enraged", "vega.cruiser.gone", "vega.cruiser.down",
+            "vega.cruiser.incoming", "vega.cruiser.enraged", "vega.cruiser.gone", "vega.cruiser.down", "vega.cruiser.lost",
             "srv.cruiser.not_flying", "srv.cruiser.rules_off", "srv.cruiser.already", "srv.cruiser.summoned",
             "srv.space.ally_ship_down", "ui.space.mega_laser_warn", "ui.admin.help_cruiser",
         };

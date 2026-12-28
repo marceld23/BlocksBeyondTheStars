@@ -95,7 +95,7 @@
   // touch, so damagePerSecond stays 0. Its loot is the base of the crate EACH fighter gets (plus a guardian blueprint).
   { "key": "guardian_giant", "nameKey": "enemy.guardian_giant.name", "descriptionKey": "enemy.guardian_giant.desc", "tipKey": "enemy.guardian_giant.tip", "where": "planet", "hardSurvivalDamage": 1.5,
     "tiers": {
-      "normal": { "hull": 600, "damagePerSecond": 0, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 14 } ] }
+      "normal": { "hull": 800, "damagePerSecond": 0, "loot": [ { "item": "carbon", "count": 6 }, { "item": "guardian_plate", "count": 14 } ] }
     } },
   // #4375: the golden guard of the Guardian core. While one stands in the chamber the core cannot be hacked.
   { "key": "core_guard", "nameKey": "enemy.core_guard.name", "descriptionKey": "enemy.core_guard.desc", "tipKey": "enemy.core_guard.tip", "where": "planet", "hardSurvivalDamage": 1.5,

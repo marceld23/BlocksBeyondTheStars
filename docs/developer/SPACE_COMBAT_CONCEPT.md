@@ -410,6 +410,10 @@ shutdown. It deliberately does **not** ask `RemnantSpaceHostile` (which thins ou
 `vega.cruiser.gone`), its called drones with it, and that instance never rolls again. A Sandbox or god-mode pilot is
 never hunted (the rule of every space hostile); any pilot nearby keeps it from leaving.
 
+**After a lost fight (#4740, `GameServerEscortCruiserAdvice.cs`).** A pilot whose ship is disabled while the cruiser lives
+in the flight — and who hurt it or is within its notice range — hears one line from VEGA back home: use the ion pulse, and
+repair the hull first (`vega.cruiser.lost`). Friends who fly on do not hear it.
+
 **The boss bar (#3901).** `BossStatus` (id, name key, health and shield 0..1, phase, source `giant` | `space`, active,
 defeated) goes to every pilot of the instance: at the warp-in (before the state that carries the entity), on a phase
 change, when hull or shield changed (at most twice a second), once a second otherwise, and a last time with

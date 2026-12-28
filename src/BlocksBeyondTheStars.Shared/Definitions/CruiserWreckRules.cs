@@ -45,6 +45,10 @@ public static class CruiserWreckRules
     /// cruiser's console, always the text VEGA reads from the core.</summary>
     public const string EchoLoreKey = "cruiser_echo_core";
 
+    /// <summary>#4740: the ship's logs that tell that the crew is long gone and a machine flies the ship. A later cruiser's
+    /// console shows an unread one of these before any other log.</summary>
+    public static readonly System.Collections.Generic.IReadOnlyList<string> ExplainingLogs = new[] { "cruiser_log_last", "cruiser_log_machine" };
+
     /// <summary>The VEGA pack's cutscene of ECHO speaking (played for everyone aboard when she is freed).</summary>
     public const string EchoCutscene = "echo.speaks";
 

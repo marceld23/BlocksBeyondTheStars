@@ -81,6 +81,9 @@ public sealed partial class GameServer
 
         public bool Drawn { get; set; }
 
+        /// <summary>The tick being resolved bounced off a guardian giant's armour (#4738): it met a body and costs nothing.</summary>
+        public bool Bounced { get; set; }
+
         public string ToldReason { get; set; } = string.Empty;
 
         public double ToldAt { get; set; } = double.NegativeInfinity;
@@ -223,6 +226,7 @@ public sealed partial class GameServer
         if (target.Length is > 0 and <= 96 && BeamTargetPoint(target, p.Position) is { } body)
         {
             float before = p.SuitEnergy;
+            beam.Bounced = false;
             _beamTick = beam;
             try
             {
@@ -235,7 +239,7 @@ public sealed partial class GameServer
 
             // The shot's path takes the energy as its last check, right before the hit: paid means landed. (Whatever the
             // hit sets off afterwards — loot, a respawn — cannot make it count as a miss and be charged twice.)
-            landed = p.SuitEnergy < before;
+            landed = p.SuitEnergy < before || beam.Bounced;
             if (landed)
             {
                 reach = Math.Clamp(Along(eye, aim, body), 0.5f, range);

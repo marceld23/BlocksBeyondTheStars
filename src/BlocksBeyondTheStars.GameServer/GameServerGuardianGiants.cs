@@ -26,7 +26,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// within the stir range of a dormant giant that can wake makes one eye light flicker (real block swaps) and VEGA warns once
 /// per approach; within the wake range — or breaking one of its blocks — every light switches on and it rises a second later.
 /// A lit giant (it lay down earlier) rises at once.</item>
-/// <item><b>The fight</b> (GameServerGuardianGiantsFight.cs, …Attacks.cs), <b>the end</b> (…Defeat.cs: the corpse, a loot crate
+/// <item><b>The fight</b> (GameServerGuardianGiantsFight.cs, …Attacks.cs, …Armour.cs: what hurts it), <b>the end</b> (…Defeat.cs: the corpse, a loot crate
 /// per fighter), <b>the body blocks</b> (…Body.cs) and <b>the admin tools</b> (…Admin.cs: <c>/giant guardian</c>,
 /// <c>/tp giant</c>).</item>
 /// </list>

@@ -116,10 +116,21 @@ public sealed partial class GameServer
         }
         else
         {
-            TryRevealLoreText(session, CruiserWreckRules.LoreSite, l => l.Key != CruiserWreckRules.EchoLoreKey); // one of the ship's logs
+            ShowCruiserLog(session);
         }
 
         return true;
+    }
+
+    /// <summary>One of the ship's logs, read by the player at the console (never ECHO's record). #4740: a log that explains who
+    /// flew the ship (<see cref="CruiserWreckRules.ExplainingLogs"/>) comes before the others, as long as the player has not
+    /// read them all.</summary>
+    private void ShowCruiserLog(PlayerSession session)
+    {
+        if (!TryRevealLoreText(session, CruiserWreckRules.LoreSite, l => CruiserWreckRules.ExplainingLogs.Contains(l.Key)))
+        {
+            TryRevealLoreText(session, CruiserWreckRules.LoreSite, l => l.Key != CruiserWreckRules.EchoLoreKey);
+        }
     }
 
     /// <summary>Every red lamp of the bridge — within <see cref="CruiserWreckRules.BridgeLampReach"/> of the console — becomes

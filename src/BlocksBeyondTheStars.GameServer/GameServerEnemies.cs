@@ -1372,6 +1372,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (GuardianGiantShrugsOff(session, target, tool, aimAt))
+        {
+            return; // #4738: it bounced off the giant's armour — no energy spent
+        }
+
         if (!PayShot(session, tool, isWeapon)) // energy weapons draw suit energy per shot
         {
             return;

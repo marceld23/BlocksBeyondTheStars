@@ -190,7 +190,7 @@ public sealed partial class GameServer
             InfoKey = CruiserWreckScanInfoKey,
             TraitKeys = traits.ToArray(),
             LegacyInfo = "The wreck of a Guardian escort cruiser — beaten not long ago, it now drifts dark in space. "
-                + "Only robots are left inside. Dock to explore it: there is no air aboard.",
+                + "Nobody was at the controls: a machine flew it. Only robots are left inside. Dock to explore it: there is no air aboard.",
         };
         return Award(session, CruiserWreckScanKey(target.Id), readout, KnowledgeGiantWreck);
     }

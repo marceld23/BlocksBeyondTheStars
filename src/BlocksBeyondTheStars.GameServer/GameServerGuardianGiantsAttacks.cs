@@ -297,45 +297,7 @@ public sealed partial class GameServer
         return GuardianGiantWrapped(visor.X + (dx * r), visor.Y + (dy * r), visor.Z + (dz * r));
     }
 
-    // ---------------------------------------------------------------- taking damage
-
-    /// <summary>The fight of an awake giant entity on the active world, or null.</summary>
-    private GuardianGiantFight? GuardianGiantFightOf(CombatEntity e)
-        => _guardianGiantWorlds.TryGetValue(_world.LocationId, out var gw) && gw.Fight is { } f && ReferenceEquals(f.Entity, e) ? f : null;
-
-    /// <summary>The one hook every damage path calls after taking hull off a planet enemy (a player's blow, a sentry's or a
-    /// hunter robot's finishing shot). True when <paramref name="target"/> is a guardian giant: the caller stops — no push, no
-    /// loot, no removal; the attacker within its fight range counts as a fighter, and at zero hull it starts to collapse.</summary>
-    private bool OnGuardianGiantDamaged(CombatEntity target, string attackerId)
-    {
-        if (target.Kind != CombatEntityKind.GuardianGiant)
-        {
-            return false;
-        }
-
-        if (GuardianGiantFightOf(target) is not { } f)
-        {
-            return true;
-        }
-
-        const float r = GuardianGiantRules.FightRange;
-        if (attackerId.Length > 0 && FindSessionByPlayerId(attackerId) is { } who && FlatDistSq(who.State.Position, target.Position) <= r * r)
-        {
-            f.Fighters.Add(attackerId);
-        }
-
-        if (target.Hull <= 0f)
-        {
-            target.Hull = 0f;
-            if (f.Move != GuardianGiantMove.Collapse)
-            {
-                StartGuardianGiantCollapse(f, SnapshotTime);
-            }
-        }
-
-        BroadcastPlanetEnemies();
-        return true;
-    }
+    // ---------------------------------------------------------------- where a hit lands (what it does: …Armour.cs)
 
     /// <summary>Where a blow at the giant is measured to (reach, sight, aim): the point of its body — a vertical capsule of
     /// <see cref="GuardianGiantBodyRadius"/> from a block above its root to a block below its crest — nearest the attacker's

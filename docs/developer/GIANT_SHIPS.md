@@ -631,7 +631,9 @@ and the record is marked (a second chip is never taken: `srv.cruiser.console_don
   VEGA reads the core's record into the Journal (`ReadEchoMemoryCore`, the 1 Hz story pass — the lore text
   `cruiser_echo_core` of site `cruiser_bridge`). ECHO never becomes a companion.
 - **A later cruiser**: the lamps turn blue and the console shows one of the ship's logs (the other texts of site
-  `cruiser_bridge`; `TryRevealLoreText` with a filter never draws ECHO's record there), no core.
+  `cruiser_bridge`; `TryRevealLoreText` with a filter never draws ECHO's record there), no core. A log that tells that the
+  crew is gone and a machine flies the ship (`CruiserWreckRules.ExplainingLogs`) comes before the others (#4740); VEGA's
+  line at the first boarding and the scan card say it too.
 
 **Tests** (`CruiserWreckTests`): the template loads, validates and is never rolled; the bridge markers stay out of the
 editor's palette; the pinned hashes of the wrecks without the option; a fresh wreck (holes, no soot, no scrap, red lamps,

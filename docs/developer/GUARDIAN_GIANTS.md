@@ -13,7 +13,7 @@
 | The body (standing cells per limb, the lying pose, facing, lights) | `src/BlocksBeyondTheStars.Shared/Definitions/GuardianGiantBody.cs` |
 | The record of one giant | `src/BlocksBeyondTheStars.Shared/State/GuardianGiantRecord.cs`, `WorldMetadata.GuardianGiants` (keyed `SiteId` = `<body>#<index>`) |
 | The status message | `src/BlocksBeyondTheStars.Networking/Messages/GuardianGiantMessages.cs` (`GuardianGiantStatus`, NetCodec 348) |
-| The runtime | `src/BlocksBeyondTheStars.GameServer/GameServerGuardianGiants*.cs` (tick + found/stir/wake + map + VEGA; `…Fight` the AI and the streams; `…Attacks` the blows and the damage hook; `…Defeat` the corpse and the loot; `…Body` the block body; `…Admin` the admin tools and the test seams) |
+| The runtime | `src/BlocksBeyondTheStars.GameServer/GameServerGuardianGiants*.cs` (tick + found/stir/wake + map + VEGA; `…Fight` the AI and the streams; `…Attacks` the blows and where a hit on it lands; `…Armour` what hurts it, with `GuardianGiantArmour.cs` for what one fight remembers of its attackers; `…Defeat` the corpse and the loot; `…Body` the block body; `…Admin` the admin tools and the test seams) |
 | Hull and base loot | `data/enemies.json` → `guardian_giant` (also the Codex's "Enemies" page) |
 | Achievement | `data/achievements.json` → `giant_slayer` (counter `defeat:guardian_giant`) |
 
@@ -63,7 +63,7 @@ the rule switches off mid-fight, the giant walks home and lies down.
   it rises; a `lit` giant rises at once. VEGA speaks to everyone within `StatusRange` (96).
 - **Rise** — every lying cell that still holds the body's own block (a light either way) turns to air; a block a player put
   there stays. The boss is a planet enemy (`CombatEntityKind.GuardianGiant`, wire kind `GuardianGiant`) built from
-  `data/enemies.json` (hull 600; `DefaultHull` without the entry), standing at the **root**: the anchor's X/Z as a point
+  `data/enemies.json` (hull 800; `DefaultHull` without the entry), standing at the **root**: the anchor's X/Z as a point
   (the cell corner between the feet), on the highest floor of the four columns around it; `Yaw` = facing × 90°. The record
   turns `awake`, the move is `Rise` (3 s), the map marker turns "awake".
 
@@ -76,7 +76,8 @@ runs to its end; a looping one (`Idle`, `Walk`, `Search`) is re-decided every ti
    resting place (unwatched or stuck for 4 s it is set down there), turns the way it lay and plays `LieDown` (3 s). Then the
    lying body is stamped **lit** at the record's anchor (only into air and plants), the entity is removed, the record is
    `lit` — healed: it rises with a full hull next time.
-2. **Rage** — once, at `RageAt` (half hull): `Enrage` (1.5 s), the faster walk and attack pause from then on.
+2. **Rage** — once, at `RageAt` (half hull): `Enrage` (1.5 s), the faster walk and attack pause from then on. The hit that
+   takes it there starts it (#4738, see "Taking damage"), not this list: whatever move runs is cut off.
 3. **The target** — the nearest player on foot within `FightRange` it may hurt (alive, not waiting for a respawn choice,
    not one hostiles ignore — cloaked, god mode, Sandbox), seen from the visor (`HasLineOfSight`). Only hidden ones →
    `Search`. A companion's ward does not hold it (it is no network machine).
@@ -106,9 +107,27 @@ death line `srv.death.giant`). **No attack ever changes a block.**
 
 **Taking damage.** The giant is a normal planet-enemy target (`AttackEntityIntent`; the aim point is the nearest point of a
 vertical capsule about its root, radius 2, a block above the root to a block below the crest — measured along the
-attacker's aim ray), and sentries and the hunter robot shoot it. Every damage path calls `OnGuardianGiantDamaged` after
-taking hull off: no push, no flinch on the server, no loot, no removal — the attacker within its fight range becomes a
-fighter, and at zero hull it collapses. It does not burn, the shock gloves and the resonance blaster do not push it, the
+attacker's aim ray), and sentries and the hunter robot shoot it. Hull comes off in one place, `HitGuardianGiant`
+(`GameServerGuardianGiantsArmour.cs`), which `LandHit`, `FireSentry` and `RobotFires` call instead of taking hull off
+themselves: no push, no flinch on the server, no loot, no removal — a player within its fight range becomes a fighter with
+every hit, a machine's owner with the finishing shot, and at zero hull it collapses. The rules (#4738):
+
+- **Armoured** while it rises and while it enrages (`GuardianGiantRules.IsArmoured`): every hit bounces off.
+- **The rage starts with the hit** that takes it to half, during any move — an attack, the way home, lying down — and also
+  when it cannot aim at the attacker (cloaked, god mode). That hit takes it to exactly half: no blow skips the rage. Out of
+  a hop or a leap it comes down first.
+- **Rapid guns** (`IsRapidGun`: ranged, no cooldown of their own, slowed only by suit energy) count once per `GunInterval`
+  (0.8 s) and player; the shots between bounce off. Blades, guns with a cooldown and the held beam keep their pace; more
+  damage per shot still helps.
+- **A bounce is free and has a sign.** A player's hit is asked before it is paid (`GuardianGiantShrugsOff`, right before
+  `PayShot`), so it costs no suit energy — a held beam's tick neither, and the Guardian speeder's laser keeps its cell's charge
+  (`LandVehicleWeaponHit`); a thrown block bounces off too. The players within `StatusRange` get the `WorldFx`
+  `guardian_giant_bounce` at the spot, at most one per 0.2 s and fight (`GuardianGiantArmour.SignSeconds`: energy no longer
+  slows free shots down), the player who struck `srv.giant.bounce` at most every ten seconds.
+- **While it collapses** it is beaten: a shot shows no bounce and no hint and is paid like any other. A friend's first hit
+  still makes them a fighter.
+
+It does not burn, the shock gloves and the resonance blaster do not push it, the
 machines' AI, damage aura and far-despawn skip it, and it takes no machine's slot in the spawn cap.
 
 ## The end
@@ -177,7 +196,8 @@ load. Everything else is this document's: found, scanned, on the map and in the 
 `GuardianGiantServerTests` (the gate in Peaceful and Creative, the Remnant era still waking, the stir's flicker and its
 warning per approach, the wake's lights and the rise removing only its own blocks, waking by mining, the leash lying down
 lit and healed, the restore of an awake record, the defeat — corpse, record, crates per fighter with a missing blueprint or
-a finished piece, achievement, story event, never waking again — the stomp's falloff and no block changed, the laser
+a finished piece, achievement, story event, never waking again; in `….Armour.cs` the hits that bounce off, the rage started
+by the hit, the rapid guns' interval, the held beam alone beating it, the sentry and the hunter robot — the stomp's falloff and no block changed, the laser
 stopped by a wall, the status message, the found marker) and `GuardianGiantAdminTests` (`/giant guardian`, `/tp giant`).
 Seams: `LayGuardianGiantForTest`, `TickGuardianGiantsForTest`, `StartGuardianGiantMoveForTest`,
 `DamageGuardianGiantForTest`, `ForgetGuardianGiantRuntimeForTest`, ….
@@ -257,6 +277,9 @@ local player on foot away from its centre: `GuardianGiantPose.WavePush` — `Kno
 up, both falling off like the damage (`WaveDamage`), nothing beyond the radius or more than `GuardianGiantRules.WaveHeight`
 (the server's own rule) above or below. `guardian_giant_rock` needs nothing more: the rock's impact is drawn on the move's
 clock.
+
+**A hit that bounced off** (`guardian_giant_bounce`, `GuardianGiantRules.BounceFx`): the flash, ring and sparks of a ship's
+shield at the spot, thrown back toward the player, with `ship_shield_hit` (`GuardianGiantView.Bounce`).
 
 **Lights.** The light blocks glow on their own; per-limb overlays blink on top — a slow soft pulse while calm, fast and
 brighter in the rage phase, a steady glow under reduced motion or reduced flashes — and flare with the summons and the

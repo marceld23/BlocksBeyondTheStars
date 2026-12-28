@@ -34,12 +34,13 @@ public sealed partial class GameServer
             return; // #4507: a roof cannon or the Guardian train's head — its own rules
         }
 
-        target.Hull -= damage;
         NoteCombat(session); // #2286: a blow landed — "Back to my ship" waits out the fight
-        if (!isCreature && OnGuardianGiantDamaged(target, session.State.PlayerId))
+        if (!isCreature && HitGuardianGiant(target, damage, session.State.PlayerId, session.State.Position, aimDir))
         {
-            return; // #3676: no push, no loot here — a guardian giant collapses at zero by its own rules
+            return; // #3676: no push, no loot here — a guardian giant is hurt, enrages and collapses by its own rules
         }
+
+        target.Hull -= damage;
 
         // 2026-09 (Valuma): a hit turns the shapeshifter on its attacker; at zero its disguise breaks instead of it dying.
         if (isCreature && IsSreekmakra(target) && OnSreekmakraHit(session, target))

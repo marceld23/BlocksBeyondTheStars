@@ -412,7 +412,7 @@ public sealed partial class GameServer
 
         if (firstHere && cruiser)
         {
-            SendVegaLine(session, "vega.cruiser.wreck_boarded", 2); // #3902: robots aboard, the bridge is at the front — also after the hint
+            SendVegaLine(session, "vega.cruiser.wreck_boarded", 2); // #3902: robots aboard, a machine flew it (#4740), the bridge is at the front — also after the hint
         }
         else if (firstHere && !hinted)
         {

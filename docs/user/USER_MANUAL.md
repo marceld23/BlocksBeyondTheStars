@@ -4181,7 +4181,13 @@ worlds created with a game version that has generation 43 have them; an older wo
     shadow.
   - **Its eyes glow** → a **laser** along its gaze — get behind a wall or a block; cover stops it.
   - **It tears a rock out of the ground** → it **throws** it at where you stood — keep moving.
-  - At **half its armour** it gets angry: it is faster, attacks more often and calls **two Guardian robots** (twice at most).
+  - At **half its armour** it gets angry at once: it is faster, attacks more often and calls **two Guardian robots** (twice at
+    most).
+  - **While it stands up and while it flies into its rage nothing can hurt it**: your hits bounce off with a flash and a
+    clang and cost no suit energy (nor the Guardian speeder's). Wait a moment, then strike again.
+  - Its armour also slows down **fast guns** (laser pistol, blasters, the Guardian laser's single shots): one shot about
+    every 0.8 seconds counts, the ones between bounce off and are free. Swords, bows, slower guns and the Guardian laser's
+    held beam work as always. Friends each count for themselves.
   - If you hide, it stands still and **searches** with its eye. It never breaks a block, and it never walks into deep
     water, into lava or down a cliff — and never far from where it lay. Hit it between its attacks: melee, guns, your
     base's sentry posts and your hunter robot all hurt it.
@@ -4283,10 +4289,13 @@ worlds created with a game version that has generation 43 have them; an older wo
 - Its **mega laser** warns you first: the barrel glows, a thin aiming line points at your ship and the HUD says so. Do a
   **barrel roll** just before it fires, fly out of its reach or get behind an asteroid. A hit never destroys a healthy
   ship at once. At half hull the cruiser gets angry, fires more often and calls two drones.
-- **Flying away is fine**: if nobody is near for a while, it jumps away again.
+- An **ion pulse** drops its shield at once.
+- **Flying away is fine**: if nobody is near for a while, it jumps away again. If you lose your ship to it, VEGA gives you
+  a short tip for the next try: use the ion pulse, and repair your hull first.
 - A beaten cruiser stays as a **wreck you can board** — dock, or go in through a hole on a spacewalk. Only robots are
   aboard. Every pilot who fought finds a crate of their own near the way in, and on the bridge stands a console with a
-  red light: a hacking chip turns it blue. The fight left its marks inside: charred plating round the holes, dark
+  red light: a hacking chip turns it blue. Nobody was at the controls – a machine flew the ship; VEGA tells you when you
+  come aboard, and the console shows a log about it. The fight left its marks inside: charred plating round the holes, dark
   screens and a few loose hull plates on the decks. Aboard, the line with your place says *Wreck of an escort cruiser*; it
   is not called a station.
 - **Scan the wreck** from your ship: it reads as an *Escort cruiser wreck*, and the first scan of each wreck is worth
