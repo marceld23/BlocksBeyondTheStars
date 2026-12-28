@@ -425,8 +425,8 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            _ressawMilk = OwnLit(new Color(0.91f, 0.92f, 0.97f), _armorTex);
-            _ressawPurple = OwnLit(new Color(0.294f, 0.165f, 0.471f), _armorTex);
+            _ressawMilk = OwnLit(RessawMilk, _armorTex);
+            _ressawPurple = OwnLit(RessawPurple, _armorTex);
             _ressawRed = OwnLit(new Color(0.541f, 0.110f, 0.141f), null);
             _ressawGlow = OwnLit(new Color(0.94f, 0.96f, 1f), null);
             if (_ressawGlow.HasProperty("_Floor"))

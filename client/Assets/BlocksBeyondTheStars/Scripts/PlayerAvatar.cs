@@ -1245,7 +1245,9 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            int before = _gearMask;
             _gearMask = mask;
+            RedressBody(before); // #4747: a closed suit covers the skin between its plates
             foreach (var g in _gear)
             {
                 if (g != null)
@@ -1834,6 +1836,7 @@ namespace BlocksBeyondTheStars.Client
         private void ApplyBodyPaint(int part)
         {
             ApplyBodyPaintCore(part);
+            CloseSuitOver(part); // #4747
             if (_shimmer)
             {
                 // #2291: the bake swapped these parts' materials under the cloak — remember the new ones, keep the glass.

@@ -224,6 +224,7 @@ namespace BlocksBeyondTheStars.Client
                 NoteTouch();
             }
 
+            SlotTap.Step();
             if (!_built)
             {
                 // Lazy build on the first frame: WorldRig assigns Game/Menu/Chat after AddComponent (so Awake
@@ -414,7 +415,7 @@ namespace BlocksBeyondTheStars.Client
             _built = true;
         }
 
-        /// <summary>The controls every context shows: the hotbar cycle (bottom-centre, above the hotbar), the menu (top-right),
+        /// <summary>The controls every context shows: the hotbar cycle (bottom centre; clear of the slots, #4748), the menu (top-right),
         /// the two list openers and VEGA's NEXT.</summary>
         private void BuildShared(Transform canvas)
         {
@@ -904,7 +905,26 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (e.pointerId >= 0 && TapHotbar(e.position))
+            {
+                return;
+            }
+
             Game?.Views.Vega?.TapAt(e.position);
+        }
+
+        /// <summary>#4748: a finger's tap on a hotbar slot picks it. A mouse on this pad (the Editor, a laptop with a touch
+        /// screen) picks nothing, as before.</summary>
+        private bool TapHotbar(Vector2 screenPos)
+        {
+            int slot = Game?.Views.Hud != null ? Game.Views.Hud.HotbarSlotAt(screenPos) : -1;
+            if (slot < 0 || TouchControlsUi.Active == null)
+            {
+                return false;
+            }
+
+            TouchControlsUi.Active.SlotTap.Tap(slot);
+            return true;
         }
 
         public void ResetDelta() => Delta = Vector2.zero;

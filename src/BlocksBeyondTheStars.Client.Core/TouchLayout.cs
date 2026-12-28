@@ -116,7 +116,8 @@ namespace BlocksBeyondTheStars.Client
         private static readonly TouchControlSpec[] Table =
         {
             // Shared: the move stick bottom left, the hotbar cycle and the two list openers bottom centre, the menu top right,
-            // VEGA's NEXT (its default spot — the touch layer moves it beside VEGA's speech panel).
+            // VEGA's NEXT (its default spot — the touch layer moves it beside VEGA's speech panel). The four around the hotbar
+            // step off its cells while it shows (TouchBarButtons, #4748).
             Spec(TouchControl.Stick, TouchCluster.Shared, 0f, 0f, 230f, 230f, 320f, null, string.Empty),
             Spec(TouchControl.Prev, TouchCluster.Shared, 0.5f, 0f, -360f, 130f, 90f, null, "◄"),
             Spec(TouchControl.Next, TouchCluster.Shared, 0.5f, 0f, 360f, 130f, 90f, null, "►"),

@@ -390,6 +390,13 @@ components, a category sidebar and blueprint state.
   (`PlayerAvatar.Distru.cs`). `PlayerAvatar` may not gain state (#4319), so its five materials are found again by name
   in the figure's own material list (`DistruMaterial`) instead of five new fields. An older client meets style 7 in the
   `default:` branch of each `Build…Set` and draws the plain piece of the slot (the generic bit stays set).
+  **Closed suits (#4747):** plates leave the joints free, but the DISTRU suit and the Ressaw diving suit are one piece.
+  `Client.Core/ClosedSuit.cs` says from the mask which body part wears what: the chest piece closes shoulders, arms and
+  elbows and gives the hands gloves, the leg piece closes pelvis, legs and knees; the feet are the boots' business.
+  `PlayerAvatar.ClosedSuit.cs` lays that cloth on inside `ApplyBodyPaint`, after the figure's own colour or painting and
+  before the cloak's glass, and `SetGear` runs those parts again when a closed piece comes on or goes off — so every order
+  of clothes, dye, painting and cloak ends in the same look. The first-person hand asks `SuitSleeve` for the same
+  colours. A new closed set is one more style in `ClosedSuit` and its two colours. Tests: `ClosedSuitTests`.
   **Clearance (#3752):** no face of a plate may lie in the plane of a face of the body box it covers — two such faces
   flicker against each other and the skin's colour flashes through the plate. The body boxes under the plates (pelvis,
   abdomen, chest, shoulders, upper leg) and the two plate boxes every set draws (`ChestPlate`: back 2 cm behind the body's

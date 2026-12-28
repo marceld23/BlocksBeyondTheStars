@@ -376,6 +376,7 @@ namespace BlocksBeyondTheStars.Client
             // own arm painting from the appearance editor, so first person matches third person (#1427).
             HeldItem.HandTintResolver = () => Settings?.ArmColor;
             HeldItem.HandPaintResolver = () => Settings?.ArmPixels;
+            SuitSleeve.Follow(this); // #4747: … or the sleeve and glove of a closed suit
 
             if (Loopback != null)
             {

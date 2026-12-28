@@ -85,7 +85,8 @@ namespace BlocksBeyondTheStars.Client
         private void RefreshHeldItem()
         {
             string key = Game?.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty;
-            bool dirty = Game != null && Game.HeldItemDirty; // appearance edit: same key, new arm paint (#1464)
+            bool newLook = Game != null && Game.HeldItemDirty; // same key, new arm: an appearance edit (#1464) …
+            bool dirty = SuitSleeve.TakeChange() | newLook;    // … or a closed suit put on or taken off (#4747)
             int slot = Game != null ? Game.SelectedHotbarSlot : -1;
             if (key == _heldKey && !dirty)
             {
@@ -108,7 +109,11 @@ namespace BlocksBeyondTheStars.Client
             _heldSlot = slot;
             _heldKey = key;
             _optic?.SetHeldItem(key); // swapping away from the binoculars can never strand a zoomed view
-            Game?.OnHeldItemChangedForSounders(key); // #3353: the Resonance Blaster in hand opens the melody bar
+            if (!sameItem || newLook)
+            {
+                Game?.OnHeldItemChangedForSounders(key); // #3353: the Resonance Blaster in hand opens the melody bar — new sleeves do not
+            }
+
             var (kind, tint, blockKey) = HeldItem.For(Game?.Content, key);
             _heldGloves = kind == HeldItem.Kind.Gloves;
             _heldPick = kind == HeldItem.Kind.Pick; // #3763: a pick mines without the drill's loop

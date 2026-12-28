@@ -265,8 +265,8 @@ public sealed class TouchHudLayoutTests
         var foot = TouchReservation.ForScreen(TouchCluster.OnFoot, 1920f, 1080f, 1f);
         var obstacles = VegaObstacles(foot, TouchCluster.OnFoot, gear: true);
         var panel = TouchCommsLayout.SpeechSpot(SpeechW, SpeechH, SpeechX, SpeechY, 272f, obstacles, 1, foot.CanvasW, foot.CanvasH);
-        AssertRect(new HudRect(464f, 472f, SpeechW, SpeechH), panel); // the lane ends at 456; the gear strip starts at 670
-        AssertRect(new HudRect(912f, 585.2f, 76.8f, 76.8f), TouchCommsLayout.NextSpot(panel, 76.8f, obstacles, foot.CanvasW, foot.CanvasH));
+        AssertRect(new HudRect(464f, 475.6f, SpeechW, SpeechH), panel); // the lane ends at 456; the gear strip starts at 670, ◄ at 673.6
+        AssertRect(new HudRect(912f, 588.8f, 76.8f, 76.8f), TouchCommsLayout.NextSpot(panel, 76.8f, obstacles, foot.CanvasW, foot.CanvasH));
 
         var flight = TouchReservation.ForScreen(TouchCluster.Flight, 1920f, 1080f, 1f);
         var inFlight = TouchCommsLayout.SpeechSpot(SpeechW, SpeechH, SpeechX, SpeechY, 272f, VegaObstacles(flight, TouchCluster.Flight, false), 1,
@@ -292,8 +292,9 @@ public sealed class TouchHudLayoutTests
     public void GearStrip_StaysPutWhereNothingIsInTheWay()
     {
         AssertRect(GearStrip, TouchReservation.ForScreen(TouchCluster.OnFoot, 1920f, 1080f, 1f).LiftClear(GearStrip, 8f));
-        // A 20:9 phone: ◄ and ACT follow the screen's centre (HUD 636… and 540…, from 724) and reach under the strip.
-        Assert.Equal(652f, TouchReservation.ForScreen(TouchCluster.OnFoot, 2400f, 1080f, 1f).LiftClear(GearStrip, 8f).Y, 2);
+        // A 20:9 phone: ◄ and ACT follow the screen's centre (HUD 636… and 540…) and stand over the slots there, from 673.6 on
+        // since #4748 (from 724 before): they reach under the strip.
+        Assert.Equal(601.6f, TouchReservation.ForScreen(TouchCluster.OnFoot, 2400f, 1080f, 1f).LiftClear(GearStrip, 8f).Y, 2);
     }
 
     [Theory]

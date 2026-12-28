@@ -381,9 +381,10 @@ namespace BlocksBeyondTheStars.Client
                 _hiddenForSpace = false;
                 _climbing = false; // no wall climbing out in space
                 string key = Game.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty;
-                if (key != _evaKey)
+                bool newSleeve = SuitSleeve.TakeChange(); // #4747: a suit put on or taken off out there
+                if (key != _evaKey || newSleeve)
                 {
-                    bool first = _evaKey == "\0";
+                    bool first = _evaKey == "\0" || key == _evaKey;
                     _evaKey = key;
                     var (k, t, bk) = HeldItem.For(Game.Content, key);
                     // Builds the holder if needed + rebuilds the mesh; a switch out there is drawn like on foot (#2778).

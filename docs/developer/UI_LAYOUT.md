@@ -181,9 +181,18 @@ with mouse, keyboard or pad, so the desktop layout never changes). From it:
   until one goes; the planet card is capped and scrolls its content;
 - VEGA's speech panel takes the free spot nearest its desktop one, measured every frame against the touch controls,
   the gear strip / melody bar / quick bar, the flight instruments and the chat lane (`Client.Core/TouchCommsLayout`,
-  `VegaPanel.Layout.cs`; 464–904 × 472–662 on foot at 16:9), and the touch layer's NEXT button sits right beside it;
+  `VegaPanel.Layout.cs`; 464–904 × 476–666 on foot at 16:9), and the touch layer's NEXT button sits right beside it;
 - the toast lane narrows past the controls beside it, the chat lane ends above RUN and the stick, the opened chat window stays
   under the top row, and the look pad lets taps through to the chat window and to the wreck / repair buttons.
+
+**The buttons around the hotbar (#4748).** ◄, ►, ACT and "…" are anchored at the bottom centre of the screen, the hotbar
+stands in the HUD's 1536-wide frame, so with the screen's shape and the UI scale they slide over each other.
+`Client.Core/TouchBarButtons` therefore moves a button that would lie on a slot (or on the open melody bar) to the nearest
+free spot — at 16:9 the arrows rise just over the bar, ► a little to the left of ATTACK. Without a hotbar (helm, vehicle)
+all four keep their places from the table. `TouchReservation.For` and `TouchControlsUi.PublishReservation` use the same
+rule, so the HUD's zones know the moved buttons. The pickup feed over the bar's right end steps left of the buttons that
+stand in its column, and a row that would still run into a control, the gear strip, VEGA's panel or the held item's name
+stands above it (`Client.Core/PickupFeedLayout`). `HotbarTouchTests` checks nine screens × seventeen UI scales.
 
 The browser's fullscreen button (bottom right of the page) pulls both short controls lines in
 (`TouchHudLayout.BrowserButtonInset`). `TouchHudLayoutTests` (Client.Tests) checks five aspects × three UI scales ×

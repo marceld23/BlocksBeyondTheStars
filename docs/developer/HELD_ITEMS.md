@@ -222,7 +222,9 @@ kept. The forearm under the fight gloves is dressed too; the glove itself is the
 arm, 30 cm of first-person arm for its whole length (`HandForms.PaintedForearm`) and the upper arm behind it, so a painted
 trim has the width and place it has on the avatar whatever the length of the sleeve (`PlayerAvatar.PaintedArmUv`). There is
 no plain cuff on a painted arm. Without a painting the sleeve and the glove wear the suit's arm colour, hem and cuff 0.7 of
-it. The glove shines a little (`ModelGloss.Glove`), the cloth does not.
+it. The glove shines a little (`ModelGloss.Glove`), the cloth does not. Under a closed suit (the DISTRU suit, the Ressaw
+diving suit, #4747) every first-person hand, shaped or plain boxes, wears the suit's cloth and glove instead
+(`SuitSleeve`), and is built again when that suit comes on or goes off.
 
 **Switch.** `HeldHandLook.Off` (`hand=off`) draws the boxes again. Tests: `HandFormsTests`,
 `AvatarPaintOrientationEditModeTests.TheShapedHand_WearsTheArmsPainting_OnTheRightSides`.

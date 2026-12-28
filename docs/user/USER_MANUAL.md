@@ -437,7 +437,8 @@ cutscene they step aside — tap its **Skip** button to leave it, or the **Conti
 |---|---|
 | **Left stick** (bottom-left) | Move / thrust / steer |
 | **Drag** anywhere on the right | Look / steer the ship — a clear swipe that starts on a button (JUMP, MINE, FIRE, …) turns the view too while the button stays pressed, so you can hold MINE and sweep along a wall. Only the buttons act: touching the stick or the free screen never mines, places or fires |
-| **◄ ►** | Cycle hotbar slot (ship-systems bar — laser ↔ tractor beam — at the helm) |
+| **Tap a hotbar slot** | Select it — on foot and on a spacewalk. A swipe that starts on the bar still turns the view; while the melody bar is open, its tones take the taps |
+| **◄ ►** (beside the hotbar — above or below it, depending on the screen) | Cycle hotbar slot (ship-systems bar — laser ↔ tractor beam — at the helm) |
 | **…** (beside ►) | **Hotbar slot actions** on the selected slot (see §5); shown only when the menu can open |
 | **ACT** (beside ◄) | **Actions** — a list of everything you can do right now: rotate the held block, trade / dock with the player beside you, undock, back to my ship from a friend's ship, dock / undock / go over to the docked ship at the helm and on a spacewalk, loot / stash, repair a wreck, lamp, thermal vision, deploy a station in EVA, leave / refuel the speeder, … Tap an entry to do it. Shown only when something applies. A hint on screen that reads "ACT: undock" or "Store all materials (ACT)" means: find it in this list |
 | **NEXT ▶** (top-centre) | **VEGA: continue** — advance or dismiss the ship AI's line; also opens the folded VEGA tab; shown only while a line is up |
@@ -2054,12 +2055,15 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     atmosphere and on worlds without air the tank counts down as usual. Three pieces do nothing special. The backpack
     and the hose belong to the suit, so the back and tank slots stay free for a jetpack and a tank.
   - **What armour looks like on you:** a chest piece plates your **upper arms, forearms and waist** too, a leg piece
-    your **shins** — so a full set covers most of your figure (your hands stay free). Every set has its own outline:
+    your **shins** — so a full set covers most of your figure (your joints and hands stay free). Every set has its own outline:
     the iron set is plain, the titanium set has a crest, a visor brim and two-tier shoulder pads, the guardian set
     a helmet closed at the front with a narrow blue slit before the eyes (#4679), cheek guards, short fins on the crown
     and stepped shoulders, the Sounders' obsidian set its tall ear fins and
     domed shoulders, the DISTRU suit a closed yellow hood with a black breathing mask, two tubes at the cheeks and a
-    glass eye strip, a black backpack with a hose and black boots. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
+    glass eye strip, a black backpack with a hose and black boots. Two suits are **closed**: under the chest piece of the
+    DISTRU suit and of the Ressaw diving suit your arms and hands are the suit's own (yellow with black gloves, milky
+    white with purple gloves), under the leg piece your legs and knees — in first person too, whatever colour or painting
+    you wear. Take the piece off and your own look is back. The **obsidian boots** come with the obsidian armour's blueprint; the quiet steps of the
     obsidian set still need only helmet, chest and legs.
   - **Robber disguise** — the **robber mask** (head, with two breathing filters) and the black **robber jacket**
     (chest), sewn by hand from **robber cloth** that robbers drop. They protect you not at all, but wearing **both**,
