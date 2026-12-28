@@ -644,6 +644,11 @@ internal static class WorldEndpoints
             log.LogWarning("World {Id}: the save could not be folded into one file ({Problem}); the download may miss the newest changes.", world.Id, problem);
         }
 
-        return Results.File(SavePaths.ReadOnce(copy), "application/octet-stream", $"{world.Id}-world.db");
+        ctx.Response.OnCompleted(() =>
+        {
+            File.Delete(copy);
+            return Task.CompletedTask;
+        });
+        return Results.File(copy, "application/octet-stream", $"{world.Id}-world.db");
     }
 }

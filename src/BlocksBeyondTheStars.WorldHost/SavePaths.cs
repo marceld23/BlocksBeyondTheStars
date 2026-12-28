@@ -49,10 +49,6 @@ public static class SavePaths
         }
     }
 
-    /// <summary>Reads such a copy; the file goes when the reader is closed (the answer that sends it does that).</summary>
-    public static FileStream ReadOnce(string copy)
-        => new(copy, FileMode.Open, FileAccess.Read, FileShare.Delete, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
-
     /// <summary>Throws away what a WorldHost that was killed during an upload left behind. For the start, before any request:
     /// nothing else ever looks at these files, and they are copies of players' worlds.</summary>
     public static void ClearUploads(WorldHostConfig config)
