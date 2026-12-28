@@ -46,7 +46,7 @@ public sealed class BaseResidentTextTests
         string text = BaseResidentText.Format(TwoResidents(), Localizer("en"));
         Assert.Equal(
             "Who lives here — 2/5\n"
-            + "Every bed inside your base brings one more resident — up to 5.\n"
+            + "Every bed inside your base brings one more resident — up to 5. A player's own bed doesn't count.\n"
             + "• Mila (first to move in) — Craftsman · working · 12 m to the northeast · no bed yet\n"
             + "• Jonas — Settler · not here right now · has a bed",
             text);
@@ -57,7 +57,7 @@ public sealed class BaseResidentTextTests
     {
         string text = BaseResidentText.Format(TwoResidents(), Localizer("de"));
         Assert.Contains("Wer hier wohnt — 2/5", text, StringComparison.Ordinal);
-        Assert.Contains("Jedes Bett in deiner Basis bringt einen Bewohner mehr — bis zu 5.", text, StringComparison.Ordinal);
+        Assert.Contains("Jedes Bett in deiner Basis bringt einen Bewohner mehr — bis zu 5. Eigene Betten von Spielern zählen nicht mit.", text, StringComparison.Ordinal);
         Assert.Contains("• Mila (zuerst eingezogen) — Handwerker · arbeitet · 12 m Richtung Nordosten · noch kein Bett", text, StringComparison.Ordinal);
         Assert.Contains("• Jonas — Siedler · gerade nicht da · hat ein Bett", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[", text, StringComparison.Ordinal); // every key resolved

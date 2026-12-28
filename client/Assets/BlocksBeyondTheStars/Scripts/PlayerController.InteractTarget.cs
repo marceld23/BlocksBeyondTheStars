@@ -27,6 +27,7 @@ namespace BlocksBeyondTheStars.Client
             public string BeaconLabel = string.Empty;
             public NetContainer Crate;
             public int Door;
+            public float DoorInFront = float.PositiveInfinity; // #4743: how far away the door stands that hides what is behind it
             public int Beam;
             public int Cube;
             public string CubeGame = string.Empty;
@@ -52,6 +53,7 @@ namespace BlocksBeyondTheStars.Client
                 BeaconId = Door = Beam = Cube = Factory = Fragment = Npc = PosterId = SignId = 0;
                 BeaconLabel = CubeGame = GiftItem = PosterFrame = SignFrame = string.Empty;
                 PosterAimed = SignAimed = false;
+                DoorInFront = float.PositiveInfinity;
                 Crate = null;
                 Lift = null;
                 Companion = null;
@@ -69,19 +71,17 @@ namespace BlocksBeyondTheStars.Client
         private LandedShipModel _targetShip;
 
         /// <summary>Gathers this frame's facts and publishes the pick (<see cref="GameBootstrap.Interaction"/>, the person it
-        /// names). <paramref name="handDoor"/> is the hand door E works, <paramref name="doorAimed"/> whether it is the one under
-        /// the crosshair.</summary>
-        private void ResolveInteraction(int handDoor, bool doorAimed)
+        /// names). <paramref name="handDoor"/> is the door E works, <paramref name="doorAimedAt"/> how far away it stands under
+        /// the crosshair (infinite: it is not the aimed one).</summary>
+        private void ResolveInteraction(int handDoor, float doorAimedAt)
         {
             _facts.Clear(); // _aim was reset and the aimed world cell read by PublishAimState this frame
+            GatherDoorFacts(handDoor, doorAimedAt); // before the people: a shut door hides them
             GatherAimedBlockFacts();
             GatherLiftFacts(); // #3171: after the aimed blocks — the platform hides the motor under it
             GatherAimedNpcFact();
             GatherAimedCompanionFact(); // #3394: the own robot — E talks to it
             _facts.LookedStation = _lookedStation;
-            _aim.Door = handDoor;
-            _facts.AimedDoor = handDoor != 0 && doorAimed;
-            _facts.NearDoor = handDoor != 0 && !doorAimed;
             GatherNearbyFacts();
             FilterInteractionOverThere(); // #3906: over there only a rune stone and those who live there (PlayerController.OtherSide.cs)
 
@@ -97,6 +97,18 @@ namespace BlocksBeyondTheStars.Client
             bool robot = Game.Interaction is InteractKind.AimedCompanion or InteractKind.GiveCompanion;
             Game.InteractCompanionName = robot ? CompanionAim.DisplayName(_aim.Companion) : string.Empty;
             Game.InteractGiftItem = Game.Interaction == InteractKind.GiveCompanion ? _aim.GiftItem : string.Empty; // #3398/#3399
+        }
+
+        /// <summary>The door E works. #4743: one that is shut, or that the key in the hand is for, goes before what the aim ray
+        /// finds behind it.</summary>
+        private void GatherDoorFacts(int door, float aimedAt)
+        {
+            bool aimed = door != 0 && !float.IsPositiveInfinity(aimedAt);
+            _aim.Door = door;
+            _facts.AimedDoor = aimed;
+            _facts.NearDoor = door != 0 && !aimed;
+            _facts.DoorFirst = aimed && Game.Views.Doors.Locks.GoesFirst(door);
+            _aim.DoorInFront = _facts.DoorFirst ? aimedAt : float.PositiveInfinity;
         }
 
         /// <summary>The blocks under the crosshair: the own beacon, the boarded station's core, a crate, a bio lab in reach, a
@@ -162,6 +174,11 @@ namespace BlocksBeyondTheStars.Client
             if (_targetAimed && LiftRiding.HidesCell(_aim.Lift, _targetHit.x, _targetHit.y, _targetHit.z, Game.Circumference))
             {
                 _facts.CrystalDevice = _facts.MissionBoard = _facts.HoloComputer = _facts.LightSwitch = false;
+                if (_facts.PointedLamp)
+                {
+                    _facts.PointedLamp = false; // #4745
+                    LampPointer?.AimAtNothing();
+                }
             }
         }
 
@@ -229,7 +246,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3 o = Camera.transform.position, d = Camera.transform.forward, p = transform.position;
             // #4027: the ray runs past the figure in third person; the talk reach is measured from the body anyway.
             var npc = NpcAim.Aimed(Game.Npcs, o.x, o.y, o.z, d.x, d.y, d.z, AimRayLength, p.x, p.y, p.z, Game.Circumference, out float npcDistance);
-            if (npc == null)
+            if (npc == null || _aim.DoorInFront < npcDistance)
             {
                 return;
             }
@@ -259,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3 o = Camera.transform.position, d = Camera.transform.forward, p = transform.position;
             var robot = CompanionAim.AimedOwnRobot(Game.Creatures, Game.LocalPlayerId, o.x, o.y, o.z, d.x, d.y, d.z, AimRayLength,
                 p.x, p.y, p.z, Game.Circumference, out float robotDistance);
-            if (robot == null)
+            if (robot == null || _aim.DoorInFront < robotDistance)
             {
                 return;
             }
@@ -377,7 +394,8 @@ namespace BlocksBeyondTheStars.Client
                     break;
                 case InteractKind.HoloComputer:
                 case InteractKind.LightSwitch:
-                    UseAimedDevice(kind); // #4583, #4587 (PlayerController.UsedDevices.cs)
+                case InteractKind.PointedLamp:
+                    UseAimedDevice(kind); // #4583, #4587, #4745 (PlayerController.UsedDevices.cs)
                     break;
                 default:
                     RunNearbyInteraction(kind);

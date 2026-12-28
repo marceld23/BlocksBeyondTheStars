@@ -1388,6 +1388,12 @@ round.
   tank. Press **E** on a placed bed to make it your **home spawn** (same death choice as the tank), and
   resting near it slowly mends your health — but a bed never feeds you and never recharges the suit;
   those stay the heal tank's job. A bed is **two cells long**: the foot half lands on the cell you are facing.
+- **Your own bed at home.** Press **E** on a bed in your own base (or in an ally's) and it is **your bed** from then on,
+  with a line that says so: no settler takes it, and it does not count for how many people live there. Whoever slept in it
+  gets another bed or waits for one; when there are fewer beds than people, somebody moves out as always. Every
+  player in a base can have a bed of their own. It stays yours until the bed is taken away or you set your home spawn
+  somewhere else. In a world you already play it starts the next time you use your bed. Crew bunks are never taken by
+  settlers anyway.
 - **Abandoned beds.** In a world created with this version or later, the beds in ruins and wrecks — a fallen
   village, the buried G.D.S. ruins, a giant ship wreck on a planet or in space — are **abandoned beds**: they look
   like any bed, but nobody lives there any more. You cannot lie down in one or make it your home spawn, it does not
@@ -2254,19 +2260,25 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   of the doorway don't count as wall. **Every door holds air** at a base and on a station (see *Bases (Grundstein)*): a closed
   room behind any door breathes, and a door is a bulkhead — a hole in one room never empties the rooms behind it.
   A door is as protected as the walls around it: in someone else's base, only they and their allies can take it down.
-- **Keys and locks:** a **Blank Key** (one iron ingot, by hand) locks a **wooden** or **hinged door** you hung yourself.
+- **Keys and locks:** a **Blank Key** (one iron ingot, by hand) locks **every door you hung yourself**.
   Hold the blank key, stand at your door and press **E**: give the door a **name** (up to 24 letters, checked like a
   sign's text) and the blank becomes its key — *"Workshop key"*. The name floats over the door. With the key in your hand
   **E** locks the door, and **E** again unlocks and opens it; the line over the door always says what E does. An
   unlocked door opens and closes as always, whatever you hold. A **locked** door stays shut for everybody without the
-  key, you included, and says which key it needs.
+  key, you included, and says which key it needs and whose door it is.
+  - **Sliding** and **energy doors** you hung yourself take a key too: look at the doorway with the blank or the key in your
+    hand and press **E**. Unlocked they open by themselves as before, locked they stay shut.
+  - With the key in your hand **E** is for the door you look at, also when a crate or a bed stands behind it. The same goes
+    for any hand door that is shut. To use the crate, step through the doorway or take something else in your hand.
   - **Whoever holds the key gets in.** Give it away, trade it, put it into a crate. For a **spare key** hold another
     blank at your own door and press **E** — also when you lost the first one.
-  - A **double door** has one lock and one name. Settlers and crew do not open a locked door and look for another way.
+  - A **double door** has one lock and one name; so does a wider gate of doors side by side. For settlers and crew a
+    **locked door is a wall**: they look for another way. Lock the only door between them and their beds or their work and
+    they cannot get there.
   - **Taking it down:** a locked door comes off only for its owner (or an admin), wherever it hangs. You get the plain
     door back; the name and the lock are gone, and the old key fits no other door.
-  - **Sliding** and **energy doors** open by themselves and take no key; neither do the doors of ships and villages. A
-    **crystal conduit** beside the door decides instead of the key.
+  - The doors of ships, villages and stations take no key. A **crystal conduit** beside the door decides instead of the
+    key.
 - The **transmuter** (the *matter forge* block or ship module, both unlocked as a blueprint) compacts spare terrain
   (sand, dirt, stone, …) into *matter dust* and synthesises it back into ore — a sink for surplus digging.
   With the **matter resynth** blueprint it also rebuilds titanium, silver and cobalt ore and lithium from dust
@@ -3851,7 +3863,10 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   off and on.
 - **Light switch.** Made at the **workshop** (no blueprint) and placed on a wall. It needs no conduit: you pick its lamps
   from a list. The first **E** opens that list; later **X** ("Connect lamps") opens it again — with a gamepad or on a
-  tablet you find "Connect lamps" in the **Actions** list. The list shows every lamp within 16 blocks with its distance and
+  tablet you find "Connect lamps" in the **Actions** list. **Point at lamps** in that list lets you choose in the world:
+  walk around, look at a lamp and press **E** to connect or disconnect it, also in the next room. Connected lamps have a
+  frame. **Esc** ends it (**B** on a gamepad, the **Done** button on a tablet), and so does opening a menu or walking away.
+  The lamp of the row you point to in the list has a frame too. The list shows every lamp within 16 blocks with its distance and
   direction, and you connect up to **16** of them: furniture lamps, modern lamps, light blocks, strip lights, lanterns and
   torches. From then on **E** turns them all off, or all on when none is lit. One lamp may hang on several switches. A
   lamp with a crystal conduit beside it keeps following the Crystal Net. Anybody may press your switch, but only
@@ -4785,6 +4800,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   fortress), and your residents walk that far too. On a huge base a bed out in the open yard may take a few seconds
   before it counts — the base checks a big wall ring bit by bit. A **village's own** beds, shops and machines never count for your base, even when your
   walls take the village in — the villagers keep their homes; what you build there yourself counts as usual.
+  A bed that is a player's own (see *Your own bed at home*) brings nobody.
   **Placing a bed tells you what it did**: *"This bed counts — residents 2/32"*, that it is
   outside your base, or that your base is full; aiming at your own core shows *Residents: 2/32* too. Residents
   **take stairs, not ladders** — build a staircase to the upper floors (one-block steps; the hole in the ceiling only
@@ -4799,7 +4815,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
 - **Who lives here?** Press **E** at your own base core: under the rename field a list shows **everyone who lives at
   the base** — name and job, what they are doing right now (working, resting, asleep …), **where they are** from the
   core (*"12 m to the northeast"*, or *"not here right now"*) and whether they **have a bed**. While there is room it
-  also reminds you that every bed brings one more resident. A long list scrolls (mouse wheel or the scrollbar).
+  also reminds you that every bed brings one more resident, except a player's own bed. A long list scrolls (mouse wheel or the scrollbar).
 - **E to talk.** Look at someone (or stand next to them with nothing else around) and the prompt shows
   *"Talk to … (E)"*. **Everyone talks about their job** — the trader, the quartermaster, the guard, the gardener, the
   craftsman, the woodcutter of a *Lumberjack* base and every profession; a resident without a post talks about the

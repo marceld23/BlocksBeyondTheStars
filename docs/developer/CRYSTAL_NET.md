@@ -688,8 +688,8 @@ ids; see `SaveCompatibilityTests`). What changed, part by part:
 - **Door owner (#2253).** `ServerDoor.Owner` (persisted in the `door` table, new `owner` column): a door a player hung
   follows only the cells of its owner and the owner's alliance; an old door adopts the first player who wires it;
   stamped doors follow only world circuits and public cells (`CrystalMayDriveDoor`).
-- **Door key (#4620).** A hand door may also have a lock (`ServerDoor.LockId`, `Locked`; `DoorLockSystem`). The net wins:
-  while `Mode` is not Normal, the key is refused with a text of its own and `Locked` keeps its value, so the lock counts
+- **Door key (#4620, #4743).** A door a player hung may also have a lock (`ServerDoor.LockId`, `Locked`;
+  `DoorLockSystem`). The net wins: while `Mode` is not Normal, the key is refused with a text of its own and `Locked` keeps its value, so the lock counts
   again once the cable is gone. A HeldOpen door is open for everyone, locked or not. Saving a door goes through
   `GameServer.StoreDoor`, so adopting an owner here never drops the lock. See
   [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md).

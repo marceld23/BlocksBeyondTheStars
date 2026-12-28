@@ -145,7 +145,7 @@ amount.
 | `dialog:done` | An NPC dialog was talked through to its end node. Arg: the dialog key. |
 | `disc:decoded` | A Song Disc was decoded at a Song Spindle (the note-key minigame accepted, or skipped after help). Arg: the disc's item key. |
 | `disc:inserted` | A Song Disc was put into the disc socket of the obsidian armour. Arg: the disc's item key. |
-| `door:opened` | A hand-operated door (wood, hinge) was opened by the player. Arg: the door kind. |
+| `door:opened` | A door was opened by the player: a hand door (wood, hinge), or any door they unlocked with its key. Arg: the door kind. |
 | `eat:any` | Real food was eaten (an item with hunger value). Arg: the item key. |
 | `echo:freed` | ECHO, VEGA's sister core, was freed at the bridge console of an escort cruiser's wreck — once per player. No arg. |
 | `echo:questioned` | An Echo (a vanished Sounder) was questioned to the end of its dialog, once per Echo and player. Arg: the Echo id (`elora`, `kamo`, `feya`, `tini`). |

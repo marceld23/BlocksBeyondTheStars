@@ -406,6 +406,44 @@ public sealed class LightSwitchTests : IDisposable
         }
     }
 
+    /// <summary>#4745: a lamp in the next room is connected from beside the lamp, away from the switch.</summary>
+    [Fact]
+    public void BesideTheLamp_ItConnectsAndDisconnects_ButOnlyWithinTheRangeOfTheSwitch()
+    {
+        var server = NewServer("switch_beside_lamp", out var repo);
+        using (repo)
+        {
+            var lamp = new Vector3i(Switch.X + 14, 200, 1);
+            var far = new Vector3i(Switch.X + LightSwitchRules.Range + 2, 200, 1);
+            var p = WithSwitch(server);
+            Stamp(server, lamp, "lantern");
+            Stamp(server, far, "lantern");
+            Pick(server, p, lamp); // from beside the switch, as before
+            Assert.Equal(new[] { lamp }, server.LightSwitchLampsForTest(Switch));
+            Drop(server, p, lamp);
+
+            p.State.Position = new Vector3f(lamp.X, 200, 2);
+            Pick(server, p, lamp);
+            Assert.Null(LastRefusal(p));
+            Assert.Equal(new[] { lamp }, server.LightSwitchLampsForTest(Switch));
+            Assert.Equal(1, LastList(p).Picked); // the answer the frames are drawn from
+            Pick(server, p, far);
+            Assert.Equal("@srv.light_switch.too_far", LastRefusal(p));
+
+            Flip(server, p); // the switch itself still wants a hand on it
+            Assert.Equal(("@out_of_reach", "lantern"), (LastRefusal(p), KeyAt(server, lamp)));
+
+            Drop(server, p, lamp);
+            Assert.Empty(server.LightSwitchLampsForTest(Switch));
+
+            p.State.Position = new Vector3f(Switch.X + 7, 200, 60); // near neither
+            int refusals = _t.To<ActionRejected>(p).Count;
+            Pick(server, p, lamp);
+            Assert.Equal(("@out_of_reach", refusals + 1), (LastRefusal(p), _t.To<ActionRejected>(p).Count));
+            Assert.Empty(server.LightSwitchLampsForTest(Switch));
+        }
+    }
+
     [Fact]
     public void ReachIsChecked_AndAWatcherDoesNothing()
     {

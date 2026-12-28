@@ -64,7 +64,7 @@ public sealed partial class GameServer
     {
         public int BaseId;
         public string WorldId = string.Empty;
-        public readonly List<Vector3i> BedHeads = new();    // one entry per bed (the head cell; legacy one-cell beds too)
+        public readonly List<Vector3i> BedHeads = new();    // one entry per bed (the head cell; legacy one-cell beds too), without the players' own
         public readonly List<Vector3i> Seats = new();       // chair / bench cells
         public readonly List<Vector3i> VendorPosts = new(); // station_vendor cells
         public readonly List<Vector3i> Boards = new();      // mission_board cells
@@ -417,7 +417,8 @@ public sealed partial class GameServer
 
         if (block == _ixBed)
         {
-            if (form != (int)BlockShape.BedFoot)
+            // #4744: a player's own bed is not for the residents.
+            if (form != (int)BlockShape.BedFoot && !_ownBedSystem.IsTaken(b.Planet, cell, b.OwnerId))
             {
                 idx.BedHeads.Add(cell); // the head of a two-cell bed, or a legacy one-cell bed — never the foot (one bed, one resident)
             }

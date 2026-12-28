@@ -78,6 +78,15 @@ forges, crops, hydro trays, saplings, sentry posts.
   (`MachineCellInside` — a machine is often stacked or under a shelf). Cached on the index (`FoundingMachines`) until its
   next rebuild; a founded base never asks. Since one bed founds a base, that bed brings two people (the founder and its
   own resident).
+- **A player's own bed (#4744, `OwnBedSystem`):** setting the respawn point at a bed of an own or allied base claims it.
+  The claim is the optional field `PlayerState.CustomSpawnBed` (the head cell as `"x,y,z"`, on `CustomSpawnBodyId`), so an
+  old save has none until the bed is used again. `ClassifyBaseIndexCell` leaves a claimed bed out of `BedHeads` — with it
+  go the count, the founding rule and the free beds. A claim is read from all stored players once, so it holds while its
+  owner is offline. It ends when the respawn point moves (another bed, a heal tank, a crew bunk) or when the block is no bed
+  any more (`OnFurnitureCellSet`). A friend's claim counts only while the alliance or the crew lasts (`RefreshBasesFor`
+  recounts); after that it ends as soon as the base's owner or an ally uses the bed. A bed has one owner; a second player gets
+  the respawn point only. The resident who slept there looks for a bed first and is not the one who moves out while somebody
+  else sleeps rough (`NextToLeave`).
 - **What a placed bed did (#2679, `OnBaseBedPlaced`, from the placement path):** a bed within the reach of a base its
   placer owns or is allied with — not aboard a parked ship, not on a station — rescans that base at once and tells the
   placer, resolved on the server in their language (two numbers do not fit one `@srv.*:arg` token):
@@ -119,7 +128,7 @@ forges, crops, hydro trays, saplings, sentry posts.
   when it changed, so a reload or a return to the planet respawns the same people in the same beds at the same jobs.
   Additive JSON, no save bump; a dissolved base's entry is pruned by `SweepDissolvedBaseResidents`. Per scan:
   1. a resident whose bed is no longer in the index *lost it in this scan*;
-  2. count unchanged (`min(32, 1 + beds)` once founded — a plan with slot 0 is founded). The surplus moves out: first a
+  2. count unchanged (`min(32, 1 + beds)` once founded, players' own beds aside — a plan with slot 0 is founded). The surplus moves out: first a
      resident who lost the bed in this scan, else the bedless resident with the highest slot, never slot 0;
   3. whoever is missing moves in at the **lowest free slot** (look, name and memory follow from the slot — a rebuilt
      bed brings back the same person — and are pinned in the record from then on);

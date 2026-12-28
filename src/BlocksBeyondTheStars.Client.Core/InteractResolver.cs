@@ -52,7 +52,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A ship station under the crosshair (cockpit, workshop, cargo, …).</summary>
         LookedStation,
 
-        /// <summary>A hand door under the crosshair — open or close it.</summary>
+        /// <summary>A door under the crosshair: a hand door (open or close it), or any door a player built that the key or the
+        /// blank in the hand is for (#4743).</summary>
         AimedDoor,
 
         // ---- the proximity tier: what stands beside the player ----
@@ -161,6 +162,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4587: a light switch under the crosshair (a world or a hull cell) — its lamps go on or off; one without
         /// lamps opens its list. Of the AIMED tier, after the holo computer. Appended so no stored value moves.</summary>
         LightSwitch,
+
+        /// <summary>#4745: a lamp under the crosshair while the lamps of a light switch are pointed out
+        /// (<see cref="LampPointing"/>) — E connects or disconnects it. Of the AIMED tier, before every other use of the block:
+        /// the player asked for it. Appended so no stored value moves.</summary>
+        PointedLamp,
     }
 
     /// <summary>
@@ -190,6 +196,10 @@ namespace BlocksBeyondTheStars.Client
         public string LookedStation { get; set; } = string.Empty;
 
         public bool AimedDoor { get; set; }
+
+        /// <summary>#4743: the aimed door hides what is behind it: it is shut, or the key or the blank in the hand is for it
+        /// (<see cref="DoorLockState.GoesFirst"/>). The aim ray runs through doors, so a crate behind one is aimed at too.</summary>
+        public bool DoorFirst { get; set; }
         public bool BeamPad { get; set; }
         public bool NearDoor { get; set; }
         public bool DataCube { get; set; }
@@ -260,6 +270,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4587: a light switch is under the crosshair, in aim reach (a world or a hull cell).</summary>
         public bool LightSwitch { get; set; }
 
+        /// <summary>#4745: the lamps of a light switch are pointed out, and one is under the crosshair.</summary>
+        public bool PointedLamp { get; set; }
+
         /// <summary>#4565: the nearest container in reach is one E may loot (<see cref="InteractReach.UseLoots"/>).</summary>
         public bool LootNear { get; set; }
 
@@ -271,7 +284,7 @@ namespace BlocksBeyondTheStars.Client
             Factory = NetFragment = Vendor = TalkNear = OnLift = UsableBlock = AimedCompanion = HoldsRobotGear = false;
             AimedPoster = AimedSign = TradeMachine = ArcadeMachine = ParcelStation = TuningConsole = VehicleWorkshop = false;
             AimedScreen = AimedItemFrame = Wardrobe = Toilet = LootNear = AimedPinboard = false;
-            HoloComputer = LightSwitch = false;
+            HoloComputer = LightSwitch = PointedLamp = DoorFirst = false;
             LookedStation = NearStation = string.Empty;
         }
     }
@@ -304,7 +317,8 @@ namespace BlocksBeyondTheStars.Client
                 || kind is InteractKind.TradeMachine or InteractKind.ArcadeMachine or InteractKind.ParcelStation
                     or InteractKind.TuningConsole or InteractKind.AimedSign or InteractKind.VehicleWorkshop
                     or InteractKind.AimedScreen or InteractKind.AimedItemFrame or InteractKind.Wardrobe or InteractKind.Toilet
-                    or InteractKind.AimedPinboard or InteractKind.HoloComputer or InteractKind.LightSwitch;
+                    or InteractKind.AimedPinboard or InteractKind.HoloComputer or InteractKind.LightSwitch
+                    or InteractKind.PointedLamp;
 
         /// <summary>Whether the target names itself with a label in the world (a door, a data cube, a net fragment, a
         /// factory terminal) — the HUD's prompt line leaves it to that label.</summary>
@@ -327,6 +341,8 @@ namespace BlocksBeyondTheStars.Client
         private static InteractKind ResolveAimed(InteractFacts f)
             => f.AimedNpc ? (f.AimedNpcTrades ? InteractKind.AimedTrade : InteractKind.AimedTalk)
                 : f.AimedCompanion ? (f.HoldsRobotGear ? InteractKind.GiveCompanion : InteractKind.AimedCompanion) // #3398/#3399
+                : f.AimedDoor && f.DoorFirst ? InteractKind.AimedDoor // #4743: before everything behind it
+                : f.PointedLamp ? InteractKind.PointedLamp // #4745
                 : f.OwnBeacon ? InteractKind.OwnBeacon
                 : f.OwnBase ? InteractKind.OwnBase
                 : f.BasePad ? InteractKind.BasePad

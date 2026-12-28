@@ -102,7 +102,8 @@ public sealed class LightSwitchRowsTests
         {
             var loc = Text(language);
             foreach (string key in new[] { "ahead", "behind", "left", "right", "above", "below", "on", "off", "networked", "pick", "drop",
-                         "where", "where_one", "title", "hint", "count", "none", "interact", "connect" })
+                         "where", "where_one", "title", "hint", "count", "none", "interact", "connect",
+                         "point", "point_hint", "point_done" })
             {
                 Assert.True(loc.Has("ui.light_switch." + key), language + ": ui.light_switch." + key);
             }

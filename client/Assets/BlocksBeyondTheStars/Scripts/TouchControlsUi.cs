@@ -379,10 +379,13 @@ namespace BlocksBeyondTheStars.Client
             return loc != null ? loc.Get(key) : fallback;
         }
 
+        /// <summary>The layer of the touch controls. Its look pad takes every tap below it.</summary>
+        public const int SortingOrder = 100;
+
         private void Build()
         {
             var canvas = UiKit.CreateCanvas("TouchControls");
-            canvas.sortingOrder = 100; // above the HUD; menus hide these controls so no fight there
+            canvas.sortingOrder = SortingOrder; // above the HUD; menus hide these controls so no fight there
             _rootPanel = canvas.gameObject;
 
             // Full-screen look pad FIRST (bottom sibling) so buttons/stick placed after sit on top of it and

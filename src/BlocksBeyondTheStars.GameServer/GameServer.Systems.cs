@@ -38,6 +38,7 @@ public sealed partial class GameServer : IServerHost
     private MarketLedger _marketLedger = null!;
     private NpcWorkSystem _npcWorkSystem = null!;
     private ObserverSystem _observerSystem = null!;
+    private OwnBedSystem _ownBedSystem = null!;
     private PeacefulGuardianSystem _peacefulGuardianSystem = null!;
     private SchoolDaySystem _schoolDaySystem = null!;
     // ShipExtension: ShipExtensionGeometry is a static class (the glue stays in GameServerShipExtension.cs) — no field.
@@ -75,6 +76,7 @@ public sealed partial class GameServer : IServerHost
         _marketLedger = new MarketLedger(_repo, _content.Market, _log);
         _npcWorkSystem = new NpcWorkSystem(this);
         _observerSystem = new ObserverSystem(this, _repo, _config);
+        _ownBedSystem = new OwnBedSystem(this, _repo, _log);
         _peacefulGuardianSystem = new PeacefulGuardianSystem(this);
         _schoolDaySystem = new SchoolDaySystem(this);
         // ShipExtension: ShipExtensionGeometry is static — nothing to build.

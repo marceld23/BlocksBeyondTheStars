@@ -160,8 +160,9 @@ public sealed partial class GameServer
         p.CustomSpawnBodyId = session.CurrentLocationId;
         p.CustomSpawnPoint = p.Position;
         p.CustomSpawnLabel = ResolveCustomSpawnLabel(session);
+        bool ownBed = _ownBedSystem.SpawnPointSet(p, cell); // #4744: a bed at home is the player's own from now on
         _repo.SavePlayer(p);
-        Send(session, new ServerMessage { Text = "@spawn_set" }); // token → localized toast client-side
+        Send(session, new ServerMessage { Text = ownBed ? "@srv.base.own_bed" : "@spawn_set" }); // token → localized toast client-side
         RaiseGameEvent(session, GameEventKeys.SpawnSet, cellBlock == _healTankBlockId ? GameEventKeys.SpawnHealTank
             : cellBlock == _bedBlockId ? GameEventKeys.SpawnBed : GameEventKeys.SpawnBunk); // #2480: the homestead course's bed
     }

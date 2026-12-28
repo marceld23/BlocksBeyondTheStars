@@ -4,7 +4,9 @@
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace BlocksBeyondTheStars.Client
@@ -15,6 +17,8 @@ namespace BlocksBeyondTheStars.Client
     /// (<see cref="LightSwitchLamps"/>): on E at a switch without lamps, on "Connect lamps", and again after every change, so
     /// the panel only shows what the server says. An answer for the open switch updates the rows where they are; the scroll
     /// position and the pad's focus stay. What the rows say comes from <see cref="LightSwitchRows"/>.
+    /// "Point at lamps" (#4745) closes it and lets the player pick the lamps in the world (<see cref="LampPointer"/>); the
+    /// connected lamps and the one of the chosen row have a frame there (<see cref="LampFrames"/>).
     /// A modal panel of shape A (docs/developer/UI_PANELS.md) for mouse, touch and pad; the world keeps running behind it.
     /// </summary>
     public sealed class LightSwitchUi : UiPanel
@@ -28,10 +32,15 @@ namespace BlocksBeyondTheStars.Client
         private int _epoch;
         private bool _subscribed;
         private Text _count;
+        private LampFrames _frames;
+
+        /// <summary>#4745: pointing out lamps in the world. Comes with every panel.</summary>
+        public LampPointer Pointer { get; private set; }
 
         /// <summary>The parts of a row that change while the list is open.</summary>
         private sealed class RowWidgets
         {
+            public RectTransform Row;
             public Text State;
             public Button Toggle;
             public Text ToggleLabel;
@@ -44,6 +53,19 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>True while the list is open (gameplay hotkeys stand down).</summary>
         public override bool IsOpen => IsBuilt;
+
+        private void Awake()
+        {
+            _frames = gameObject.AddComponent<LampFrames>();
+            Pointer = gameObject.AddComponent<LampPointer>();
+            Pointer.Panel = this;
+        }
+
+        private void LateUpdate()
+        {
+            _frames.Game = Game;
+            _frames.Show(IsOpen ? _list : Pointer.List, IsOpen ? ChosenLamp() : Pointer.AimedLamp);
+        }
 
         private void Update()
         {
@@ -79,7 +101,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The server's list: opens the panel, or updates the open one.</summary>
         private void OnLamps(LightSwitchLamps list)
         {
-            if (Game == null || list == null)
+            if (Game == null || list == null || Pointer.Take(list))
             {
                 return;
             }
@@ -166,6 +188,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            UiKit.AddTierButton(panel, 32f, H - 72f, 320f, 48f, L("ui.light_switch.point"), PointAtLamps, ButtonTier.Secondary); // #4745
             UiKit.AddTierButton(panel, W - 32f - 220f, H - 72f, 220f, 48f, L("ui.action.close"), () =>
             {
                 ConsumeMenuInput();
@@ -197,6 +220,7 @@ namespace BlocksBeyondTheStars.Client
 
             var widgets = new RowWidgets
             {
+                Row = go.GetComponent<RectTransform>(),
                 State = UiKit.AddText(go.transform, 504f, 8f, 120f, 52f, string.Empty, 16, UiKit.TextCol, TextAnchor.MiddleCenter),
                 Toggle = UiKit.AddButton(go.transform, 636f, 10f, 170f, 48f, L(row.ActionKey), () => Toggle(index)),
             };
@@ -232,6 +256,37 @@ namespace BlocksBeyondTheStars.Client
                 var lamp = _rows[index].Lamp;
                 Game?.Network?.SendLightSwitchLamp(_list, lamp, !lamp.Picked); // the server answers with the new list
             }
+        }
+
+        /// <summary>#4745: closes the panel and lets the player point out the lamps in the world.</summary>
+        private void PointAtLamps()
+        {
+            var list = _list;
+            ConsumeMenuInput();
+            Close();
+            Pointer.Begin(list);
+        }
+
+        /// <summary>#4745: the lamp of the chosen row: the one the pad stands on, or under the mouse (or the last tap).</summary>
+        private Vector3i? ChosenLamp()
+        {
+            bool pad = InputMap.ActiveDevice == InputDeviceKind.Gamepad;
+            var selected = pad && EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            for (int i = 0; i < _widgets.Count && i < _rows.Count; i++)
+            {
+                var row = _widgets[i].Row;
+                bool chosen = pad
+                    ? selected == _widgets[i].Toggle.gameObject
+                    : RectTransformUtility.RectangleContainsScreenPoint(row, Input.mousePosition, null)
+                        && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)row.parent.parent, Input.mousePosition, null); // not one scrolled out
+                if (chosen)
+                {
+                    var lamp = _rows[i].Lamp;
+                    return new Vector3i(lamp.X, lamp.Y, lamp.Z);
+                }
+            }
+
+            return null;
         }
 
         private void Close()

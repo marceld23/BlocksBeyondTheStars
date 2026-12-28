@@ -210,6 +210,7 @@ public sealed partial class GameServer
         int form = id.IsAir ? 0 : ShapeCode.ShapeOf(sw.GetShapeIfLoaded(cell));
         bool bedHead = bed && form != (int)BlockShape.BedFoot;
         bool seat = !id.IsAir && !bed && FurnitureShapes.IsSeat(form);
+        _ownBedSystem.CellSet(world.LocationId, cell, bedHead); // #4744: a player's own bed is gone
         if (!_furniture.TryGetValue(world.LocationId, out var ledger))
         {
             if (!bedHead && !seat)

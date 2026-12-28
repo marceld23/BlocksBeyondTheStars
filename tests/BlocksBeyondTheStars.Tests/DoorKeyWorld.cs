@@ -88,9 +88,9 @@ internal sealed class DoorKeyWorld : IDisposable
     }
 
     /// <summary>Hangs a door and links a key to it: the key is in the player's hand afterwards.</summary>
-    public int HangLinked(PlayerSession p, Vector3i cell, string name = "Home")
+    public int HangLinked(PlayerSession p, Vector3i cell, string name = "Home", string item = "door_wood")
     {
-        int id = Hang(p, cell);
+        int id = Hang(p, cell, item);
         Hold(p, DoorKeys.Item);
         Server.LinkDoorKeyForTest(p, id, name);
         Assert.NotEqual(0u, DoorKeys.LockOf(Held(p)));

@@ -18,15 +18,27 @@ namespace BlocksBeyondTheStars.Client
         /// pad and a tablet). Right beside an own parked vehicle that key packs the vehicle up, as the prompt there says.</summary>
         public bool CanConnectLamps => Game != null && Game.Interaction == InteractKind.LightSwitch && !_vehicles.OwnParkedInBoardReach;
 
+        /// <summary>#4745: pointing out the lamps of a switch (null until the panel exists).</summary>
+        private LampPointer LampPointer => Game?.Context.Panel<LightSwitchUi>()?.Pointer;
+
         /// <summary>The holo computer or the light switch under the crosshair (world or hull cell).</summary>
         private void GatherAimedUsedDeviceFacts()
         {
+            var pointer = LampPointer is { Active: true } active ? active : null;
             if (!_targetAimed)
             {
+                pointer?.AimAtNothing();
                 return;
             }
 
             string key = AimedTargetBlockKey();
+            if (pointer != null)
+            {
+                // #4745: while the lamps of a switch are pointed out, E on a lamp connects it. Not through a shut door.
+                bool lamp = key != null && !_facts.DoorFirst && LightSwitchRules.IsSwitchable(Game.Content, Game.Content.GetBlock(key));
+                _facts.PointedLamp = pointer.Aim(AimedDeviceCell(out string frame), frame, lamp);
+            }
+
             _facts.LightSwitch = key == LightSwitchRules.BlockKey;
             _facts.HoloComputer = HoloComputer.IsKey(key);
             if (_facts.HoloComputer)
@@ -35,9 +47,16 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>E at the holo computer (its next display) or at the light switch (its lamps on or off).</summary>
+        /// <summary>E at the holo computer (its next display), at the light switch (its lamps on or off) or at a lamp that is
+        /// pointed out (#4745).</summary>
         private void UseAimedDevice(InteractKind kind)
         {
+            if (kind == InteractKind.PointedLamp)
+            {
+                LampPointer?.Press();
+                return;
+            }
+
             var cell = AimedDeviceCell(out string frame);
             if (kind == InteractKind.HoloComputer)
             {
@@ -45,6 +64,7 @@ namespace BlocksBeyondTheStars.Client
             }
             else
             {
+                LampPointer?.SwitchPressed(cell, frame);
                 Game.Network?.SendLightSwitchFlip(cell.X, cell.Y, cell.Z, frame);
             }
         }
@@ -59,6 +79,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var cell = AimedDeviceCell(out string frame);
+            LampPointer?.MakeWayForPanel();
             Game.Network?.SendLightSwitchList(cell.X, cell.Y, cell.Z, frame);
             return true;
         }

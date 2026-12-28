@@ -143,7 +143,7 @@ namespace BlocksBeyondTheStars.Client
         };
 
         /// <summary>"Next display – now: Space GPT" at a holo computer (#4583); "Switch the lights · Connect lamps (X)" at a light
-        /// switch (#4587); empty for anything else.</summary>
+        /// switch (#4587); "Connect" at a lamp that is pointed out (#4745); empty for anything else.</summary>
         private string UsedDevicePrompt(Localizer loc, InteractKind kind)
         {
             string use = ExpandKeyTokens(loc, loc.Get("ui.hud.use"));
@@ -153,6 +153,9 @@ namespace BlocksBeyondTheStars.Client
                     + string.Format(loc.Get("ui.holo_computer.next"), loc.Get(HoloComputer.DisplayNameKey(Game.AimedUseBlockKey))),
                 InteractKind.LightSwitch => $"{use}: {loc.Get("ui.light_switch.interact")}  ·  {loc.Get("ui.light_switch.connect")} "
                     + InParentheses(PromptGlyph(loc, InputAction.StowVehicle)),
+                InteractKind.PointedLamp => Game.Context.Panel<LightSwitchUi>()?.Pointer is { } pointer
+                    ? (pointer.CanPress ? use + ": " : string.Empty) + loc.Get(pointer.PromptKey)
+                    : string.Empty,
                 _ => string.Empty,
             };
         }

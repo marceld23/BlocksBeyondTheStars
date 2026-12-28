@@ -301,7 +301,7 @@ public static class GameEventKeys
     /// a step listens). Arg: the body id.</summary>
     public const string BaseWalled = "base:walled";
 
-    /// <summary>A hand-operated door (wood, hinge) was opened by the player. Arg: the door kind.</summary>
+    /// <summary>A door was opened by the player: a hand door (wood, hinge), or any door they unlocked with its key. Arg: the door kind.</summary>
     public const string DoorOpened = "door:opened";
 
     /// <summary>A bed, a heal tank or a crew bunk became the player's spawn point. Arg: <see cref="SpawnBed"/>,

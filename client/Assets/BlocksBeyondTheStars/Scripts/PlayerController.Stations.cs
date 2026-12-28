@@ -21,12 +21,12 @@ namespace BlocksBeyondTheStars.Client
         {
             PublishAimState();
 
-            // #2147: the hand door E works — the one under the crosshair, else the nearest; its label follows suit.
-            int handDoor = TargetHandDoor(out bool doorAimed);
+            // #2147: the door E works — the one under the crosshair, else the nearest hand door; its label follows suit.
+            int handDoor = TargetDoor(out float doorAimedAt);
             if (OverThere)
             {
                 handDoor = 0; // #3906: no door opens over there — no label, no pick
-                doorAimed = false;
+                doorAimedAt = float.PositiveInfinity;
             }
 
             if (Game.Views.Doors != null)
@@ -35,7 +35,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #3088: ONE pick for the key and the HUD's prompt line — what the crosshair rests on beats what merely stands near.
-            ResolveInteraction(handDoor, doorAimed);
+            ResolveInteraction(handDoor, doorAimedAt);
 
             if (!InputMap.Down(InputAction.Interact) || (Game.Views.LaunchPrompt?.IsOpen ?? false) || (Game.Views.VendorChoice?.IsOpen ?? false))
             {

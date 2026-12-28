@@ -30,7 +30,7 @@ public sealed class InteractWiringTests
     {
         string player = ClientTestPaths.PlayerControllerSources();
         string stations = Body(player, "private void HandleStations()");
-        Assert.Contains("ResolveInteraction(handDoor, doorAimed);", stations);
+        Assert.Contains("ResolveInteraction(handDoor, doorAimedAt);", stations);
         Assert.Contains("RunInteraction(Game.Interaction);", stations);
         Assert.DoesNotContain("SendTalkToNpc", stations); // no second chain of its own any more
 
