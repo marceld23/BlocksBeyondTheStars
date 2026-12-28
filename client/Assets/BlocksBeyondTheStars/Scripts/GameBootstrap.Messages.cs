@@ -126,6 +126,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #2559: the fight refusal with its seconds reads its own key; the plain key keeps an older client's sentence.
             key = BlocksBeyondTheStars.Shared.Definitions.ReturnToShipRules.ReasonKey(key, arg);
+            key = BlocksBeyondTheStars.Shared.Definitions.MeleeRules.ReasonKey(key, arg); // a blade does not "fire"
             string template = Localizer?.Get(key);
             if (string.IsNullOrEmpty(template))
             {

@@ -37,6 +37,8 @@ public sealed class WorldHostHttpFixture : IAsyncLifetime
 
     public WorldHostConfig Config { get; private set; } = null!;
 
+    public FakeLauncher Launcher { get; } = new();
+
     /// <summary>Every route the app maps, group routes included.</summary>
     public IReadOnlyList<RouteEndpoint> Endpoints
         => ((IEndpointRouteBuilder)App).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>().ToList();
@@ -54,9 +56,9 @@ public sealed class WorldHostHttpFixture : IAsyncLifetime
             AdminToken = AdminToken,
         };
         Registry = new HostRegistry(Config, Path.Combine(_root, "registry.db"));
-        IInstanceLauncher launcher = new FakeLauncher();
+        IInstanceLauncher launcher = Launcher;
         var metrics = new WorldHostMetrics();
-        var orchestrator = new WorldOrchestrator(Config, Registry, launcher, metrics: metrics);
+        var orchestrator = new WorldOrchestrator(Config, Registry, launcher, metrics: metrics) { DrainPatience = TimeSpan.Zero };
         var glitch = new GlitchGateway(Config, Registry, orchestrator);
         Services = new WorldHostServices(Config, Registry, launcher, metrics, orchestrator, glitch, new AdminNotifier(string.Empty, "worldhost"));
         App = WorldHostApp.Create(Services, Array.Empty<string>());
@@ -529,6 +531,193 @@ public sealed class WorldHostHttpTests : IClassFixture<WorldHostHttpFixture>
             Assert.Contains("\"code\":\"upload_too_large\"", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
             Assert.Equal(0, oversized.Sent);
         }
+    }
+
+    /// <summary>#4737: an instance that was killed leaves its newest changes in <c>world.db-wal</c>. A download carries them,
+    /// and an upload is never mixed with them — SQLite used to replay the old file onto the new save.</summary>
+    [Fact]
+    public async Task SaveOfAKilledWorld_DownloadsWhole_AndNeverMixesIntoAnUploadAsync()
+    {
+        var (token, id) = await NewOwnedWorldAsync("HttpKilledWorld");
+        string path = $"/api/worlds/{id}/save";
+        string target = SavePaths.WorldDbPath(_host.Config, id);
+        string dir = Path.GetDirectoryName(target)!;
+        Directory.CreateDirectory(dir);
+
+        LeaveKilledSave(target);
+        using (var download = await SendAsync(HttpMethod.Get, path, token))
+        {
+            Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+            string copy = Path.Combine(dir, "download.db");
+            await File.WriteAllBytesAsync(copy, await download.Content.ReadAsByteArrayAsync());
+            Assert.Equal("saved,newest", NotesIn(copy));
+        }
+
+        LeaveKilledSave(target);
+        string fresh = Path.Combine(dir, "fresh.db");
+        WriteNotes(fresh, "uploaded");
+        using (var upload = await UploadAsync(path, token, fresh))
+        {
+            Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        }
+
+        Assert.False(File.Exists(target + "-wal"), "the old write-ahead file is still beside the new save");
+        Assert.False(File.Exists(target + "-shm"));
+        Assert.Equal("uploaded", NotesIn(target));
+        Assert.Equal("saved,newest", NotesIn(target + ".bak")); // the kept generation is whole too
+        Assert.True(SavePaths.ValidateUploadedSave(target).Ok);
+    }
+
+    /// <summary>#4737: "stopped" is written the moment the owner presses Stop, while the instance still drains and saves. Its
+    /// save is left alone until the container is really down.</summary>
+    [Fact]
+    public async Task SaveOfAWorldThatIsStillSaving_IsNotTouchedAsync()
+    {
+        var (token, id) = await NewOwnedWorldAsync("HttpDrainingWorld");
+        string path = $"/api/worlds/{id}/save";
+        string target = SavePaths.WorldDbPath(_host.Config, id);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        LeaveKilledSave(target); // the live instance's write-ahead file
+        string fresh = target + ".fresh";
+        WriteNotes(fresh, "uploaded");
+
+        Wake(id);
+        _host.Launcher.IgnoreStop = true;
+        try
+        {
+            using var stop = await SendAsync(HttpMethod.Post, $"/api/worlds/{id}/stop", token);
+            Assert.Equal(HttpStatusCode.OK, stop.StatusCode);
+            Assert.Equal(WorldStatus.Stopped, _host.Registry.GetWorld(id)!.Status);
+
+            using var download = await SendAsync(HttpMethod.Get, path, token);
+            await AssertStopFirstAsync(download);
+            using var upload = await UploadAsync(path, token, fresh);
+            await AssertStopFirstAsync(upload);
+            Assert.True(new FileInfo(target + "-wal").Length > 0, "the live write-ahead file was touched");
+            Assert.False(File.Exists(target + ".bak"));
+        }
+        finally
+        {
+            Assert.True(SpinWait.SpinUntil(() => _host.Services.Orchestrator.BackgroundStopForTest is { IsCompleted: true }, TimeSpan.FromSeconds(30)));
+            _host.Launcher.IgnoreStop = false;
+            _host.Launcher.Running.Clear(); // now it is down
+        }
+
+        using var late = await UploadAsync(path, token, fresh);
+        Assert.Equal(HttpStatusCode.OK, late.StatusCode);
+        Assert.Equal("saved,newest", NotesIn(target + ".bak"));
+    }
+
+    /// <summary>#4737: a friend who joins while the file still comes in wakes the world. The upload must not replace the save
+    /// under the running instance.</summary>
+    [Fact]
+    public async Task WorldWokenDuringAnUpload_KeepsItsSaveAsync()
+    {
+        var (token, id) = await NewOwnedWorldAsync("HttpWokenWorld");
+        string target = SavePaths.WorldDbPath(_host.Config, id);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        LeaveKilledSave(target);
+        string fresh = target + ".fresh";
+        WriteNotes(fresh, "uploaded");
+
+        _host.Launcher.AfterNextAnswer = () => Wake(id); // right behind the check at the start of the upload
+        using (var upload = await UploadAsync($"/api/worlds/{id}/save", token, fresh))
+        {
+            await AssertStopFirstAsync(upload);
+        }
+
+        Assert.Equal(WorldStatus.Running, _host.Registry.GetWorld(id)!.Status);
+        Assert.False(File.Exists(target + ".bak"));
+        Assert.Equal("saved,newest", NotesIn(target));
+        _host.Launcher.Running.Clear();
+    }
+
+    /// <summary>#4737: a save nobody can fold in (damaged) is still replaced, and its write-ahead file stays with the kept one.</summary>
+    [Fact]
+    public void InstallUploadedSave_KeepsTheWriteAheadFileOfADamagedSave()
+    {
+        string target = Path.Combine(_host.Config.WorldsDir, "damaged", "world.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(target, "this is not a database, not even a little bit of one");
+        File.WriteAllText(target + "-wal", "newest changes");
+        WriteNotes(target + ".fresh", "uploaded");
+
+        Assert.NotEqual(string.Empty, SavePaths.InstallUploadedSave(target + ".fresh", target));
+
+        Assert.Equal("newest changes", File.ReadAllText(target + ".bak-wal"));
+        Assert.False(File.Exists(target + "-wal"));
+        Assert.Equal("uploaded", NotesIn(target));
+
+        WriteNotes(target + ".fresh", "again");
+        Assert.Equal(string.Empty, SavePaths.InstallUploadedSave(target + ".fresh", target));
+        Assert.False(File.Exists(target + ".bak-wal"), "an older generation's write-ahead file is beside the new .bak");
+        Assert.Equal("uploaded", NotesIn(target + ".bak"));
+    }
+
+    private async Task<(string Token, string WorldId)> NewOwnedWorldAsync(string owner)
+    {
+        var (_, error, _, token) = _host.Registry.CreateAccount(owner, "longenough1", acceptedTermsVersion: _host.Config.TermsVersion);
+        Assert.False(string.IsNullOrEmpty(token), error); // not over HTTP: the class shares one address and its signup limit
+        using var created = await SendAsync(HttpMethod.Post, "/api/worlds", token, """{"name":"Save World"}""");
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        using var world = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        return (token!, world.RootElement.GetProperty("id").GetString()!);
+    }
+
+    /// <summary>The world runs, as after a join (without the health probe, which needs a real instance).</summary>
+    private void Wake(string id)
+        => _host.Registry.SetWorldStatus(id, WorldStatus.Running, _host.Launcher.Start(_host.Registry.GetWorld(id)!));
+
+    private async Task<HttpResponseMessage> UploadAsync(string path, string token, string file)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new ByteArrayContent(await File.ReadAllBytesAsync(file)) };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return await _host.Client.SendAsync(request);
+    }
+
+    private static async Task AssertStopFirstAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"stop_first\"", await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>A save as a killed instance leaves it: one note in <c>world.db</c>, a newer one only in the write-ahead file.</summary>
+    private static void LeaveKilledSave(string target)
+    {
+        SavePaths.DeleteWriteAhead(target);
+        string live = target + ".live";
+        File.Delete(live);
+        WriteNotes(live, "saved");
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={live};Pooling=False");
+        db.Open();
+        Execute(db, "PRAGMA wal_autocheckpoint=0; INSERT INTO notes (text) VALUES ('newest');");
+        File.Copy(live, target, overwrite: true); // while it is open: what is on the disk at the moment of the kill
+        File.Copy(live + "-wal", target + "-wal", overwrite: true);
+        Assert.True(new FileInfo(target + "-wal").Length > 0);
+    }
+
+    private static void WriteNotes(string path, string note)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False");
+        db.Open();
+        Execute(db, "PRAGMA journal_mode=WAL; CREATE TABLE world_meta (id INTEGER PRIMARY KEY CHECK (id = 0), json TEXT NOT NULL); " +
+            $"CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL); INSERT INTO notes (text) VALUES ('{note}');");
+    }
+
+    private static void Execute(Microsoft.Data.Sqlite.SqliteConnection db, string sql)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    private static string? NotesIn(string path)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False");
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT group_concat(text) FROM (SELECT text FROM notes ORDER BY id);";
+        return cmd.ExecuteScalar() as string;
     }
 
     /// <summary>MapGroup joins patterns textually, so a group's "" route reads "/admin/" — the pin compares paths

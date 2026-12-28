@@ -41,7 +41,8 @@ reused `glove_shock_blast` sound.
 ## 2. Police missions
 
 A settlement board offers a police mission when the settlement has a police station (a `police_officer` marker), the
-world's **Bandits** option is on (`BanditsActive`) and the player holds no other open police mission
+world's **Bandits** option is on (`BanditsActive`), the player holds no other open police mission and the robber has a
+hideout (`TryWantedHideout` finds a spot, #4734 — otherwise the job could never be done and would block every other one)
 (`GameServerPoliceMissions.EnsurePoliceMission`, called from `EnsureSettlementWindow`).
 
 - **Id and determinism** (`PoliceMissionIds`): `<placeKey>_police_<slot>_<nickname><r|g>` — the board's place key, a
@@ -58,6 +59,9 @@ world's **Bandits** option is on (`BanditsActive`) and the player holds no other
 - **Texts:** `BoardPostingText` puts the localized poster ("Wanted: {name}", the job with `{name}` and `{giver}`) on the
   board; the AI board-text request skips police missions. The client labels the objective via
   `ui.missions.defeattarget.wanted_robber`.
+- **The officer's answer about a robber still at large** (`RobberAtLargeKey`, #4734), to both "a job?" and "where is he?":
+  near this officer's city `r_busy` / `r_where`; from another city of this world `r_other_city` (the marker is on this
+  map); from another world `r_other_world` (no marker here); no spot for the hideout right now `r_hidden`.
 - **One at a time:** `HandleAcceptMission` refuses a second police mission with `@srv.police.one_at_a_time`.
 
 ### The wanted robber
@@ -87,5 +91,6 @@ world's **Bandits** option is on (`BanditsActive`) and the player holds no other
 `ShockCuffsTests` (knock-down, get-up, arrest only while lying, camp bounty credit, animals/machines unaffected, wire
 pose) and `PoliceMissionTests` (offer only with a police station, deterministic ids, placement away from players, arrest
 completes while a fight does not, return after 60 s, credits on turn-in, one at a time, persistence across a restart).
+`PoliceTalkTests` has the officer's talk, with the answers for a job from another city, another world and without a hideout.
 Test seams: `SetPoliceStationsForTest`, `WantedRobberForTest`, `PoliceHideoutForTest`, `PoliceMissionTextForTest`,
 `IsKnockedDownForTest`, `WirePoseForTest`.

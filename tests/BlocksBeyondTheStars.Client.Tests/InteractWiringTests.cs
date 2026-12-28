@@ -59,6 +59,20 @@ public sealed class InteractWiringTests
         Assert.Contains("\"ui.board.prompt\"", Body(hud, "private string InteractPrompt("));
     }
 
+    /// <summary>#4734: E at a vendor asks "Trade or talk?", but the line under the crosshair said only "Trade" — nobody
+    /// expected a job at the police officer. A trade machine has nobody to talk to and keeps "Trade".</summary>
+    [Fact]
+    public void TheVendorPrompt_AsksTheQuestionEAsks_AndAMachineStillSaysTrade()
+    {
+        string prompt = Body(ClientTestPaths.ScriptPartsText("HudUi"), "private string InteractPrompt(");
+        int trade = prompt.IndexOf("case InteractKind.Trade:", StringComparison.Ordinal);
+        string line = prompt.Substring(trade, prompt.IndexOf("case InteractKind.OwnBeacon:", trade, StringComparison.Ordinal) - trade);
+        Assert.Contains("\"ui.vendor.choice_title\"", line);
+        Assert.DoesNotContain("\"ui.station.market\"", prompt);
+        Assert.Contains("\"ui.vendor.choice_title\"", Script("VendorChoicePrompt.cs"));
+        Assert.Contains("\"ui.station.market\"", Script("HudUi.CityMachines.cs"));
+    }
+
     [Fact]
     public void TheMissionsTab_OpensOnTheJobsOnOffer_FromTheBoardAndFromTheQuartermaster()
     {

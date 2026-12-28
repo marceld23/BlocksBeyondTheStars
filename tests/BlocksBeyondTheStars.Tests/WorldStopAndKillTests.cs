@@ -58,6 +58,8 @@ public sealed class WorldStopAndKillTests : IDisposable
 
         public bool IsRunning(string containerId) => true;
 
+        public bool IsWorldRunning(string worldId) => true;
+
         public IReadOnlyList<ContainerStat> ContainerStats() => Array.Empty<ContainerStat>();
 
         public void ReleaseStop() => _gate.Release();

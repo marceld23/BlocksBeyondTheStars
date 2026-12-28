@@ -153,7 +153,9 @@ shows which training step the player was on and which tips VEGA had already give
 story — `id`, `worldChapter` / `worldChapterId`, `beatsRevealed`, `guardianSystemRevealed`, `guardianDefeated`,
 `coreHacked`, `duelNode` (−1 outside the duel) — whether the reporter's `trackStarted`, and their `milestones` of every
 non-tutorial pack (beats, the cutscene ledger `story:<pack>:cut:<id>` with its `:sent` keys, starts, opt-outs) plus the
-`reward:*` keys, so "the cutscene did not come" can be answered from the report. Nothing of this keeps a
+`reward:*` keys, so "the cutscene did not come" can be answered from the report. `rules` holds the world's `gameMode`,
+`planetEnemies` and `bandits` with the verdicts the game uses (`planetEnemiesActive`, `banditsActive`), and `missions` the
+missions the reporter holds (`id`, `status`, `progress` per objective; turned-in ones stay out). Nothing of this keeps a
 per-tick history.
 
 ### Server-side snapshot forwarding (singleplayer + fleet)

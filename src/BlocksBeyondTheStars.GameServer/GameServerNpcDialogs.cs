@@ -730,7 +730,7 @@ public sealed partial class GameServer
                 break;
 
             case PoliceWhereConsequence:
-                ApplyPoliceWhereConsequence(session); // #4501: the hideout goes on the map again
+                ApplyPoliceWhereConsequence(session, npc); // #4501: the hideout goes on the map again
                 break;
 
             case IncidentConsequence when parts.Length >= 3:

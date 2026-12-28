@@ -32,6 +32,11 @@ public interface IInstanceLauncher
     /// <summary>Whether the container is still running — false once an idle shutdown has exited it.</summary>
     bool IsRunning(string containerId);
 
+    /// <summary>Whether a world's container is still up, asked by the world and not by a container id (#4737): a stop
+    /// clears the id in the registry at once, while the container drains and saves for up to three minutes behind it.
+    /// Whoever touches the save file asks this one. True as well when Docker gives no usable answer.</summary>
+    bool IsWorldRunning(string worldId);
+
     /// <summary>The exit code of a container that has stopped, or null when it is still running, unknown or
     /// gone. Read after a wake died (#2464): the game server exits with <c>3</c> when the world's save was
     /// written by a newer build (<c>GameServer.SaveTooNewExitCode</c>), and that must not read as a generic wake
@@ -256,6 +261,27 @@ public sealed class DockerCliLauncher : IInstanceLauncher
         var (exitCode, stdout, _) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", containerId });
         return exitCode == 0 && stdout.Trim() == "true";
     }
+
+    public bool IsWorldRunning(string worldId)
+    {
+        try
+        {
+            var (exitCode, stdout, stderr) = Run(new List<string> { "inspect", "--format", "{{.State.Running}}", $"bbs-world-{worldId}" });
+            return ParseInspectRunning(exitCode, stdout, stderr);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false; // no docker on this machine (a developer's portal): nothing can run
+        }
+    }
+
+    /// <summary>Reads the answer of <c>docker inspect</c> on a container's name: false for a stopped container and for one
+    /// that does not exist, true for a running one and for anything unexpected (a daemon that hangs says nothing about the
+    /// save). Public + pure so it is unit-testable without Docker.</summary>
+    public static bool ParseInspectRunning(int exitCode, string stdout, string stderr)
+        => exitCode == 0
+            ? stdout.Trim() != "false"
+            : !stderr.Contains("no such", StringComparison.OrdinalIgnoreCase);
 
     public int? ExitCode(string containerId)
     {

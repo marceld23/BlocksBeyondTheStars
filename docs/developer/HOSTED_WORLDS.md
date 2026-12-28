@@ -243,7 +243,11 @@ The SP↔hosted round-trip. Instances bind-mount `<BBS_WH_WORLDS_DIR>/<worldId>/
   `WorldMetadata.CurrentSaveVersion` was written by a newer game build and is refused with code
   `save_too_new` ("upload it again once the server is updated") instead of being accepted and failing
   the next wake. Older saves pass (the game server copies and stamps them on their first open). Only
-  then does it replace the live file; the previous generation is kept as `world.db.bak`, and a
+  then does it replace the live file (`SavePaths.InstallUploadedSave`): the old save is kept as
+  `world.db.bak`, folded into one file — an instance that was killed leaves its newest changes in
+  `world.db-wal` (#4737) — then the old `-wal`/`-shm` files go, because SQLite would replay them onto the new
+  save. An old save that cannot be read is replaced all the same; its write-ahead file is then kept as
+  `world.db.bak-wal`. A
   "save too new" mark on the world (below) is cleared. The check uses the WorldHost's own version —
   the control plane is built from `main`, so it is normally at least as new as the pinned server
   image; a save that the WorldHost knows but the lagging server image does not is caught at the wake
@@ -254,8 +258,19 @@ The SP↔hosted round-trip. Instances bind-mount `<BBS_WH_WORLDS_DIR>/<worldId>/
   error `upload_too_large`. A reverse proxy in front of the WorldHost must allow request bodies at
   least that large: Caddy sets no limit unless `request_body { max_size }` is configured; nginx
   refuses anything over 1 MB until `client_max_body_size` is raised.
-- `GET /api/worlds/{id}/save` (owner, world stopped): downloads the current `world.db` — the
+- `GET /api/worlds/{id}/save` (owner, world stopped): downloads the current `world.db`, with a
+  left-over write-ahead file folded in first (`SavePaths.FoldInWriteAhead`, #4737) — the
   backup path the beta notice points players to, and the way back into singleplayer.
+- **"World stopped" means that the container is down** (#4737). The registry says *stopped* the moment the
+  owner presses Stop, while the instance still drains and saves (up to 180 s). So both routes ask Docker by
+  the container's name (`IInstanceLauncher.IsWorldRunning`), wait up to 10 s for it
+  (`WorldOrchestrator.IsDownAsync`) and then answer `stop_first`. The files themselves are touched only
+  under the world's wake lock, with a second check (`WhileDownAsync`): a friend who joins during a long
+  upload wakes the world, and the upload is refused.
+- **Before the first deploy with #4737:** a world that got an upload from an older WorldHost and has not
+  been woken since can still have the *old* write-ahead file beside the new save, and nothing can tell it
+  from a good one. Look for stopped worlds with a `world.db.bak` and a non-empty `world.db-wal` that is older
+  than `world.db`, and move that `-wal` aside.
 
 ## A save the server image cannot open — exit code 3 (implemented, #2464)
 

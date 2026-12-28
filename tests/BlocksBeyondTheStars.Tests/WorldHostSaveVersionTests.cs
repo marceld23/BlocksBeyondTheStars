@@ -84,6 +84,8 @@ public sealed class WorldHostSaveVersionTests : IDisposable
 
         public bool IsRunning(string containerId) => containerId != null && Running.Contains(containerId);
 
+        public bool IsWorldRunning(string worldId) => Running.Count > 0; // one world per test
+
         public int? ExitCode(string containerId)
             => !IsRunning(containerId) && ExitCodes.TryGetValue(containerId, out int code) ? code : null;
 
@@ -251,6 +253,17 @@ public sealed class WorldHostSaveVersionTests : IDisposable
     [InlineData("Error: No such object", null)]
     public void ParseInspectExitCode_ReadsOnlyAStoppedContainersCode(string output, int? expected)
         => Assert.Equal(expected, DockerCliLauncher.ParseInspectExitCode(output));
+
+    /// <summary>#4737: before a save file is touched, only a clear "stopped" or "there is none" counts as down.</summary>
+    [Theory]
+    [InlineData(0, "true\n", "", true)]
+    [InlineData(0, "false\n", "", false)]
+    [InlineData(1, "", "Error: No such object: bbs-world-ab12", false)]
+    [InlineData(1, "\n", "error: no such object: bbs-world-ab12", false)]
+    [InlineData(1, "", "Cannot connect to the Docker daemon", true)]
+    [InlineData(-1, "", "", true)] // the CLI hung and was ended
+    public void ParseInspectRunning_CallsOnlyAKnownStopDown(int exitCode, string stdout, string stderr, bool running)
+        => Assert.Equal(running, DockerCliLauncher.ParseInspectRunning(exitCode, stdout, stderr));
 
     [Fact]
     public void ExitCode_IsTheGameServersSaveTooNewCode()

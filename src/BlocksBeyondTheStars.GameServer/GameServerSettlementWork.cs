@@ -118,12 +118,44 @@ public sealed partial class GameServer
         }
 
         points.Sort((p, q) => Math.Atan2(p.Z - plaza.Z, p.X - plaza.X).CompareTo(Math.Atan2(q.Z - plaza.Z, q.X - plaza.X)));
-        while (points.Count > NightWatchWaypoints)
+        return ThinRound(points, NightWatchWaypoints);
+    }
+
+    /// <summary>At most <paramref name="most"/> points of a loop, taken evenly all the way round and in its order (#4735):
+    /// the old way dropped the last bearings, so one side of a big city was never patrolled.</summary>
+    internal static List<Vector3f> ThinRound(List<Vector3f> loop, int most)
+    {
+        if (loop.Count <= most)
         {
-            points.RemoveAt(points.Count - 1 - (points.Count % 2)); // thin it evenly enough, keep the loop's order
+            return loop;
         }
 
-        return points;
+        var kept = new List<Vector3f>(most);
+        for (int i = 0; i < most; i++)
+        {
+            kept.Add(loop[i * loop.Count / most]);
+        }
+
+        return kept;
+    }
+
+    /// <summary>Where on its round a watch begins (#4735): the walkers of one place are spread over it, so a city's second
+    /// one starts half a round further on instead of walking beside the first.</summary>
+    private int NightWatchStart(ServerNpc npc, int waypoints)
+    {
+        int walkers = 0, before = 0;
+        foreach (var other in _npcs)
+        {
+            if (other.Job != NightWatchJob || other.Settlement != npc.Settlement)
+            {
+                continue;
+            }
+
+            walkers++;
+            before += other.Id < npc.Id ? 1 : 0;
+        }
+
+        return walkers > 1 ? before * waypoints / walkers : 0;
     }
 
     /// <summary>On duty (the routine's "Day" for the watch is the evening and the night): from waypoint to waypoint.</summary>
@@ -157,7 +189,7 @@ public sealed partial class GameServer
         if (npc.Patrol is null && SettlementOfNpc(npc) is { Ruined: false } settlement)
         {
             npc.Patrol = NightWatchRound(settlement);
-            npc.PatrolIndex = 0;
+            npc.PatrolIndex = NightWatchStart(npc, npc.Patrol.Count);
         }
 
         if (npc.Patrol is not { Count: > 1 } round)

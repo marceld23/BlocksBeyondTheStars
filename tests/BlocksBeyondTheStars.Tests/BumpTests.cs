@@ -77,6 +77,35 @@ public sealed class BumpTests : IDisposable
         Assert.Equal(server.World.Planet.Key, location.GetProperty("bodyPlanetType").GetString());
     }
 
+    /// <summary>A report "the police officer never has a job" could not be answered: the snapshot named neither the world's
+    /// rules nor the missions the player holds.</summary>
+    [Fact]
+    public void BumpSnapshot_CarriesTheWorldRules_AndTheHeldMissions()
+    {
+        var (server, _, paths) = StartWorld();
+        var (connectionId, session) = server.Sessions.First(kv => kv.Value.Joined);
+        server.RulesForTest.GameMode = GameMode.Survival;
+        server.RulesForTest.Bandits = AlienActivity.Off;
+        server.RulesForTest.PlanetEnemies = AlienActivity.Rare;
+        session.State.Missions.Clear();
+        session.State.Missions.Add(new() { MissionId = "settle_7_police_0_3r", Status = Shared.Missions.MissionStatus.Active, ObjectiveProgress = { 0 } });
+        session.State.Missions.Add(new() { MissionId = "settle_7_1", Status = Shared.Missions.MissionStatus.TurnedIn });
+
+        server.HandlePayloadForTest(connectionId, NetCodec.Encode(new ChatIntent { Text = "/bump no job" }));
+
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Assert.Single(MyBumpFiles(paths, "*.json"))));
+        var rules = doc.RootElement.GetProperty("rules");
+        Assert.Equal("Survival", rules.GetProperty("gameMode").GetString());
+        Assert.Equal("Off", rules.GetProperty("bandits").GetString());
+        Assert.False(rules.GetProperty("banditsActive").GetBoolean());
+        Assert.Equal("Rare", rules.GetProperty("planetEnemies").GetString());
+        Assert.True(rules.GetProperty("planetEnemiesActive").GetBoolean());
+        var held = Assert.Single(doc.RootElement.GetProperty("missions").EnumerateArray()); // a turned-in one is no held one
+        Assert.Equal("settle_7_police_0_3r", held.GetProperty("id").GetString());
+        Assert.Equal("Active", held.GetProperty("status").GetString());
+        Assert.Equal(0, held.GetProperty("progress")[0].GetInt32());
+    }
+
     /// <summary>#3101: the teleport report of 2026-11-01 could not say which shaped block the player was pressed against —
     /// the surroundings listed block keys only. A non-cube cell now carries its form (and yaw / up-face), and the census
     /// counts shaped cells apart.</summary>

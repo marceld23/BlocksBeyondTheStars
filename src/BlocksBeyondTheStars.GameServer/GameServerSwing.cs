@@ -60,7 +60,7 @@ public sealed partial class GameServer
         return true;
     }
 
-    /// <summary>Energy weapons (laser/plasma) draw suit energy per shot; false (with a reject) when the suit is too empty.</summary>
+    /// <summary>Energy weapons (laser/plasma) draw suit energy per shot or hit; false (with a reject) when the suit is too empty.</summary>
     private bool PayShot(PlayerSession session, ToolProperties tool, bool isWeapon)
     {
         var p = session.State;
@@ -71,7 +71,8 @@ public sealed partial class GameServer
 
         if (p.SuitEnergy < tool.EnergyPerUse)
         {
-            Reject(session, "attack", "@srv.attack.no_energy");
+            // A blade does not shoot: it has a sentence of its own, and that one names the remedy.
+            Reject(session, "attack", MeleeRules.IsRanged(tool) ? MeleeRules.NoEnergyToken : MeleeRules.NoEnergyMeleeToken);
             return false;
         }
 

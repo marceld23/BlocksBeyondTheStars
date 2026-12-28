@@ -45,9 +45,9 @@ public sealed partial class GameServer
         return false;
     }
 
-    /// <summary>Puts this board's police mission on offer (only with a police station, only while bandits exist and the
-    /// player holds no other one) and keeps the police missions the player holds from this board on it, so they are turned
-    /// in here.</summary>
+    /// <summary>Puts this board's police mission on offer (only with a police station, only while bandits exist, the player
+    /// holds no other one and the robber has a spot to hide, #4734) and keeps the police missions the player holds from this
+    /// board on it, so they are turned in here.</summary>
     private void EnsurePoliceMission(PlayerState player, string boardKey, SettlementInstance s, HashSet<string> currentBoardIds)
     {
         int nextSlot = 0;
@@ -82,6 +82,11 @@ public sealed partial class GameServer
         int nickname = rng.Next(1, ArrestRules.NicknameCount + 1);
         bool gunner = rng.NextDouble() < 0.4;
         string id = PoliceMissionIds.Build(boardKey, nextSlot, nickname, gunner);
+        if (!TryWantedHideout(s, id, out _))
+        {
+            return; // #4734: no spot around the city — the robber could never appear, and the job would block every other one
+        }
+
         OfferPoliceMission(id, boardKey, new PoliceMissionIds.Parsed(boardKey, nextSlot, nickname, gunner), s, currentBoardIds);
     }
 

@@ -220,5 +220,51 @@ public sealed class PlaceEventTests
         }
     }
 
+    /// <summary>#4735: a city's two watchmen lived side by side, began at the same waypoint and walked the round together.</summary>
+    [Fact]
+    public void TwoNightWatchmen_BeginHalfARoundApart()
+    {
+        using var w = World("place_watch_two");
+        foreach (var (dx, dz) in new[] { (12f, 12f), (-12f, 12f), (-12f, -12f), (12f, -12f) })
+        {
+            w.Server.AddSettlementMarkerForTest(Village, SettlementPlanBaker.LampMarker, Marker(w, dx, dz));
+        }
+
+        int[] ids = { w.Server.SpawnVillagerForTest(Village, At(w, 3, 3), job: "watch"), w.Server.SpawnVillagerForTest(Village, At(w, 4, 3), job: "watch") };
+        var first = new Dictionary<int, Vector3f>();
+        w.TickAt(Night, 300, until: () => first.Count == 2, every: () =>
+        {
+            foreach (int id in ids)
+            {
+                var r = w.Server.NpcRoutineForTest(id);
+                if (!first.ContainsKey(id) && Dist(r.Pos, At(w, 3, 3)) > 6 && !w.Server.NpcHasGoalForTest(id))
+                {
+                    first[id] = r.Pos;
+                }
+            }
+        });
+
+        Assert.Equal(2, first.Count);
+        double apart = Dist(first[ids[0]], first[ids[1]]);
+        Assert.True(apart > 12, $"both watchmen began at the same end of the round ({apart:0.0} blocks apart)");
+    }
+
+    /// <summary>#4735: a big city has more lamps and exits than a round has stops. Thinned, it still goes all the way round.</summary>
+    [Theory]
+    [InlineData(8)]
+    [InlineData(11)]
+    [InlineData(20)]
+    public void AThinnedRound_StillGoesAllTheWayRound(int points)
+    {
+        var loop = Enumerable.Range(0, points).Select(i => new Vector3f(i, 0f, 0f)).ToList();
+
+        var kept = BlocksBeyondTheStars.GameServer.GameServer.ThinRound(loop, 10).Select(p => (int)p.X).ToList();
+
+        Assert.Equal(Math.Min(points, 10), kept.Count);
+        Assert.Equal(kept.OrderBy(i => i), kept);
+        int widest = kept.Zip(kept.Skip(1).Append(kept[0] + points), (a, b) => b - a).Max();
+        Assert.True(widest <= 2, $"{widest} stops in a row are missing");
+    }
+
     private static double Dist(Vector3f a, Vector3f b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
 }

@@ -1268,7 +1268,8 @@ round.
   - **Energy cells recharge it on the road:** hold one and press **right-click** (gamepad: the place control), pick
     **Use** in its hotbar action ring, or press **Use** in the backpack. An **Energy Cell I** gives **50** suit energy, a
     **Power Cell** fills the suit up. The cell is used up; a full suit refuses it and you keep it. When the suit runs low
-    and you carry a cell, VEGA says so.
+    and you carry a cell, VEGA says so. A melee weapon that needs energy (the Guardian blades, for example) tells you the
+    same when the suit is too empty for a hit.
 - **Temperature** (Survival only): roughly **−5…40 °C is free**. Beyond that the suit's climate control
   drains **suit energy** — the further past the band (ice-world night, lava plain at noon, vacuum on an
   EVA), the faster — and once the energy is empty you slowly take exposure damage (≤ 3/s, the HUD says
@@ -2991,7 +2992,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   goes home. The **evening is longer**: people
   sit together from late afternoon and go to bed one by one — in a new village, when the tavern is full, some spend a
   dry evening on the **benches of the plaza**. A town has a **night watch** who walks the streets with a
-  lantern. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
+  lantern; a city has two, each at the other end of the round. Every third day is **market day**: travelling merchants set up at the plaza until the afternoon — you
   miss nothing for good, the next one is three days away. When a calendar festival is on, the village meets on the plaza in the early
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
   have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
@@ -3147,7 +3148,9 @@ two town houses behind it.
 - **Asking for a job** — the officer's talk has the replies **"Do you have a job for me?"** (takes the station's
   *Wanted: …* job right there — the same one the mission board offers — names the robber and marks his hideout on
   your map; with a caught robber, it hands him over and pays the reward), **"Where is the robber hiding?"** (marks the
-  hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job.
+  hideout again) and **"Bye!"**. Without bandits (the option off, or Creative) it is quiet: no robbers, no job — and
+  none either while there is no spot around the city where a robber could hide. If you are still after a robber from
+  **another city or another world**, the officer says so, so you know where to look for him.
 - **The counter** — the officer sells **police gear** for credits: binoculars, now and then thermal binoculars, shock
   gloves, **shock cuffs** (only here) and light weapons (a gauss pistol, now and then a laser pistol). The officer
   buys weapons and armour.
@@ -4669,7 +4672,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   door, a crate or a ship station. Without looking at anyone, **E** talks to the nearest person when nothing else is
   close by (a door, a beam pad or a station keeps its own E then, and the prompt says *Look at … to talk*). Someone just
   out of reach gets you a short *Too far away to talk* instead of silence. At a
-  **vendor**, E asks *Trade or talk?* — **E** once more opens the **trade screen**, **Talk** the conversation.
+  **vendor**, the prompt reads *Trade or talk?* and E asks just that — **E** once more opens the **trade screen**, **Talk** the conversation.
   A **quartermaster** answers *Show me the jobs!* by opening the **Missions** tab on their board's jobs.
   The trade screen belongs to **the vendor you picked**: it shows their name, what they deal in (*Medicine and first
   aid*, *Monorail parts*, …), what they sell and what they buy from you — for credits (see *Vendors / market* under

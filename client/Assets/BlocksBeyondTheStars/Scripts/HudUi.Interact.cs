@@ -82,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
                     return TalkPrompt(loc);
                 case InteractKind.AimedTrade:
                 case InteractKind.Trade:
-                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.station.market")}"; // trade or talk
+                    return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.vendor.choice_title")}"; // #4734: the question E asks, so nobody misses the talk
                 case InteractKind.OwnBeacon:
                     return $"{ExpandKeyTokens(loc, loc.Get("ui.hud.use"))}: {loc.Get("ui.beacon.rename_prompt")}";
                 case InteractKind.OwnBase:

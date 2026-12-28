@@ -177,6 +177,89 @@ public sealed class PoliceTalkTests : IDisposable
         }
     }
 
+    /// <summary>#4734: with a job from another world the officer pointed to a marker this world's map never shows.</summary>
+    [Fact]
+    public void AJobFromAnotherWorld_IsNamedAsThat_InsteadOfAMarker()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talkfar");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            string far = PoliceMissionIds.Build("settle_1234567", 0, 3, gunner: false);
+            p.State.Missions.Add(new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 0 } });
+
+            string expected = _en["dlg.police_officer.r_other_world"].Replace("{name}", Robber(far));
+            Assert.Equal(expected, Ask(server, transport, p, officer, AskJob));
+            Assert.Equal(expected, Ask(server, transport, p, officer, AskWhere));
+            Assert.DoesNotContain(transport.To<MarkerList>(p).Last().Markers, m => m.Id.EndsWith(far, StringComparison.Ordinal));
+            server.Stop();
+        }
+    }
+
+    /// <summary>#4734: the robber of another city of this world is on the map, but not "just outside" this one.</summary>
+    [Fact]
+    public void AJobFromAnotherCityOfThisWorld_IsNamedAsThat()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talkcity");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            var home = p.State.Position;
+            var board = new Vector3f(home.X + 300f, home.Y, home.Z);
+            var at = board.ToBlock();
+            server.RegisterTestSettlementForTest("Farburg", new Vector3i(at.X - 20, at.Y - 5, at.Z - 20), new Vector3i(at.X + 20, at.Y + 20, at.Z + 20));
+            server.AddSettlementMarkerForTest("Farburg", "mission_board", board);
+            server.SetPoliceStationsForTest(true);
+            p.State.Position = board;
+            string far = Assert.Single(server.AvailableBoardMissions("Ada"), PoliceMissionIds.IsPoliceMission);
+            p.State.Missions.Add(new MissionProgress { MissionId = far, Status = MissionStatus.Active, ObjectiveProgress = { 0 } });
+
+            p.State.Position = home;
+            string expected = _en["dlg.police_officer.r_other_city"].Replace("{name}", Robber(far));
+            Assert.Equal(expected, Ask(server, transport, p, officer, AskJob));
+            Assert.Equal(expected, Ask(server, transport, p, officer, AskWhere));
+            Assert.Contains(transport.To<MarkerList>(p).Last().Markers, m => m.Id.EndsWith(far, StringComparison.Ordinal));
+            server.Stop();
+        }
+    }
+
+    /// <summary>#4734: without a spot for the robber the job could never be done and blocked every other police job.</summary>
+    [Fact]
+    public void WithoutASpotForTheHideout_NoJobIsOffered_AndAHeldOneSaysSo()
+    {
+        var (server, transport, repo, officer) = StartedWithOfficer("talknospot");
+        using (repo)
+        {
+            var p = OnFoot(server, "Ada");
+            var late = server.AddLocalPlayer("Ben");
+            late.State.AboardShip = false;
+            late.State.Position = p.State.Position;
+            Ask(server, transport, p, officer, AskJob);
+            string id = Assert.Single(p.State.Missions, m => PoliceMissionIds.IsPoliceMission(m.MissionId)).MissionId;
+
+            Assert.Contains(id, server.AvailableBoardMissions("Ben")); // the same poster for everybody
+            FloodTheHideouts(server, id);
+            Assert.Equal(_en["dlg.police_officer.r_hidden"].Replace("{name}", Robber(id)), Ask(server, transport, p, officer, AskWhere));
+            Assert.DoesNotContain(server.AvailableBoardMissions("Ben"), PoliceMissionIds.IsPoliceMission);
+            Assert.Equal(_en["dlg.police_officer.r_quiet"], Ask(server, transport, late, officer, AskJob));
+            server.Stop();
+        }
+    }
+
+    /// <summary>Puts water on every spot the robber of this mission may hide at.</summary>
+    private void FloodTheHideouts(SvGameServer server, string missionId)
+    {
+        var water = _content.GetBlock("water")!.NumericId;
+        for (int i = 0; i < 64 && server.PoliceHideoutForTest(missionId) is { } spot; i++)
+        {
+            var feet = spot.ToBlock();
+            server.World.SetBlock(feet, water);
+            server.World.SetBlock(new Vector3i(feet.X, feet.Y - 1, feet.Z), water);
+        }
+
+        Assert.Null(server.PoliceHideoutForTest(missionId));
+    }
+
     [Fact]
     public void WithoutBandits_TheOfficerHasNoJob_AndSaysHisOwnLines()
     {
@@ -206,7 +289,7 @@ public sealed class PoliceTalkTests : IDisposable
         {
             "npc.police_officer.line.wanted", "dlg.police_officer.r_job", "dlg.police_officer.r_job_cuffs", "dlg.police_officer.r_busy",
             "dlg.police_officer.r_report_elsewhere", "dlg.police_officer.r_thanks", "dlg.police_officer.r_turnin_later",
-            "dlg.police_officer.r_where",
+            "dlg.police_officer.r_where", "dlg.police_officer.r_other_city", "dlg.police_officer.r_other_world", "dlg.police_officer.r_hidden",
         })
         {
             Assert.True(_en.ContainsKey(key) && de.ContainsKey(key), $"{key} is missing");

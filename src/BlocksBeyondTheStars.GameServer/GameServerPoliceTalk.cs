@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// its hideout goes on the map, and the officer says who it is (and that he sells shock cuffs when the player has none).
 /// Without bandits (the option off, or Creative/Sandbox) it is quiet here: no robbers, no job.</item>
 /// <item><b>"Where is the robber?"</b> (<see cref="PoliceWhereConsequence"/>): the hideout of the robber the player is
-/// after goes on the map again.</item>
+/// after goes on the map again. With a job from another city or world the officer says so (#4734).</item>
 /// <item>"Bye".</item>
 /// </list>
 /// His banter line (the bubble beside the panel and the greeting at the counter) points to the wanted poster while a job is on
@@ -60,7 +60,9 @@ public sealed partial class GameServer
         if (HeldPoliceMission(p) is { } held && PoliceMissionIds.TryParse(held.MissionId, out var heldParts))
         {
             bool atLarge = OpenPoliceMission(p)?.MissionId == held.MissionId;
-            _dialogResponseOverride = Localize(locale, atLarge ? "dlg.police_officer.r_busy" : "dlg.police_officer.r_report_elsewhere")
+            _dialogResponseOverride = Localize(locale, atLarge
+                    ? RobberAtLargeKey(held.MissionId, heldParts, boardKey, "dlg.police_officer.r_busy")
+                    : "dlg.police_officer.r_report_elsewhere")
                 .Replace("{name}", Localize(locale, ArrestRules.NicknameKey(heldParts.Nickname)));
             return;
         }
@@ -87,8 +89,27 @@ public sealed partial class GameServer
         _dialogResponseOverride = text;
     }
 
-    /// <summary>"Where is the robber?" — the hideout goes on the map again (the marker list is re-sent).</summary>
-    private void ApplyPoliceWhereConsequence(PlayerSession session)
+    /// <summary>What the officer says about a robber still at large (#4734): <paramref name="hereKey"/> when he hides near
+    /// this officer's own city, else that the job is from another city or another world — the map of this world shows no
+    /// marker for the latter — or that nobody can find his hideout right now.</summary>
+    private string RobberAtLargeKey(string missionId, PoliceMissionIds.Parsed parts, string boardKey, string hereKey)
+    {
+        if (PoliceSettlement(parts.Place) is not { } from)
+        {
+            return "dlg.police_officer.r_other_world";
+        }
+
+        if (!TryWantedHideout(from, missionId, out _))
+        {
+            return "dlg.police_officer.r_hidden";
+        }
+
+        return parts.Place == boardKey ? hereKey : "dlg.police_officer.r_other_city";
+    }
+
+    /// <summary>"Where is the robber?" — the hideout goes on the map again (the marker list is re-sent), or the officer says
+    /// why it is not there (<see cref="RobberAtLargeKey"/>).</summary>
+    private void ApplyPoliceWhereConsequence(PlayerSession session, ServerNpc npc)
     {
         if (OpenPoliceMission(session.State) is not { } open || !PoliceMissionIds.TryParse(open.MissionId, out var parts))
         {
@@ -97,7 +118,8 @@ public sealed partial class GameServer
         }
 
         SendMarkers(session);
-        _dialogResponseOverride = Localize(session.Locale, "dlg.police_officer.r_where")
+        string boardKey = OfficerSettlement(npc) is { } s ? SettlementPlaceKey(s) : string.Empty;
+        _dialogResponseOverride = Localize(session.Locale, RobberAtLargeKey(open.MissionId, parts, boardKey, "dlg.police_officer.r_where"))
             .Replace("{name}", Localize(session.Locale, ArrestRules.NicknameKey(parts.Nickname)));
     }
 

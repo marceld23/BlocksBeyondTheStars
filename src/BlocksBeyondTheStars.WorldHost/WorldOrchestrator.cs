@@ -419,6 +419,59 @@ public sealed class WorldOrchestrator
     /// await it instead of racing it. Nothing in production reads this — the whole point is not to wait.</summary>
     public Task? BackgroundStopForTest { get; private set; }
 
+    /// <summary>How long <see cref="IsDownAsync"/> waits for a container that is still saving after a stop.</summary>
+    public TimeSpan DrainPatience { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Whether a world is stopped and its container really down (#4737). "Stopped" alone is not enough: the
+    /// registry says so the moment the owner presses Stop, while the instance still saves. That mostly takes a few
+    /// seconds, so this waits a little before it says no.</summary>
+    public async Task<bool> IsDownAsync(string worldId)
+    {
+        var deadline = DateTimeOffset.UtcNow + DrainPatience;
+        while (_registry.GetWorld(worldId) is { Status: WorldStatus.Stopped })
+        {
+            if (!_launcher.IsWorldRunning(worldId))
+            {
+                return true;
+            }
+
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                return false;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
+
+        return false;
+    }
+
+    /// <summary>Runs <paramref name="work"/> on a world's save files while nobody can wake the world (#4737): under its wake
+    /// lock, with status and container read again. False, and nothing done, when the world is up or being woken.</summary>
+    public async Task<bool> WhileDownAsync(string worldId, Action work)
+    {
+        var gate = _wakeLocks.GetOrAdd(worldId, _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false))
+        {
+            return false; // a join is waking it right now
+        }
+
+        try
+        {
+            if (_registry.GetWorld(worldId) is not { Status: WorldStatus.Stopped } || _launcher.IsWorldRunning(worldId))
+            {
+                return false;
+            }
+
+            work();
+            return true;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     /// <summary>Emergency lever: kills the instance outright (SIGKILL, no drain, no save) for a container
     /// that will not go down on its own. Everything since the last autosave is lost, so this is the
     /// operator's last resort, never the normal stop. Fast enough to stay on the request path.</summary>

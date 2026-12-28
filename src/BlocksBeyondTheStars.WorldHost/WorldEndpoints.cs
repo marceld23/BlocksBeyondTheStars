@@ -52,7 +52,7 @@ internal static class WorldEndpoints
 
         worlds.MapPost("/{id}/save", Task<IResult> (HttpContext ctx, string id) => UploadSaveAsync(s, log, ctx, id));
 
-        worlds.MapGet("/{id}/save", (HttpContext ctx, string id) => DownloadSave(s, ctx, id));
+        worlds.MapGet("/{id}/save", Task<IResult> (HttpContext ctx, string id) => DownloadSaveAsync(s, log, ctx, id));
     }
 
     internal static IResult List(WorldHostServices s, HttpContext ctx)
@@ -479,7 +479,7 @@ internal static class WorldEndpoints
         }
 
         // Only while stopped: the instance owns the file when it runs, and a mid-write copy would corrupt.
-        if (s.Registry.GetWorld(id)!.Status != WorldStatus.Stopped || s.Launcher.IsRunning(world.ContainerId))
+        if (!await s.Orchestrator.IsDownAsync(world.Id))
         {
             return WorldHostApi.ApiError("Stop the world before uploading a save.");
         }
@@ -531,22 +531,35 @@ internal static class WorldEndpoints
                 return WorldHostApi.ApiError(error);
             }
 
-            // Keep exactly one previous generation as a manual-recovery net, then move the upload into place.
-            string target = SavePaths.WorldDbPath(s.Config, world.Id);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            if (File.Exists(target))
+            // Keep exactly one previous generation as a manual-recovery net, then move the upload into place. A friend may
+            // have woken the world while the file came in (#4737), so it is checked again, with no wake in between.
+            string problem = string.Empty;
+            if (!await s.Orchestrator.WhileDownAsync(world.Id,
+                    () => problem = SavePaths.InstallUploadedSave(tmp, SavePaths.WorldDbPath(s.Config, world.Id))))
             {
-                File.Copy(target, target + ".bak", overwrite: true);
+                return WorldHostApi.ApiError("Stop the world before uploading a save.");
             }
 
-            File.Move(tmp, target, overwrite: true);
+            if (problem.Length > 0)
+            {
+                log.LogWarning("World {Id}: the replaced save could not be folded into one file ({Problem}); its write-ahead file is kept as world.db.bak-wal.", world.Id, problem);
+            }
+
             s.Registry.ClearSaveTooNew(world.Id); // #2464: a different save — whether the image opens it is a new question
             log.LogInformation("World '{Name}' ({Id}): save uploaded by {Account}.", WorldHostApi.LogSafe(world.DisplayName), world.Id, WorldHostApi.LogSafe(account.Name));
             return Results.Ok();
         }
         finally
         {
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* best effort */ }
+            try
+            {
+                File.Delete(tmp);
+                SavePaths.DeleteWriteAhead(tmp); // the check opened the file, which can leave its side files behind
+            }
+            catch
+            {
+                // best effort
+            }
         }
     }
 
@@ -554,7 +567,7 @@ internal static class WorldEndpoints
     private static IResult UploadTooLarge(WorldHostServices s)
         => WorldHostApi.ApiError($"Save exceeds the {s.Config.UploadMaxBytes / (1024 * 1024)} MB upload limit.");
 
-    internal static IResult DownloadSave(WorldHostServices s, HttpContext ctx, string id)
+    internal static async Task<IResult> DownloadSaveAsync(WorldHostServices s, ILogger log, HttpContext ctx, string id)
     {
         if (WorldHostApi.Caller(s.Registry, ctx) is not { } account)
         {
@@ -571,7 +584,7 @@ internal static class WorldEndpoints
             return WorldHostApi.NotWorldOwner();
         }
 
-        if (s.Registry.GetWorld(id)!.Status != WorldStatus.Stopped || s.Launcher.IsRunning(world.ContainerId))
+        if (!await s.Orchestrator.IsDownAsync(world.Id))
         {
             return WorldHostApi.ApiError("Stop the world before downloading its save.");
         }
@@ -580,6 +593,18 @@ internal static class WorldEndpoints
         if (!File.Exists(path))
         {
             return WorldHostApi.ApiError("This world has no save yet (it was never started).");
+        }
+
+        // #4737: a killed instance leaves its newest changes in the write-ahead file, and only world.db is sent.
+        string problem = string.Empty;
+        if (!await s.Orchestrator.WhileDownAsync(world.Id, () => problem = SavePaths.FoldInWriteAhead(path).Error))
+        {
+            return WorldHostApi.ApiError("Stop the world before downloading its save.");
+        }
+
+        if (problem.Length > 0)
+        {
+            log.LogWarning("World {Id}: the save could not be folded into one file ({Problem}); the download may miss the newest changes.", world.Id, problem);
         }
 
         return Results.File(path, "application/octet-stream", $"{world.Id}-world.db");

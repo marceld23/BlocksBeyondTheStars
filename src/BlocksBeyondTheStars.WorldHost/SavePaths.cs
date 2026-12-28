@@ -60,6 +60,79 @@ public static class SavePaths
         }
     }
 
+    /// <summary>
+    /// Brings a STOPPED world's save to a clean state (#4737): writes what a killed instance left in the write-ahead file
+    /// (<c>world.db-wal</c>) into <c>world.db</c>, so the one file is the whole world. False (with the reason) when SQLite
+    /// cannot read the save; the files then stay as they are.
+    /// </summary>
+    public static (bool Ok, string Error) FoldInWriteAhead(string dbPath)
+    {
+        if (!File.Exists(dbPath) || new FileInfo(dbPath + "-wal") is not { Exists: true, Length: > 0 })
+        {
+            return (true, string.Empty);
+        }
+
+        try
+        {
+            // Unpooled (#2768): the last connection to close removes the emptied side files.
+            using var db = new SqliteConnection($"Data Source={dbPath};Mode=ReadWrite;Pooling=False");
+            db.Open();
+            using var fold = db.CreateCommand();
+            fold.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            bool busy = Convert.ToInt32(fold.ExecuteScalar()) != 0; // the first column of the answer
+            return busy ? (false, "the save is in use") : (true, string.Empty);
+        }
+        catch (SqliteException ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Puts a validated upload in the place of a stopped world's save (#4737). The old save is kept as <c>world.db.bak</c>,
+    /// folded into one file; its write-ahead files go, because SQLite would replay them onto the new save.
+    /// Returns why the old save could not be folded, or an empty text: the upload is installed either way — it is also how
+    /// an owner replaces a damaged world. In that case the write-ahead file is kept too, as <c>world.db.bak-wal</c>, where
+    /// SQLite finds it when somebody opens the <c>.bak</c>.
+    /// </summary>
+    public static string InstallUploadedSave(string uploaded, string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        string problem = string.Empty;
+        if (File.Exists(target))
+        {
+            string kept = target + ".bak";
+            CopySave(target, kept);
+            problem = FoldInWriteAhead(kept).Error;
+            if (problem.Length > 0)
+            {
+                CopySave(target, kept); // SQLite may have emptied or removed the copy's write-ahead file while it tried
+            }
+        }
+
+        DeleteWriteAhead(target);
+        File.Move(uploaded, target, overwrite: true);
+        return problem;
+    }
+
+    /// <summary>Copies a save with its write-ahead file, over an older copy.</summary>
+    private static void CopySave(string from, string to)
+    {
+        DeleteWriteAhead(to);
+        File.Copy(from, to, overwrite: true);
+        if (File.Exists(from + "-wal"))
+        {
+            File.Copy(from + "-wal", to + "-wal");
+        }
+    }
+
+    /// <summary>Removes the write-ahead files beside a save (no error when there are none).</summary>
+    public static void DeleteWriteAhead(string dbPath)
+    {
+        File.Delete(dbPath + "-wal");
+        File.Delete(dbPath + "-shm");
+    }
+
     private static bool MoveDir(string from, string to)
     {
         if (!Directory.Exists(from))
