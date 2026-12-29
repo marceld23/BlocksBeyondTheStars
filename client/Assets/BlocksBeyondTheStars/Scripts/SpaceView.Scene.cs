@@ -560,23 +560,7 @@ namespace BlocksBeyondTheStars.Client
             _shipDoors = SpaceDoors.DoorsOf(d);
             _shipDoorCells = SpaceDoors.DoorwayCells(_shipDoors);
 
-            // #2587: where the rear hatch is — the server's hatch cells, or (an older server) the robust guess over the
-            // design box's cells. The owner's own doors are wall to the guess: they show their own field.
-            var tuples = new List<(int X, int Y, int Z)>(cells.Count);
-            foreach (var c in cells.Keys)
-            {
-                tuples.Add((c.X, c.Y, c.Z));
-            }
-
-            var ownerDoors = new List<(int X, int Y, int Z)>(_shipDoors.Count);
-            foreach (var door in _shipDoors)
-            {
-                ownerDoors.Add((door.Cell.X, door.Cell.Y, door.Cell.Z));
-            }
-
-            var hatch = OpenSeat.TryFind(cells, _shipShapes, Game.Content, out var seat) // #4784: an open cockpit is its own way in
-                ? ShipHatch.ForOpenSeat(seat)
-                : ShipHatch.Find(tuples, d.Width, d.Height, d.Length, SpaceDoors.HatchOf(d), ownerDoors);
+            var hatch = ShipHatchDoor.PlanFor(Game.Content, d, cells, _shipShapes); // #2587: where the rear hatch is
 
             // Tail FX: the glowing marker that pulses on an EVA ("board here"). #2587: on the stern wall under the hatch;
             // the hull's global rear only when no wall was found — a leaf behind the stern used to push it into space.

@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
@@ -29,6 +33,69 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return ShipHatch.Find(cells, model.Width, model.Height, model.Length);
+        }
+
+        /// <summary>The hatch of a ship drawn from its design (#2587): the server's hatch cells, or (an older server) the guess
+        /// over the design box's cells. The owner's own doors are wall to the guess, and an open cockpit is its own way in (#4784).
+        /// </summary>
+        public static ShipHatch.Plan PlanFor(GameContent content, SpaceShipDesign design, Dictionary<Vector3i, BlockId> cells,
+            Dictionary<Vector3i, int> shapes)
+        {
+            if (OpenSeat.TryFind(cells, shapes, content, out var seat))
+            {
+                return ShipHatch.ForOpenSeat(seat);
+            }
+
+            var places = new List<(int X, int Y, int Z)>(cells.Count);
+            foreach (var c in cells.Keys)
+            {
+                places.Add((c.X, c.Y, c.Z));
+            }
+
+            var ownerDoors = new List<(int X, int Y, int Z)>();
+            foreach (var door in SpaceDoors.DoorsOf(design))
+            {
+                ownerDoors.Add((door.Cell.X, door.Cell.Y, door.Cell.Z));
+            }
+
+            return ShipHatch.Find(places, design.Width, design.Height, design.Length, SpaceDoors.HatchOf(design), ownerDoors);
+        }
+
+        /// <summary>All doors of a ship that flies over a planet (#4794), closed and in the look they have on the ground: the hatch
+        /// and the doors its owner built. A cell's corner is at <c>cell − <paramref name="origin"/></c> in the parent's space. Null
+        /// when the ship has none.</summary>
+        public static GameObject BuildAll(Transform parent, GameContent content, SpaceShipDesign design, Dictionary<Vector3i, BlockId> cells,
+            Vector3 origin)
+        {
+            var hatch = Build(parent, PlanFor(content, design, cells, ShipMeshBuilder.ShapesOf(design)), origin);
+            var built = SpaceDoors.DoorsOf(design);
+            if (built.Count == 0)
+            {
+                return hatch;
+            }
+
+            if (hatch == null)
+            {
+                hatch = new GameObject("HatchDoor");
+                hatch.transform.SetParent(parent, false);
+            }
+
+            foreach (var door in built)
+            {
+                var holder = new GameObject("OwnerDoor").transform;
+                holder.SetParent(hatch.transform, false);
+                holder.localPosition = new Vector3(door.Cell.X + 0.5f, door.Cell.Y, door.Cell.Z + 0.5f) - origin;
+                bool wood = door.Kind == DoorBlocks.Wood, hinge = DoorBlocks.IsHandOperated(door.Kind);
+                var panels = new List<DoorGeometry.Box>();
+                var trim = new List<DoorGeometry.Box>();
+                Sort(DoorGeometry.Closed(door.Kind, 1f), panels, trim);
+                AddPart(holder, "Panels", panels, PropTextures.MaterialFor(
+                    wood ? PropTextures.DoorWoodPanel : hinge ? PropTextures.DoorHingePanel : PropTextures.DoorSlidePanel), door.AxisX);
+                AddPart(holder, "Trim", trim, PropTextures.MaterialFor(
+                    wood ? PropTextures.DoorWoodTrim : hinge ? PropTextures.DoorHingeTrim : PropTextures.DoorSlideTrim), door.AxisX);
+            }
+
+            return hatch;
         }
 
         /// <summary>Builds the closed doors under <paramref name="parent"/>, a cell's corner at <c>cell − <paramref name="origin"/></c>
@@ -63,17 +130,7 @@ namespace BlocksBeyondTheStars.Client
 
                 panels.Clear();
                 trim.Clear();
-                foreach (var box in DoorGeometry.Closed(DoorBlocks.Energy, w))
-                {
-                    if (box.Part == DoorGeometry.Part.Field)
-                    {
-                        continue; // closed: no field (it shows only in an open energy doorway)
-                    }
-
-                    bool panel = box.Part == DoorGeometry.Part.PanelMinus || box.Part == DoorGeometry.Part.PanelPlus;
-                    (panel ? panels : trim).Add(box);
-                }
-
+                Sort(DoorGeometry.Closed(DoorBlocks.Energy, w), panels, trim);
                 AddPart(holder, "Panels", panels, panelMat);
                 AddPart(holder, "Trim", trim, trimMat); // the seams and the glowing jamb posts, as on the ground
             }
@@ -81,12 +138,25 @@ namespace BlocksBeyondTheStars.Client
             return door;
         }
 
-        private static void AddPart(Transform parent, string name, List<DoorGeometry.Box> boxes, Material mat)
+        /// <summary>The boxes of a closed door by what they are painted with. No field: it shows only in an open energy doorway.</summary>
+        private static void Sort(IReadOnlyList<DoorGeometry.Box> boxes, List<DoorGeometry.Box> panels, List<DoorGeometry.Box> trim)
+        {
+            foreach (var box in boxes)
+            {
+                if (box.Part != DoorGeometry.Part.Field)
+                {
+                    bool frame = box.Part is DoorGeometry.Part.Seam or DoorGeometry.Part.PostMinus or DoorGeometry.Part.PostPlus;
+                    (frame ? trim : panels).Add(box);
+                }
+            }
+        }
+
+        private static void AddPart(Transform parent, string name, List<DoorGeometry.Box> boxes, Material mat, bool axisX = true)
         {
             var verts = new List<Vector3>();
             var cols = new List<Color>();
             var tris = new List<int>();
-            DoorMesh.Append(verts, cols, tris, boxes, axisX: true, Vector3.zero, _ => Color.white, withField: false);
+            DoorMesh.Append(verts, cols, tris, boxes, axisX, Vector3.zero, _ => Color.white, withField: false);
             if (verts.Count == 0)
             {
                 return;

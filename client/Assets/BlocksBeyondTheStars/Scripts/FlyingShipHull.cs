@@ -11,7 +11,7 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// One ship that flies over a planet (#4794), the own one or another player's: its blocks, its engines, its pilot in an open
+    /// One ship that flies over a planet (#4794), the own one or another player's: its blocks, its closed doors, its engines, its pilot in an open
     /// cockpit and the dust it throws up near the ground. The root stands at the pose, which is the underside of the hull, and the
     /// blocks lie on it exactly as on a parked ship, so nothing jumps between the two. A curve leans the hull about its middle. It
     /// has no colliders.
@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly GameObject _root;
         private readonly Transform _lean;
         private readonly List<ParticleSystem> _plumes = new List<ParticleSystem>();
-        private GameObject _blocks;
+        private GameObject _blocks, _doors;
         private SpaceShipDesign _design;
         private int _hullRgb;
         private QualityPreset _preset;
@@ -93,6 +93,7 @@ namespace BlocksBeyondTheStars.Client
             Measure(design);
             var cells = SpaceView.CellsFromDesign(design, out _centre);
             _blocks.transform.localPosition = new Vector3(_centre.x - (design.Width * 0.5f), _centre.y, _centre.z - (design.Length * 0.5f));
+            _doors = ShipHatchDoor.BuildAll(_blocks.transform, game.Content, design, cells, _centre); // the doorways are air in the design
             ShipNavLights.Attach(_blocks.transform, cells, ShipMeshBuilder.ShapesOf(design), _centre, game.Content);
             OpenCockpitPilot.Attach(_blocks, game.Content, design);
             Engines(ShipMeshBuilder.ExhaustPoints(game.Content, design));
@@ -265,6 +266,11 @@ namespace BlocksBeyondTheStars.Client
             if (_blocks == null)
             {
                 return;
+            }
+
+            if (_doors != null)
+            {
+                _doors.SetActive(_drawn);
             }
 
             // Only the blocks themselves: what hangs deeper is the pilot, and the lamps are glow cards.

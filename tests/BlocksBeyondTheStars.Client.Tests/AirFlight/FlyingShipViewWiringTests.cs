@@ -40,6 +40,21 @@ public sealed class FlyingShipViewWiringTests
         Assert.DoesNotContain("AddComponent<", View);
     }
 
+    /// <summary>First test flight: "the ship is open at the back". The doorways of a design are air; the ground hangs a door in
+    /// them, so every flying hull brings its own, the own ship and the others, over a planet and in space.</summary>
+    [Fact]
+    public void AFlyingShip_HasItsDoorsShut()
+    {
+        Assert.Contains("_doors = ShipHatchDoor.BuildAll(_blocks.transform, game.Content, design, cells, _centre);", LandingPadChooserWiringTests.Method(Hull, "internal bool Fit("));
+        Assert.Contains("_doors.SetActive(_drawn);", LandingPadChooserWiringTests.Method(Hull, "private void Draw()")); // not in the pilot's window
+        string space = ClientTestPaths.ScriptPartsText("SpaceView");
+        Assert.Contains("CloseDoors(vox.transform, rd, blocks, pivot);", space);
+        Assert.Contains("var hatch = ShipHatchDoor.PlanFor(Game.Content, d, cells, _shipShapes);", space);
+        string door = ClientTestPaths.ScriptPartsText("ShipHatchDoor");
+        Assert.Contains("SpaceDoors.HatchOf(design), ownerDoors)", LandingPadChooserWiringTests.Method(door, "public static ShipHatch.Plan PlanFor(GameContent"));
+        Assert.Contains("SpaceDoors.DoorsOf(design)", LandingPadChooserWiringTests.Method(door, "public static GameObject BuildAll("));
+    }
+
     [Fact]
     public void AWeakDevice_DrawsTheNearestFew()
     {

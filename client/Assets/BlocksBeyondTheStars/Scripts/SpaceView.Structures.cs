@@ -64,6 +64,16 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The hatch and the built doors of another ship, closed as on the own one: their cells are air, and one looked
+        /// through the stern into the hull (#4794).</summary>
+        private void CloseDoors(Transform ship, BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign design, Dictionary<Vector3i, BlockId> cells, Vector3 centre)
+        {
+            AddPlacedDoors(ship, SpaceDoors.DoorsOf(design), centre);
+            _doorPanelMat ??= Lit(new Color(0.62f, 0.68f, 0.76f));
+            _doorRimMat ??= Unlit(new Color(0.2f, 0.85f, 1f));
+            ShipHatchDoor.Build(ship, ShipHatchDoor.PlanFor(Game.Content, design, cells, ShipMeshBuilder.ShapesOf(design)), centre, _doorPanelMat, _doorRimMat);
+        }
+
         /// <summary>One mesh of a door drawn in space: the given boxes, turned for the wall axis, at a parent-local spot.</summary>
         private static void AddDoorPart(Transform parent, string name, IReadOnlyList<DoorGeometry.Box> boxes, bool axisX, Vector3 at,
             Material mat, bool withField, List<Mesh> meshes)
