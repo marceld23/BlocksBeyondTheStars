@@ -121,18 +121,10 @@ public sealed partial class GameServer
             yield break; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
         }
 
-        // A tower stands only where people live: the body carries an inhabited settlement, and no lost civilization is at home.
-        bool eligible = loaded.VirginAtLoad && InhabitedSettlementCount > 0 && HomeCivilizations().Count == 0;
         var found = new Outcome<LandmarkPlan>();
-        bool spent = !_meta.SpsTowerGuaranteeSpent;
-        while (eligible && spent != _meta.SpsTowerGuaranteeSpent) // again when another body has taken the save's tower meanwhile
+        foreach (string cut in DecideSpsTower(planet, restricted, found, pace))
         {
-            spent = _meta.SpsTowerGuaranteeSpent;
-            found.Value = null;
-            foreach (string cut in PlanSpsTower(planet, restricted, found, pace))
-            {
-                yield return cut;
-            }
+            yield return cut;
         }
 
         if (found.Value is not { } plan)
@@ -145,6 +137,23 @@ public sealed partial class GameServer
         foreach (string cut in CommitSpsTower(plan, pace))
         {
             yield return cut;
+        }
+    }
+
+    /// <summary>The plan of the body's tower, if it carries one.</summary>
+    private IEnumerable<string> DecideSpsTower(PlanetType planet, bool restricted, Outcome<LandmarkPlan> found, WorldLoadPace pace)
+    {
+        // A tower stands only where people live: the body carries an inhabited settlement, and no lost civilization is at home.
+        bool eligible = _worlds.Active.VirginAtLoad && InhabitedSettlementCount > 0 && HomeCivilizations().Count == 0;
+        bool spent = !_meta.SpsTowerGuaranteeSpent;
+        while (eligible && spent != _meta.SpsTowerGuaranteeSpent) // again when another body has taken the save's tower meanwhile
+        {
+            spent = _meta.SpsTowerGuaranteeSpent;
+            found.Value = null;
+            foreach (string cut in PlanSpsTower(planet, restricted, found, pace))
+            {
+                yield return cut;
+            }
         }
     }
 
@@ -328,18 +337,10 @@ public sealed partial class GameServer
             OverlayKey = feature, // always one structure overlay — never a block edit per cell
         };
 
-        if (!FeatureStamped(feature))
+        string how = (plan.GuardPost ? "with" : "without") + " a guard post, seat " + plan.Seat;
+        foreach (string cut in StampLandmarkCells(instance, feature, "guide tower", how, plan.Seat, pace))
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var cells = new Outcome<int>();
-            foreach (string cut in InTransactions(WriteLandmark(instance, plan.Seat, cells, pace)))
-            {
-                yield return cut;
-            }
-
-            MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
-            _log.Info($"Stamped guide tower '{instance.Key}' ({layout.Structure.Width}×{layout.Structure.Height}×{layout.Structure.Length}, " +
-                      $"{(plan.GuardPost ? "with" : "without")} a guard post, seat {plan.Seat}) on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
+            yield return cut;
         }
 
         if (pace.Due)

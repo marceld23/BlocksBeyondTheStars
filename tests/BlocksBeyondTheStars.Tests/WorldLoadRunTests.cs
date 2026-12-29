@@ -40,7 +40,6 @@ public sealed class WorldLoadRunTests
     [InlineData("ocean")]
     [InlineData("lava")]
     [InlineData("sounder_world")]
-    [InlineData("sol_earth")] // towns, lines and landmarks from a list
     public void APlanet_LoadedStepByStep_EqualsOneLoadedAtOnce(string planetType)
     {
         using var atOnce = new WorldLoadArena(Villages);

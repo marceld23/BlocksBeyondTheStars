@@ -137,8 +137,8 @@ public sealed class WorldLoadSystemTests : IDisposable
     public void Progress_GrowsThroughTheRealCalculation_ToTheEnd(long seed, int workers)
     {
         using var arena = Uncalculated(seed, workers);
-        var ada = arena.Server.AddLocalPlayer("Ada");
-        string body = arena.Body(CelestialKind.Planet, "varied");
+        var ada = Pilot("Ada", arena);
+        string body = BodyNearby(arena, 0);
         Enter(ada, body);
         Assert.True(arena.Loads.Begin(body));
         var run = arena.Loads.Find(body)!;
@@ -174,9 +174,9 @@ public sealed class WorldLoadSystemTests : IDisposable
     public void TurnedAway_TheCalculationWaitsForNobody(long seed, bool anotherHeadsThere)
     {
         using var arena = Uncalculated(seed, workers: 0);
-        var ada = arena.Server.AddLocalPlayer("Ada");
-        var ben = arena.Server.AddLocalPlayer("Ben");
-        string body = arena.Body(CelestialKind.Planet, "varied");
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string body = BodyNearby(arena, 0);
         var calculations = arena.Server.BodyPrewarmForTest;
         if (anotherHeadsThere)
         {
@@ -493,21 +493,25 @@ public sealed class WorldLoadSystemTests : IDisposable
     private string Moon(int index) => _arena.Calculated(_arena.Body(CelestialKind.Moon, "varied", index));
 
     /// <summary>A body a pilot who starts at home can fly to.</summary>
-    private string SystemBody(int index)
+    private string SystemBody(int index) => _arena.Calculated(BodyNearby(_arena, index));
+
+    private static string BodyNearby(WorldLoadArena arena, int index)
     {
-        var body = _arena.Server.Galaxy.AllBodies()
-            .Where(b => b.SystemId == _arena.HomeSystem && b.Id != _arena.Home && b.Kind is (CelestialKind.Planet or CelestialKind.Moon))
+        var body = arena.Server.Galaxy.AllBodies()
+            .Where(b => b.SystemId == arena.HomeSystem && b.Id != arena.Home && b.Kind is (CelestialKind.Planet or CelestialKind.Moon))
             .ElementAt(index);
         body.PlanetType = "varied";
-        return _arena.Calculated(body.Id);
+        return body.Id;
     }
 
-    private PlayerSession Pilot(string name)
+    private PlayerSession Pilot(string name) => Pilot(name, _arena);
+
+    private static PlayerSession Pilot(string name, WorldLoadArena arena)
     {
-        var session = _arena.Server.AddLocalPlayer(name);
+        var session = arena.Server.AddLocalPlayer(name);
         session.State.AboardShip = true;
-        _arena.Server.EnterSpace(session.State.PlayerId);
-        Assert.True(_arena.Server.InSpace(session.State.PlayerId));
+        arena.Server.EnterSpace(session.State.PlayerId);
+        Assert.True(arena.Server.InSpace(session.State.PlayerId));
         return session;
     }
 

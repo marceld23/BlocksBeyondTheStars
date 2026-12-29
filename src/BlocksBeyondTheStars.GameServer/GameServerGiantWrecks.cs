@@ -367,18 +367,9 @@ public sealed partial class GameServer
             OverlayKey = feature, // always one structure overlay — never a block edit per cell, on any generation
         };
 
-        if (!FeatureStamped(feature))
+        foreach (string cut in StampLandmarkCells(instance, feature, "giant wreck", "seat " + plan.Seat, plan.Seat, pace))
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var cells = new Outcome<int>();
-            foreach (string cut in InTransactions(WriteLandmark(instance, plan.Seat, cells, pace)))
-            {
-                yield return cut;
-            }
-
-            MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
-            _log.Info($"Stamped giant wreck '{instance.Key}' ({layout.Structure.Width}×{layout.Structure.Height}×{layout.Structure.Length}, " +
-                      $"seat {plan.Seat}) on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
+            yield return cut;
         }
 
         if (pace.Due)
