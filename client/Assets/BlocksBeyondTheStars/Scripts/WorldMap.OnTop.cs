@@ -46,27 +46,26 @@ namespace BlocksBeyondTheStars.Client
 
             DrawOwnShip();
 
-            // Player arrow (rotated to heading; the arrowhead icon points north / +Z).
-            var pa = Marker(Game.PlayerPosition.x, Game.PlayerPosition.z, 44f, UiKit.Cyan, "▲", MapSymbols.PlayerIcon);
-            if (pa != null)
-            {
-                pa.transform.localRotation = Quaternion.Euler(0, 0, -Game.PlayerYaw);
-            }
+            // Player arrow (rotated to heading; the arrowhead icon points north / +Z). WatchOpenMap keeps it up to date.
+            _you = Marker(Game.PlayerPosition.x, Game.PlayerPosition.z, 44f, UiKit.Cyan, "▲", MapSymbols.PlayerIcon, pinned: 34f);
+            _you.Graphic.transform.localRotation = Quaternion.Euler(0, 0, -Game.PlayerYaw);
         }
+
+        /// <summary>The own ship stands somewhere on this world and nobody is flying it.</summary>
+        private bool ShipStandsHere => Game.ShipPosition.HasValue && !Game.Airborne;
 
         /// <summary>Your own ship: the rocket where it stands, or a smaller one on the border of the map when it stands farther
         /// off. Its pad is pinned there too (<see cref="PadMarker"/>), and the ring alone would be the riddle of #4667 again.
-        /// The pinned rocket keeps its full colour: it is still bigger than that ring and covers it.</summary>
+        /// The pinned rocket keeps its full colour: it is still bigger than that ring and covers it. In the air the ship is where
+        /// you are (#4799): the arrow stands for both.</summary>
         private void DrawOwnShip()
         {
-            if (!Game.ShipPosition.HasValue)
+            if (!ShipStandsHere)
             {
                 return;
             }
 
-            float u = (Game.SceneX(Game.ShipPosition.Value.x) - _ox) / _side, v = (Game.SceneZ(Game.ShipPosition.Value.z) - _oz) / _side;
-            bool far = MapEdge.Pin(ref u, ref v);
-            MarkerAt(u, v, far ? 28f : 36f, OwnShipCol, "▣", MapSymbols.OwnShipIcon);
+            Marker(Game.ShipPosition.Value.x, Game.ShipPosition.Value.z, 36f, OwnShipCol, "▣", MapSymbols.OwnShipIcon, pinned: 28f);
         }
     }
 }

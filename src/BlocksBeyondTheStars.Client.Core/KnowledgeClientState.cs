@@ -7,6 +7,7 @@ using BlocksBeyondTheStars.Client.Core;
 using BlocksBeyondTheStars.Client.Festivals;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -69,6 +70,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Explored cells seen live this session on the current body; cleared on a world change.</summary>
         public HashSet<int> SessionExploredCells { get; } = new HashSet<int>();
 
+        /// <summary>The cells of each body's map the player has seen from the air (#4799), one bit per cell of the grid of
+        /// <see cref="ExploredMaps"/>, keyed by body id. Empty with a server that does not know flights over planets.</summary>
+        public Dictionary<string, byte[]> SeenFromAir { get; } = new Dictionary<string, byte[]>();
+
+        /// <summary>Moves with every word about explored or seen ground — an open map looks again then.</summary>
+        public int GroundVersion { get; private set; }
+
         /// <summary>The wiki's discovery state as JSON (<see cref="RebuildWikiState"/>).</summary>
         public string WikiStateJson { get; private set; } = "{}";
 
@@ -97,7 +105,37 @@ namespace BlocksBeyondTheStars.Client
             if (!string.IsNullOrEmpty(m.BodyId))
             {
                 ExploredMaps[m.BodyId] = m;
+                GroundVersion++;
             }
+        }
+
+        /// <summary>Ground seen from the air: the whole map of a body, or — with <see cref="SeenFromAirData.Added"/> alone — what is
+        /// new on it. A message without a body or with a size no body has is dropped.</summary>
+        public void OnSeenFromAir(SeenFromAirData m)
+        {
+            long cells = (long)m.Cols * m.Rows;
+            if (string.IsNullOrEmpty(m.BodyId) || m.Cols <= 0 || m.Rows <= 0 || cells > ExploredMap.MaxBytesPerBody * 8L)
+            {
+                return;
+            }
+
+            int size = ExploredMap.ByteSize(m.Cols, m.Rows);
+            var sent = m.Cells ?? Array.Empty<byte>();
+            var added = m.Added ?? Array.Empty<int>();
+            bool onlyNew = sent.Length == 0 && added.Length > 0;
+            if (!onlyNew || !SeenFromAir.TryGetValue(m.BodyId, out var map) || map.Length != size)
+            {
+                map = new byte[size];
+                Array.Copy(sent, map, Math.Min(sent.Length, size));
+                SeenFromAir[m.BodyId] = map;
+            }
+
+            foreach (int cell in added)
+            {
+                ExploredMap.SetBit(map, cell);
+            }
+
+            GroundVersion++;
         }
 
         /// <summary>#2140: the last planet-scanner report, and a counter that moves with every report.</summary>
