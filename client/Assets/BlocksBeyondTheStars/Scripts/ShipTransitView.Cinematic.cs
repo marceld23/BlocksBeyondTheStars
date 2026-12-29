@@ -238,6 +238,7 @@ namespace BlocksBeyondTheStars.Client
                 f.Stand.transform.SetPositionAndRotation(
                     f.Rest + Vector3.up * height + new Vector3(Mathf.Sin(f.T * 1.7f), 0f, Mathf.Cos(f.T * 1.3f)) * sway,
                     Quaternion.Euler(5f * (1f - e), 0f, 2.5f * Mathf.Sin(f.T * 2.1f) * (1f - e)));
+                Game.Views.LandingGear?.FollowTouchdown(f.Hull, f.Stand.transform, f.T, RemoteDescendSeconds); // #4796
             }
 
             float power = f.Impact ? Mathf.Clamp01(1f - (f.T - RemoteDescendSeconds) * 1.6f) : Mathf.Lerp(0.55f, 1f, t);
@@ -270,6 +271,7 @@ namespace BlocksBeyondTheStars.Client
             ShipCinematicFx.DustBurst(ground, f.Box.extents.magnitude + 1f, f.Dust);
             ClientAudio.Instance?.At("ship_touchdown", ground, 1f, 0.9f);
             ShakeNearby(ground, 0.25f);
+            Game.Views.LandingGear?.Touched(f.Hull);
         }
 
         /// <summary>One frame of a remote lift-off — the own ship's beats (#3141) without the camera. True when it is gone.</summary>

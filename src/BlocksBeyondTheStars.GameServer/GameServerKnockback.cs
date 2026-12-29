@@ -241,7 +241,7 @@ public sealed partial class GameServer
         const double stopSq = EnemyStopRange * EnemyStopRange;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (InSpace(s.State.PlayerId))
+            if (OffGround(s))
             {
                 continue;
             }

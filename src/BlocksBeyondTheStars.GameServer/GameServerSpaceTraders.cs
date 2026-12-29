@@ -853,7 +853,7 @@ public sealed partial class GameServer
         double reachSq = (double)TraderStayNearRadius * TraderStayNearRadius;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s.Spectating || s.OtherSide || InSpace(s.State.PlayerId)) // #3905
+            if (s.Spectating || s.OtherSide || OffGround(s)) // #3905
             {
                 continue;
             }
@@ -1268,7 +1268,7 @@ public sealed partial class GameServer
         var list = new List<PlayerSession>();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.Spectating && !s.OtherSide && !InSpace(s.State.PlayerId)) // #3905
+            if (!s.Spectating && !s.OtherSide && !OffGround(s)) // #3905
             {
                 list.Add(s);
             }
@@ -1284,7 +1284,7 @@ public sealed partial class GameServer
         var list = new List<PlayerSession>();
         foreach (var s in _sessions.Values)
         {
-            if (s.Joined && !s.Spectating && s.CurrentLocationId == bodyId && !InSpace(s.State.PlayerId))
+            if (s.Joined && !s.Spectating && s.CurrentLocationId == bodyId && !OffGround(s))
             {
                 list.Add(s);
             }

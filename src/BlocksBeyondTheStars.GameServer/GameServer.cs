@@ -971,13 +971,8 @@ public sealed partial class GameServer
                 return;
             }
 
-            BeginTransit(session, body.Id, crossSystem ? body.SystemId : null, intent.PadIndex,
+            BeginTransit(session, held, body.Id, crossSystem ? body.SystemId : null, intent.PadIndex,
                 PadCellOf(intent.HasPadCell, intent.PadCellX, intent.PadCellY, intent.PadCellZ));
-            if (!session.Transit.AutomaticTransit)
-            {
-                session.Claim = held; // the take-off was refused — the ship still stands at its old place
-            }
-
             return; // the transit path handles the travel, so the caller must not continue to land on it
         }
 
@@ -991,8 +986,9 @@ public sealed partial class GameServer
     /// (the players on the body see it rise), the client plays the take-off and reports it with
     /// <see cref="TransitLaunchDoneIntent"/>, and <see cref="AdvanceTransit"/> takes it from there: a warp into
     /// <paramref name="systemId"/> when the trip leaves the system, then the landing on <paramref name="destinationBodyId"/>
-    /// — or free flight in the new system when there is no destination ("Hyperjump to this system").</summary>
-    private void BeginTransit(PlayerSession session, string? destinationBodyId, string? systemId, int padIndex, Vector3i? basePad = null)
+    /// — or free flight in the new system when there is no destination ("Hyperjump to this system"). A pilot who flies over the body
+    /// (#4790) needs no take-off. When the launch is refused, the ship keeps its old place, <paramref name="held"/>.</summary>
+    private void BeginTransit(PlayerSession session, PadClaim held, string? destinationBodyId, string? systemId, int padIndex, Vector3i? basePad = null)
     {
         session.Transit.PendingTransitBodyId = destinationBodyId;
         session.Transit.PendingTransitSystemId = systemId;
@@ -1002,10 +998,17 @@ public sealed partial class GameServer
         session.Transit.TransitLaunchTimer = 0;
 
         // No warp flag here: the warp belongs between the take-off and the arrival, not over the take-off.
-        EnterSpace(session.State.PlayerId, skipLaunch: false);
+        bool fromAir = IsAirborne(session);
+        EndAtmosphereFlight(session, FlightEnd.Climbed);
+        EnterSpace(session.State.PlayerId, skipLaunch: fromAir, fromAir: fromAir);
         if (!InSpace(session.State.PlayerId))
         {
             ClearTransit(session); // the launch was refused (not aboard, a ship that can't fly …) — its reject says why
+            session.Claim = held; // the ship still stands at its old place
+            if (fromAir)
+            {
+                ParkFromAir(session); // …or stands there again
+            }
         }
     }
 
@@ -1134,6 +1137,7 @@ public sealed partial class GameServer
     {
         SetActiveWorld(session.CurrentLocationId);
         SetCurrent(session);
+        bool newBody = !session.State.LandedBodies.Contains(session.CurrentLocationId); // #4790: only flown over so far
         MarkArrivedOnBody(session, session.CurrentLocationId); // the home body is a quick-travel target from the start
         OnStarChartJoin(session); // #3997: a fresh view of this player's chart + the never-stuck check
         RestoreFleet(session);
@@ -1148,6 +1152,7 @@ public sealed partial class GameServer
             LeaveMoltenPad(session, restoredPad);
         }
 
+        AirFlightOnLoad(session, newBody);
         PersistFleet(session);
     }
 
@@ -1845,8 +1850,11 @@ public sealed partial class GameServer
             }
 
             // Built/climbed a tower above the atmosphere → float in space on foot (item 10).
-            UpdateAboveAtmosphere(session);
-            TickReentryFallGrace(session, dt); // #2276: the way back below the line ends at the first landing
+            if (!IsAirborne(session)) // #4790: a flying ship may well be above that line
+            {
+                UpdateAboveAtmosphere(session);
+                TickReentryFallGrace(session, dt); // #2276: the way back below the line ends at the first landing
+            }
 
             DecayTeleportCooldown(p.PlayerId, dt);
             DecayBeamCooldown(p.PlayerId, dt);
@@ -1881,6 +1889,12 @@ public sealed partial class GameServer
             if (session.OtherSide)
             {
                 HoldVitalsOverThere(session, dt); // #3904: no hunger, no air, no cold and no harm on the other side
+                continue;
+            }
+
+            if (IsAirborne(session))
+            {
+                HoldVitalsInFlight(session, dt); // #4790: at the helm of a flying ship nothing hurts
                 continue;
             }
 
@@ -2368,6 +2382,8 @@ public sealed partial class GameServer
         // _healTank) would resolve to THAT player's ship, respawning the victim inside someone else's hull
         // (#1020, same class as #997). Pin the cursor to the dying player before any of it is read.
         SetCurrent(session);
+        // #4790: a death in the air parks the ship first — the salvage capsule lies beside it, not somewhere in the sky.
+        EndAtmosphereFlight(session, FlightEnd.Respawn, parkShip: true);
         // #2723: a death ends a docking visit on both sides — a dying guest's visit is forgotten (the respawn moves them),
         // a dying host's guest goes home before the respawn takes the ship away.
         EndShipVisitsOf(session);
@@ -2564,6 +2580,7 @@ public sealed partial class GameServer
         // still point at another player (#1020) — reading (or re-homing, below) _ship then targets the
         // wrong player's ship and recovers the victim to the world THAT ship is parked on.
         SetCurrent(session);
+        EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790: the ship is parked below
         string shipHome = !string.IsNullOrEmpty(_ship?.CurrentLocationId) ? _ship.CurrentLocationId : _meta.ActiveLocationId;
 
         // Finale rule (P6): a death inside the Guardian system must not respawn the clone in the boss arena —
@@ -2589,6 +2606,7 @@ public sealed partial class GameServer
         }
 
         OnMarkerOwnerLeftWorld(session, session.CurrentLocationId, disconnected: false); // pings die with the clone (#1293)
+        session.Flight.BodyNotBooked &= session.CurrentLocationId == homeLoc; // #4790: a body only flown over, left behind for good
         session.CurrentLocationId = homeLoc;
         MarkArrivedOnBody(session, homeLoc); // respawned onto this body → keep it a quick-travel target
         p.Position = _shipPlaced ? _healTank : p.RespawnPoint;
@@ -2620,6 +2638,10 @@ public sealed partial class GameServer
         SendNpcs(session);
         SendDoors(session); // the client drops all doors on WorldReset (#1429) — restock the home world's
         SendWorldScopedLists(session); // …and every other per-world list it drops (#1560)
+        if (session.Flight.BodyNotBooked)
+        {
+            BookTouchdown(session); // #4790: the pilot had only flown over this body — this is the first landing on it
+        }
     }
 
     /// <summary>Every per-world list the client wipes on a <see cref="WorldReset"/> besides doors and the ship
@@ -2647,6 +2669,7 @@ public sealed partial class GameServer
         SendVehicleDesigns(session); // #4260: the player's own speeder / boat designs (the held miniature, the workshop window)
         BroadcastLandingPads(session); // #2740: the arrival body's pads — and a ship re-parked on one shows for the others
         SendStarMap(session);          // #2740: "you are here" — the world map reads the pads of the star map's active body
+        SendFlyingShipDesigns(session); // #4790
     }
 
     /// <summary>Upper bound on a client-requested render distance (matches the in-game slider's max), so a
@@ -3795,6 +3818,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (session.Flight.Airborne && !AirborneAllows(session, message))
+        {
+            return; // #4790: a pilot over a planet flies, looks at maps and talks — the gate said the one line
+        }
+
         // #2723: a guest in a docked friend's ship looks only — building, mining and painting there (the void around the
         // hull included) is refused with a line that says so; travel and teleports wait until the guest is home, and the
         // pause menu's "Back to my ship" takes them home.
@@ -4091,6 +4119,7 @@ public sealed partial class GameServer
 
         SendShipCombatStatus(session);
         SendLandedShips(session); // every parked ship object on the join world
+        SendFlyingShipDesigns(session); // #4790: …and every ship in its sky
         SendShipPlacement(session);
         SendShipStations(session);
         SendStationsInReach(session); // #1070
@@ -4636,6 +4665,11 @@ public sealed partial class GameServer
 
     private void HandleMove(PlayerSession session, MoveIntent move)
     {
+        if (session.Flight.Airborne)
+        {
+            return; // #4790: the ship is the body and FlightPoseIntent moves it; this is only a sign of life
+        }
+
         if (session.Respawn.RespawnChoiceDeadline > 0)
         {
             return; // lying dead awaiting the respawn choice — the corpse doesn't walk
@@ -6744,6 +6778,7 @@ public sealed partial class GameServer
             }
 
             SendExploredMap(session, body.Id);
+            SendSeenFromAirIfAny(session, body.Id);
             return;
         }
 
@@ -6768,6 +6803,7 @@ public sealed partial class GameServer
 
         ChartOnArrival(session, body.SystemId, firstEntry, jumped: false); // #3997: the hidden star map's neighbours
         SendExploredMap(session, body.Id); // #1113: the remembered fog for this body's planet map
+        SendSeenFromAirIfAny(session, body.Id); // #4800: and what was seen of it from the air
     }
 
     /// <summary>Records that a player has entered a star system in flight (a hyperjump arrival) — reveals

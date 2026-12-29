@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.FarTerrain;
 using BlocksBeyondTheStars.Networking.Messages;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -159,7 +160,8 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(geo.Triangles, 0, calculateBounds: false);
             var size = new Vector3(model.Width, model.Height, model.Length) * model.Step;
-            mesh.bounds = new Bounds(size * 0.5f, size);
+            // It sinks behind the horizon with the land it stands on (FarBend.hlsl).
+            mesh.bounds = new Bounds((size - (Vector3.up * FarBend.MaxDrop)) * 0.5f, size + (Vector3.up * FarBend.MaxDrop));
             return mesh;
         }
 

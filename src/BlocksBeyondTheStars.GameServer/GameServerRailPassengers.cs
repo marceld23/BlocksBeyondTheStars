@@ -667,7 +667,7 @@ public sealed partial class GameServer
         _railNpcTargets.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !InSpace(s.State.PlayerId))
+            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !OffGround(s))
             {
                 _railNpcTargets.Add(s);
             }

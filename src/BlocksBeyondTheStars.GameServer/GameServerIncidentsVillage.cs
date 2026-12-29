@@ -349,7 +349,7 @@ public sealed partial class GameServer
 
         foreach (var s in IncidentPlayers(inc))
         {
-            if (InSpace(s.State.PlayerId) || !NearKite(s.State.Position, origin))
+            if (OffGround(s) || !NearKite(s.State.Position, origin))
             {
                 continue;
             }

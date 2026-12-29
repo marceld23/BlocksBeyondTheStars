@@ -100,7 +100,7 @@ public sealed partial class GameServer
             return "@srv.return_ship.aboard";
         }
 
-        if (session.Respawn.RespawnChoiceDeadline > 0 || session.Spectating || InSpace(p.PlayerId) || p.InEva
+        if (session.Respawn.RespawnChoiceDeadline > 0 || session.Spectating || OffGround(p.PlayerId) || p.InEva
             || p.InSpeeder.Length > 0 || p.InTrain.Length > 0)
         {
             return "@srv.return_ship.on_foot_only";

@@ -193,7 +193,7 @@ public sealed partial class GameServer
             return OtherSideRefusalNotNow;
         }
 
-        if (s.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || p.InEva || InShipInterior(p.PlayerId) || p.AboardShip)
+        if (s.CurrentLocationId != _world.LocationId || OffGround(p.PlayerId) || p.InEva || InShipInterior(p.PlayerId) || p.AboardShip)
         {
             return OtherSideRefusalNotHere; // planets and stations, on foot — never in flight or inside a ship
         }
@@ -487,7 +487,7 @@ public sealed partial class GameServer
     {
         var p = s.State;
         return !s.Watching && !s.Respawn.ChoicePending && p.Health > 0f
-               && !InSpace(p.PlayerId) && !p.InEva && !InShipInterior(p.PlayerId) && !p.AboardShip
+               && !OffGround(p.PlayerId) && !p.InEva && !InShipInterior(p.PlayerId) && !p.AboardShip
                && !p.Seated && p.InSpeeder.Length == 0 && p.InTrain.Length == 0
                && p.OtherSideGateLocation == s.CurrentLocationId;
     }

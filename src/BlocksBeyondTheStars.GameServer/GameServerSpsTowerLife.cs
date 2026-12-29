@@ -304,8 +304,8 @@ public sealed partial class GameServer
     /// A lit tower shows what it still knows of its world (the active one): every place the Service charted goes on everyone's
     /// map — the landmark, the giant ship wrecks, the sites of the lost civilizations, the world's one-of-a-kind place (the
     /// observatory or the singing shrine), the crashed ship that nobody claimed, and the other guide towers. The settlements
-    /// (lived-in and ruined) are on every map from the start; they are only counted for the line. Never revealed: what came
-    /// after the towers went dark or is somebody's secret — huts and outposts, treasure chests, bandit camps, fragment
+    /// (lived-in and ruined) are on every map of this world while a tower of it is lit (<see cref="MapShowsSettlement"/>).
+    /// Never revealed: what came after the towers went dark or is somebody's secret — huts and outposts, treasure chests, bandit camps, fragment
     /// signals, hunter camps — and the guardian giants, which the players find themselves. Returns the settlements of the world
     /// and how many places were newly put on the map (the lit tower itself goes on the map too, uncounted).
     /// </summary>
@@ -351,9 +351,9 @@ public sealed partial class GameServer
         if (added > 0 || ownAdded)
         {
             _repo.SaveMetadata(_meta);
-            BroadcastPlanetPois();
         }
 
+        BroadcastPlanetPois(); // also with nothing added: the settlements
         return (_settlements.Count, added);
     }
 
@@ -370,7 +370,7 @@ public sealed partial class GameServer
         var list = new List<PlayerSession> { actor };
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!ReferenceEquals(s, actor) && !s.Spectating && !InSpace(s.State.PlayerId) && WrapDistSq(s.State.Position, at) <= (double)range * range)
+            if (!ReferenceEquals(s, actor) && !s.Spectating && !OffGround(s) && WrapDistSq(s.State.Position, at) <= (double)range * range)
             {
                 list.Add(s);
             }

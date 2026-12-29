@@ -93,6 +93,7 @@ public sealed class AirborneWiringTests
     [InlineData("LandingPadChooser", "PadChooser")]
     [InlineData("LandingRingView", "LandingRing")]
     [InlineData("LandingGearView", "LandingGear")]
+    [InlineData("AirRumble", "AirRumble")]
     public void EveryViewOfTheFlight_IsCreatedAndRegistered(string type, string name)
     {
         string rig = Code("WorldRig.Air.cs");

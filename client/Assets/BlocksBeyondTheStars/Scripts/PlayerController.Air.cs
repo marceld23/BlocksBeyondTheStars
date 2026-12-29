@@ -11,6 +11,31 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Arriving in the air: the body goes with the ship and nobody is held. True when a flight took the frame's
         /// snaps.</summary>
-        private bool TakeAirArrival() => false;
+        private bool TakeAirArrival()
+        {
+            if (Game == null)
+            {
+                return false;
+            }
+
+            var step = SpawnSettleGate.AirArrival(Game.Air.Airborne, _spawned, _settling);
+            if (step.TakeFlightPose)
+            {
+                SnapTo(Game.ScenePos(Game.Air.X, Game.Air.Y, Game.Air.Z));
+                Game.PlayerPosition = transform.position; // the land and the chunks are built round this place from now on
+                ResetStamina();
+                _spawned = true;
+                _worldRevealed = false;
+            }
+
+            if (step.LeaveSnaps && !step.Hold)
+            {
+                _settling = false;
+                _awaitingFloor = false;
+                Game.SettlingHint = false;
+            }
+
+            return step.LeaveSnaps;
+        }
     }
 }

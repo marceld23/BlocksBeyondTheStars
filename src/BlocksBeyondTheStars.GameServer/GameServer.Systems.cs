@@ -62,7 +62,7 @@ public sealed partial class GameServer : IServerHost
     private void ConstructSystems()
     {
         _aiLinesSystem = new AiLinesSystem(this, _config);
-        _airMapSystem = new AirMapSystem(this, _content);
+        _airMapSystem = new AirMapSystem(this);
         _archiveGuardSystem = new ArchiveGuardSystem(this, _log);
         _atmosphereFlightSystem = new AtmosphereFlightSystem(this, _content, _log);
         _bioLabSystem = new BioLabSystem(this, _content);

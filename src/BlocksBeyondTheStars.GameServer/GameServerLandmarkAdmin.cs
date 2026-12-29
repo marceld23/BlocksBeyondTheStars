@@ -47,7 +47,7 @@ public sealed partial class GameServer
         }
 
         var planet = _world.Planet;
-        if (planet is null || planet.Void || InSpace(session.State.PlayerId) || session.CurrentLocationId != _world.LocationId)
+        if (planet is null || planet.Void || OffGround(session) || session.CurrentLocationId != _world.LocationId)
         {
             Reject(session, "admin", "@srv.landmark.not_here");
             return;

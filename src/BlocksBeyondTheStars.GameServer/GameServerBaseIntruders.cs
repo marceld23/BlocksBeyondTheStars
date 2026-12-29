@@ -66,7 +66,7 @@ public sealed partial class GameServer
         _intruderWatchers.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!InSpace(s.State.PlayerId))
+            if (!OffGround(s))
             {
                 _intruderWatchers.Add(s);
             }

@@ -57,6 +57,9 @@ public sealed class PlayerSessionThrottles
     /// mining can overflow on every block of a burst; one warning per few seconds says it just as well.</summary>
     public double NextInventoryFullHintAt { get; set; }
 
+    /// <summary>Server uptime (seconds) before which a pilot is not told "Land first." again (#4790).</summary>
+    public double NextLandFirstAt { get; set; }
+
     /// <summary>Loot banked from asteroids / salvage drops that has not been announced yet (#1317): item key +
     /// how much went to the backpack and to the cargo hold. Flushed as ONE "+n … → hold" toast per cooldown.</summary>
     public List<(string Item, int ToBackpack, int ToCargo)> PendingLootToast { get; } = new();

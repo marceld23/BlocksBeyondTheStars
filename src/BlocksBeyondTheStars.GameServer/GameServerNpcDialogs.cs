@@ -356,7 +356,7 @@ public sealed partial class GameServer
     private bool NpcConversationValid(PlayerSession session, NpcConversation c)
     {
         if (!session.Joined || session.CurrentLocationId != c.LocationId || _worlds.Active?.LocationId != c.LocationId
-            || InSpace(session.State.PlayerId) || c.Npc.VisitingAway || !_npcs.Contains(c.Npc))
+            || OffGround(session) || c.Npc.VisitingAway || !_npcs.Contains(c.Npc))
         {
             return false;
         }

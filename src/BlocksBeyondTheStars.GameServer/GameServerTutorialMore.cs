@@ -51,7 +51,7 @@ public sealed partial class GameServer
     private bool HostileNear(PlayerSession who)
     {
         var p = who.State;
-        if (p.AboardShip || InSpace(p.PlayerId) || InStation(p.PlayerId) || _worlds.Find(who.CurrentLocationId) is not { } world)
+        if (p.AboardShip || OffGround(p.PlayerId) || InStation(p.PlayerId) || _worlds.Find(who.CurrentLocationId) is not { } world)
         {
             return false;
         }

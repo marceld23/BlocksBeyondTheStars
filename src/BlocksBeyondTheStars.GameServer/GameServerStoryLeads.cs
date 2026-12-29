@@ -839,7 +839,7 @@ public sealed partial class GameServer
     /// <summary>The heal-tank lead's completion: the player stands at their landed ship's tank (the position read once a
     /// second, no search).</summary>
     private bool AtHealTank(PlayerSession s, ResolvedStoryLead lead)
-        => lead.Kind == StoryLeadTypes.HealTank && lead.GroundTarget is { } tank && !InSpace(s.State.PlayerId)
+        => lead.Kind == StoryLeadTypes.HealTank && lead.GroundTarget is { } tank && !OffGround(s)
            && _worlds.Find(s.CurrentLocationId ?? string.Empty) is { } world
            && WorldConstants.WrapDistanceSquared(tank, s.State.Position, world.World.Circumference) <= HealTankLeadReach * HealTankLeadReach;
 

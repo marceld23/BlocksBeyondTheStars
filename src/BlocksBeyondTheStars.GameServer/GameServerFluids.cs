@@ -155,7 +155,7 @@ public sealed partial class GameServer
     {
         foreach (var s in JoinedInActiveWorld())
         {
-            if (_uptime - s.LastFlowQuenchTold < FlowQuenchTellCooldown)
+            if (OffGround(s) || _uptime - s.LastFlowQuenchTold < FlowQuenchTellCooldown)
             {
                 continue;
             }

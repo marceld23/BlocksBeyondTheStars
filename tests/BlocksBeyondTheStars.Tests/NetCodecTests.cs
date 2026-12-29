@@ -559,11 +559,11 @@ public sealed class NetCodecTests
             var ships = Assert.IsType<FlyingShips>(NetCodec.Decode(encode(new FlyingShips
             {
                 WorldId = 4,
-                Ships = new[] { new NetFlyingShip { PlayerId = "ada", X = 1.5f, Y = 120f, Z = -8f, Yaw = 90f, Pitch = 5f, Roll = -3f, Speed = 40f } },
+                Ships = new[] { new NetFlyingShip { PlayerId = "ada", Name = "Ada", X = 1.5f, Y = 120f, Z = -8f, Yaw = 90f, Pitch = 5f, Roll = -3f, Speed = 40f } },
             })));
             Assert.Equal(4, ships.WorldId);
             var ship = Assert.Single(ships.Ships);
-            Assert.Equal(("ada", 1.5f, 120f, -8f, 90f, 5f, -3f, 40f), (ship.PlayerId, ship.X, ship.Y, ship.Z, ship.Yaw, ship.Pitch, ship.Roll, ship.Speed));
+            Assert.Equal(("ada", "Ada", 1.5f, 120f, -8f, 90f, 5f, -3f, 40f), (ship.PlayerId, ship.Name, ship.X, ship.Y, ship.Z, ship.Yaw, ship.Pitch, ship.Roll, ship.Speed));
 
             var land = Assert.IsType<BodyLandInfo>(NetCodec.Decode(encode(new BodyLandInfo
             {

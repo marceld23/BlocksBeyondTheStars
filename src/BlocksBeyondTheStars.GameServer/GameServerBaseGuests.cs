@@ -378,7 +378,7 @@ public sealed partial class GameServer
     /// <summary>The owner is joined, on the active world, on foot — not aboard, in space or observing.</summary>
     private bool GuestOwnerOnFoot(PlayerSession? owner)
         => owner is { Joined: true, Spectating: false } && owner.CurrentLocationId == _world.LocationId
-           && !owner.State.AboardShip && !InSpace(owner.State.PlayerId);
+           && !owner.State.AboardShip && !OffGround(owner);
 
     /// <summary>A machine, a bandit that is not leaving, or a hostile animal within <see cref="BaseGuestHostileRange"/>.</summary>
     private bool GuestHostileNear(Vector3f at)
@@ -934,7 +934,7 @@ public sealed partial class GameServer
         double hearSq = BaseGuestGreetHearRange * BaseGuestGreetHearRange;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s.Spectating || InSpace(s.State.PlayerId) || (s != owner && WrapDistSq(s.State.Position, npc.Pos) > hearSq))
+            if (s.Spectating || OffGround(s) || (s != owner && WrapDistSq(s.State.Position, npc.Pos) > hearSq))
             {
                 continue;
             }
@@ -1213,7 +1213,7 @@ public sealed partial class GameServer
         double r2 = (double)range * range;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.Spectating && !InSpace(s.State.PlayerId) && WrapDistSq(s.State.Position, at) <= r2)
+            if (!s.Spectating && !OffGround(s) && WrapDistSq(s.State.Position, at) <= r2)
             {
                 return true;
             }

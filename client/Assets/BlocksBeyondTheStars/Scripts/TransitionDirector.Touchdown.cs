@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Shared.Geometry;
 using UnityEngine;
 
@@ -39,9 +40,19 @@ namespace BlocksBeyondTheStars.Client
         public void ClaimAirTouchdown(float drop) => Game.Views.Entry?.BeginGround(drop);
 
         /// <summary>#4793: starts the touchdown out of the air, without a cover. False when it cannot start (yet).</summary>
-        internal bool BeginAirTouchdown(float drop) => false;
+        internal bool BeginAirTouchdown(float drop)
+        {
+            if (_stage != Stage.Idle || !BeginTouchdown(drop))
+            {
+                return false;
+            }
 
-        private bool BeginTouchdown()
+            HoldScreen(true);
+            return true;
+        }
+
+        /// <param name="drop">How high over its place the ship begins, 0 = as high as the shot wants it.</param>
+        private bool BeginTouchdown(float drop = 0f)
         {
             var model = OwnLandedShip();
             var root = model != null ? Game.Views.LandedShips?.RootOf(model.StructureId) : null;
@@ -64,7 +75,7 @@ namespace BlocksBeyondTheStars.Client
             _standDoor = DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(), _stand.transform, model);
             HideRealHatch(true);
             _restPos = root.transform.position;
-            _drop = TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
+            _drop = drop > 0f ? drop : TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
             _stand.transform.position = _restPos + Vector3.up * _drop;
             PrepareShipFx(model);
             _impact = false;
@@ -183,10 +194,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 ShipCinematicFx.Steam(_hullBox, Mathf.Clamp01(1.4f - (_stageTime - DescendSeconds)));
             }
-            else
-            {
-                FxCamera.AddTrauma(0.15f * near * Time.deltaTime * 4f, rumble: false);
-            }
+
+            FxCamera.Hold(EngineTremble.Level(power, height, 14f)); // up to the thump, and out with the engines
         }
 
         private void Impact()

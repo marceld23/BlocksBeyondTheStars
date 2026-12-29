@@ -1,7 +1,6 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
-using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Client.FarTerrain;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Flight;
@@ -279,31 +278,15 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var (x, z) = Below(target, body, ship, nose);
-            Aim(body, x, z);
+            // The column a dive would arrive at, so the land is built where the ship comes down.
+            bool seen = Space.PlaceUnderNose(body, ship - target.Pos, nose, target.Radius, out _, out float x, out float z);
+            Aim(body, seen ? x : _wanted.x, seen ? z : _wanted.z);
         }
 
         private NetBody Divable(string id)
         {
             var body = string.IsNullOrEmpty(id) ? null : Game.FindMapBody(id);
             return body != null && AtmosphereFlightRules.CanDiveInto(id, body.Kind, Game.Content?.GetPlanet(body.PlanetType ?? string.Empty)) ? body : null;
-        }
-
-        /// <summary>The column where the nose meets the body, or the one under the ship when it points past.</summary>
-        private (float X, float Z) Below((string Id, string Name, Vector3 Pos, float Radius) target, NetBody body, Vector3 ship, Vector3 nose)
-        {
-            var to = target.Pos - ship;
-            float along = Vector3.Dot(to, nose), missSq = to.sqrMagnitude - (along * along), radiusSq = target.Radius * target.Radius;
-            var point = along > 0f && missSq < radiusSq ? (nose * (along - Mathf.Sqrt(radiusSq - missSq))) - to : -to;
-            var scene = Space._root.transform;
-            var globe = scene.Find(string.IsNullOrEmpty(target.Id) ? "HomePlanet" : "SystemBody_" + target.Id);
-            if (globe == null)
-            {
-                return (_wanted.x, _wanted.z);
-            }
-
-            PlanetWeatherVisuals.MapPoint(globe, scene.TransformDirection(point), out float u, out float v);
-            return DivePoint.FromGlobe(u, v, BodySize.CircumferenceOf(body));
         }
 
         /// <summary>Moves the land after the aim: at most twice a second, in space only when it went far, for a dive exactly.</summary>

@@ -278,7 +278,7 @@ public sealed partial class GameServer
         var origin = user.State.Position;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (InSpace(s.State.PlayerId))
+            if (OffGround(s))
             {
                 continue; // piloting in space, not on foot
             }
@@ -748,7 +748,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        bool onSurface = !InStation(p.PlayerId) && !InSpace(p.PlayerId);
+        bool onSurface = !InStation(p.PlayerId) && !OffGround(p.PlayerId);
         float ax = onSurface ? (float)WorldConstants.WrapX((double)target.X, _world.Circumference) : target.X;
         float az = onSurface ? (float)WorldConstants.WrapZ((double)target.Z, _world.Circumference) : target.Z;
         p.RopeAnchor = new Vector3f(ax, target.Y, az);
@@ -763,7 +763,7 @@ public sealed partial class GameServer
     /// seated, on a train, driving a speeder, above the atmosphere or in a flight instance.</summary>
     private bool RopeAllowed(PlayerState p)
         => !p.AboardShip && !p.InEva && !p.Seated && p.InTrain.Length == 0 && string.IsNullOrEmpty(p.InSpeeder)
-           && !p.AboveAtmosphere && !InSpace(p.PlayerId) && !InShipInterior(p.PlayerId);
+           && !p.AboveAtmosphere && !OffGround(p.PlayerId) && !InShipInterior(p.PlayerId);
 
     /// <summary>True while the selected hotbar slot holds the rope gun.</summary>
     private static bool HoldsRopeGun(PlayerState p)

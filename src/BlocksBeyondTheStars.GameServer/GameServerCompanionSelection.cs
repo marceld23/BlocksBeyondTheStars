@@ -195,7 +195,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (tc.HomeBodyId != _world.LocationId || session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId)
+        if (tc.HomeBodyId != _world.LocationId || session.CurrentLocationId != _world.LocationId || OffGround(p.PlayerId)
             || p.AboardShip || InShipInterior(p.PlayerId))
         {
             Reject(session, "companion", "@srv.companion.home_away:" + name);

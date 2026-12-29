@@ -435,8 +435,9 @@ public sealed class CityWorldTests : IDisposable
             Assert.All(civilians, c => Assert.Contains(c.OutfitRgb, wardrobe));
             Assert.All(civilians, c => Assert.Equal(string.Empty, c.Look));
 
-            // The map names the city; VEGA's flavour id maps the type to its own line.
+            // The map names the city to who has been there; VEGA's flavour id maps the type to its own line.
             var player = server.AddLocalPlayer("Justus");
+            server.UncoverMapForTest(player.State.PlayerId);
             Assert.Contains(server.PlanetPoisForTest(player.State.PlayerId), poi => poi.Type == "settlement" && poi.Name.StartsWith("G.D.S. ", StringComparison.Ordinal));
 
             // Cool under a roof inside the walls, hot everywhere open: a settler at home is sheltered, a guard on

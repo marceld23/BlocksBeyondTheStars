@@ -385,7 +385,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             // #2713: an owner aboard still watches a guest of theirs walk home — the NPCs keep moving meanwhile.
-            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !InSpace(s.State.PlayerId))
+            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !OffGround(s))
             {
                 _npcTargets.Add(s);
             }

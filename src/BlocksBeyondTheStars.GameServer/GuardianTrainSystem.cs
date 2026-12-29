@@ -336,7 +336,7 @@ internal sealed partial class GuardianTrainSystem
             var p = s.State;
             bool aboard = f.Train.Riders.TryGetValue(p.PlayerId, out var rider) && rider.Wagon == wagon;
             double d = _host.WrapDistSq(p.Position, at);
-            if ((aboard || d <= 2.5 * 2.5) && d < bestD && p.Health > 0f)
+            if ((aboard || d <= 2.5 * 2.5) && d < bestD && p.Health > 0f && !_host.OffGround(p.PlayerId))
             {
                 best = s;
                 bestD = d;
@@ -440,7 +440,7 @@ internal sealed partial class GuardianTrainSystem
         foreach (var s in _host.JoinedInActiveWorld())
         {
             var p = s.State;
-            if (!s.Spectating && !p.AboardShip && !_host.InSpace(p.PlayerId) && _host.WrapDistSq(p.Position, at) <= range * range)
+            if (!s.Spectating && !p.AboardShip && !_host.OffGround(p.PlayerId) && _host.WrapDistSq(p.Position, at) <= range * range)
             {
                 return true;
             }

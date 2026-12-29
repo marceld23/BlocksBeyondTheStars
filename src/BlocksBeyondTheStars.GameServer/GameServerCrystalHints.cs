@@ -129,6 +129,11 @@ public sealed partial class GameServer
         var state = CrystalNet;
         foreach (var s in JoinedInActiveWorld())
         {
+            if (OffGround(s))
+            {
+                continue; // #4790: nobody looks at a device from the air
+            }
+
             var p = s.State;
             bool wantNetOn = !p.Milestones.Contains("vega:hint:crystal_net_on");
             bool wantAmber = !p.Milestones.Contains("vega:hint:crystal_amber");

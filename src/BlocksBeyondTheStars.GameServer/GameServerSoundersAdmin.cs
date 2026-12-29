@@ -187,7 +187,7 @@ public sealed partial class GameServer
             return "No Choir Tower on this world — /sounders soaniri first.";
         }
 
-        if (InSpace(s.State.PlayerId))
+        if (OffGround(s))
         {
             return "Land on Soaniri first — /sounders tower works on foot.";
         }

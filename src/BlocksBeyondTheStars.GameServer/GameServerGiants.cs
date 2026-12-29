@@ -212,7 +212,7 @@ public sealed partial class GameServer
             return;
         }
 
-        var present = JoinedInActiveWorld().Where(s => !InSpace(s.State.PlayerId)).ToList();
+        var present = JoinedInActiveWorld().Where(s => !OffGround(s)).ToList();
         var onFoot = present.Where(s => !s.State.AboardShip && !RidesTrain(s)).ToList(); // #3656: a train rider is nobody's prey
         if (present.Count == 0 || Rules.CreatureAbundance == Shared.Configuration.AlienActivity.Off)
         {
@@ -626,7 +626,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             var p = s.State;
-            if (p.AboardShip || InSpace(p.PlayerId) || HostilesIgnore(p))
+            if (p.AboardShip || OffGround(p.PlayerId) || HostilesIgnore(p))
             {
                 continue;
             }
@@ -1310,7 +1310,7 @@ public sealed partial class GameServer
         _repo.SaveMetadata(_meta);
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s != killer && WrapDistSq(s.State.Position, dead.Position) > 160f * 160f)
+            if (s != killer && (OffGround(s) || WrapDistSq(s.State.Position, dead.Position) > 160f * 160f))
             {
                 continue;
             }
@@ -1345,7 +1345,7 @@ public sealed partial class GameServer
         double now = _uptime;
         double since = now - session.StepClockAt;
         session.StepClockAt = now;
-        if (p.AboardShip || InSpace(p.PlayerId) || p.Jetpacking || p.Fly || p.Seated || since <= 0.0 || since > 1.0)
+        if (p.AboardShip || OffGround(p.PlayerId) || p.Jetpacking || p.Fly || p.Seated || since <= 0.0 || since > 1.0)
         {
             return;
         }

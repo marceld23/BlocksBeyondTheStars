@@ -35,6 +35,26 @@ public readonly struct SettleGateStep
     public bool Release { get; }
 }
 
+/// <summary>What a flight over a planet does with the body this frame (<see cref="SpawnSettleGate.AirArrival"/>).</summary>
+public readonly struct AirArrivalStep
+{
+    public AirArrivalStep(bool takeFlightPose, bool hold, bool leaveSnaps)
+    {
+        TakeFlightPose = takeFlightPose;
+        Hold = hold;
+        LeaveSnaps = leaveSnaps;
+    }
+
+    /// <summary>A new world met in the air: the body goes to the ship.</summary>
+    public bool TakeFlightPose { get; }
+
+    /// <summary>The settle freeze holds the body.</summary>
+    public bool Hold { get; }
+
+    /// <summary>The server's snaps wait until the flight is over.</summary>
+    public bool LeaveSnaps { get; }
+}
+
 /// <summary>
 /// The settle freeze after the server put the body somewhere (the first spawn, a respawn at the heal-tank, a beam, a
 /// landing): the body is held frozen behind the veil — no gravity, no control, no movement sent — until the floor under
@@ -101,6 +121,14 @@ public static class SpawnSettleGate
     /// and a backlog of at most <see cref="ViewSettleBacklog"/>.</summary>
     public static bool ViewSettled(float timeSinceLastChunk, int pendingMeshes)
         => timeSinceLastChunk >= ViewSettleQuietSeconds && pendingMeshes <= ViewSettleBacklog;
+
+    /// <summary>#4793: in the air nobody is held. The body's place comes from the flight, and a snap of the server waits until the
+    /// flight is over; from then on the freeze runs as after any other snap.</summary>
+    /// <param name="airborne">The server says that the player flies over a planet.</param>
+    /// <param name="spawned">The body has a place in this world.</param>
+    /// <param name="settling">The freeze of a snap is running.</param>
+    public static AirArrivalStep AirArrival(bool airborne, bool spawned, bool settling)
+        => airborne ? new AirArrivalStep(!spawned, hold: false, leaveSnaps: true) : new AirArrivalStep(false, settling, leaveSnaps: false);
 
     /// <summary>The freeze's frame: whether the hint shows and whether the freeze lets go now.</summary>
     /// <param name="groundBelow">The floor under the body has counted (<see cref="FloorHit"/>).</param>

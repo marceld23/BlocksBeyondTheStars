@@ -28,6 +28,9 @@ namespace BlocksBeyondTheStars.Client
         private int _range;
         private float _cut = -1f, _refreshIn;
 
+        /// <summary>The map lies under the ship now.</summary>
+        internal bool Shown => _go != null && _go.activeSelf;
+
         /// <summary>The scene moved by whole laps round the world.</summary>
         public void ShiftScene(Vector3 delta)
         {

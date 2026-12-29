@@ -479,7 +479,7 @@ namespace BlocksBeyondTheStars.Client
             FollowPreset();
             var p = Game.PlayerPosition;
             // y = where the streamed chunks end: from there on the far shader lets the air thicken.
-            Shader.SetGlobalVector(CenterId, new Vector4(p.x, ring, p.z, Game.FarSightNow));
+            Shader.SetGlobalVector(CenterId, new Vector4(p.x, ring, p.z, Game.FarLandEndNow));
             Shader.SetGlobalFloat(FarAirId, FarHaze.EdgeAir(Game.Environment?.AtmosphereDensity ?? 0.4f) * FarAirShare);
             EnsureFarClip();
             StayInLap(p);
