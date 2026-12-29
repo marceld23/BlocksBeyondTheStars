@@ -291,7 +291,7 @@ public sealed partial class GameServer
         foreach (var s in _sessions.Values)
         {
             if (s.Joined && !s.Spectating && s.CurrentLocationId == body && s.State.PlayerId != exceptPlayerId
-                && s.AssignedBasePad is { } held && held == cell)
+                && ((s.AssignedBasePad is { } held && held == cell) || ReservesBasePad(s, cell)))
             {
                 return s.State.Name;
             }
@@ -311,41 +311,42 @@ public sealed partial class GameServer
     /// closed to them. False with the refusal's locale key.</summary>
     private bool TryClaimBasePad(PlayerSession session, string body, Vector3i cell, out string reason)
     {
-        reason = string.Empty;
-        string me = session.State.PlayerId;
-        var pad = BasePadAt(body, cell);
-        if (pad is null || (!pad.IsCity && BaseOfPad(pad) is null))
+        reason = BasePadProblem(session, body, cell) ?? string.Empty;
+        if (reason.Length > 0)
         {
-            reason = "@srv.basepad.gone";
-            return false;
-        }
-
-        if (pad.IsCity && !KnowsSpaceport(session, pad))
-        {
-            reason = "@srv.cityport.unknown"; // #4191: only a player who has been to the city lands on its fields
-            return false;
-        }
-
-        if (!MayLandOnBasePad(pad, me))
-        {
-            reason = "@srv.basepad.locked";
-            return false;
-        }
-
-        if (BasePadHolderName(body, cell, me) is not null)
-        {
-            reason = "@srv.land.pad_taken";
-            return false;
-        }
-
-        if (!HoldsBasePad(session, body, cell) && BasePadBuiltOver(pad))
-        {
-            reason = "@srv.land.pad_built_over";
             return false;
         }
 
         session.HoldBasePad(cell);
         return true;
+    }
+
+    /// <summary>Why this player cannot land on a certain base pad or city field, as a locale key; null when they can.</summary>
+    private string? BasePadProblem(PlayerSession session, string body, Vector3i cell)
+    {
+        string me = session.State.PlayerId;
+        var pad = BasePadAt(body, cell);
+        if (pad is null || (!pad.IsCity && BaseOfPad(pad) is null))
+        {
+            return "@srv.basepad.gone";
+        }
+
+        if (pad.IsCity && !KnowsSpaceport(session, pad))
+        {
+            return "@srv.cityport.unknown"; // #4191: only a player who has been to the city lands on its fields
+        }
+
+        if (!MayLandOnBasePad(pad, me))
+        {
+            return BasePadLockedText;
+        }
+
+        if (BasePadHolderName(body, cell, me) is not null)
+        {
+            return "@srv.land.pad_taken";
+        }
+
+        return !HoldsBasePad(session, body, cell) && BasePadBuiltOver(pad) ? "@srv.land.pad_built_over" : null;
     }
 
     /// <summary>#3072: the player's own free, active base pad on a body for a landing they did not pick by hand — "coming
@@ -521,7 +522,7 @@ public sealed partial class GameServer
             }
 
             string holder = BasePadHolderName(body, pad.Cell, string.Empty) ?? string.Empty;
-            bool mine = receiver.AssignedBasePad is { } held && held == pad.Cell && receiver.CurrentLocationId == body;
+            bool mine = HoldsBasePad(receiver, body, pad.Cell) || (ReservesBasePad(receiver, pad.Cell) && receiver.CurrentLocationId == body);
             var entry = new NetLandingPad
             {
                 Index = -1,

@@ -444,9 +444,9 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (s.AssignedPadIndex == padIndex && s.CurrentLocationId == locationId)
+            if ((s.AssignedPadIndex == padIndex || s.Flight.Reserves(padIndex, _uptime)) && s.CurrentLocationId == locationId)
             {
-                return true;
+                return true; // #4797: a pilot in the air on the way to it holds it too
             }
         }
 
@@ -567,7 +567,8 @@ public sealed partial class GameServer
         {
             // A holder up in space still reserves the pad (#957) — the chooser shows it as taken.
             // Observers hold nothing (#487/#996), so their name must never label a pad.
-            if (s.Joined && !s.Spectating && s.AssignedPadIndex == padIndex && s.CurrentLocationId == locationId)
+            if (s.Joined && !s.Spectating && s.CurrentLocationId == locationId
+                && (s.AssignedPadIndex == padIndex || s.Flight.Reserves(padIndex, _uptime)))
             {
                 return s.State.Name;
             }
@@ -607,37 +608,8 @@ public sealed partial class GameServer
 
         if (requestedIndex >= 0)
         {
-            if (requestedIndex >= total)
-            {
-                reason = "@srv.land.no_pad";
-                return -1;
-            }
-
-            if (PadOccupiedByOther(locationId, requestedIndex, session.State.PlayerId))
-            {
-                reason = "@srv.land.pad_taken";
-                return -1;
-            }
-
-            // A pad standing in lava (old saves) is only taken when nothing better is free.
-            var known = PadsForBody(locationId);
-            if (known.Count == total && CommunalPadClosed(locationId, known[requestedIndex], session.State.PlayerId))
-            {
-                reason = "@srv.land.pad_built_over"; // #3146: somebody built on it — the hull would stand in the building
-                return -1;
-            }
-
-            if (known.Count == total && known[requestedIndex].Molten)
-            {
-                int better = PreferredFreePadIndex(locationId, known, session.State.PlayerId);
-                if (better >= 0 && !known[better].Molten)
-                {
-                    reason = "@srv.land.pad_lava";
-                    return -1;
-                }
-            }
-
-            return requestedIndex;
+            reason = PadProblem(session, locationId, total, requestedIndex) ?? string.Empty;
+            return reason.Length == 0 ? requestedIndex : -1;
         }
 
         // An auto request prefers dry ground over an islet over the seabed (#1621); a body whose pads could
@@ -653,6 +625,38 @@ public sealed partial class GameServer
         }
 
         return free;
+    }
+
+    /// <summary>Why this player cannot land on a certain old pad of a body, as a locale key; null when they can.</summary>
+    private string? PadProblem(PlayerSession session, string locationId, int total, int padIndex)
+    {
+        if (padIndex < 0 || padIndex >= total)
+        {
+            return "@srv.land.no_pad";
+        }
+
+        if (PadOccupiedByOther(locationId, padIndex, session.State.PlayerId))
+        {
+            return "@srv.land.pad_taken";
+        }
+
+        // A pad standing in lava (old saves) is only taken when nothing better is free.
+        var known = PadsForBody(locationId);
+        if (known.Count == total && CommunalPadClosed(locationId, known[padIndex], session.State.PlayerId))
+        {
+            return "@srv.land.pad_built_over"; // #3146: somebody built on it — the hull would stand in the building
+        }
+
+        if (known.Count == total && known[padIndex].Molten)
+        {
+            int better = PreferredFreePadIndex(locationId, known, session.State.PlayerId);
+            if (better >= 0 && !known[better].Molten)
+            {
+                return PadLavaText;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The active world's place for a player's ship — the base pad, the free spot (#4795) or the old pad they hold;

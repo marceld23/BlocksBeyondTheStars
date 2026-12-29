@@ -313,6 +313,7 @@ public sealed partial class GameServer
                 // The save has its tower: every later body rolls the normal chance. Said before the first block, so a body that
                 // loads while this one is still being built does not take the promise as well.
                 _meta.SpsTowerGuaranteeSpent = true;
+                _unfinishedBodySystem.NoteTowerGuarantee(_world.LocationId); // a load that is cut off gives the promise back
                 _repo.SaveMetadata(_meta);
             }
 

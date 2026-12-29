@@ -39,6 +39,9 @@ internal sealed class FlightArena : IDisposable
 
     public RecordingTransport Transport { get; private set; } = new();
 
+    /// <summary>What the server logs: a handler that throws only leaves a line here.</summary>
+    public CapturingLogger Log { get; } = new();
+
     /// <summary>The rules of the running world.</summary>
     public GameRules Rules => _config.Rules;
 
@@ -226,7 +229,7 @@ internal sealed class FlightArena : IDisposable
         config.Rules.AdminCheats = true;
         config.Rules.AllowCheatsInSurvival = true;
         _config = config; // the server puts the rules of the save into it
-        var server = new SvGameServer(config, TestContent.Shared, Transport, _repo);
+        var server = new SvGameServer(config, TestContent.Shared, Transport, _repo, Log);
         server.Start();
         server.AddGameEventListener("*", Events);
         return server;
