@@ -23,6 +23,13 @@ internal interface ILandingGroundReader : ILandingGround
 
     /// <summary>Loads one missing chunk of the ground in this box of columns; false when all of it is there.</summary>
     bool LoadOne(int minX, int minZ, int maxX, int maxZ);
+
+    /// <summary>How many chunks of ground this reader has read, whether they were in memory or not: a limit by it ends a search at the
+    /// same place on every machine.</summary>
+    int ChunksRead { get; }
+
+    /// <summary>Whether all the ground in this box of columns is among them.</summary>
+    bool HasRead(int minX, int minZ, int maxX, int maxZ);
 }
 
 /// <summary>What the blocks of this content are to a landing ship, by numeric id.</summary>
@@ -105,6 +112,25 @@ public sealed partial class GameServer
         public bool Missed { get; private set; }
 
         public void Forget() => Missed = false;
+
+        public int ChunksRead { get; private set; }
+
+        public bool HasRead(int minX, int minZ, int maxX, int maxZ)
+        {
+            for (int cx = WorldConstants.WorldToChunk(minX); cx <= WorldConstants.WorldToChunk(maxX); cx++)
+            {
+                for (int cz = WorldConstants.WorldToChunk(minZ); cz <= WorldConstants.WorldToChunk(maxZ); cz++)
+                {
+                    var at = WorldConstants.CanonicalChunk(new ChunkCoord(cx, 0, cz), _world.Circumference);
+                    if (!_columns.TryGetValue((at.X, at.Z), out var column) || !column.Complete)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
 
         public int TopY(int x, int z)
         {
@@ -201,7 +227,12 @@ public sealed partial class GameServer
         /// <summary>Whether the whole ground layer is in memory — or was brought in.</summary>
         private bool Complete(Column column)
         {
-            for (int cy = column.Layer.LoCy; !column.Complete && cy <= column.Layer.HiCy; cy++)
+            if (column.Complete)
+            {
+                return true;
+            }
+
+            for (int cy = column.Layer.LoCy; cy <= column.Layer.HiCy; cy++)
             {
                 if (ChunkAt(column, cy) is null)
                 {
@@ -210,6 +241,7 @@ public sealed partial class GameServer
             }
 
             column.Complete = true;
+            ChunksRead += System.Math.Max(0, column.Layer.HiCy - column.Layer.LoCy + 1);
             return true;
         }
 

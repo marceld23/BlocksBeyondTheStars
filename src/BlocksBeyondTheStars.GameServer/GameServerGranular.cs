@@ -130,7 +130,7 @@ public sealed partial class GameServer
             }
             else if (IsFluid(belowId.Value))
             {
-                if (CellOccupiedByPlayer(below) || CellOccupiedByNpc(below))
+                if (CellOccupiedByPlayer(below) || CellOccupiedByNpc(below) || GearKeepsFree(below))
                 {
                     _activeGranular.Add(pos);
                     continue;
@@ -175,7 +175,7 @@ public sealed partial class GameServer
             }
 
             if (CellOccupiedByPlayer(next) || CellOccupiedByNpc(next)
-                || doorways.Contains(WorldConstants.CanonicalBlock(next, _world.Circumference)))
+                || doorways.Contains(WorldConstants.CanonicalBlock(next, _world.Circumference)) || GearKeepsFree(next))
             {
                 return false;
             }

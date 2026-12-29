@@ -108,6 +108,9 @@ internal sealed partial class LandingSpotSystem
     private const int RingChecks = 4;
     private const int NearChecks = 24;
 
+    /// <summary>The search at once reads new ground up to this many chunks (<see cref="BestNear(PlayerSession, LandingShip, int, int, int, string?, int)"/>).</summary>
+    private const int AtOnceChunks = 16;
+
     /// <summary>A ship is measured again after this long; in the air nobody builds on it.</summary>
     private const double ShipMeasureSeconds = 30;
 
@@ -550,8 +553,10 @@ internal sealed partial class LandingSpotSystem
         => BestNear(session, ShipOf(session), cx, cz, radius, exceptShipKey);
 
     /// <summary>The same for a ship that was just built. It loads the ground it needs, so it is only for a ship that has to be placed
-    /// now.</summary>
-    internal FreeLandingSpot? BestNear(PlayerSession session, LandingShip ship, int cx, int cz, int radius, string? exceptShipKey)
+    /// now — and in the browser the picture stands still meanwhile. So it reads new ground only until it has read
+    /// <paramref name="maxChunks"/> chunks; after that it judges what lies on the ground it knows, and then gives up.</summary>
+    internal FreeLandingSpot? BestNear(PlayerSession session, LandingShip ship, int cx, int cz, int radius, string? exceptShipKey,
+        int maxChunks = AtOnceChunks)
     {
         if (_host.World.Planet.IsGasWorld)
         {
@@ -572,7 +577,7 @@ internal sealed partial class LandingSpotSystem
         }
 
         var ground = _host.ReadGround(CellKinds, load: true);
-        return First(0, near) ?? First(near, far);
+        return First(0, near) ?? (ground.ChunksRead < maxChunks ? First(near, far) : null);
 
         FreeLandingSpot? First(int from, int to)
         {
@@ -582,7 +587,9 @@ internal sealed partial class LandingSpotSystem
             int judged = 0;
             foreach (var (x, z, _) in ranked)
             {
-                if (AroundIt(session, BoxAt(ship, x, z, 0), exceptShipKey) != LandingRefusal.None)
+                var box = BoxAt(ship, x, z, 0);
+                if ((ground.ChunksRead >= maxChunks && !ground.HasRead(box.MinX, box.MinZ, box.MaxX, box.MaxZ))
+                    || AroundIt(session, box, exceptShipKey) != LandingRefusal.None)
                 {
                     continue;
                 }

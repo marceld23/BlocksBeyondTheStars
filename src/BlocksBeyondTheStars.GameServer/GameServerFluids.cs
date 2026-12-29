@@ -122,7 +122,7 @@ public sealed partial class GameServer
     /// cell is not lava or touches no water.</summary>
     private ushort QuenchLava(Vector3i pos)
     {
-        if (_world.GetBlock(pos).Value != _lavaId || !TouchesOtherFluid(pos, _lavaId))
+        if (_world.GetBlock(pos).Value != _lavaId || !TouchesOtherFluid(pos, _lavaId) || GearKeepsFree(pos))
         {
             return 0;
         }
@@ -796,7 +796,7 @@ public sealed partial class GameServer
     /// A doorway is closed as well (#2561, <see cref="FluidDoorCells"/>): a door keeps water and lava out.</summary>
     private bool FluidCanEnter(Vector3i p)
     {
-        if (!_world.GetBlock(p).IsAir || InShipInterior(p))
+        if (!_world.GetBlock(p).IsAir || InShipInterior(p) || GearKeepsFree(p))
         {
             return false;
         }

@@ -163,21 +163,45 @@ public sealed partial class GameServer
         msg.GearLadder = gear.IsLadder;
     }
 
-    /// <summary>Whether a leg, the ramp or the ladder of a parked ship stands in this cell of the active world.</summary>
-    private bool IsGearCell(Vector3i pos)
+    /// <summary>The cells over a step of the ramp that somebody walking on it needs.</summary>
+    private const int RampHeadroom = 2;
+
+    /// <summary>Whether a leg, the ramp or the ladder of a parked ship stands in this cell of the active world.
+    /// <paramref name="exceptShipKey"/> leaves one ship out: a hull is not in the way of its own gear.</summary>
+    private bool IsGearCell(Vector3i pos, string? exceptShipKey = null) => GearHolds(pos, exceptShipKey, headroom: 0);
+
+    /// <summary>What everything that puts a block into the world by itself asks first — growing trees and plants, flowing and falling
+    /// blocks, weather, animals, workers and devices: whether the cell belongs to the legs or the way out of a parked ship. On the ramp
+    /// and the ladder that is the room to walk as well, or a crown over it would shut the ship in.</summary>
+    private bool GearKeepsFree(Vector3i pos) => GearHolds(pos, exceptShipKey: null, RampHeadroom);
+
+    private bool GearHolds(Vector3i pos, string? exceptShipKey, int headroom)
     {
-        foreach (var rec in _worlds.Active.LandedShips.Values)
+        foreach (var (key, rec) in _worlds.Active.LandedShips)
         {
-            if (!rec.Placed || rec.Gear is not { } gear)
+            if (!rec.Placed || rec.Gear is not { } gear || key == exceptShipKey)
             {
                 continue;
             }
 
             int x = WorldConstants.WrapDeltaX(pos.X - rec.Origin.X, _world.Circumference), y = pos.Y - rec.Origin.Y;
             int z = WorldConstants.WrapDeltaZ(pos.Z - rec.Origin.Z, _world.Circumference);
-            if (gear.Ramp.Any(c => c.X == x && c.Y == y && c.Z == z) || gear.Legs.Any(l => l.X == x && l.Z == z && y <= l.TopY && y > l.TopY - l.Length))
+            for (int i = 0; i < gear.Ramp.Count; i++) // plain loops: flowing water asks this very often
             {
-                return true;
+                var step = gear.Ramp[i];
+                if (step.X == x && step.Z == z && y >= step.Y && y <= step.Y + headroom)
+                {
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < gear.Legs.Count; i++)
+            {
+                var leg = gear.Legs[i];
+                if (leg.X == x && leg.Z == z && y <= leg.TopY && y > leg.TopY - leg.Length)
+                {
+                    return true;
+                }
             }
         }
 
@@ -188,6 +212,8 @@ public sealed partial class GameServer
     internal LandingGear? LandingGearForTest(string playerId) => _worlds.Active.LandedFor(playerId).Gear;
 
     internal bool IsGearCellForTest(Vector3i cell) => IsGearCell(cell);
+
+    internal bool GearKeepsFreeForTest(Vector3i cell) => GearKeepsFree(cell);
 
     /// <summary>Test seam: a wall in a structure-local cell of a player's parked ship, as an edit of its owner leaves it.</summary>
     internal void TouchShipForTest(string playerId, Vector3i local)

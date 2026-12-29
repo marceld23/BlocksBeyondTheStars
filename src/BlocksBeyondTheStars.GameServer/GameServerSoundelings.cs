@@ -343,7 +343,7 @@ public sealed partial class GameServer
 
         var below = _world.GetBlockIfLoaded(new Vector3i(cell.X, cell.Y - 1, cell.Z));
         return IsCollidingBlock(below, fluidsPass: true, foliagePasses: true)
-               && !DoorFillsCell(cell) && !IsOnLandingPad(cell)
+               && !DoorFillsCell(cell) && !IsOnLandingPad(cell) && !GearKeepsFree(cell)
                && !IsBreakProtected(cell, BlockId.Air, giverId, actorIsAdmin: false);
     }
 

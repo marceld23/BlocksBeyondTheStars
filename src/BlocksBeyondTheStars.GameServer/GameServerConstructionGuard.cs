@@ -163,10 +163,10 @@ public sealed partial class GameServer
     /// <summary>A parked ship (a player's or a landed trader's) or a construction site occupies the cell — probed the way
     /// the hand-placement ship_interior rule probes it. <paramref name="exceptShipKey"/> and <paramref name="exceptSiteKey"/>
     /// leave the hull that grows out: a site is not in its own way (the builder's parked ship is), nor is a parked ship
-    /// (the builder's own site is).</summary>
+    /// (the builder's own site is). #4796: the legs and the ramp of a parked ship count as the ship.</summary>
     private bool HullOrSiteAt(Vector3i cell, string? exceptShipKey, string? exceptSiteKey)
     {
         var probe = new Vector3f(cell.X, cell.Y, cell.Z);
-        return ShipInteriorContains(probe, exceptShipKey) || ConstructionContains(probe, exceptSiteKey);
+        return ShipInteriorContains(probe, exceptShipKey) || ConstructionContains(probe, exceptSiteKey) || IsGearCell(cell, exceptShipKey);
     }
 }
