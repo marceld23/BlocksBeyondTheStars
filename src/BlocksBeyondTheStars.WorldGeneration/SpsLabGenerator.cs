@@ -237,7 +237,7 @@ public static class SpsLabGenerator
             var grid = VoxelGrid.Over(w, h, l, blocks);
             var trim = StructureLook.For(look, terrainGeneration)
                 ? StructureLook.Plan(grid, markers, content, LookProfiles.Fallen(LookProfiles.Industry), LookGround.Row(0), seed) : null;
-            RuinPass(grid, markers, seed, groundBlock, content);
+            RuinPass(grid, markers, seed, groundBlock, content, terrainGeneration);
             trim?.LayRuin(grid, markers, LookGround.Row(0));
             return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
                 blocks, markers, buildingCount: modules, grid.Mods, grid.Shapes);
@@ -269,7 +269,8 @@ public static class SpsLabGenerator
     /// above the pad row — the pass only takes from what stands and piles scrap where something fell). The markers' cells (the
     /// data terminal, the caches) stay free.
     /// </summary>
-    private static void RuinPass(VoxelGrid grid, List<SettlementMarker> markers, long seed, string groundBlock, GameContent content)
+    private static void RuinPass(VoxelGrid grid, List<SettlementMarker> markers, long seed, string groundBlock, GameContent content,
+        int terrainGeneration)
     {
         grid.KeepBox(LabModule.MinX, 0, LabModule.MinZ, LabModule.MaxX, Height - 1, LabModule.MaxZ);
         var options = new RuinOptions
@@ -280,6 +281,6 @@ public static class SpsLabGenerator
             ProtectRowsUpTo = 0, // the floor and the pads: their lamps (the red corners, the white line, the "H") stay lit
         };
         StructureRuiner.Run(grid, content, StructureDecay.Seed("sps_lab", seed), LandmarkRules.ProfileMasonry, RuinStrength,
-            groundRow: 0, markers, groundBlock, StructureDecay.Revision, options);
+            groundRow: 0, markers, groundBlock, StructureDecay.RevisionFor(terrainGeneration), options);
     }
 }

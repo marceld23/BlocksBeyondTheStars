@@ -156,7 +156,7 @@ public sealed partial class GameServer
                 Template = template,
                 Seed = seed,
                 Turns = StableHashing.Index("spstower:turn:" + body, _meta.Seed, 4),
-                Revision = SpsTowerGenerator.RuinRevision,
+                Revision = SpsTowerGenerator.RuinRevisionFor(_generator.TerrainGeneration),
                 // #3897: the save's guaranteed tower always keeps its guard post (the mission "The Sleeper" needs a tank in
                 // reach); every other tower rolls it by its seed as before. Pinned in the record (post=1) like any other.
                 GuardPost = (guaranteed && SpsTowerRules.GuardPostBox(template) is not null) || SpsTowerGenerator.RollsGuardPost(template, seed),

@@ -192,7 +192,9 @@ internal sealed partial class PlanBake
 
         filled.ForEach(i => grid.Keep[i] = true);
         _keep.ForEach(i => grid.Keep[i] = true);
-        SettlementGenerator.RuinPass(grid, _markers, SparedLot(), _tier, _seed, _surface, _content);
+        SettlementGenerator.RuinPass(grid, _markers, SparedLot(), _tier, _seed, _surface, _content,
+            _plan.IsRefined ? StructureRuiner.BiteRevision : StructureDecay.Revision,
+            (x, z) => _floors[(x * _l) + z] < 0 || _plan.KindAt(x, z) is SettlementPlan.MainRoad or SettlementPlan.Lane, (x, z) => _floors[(x * _l) + z]);
         filled.ForEach(i => _blocks[i] = 0);
     }
 

@@ -278,6 +278,8 @@ public static class RailRuinGenerator
         int caveFirst = WagonU + WagonLength + caveR;
         int caveLast = hall - 2 - caveR;
         int caveU = caveFirst + rng.Next(System.Math.Max(1, caveLast - caveFirst + 1));
+        bool inPieces = StructureRuiner.Asked(StructureDecay.RevisionFor(terrainGeneration)) >= StructureRuiner.BiteRevision;
+        long torn = StructureDecay.Seed(Tier, seed);
         for (int u = 0; u < hall; u++)
         {
             for (int v = 0; v < Width; v++)
@@ -290,15 +292,22 @@ public static class RailRuinGenerator
 
                 bool caved = System.Math.Abs(u - caveU) <= caveR;
                 bool gone = caved || (id == glass ? rng.NextDouble() < 0.75 : rng.NextDouble() < 0.18);
-                if (gone)
+
+                // Generation 64: as many holes, but in patches. The draws below stay as they were, so nothing after them moves.
+                bool open = inPieces ? caved || Noise.Value2D(torn, u / 2.4, v / 2.4) < (id == glass ? 0.6 : 0.34) : gone;
+                if (open)
                 {
                     Put(u, roofY, v, 0);
+                }
+
+                if (gone)
+                {
                     if ((caved ? rng.NextDouble() < 0.4 : rng.NextDouble() < 0.12) && Empty(u, 1, v) && Get(u, 0, v) != 0)
                     {
                         Put(u, 1, v, rng.NextDouble() < 0.5 ? rust : scrap);
                     }
                 }
-                else if (id == panel && rng.NextDouble() < 0.35)
+                else if (id == panel && rng.NextDouble() < 0.35 && !open)
                 {
                     Put(u, roofY, v, rust);
                 }

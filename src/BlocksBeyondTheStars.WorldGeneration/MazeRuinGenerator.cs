@@ -68,6 +68,9 @@ internal static class MazeRuinGenerator
     /// <summary>The wall rows above the floor the ruin pass leaves standing.</summary>
     public const int KeepRows = 3;
 
+    /// <summary>The rows over the floor that stand from ruin revision 4 on: more than the highest jump on the lightest world.</summary>
+    public const int WholeRows = 8;
+
     /// <summary>A dead end carries a statue only when both its widths are at least this.</summary>
     public const int StatueRoom = 4;
 

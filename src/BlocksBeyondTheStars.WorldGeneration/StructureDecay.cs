@@ -17,6 +17,10 @@ internal static class StructureDecay
     /// pass must never reach a structure that already stands.</summary>
     public const int Revision = 1;
 
+    /// <summary>The revision a structure of a world of <paramref name="terrainGeneration"/> decays with: from generation 64 on whole
+    /// pieces break out (<see cref="StructureRuiner.BiteRevision"/>).</summary>
+    public static int RevisionFor(int terrainGeneration) => StructureLook.For(terrainGeneration) ? StructureRuiner.BiteRevision : Revision;
+
     /// <summary>Whether a world of <paramref name="terrainGeneration"/> decays its structures through the shared pass.</summary>
     public static bool Applies(int terrainGeneration) => terrainGeneration >= WorldDescription.StructurePipelineGeneration;
 
