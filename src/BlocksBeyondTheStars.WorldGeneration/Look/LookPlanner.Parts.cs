@@ -150,14 +150,12 @@ internal sealed partial class LookPlanner
                 {
                 }
 
-                for (; k < same; k++) // a spot and its mirror images: all or none
+                var images = picked.GetRange(k, same - k); // a spot and its mirror images: all or none
+                k = same;
+                if (images.TrueForAll(s => FreeSpot(s.At, _p.KeepRows) && !BesidePart(s.At) && !BesideOne(s.At, images)))
                 {
-                    int along = picked[k].Side is 2 or 3 ? 4 : 2;
-                    if (FreeSpot(picked[k].At, _p.KeepRows) && !BesidePart(picked[k].At))
-                    {
-                        AddPart(picked[k].At, picked[k].Side, part, ++_group, along);
-                        laid++;
-                    }
+                    images.ForEach(s => AddPart(s.At, s.Side, part, ++_group, s.Side is 2 or 3 ? 4 : 2));
+                    laid += images.Count;
                 }
             }
         }
@@ -168,6 +166,19 @@ internal sealed partial class LookPlanner
         for (int side = 0; side < 6; side++)
         {
             if (_f.Next(i, side, out int next) && _cells.TryGetValue(next, out var cell) && cell.Kind == LookKind.Part)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool BesideOne(int i, List<(ulong Roll, int At, int Side)> spots)
+    {
+        for (int side = 0; side < 6; side++)
+        {
+            if (_f.Next(i, side, out int next) && spots.Exists(s => s.At == next))
             {
                 return true;
             }

@@ -160,7 +160,7 @@ internal sealed class LandmarkSource : StructureSourceBase
         // The ruin revision of the request's world generation: an older world's entry keeps building revision 1 (no
         // lattice breaks), exactly as it stood before the school club's generation 39.
         var layout = LandmarkGenerator.Build(template, r.Seed, p.Int("turns"), r.Content, r.Surface, ruin,
-            LandmarkGenerator.RuinRevisionFor(r.Generation));
+            LandmarkGenerator.RuinRevisionFor(r.Generation), r.Refined);
         var s = layout.Structure;
         var b = new BuiltStructure(Key, s.Width, s.Height, s.Length, layout.GroundRow);
         BuiltConvert.CopyGrid(b, s.Width, s.Height, s.Length, 0, s.Get, s.GetModifier, s.GetShape);

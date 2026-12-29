@@ -7,4 +7,6 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 internal static partial class LookProfiles
 {
     public static LookProfile Ruin { get; } = new();
+
+    public static LookProfile Maze { get; } = new();
 }

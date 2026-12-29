@@ -145,6 +145,9 @@ internal sealed record LookProfile
 /// <summary>One building of a grid (inclusive box) and how it is to look.</summary>
 internal sealed class LookRegion
 {
+    private bool[]? _columns; // null = the whole box
+    private int _length;
+
     public LookRegion(int x0, int y0, int z0, int x1, int y1, int z1, LookProfile profile, long seed, LookMask? mask = null)
     {
         (X0, Y0, Z0, X1, Y1, Z1) = (x0, y0, z0, x1, y1, z1);
@@ -176,5 +179,34 @@ internal sealed class LookRegion
     public static LookRegion Whole(VoxelGrid grid, LookProfile profile, long seed, LookMask? mask = null)
         => new(0, 0, 0, grid.W - 1, grid.H - 1, grid.L - 1, profile, seed, mask);
 
-    public bool Contains(int x, int y, int z) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && z >= Z0 && z <= Z1;
+    /// <summary>A square that has its look already, or is to have none.</summary>
+    public static LookRegion Reserved(int x, int z, int size) => new(x, 0, z, x + size - 1, 0, z + size - 1, new LookProfile(), 0, LookMask.Nothing);
+
+    /// <summary>Everything of a grid that is in none of <paramref name="others"/> (a city's wall and lamps between its houses). A
+    /// region with an empty profile keeps its box out of it.</summary>
+    public static LookRegion Rest(int w, int h, int l, IReadOnlyList<LookRegion> others, LookProfile profile, long seed)
+    {
+        var columns = new bool[w * l];
+        Array.Fill(columns, true);
+        foreach (var r in others)
+        {
+            for (int x = Math.Max(0, r.X0); x <= Math.Min(w - 1, r.X1); x++)
+                for (int z = Math.Max(0, r.Z0); z <= Math.Min(l - 1, r.Z1); z++)
+                {
+                    columns[(x * l) + z] = false;
+                }
+        }
+
+        return new LookRegion(0, 0, 0, w - 1, h - 1, l - 1, profile, seed) { _columns = columns, _length = l };
+    }
+
+    public bool Contains(int x, int y, int z) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && z >= Z0 && z <= Z1 && Owns(x, z);
+
+    /// <summary>Whether a column of the box is the region's.</summary>
+    public bool Owns(int x, int z) => _columns is null || _columns[(x * _length) + z];
+
+    /// <summary>Whether a cell may be added here: a plate on a wall may stand one cell out of the box.</summary>
+    public bool Reaches(int x, int y, int z) => y >= Y0 && y <= Y1 && (_columns is null
+        ? x >= X0 - 1 && x <= X1 + 1 && z >= Z0 - 1 && z <= Z1 + 1
+        : x >= X0 && x <= X1 && z >= Z0 && z <= Z1 && Owns(x, z));
 }

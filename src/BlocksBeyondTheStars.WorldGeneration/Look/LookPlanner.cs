@@ -34,13 +34,16 @@ internal sealed partial class LookPlanner
         _markers = markers;
         _extra = Ids(_p.ExtraBlocks);
         _never = Ids(_p.NeverBlocks);
+        _f.Guard(region, markers);
     }
+
+    /// <summary>Whether a block may be cut at all, for the proof that a square corner between two slopes had to stay.</summary>
+    internal bool MayCut(int i) => MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out _, out _);
 
     public IEnumerable<LookCell> Find()
     {
         if (!_p.IsEmpty)
         {
-            _f.Guard(_region, _markers);
             FindBlocks();
             FindWallForms();
             FindFills();
@@ -106,8 +109,7 @@ internal sealed partial class LookPlanner
         }
 
         var p = _f.CellOf(i);
-        if (!_f.Ground.Owns(p.X, p.Z) || p.X < _region.X0 - 1 || p.X > _region.X1 + 1 || p.Z < _region.Z0 - 1 || p.Z > _region.Z1 + 1
-            || p.Y < _region.Y0 || p.Y > _region.Y1)
+        if (!_f.Ground.Owns(p.X, p.Z) || !_region.Reaches(p.X, p.Y, p.Z))
         {
             return false;
         }
@@ -129,7 +131,7 @@ internal sealed partial class LookPlanner
             for (int y = System.Math.Max(0, _region.Y0); y <= System.Math.Min(_g.H - 1, _region.Y1); y++)
                 for (int i = _g.Index(x, y, System.Math.Max(0, _region.Z0)), z = System.Math.Max(0, _region.Z0); z <= System.Math.Min(_g.L - 1, _region.Z1); z++, i++)
                 {
-                    if (_g.Blocks[i] != 0)
+                    if (_g.Blocks[i] != 0 && _region.Owns(x, z))
                     {
                         _blocks.Add(i);
                     }

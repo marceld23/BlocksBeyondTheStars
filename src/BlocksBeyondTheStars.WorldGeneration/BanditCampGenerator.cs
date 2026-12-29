@@ -20,7 +20,8 @@ public static class BanditCampGenerator
     private const int Height = 7;
     private const int Hut = 6;   // hut footprint (Hut×Hut, hollow)
 
-    public static SettlementStructure Generate(long seed, string biomeSurfaceBlock, GameContent content)
+    /// <summary>Builds a camp; from terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(long seed, string biomeSurfaceBlock, GameContent content, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int w = Size, h = Height, l = Size;
@@ -160,7 +161,7 @@ public static class BanditCampGenerator
         // One patrol guard near the gate.
         markers.Add(new SettlementMarker("bandit", new Vector3i(gate, 1, 3)));
 
-        return new SettlementStructure(w, h, l, "camp", ruined: false, inhabitant: "bandit",
-            blocks, markers, buildingCount: huts);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, "camp", ruined: false, inhabitant: "bandit",
+            blocks, markers, buildingCount: huts), StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed);
     }
 }

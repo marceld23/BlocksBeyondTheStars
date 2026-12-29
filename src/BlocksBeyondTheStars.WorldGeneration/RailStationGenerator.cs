@@ -103,11 +103,13 @@ public static class RailStationGenerator
     };
 
     /// <summary>The station hall (#2125): both platforms, the stop four blocks from the line's end.</summary>
-    public static SettlementStructure Generate(int heading, GameContent content) => Generate(heading, content, RailHallPlatforms.Both, through: false);
+    public static SettlementStructure Generate(int heading, GameContent content, int terrainGeneration = 0)
+        => Generate(heading, content, RailHallPlatforms.Both, through: false, terrainGeneration);
 
     /// <summary>A station hall with the given platforms (#3985: a city's hall beside a street keeps one) — a
-    /// <paramref name="through"/> station with its stop in the hall's middle (<see cref="ThroughStopU"/>).</summary>
-    public static SettlementStructure Generate(int heading, GameContent content, RailHallPlatforms platforms, bool through)
+    /// <paramref name="through"/> station with its stop in the hall's middle (<see cref="ThroughStopU"/>). From terrain generation 64
+    /// (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(int heading, GameContent content, RailHallPlatforms platforms, bool through, int terrainGeneration = 0)
     {
         var (w, l) = Footprint(heading, platforms);
         int across = AcrossWidth(platforms), v0 = FirstV(platforms);
@@ -152,8 +154,8 @@ public static class RailStationGenerator
         markers.Add(new SettlementMarker(ExitPylonMarker, new Vector3i(xx, 0, xz)));
         markers.Add(new SettlementMarker(StopMarker, new Vector3i(sx, 0, sz)));
 
-        return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
+            blocks, markers, buildingCount: 1, mods: null, shapes: shapes), StructureLook.For(terrainGeneration), LookProfiles.Rail, content, seed: 0);
     }
 
     /// <summary>

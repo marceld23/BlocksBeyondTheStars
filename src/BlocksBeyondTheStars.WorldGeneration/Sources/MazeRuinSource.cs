@@ -56,7 +56,8 @@ internal sealed class MazeRuinSource : StructureSourceBase
         ushort accent = BlockOf(r.Content, p.Get("accent"), BlockOf(r.Content, DefaultAccent, wall));
         ushort floor = BlockOf(r.Content, p.Get("floor"), BlockOf(r.Content, DefaultFloor, wall));
         var plan = MazeRuinPlan.Create(r.Seed, p.Get("size"), p.Int("braid"), p.Int("halls"));
-        return MazeRuinGenerator.Build(Key, plan, r.Seed, new MazeRuinLook(p.Int("height"), p.Int("statues"), wall, accent, floor));
+        var maze = MazeRuinGenerator.Build(Key, plan, r.Seed, new MazeRuinLook(p.Int("height"), p.Int("statues"), wall, accent, floor));
+        return StructureLook.Dress(maze, r.Refined, LookProfiles.Maze, r.Content, r.Seed);
     }
 
     /// <summary>The numeric id of the block <paramref name="key"/>, or <paramref name="fallback"/> when the content lacks it.</summary>

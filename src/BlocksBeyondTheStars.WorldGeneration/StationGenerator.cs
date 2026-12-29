@@ -93,6 +93,13 @@ public sealed class StationStructure
         Modules = modules;
     }
 
+    /// <summary>The cells on a grid of their own (a copy: this structure stays as it is).</summary>
+    internal VoxelGrid ToGrid() => VoxelGrid.CopyOf(Width, Height, Length, _blocks, _mods, _shapes);
+
+    /// <summary>This station with the cells of <paramref name="grid"/> (<see cref="ToGrid"/> after a change).</summary>
+    internal StationStructure WithCells(VoxelGrid grid)
+        => new(Width, Height, Length, SizeTier, RoomW, RoomH, RoomL, grid.Blocks, Markers, Modules, grid.Mods, grid.Shapes) { ModuleShift = ModuleShift };
+
     public ushort Get(int x, int y, int z) => _blocks[(x * Height + y) * Length + z];
 
     /// <summary>Per-cell dye/glow (0xRRGGBB each; 0 = none). Authored templates may set these.</summary>
@@ -138,9 +145,9 @@ public static class StationGenerator
     /// <para>#3519 (terrain generation 38, the server passes both): <paramref name="materials"/> resolves the material tokens
     /// (<see cref="ModuleMaterials.ForStation"/>) — without it a token cell stays air, as before — and
     /// <paramref name="markerSettings"/> hands every marker its settings line as data (a chest's content, a sound, a den),
-    /// like a landmark's.</para></summary>
+    /// like a landmark's.</para> <paramref name="terrainGeneration"/>: from generation 64 with the look of its hull.</summary>
     public static StationStructure FromTemplate(StructureTemplate t, GameContent content, ModuleMaterials? materials = null,
-        bool markerSettings = false)
+        bool markerSettings = false, int terrainGeneration = 0)
     {
         int w = System.Math.Max(1, t.Width), h = System.Math.Max(1, t.Height), l = System.Math.Max(1, t.Length);
         var blocks = new ushort[w * h * l];
@@ -179,7 +186,9 @@ public static class StationGenerator
         }
 
         AddServiceMarkers(markers, w, l);
-        return new StationStructure(w, h, l, t.Tier, 7, 6, 7, blocks, markers, new List<StationModule>(), mods, shapes);
+        var mask = LookMask.For(t, 0, content);
+        return StructureLook.Dress(new StationStructure(w, h, l, t.Tier, 7, 6, 7, blocks, markers, new List<StationModule>(), mods, shapes),
+            StructureLook.For(terrainGeneration), LookProfiles.Of(mask, LookProfiles.Station), content, (long)WorldGenerator.StableHash("look:" + t.Key), mask);
     }
 
     /// <summary>The services a station must offer, at its centre when the structure has none of its own: a vendor, a mission
@@ -192,7 +201,8 @@ public static class StationGenerator
         if (!markers.Exists(m => m.Type == "hangar")) markers.Add(new StationMarker("hangar", centre));
     }
 
-    public static StationStructure Generate(string sizeTier, long seed, GameContent content)
+    /// <summary>A procedural station; from terrain generation 64 (<paramref name="terrainGeneration"/>) with the look of its hull.</summary>
+    public static StationStructure Generate(string sizeTier, long seed, GameContent content, int terrainGeneration = 0)
     {
         var (moduleCount, floors, rw, rh, rl) = Layout(sizeTier);
         // Stable hash (string.GetHashCode is randomized per process) → deterministic across runs.
@@ -461,7 +471,8 @@ public static class StationGenerator
         if (!markers.Exists(mk => mk.Type == "mission_board"))
             markers.Add(new StationMarker("mission_board", new Vector3i(hub.Origin.X + rw - 3, hub.Origin.Y + 1, hub.Origin.Z + 2)));
 
-        return new StationStructure(w, h, l, sizeTier, rw, rh, rl, blocks, markers, placed);
+        return StructureLook.Dress(new StationStructure(w, h, l, sizeTier, rw, rh, rl, blocks, markers, placed), StructureLook.For(terrainGeneration),
+            LookProfiles.Station, content, seed);
     }
 
     /// <summary>Merges a room with one horizontal neighbour into a double hall: the partner cell is

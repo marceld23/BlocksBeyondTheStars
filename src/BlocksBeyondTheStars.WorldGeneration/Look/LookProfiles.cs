@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 internal static partial class LookProfiles
 {
     /// <summary>The families a hand list or a builder outside this assembly names.</summary>
-    public static readonly string[] Names = { "village", "city", "station", "wild", "industry", "rail", "ruin", "monument", "landmark", "story" };
+    public static readonly string[] Names = { "village", "city", "station", "wild", "industry", "rail", "ruin", "monument", "landmark", "story", "maze" };
 
     /// <summary>For tests on the current thread: stands in for every profile a generator picks, so a test can prove that the hook of a
     /// generator works while its own profile is still empty, or empty all of them.</summary>
@@ -30,13 +30,35 @@ internal static partial class LookProfiles
         "monument" => Monument,
         "landmark" => Landmark,
         "story" => Story,
+        "maze" => Maze,
         _ => null,
     };
 
-    /// <summary>The profile a template's hand list names, else that of its kind.</summary>
-    public static LookProfile Of(LookMask? mask, LookProfile kind) => (mask is null ? null : ByName(mask.Profile)) ?? kind;
+    /// <summary>The profile a template's hand list names, else that of its kind; for one that falls with its broken edges.</summary>
+    public static LookProfile Of(LookMask? mask, LookProfile kind, bool ruined = false)
+    {
+        var look = (mask is null ? null : ByName(mask.Profile)) ?? kind;
+        return ruined ? Fallen(look) : look;
+    }
 
-    /// <summary>What a settlement of a tier is to have in all; the limits of its buildings are in their own profiles.</summary>
-    public static LookProfile Settlement(string tier, bool ruined)
-        => ruined ? Ruin : tier == StructureRoles.MetropolisTier || StructureRoles.IsTownStyleTier(tier) ? City : Village;
+    /// <summary>The look of the buildings of a settlement tier.</summary>
+    public static LookProfile Settlement(string tier)
+        => tier == StructureRoles.MetropolisTier || StructureRoles.IsTownStyleTier(tier) ? City : Village;
+
+    /// <summary>What a whole settlement of a tier may have at most; the limits of each building are in its own profile.</summary>
+    public static LookProfile Whole(string tier) => tier switch
+    {
+        StructureRoles.MetropolisTier => new LookProfile(), // by district
+        "city" => new LookProfile { MaxCells = 2000, MaxAdded = 1800 },
+        "town" => new LookProfile { MaxCells = 1000, MaxAdded = 800 },
+        _ => new LookProfile { MaxCells = 600, MaxAdded = 250 },
+    };
+
+    /// <summary>A building's own look with what the ruin profile does to broken edges and rubble.</summary>
+    public static LookProfile Fallen(LookProfile intact)
+        => intact.RuinEdges > 0 || intact.Rubble > 0 ? intact // it says itself how it breaks
+            : intact with { RuinEdges = Ruin.RuinEdges, Rubble = Ruin.Rubble, RuinKeepRows = Ruin.RuinKeepRows };
+
+    /// <summary>The look of what a generator entry stands for: its source's own where it has one, else that of the pool.</summary>
+    public static LookProfile OfSource(string sourceKey, LookProfile pool) => sourceKey == "maze_ruin" ? Maze : pool;
 }

@@ -45,6 +45,9 @@ internal sealed class LookMask
     /// <summary>No rules, only the cells of the list.</summary>
     public bool Off { get; private set; }
 
+    /// <summary>The list of a place that stays plain.</summary>
+    public static LookMask Nothing => new() { Off = true };
+
     /// <summary>The profile the list names, empty = none.</summary>
     public string Profile { get; private set; } = string.Empty;
 
@@ -54,7 +57,11 @@ internal sealed class LookMask
     /// left to right when <paramref name="mirrored"/>.
     /// </summary>
     public static LookMask? For(StructureTemplate t, int turns, GameContent content, bool mirrored = false)
-        => content.GetStructureTrim(t.Key) is { } trim ? From(trim, t.Width, t.Length, turns, content, mirrored) : null;
+        => For(t.Key, t.Width, t.Length, turns, content, mirrored);
+
+    /// <summary>The same by the template's key and its unturned width and length.</summary>
+    public static LookMask? For(string key, int width, int length, int turns, GameContent content, bool mirrored = false)
+        => content.GetStructureTrim(key) is { } trim ? From(trim, width, length, turns, content, mirrored) : null;
 
     internal static LookMask From(StructureTrim trim, int width, int length, int turns, GameContent content, bool mirrored = false)
     {
@@ -115,6 +122,33 @@ internal sealed class LookMask
     public LookMask Cover(int x0, int y0, int z0, int x1, int y1, int z1)
     {
         _boxes.Add((x0, y0, z0, x1, y1, z1));
+        return this;
+    }
+
+    /// <summary>Takes in the list of a part (a module of a station) whose box begins at a cell of this building; null = it has none. A
+    /// part without rules is covered whole.</summary>
+    public LookMask Merge(LookMask? part, int x, int y, int z, int width, int height, int length)
+    {
+        if (part is null)
+        {
+            return this;
+        }
+
+        foreach (var b in part._boxes)
+        {
+            Cover(x + b.X0, y + b.Y0, z + b.Z0, x + b.X1, y + b.Y1, z + b.Z1);
+        }
+
+        if (part.Off)
+        {
+            Cover(x, y, z, x + width - 1, y + height - 1, z + length - 1);
+        }
+
+        foreach (var c in part.Cells)
+        {
+            Cells.Add(new HandCell(x + c.X, y + c.Y, z + c.Z, c.Expect, c.Shape, c.Block, c.Tint));
+        }
+
         return this;
     }
 

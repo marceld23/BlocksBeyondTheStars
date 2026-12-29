@@ -56,7 +56,7 @@ internal sealed class AncientRuinSource : StructureSourceBase
             if (AncientRuinGenerator.IsGdsRuinKit(kit))
             {
                 var (i, j) = FirstCrossing(spec, r.Seed);
-                return AncientRuinGenerator.Compose(r.Seed, content, spec, kit, pool, composition, i, j, terrainGeneration: r.Generation);
+                return AncientRuinGenerator.Compose(r.Seed, content, spec, kit, pool, composition, i, j, terrainGeneration: r.Generation, look: r.Refined);
             }
 
             var city = CityGenerator.Generate(r.Seed, content, Array.Empty<CityGenerator.OpenZone>(), null, 0.0, composition, null, spec, kit, pool);

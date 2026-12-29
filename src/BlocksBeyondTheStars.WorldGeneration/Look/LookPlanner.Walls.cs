@@ -39,7 +39,6 @@ internal sealed partial class LookPlanner
             FindTips();
         }
 
-
         if (_p.Battlements)
         {
             FindBattlements();
@@ -146,6 +145,8 @@ internal sealed partial class LookPlanner
         }
     }
 
+    /// <summary>Free all round but for its own line, and outside on at least one side; under a deck or between four legs the others need not
+    /// see the sky.</summary>
     private bool IsStrut(int i, int along)
     {
         if (!PlainCube(i) || _cells.ContainsKey(i) || !Allowed(i, _p.KeepRows))
@@ -153,16 +154,19 @@ internal sealed partial class LookPlanner
             return false;
         }
 
+        bool outside = false;
         for (int side = 0; side < 6; side++)
         {
             bool block = _f.Next(i, side, out int next) && _g.Blocks[next] != 0;
-            if (block != (side / 2 == along / 2) || (!block && !_f.LooksOut(i, side)))
+            if (block != (side / 2 == along / 2))
             {
                 return false;
             }
+
+            outside |= !block && _f.LooksOut(i, side);
         }
 
-        return true;
+        return outside;
     }
 
     // ---------------------------------------------------------------- tops

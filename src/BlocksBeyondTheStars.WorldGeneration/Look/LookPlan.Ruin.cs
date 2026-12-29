@@ -68,7 +68,7 @@ internal sealed partial class LookPlan
                 for (int z = System.Math.Max(0, region.Z0); z <= System.Math.Min(g.L - 1, region.Z1); z++)
                 {
                     int i = g.Index(x, y, z);
-                    if (!Breakable(field, i, clear) || region.Mask?.Covers(x - region.X0, y - region.Y0, z - region.Z0) == true
+                    if (!region.Owns(x, z) || !Breakable(field, i, clear) || region.Mask?.Covers(x - region.X0, y - region.Y0, z - region.Z0) == true
                         || !field.Sides(i, false, out int open, out _) || (open & 1) == 0)
                     {
                         continue;

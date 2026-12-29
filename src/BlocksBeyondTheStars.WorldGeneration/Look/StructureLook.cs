@@ -20,10 +20,13 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// </list>
 /// Pure and deterministic: no random stream is drawn, every free choice is a hash of the seed and the cell.
 /// </summary>
-public static class StructureLook
+public static partial class StructureLook
 {
     /// <summary>Whether a world of <paramref name="terrainGeneration"/> builds its structures with the look.</summary>
     public static bool For(int terrainGeneration) => terrainGeneration >= WorldDescription.RefinedStructuresGeneration;
+
+    /// <summary>The same where a caller may decide it itself: <paramref name="look"/> null follows the generation.</summary>
+    internal static bool For(bool? look, int terrainGeneration) => look ?? For(terrainGeneration);
 
     /// <summary>The look of one building that fills the whole grid, read from its intact cells.</summary>
     internal static LookPlan Plan(VoxelGrid intact, IReadOnlyList<SettlementMarker> markers, GameContent content, LookProfile profile,
