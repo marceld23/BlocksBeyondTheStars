@@ -70,7 +70,7 @@ class SecondTestRun(unittest.TestCase):
         self.count += 1
         ticket = job_queue.HOME / "tickets" / f"heavy_{self.count}_{os.getpid()}{mark}"
         ticket.touch()
-        files = {name: self.enterContext(open(job_queue.HOME / f"{name}.lock", "a+")) for name in ("heavy", job_queue.SECOND)}
+        files = {name: self.enterContext(open(job_queue.HOME / f"{name}.lock", "a+")) for name in ("heavy", job_queue.SECOND, job_queue.THIRD)}
 
         def ask():
             place = job_queue.take_place("heavy", ticket, mark == "_test", files)
@@ -83,16 +83,18 @@ class SecondTestRun(unittest.TestCase):
         first, second = self.comes("_test"), self.comes("_test")
         self.assertEqual(["heavy", None], [first(), second()])
 
-    def test_two_when_somebody_has_allowed_it_and_never_three(self):
-        job_queue.main(["tests", "2"])
-        runs = [self.comes("_test") for _ in range(3)]
-        self.assertEqual(["heavy", job_queue.SECOND, None], [ask() for ask in runs])
+    def test_as_many_as_somebody_has_allowed_and_not_one_more(self):
+        for allowed, places in (("2", ["heavy", job_queue.SECOND, None]), ("3", [job_queue.THIRD, None])):
+            job_queue.main(["tests", allowed])
+            self.assertEqual(places, [ask() for ask in [self.comes("_test") for _ in places]])
+            for ticket in (job_queue.HOME / "tickets").iterdir():
+                ticket.unlink()  # the one that found no place goes home
         job_queue.main(["tests", "1"])
-        self.assertFalse(job_queue.two_tests())
+        self.assertEqual(1, job_queue.tests_at_once())
 
     def test_no_second_one_without_enough_memory(self):
         job_queue.main(["tests", "2"])
-        job_queue.free_memory_gb = lambda: job_queue.SECOND_NEEDS_GB - 1
+        self.enterContext(unittest.mock.patch.object(job_queue, "free_memory_gb", lambda: job_queue.MORE_TESTS_NEED_GB - 1))
         first, second = self.comes("_test"), self.comes("_test")
         self.assertEqual(["heavy", None], [first(), second()])
 
@@ -106,7 +108,6 @@ class SecondTestRun(unittest.TestCase):
         old, new = self.comes(""), self.comes("_test")
         self.assertEqual(job_queue.SECOND, new())
         self.assertEqual("heavy", old())
-
 
     def test_who_waits_for_unity_does_not_keep_the_tests_from_running(self):
         with open(job_queue.HOME / "unity.lock", "a+") as pictures:
