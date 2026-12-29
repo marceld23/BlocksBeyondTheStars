@@ -137,8 +137,16 @@ Their switches and shot manifests are described in [docs/screenshots/README.md](
 5. **Shared baselines, `TODO.md`, the changelog and the locale files belong to the lead** or to one named task. That is where branches collide.
 6. **Start builders in a way that lets you talk to them and continue them.** A builder that cannot be reached can only be stopped, and its
    knowledge is gone. If one has to be replaced, its successor gets the same worktree and a note of what is finished, half done and open.
-7. **Rules that turn out wrong are changed in the rules file at once,** and running builders are told. Seven people repeating a slow habit cost
-   more than any single mistake.
+7. **A merge without a conflict proves nothing.** Two builders can change neighbouring lines that fit in Git and contradict each other in
+   meaning: one widened a check to "not on the ground", the other ended the flight two lines below that check, and the merged command refused
+   what both had tested. So after every merge the lead runs the own test classes of BOTH sides, and when one task swaps a rule in many
+   places, looks through those places in every branch that was built beside it.
+8. **A builder that stops without a report may have uncommitted work.** Look at `git status` of its worktree before starting anybody else there.
+9. **Split a long job so that the shared lane is held only for the part that needs it.** Before a player build: the libraries, the bundled
+   server and the tests go through their own lanes side by side, and only Unity itself (`build-client.ps1 -SkipPrereqs`) takes the lane alone.
+   A test run of dozens of classes holds up everybody; several runs of a few minutes do not.
+10. **Rules that turn out wrong are changed in the rules file at once,** and running builders are told. Seven people repeating a slow habit
+    cost more than any single mistake.
 
 ### The brief
 
