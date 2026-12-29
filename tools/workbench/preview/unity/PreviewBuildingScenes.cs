@@ -373,6 +373,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Districts(all);
             Stations(all);
             Sites(all);
+            StoryPlaces(all);
             foreach (var t in content.Landmarks.Where(t => !t.IsSource).OrderBy(t => t.Key, StringComparer.Ordinal))
             {
                 string key = t.Key;
@@ -511,6 +512,30 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             {
                 Add(all, "guide_tower_" + tower, grass, f => f.GuideTower("sps_tower_" + tower));
             }
+        }
+
+        /// <summary>The places of the stories. What lies under the ground is shown twice: its mouth on the ground, and a visitor's view of the
+        /// chamber with nothing round it.</summary>
+        private static void StoryPlaces(List<BuildingScene> all)
+        {
+            const SceneGround grass = SceneGround.Grass, bare = SceneGround.Bare;
+            Add(all, "story_vault_mouth", grass, f => f.Source("vault", grass));
+            Add(all, "story_vault_well", grass, f => f.Source("vault", grass, "wellhead=true"));
+            Add(all, "story_core_mouth", grass, f => f.Source("guardian_core", grass));
+            foreach (var (key, source, settings, inside) in new[]
+            {
+                ("story_vault_chamber", "vault", string.Empty, (1, 1, 2)), ("story_vault_crystal", "vault", "crystal=true", (4, 1, 1)),
+                ("story_core_chamber", "guardian_core", string.Empty, (1, 1, 2)),
+            })
+            {
+                all.Add(new BuildingScene { Key = key, Ground = bare, Inside = inside, Build = f => f.Source(source, bare, settings) });
+            }
+
+            Add(all, "story_shrine", grass, f => f.Source("singing_shrine", grass));
+            Add(all, "story_observatory", grass, f => f.Source("sealed_observatory", grass), side: 1); // its doorway is on +Z
+            Add(all, "story_mirun", grass, f => f.Source("mirun", grass));
+            Add(all, "story_ornasa", grass, f => f.Source("ornasa", grass));
+            Add(all, "story_choir_tower", grass, f => f.Source("choir_tower", grass));
         }
     }
 }
