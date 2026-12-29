@@ -105,6 +105,30 @@ public sealed class PadLegsTests
             new PadApproachIntent { HasPadCell = true, PadCellX = pad.X, PadCellY = pad.Y, PadCellZ = pad.Z, Kind = PadApproachKinds.TouchDown }, pad.Y);
     }
 
+    /// <summary>The ground under the hull is free for the feet only: who gets off a vehicle beside the ship, or a guest, is never put there.</summary>
+    [Fact]
+    public void NobodyIsPutUnderTheHull()
+    {
+        using var w = new LandingBench();
+        var ada = w.Server.AddLocalPlayer("Ada");
+        var (px, py, pz) = PadOf(w, ada);
+
+        Assert.True(w.Server.World.GetBlock(new Vector3i(px, py + 1, pz)).IsAir);
+        Assert.Null(w.Server.NpcStandableSpotForTest(px, py + 1, pz));
+        var (origin, _) = w.Server.LandedShipBoundsForTest("Ada");
+        Assert.NotNull(w.Server.NpcStandableSpotForTest(origin.X - 2, py + 1, pz)); // beside it as ever
+    }
+
+    [Fact]
+    public void AnAdminsJumpToThePad_EndsOnTheDeck()
+    {
+        using var w = new LandingBench();
+        var ada = w.Server.AddLocalPlayer("Ada");
+        var target = w.Server.TeleportTargetsForTest("Ada").Single(t => t.Kind == "pad" && t.Number == ada.AssignedPadIndex + 1);
+
+        Assert.Equal(w.Server.ShipOriginOf("Ada").Y + 1, target.Position.Y);
+    }
+
     // ------------------------------------------------------------------ flat
 
     [Fact]
