@@ -53,6 +53,7 @@ public static class RailRuinGenerator
     /// the bed (y = 1) and its roof at y = 5, under the hall's roof row.</summary>
     public const int WagonU = 3;
     public const int WagonLength = 6;
+    internal const int WagonRoofY = 5;
 
     /// <summary>The two pylon stumps on the lead.</summary>
     public const int StandingStumpU = RailStationGenerator.Length + 5;
@@ -147,7 +148,7 @@ public static class RailRuinGenerator
         RailStationGenerator.LayHall(heading, content, Set);
         var grid = VoxelGrid.Over(w, h, l, blocks, mods: null, shapes);
         var look = StructureLook.For(terrainGeneration)
-            ? StructureLook.Plan(grid, markers, content, LookProfiles.RailRuin, LookGround.Row(0), seed) : null;
+            ? StructureLook.Plan(grid, markers, content, LookProfiles.RailRuin, LookGround.Row(0), seed, WhatCameLater(heading)) : null;
 
         // ---- The power died: nothing glows, nothing is a working rail part ----------------------------------------
         for (int u = 0; u < hall; u++)
@@ -416,7 +417,14 @@ public static class RailRuinGenerator
             }
         }
 
-        look?.LayRuin(grid, markers, LookGround.Row(0));
+        if (look is not null)
+        {
+            var hallLook = new RailHallLook(grid, content, (u, v) => ToStructure(heading, u, v));
+            hallLook.DressHall(0, Width - 1);
+            hallLook.DressWagon();
+            look.LayRuin(grid, markers, LookGround.Row(0)); // last: what broke breaks beside what still has its form
+        }
+
         return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
             blocks, markers, buildingCount: 1, mods: look is null ? null : grid.Mods, shapes: shapes);
 
@@ -433,5 +441,20 @@ public static class RailRuinGenerator
 
             return false;
         }
+    }
+
+    /// <summary>The wagon and the dead line beyond the hall: no part of the hall that fell, so its rules leave them alone.</summary>
+    private static LookMask WhatCameLater(int heading)
+    {
+        var mask = new LookMask();
+        void Cover(int u0, int y0, int v0, int u1, int y1, int v1)
+        {
+            var (a, b) = (ToStructure(heading, u0, v0), ToStructure(heading, u1, v1));
+            mask.Cover(System.Math.Min(a.X, b.X), y0, System.Math.Min(a.Z, b.Z), System.Math.Max(a.X, b.X), y1, System.Math.Max(a.Z, b.Z));
+        }
+
+        Cover(WagonU, 1, RailStationGenerator.TrackV - 1, WagonU + WagonLength - 1, WagonRoofY, RailStationGenerator.TrackV + 1);
+        Cover(RailStationGenerator.Length, 1, 0, Length - 1, Height - 1, Width - 1);
+        return mask;
     }
 }

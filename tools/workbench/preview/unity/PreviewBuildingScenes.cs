@@ -223,6 +223,10 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             return new SceneBuild { Blocks = From(tower.Structure, tower.GroundRow, tower.IsCavity) };
         }
 
+        /// <summary>The hall of a big city: one platform, the track in the street before it.</summary>
+        public SceneBuild StreetHall()
+            => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(RailStationGenerator), "Generate", 0, _content, RailHallPlatforms.High, true), 0, null) };
+
         public SceneBuild GuardianStation() => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(GuardianStationGenerator), "Generate", 0, _content), 0, null) };
 
         private static readonly Dictionary<string, string> Paris = new Dictionary<string, string>
@@ -429,6 +433,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Add(all, "factory", grass, f => f.Source("factory", grass, "machines=4"));
             Add(all, "sps_lab", grass, f => f.Source("sps_lab", grass), doors);
             Add(all, "rail_station", grass, f => f.Source("rail_station", grass, "heading=0"));
+            Add(all, "rail_hall_street", grass, f => f.StreetHall());
             Add(all, "guardian_station", grass, f => f.GuardianStation());
             foreach (string monument in new[] { "gate", "ziggurat", "watchtower" })
             {
