@@ -21,7 +21,7 @@ internal sealed partial class LookPlanner
 
         foreach (int i in _blocks)
         {
-            if (!_steps.Contains(i) && !_cells.ContainsKey(i) && MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out int open, out int hollow) && open != 0)
+            if (!_steps.Contains(i) && !_cells.ContainsKey(i) && MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out int open, out int hollow, porches: true) && open != 0)
             {
                 _f.Open[i] = (byte)open;
                 _f.Hollow[i] = (byte)hollow;
