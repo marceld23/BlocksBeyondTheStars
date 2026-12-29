@@ -4,6 +4,7 @@
 using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -55,6 +56,7 @@ namespace BlocksBeyondTheStars.Client
         private const float BodyGone = 0.98f;        // the clouds are as good as closed
         private const float SpaceMotion = 60f;       // the clouds pass a ship that hardly moves in space
         private const float ThinAir = 0.1f;          // hardly a cloud over this world
+        private const float ReachPerSecond = 20f;    // the bow of a long ship comes out of the clouds, once the body is hidden
 
         private readonly AirRouteRun _run = new AirRouteRun();
         private readonly EntryReadiness _ready = new EntryReadiness();
@@ -66,6 +68,7 @@ namespace BlocksBeyondTheStars.Client
         private float _heat;
         private bool _glows;
         private string _hiddenBody;
+        private float _reach;     // how far beyond the ship the clouds close
         private Vector3 _motion;
         private EntryVeilStyle _style;
         private bool _flew;       // the server's word of the last frame
@@ -103,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The flight in space is closed, but nobody flies over the planet yet: the space view stays behind the closed clouds, so
         /// there is no frame in which the player stands in the new world. When the server falls silent, the end of the wait ends this too.</summary>
-        public bool HoldsSpaceExit => Game.Air.AwaitsFlight && !_ready.GiveUp;
+        public bool HoldsSpaceExit => Game.Air.AwaitsFlight;
 
         /// <summary>A climb whose clouds are not closed yet: the space view waits.</summary>
         public bool HoldsSpaceView => Route == AirRoute.AirToSpace && Stage == AirStage.Closing;
@@ -187,6 +190,7 @@ namespace BlocksBeyondTheStars.Client
             Listen();
             float dt = Mathf.Min(Game.CanFlyOverPlanets ? Game.WorldDeltaTime : Time.deltaTime, LongestStep);
             FollowServer();
+            TakeOverFlight();
             StepReadiness(dt);
             StepRoute(dt);
             if (Game.Airborne && !Game.WorldReady && (Route != AirRoute.SpaceToAir || _ready.WorldReady))
@@ -196,7 +200,8 @@ namespace BlocksBeyondTheStars.Client
 
             _over = Game.Airborne;
             ShowGlow(dt);
-            ShowBank();
+            HideBody();
+            ShowBank(dt);
             ShowWait();
         }
 
@@ -255,6 +260,16 @@ namespace BlocksBeyondTheStars.Client
             _flew = air.Airborne;
         }
 
+        /// <summary>The player's frame may have come before the space view closed: the ship over the planet is there in this frame all
+        /// the same, so there is no picture without one.</summary>
+        private void TakeOverFlight()
+        {
+            if (Game.Airborne && Game.Views.AirFlight is { ShipTransform: null } flight)
+            {
+                flight.RunFrame();
+            }
+        }
+
         private void StepReadiness(float dt)
         {
             bool banked = Route == AirRoute.SpaceToAir && Stage is AirStage.Waiting or AirStage.Thinning;
@@ -286,6 +301,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 Game.Network?.SendCancelEntry();
                 Game.Views.Vega?.SayLocal("vega.hint.air_back", keepInLog: false);
+                Game.Air.GiveUpEntry(); // no world changes any more: what comes next has its usual loading screen
                 _run.Abort();
             }
         }
@@ -341,14 +357,21 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private void ShowBank()
+        private void ShowBank(float dt)
         {
             if (_run.Density > 0f)
             {
                 ReadVeil();
+                CloseRoundShip(dt);
             }
 
-            _bank.Show(_run.Density, _style, _motion, BackRadius());
+            _bank.Show(_run.Density, _style, _motion);
+        }
+
+        /// <summary>The body the ship dives into is before the clouds' far end when the ship is long, so it goes once they are closed, and
+        /// is back before they open.</summary>
+        private void HideBody()
+        {
             string hide = OwnsFlight && _run.Density >= BodyGone ? Game.Air.EntryBodyId : null;
             if (hide != _hiddenBody && Space != null)
             {
@@ -420,16 +443,39 @@ namespace BlocksBeyondTheStars.Client
 
         private void Colour(Color bright) => _bank.Colours(bright, bright * 0.62f);
 
-        /// <summary>The bank closes behind the ship, and in the world before the ground.</summary>
-        private float BackRadius()
+        /// <summary>The clouds close behind the ship, wherever the camera stands, and before the ground. While there is no ship to ask —
+        /// between two worlds, and after the last word of a flight — they stay as they are.</summary>
+        private void CloseRoundShip(float dt)
         {
+            if (Camera == null)
+            {
+                return;
+            }
+
+            var eye = Camera.transform.position;
             if (Game.SpaceViewActive)
             {
-                return Mathf.Max(12f, Space != null ? Space.EntryDepth() : 0f);
+                if (Space != null && Space.EntryShip(out var middle, out float size))
+                {
+                    var to = middle - eye;
+                    float reach = EntryBankShape.Reach(to.magnitude, size);
+                    _reach = Route == AirRoute.SpaceToAir && _hiddenBody == null ? Mathf.Min(reach, SystemBodyLayout.KeepOutMargin) // there it begins
+                        : Mathf.MoveTowards(_reach, reach, ReachPerSecond * dt);
+                    _bank.Close(to, size, Mathf.Max(EntryBankShape.LeastInSpace, to.magnitude + _reach), EntryBankShape.NoGround);
+                }
+
+                return;
             }
 
             var flight = Game.Views.AirFlight;
-            return Mathf.Clamp((flight != null ? flight.HeightOverGround : 0f) - 6f, 24f, 60f);
+            var ship = flight != null ? flight.ShipTransform : null;
+            if (ship != null)
+            {
+                var to = ship.position + (Vector3.up * (flight.HullHeight * 0.5f)) - eye;
+                _reach = EntryBankShape.Reach(to.magnitude, flight.HullRadius);
+                _bank.Close(to, flight.HullRadius, Mathf.Max(EntryBankShape.LeastInAir, to.magnitude + _reach),
+                    EntryBankShape.Depth(eye.y - ship.position.y, flight.HeightOverGround));
+            }
         }
 
         /// <summary>The ring behind the clouds: how much of the world is there, or that another one comes first.</summary>

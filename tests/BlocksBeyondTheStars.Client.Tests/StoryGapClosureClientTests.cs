@@ -75,7 +75,8 @@ public sealed class StoryGapClosureClientTests
             .ToList();
         Assert.Contains("climb", lessons);
         var named = Content.Value.Stories[T].Chapters.SelectMany(c => c.Steps).SelectMany(s => s.HintRefs).ToHashSet();
-        foreach (string lesson in lessons)
+        string[] news = { "air_wait", "air_back" }; // #4793: how a dive stands, nothing to learn
+        foreach (string lesson in lessons.Except(news))
         {
             Assert.True(VegaText.LessonCoveredByTutorial("vega.hint." + lesson) || named.Contains(lesson),
                 $"The client lesson vega.hint.{lesson} is taught by no tutorial step — name it in the hintRefs of the step that teaches it.");

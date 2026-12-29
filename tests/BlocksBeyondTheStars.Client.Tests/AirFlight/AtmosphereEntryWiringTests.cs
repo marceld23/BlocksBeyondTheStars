@@ -44,7 +44,7 @@ public sealed class AtmosphereEntryWiringTests
     [Fact]
     public void TheSpaceView_ClosesOnlyIntoAFlight()
     {
-        Assert.Contains("public bool HoldsSpaceExit => Game.Air.AwaitsFlight && !_ready.GiveUp;", Entry);
+        Assert.Contains("public bool HoldsSpaceExit => Game.Air.AwaitsFlight;", Entry);
         InOrder(Method(Script("SpaceView.cs"), "private void Update()"), "if (!Game.InSpace && !Game.AwaitingRespawnConfirm)", "HoldsSpaceExit: true", "return;",
             "OwnsSpaceExit: true", "Exit();");
     }
@@ -80,8 +80,8 @@ public sealed class AtmosphereEntryWiringTests
 
     [Fact]
     public void AFrame_HearsTheServerFirst_AndShowsLast()
-        => InOrder(Method(Entry, "private void Update()"), "Listen();", "FollowServer();", "StepReadiness(dt);", "StepRoute(dt);", "NotifyWorldReady();",
-            "ShowGlow(dt);", "ShowBank();", "ShowWait();");
+        => InOrder(Method(Entry, "private void Update()"), "Listen();", "FollowServer();", "TakeOverFlight();", "StepReadiness(dt);", "StepRoute(dt);", "NotifyWorldReady();",
+            "ShowGlow(dt);", "HideBody();", "ShowBank(dt);", "ShowWait();");
 
     /// <summary>A paused world holds the way, a frozen browser is no long wait, and without a connection the clouds still open.</summary>
     [Fact]
@@ -112,7 +112,7 @@ public sealed class AtmosphereEntryWiringTests
     public void TheServer_IsAskedOnlyWhenTheWaySaysSo()
     {
         InOrder(Method(Entry, "private void StepRoute("), "if (_run.TakeAsk())", "SendEntryCoverClosed();", "SendClimbToOrbit(_orbit);");
-        InOrder(Method(Entry, "private void StepReadiness("), "_ready.GiveUp && !Game.Air.Airborne", "SendCancelEntry();", "\"vega.hint.air_back\"", "_run.Abort();");
+        InOrder(Method(Entry, "private void StepReadiness("), "_ready.GiveUp && !Game.Air.Airborne", "SendCancelEntry();", "\"vega.hint.air_back\"", "Game.Air.GiveUpEntry();", "_run.Abort();");
         Assert.Equal(3, Regex.Matches(Entry, @"Network\?\.Send", RegexOptions.None, TimeSpan.FromSeconds(2)).Count);
     }
 
@@ -165,7 +165,7 @@ public sealed class AtmosphereEntryWiringTests
 
     [Fact]
     public void TheHiddenBody_ComesBack()
-        => InOrder(Method(Entry, "private void ShowBank()"), "OwnsFlight && _run.Density >= BodyGone", "Space.EntryHideBody(_hiddenBody, false);",
+        => InOrder(Method(Entry, "private void HideBody()"), "OwnsFlight && _run.Density >= BodyGone", "Space.EntryHideBody(_hiddenBody, false);",
             "Space.EntryHideBody(hide, true);", "_hiddenBody = hide;");
 
     [Theory]
@@ -193,7 +193,7 @@ public sealed class AtmosphereEntryWiringTests
     public void WhatChanges_IsAGlobal()
     {
         string show = Method(Bank, "public void Show(");
-        foreach (string id in new[] { "Cloud", "Drift", "Bright", "Shade" })
+        foreach (string id in new[] { "Cloud", "Drift", "Bright", "Shade", "Ship" })
         {
             Assert.Contains($"SetGlobalVector({id}Id,", show);
             Assert.Contains($"_Sc_Entry{id}", Shader);
@@ -202,6 +202,28 @@ public sealed class AtmosphereEntryWiringTests
         Assert.DoesNotContain("_mat.Set", Bank);
         Assert.DoesNotContain("EnableKeyword", Bank);
     }
+
+    /// <summary>The clouds close behind the ship that is there, at the distance the camera really has from it.</summary>
+    [Fact]
+    public void TheClouds_CloseRoundTheRealShip()
+    {
+        string close = Method(Entry, "private void CloseRoundShip(");
+        InOrder(close, "Camera.transform.position", "Space.EntryShip(out var middle, out float size)", "EntryBankShape.Reach(to.magnitude, size)", "SystemBodyLayout.KeepOutMargin",
+            "EntryBankShape.NoGround", "flight.ShipTransform", "flight.HullHeight * 0.5f", "EntryBankShape.Reach(to.magnitude, flight.HullRadius)",
+            "EntryBankShape.Depth(eye.y - ship.position.y, flight.HeightOverGround)");
+        Assert.Contains("CloseRoundShip(dt);", Method(Entry, "private void ShowBank("));
+        Assert.Contains("_Sc_EntryDrift.w / max(-dir.y, 0.01)", Shader);
+    }
+
+    /// <summary>A card between the eye and the ship is a wisp, never a wall; the ship is veiled a little while the bank is closed.</summary>
+    [Fact]
+    public void BeforeTheShip_TheCardsAreThin()
+        => Assert.Contains("* ShownBeforeShip(i.dir);", Shader);
+
+    /// <summary>Which of the two asks first in the frame of the change is not laid down, and the ship must not be gone for a frame.</summary>
+    [Fact]
+    public void TheShipOverThePlanet_IsThereInTheFrameTheSpaceViewCloses()
+        => InOrder(Method(Entry, "private void TakeOverFlight()"), "Game.Airborne && Game.Views.AirFlight is { ShipTransform: null } flight", "flight.RunFrame();");
 
     /// <summary>The drift moves the cards through a box: both sides must mean the same one.</summary>
     [Fact]

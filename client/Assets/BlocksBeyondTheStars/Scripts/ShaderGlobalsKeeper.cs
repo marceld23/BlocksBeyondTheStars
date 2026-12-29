@@ -18,7 +18,7 @@ namespace BlocksBeyondTheStars.Client
         {
             "_Sc_AirCool", "_Sc_AirFar", "_Sc_AirLook", "_Sc_AirSky", "_Sc_AmbGround", "_Sc_AmbSky", "_Sc_BeastLook", "_Sc_BodyScan", "_Sc_BodyScanCol",
             "_Sc_BodyScanP", "_Sc_CabinLamps", "_Sc_CabinMax", "_Sc_CabinMin", "_Sc_CloudBand", "_Sc_CloudBandColor", "_Sc_CloudFrom", "_Sc_CloudLit",
-            "_Sc_CloudLook", "_Sc_CloudShade", "_Sc_CloudShadow", "_Sc_CoatGround", "_Sc_CoatSky", "_Sc_DistSoft", "_Sc_DistSoftRange", "_Sc_DistSoftTexel",
+            "_Sc_CloudLook", "_Sc_CloudShade", "_Sc_CloudShadow", "_Sc_CoatGround", "_Sc_CoatSky", "_Sc_DistSoft", "_Sc_DistSoftRange", "_Sc_DistSoftTexel", "_Sc_EntryShip",
             "_Sc_EntryBright", "_Sc_EntryCloud", "_Sc_EntryDrift", "_Sc_EntryShade",
             "_Sc_FarCenter", "_Sc_FarMaskParams", "_Sc_FigureBox", "_Sc_FigureShade", "_Sc_FloraTint", "_Sc_Fog", "_Sc_FogHeight", "_Sc_FogSky", "_Sc_FogSun",
             "_Sc_FogSunDir", "_Sc_GasHi", "_Sc_GasLo", "_Sc_GasMid", "_Sc_GrassTint", "_Sc_IndirectLight", "_Sc_IndirectLight2", "_Sc_IndoorColor",

@@ -136,6 +136,16 @@ public sealed class AirborneClientState
         EntryWords++;
     }
 
+    /// <summary>The client has called the dive off because the server fell silent: no word about it counts any more. A flight that
+    /// begins all the same still does.</summary>
+    public void GiveUpEntry()
+    {
+        if (!Airborne)
+        {
+            EndEntry();
+        }
+    }
+
     public void OnProgress(WorldLoadProgress m)
     {
         _loadShares[m.BodyId ?? string.Empty] = m.Failed || m.Steps <= 0 ? 0f : Math.Clamp(m.Step / (float)m.Steps, 0f, 1f);

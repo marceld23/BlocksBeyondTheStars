@@ -85,16 +85,20 @@ namespace BlocksBeyondTheStars.Client
             return _descentCloud;
         }
 
-        /// <summary>From the camera to the far side of the ship (world units).</summary>
-        internal float EntryDepth()
+        /// <summary>The middle of the ship and how far its farthest corner is from there (world units). False without a ship.</summary>
+        internal bool EntryShip(out Vector3 middle, out float hull)
         {
-            if (_ship == null || Camera == null)
+            middle = Vector3.zero;
+            hull = 0f;
+            if (_ship == null)
             {
-                return 0f;
+                return false;
             }
 
-            float hull = ShipLocalBounds().extents.magnitude * _ship.transform.lossyScale.x;
-            return Vector3.Distance(Camera.transform.position, _ship.transform.position) + Mathf.Min(hull, 10f); // the bodies begin there
+            var bounds = ShipLocalBounds();
+            middle = _ship.transform.TransformPoint(bounds.center);
+            hull = bounds.extents.magnitude * _ship.transform.lossyScale.x;
+            return true;
         }
 
         /// <summary>Where the nose points, in the world.</summary>

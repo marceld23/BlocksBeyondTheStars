@@ -68,6 +68,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The height of the hull in blocks.</summary>
         public float HullHeight => _hull?.Height ?? 0f;
 
+        /// <summary>From the middle of the hull to its farthest corner (blocks).</summary>
+        public float HullRadius => new Vector3(HalfWidth, HullHeight * 0.5f, HalfLength).magnitude;
+
         /// <summary>The pilot looks out of the cockpit.</summary>
         public bool FirstPerson => _active && _firstPerson;
 

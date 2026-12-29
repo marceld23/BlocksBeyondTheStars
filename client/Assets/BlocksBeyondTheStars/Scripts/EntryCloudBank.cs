@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -20,7 +21,7 @@ namespace BlocksBeyondTheStars.Client
 
     /// <summary>
     /// The clouds that hide a change between space, air and ground, thick enough to steer through (#4793). One mesh that is never
-    /// touched again; what moves, thins and changes colour are four shader globals, written anew every frame because WebGPU keeps no
+    /// touched again; what moves, thins and changes colour are five shader globals, written anew every frame because WebGPU keeps no
     /// value of a material. It stands in no world, so it goes on unchanged while one is swapped for the other.
     /// </summary>
     public sealed class EntryCloudBank : MonoBehaviour
@@ -37,12 +38,15 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int DriftId = Shader.PropertyToID("_Sc_EntryDrift");
         private static readonly int BrightId = Shader.PropertyToID("_Sc_EntryBright");
         private static readonly int ShadeId = Shader.PropertyToID("_Sc_EntryShade");
+        private static readonly int ShipId = Shader.PropertyToID("_Sc_EntryShip");
 
         private Mesh _mesh;
         private Material _mat;
         private MeshRenderer _renderer;
         private int _cards;
         private Vector3 _drift;
+        private Vector4 _ship;
+        private float _radius = EntryBankShape.LeastInAir, _depth = EntryBankShape.NoGround;
         private float _phase;
         private Color _bright = Color.white, _shade = Color.grey;
 
@@ -63,9 +67,21 @@ namespace BlocksBeyondTheStars.Client
             _shade = Color.Lerp(_shade, shade, k);
         }
 
-        /// <summary>One frame of the bank: <paramref name="motion"/> is how the ship moves through it (blocks per second),
-        /// <paramref name="backRadius"/> how far from the eye it closes.</summary>
-        public void Show(float density, EntryVeilStyle style, Vector3 motion, float backRadius)
+        /// <summary>Where the bank closes (<see cref="EntryBankShape"/>) and which ship it leaves to be seen. It stays like that until it is
+        /// called again.</summary>
+        /// <param name="toShip">From the eye to the middle of the ship, in the world.</param>
+        /// <param name="hull">From there to the farthest corner of the hull.</param>
+        /// <param name="radius">How far from the eye the bank closes.</param>
+        /// <param name="depth">How deep under the eye it closes at the latest.</param>
+        public void Close(Vector3 toShip, float hull, float radius, float depth)
+        {
+            _ship = new Vector4(toShip.x, toShip.y, toShip.z, hull);
+            _radius = radius;
+            _depth = depth;
+        }
+
+        /// <summary>One frame of the bank: <paramref name="motion"/> is how the ship moves through it (blocks per second).</summary>
+        public void Show(float density, EntryVeilStyle style, Vector3 motion)
         {
             bool seen = density > 0f && Ready();
             if (_renderer != null)
@@ -82,8 +98,9 @@ namespace BlocksBeyondTheStars.Client
             _drift = new Vector3(Mathf.Repeat(_drift.x - (motion.x * dt / Box.x), 1f), Mathf.Repeat(_drift.y - (motion.y * dt / Box.y), 1f),
                 Mathf.Repeat(_drift.z - (motion.z * dt / Box.z), 1f));
             _phase = Mathf.Repeat(_phase + (PhasePerSecond * dt), 1f);
-            Shader.SetGlobalVector(CloudId, new Vector4(Mathf.Clamp01(density), backRadius, (float)style, _phase));
-            Shader.SetGlobalVector(DriftId, _drift);
+            Shader.SetGlobalVector(CloudId, new Vector4(Mathf.Clamp01(density), _radius, (float)style, _phase));
+            Shader.SetGlobalVector(DriftId, new Vector4(_drift.x, _drift.y, _drift.z, _depth));
+            Shader.SetGlobalVector(ShipId, _ship);
             Shader.SetGlobalVector(BrightId, ShaderColor.Srgb(_bright));
             Shader.SetGlobalVector(ShadeId, ShaderColor.Srgb(_shade));
         }

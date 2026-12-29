@@ -1,6 +1,7 @@
 // The bank of clouds a ship flies through between space and a planet (#4793, EntryCloudBank.cs): one static mesh round the eye.
 // Its soft cards stand in a box that repeats, so the drift alone moves them; behind them a sphere closes the view and turns to
-// wisps as the bank thins. Everything that changes comes as a global. Positions: a card's place in the box (0..1), or the
+// wisps as the bank thins. Before the ship the cards are only thin wisps, so it sinks into the bank and is never lost in it.
+// Everything that changes comes as a global. Positions: a card's place in the box (0..1), or the
 // sphere's direction. uv0 = (corner x, corner y, radius in blocks, 1 = sphere), uv1 = (cos and sin of the card's own turn, its
 // place in the noise). Unlit, alpha-blended, no depth write, both sides. URP only, no keywords, no depth texture: one small
 // program for WebGL 2. Always included (built in code via Shader.Find).
@@ -29,7 +30,8 @@ Shader "BlocksBeyondTheStars/EntryCloud"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float4 _Sc_EntryCloud;  // x = density 0..1, y = radius of the sphere (blocks), z = 0 clouds, 1 dust, 2 haze, w = slow phase 0..1
-            float4 _Sc_EntryDrift;  // xyz = how far the bank has moved, in boxes (0..1)
+            float4 _Sc_EntryDrift;  // xyz = how far the bank has moved, in boxes (0..1), w = how deep under the eye the sphere ends (blocks)
+            float4 _Sc_EntryShip;   // xyz = from the eye to the middle of the ship, w = from there to its farthest corner (blocks)
             float4 _Sc_EntryBright; // the lit side (linear)
             float4 _Sc_EntryShade;  // the side away from the sun (linear)
             float4 _Sc_SunDir;      // toward the sun
@@ -65,6 +67,7 @@ Shader "BlocksBeyondTheStars/EntryCloud"
                 if (sphere > 0.5)
                 {
                     dir = v.positionOS.xyz * _Sc_EntryCloud.y;
+                    dir *= min(1.0, _Sc_EntryDrift.w / max(-dir.y, 0.01)); // flat below, before the ground
                     noiseUv = v.positionOS.xz / (1.0 + abs(v.positionOS.y)) * 1.5; // both halves meet at the horizon
                 }
                 else
@@ -92,6 +95,18 @@ Shader "BlocksBeyondTheStars/EntryCloud"
                 return o;
             }
 
+            // How much of a cloud at this place is left: before the ship, and in it, a quarter; past its outline and behind it all.
+            float ShownBeforeShip(float3 dir)
+            {
+                float hull = max(_Sc_EntryShip.w, 0.01);
+                float away = length(dir);
+                float3 ray = dir / max(away, 0.01);
+                float along = dot(ray, _Sc_EntryShip.xyz);
+                float beside = length(_Sc_EntryShip.xyz - ray * max(along, 0.0));
+                float before = 1.0 - smoothstep(0.0, hull, away - length(_Sc_EntryShip.xyz));
+                return 1.0 - 0.75 * before * (1.0 - smoothstep(0.7, 1.4, beside / hull));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float n = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.noise.xy).r * 0.65
@@ -101,7 +116,7 @@ Shader "BlocksBeyondTheStars/EntryCloud"
 
                 float body = saturate(1.0 - dot(i.card.xy, i.card.xy));
                 float card = saturate(body * (0.6 + 0.9 * n) - (1.0 - n) * lerp(0.35, 0.15, flat01));
-                card = card * card * (3.0 - 2.0 * card) * i.card.z * density * lerp(0.85, 0.5, saturate(_Sc_EntryCloud.z - 1.0));
+                card = card * card * (3.0 - 2.0 * card) * i.card.z * density * lerp(0.85, 0.5, saturate(_Sc_EntryCloud.z - 1.0)) * ShownBeforeShip(i.dir);
 
                 // Closed at 1, gone at 0; between them the thin places of the noise open first.
                 float veil = saturate(density * 1.5 - (1.0 - n) * (1.0 - density));
