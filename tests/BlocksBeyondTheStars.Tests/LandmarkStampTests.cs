@@ -177,7 +177,7 @@ public sealed class LandmarkStampTests : IDisposable
         var content = ContentWith(LandmarkShapes.Tower());
         string name = "lm_rev_" + (rev.Length == 0 ? "none" : rev);
         ulong stamped;
-        var server = Start(content, out var repo, name: name);
+        var server = Start(content, out var repo, generation: WorldDescription.RefinedStructuresGeneration - 1, name: name);
         using (repo)
         {
             var lm = Assert.Single(server.LandmarksForTest);
@@ -188,6 +188,14 @@ public sealed class LandmarkStampTests : IDisposable
             server.Stop();
         }
 
+        // The newest one is what a world with refined structures stamps; this world was stamped with the one before it.
+        string newest = BlocksBeyondTheStars.WorldGeneration.StructureRuiner.BiteRevision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(rev == "99" ? ReplayWithRevision(content, name, newest) : stamped, ReplayWithRevision(content, name, rev));
+    }
+
+    /// <summary>Pins another ruin revision in the save, starts it again and returns the print of the landmark that replays.</summary>
+    private ulong ReplayWithRevision(GameContent content, string name, string rev)
+    {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         using (var edit = new SqliteWorldRepository(new SaveGamePaths(_root, name)))
         {
@@ -199,12 +207,13 @@ public sealed class LandmarkStampTests : IDisposable
             edit.SaveMetadata(meta);
         }
 
-        var again = Start(content, out var repo2, name: name);
-        using (repo2)
+        var again = Start(content, out var repo, name: name);
+        using (repo)
         {
             var lm = Assert.Single(again.LandmarksForTest);
-            Assert.Equal(stamped, StructureGoldens.Landmark(content, lm.Layout));
             Assert.DoesNotContain(again.StampReportForTest, r => r.Kind == LandmarkRules.RecordKind);
+            again.Stop();
+            return StructureGoldens.Landmark(content, lm.Layout);
         }
     }
 
