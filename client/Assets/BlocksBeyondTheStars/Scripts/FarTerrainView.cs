@@ -32,7 +32,6 @@ namespace BlocksBeyondTheStars.Client
         private const int MaskSize = 64;                 // chunk columns per side of the column mask
         private const float PlanMoveBlocks = 24f;        // re-plan the patch set after this much movement
         private const float MaskRefreshSeconds = 0.25f;
-
         private const float TileRequestSeconds = 0.5f;
         private const int MaxPatches = 480; // #3059: a 2048-block far view needs under 300
 

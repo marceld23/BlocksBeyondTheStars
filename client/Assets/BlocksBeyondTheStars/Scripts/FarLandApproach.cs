@@ -179,6 +179,8 @@ namespace BlocksBeyondTheStars.Client
 
             StopListening();
             _heard = Game.Network;
+            _told = string.Empty; // another server knows nothing yet
+            _serverLand = null;
             _heard.BodyLandInfoReceived += OnBodyLand;
         }
 
