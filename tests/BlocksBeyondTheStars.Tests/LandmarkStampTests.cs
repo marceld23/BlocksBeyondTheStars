@@ -118,7 +118,7 @@ public sealed class LandmarkStampTests : IDisposable
             Assert.Equal("test_tower", rec.Template);
             Assert.Equal((lm.Origin.X, lm.GroundY, lm.Origin.Z), (rec.X, rec.GroundY, rec.Z));
             Assert.Contains("turns=", rec.KitLayout);
-            Assert.Contains("rev=" + BlocksBeyondTheStars.WorldGeneration.LandmarkGenerator.RuinRevision, rec.KitLayout); // generation 39: the newest
+            Assert.Contains("rev=" + BlocksBeyondTheStars.WorldGeneration.LandmarkGenerator.RuinRevisionFor(WorldDescription.CurrentTerrainGeneration), rec.KitLayout);
             Assert.Contains(server.StampReportForTest, r => r.Kind == LandmarkRules.RecordKind && r.Requested == 1 && r.Placed == 1);
 
             // Every block of the layout stands in the world (the chest's crate sits in its marker's free cell).

@@ -114,7 +114,7 @@ public sealed class SpsTowerStampTests : IDisposable
         var pin = MarkerSettings.Parse(rec.KitLayout);
         Assert.Equal(SvGameServer.LandmarkOverlayStorage, pin.Get(SvGameServer.LandmarkStoragePin));
         Assert.Equal(SpsTowerGenerator.Fingerprint(tower.Template), pin.Get(SvGameServer.GiantWreckFingerprintPin));
-        Assert.Equal(SpsTowerGenerator.RuinRevision, pin.GetInt("rev", 0));
+        Assert.Equal(LandmarkGenerator.RuinRevisionFor(WorldDescription.CurrentTerrainGeneration), pin.GetInt("rev", 0));
         Assert.Single(_repos[^1].ListStructureOverlays(server.World.LocationId), r => r.Key == SpsTowerRules.FeatureKey(0));
         Assert.Contains(server.StampReportForTest, r => r.Kind == SpsTowerRules.RecordKind && r.Requested == 1 && r.Placed == 1);
 
