@@ -321,6 +321,27 @@ public sealed class StructureLookTests
     }
 
     [Fact]
+    public void TurretWithACutCap_LeavesTheFencedRoofItsBand()
+    {
+        int fence = ShapeCode.Pack(BlockShape.Fence, 0);
+        var site = new Site(11, 11, 11).House(1, 1, 9, 9, 5).Box(1, 6, 1, 9, 6, 9, "bricks", fence).Box(2, 6, 2, 8, 6, 8, "air").Box(5, 6, 5, 6, 8, 6);
+        var after = Refined(site, Edges with { Bands = true }, symmetric: false);
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Panel] = 36, [BlockShape.CornerRamp] = 4 }, Forms(site, after));
+    }
+
+    /// <summary>The cut roof beside it, as high or higher, is another roof; and the band goes round no wall that rises past it.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void CutRoofBesideAFencedOne_LeavesItItsBand(int deck)
+    {
+        int fence = ShapeCode.Pack(BlockShape.Fence, 0);
+        var site = new Site(22, 10, 11).House(1, 1, 9, 9, 5).Box(1, 6, 1, 9, 6, 9, "bricks", fence).Box(2, 6, 2, 8, 6, 8, "air").House(13, 1, 19, 7, deck);
+        var after = Refined(site, Edges with { Bands = true }, symmetric: false);
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Panel] = 36, [BlockShape.Ramp] = 20, [BlockShape.CornerRamp] = 4 }, Forms(site, after));
+    }
+
+    [Fact]
     public void StreetDoor_GetsACanopyWiderThanItself_InItsMiddle()
     {
         var site = new Site(11, 9, 11).House(1, 3, 9, 9, 6).Box(4, 1, 3, 5, 3, 3, "air").Mark("door_slide", 4, 1, 3, DoorWall.AlongX);

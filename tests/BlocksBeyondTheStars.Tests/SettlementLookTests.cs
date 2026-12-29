@@ -244,7 +244,7 @@ public sealed class SettlementLookTests
     }
 
     /// <summary>A turret on the roof has a cut cap. The house below it still has merlons and no slope, so it needs its band.</summary>
-    [Fact(Skip = "engine: a cut cap on a turret counts as a cut rim, so the house gets no band of plates (HasCutAt)")]
+    [Fact]
     public void HouseWithATurret_StillGetsItsBand()
     {
         foreach (string key in new[] { "lively_town_armory_1", "lively_town_armory_2", "lively_town_library_1", "lively_town_library_2", "lively_town_quarry_2" })
