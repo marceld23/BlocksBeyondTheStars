@@ -121,7 +121,7 @@ public sealed partial class GameServer
         }
 
         var cellF = new Vector3f(cell.X, cell.Y, cell.Z);
-        return !ShipInteriorContains(cellF) && !ConstructionContains(cellF);
+        return !ShipInteriorContains(cellF) && !ConstructionContains(cellF) && !IsGearCell(cell);
     }
 
     /// <summary>Stamps the sibling cells of a form whose anchor was just placed: the same block, colour, form,

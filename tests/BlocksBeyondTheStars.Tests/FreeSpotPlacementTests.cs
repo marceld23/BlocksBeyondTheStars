@@ -174,7 +174,7 @@ public sealed class FreeSpotPlacementTests : IDisposable
     }
 
     [Fact]
-    public void ASpotWithAnotherHullOnIt_SendsTheShipToAPad()
+    public void ASpotWithAnotherHullOnIt_SendsTheShipSomewhereElse()
     {
         var spot = Land(_server.AddLocalPlayer("Ada"), 60);
         var ben = _server.AddLocalPlayer("Ben");
@@ -183,8 +183,11 @@ public sealed class FreeSpotPlacementTests : IDisposable
         _server.LandFromAirForTest(ben, Shared.Story.GameEventKeys.AirLandedFree);
 
         AssertShipOn("Ada", spot);
-        Assert.Null(ben.AssignedFreeSpot);
-        Assert.True(ben.AssignedPadIndex >= 0);
+        Assert.NotEqual(spot, ben.AssignedFreeSpot);
+        Assert.True(ben.AssignedFreeSpot is not null || ben.AssignedPadIndex >= 0);
+        var (a, size) = _server.LandedShipBoundsForTest("Ada");
+        var (b, _) = _server.LandedShipBoundsForTest("Ben");
+        Assert.True(Math.Abs(a.X - b.X) >= size.X || Math.Abs(a.Z - b.Z) >= size.Z);
     }
 
     [Fact]

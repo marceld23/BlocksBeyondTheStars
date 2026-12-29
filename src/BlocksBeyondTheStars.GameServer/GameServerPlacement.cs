@@ -370,7 +370,8 @@ public sealed partial class GameServer
         // No building inside the ship — the cabin is a fixed structure. The construction site (#948) is
         // guarded the same way: its cells are structure cells, never world blocks.
         if (ShipInteriorContains(new Vector3f(r.Pos.X, r.Pos.Y, r.Pos.Z))
-            || ConstructionContains(new Vector3f(r.Pos.X, r.Pos.Y, r.Pos.Z)))
+            || ConstructionContains(new Vector3f(r.Pos.X, r.Pos.Y, r.Pos.Z))
+            || IsGearCell(r.Pos)) // #4796: nor where its legs and its ramp stand
         {
             return PlacementVerdict.Refuse("@srv.place.no_ship_interior");
         }

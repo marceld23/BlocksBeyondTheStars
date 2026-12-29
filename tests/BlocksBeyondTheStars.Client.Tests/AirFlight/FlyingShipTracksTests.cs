@@ -100,6 +100,20 @@ public sealed class FlyingShipTracksTests
     }
 
     [Fact]
+    public void ANameOnceGiven_StaysWhenALaterListHasNone()
+    {
+        var tracks = new FlyingShipTracks();
+        tracks.Take(List(At(0, 0)), 0);
+        Assert.Equal(string.Empty, tracks.All["pilot"].Name);
+
+        var named = At(1, 0);
+        named.Name = "Ada";
+        tracks.Take(List(named), 0.1);
+        tracks.Take(List(At(2, 0)), 0.2);
+        Assert.Equal("Ada", tracks.All["pilot"].Name);
+    }
+
+    [Fact]
     public void Clear_ForgetsEverybody()
     {
         var tracks = new FlyingShipTracks();

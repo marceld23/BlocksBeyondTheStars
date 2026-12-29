@@ -71,6 +71,7 @@ public sealed partial class GameServer : IAtmosphereFlightHost
         }
 
         TickReservations();
+        TickParkedShips();
     }
 
     // ---------------- The end of a flight ----------------

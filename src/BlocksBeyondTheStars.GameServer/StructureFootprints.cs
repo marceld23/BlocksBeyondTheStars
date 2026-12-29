@@ -152,6 +152,30 @@ internal sealed class StructureFootprints
         return false;
     }
 
+    /// <summary>The first registered box a box comes too close to, with the margin <paramref name="marginFor"/> keeps from its kind
+    /// (negative = that kind is no obstacle) — or null. For landing ships (#4795), so unlike the checks of the stampers it goes round
+    /// both seams of the map: <paramref name="latitudePeriod"/> is the north–south one, 0 = no wrap.</summary>
+    public Footprint? FirstNear(int cx, int cz, int hw, int hl, int latitudePeriod, Func<string, int> marginFor)
+    {
+        foreach (var e in _entries)
+        {
+            int dz = latitudePeriod > 0 ? WrapDelta(cz - e.Cz, latitudePeriod) : cz - e.Cz;
+            if (marginFor(e.Kind) is var margin && margin >= 0
+                && Math.Abs(DeltaX(cx - e.Cx)) < hw + e.Hw + margin && Math.Abs(dz) < hl + e.Hl + margin)
+            {
+                return e;
+            }
+        }
+
+        return null;
+
+        static int WrapDelta(int delta, int period)
+        {
+            int m = ((delta % period) + period) % period;
+            return m > period / 2 ? m - period : m;
+        }
+    }
+
     /// <summary>
     /// The boxes as the shared placement searches take them (centre and half extents, checked with
     /// <paramref name="searchMargin"/>): each box grown by what its margin (<paramref name="marginFor"/>) exceeds the search's,

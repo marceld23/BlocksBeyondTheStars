@@ -44,7 +44,7 @@ namespace BlocksBeyondTheStars.Client
         private sealed class Ship
         {
             public string Id;
-            public string Name;
+            public string Name; // empty = no sign
             public FlyingShipHull Hull;
             public AirPose Pose;
             public Vector3 At;
@@ -139,7 +139,8 @@ namespace BlocksBeyondTheStars.Client
                     _ships[id] = ship = new Ship { Id = id };
                 }
 
-                ship.Name = NameOf(id) ?? ship.Name; // a pilot far away is no longer among the players around us
+                string near = NameOf(id); // a pilot far away is not among the players around us
+                ship.Name = string.IsNullOrEmpty(near) ? tracks.All[id].Name : near;
                 tracks.Sample(id, now, Game.Circumference, out ship.Pose);
                 ship.At = FarSightView.Bent(Game.ScenePos(ship.Pose.X, ship.Pose.Y, ship.Pose.Z));
                 ship.Distance = Vector3.Distance(eye, ship.At);
