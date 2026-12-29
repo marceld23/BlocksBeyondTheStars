@@ -352,8 +352,8 @@ for a building whose author formed the same edges himself.
 template that has a list, it holds the list against the new cells first. A listed cell fits when it still holds the block of the
 old template, or the one it expects. If all fit, the list stays. If not, the tool prints each cell that does not fit and what stands
 there now, plus boxes that reach past the building, and writes nothing. `--list clean` then takes those entries out,
-`--list keep` leaves the list alone (an entry whose block is missing does nothing in the world). A copy under a new key starts without a list;
-the tool says so. Tests: `uv run --no-project python tools/test_structure_plan.py`.
+`--list keep` leaves the list alone: an entry whose expected block is missing does nothing in the world, but one outside the
+building is refused when the content loads. A copy under a new key starts without a list; the tool says so. Tests: `uv run --no-project python tools/test_structure_plan.py`.
 
 ## 8. Adding a kind
 
