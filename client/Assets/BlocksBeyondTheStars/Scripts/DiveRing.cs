@@ -143,17 +143,14 @@ namespace BlocksBeyondTheStars.Client
         private void Dive(SpaceView view, (string Id, string Name, Vector3 Pos, float Radius) target, Vector3 offset, Vector3 nose)
         {
             string id = view.StarMapIdOf(target.Id);
-            if (LandingPadChooser.FindStarMapBody(Game, id, out _) is not { } body)
+            if (LandingPadChooser.FindStarMapBody(Game, id, out _) is not { } body
+                || !view.PlaceUnderNose(body, offset, nose, target.Radius, out Vector3 point, out float mapX, out float mapZ))
             {
                 return;
             }
 
-            var at = DivePoint.UnderNose(Numeric(offset), Numeric(nose), target.Radius);
             var scene = view._root.transform;
             var globe = view.BodyGlobe(id);
-            Vector3 point = scene.TransformDirection(new Vector3(at.X, at.Y, at.Z));
-            PlanetWeatherVisuals.MapPoint(globe, point, out float u, out float v);
-            var (mapX, mapZ) = DivePoint.FromGlobe(u, v, BodySize.CircumferenceOf(body));
             if (!PlanetWeatherVisuals.TryMapHeading(globe, point, scene.TransformDirection(nose), out float heading))
             {
                 // Straight down: the way the top of the picture points.
