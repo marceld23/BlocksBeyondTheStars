@@ -5436,3 +5436,33 @@ The modules, their markers and the numbers are in [CITY_BUILDINGS.md](CITY_BUILD
 
 **Tests.** `TownLifeModuleTests`, `TownLifePlanTests` (the shares and the children's beds per kit), `TownLifeWorldTests` (a real world
 and a real Earth), `TownLifeGenerationPinTests` (generation 62 bit for bit), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`.
+
+## 83. Generation 64 — refined structures (#4806–#4822)
+
+`WorldDescription.RefinedStructuresGeneration`. Built structures get finer shapes and ruins break differently. Terrain, chunks of
+generation 63 and older, and every structure of an older world stay bit-identical.
+
+**Finer structures.** Each generator lays a look over its finished, unchanged plan: cut roof edges, stepped roofs as slopes,
+awnings, canopies, bands and small parts outside. Rooms, ways, doors, markers, loot and random draws are those of generation 63.
+Planned settlements take plan revision 5; landmark, civilization and guide-tower records pin `look=1`. How it works, the profiles
+and the hand lists: [STRUCTURE_LOOK.md](STRUCTURE_LOOK.md).
+
+**Big bites.** Fallen buildings run the ruin pass at revision 4 (`StructureRuiner.BiteRevision`, `StructureRuiner.Bites.cs`,
+`.Heaps.cs`, `.Ways.cs`) for the profiles `masonry`, `underground` and `lattice`. It takes about as much as revision 1's erosion
+would, but breaks it out as a few connected bites with a ragged outline; the rest stands whole.
+
+- A thin strip left over a bite and a tooth at its edge fall with it; shafts through roofs and floors are cut clean; panes break
+  window by window.
+- What fell lies in larger heaps (at most one per stretch of 7 × 7 columns), never in a narrow way, on a road or beside a marker,
+  ladder or stair.
+- The way to every marker upstairs is spared, and nothing is left hanging.
+- A labyrinth keeps its lowest eight rows whole and gets no heaps, so its walls cannot be climbed.
+- Wrecks, abandoned stations and The Long Quiet are untouched.
+
+`StructureDecay.RevisionFor`, `LandmarkGenerator.RuinRevisionFor` and `SpsTowerGenerator.RuinRevisionFor` pick the revision; a
+placement record pins its own. A test that compares generations 63 and 64 on a ruin must give both the same decay
+(`StructureRuiner.Swap`).
+
+**Mining shaped blocks (all worlds, not tied to the generation).** A form the world placed — the slope of a roof, a pillar of a
+ruin — gives the plain block when mined, so it counts and stacks as material. A cell a player has worked on keeps its form, and a
+prop's stamped form (bed, ladder, lamp mount) drops plain as before (`DroppedForm`, `GameServerHullFurniture.cs`).

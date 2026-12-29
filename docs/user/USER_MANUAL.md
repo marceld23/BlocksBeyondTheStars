@@ -4140,6 +4140,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
   *NPC professions*.
 
 ### Ruins & treasure chests
+- **Finer buildings** (new worlds): houses, ruins and giant buildings have slopes, finer edges and small roof parts, and ruins
+  have lost whole pieces of wall and roof. Worlds that already exist keep their buildings.
 - **Ruins** are the collapsed remains of fallen settlements — mostly surviving ground walls, one
   half-standing tower, and rubble overgrown by flora. Unlike bases and stations they are **not protected**:
   every block is **freely mineable**, and what you clear stays cleared. VEGA may hint at *"structural
