@@ -24,12 +24,14 @@ namespace BlocksBeyondTheStars.Client
     /// <see cref="TemplateStamp"/>: masonry, the keep cells standing, only the markers a ruin keeps).</item>
     /// <item><b>Entry</b>: a generator entry's build (StructureEditor.Entry.cs).</item>
     /// <item><b>Wreck</b> (#3616): a giant ship as the wreck it is on a planet or in space (StructureEditor.GiantShip.cs).</item>
+    /// <item><b>New world</b> (#4820): the design, its ruin or an entry's build with the look a new world lays over it
+    /// (<see cref="NewWorldLook"/>, StructureEditor.NewWorld.cs).</item>
     /// </list>
     /// While a preview shows, placing, removing and saving are refused.
     /// </summary>
     public sealed partial class StructureEditor
     {
-        private enum PreviewKind { None, Ruin, Turn, Materials, Entry, Wreck }
+        private enum PreviewKind { None, Ruin, Turn, Materials, Entry, Wreck, NewWorld, NewWorldRuin, NewWorldEntry }
 
         private PreviewKind _previewKind;
         private int _turns;
@@ -74,8 +76,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The status line of a refused edit while a preview shows.</summary>
         private string PreviewLockedKey()
-            => _previewKind == PreviewKind.Entry ? "ui.ed.entry.locked"
-                : _previewKind == PreviewKind.Ruin ? "ui.ed.landmark.preview_locked"
+            => EntryShown() ? "ui.ed.entry.locked"
+                : RuinShown() ? "ui.ed.landmark.preview_locked"
                 : "ui.ed.preview_locked";
 
         // ---------------------------------------------------------------- the form
@@ -104,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
             else if (CanPreviewRuin())
             {
                 y = BuildRuinSeedRow(p, y);
-                UiKit.AddFitButton(p, 16f, y, 348f, 34f, L("ui.ed.landmark.preview_on"), ShowRuinPreview);
+                UiKit.AddFitButton(p, 16f, y, 348f, 34f, L("ui.ed.landmark.preview_on"), () => ShowRuinPreview(NewWorldShown()));
                 y += 40f;
             }
 
@@ -133,9 +135,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 _previewSeed = UnityEngine.Random.Range(1, 1000000);
                 seedInput.SetTextWithoutNotify(_previewSeed.ToString(CultureInfo.InvariantCulture));
-                if (_previewKind == PreviewKind.Ruin)
+                if (RuinShown())
                 {
-                    ShowRuinPreview(); // the next ruin straight away
+                    ShowRuinPreview(NewWorldShown()); // the next ruin straight away
                 }
                 else if (_previewKind == PreviewKind.Wreck)
                 {
@@ -212,8 +214,9 @@ namespace BlocksBeyondTheStars.Client
             RebuildUi();
         }
 
-        /// <summary>The ruin the server would derive with the preview seed — a landmark's or a whole settlement template's.</summary>
-        private void ShowRuinPreview()
+        /// <summary>The ruin the server would derive with the preview seed — a landmark's or a whole settlement template's.
+        /// <paramref name="newWorld"/>: as it falls in a new world, with what is left of its look.</summary>
+        private void ShowRuinPreview(bool newWorld)
         {
             if (Shell?.Content == null)
             {
@@ -228,22 +231,23 @@ namespace BlocksBeyondTheStars.Client
             }
 
             List<CellJson> cells;
+            string key = newWorld ? LookKey() : "preview";
             if (_landmarkMode)
             {
                 // #3646: a civilization template falls with its civilization's materials, rubble and props
-                var layout = CivilizationEditorRules.RuinPreview(BuildLandmarkTemplate("preview", design), Shell.Content, _previewSeed, PreviewSurface());
+                var layout = CivilizationEditorRules.RuinPreview(BuildLandmarkTemplate(key, design), Shell.Content, _previewSeed, PreviewSurface(), newWorld);
                 cells = RuinCells(layout);
             }
             else
             {
                 string surface = PreviewSurface();
-                var t = DesignTemplate("preview", design);
+                var t = DesignTemplate(key, design);
                 var fallen = SettlementGenerator.FromTemplate(t, Shell.Content, ModuleMaterials.ForSettlement(t.Tier, surface, alien: false, Shell.Content),
-                    new TemplateStamp { Ruined = true, Seed = _previewSeed, Surface = surface });
+                    new TemplateStamp { Ruined = true, Seed = _previewSeed, Surface = surface, TerrainGeneration = newWorld ? NewWorldLook.Generation : 0 });
                 cells = SettlementCells(fallen);
             }
 
-            ShowPreview(PreviewKind.Ruin, cells);
+            ShowPreview(newWorld ? PreviewKind.NewWorldRuin : PreviewKind.Ruin, cells);
             SetStatus(string.Format(L("ui.ed.landmark.preview_shown"), _previewSeed, _design.Count, design.Count));
             RebuildUi();
         }

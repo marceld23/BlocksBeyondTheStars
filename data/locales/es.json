@@ -9964,6 +9964,8 @@
   "ui.ed.landmark.preview_on": "Mostrar como ruina",
   "ui.ed.landmark.preview_off": "Volver al diseño",
   "ui.ed.landmark.preview_shown": "Ruina con semilla {0}: {1} de {2} celdas se mantienen. Esto es solo una vista previa — nunca se guarda.",
+  "ui.ed.new_world": "Como en un mundo nuevo",
+  "ui.ed.new_world.shown": "Como en un mundo nuevo: {0} celdas se ven distintas. Esto es solo una vista previa — nunca se guarda.",
   "ui.ed.landmark.preview_back": "Tu diseño ha vuelto.",
   "ui.ed.landmark.preview_locked": "La vista previa de la ruina se está mostrando — vuelve al diseño primero.",
   "ui.ed.landmark.kept": "Conservado: este bloque permanece en pie en cada ruina.",

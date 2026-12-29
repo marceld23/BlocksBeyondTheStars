@@ -149,8 +149,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The ruin preview with <paramref name="seed"/>: the build the server runs — a civilization template with its
         /// civilization's materials, ruin look (rubble, overgrowth; under water as its civilization lives) and props
-        /// (<see cref="CivilizationLayouts"/>), any other landmark the landmark's own; always run as a ruin.</summary>
-        public static LandmarkLayout RuinPreview(StructureTemplate t, GameContent content, long seed, string surface)
+        /// (<see cref="CivilizationLayouts"/>), any other landmark the landmark's own; always run as a ruin.
+        /// <paramref name="newWorld"/>: the ruin of a new world, with what is left of its look (<see cref="NewWorldLook"/>).</summary>
+        public static LandmarkLayout RuinPreview(StructureTemplate t, GameContent content, long seed, string surface, bool newWorld = false)
         {
             if (t is null)
             {
@@ -162,14 +163,15 @@ namespace BlocksBeyondTheStars.Client
                 throw new ArgumentNullException(nameof(content));
             }
 
+            int revision = newWorld ? LandmarkGenerator.RuinRevisionFor(NewWorldLook.Generation) : LandmarkGenerator.RuinRevision;
             if (content.GetCivilization(t.Civilization) is not { } civ)
             {
-                return LandmarkGenerator.Build(t, seed, 0, content, surface, ruin: true);
+                return LandmarkGenerator.Build(t, seed, 0, content, surface, ruin: true, revision, newWorld);
             }
 
             var materials = CivilizationLayouts.MaterialsOf(civ, surface, content);
-            return LandmarkGenerator.Build(t, seed, 0, content, surface, ruin: true, LandmarkGenerator.RuinRevision, materials,
-                CivilizationLayouts.RuinOptionsOf(civ, airless: false, civ.Scope.Underwater), new CivilizationPropDress(civ, seed, content, materials));
+            return LandmarkGenerator.Build(t, seed, 0, content, surface, ruin: true, revision, materials,
+                CivilizationLayouts.RuinOptionsOf(civ, airless: false, civ.Scope.Underwater), new CivilizationPropDress(civ, seed, content, materials), newWorld);
         }
 
         /// <summary>What refuses a save, one sentence each — empty when it may be saved: a civilization template is checked as the

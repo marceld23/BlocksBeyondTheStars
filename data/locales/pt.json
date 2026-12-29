@@ -9964,6 +9964,8 @@
   "ui.ed.landmark.preview_on": "Mostrar como ruína",
   "ui.ed.landmark.preview_off": "Voltar ao design",
   "ui.ed.landmark.preview_shown": "Ruína com semente {0}: {1} de {2} células permanecem. Isto é apenas uma prévia — nunca é salva.",
+  "ui.ed.new_world": "Como em um mundo novo",
+  "ui.ed.new_world.shown": "Como em um mundo novo: {0} células ficam diferentes. Isto é apenas uma prévia — nunca é salva.",
   "ui.ed.landmark.preview_back": "Seu design voltou.",
   "ui.ed.landmark.preview_locked": "A prévia da ruína está sendo exibida — volte ao design primeiro.",
   "ui.ed.landmark.kept": "Mantido: este bloco fica em pé em toda ruína.",

@@ -113,9 +113,12 @@ namespace BlocksBeyondTheStars.Client
             RebuildUi();
         }
 
+        /// <summary>The entry's preview built again, with or without the look as it is shown now.</summary>
+        private void ShowEntryPreview() => ShowEntryPreview(NewWorldShown());
+
         /// <summary>Shows the entry's source, built with the form's seed as it stands in a world, in place of the design. The
         /// camera frames the build when the entry preview first shows; a refresh keeps it where the author put it.</summary>
-        private void ShowEntryPreview()
+        private void ShowEntryPreview(bool newWorld)
         {
             if (!_entryMode || Shell?.Content == null)
             {
@@ -123,15 +126,15 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var source = CurrentSource();
-            var built = BuildSource(source, asInWorld: true);
+            var built = BuildSource(source, asInWorld: true, newWorld);
             if (built == null)
             {
                 SetStatus(L("ui.ed.load_failed_hint"), EditorStatusSeverity.Error);
                 return;
             }
 
-            bool frame = !(_previewOn && _previewKind == PreviewKind.Entry);
-            ShowPreview(PreviewKind.Entry, BuiltCells(built));
+            bool frame = !EntryShown();
+            ShowPreview(newWorld ? PreviewKind.NewWorldEntry : PreviewKind.Entry, BuiltCells(built));
             if (frame)
             {
                 EditorSceneKit.Frame(_cam.transform, ref _pitch, _yaw, _design.Keys, MaxW, MaxL);
