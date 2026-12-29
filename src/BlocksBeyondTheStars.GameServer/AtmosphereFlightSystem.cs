@@ -534,6 +534,7 @@ internal sealed class AtmosphereFlightSystem
         => new()
         {
             PlayerId = session.State.PlayerId,
+            Name = session.State.Name,
             X = session.State.Position.X,
             Y = session.State.Position.Y,
             Z = session.State.Position.Z,

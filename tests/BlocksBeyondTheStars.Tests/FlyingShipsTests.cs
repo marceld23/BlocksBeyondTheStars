@@ -43,7 +43,7 @@ public sealed class FlyingShipsTests : IDisposable
         Assert.InRange(_arena.Transport.To<FlyingShips>(_bea).Count, expected - 1, expected + 1);
         Assert.Equal(_arena.Transport.To<FlyingShips>(_bea).Count, _arena.Transport.To<FlyingShips>(_ada).Count);
         var ship = Assert.Single(_arena.Transport.To<FlyingShips>(_bea)[^1].Ships);
-        Assert.Equal(("Ada", _ada.State.Position), (ship.PlayerId, new Vector3f(ship.X, ship.Y, ship.Z)));
+        Assert.Equal(("Ada", "Ada", _ada.State.Position), (ship.PlayerId, ship.Name, new Vector3f(ship.X, ship.Y, ship.Z)));
 
         _arena.Hush();
         _arena.Server.LandFromAirForTest(_ada, Shared.Story.GameEventKeys.AirLandedPad);

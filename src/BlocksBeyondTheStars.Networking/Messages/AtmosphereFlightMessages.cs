@@ -215,10 +215,14 @@ public sealed class AirborneState
     public byte LandingMode { get; set; }
 }
 
-/// <summary>One ship in the air. Its pilot's name and colours come from the presence and the ship's design.</summary>
+/// <summary>One ship in the air. Its colours come from the ship's design.</summary>
 public sealed class NetFlyingShip
 {
     public string PlayerId { get; set; } = string.Empty;
+
+    /// <summary>The pilot's name: a receiver who never met them on this world has no presence to read it from. Empty = unknown.</summary>
+    public string Name { get; set; } = string.Empty;
+
     public float X { get; set; }
     public float Y { get; set; }
     public float Z { get; set; }
