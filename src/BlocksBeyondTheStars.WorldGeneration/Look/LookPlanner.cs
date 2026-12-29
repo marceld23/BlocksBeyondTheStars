@@ -191,7 +191,7 @@ internal sealed partial class LookPlanner
                 continue;
             }
 
-            _cells[i] = new LookCell(i, LookKind.Hand, _group, here, c.Block ?? here, c.Shape, 0)
+            _cells[i] = new LookCell(i, LookKind.Hand, _group, here, c.Block ?? here, c.Shape, here == 0 ? _f.Standing(i) : 0)
             {
                 ExpectShape = _g.Shapes.TryGetValue(i, out int form) ? form : 0,
                 Dye = c.Tint,

@@ -212,7 +212,7 @@ public sealed class RailLookTests
     };
 
     /// <summary>What a list adds beside a wall must not stay in the air when the wall fell.</summary>
-    [Fact(Skip = "engine: LookPlanner.LayHandList gives the cells of a list no supports, so in a ruin they stay in the air")]
+    [Fact]
     public void HandListInARuin_FallsWithWhatCarriedIt()
     {
         ushort stone = Content.GetBlock("stone")!.NumericId.Value;

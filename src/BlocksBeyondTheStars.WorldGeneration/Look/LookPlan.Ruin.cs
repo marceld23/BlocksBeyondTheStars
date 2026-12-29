@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using BlocksBeyondTheStars.Shared.Geometry;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -49,10 +50,11 @@ internal sealed partial class LookPlan
         var clear = ClearOf(grid, seated);
         var guard = _wasSolid is not null && _regions.Any(r => r.Profile.RuinKeepRows > 0)
             ? new RuinClimb(Dressed(grid, seated, dress), ground, RuinClimb.WallTop(grid, _wasSolid)) : null;
+        var loose = Loose(grid, ground, clear);
         var laid = new List<int>();
         Lay(grid, c =>
         {
-            bool wanted = c.Kind != LookKind.Part && !clear.Contains(c.Index) && (guard is null || (!c.Added && guard.MayLower(c.Index)));
+            bool wanted = c.Kind != LookKind.Part && !clear.Contains(c.Index) && !loose.Contains(c.Index) && (guard is null || (!c.Added && guard.MayLower(c.Index)));
             if (wanted)
             {
                 laid.Add(c.Index);
@@ -67,6 +69,49 @@ internal sealed partial class LookPlan
 
         var cutter = new RuinCutter(new LookField(grid, ground, _content, seated), _content, _wasSolid, clear, guard, laid);
         return laid.Count + _regions.Where(r => r.Profile.RuinEdges > 0 || r.Profile.Rubble > 0).Sum(cutter.Break);
+    }
+
+    /// <summary>What a list adds and nothing carries any more: like every added cell it needs all the blocks it touched, or the ground;
+    /// one that touched only others of the list needs one of them to stay.</summary>
+    private HashSet<int> Loose(VoxelGrid grid, in LookGround ground, HashSet<int> clear)
+    {
+        var loose = new HashSet<int>();
+        var hanging = new HashSet<int>();
+        var carried = new Stack<Vector3i>();
+        foreach (var c in _cells.Where(c => c.Kind == LookKind.Hand && c.Added))
+        {
+            var p = new Vector3i(c.Index / (grid.H * grid.L), c.Index / grid.L % grid.H, c.Index % grid.L);
+            loose.Add(c.Index);
+            if (clear.Contains(c.Index) || grid.Blocks[c.Index] != 0 || !Stands(grid, c))
+            {
+                continue;
+            }
+
+            if (c.Stand != 0 || (ground.Grounded && p.Y <= ground.FloorAt(p.X, p.Z) + 1))
+            {
+                loose.Remove(c.Index);
+                carried.Push(p);
+            }
+            else
+            {
+                hanging.Add(c.Index);
+            }
+        }
+
+        while (carried.TryPop(out var p))
+        {
+            foreach (var d in HullEdgeForms.Sides)
+            {
+                var next = new Vector3i(p.X + d.X, p.Y + d.Y, p.Z + d.Z);
+                if (grid.In(next.X, next.Y, next.Z) && grid.Index(next.X, next.Y, next.Z) is var i && hanging.Remove(i))
+                {
+                    loose.Remove(i);
+                    carried.Push(next);
+                }
+            }
+        }
+
+        return loose;
     }
 
     /// <summary>The ruin with its dress, on a copy.</summary>
