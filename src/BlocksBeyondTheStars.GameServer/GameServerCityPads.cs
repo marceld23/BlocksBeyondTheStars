@@ -260,7 +260,7 @@ public sealed partial class GameServer
             }
 
             string holder = BasePadHolderName(body, pad.Cell, string.Empty) ?? string.Empty;
-            bool mine = receiver.AssignedBasePad is { } held && held == pad.Cell && receiver.CurrentLocationId == body;
+            bool mine = HoldsBasePad(receiver, body, pad.Cell) || (ReservesBasePad(receiver, pad.Cell) && receiver.CurrentLocationId == body);
             var entry = new NetLandingPad
             {
                 Index = -1,

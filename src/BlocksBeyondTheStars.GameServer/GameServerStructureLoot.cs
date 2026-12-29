@@ -49,6 +49,7 @@ public sealed partial class GameServer
         }
 
         _meta.GeneratedLoot.Add(key);
+        _unfinishedBodySystem.NoteLoot(_world.LocationId, key);
 
         var items = gds ? BuildGdsCacheLoot(gdsCache, cell) : BuildStructureLoot(markerType, rng);
         if (markerType == "relic_cache")

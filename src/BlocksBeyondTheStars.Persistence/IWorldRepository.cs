@@ -845,6 +845,10 @@ public interface IWorldRepository : IDisposable
     /// <summary>Removes a poster (taken down, its wall gone, or wiped). Nothing there: no error.</summary>
     void DeletePoster(string scope, int id);
 
+    /// <summary>Deletes every row a world load can have written for a location (#4789). Never bases, base pads or reports.
+    /// Whether the location may be forgotten at all is the caller's question: nothing here asks who built what.</summary>
+    void DeleteBody(string location);
+
     /// <summary>Records the generation/discovery status of a location (system or body).</summary>
     void SetLocationStatus(string locationId, string status);
 

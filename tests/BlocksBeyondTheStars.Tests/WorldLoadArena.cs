@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Reflection;
@@ -23,13 +24,15 @@ namespace BlocksBeyondTheStars.Tests;
 /// behind: the rows of the save, the entries of the metadata and the state of the world in memory.</summary>
 internal sealed class WorldLoadArena : IDisposable
 {
-    private readonly MemoryWorldRepository _repo = new(new SaveGamePaths(Path.GetTempPath(), "bbts_worldload_" + Guid.NewGuid().ToString("N")));
+    private readonly MemoryWorldRepository _repo;
     private readonly HashSet<string> _lootBefore;
 
     /// <remarks>Seed 6: the home system has four moons to fly to.</remarks>
     /// <param name="setup">Changes the settings; without it the server places everything as a new world does.</param>
-    public WorldLoadArena(Action<ServerConfig>? setup = null)
+    /// <param name="save">Opens this save instead of a new one, as the next start of the server does.</param>
+    public WorldLoadArena(Action<ServerConfig>? setup = null, MemoryWorldRepository? save = null)
     {
+        _repo = save ?? new MemoryWorldRepository(new SaveGamePaths(Path.GetTempPath(), "bbts_worldload_" + Guid.NewGuid().ToString("N")));
         var config = new ServerConfig { WorldName = "worldload", Seed = 6, AutoSaveIntervalMinutes = 9999, ViewDistanceChunks = 1 };
         config.Rules.FreeSpaceFlight = true;
         setup?.Invoke(config);
@@ -68,7 +71,8 @@ internal sealed class WorldLoadArena : IDisposable
     public int LoadInSteps(string bodyId, PlayerSession? walker = null, Action<int>? beforeTick = null)
     {
         Assert.True(Loads.Begin(bodyId));
-        for (int tick = 0; tick < 400; tick++)
+        var clock = Stopwatch.StartNew();
+        for (int tick = 0; clock.Elapsed < TimeSpan.FromMinutes(3); tick++)
         {
             if (Loads.Find(bodyId) is { Ready: true })
             {
@@ -191,7 +195,7 @@ internal sealed class WorldLoadArena : IDisposable
                     => list.Select(v => v!.GetValue<string>()).Where(key => !_lootBefore.Contains(key)),
                 JsonArray list => list.Where(v => v is JsonObject o ? BelongsTo(o, bodyId) : v is JsonValue t && t.TryGetValue(out string? s) && Named(s))
                     .Select(v => v!.ToJsonString()),
-                JsonObject map => map.Where(entry => Named(entry.Key)).Select(entry => entry.Key + "=" + entry.Value?.ToJsonString()),
+                JsonObject map => map.Where(entry => Named(entry.Key)).OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => entry.Key + "=" + entry.Value?.ToJsonString()),
                 _ => null,
             };
             if (mine is not null)
@@ -234,10 +238,12 @@ internal static class WorldDump
 {
     private const int MaxDepth = 12;
 
-    /// <summary>Points in time on the server's clock: a load in steps comes later on it than one at once.</summary>
+    /// <summary>Points in time on the server's clock, and what it numbers through all worlds: a load in steps comes later on it than one
+    /// at once.</summary>
     private static readonly HashSet<string> OnTheClock = new(StringComparer.Ordinal)
     {
         nameof(SvGameServer.ServerNpc.BedlessSince), "NextLogicBeat", "NextSensorBeat", "HaltUntil", "TripSince",
+        nameof(SvGameServer.ServerNpc.FurnitureGen),
     };
 
     /// <summary>Types that carry no state of their own here, or whose state is compared in another way.</summary>

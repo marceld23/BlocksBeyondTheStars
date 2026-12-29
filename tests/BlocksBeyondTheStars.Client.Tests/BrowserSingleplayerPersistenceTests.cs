@@ -88,6 +88,44 @@ public sealed class BrowserSingleplayerPersistenceTests : IDisposable
         }
     }
 
+    /// <summary>The tab was closed while a new planet was being built (#4789): the blob carries the open record, and the next
+    /// session takes the half planet back — and nothing of the one the player lives on.</summary>
+    [Fact]
+    public void BlobWithAnUnfinishedPlanet_NextSessionTakesItBack()
+    {
+        var content = LoadContent();
+        const string half = "sys0-p-half";
+        var built = new Vector3i(3, 250, 3);
+        string home;
+        byte[] blob;
+        var repoA = NewRepo();
+        using (var h = new ClientServerHarness(content, repository: repoA))
+        {
+            h.Join("Solo");
+            home = h.Server.World.LocationId;
+            h.Server.World.SetBlock(built, content.GetBlock("stone")!.NumericId, owner: "Solo");
+            h.Server.Stop();
+            repoA.SetBlock(half, new Vector3i(1, 60, 1), content.GetBlock("stone")!.NumericId.Value);
+            repoA.SaveContainer(new StoredContainer { Id = "half-crate", Planet = half });
+            var meta = repoA.LoadMetadata()!;
+            meta.GeneratedLoot.Add("half:crate");
+            meta.UnfinishedBodies = new List<UnfinishedBodyRecord> { new() { LocationId = half, LootKeys = { "half:crate" } } };
+            repoA.SaveMetadata(meta);
+            blob = repoA.ExportSnapshotBlob();
+        }
+
+        var repoB = NewRepo();
+        repoB.ImportSnapshotBlob(blob);
+        Assert.Equal("half:crate", Assert.Single(Assert.Single(repoB.LoadMetadata()!.UnfinishedBodies!).LootKeys));
+        using var h2 = new ClientServerHarness(content, repository: repoB);
+        h2.Join("Solo");
+        Assert.False(repoB.HasAnyBlockEdits(half));
+        Assert.Empty(repoB.ListContainers(half));
+        Assert.DoesNotContain("half:crate", repoB.LoadMetadata()!.GeneratedLoot);
+        Assert.Empty(repoB.LoadMetadata()!.UnfinishedBodies!);
+        Assert.Equal(home, h2.Server.World.LocationId);
+        Assert.Equal(content.GetBlock("stone")!.NumericId, h2.Server.World.GetBlock(built));
+    }
     [Fact]
     public void SnapshotBlob_RoundTripsEveryTable()
     {

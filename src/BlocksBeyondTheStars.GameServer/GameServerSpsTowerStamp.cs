@@ -313,6 +313,7 @@ public sealed partial class GameServer
             if (plan.Rolled && !_meta.SpsTowerGuaranteeSpent)
             {
                 _meta.SpsTowerGuaranteeSpent = true; // the save has its tower: every later body rolls the normal chance
+                _unfinishedBodySystem.NoteTowerGuarantee(_world.LocationId);
                 _repo.SaveMetadata(_meta);
             }
 

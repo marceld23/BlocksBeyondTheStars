@@ -80,7 +80,13 @@ public sealed partial class GameServer : IAtmosphereFlightHost
     private void EndAtmosphereFlight(PlayerSession session, FlightEnd reason, bool parkShip = false)
     {
         bool flew = IsAirborne(session);
+        bool freesPad = reason != FlightEnd.Landed && ReservesAPad(session);
         _atmosphereFlightSystem.End(session, reason);
+        if (freesPad)
+        {
+            ShowPadsOf(session.CurrentLocationId);
+        }
+
         if (!flew)
         {
             return;

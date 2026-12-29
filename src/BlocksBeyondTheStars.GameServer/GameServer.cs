@@ -340,6 +340,7 @@ public sealed partial class GameServer
             _log.Info("Safe chat mode enabled for this world by server launch rules.");
         }
 
+        _unfinishedBodySystem.ForgetAll(); // #4789: before anything reads a body
         RepairLegacyShipHulls(); // #2751: once per save — self-built hulls an earlier update left in old block ids (marker saved below)
         _repo.SaveMetadata(_meta);
 
