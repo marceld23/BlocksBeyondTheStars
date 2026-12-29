@@ -53,7 +53,10 @@ public sealed partial class GameServer
             cells[bodyId] = map;
         }
 
-        ExploredMap.SetBit(map, index);
+        if (ExploredMap.SetBit(map, index) && MapCellHoldsPlace(index))
+        {
+            session.AirMap.PoisDirty = true; // #4800: a place in it has its name on the map from now on
+        }
     }
 
     /// <summary>#4791: marks the ground around a player who has just landed out of the air as walked — nothing counted while they
@@ -71,6 +74,7 @@ public sealed partial class GameServer
         }
 
         SendExploredMap(session, _world.LocationId);
+        SendSeenFromAirIfAny(session, _world.LocationId);
 
         bool BeyondTheView(ChunkCoord c)
         {
