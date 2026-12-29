@@ -91,13 +91,7 @@ public sealed partial class GameServer
     /// still free.</summary>
     private void TouchDownOnPad(PlayerSession session, int padIndex, Vector3i? basePad)
     {
-        string? problem = LandingProblem(session, padIndex, basePad);
-        if (problem is PadLavaText or BasePadLockedText && Reserves(session, padIndex, basePad))
-        {
-            problem = null; // promised to this pilot: neither another free pad nor the owner's new setting turns them away now
-        }
-
-        if (problem is not null)
+        if (LandingProblem(session, padIndex, basePad) is { } problem)
         {
             DropReservation(session);
             Send(session, Answer(padIndex, basePad, problem));
@@ -143,10 +137,15 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>Why a pilot cannot have a pad, or null. What was promised to them holds: neither another free pad nor the owner's new
+    /// setting turns away whoever has the pad reserved.</summary>
     private string? LandingProblem(PlayerSession session, int padIndex, Vector3i? basePad)
-        => basePad is { } cell
+    {
+        string? problem = basePad is { } cell
             ? BasePadProblem(session, session.CurrentLocationId, cell)
             : PadProblem(session, session.CurrentLocationId, _landingPads.Count, padIndex);
+        return problem is PadLavaText or BasePadLockedText && Reserves(session, padIndex, basePad) ? null : problem;
+    }
 
     /// <summary>Where the ship of the served player will stand on a pad, as a flight pose: the middle of the hull, at the height of
     /// its underside — the same numbers <see cref="PlaceLandedShip"/> places it with.</summary>

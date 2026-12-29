@@ -106,13 +106,26 @@ internal sealed class UnfinishedBodySystem
             return;
         }
 
-        _repo.RunInTransaction(() =>
+        bool gone = false;
+        try
         {
-            _repo.DeleteBody(locationId);
-            RemoveEntries(_host.Metadata, record);
-            Close(record);
-            _repo.SaveMetadata(_host.Metadata);
-        });
+            _repo.RunInTransaction(() =>
+            {
+                _repo.DeleteBody(locationId);
+                RemoveEntries(_host.Metadata, record);
+                Close(record);
+                _repo.SaveMetadata(_host.Metadata);
+            });
+            gone = true;
+        }
+        finally
+        {
+            if (!gone && Find(locationId) is null)
+            {
+                _host.Metadata.UnfinishedBodies?.Add(record); // the save still holds the half body, so it stays marked
+            }
+        }
+
         _log.Info($"[world] The first load of '{locationId}' was not finished: what it had written is gone, the next visit builds it anew.");
     }
 

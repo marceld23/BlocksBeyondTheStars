@@ -135,13 +135,22 @@ public sealed partial class GameServer
     private void DropHalfWorld(WorldLoadRun run, Exception error)
     {
         _worlds.DropLoading(run.LocationId);
-        if (run.World is { VirginAtLoad: true })
-        {
-            _unfinishedBodySystem.Forget(run.LocationId); // never for a body somebody has built on: that load only read
-        }
-
         run.MarkFailed(_uptime);
         _log.Error($"[world] '{run.LocationId}' could not be loaded, step '{run.StepName}': {error}");
+        if (run.World is not { VirginAtLoad: true })
+        {
+            return; // never for a body somebody has built on: that load only read
+        }
+
+        try
+        {
+            _unfinishedBodySystem.Forget(run.LocationId);
+        }
+        catch (Exception again)
+        {
+            // The save cannot be written, which may be why the step threw. The record stays open: the next load, or the next start, tries it again.
+            _log.Error($"[world] What the load of '{run.LocationId}' had written could not be taken back yet: {again}");
+        }
     }
 
     // ------------------------------------------------------------------ the steps
@@ -189,6 +198,7 @@ public sealed partial class GameServer
     /// frozen legacy search re-derives positions so structures stay attached to their stamped blocks.</summary>
     private void NoteFirstVisit(LoadedWorld world)
     {
+        _unfinishedBodySystem.Forget(world.LocationId); // #4789: a load that broke off and could not be taken back then
         world.VirginAtLoad = !_repo.HasAnyBlockEdits(world.LocationId);
         world.StampReport.Clear();
         _unfinishedBodySystem.Begin(world);

@@ -263,6 +263,35 @@ public sealed class PadApproachTests : IDisposable
         Assert.Equal(GameEventKeys.AirLandedBase, _arena.Events.Of(GameEventKeys.AirLanded).Last().Arg);
     }
 
+    /// <summary>A long way to a base pad: its owner shuts it meanwhile. The client renews the reservation every 30 seconds, and what was
+    /// promised still holds; for everybody else the pad is shut.</summary>
+    [Fact]
+    public void ABasePad_ThatIsShutOnTheWay_IsKept_WhenTheReservationIsRenewed()
+    {
+        var core = Site();
+        var pad = new Vector3i(core.X + 20, core.Y, core.Z);
+        FoundBase(Bea, core, pad, BasePadAccess.Everyone);
+        var (cleo, dora) = (_arena.Join("Cleo"), _arena.Join("Dora")); // no admins: those land everywhere
+        _arena.LiftOff(cleo);
+        _arena.LiftOff(dora);
+        Assert.True(Reserve(pad, cleo).Ok);
+        _arena.Server.ServeForTest(Bea);
+        _arena.Server.SetBasePadForTest(Bea, pad, "Pad", BasePadAccess.Owner);
+        for (int i = 0; i < 4; i++)
+        {
+            _arena.Tick(AtmosphereFlightRules.ReservationRenewSeconds, 0.5);
+            var renewed = Reserve(pad, cleo);
+            Assert.True(renewed.Ok, renewed.Reason);
+        }
+
+        Assert.False(Reserve(pad, dora).Ok);
+        var rest = Reserve(pad, cleo);
+        cleo.State.Position = new Vector3f(rest.X, rest.Y + 25f, rest.Z);
+        Say(PadApproachKinds.TouchDown, pad, cleo);
+        Assert.False(cleo.Flight.Airborne);
+        Assert.Equal(pad, _arena.Server.HeldBasePadForTest(cleo));
+    }
+
     [Fact]
     public void ABasePad_RefusesStrangers_AndOneThatIsGone()
     {

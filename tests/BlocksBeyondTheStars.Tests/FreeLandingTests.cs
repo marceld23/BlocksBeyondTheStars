@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.GameServer;
+using BlocksBeyondTheStars.Networking;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Flight;
@@ -39,6 +40,23 @@ public sealed class FreeLandingTests
         w.Tick(3);
         Assert.Equal(new[] { LandingGrades.Good, LandingGrades.Hidden, LandingGrades.Good, LandingGrades.Hidden },
             w.Told<LandingSpotState>(ada).Select(r => r.Grade));
+    }
+
+    [Fact]
+    public void TheRing_GoesOut_AlsoWhenThePilotCallsTheLandingOff_AndPullsUpAtOnce()
+    {
+        using var w = new LandingBench();
+        var ada = w.Server.AddLocalPlayer("Ada");
+        var (x, z) = w.Place;
+        w.Hover(ada, x, z, w.Field(x, z, 12) + 20);
+        w.Tick(3);
+        Assert.Equal(LandingGrades.Good, Assert.Single(w.Told<LandingSpotState>(ada)).Grade);
+
+        w.Server.HandlePayloadForTest(ada.ConnectionId, NetCodec.Encode(new PadApproachIntent { Kind = PadApproachKinds.Cancel }));
+        ada.Flight.Speed = 30f;
+        w.Tick(3);
+
+        Assert.Equal(new[] { LandingGrades.Good, LandingGrades.Hidden }, w.Told<LandingSpotState>(ada).Select(r => r.Grade));
     }
 
     [Fact]

@@ -216,8 +216,9 @@ public sealed partial class GameServer
 
     /// <summary>Attempts the home-spawn relocation after a death. Returns false when the home is gone or
     /// unreachable (station decommissioned, heal tank mined, body unknown) — the caller then runs the ship
-    /// respawn, which always works. Vitals are already reset by <c>CompleteRespawn</c>.</summary>
-    private bool TryCustomRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld)
+    /// respawn, which always works. Vitals are already reset by <c>CompleteRespawn</c>; <paramref name="below"/> is the body the
+    /// player was at.</summary>
+    private bool TryCustomRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld, string below)
     {
         var p = session.State;
         if (string.IsNullOrEmpty(p.CustomSpawnBodyId))
@@ -283,7 +284,7 @@ public sealed partial class GameServer
             PlaceLandedShip();
         }
 
-        session.Flight.BodyNotBooked &= BodyUnder(session) == p.CustomSpawnBodyId; // #4790: a body only flown over stays behind
+        session.Flight.BodyNotBooked &= below == p.CustomSpawnBodyId; // #4790: a body only flown over stays behind
         session.CurrentLocationId = p.CustomSpawnBodyId;
         MarkArrivedOnBody(session, p.CustomSpawnBodyId);
         p.Position = p.CustomSpawnPoint;
