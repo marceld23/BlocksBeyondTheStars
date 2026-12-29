@@ -144,6 +144,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 boot.FarViewBlocks = S.FarViewBlocks;
                 boot.FarView?.SetRange(S.FarViewBlocks);
+                boot.Views.FarLand?.SetRange(S.FarViewBlocks); // the land being built ahead of a landing
             }
         }
 

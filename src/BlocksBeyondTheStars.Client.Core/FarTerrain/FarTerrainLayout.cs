@@ -36,10 +36,15 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
     /// range and discards its fragments inside <see cref="InnerRadius"/>, so a coarse slope never pokes through the
     /// near level. Patches live in the player's unwrapped scene space — the generator's noise wraps on the torus, so a
     /// patch sampled "past the seam" is simply the terrain on the other side.
+    /// <para>The coarse level (<see cref="CoarseLevel"/>) is the far level over the whole disc: small machines that only see the
+    /// land from the air build it instead of the other two.</para>
     /// </summary>
     public static class FarTerrainLayout
     {
         public const int NearRadius = 384;
+
+        /// <summary>The far level's cells with nothing cut out in the middle; never drawn together with the other two levels.</summary>
+        public const int CoarseLevel = 2;
 
         /// <summary>How far the far level reaches back under the near level (its discard radius sits this far inside).</summary>
         public const int LevelOverlap = 96;
@@ -52,14 +57,20 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
         public static int NearReach(int range) => Math.Min(range, NearRadius);
 
         /// <summary>The radius (blocks, from the player) inside which a level's fragments are discarded.</summary>
-        public static float InnerRadius(int level, int range) => level == 0 ? 0f : Math.Max(0, NearReach(range) - LevelOverlap);
+        public static float InnerRadius(int level, int range) => level == 1 ? Math.Max(0, NearReach(range) - LevelOverlap) : 0f;
+
+        /// <summary>The discard radius of what floats over a patch: the far level leaves it to the near level's whole reach.</summary>
+        public static float FloatInnerRadius(int level, int range) => level == 1 ? NearReach(range) : 0f;
 
         /// <summary>Vertical offset of a level's surface below the true top, so real chunks and the finer level win the
         /// depth test where they overlap.</summary>
-        public static float HeightOffset(int level) => level == 0 ? -0.35f : -2.5f;
+        public static float HeightOffset(int level) => level == 0 ? -0.35f : level == CoarseLevel ? -1f : -2.5f;
 
         /// <summary>The patches a player at (x, z) needs for <paramref name="range"/>, nearest first.</summary>
-        public static List<FarPatchKey> Desired(float x, float z, int range)
+        public static List<FarPatchKey> Desired(float x, float z, int range) => Desired(x, z, range, coarseOnly: false);
+
+        /// <summary>The same with <paramref name="coarseOnly"/>: the coarse level over the whole disc instead of the two others.</summary>
+        public static List<FarPatchKey> Desired(float x, float z, int range, bool coarseOnly)
         {
             var result = new List<(FarPatchKey Key, float D)>();
             if (range <= 0)
@@ -68,8 +79,16 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             }
 
             int near = NearReach(range);
-            Collect(0, x, z, 0f, near, result);
-            if (range > near)
+            if (coarseOnly)
+            {
+                Collect(CoarseLevel, x, z, 0f, range, result);
+            }
+            else
+            {
+                Collect(0, x, z, 0f, near, result);
+            }
+
+            if (range > near && !coarseOnly)
             {
                 Collect(1, x, z, InnerRadius(1, range), range, result);
             }
