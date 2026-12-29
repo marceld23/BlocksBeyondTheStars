@@ -30,13 +30,14 @@ internal sealed class WorldLoadArena : IDisposable
     /// <remarks>Seed 6: the home system has four moons to fly to.</remarks>
     /// <param name="setup">Changes the settings; without it the server places everything as a new world does.</param>
     /// <param name="save">Opens this save instead of a new one, as the next start of the server does.</param>
-    public WorldLoadArena(Action<ServerConfig>? setup = null, MemoryWorldRepository? save = null)
+    /// <param name="through">What the server writes through instead of straight into the save.</param>
+    public WorldLoadArena(Action<ServerConfig>? setup = null, MemoryWorldRepository? save = null, Func<IWorldRepository, IWorldRepository>? through = null)
     {
         _repo = save ?? new MemoryWorldRepository(new SaveGamePaths(Path.GetTempPath(), "bbts_worldload_" + Guid.NewGuid().ToString("N")));
         var config = new ServerConfig { WorldName = "worldload", Seed = 6, AutoSaveIntervalMinutes = 9999, ViewDistanceChunks = 1 };
         config.Rules.FreeSpaceFlight = true;
         setup?.Invoke(config);
-        Server = new SvGameServer(config, TestContent.Shared, Transport, _repo);
+        Server = new SvGameServer(config, TestContent.Shared, Transport, through?.Invoke(_repo) ?? _repo, Log);
         Server.Start();
         _lootBefore = Server.Metadata.GeneratedLoot.ToHashSet(StringComparer.Ordinal);
         Loads.StepBudgetMsForTest = 0; // one step per tick
@@ -45,6 +46,8 @@ internal sealed class WorldLoadArena : IDisposable
     public SvGameServer Server { get; }
 
     public RecordingTransport Transport { get; } = new();
+
+    public CapturingLogger Log { get; } = new();
 
     public WorldLoadSystem Loads => Server.WorldLoadsForTest;
 

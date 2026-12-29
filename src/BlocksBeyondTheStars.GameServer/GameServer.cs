@@ -1000,7 +1000,10 @@ public sealed partial class GameServer
 
         // No warp flag here: the warp belongs between the take-off and the arrival, not over the take-off.
         bool fromAir = IsAirborne(session);
+        var goal = session.Claim;
+        session.Claim = held; // while the flight ends, the pilot's place is still the one here and not the one they are off to
         EndAtmosphereFlight(session, FlightEnd.Climbed);
+        session.Claim = goal;
         EnterSpace(session.State.PlayerId, skipLaunch: fromAir, fromAir: fromAir);
         if (!InSpace(session.State.PlayerId))
         {
@@ -1143,7 +1146,6 @@ public sealed partial class GameServer
         RestoreFleet(session);
         MigrateBaseSettlerMemory(session); // pre-#1262 saves: settler keyed by base NAME → duplicates per rename
         int restoredPad = session.AssignedPadIndex;
-        var restoredPlace = session.Claim;
         RestoreLandingPad(session);
         RecomputeShipCombatStats();
         if (_config.PlaceStarterShip)
@@ -1151,7 +1153,7 @@ public sealed partial class GameServer
             PlaceLandedShip(); // park this player's ship object on their world
             session.State.RespawnPoint = _healTank;
             LeaveMoltenPad(session, restoredPad);
-            WakeAboardElsewhere(session, restoredPlace);
+            WakeAboardElsewhere(session);
         }
 
         AirFlightOnLoad(session);
@@ -1293,12 +1295,12 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whoever was saved aboard wakes up aboard (#4790), also when the ship was put down at another place than the save names:
-    /// a pilot who left in orbit after a dive or a jump holds no place, and a pad may have been taken meanwhile. The saved position is
-    /// then only a guess, and may lie inside somebody else's ship.</summary>
-    private void WakeAboardElsewhere(PlayerSession session, PadClaim restoredPlace)
+    /// a pilot who left in orbit after a dive or a jump holds no place, one who had just set out on a trip holds the pad they were off
+    /// to, and a pad may have been taken meanwhile. The saved position is then only a guess, and may lie inside somebody else's ship.</summary>
+    private void WakeAboardElsewhere(PlayerSession session)
     {
         var p = session.State;
-        if (p.AboardShip && _shipPlaced && session.Claim != restoredPlace && !WithinShipExtents(CurLanded, p.Position, 0.4f))
+        if (p.AboardShip && _shipPlaced && !WithinShipExtents(CurLanded, p.Position, 0.4f))
         {
             p.Position = _healTank;
         }
@@ -2493,6 +2495,7 @@ public sealed partial class GameServer
     private void CompleteRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld, bool useCustomSpawn)
     {
         var p = session.State;
+        string below = BodyUnder(session); // #4790: asked now — the way out of the ship is forgotten next
         RaiseGameEvent(session, GameEventKeys.PlayerRespawned); // #2469: the tutorial's "you only fainted" reaction
         ResetVegaAboardWelcome(session); // #2595: waking up in the ship after a death is no homecoming
         p.Health = 100f;
@@ -2510,7 +2513,7 @@ public sealed partial class GameServer
         ReleaseDrivenVehicle(p);            // and the seat of a speeder/boat — the bond used to survive (#1661)
         LeaveTrainSilently(p);              // #2113: and the train — the respawn places the body
 
-        if (useCustomSpawn && TryCustomRespawn(session, reason, salvaged, sameWorld))
+        if (useCustomSpawn && TryCustomRespawn(session, reason, salvaged, sameWorld, below))
         {
             _repo.SavePlayer(p);
             _log.Info($"Player '{p.Name}' respawned at their home spawn '{p.CustomSpawnLabel}' (salvage={salvaged}).");
@@ -2553,7 +2556,7 @@ public sealed partial class GameServer
             // Died on a spacewalk, in the flight view, inside the ship, or on another body — recover with a
             // proper world transition to the ship's planet + heal-tank, so you always come back WITH the ship
             // and are never left stuck in the flight view or a stale world.
-            RecoverToShip(session, reason, salvaged);
+            RecoverToShip(session, reason, salvaged, below: below);
         }
 
         _repo.SavePlayer(p);
@@ -2586,15 +2589,16 @@ public sealed partial class GameServer
     /// which is a world change just the same: without it the client keeps the world it was last told about
     /// (the ship interior, say), drops every chunk of the world it now stands on and hangs in the air.
     /// <paramref name="parkShip"/> places the hull even in a world that does not place ships at all: a wreck has to
-    /// stand on the pad to be repairable, which is what the ship-loss path always did.</summary>
-    private void RecoverToShip(PlayerSession session, string reason, bool salvaged, bool died = true, bool parkShip = false)
+    /// stand on the pad to be repairable, which is what the ship-loss path always did. <paramref name="below"/> is the body the
+    /// player was at, when the caller has already forgotten the way out of the ship.</summary>
+    private void RecoverToShip(PlayerSession session, string reason, bool salvaged, bool died = true, bool parkShip = false, string? below = null)
     {
         var p = session.State;
         // Pin the ship cursor BEFORE the first _ship read: this runs from death paths where the cursor may
         // still point at another player (#1020) — reading (or re-homing, below) _ship then targets the
         // wrong player's ship and recovers the victim to the world THAT ship is parked on.
         SetCurrent(session);
-        string below = BodyUnder(session);
+        below ??= BodyUnder(session);
         EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790: the ship is parked below
         string shipHome = !string.IsNullOrEmpty(_ship?.CurrentLocationId) ? _ship.CurrentLocationId : _meta.ActiveLocationId;
 

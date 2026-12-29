@@ -102,7 +102,8 @@ public sealed class PlayerSessionFlight
     /// <summary>Whether this pilot holds a running reservation on the old pad <paramref name="padIndex"/>.</summary>
     public bool Reserves(int padIndex, double now) => padIndex >= 0 && ReservedPadIndex == padIndex && now < ReservedUntil;
 
-    /// <summary>Drops everything that belongs to a landing: held spot, reservation, ring, search and target.</summary>
+    /// <summary>Drops everything that belongs to a landing: held spot, reservation, search and target. <see cref="RingSent"/> stays,
+    /// as the client goes on showing it: the next look at the ground tells what has changed.</summary>
     public void ClearLanding()
     {
         HeldSpot = null;
@@ -111,7 +112,6 @@ public sealed class PlayerSessionFlight
         ReservedBasePad = null;
         ReservedUntil = 0;
         RingAt = 0;
-        RingSent = null;
         Search = null;
         StreamTarget = null;
     }
@@ -121,6 +121,7 @@ public sealed class PlayerSessionFlight
     public void Clear()
     {
         ClearLanding();
+        RingSent = null;
         Phase = AirFlightPhase.None;
         EntryBodyId = string.Empty;
         EntryX = 0;

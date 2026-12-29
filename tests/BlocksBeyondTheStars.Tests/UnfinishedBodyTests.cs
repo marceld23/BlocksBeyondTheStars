@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.IO.Compression;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text.Json.Nodes;
 using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Persistence;
@@ -227,6 +229,59 @@ public sealed class UnfinishedBodyTests
         arena.Loads.FailWorldLoadAtStepForTest = -1;
         Assert.True(arena.Server.VisitBodyForTest(body));
         AssertSameWorld(clean, arena, body);
+    }
+
+    /// <summary>The save takes nothing more — a full disk, a lost database — so the step throws and the half body cannot be taken back
+    /// either. It stays marked, and the next visit clears it away before it builds.</summary>
+    [Theory]
+    [InlineData(nameof(IWorldRepository.DeleteBody))]
+    [InlineData(nameof(IWorldRepository.SaveMetadata))]
+    public void WhenTheSaveRefusesToForget_TheBodyStaysMarked_AndTheNextVisitBuildsItAnew(string refused)
+    {
+        using var clean = new WorldLoadArena(Villages);
+        string body = Moon(clean);
+        Assert.True(clean.Server.VisitBodyForTest(body));
+
+        IWorldRepository? through = null;
+        using var arena = new WorldLoadArena(Villages, through: inner => through = RefusingSave.Around(inner));
+        var save = (RefusingSave)(object)through!;
+        arena.Server.AddLocalPlayer("Ada");
+        Assert.Equal(body, Moon(arena));
+        arena.Loads.FailWorldLoadAtStepForTest = 33;
+        save.RefusesFrom = refused;
+        var error = Assert.Throws<InvalidOperationException>(() => arena.Server.VisitBodyForTest(body));
+        Assert.DoesNotContain(RefusingSave.Said, error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(arena.Log.Errors, line => line.Contains(error.Message, StringComparison.Ordinal)); // the first error is not lost behind the second
+        Assert.Contains(arena.Log.Errors, line => line.Contains(RefusingSave.Said, StringComparison.Ordinal));
+        Assert.Equal(new[] { body }, Open(arena));
+
+        save.RefusesFrom = null;
+        arena.Loads.FailWorldLoadAtStepForTest = -1;
+        Assert.True(arena.Server.VisitBodyForTest(body));
+        Assert.Empty(Open(arena));
+        AssertSameWorld(clean, arena, body);
+    }
+
+    /// <summary>The unique sites come last in a load, long after the first blocks of the body are in the save: until then they are still
+    /// to come, and no step of a story may be skipped for want of them.</summary>
+    [Theory]
+    [InlineData("alien_shrine", "world:shrine_reachable")]
+    [InlineData("observatory", "world:observatory_reachable")]
+    public void WhileTheFirstLoadRuns_ItsUniqueSiteIsStillToCome(string site, string condition)
+    {
+        using var arena = new WorldLoadArena(Villages);
+        var ada = arena.Server.AddLocalPlayer("Ada");
+        string body = Assert.IsType<string>(arena.Server.UniqueSiteBodyForTest(site));
+        ada.State.LandedBodies.Add(body); // somebody the way there is open to
+        Assert.True(arena.Server.EvaluateStoryConditionForTest(condition, ada));
+        int between = 0;
+        arena.LoadInSteps(arena.Calculated(body), beforeTick: _ =>
+        {
+            bool pinned = arena.Server.Metadata.Placements.Any(p => p.LocationId == body && p.Kind == "unique:" + site);
+            between += arena.Repo.HasAnyBlockEdits(body) && !pinned ? 1 : 0;
+            Assert.True(pinned || arena.Server.EvaluateStoryConditionForTest(condition, ada));
+        });
+        Assert.True(between > 0, "the premise: there were blocks before the site");
     }
 
     /// <summary>The loot marks carry no body, so the load notes its own; the promise of a guide tower is given back with them.</summary>
@@ -479,6 +534,45 @@ public sealed class UnfinishedBodyTests
 
     private static readonly List<string> Lamps = TestContent.Shared.Blocks.Values
         .Where(b => b.Key.StartsWith("light_", StringComparison.Ordinal)).Select(b => $"\"Block\":{b.NumericId.Value},").ToList();
+
+    /// <summary>A save that from one of its calls on takes no more writes of the clean-up.</summary>
+    private class RefusingSave : DispatchProxy
+    {
+        public const string Said = "the disk is full";
+
+        private IWorldRepository _inner = null!;
+        private bool _refusing;
+
+        /// <summary>The name of the call that throws, once the clean-up has begun; null when all is well again.</summary>
+        public string? RefusesFrom { get; set; }
+
+        public static IWorldRepository Around(IWorldRepository inner)
+        {
+            var proxy = Create<IWorldRepository, RefusingSave>();
+            ((RefusingSave)(object)proxy)._inner = inner;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            _refusing = RefusesFrom is not null && (_refusing || targetMethod!.Name == nameof(IWorldRepository.DeleteBody));
+            if (_refusing && targetMethod!.Name == RefusesFrom)
+            {
+                throw new IOException(Said);
+            }
+
+            try
+            {
+                return targetMethod!.Invoke(_inner, args);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+                throw;
+            }
+        }
+    }
+
     /// <summary>Keeps the save of the last line that was logged while a load was open.</summary>
     private sealed class SaveAtEveryLine : IGameLogger
     {

@@ -99,14 +99,21 @@ public sealed class AtmosphereFlightEndTests : IDisposable
         Assert.False(_ada.Flight.BodyNotBooked);
     }
 
-    [Fact]
-    public void ADeathInOrbit_OverABodyOnlyFlownOver_CountsAsTheFirstLanding()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // walking about in the ship meanwhile
+    public void ADeathInOrbit_OverABodyOnlyFlownOver_CountsAsTheFirstLanding(bool insideTheShip)
     {
         ExpectTravelTo(_arena.Near);
         _arena.FlyOver(_ada, _arena.Near);
         FlightArena.Lift(_ada, _ada.Flight.Ceiling);
         _arena.Say(_ada, new ClimbToOrbitIntent());
         Assert.True(_arena.Server.InSpace("Ada"));
+        if (insideTheShip)
+        {
+            _arena.Server.EnterShipInterior("Ada");
+            Assert.NotEqual(_arena.Near, _ada.CurrentLocationId);
+        }
 
         _arena.Server.KillPlayerForTest("Ada");
 

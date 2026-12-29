@@ -70,6 +70,7 @@ public sealed class BodyArrivalTests : IDisposable
     public void ALandingOnAnotherBody_SaysWhatItAlwaysSaid_InTheSameOrder()
     {
         _server.Travel("Cem", _near.Id);
+        _ada.State.Milestones.Add(SvGameServer.OldPadsPuzzledKey); // VEGA's one word about the old pads (#4801) has been said: VegaInTheAirTests
         Launch(_ada);
 
         _server.LandOnBody("Ada", _near.Id);

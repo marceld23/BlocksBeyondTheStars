@@ -167,6 +167,32 @@ public sealed class AtmosphereFlightSaveTests : IDisposable
         _arena.AssertAboardTheParkedShip(ada);
     }
 
+    /// <summary>A trip on the map claims the pad it goes to at once. Who leaves while the ship is still going up wakes up where the trip
+    /// began, aboard: neither at the ship's place on the planet before, nor where it stood before the pad of the trip was claimed.</summary>
+    [Theory]
+    [InlineData("in the air")]
+    [InlineData("parked")]
+    public void WhoeverLeavesAsATripBegins_WakesUpAboard(string from)
+    {
+        var ada = _arena.Ada;
+        ada.State.LandedBodies.Add(_arena.Near);
+        string goal = from == "parked" ? _arena.Near : _arena.Home;
+        if (from != "parked")
+        {
+            _arena.FlyOver(ada, _arena.Near);
+        }
+
+        string start = ada.CurrentLocationId;
+        _arena.Say(ada, new TravelIntent { DestinationBodyId = goal, PadIndex = 3 });
+        Assert.True(_arena.Server.InSpace("Ada"));
+        Assert.Equal((3, start), (ada.AssignedPadIndex, ada.CurrentLocationId));
+
+        ada = _arena.Restart(crash: true);
+
+        Assert.Equal(start, ada.CurrentLocationId);
+        _arena.AssertAboardTheParkedShip(ada);
+    }
+
     /// <summary>From the top of the sky into orbit; returns how high that was.</summary>
     private float Climb(PlayerSession who)
     {

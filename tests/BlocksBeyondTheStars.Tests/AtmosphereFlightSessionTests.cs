@@ -121,7 +121,7 @@ public sealed class AtmosphereFlightSessionTests : IDisposable
         flight.ClearLanding();
         Assert.Null(flight.HeldSpot);
         Assert.False(flight.Reserves(2, 10));
-        Assert.Null(flight.RingSent);
+        Assert.NotNull(flight.RingSent); // the client still shows it
         Assert.Null(flight.Search);
         Assert.Null(flight.StreamTarget);
         Assert.True(flight.Airborne);
@@ -129,6 +129,7 @@ public sealed class AtmosphereFlightSessionTests : IDisposable
 
         flight.Clear();
         Assert.Equal(AirFlightPhase.None, flight.Phase);
+        Assert.Null(flight.RingSent);
         Assert.Equal(string.Empty, flight.EntryBodyId);
         Assert.False(flight.CoverClosed);
         Assert.Equal(0f, flight.Ceiling);
