@@ -26,6 +26,9 @@ public sealed class FlyingShipTrack
     /// <summary>When the server last named the ship (the client's clock, seconds).</summary>
     public double SeenAt { get; internal set; }
 
+    /// <summary>The pilot's name as the server gives it; empty while it has not (an older server never does).</summary>
+    public string Name { get; internal set; } = string.Empty;
+
     internal void Push(in AirPose pose, double now)
     {
         Pose = pose;
@@ -71,6 +74,7 @@ public sealed class FlyingShipTracks
                 _tracks[ship.PlayerId] = track = new FlyingShipTrack();
             }
 
+            track.Name = string.IsNullOrEmpty(ship.Name) ? track.Name : ship.Name;
             track.Push(new AirPose(ship.X, ship.Y, ship.Z, ship.Yaw, ship.Pitch, ship.Roll, ship.Speed), now);
         }
     }
