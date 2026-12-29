@@ -39,9 +39,19 @@ namespace BlocksBeyondTheStars.Client
         public void ClaimAirTouchdown(float drop) => Game.Views.Entry?.BeginGround(drop);
 
         /// <summary>#4793: starts the touchdown out of the air, without a cover. False when it cannot start (yet).</summary>
-        internal bool BeginAirTouchdown(float drop) => false;
+        internal bool BeginAirTouchdown(float drop)
+        {
+            if (_stage != Stage.Idle || !BeginTouchdown(drop))
+            {
+                return false;
+            }
 
-        private bool BeginTouchdown()
+            HoldScreen(true);
+            return true;
+        }
+
+        /// <param name="drop">How high over its place the ship begins, 0 = as high as the shot wants it.</param>
+        private bool BeginTouchdown(float drop = 0f)
         {
             var model = OwnLandedShip();
             var root = model != null ? Game.Views.LandedShips?.RootOf(model.StructureId) : null;
@@ -64,7 +74,7 @@ namespace BlocksBeyondTheStars.Client
             _standDoor = DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(), _stand.transform, model);
             HideRealHatch(true);
             _restPos = root.transform.position;
-            _drop = TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
+            _drop = drop > 0f ? drop : TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
             _stand.transform.position = _restPos + Vector3.up * _drop;
             PrepareShipFx(model);
             _impact = false;

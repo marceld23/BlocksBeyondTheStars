@@ -455,6 +455,11 @@ namespace BlocksBeyondTheStars.Client
             // player clicks "Weiter" on the destruction prompt — then tear down at once (no recovery descent).
             if (!Game.InSpace && !Game.AwaitingRespawnConfirm)
             {
+                if (Game.Views.Entry is { HoldsSpaceExit: true }) // #4793: a dive closes the view once the player flies over the planet
+                {
+                    return;
+                }
+
                 _descentAwaitingServer = false; // #3152: a descent started on the pad pick may finish now
                 if (_hyperjumping || _phase == Phase.Boarding || _enteringInterior || _shipDestroyed
                     || Game.Views.Entry is { OwnsSpaceExit: true })

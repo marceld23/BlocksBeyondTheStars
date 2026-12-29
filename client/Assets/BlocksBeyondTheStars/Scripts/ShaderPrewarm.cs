@@ -58,6 +58,7 @@ namespace BlocksBeyondTheStars.Client
             "BlocksBeyondTheStars/Decal", // #3058: the first scorch mark (High) compiles behind the loading veil
             "BlocksBeyondTheStars/MistCard", // #3273: the first fog bank of a misty dawn costs no hitch
             "BlocksBeyondTheStars/CloudSea", // #3272: nor the sea of clouds on the first summit
+            "BlocksBeyondTheStars/EntryCloud", // #4793: the first dive must not stall while its clouds close
         };
 
         /// <summary>The ground detail only ever draws GPU-instanced, so its variants carry INSTANCING_ON next to the sun-shadow
