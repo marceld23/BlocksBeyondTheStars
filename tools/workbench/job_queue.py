@@ -142,6 +142,11 @@ def ahead(ticket):
     return [other for other in waiting(ticket.name.split("_")[0]) if other.name < ticket.name]
 
 
+def came(ticket):
+    """When a ticket was drawn; the names of two lanes cannot be compared."""
+    return int(ticket.name.split("_")[1])
+
+
 def held(name):
     """Whether somebody holds this lock right now."""
     with open(HOME / f"{name}.lock", "a+") as file:
@@ -187,6 +192,8 @@ def take_place(lane, ticket, plain_test, files):
     """The place a job may start in now, or None. A plain test may take a further place of the heavy lane as soon as no job of this
     kind of ticket is ahead of it (the tickets of an older copy of this script carry no mark: they only know the first place)."""
     before = ahead(ticket)
+    if lane == "pictures" and any(other.name.endswith("_unity") and came(other) < came(ticket) for other in waiting("heavy")):
+        return None  # a player build or Unity tests have waited for Unity for longer: one picture run after the other held them up for good
     if lane == "heavy" and held("unity"):  # who needs Unity waits for it without keeping the tests from running
         if ticket.name.endswith("_unity"):
             return None
