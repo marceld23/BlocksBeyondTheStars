@@ -672,10 +672,9 @@ public sealed partial class GameServer
     /// of a filled neighbour through <see cref="WakeNeighbors"/>.</summary>
     private const int FluidReach = 2;
 
-    /// <summary>#1824: the canonical chunks of the players on the active world and the sweep's keep radius — a chunk
-    /// the fluid step would have to load is fine inside that range (the stream would load it anyway).</summary>
-    private readonly List<ChunkCoord> _fluidAnchors = new();
-    private int _fluidKeepSq;
+    /// <summary>#1824: where the players on the active world look from, as the sweep sees them — a chunk the fluid step would
+    /// have to load is fine inside what the sweep keeps for them (the stream would load it anyway).</summary>
+    private readonly List<ChunkViewer> _fluidAnchors = new();
     private System.Func<ChunkCoord, bool>? _fluidMayLoadCache;
 
     private System.Func<ChunkCoord, bool> _fluidMayLoad => _fluidMayLoadCache ??= FluidMayLoad;
@@ -683,15 +682,7 @@ public sealed partial class GameServer
     private void CollectFluidAnchors()
     {
         _fluidAnchors.Clear();
-        int maxView = 1;
-        foreach (var session in JoinedInActiveWorld())
-        {
-            _fluidAnchors.Add(WorldConstants.CanonicalChunk(WorldConstants.WorldToChunk(session.State.Position.ToBlock()), _world.Circumference));
-            maxView = Math.Max(maxView, EffectiveViewRadius(session));
-        }
-
-        int keep = maxView + 4; // SweepFarChunks' keep radius
-        _fluidKeepSq = keep * keep;
+        CollectChunkViewers(_fluidAnchors);
     }
 
     /// <summary>No player on the world (tests, a server-side stamp) keeps the old behaviour: load what is read. #3211: an
@@ -705,7 +696,7 @@ public sealed partial class GameServer
 
         foreach (var anchor in _fluidAnchors)
         {
-            if (WorldConstants.WrappedChunkDistanceSquared(coord, anchor, _world.Circumference) <= _fluidKeepSq)
+            if (ChunkKeepRules.KeepsInMemory(coord, anchor, _world.Circumference))
             {
                 return true;
             }

@@ -76,7 +76,9 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        internal float ChunkDistSqToPlayer(ChunkCoord coord) => ChunkDistSqToPlayer(coord, PlayerPosition);
+        /// <summary>The distance that decides whether a chunk is drawn (<see cref="ChunkKeepDistSq"/>): in the air a crown far below is
+        /// as near as its column.</summary>
+        internal float ChunkDistSqToPlayer(ChunkCoord coord) => ChunkKeepDistSq(coord, PlayerPosition);
 
         /// <summary>Draws or leaves out one chunk against the plain distance rule; null gives it back to that rule. The chunk keeps the
         /// answer, so the chunk pass and the far terrain's mask never see it undone in between.</summary>

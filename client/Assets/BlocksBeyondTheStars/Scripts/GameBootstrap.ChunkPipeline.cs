@@ -174,6 +174,11 @@ namespace BlocksBeyondTheStars.Client
             float dx = SceneX(o.X) + half - player.x;
             float dy = o.Y + half - player.y;
             float dz = SceneZ(o.Z) + half - player.z;
+            if (dy < 0f && World.Measure.MapOnly(Time.timeAsDouble))
+            {
+                dy = 0f; // #4791: the ground under a high ship is as near as its column
+            }
+
             if (_viewCamera == null)
             {
                 _viewCamera = Camera.main;
@@ -328,7 +333,7 @@ namespace BlocksBeyondTheStars.Client
             int hidden = 0;
             foreach (var kv in _chunkObjects)
             {
-                if (kv.Value?.Renderer != null && !ApplyRendererState(kv.Key, kv.Value, ChunkDistSqToPlayer(kv.Key, pp), shadowSq))
+                if (kv.Value?.Renderer != null && !ApplyRendererState(kv.Key, kv.Value, ChunkKeepDistSq(kv.Key, pp), shadowSq))
                 {
                     hidden++;
                 }

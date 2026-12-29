@@ -3196,7 +3196,7 @@ public sealed partial class GameServer
 
     /// <summary>How far (chunks, measured chunk to chunk in 3-D) a sent chunk may lie from the player before the sweep drops it
     /// from the sent-set — the view radius plus four, at most 20. The client unloads one chunk further out (#3208).</summary>
-    private int SentSetPruneRadius(PlayerSession session) => System.Math.Min(EffectiveViewRadius(session) + 4, 20);
+    private int SentSetPruneRadius(PlayerSession session) => ChunkKeepRules.KeepRadius(EffectiveViewRadius(session));
 
     private void StreamChunks() => StreamChunks(spectatorsOnly: false);
 
@@ -3254,6 +3254,7 @@ public sealed partial class GameServer
                 continue; // paused-world streaming (#996) serves only the observers
             }
 
+            SyncStreamMeasure(session); // #4791: first forget what the measure of this moment no longer keeps
             SampleStreamVelocity(session); // #1818: every pass, so the look-ahead is current when the view unsettles
             if (session.Streaming.FarInfoDue)
             {
@@ -3263,6 +3264,8 @@ public sealed partial class GameServer
 
             int radius = EffectiveViewRadius(session); // per-player: honour the client's View Distance slider
             int streamRadius = radius + LoadAheadRings; // load one hazed ring past the fog edge so it fades in, not pops (#388)
+            var band = FlightBandOf(session); // #4791
+            streamRadius = band == FlightBand.OnFoot ? streamRadius : FlyerStreamRadius(session, streamRadius);
             var center = WorldConstants.WorldToChunk(session.State.Position.ToBlock());
             center = new ChunkCoord(center.X, System.Math.Clamp(center.Y, minChunkY, maxChunkY), center.Z);
 
@@ -3276,6 +3279,8 @@ public sealed partial class GameServer
                 && session.Streaming.StreamSettledCenter == center
                 && session.Streaming.StreamSettledRadius == streamRadius
                 && session.Streaming.StreamSettledSentCount == sentCount
+                && session.Streaming.StreamSettledBand == (int)band
+                && session.Streaming.StreamSettledTarget == StreamTargetOf(session)
                 && ++session.Streaming.StreamSettledTicks < StreamSettledRecheckTicks)
             {
                 continue;
@@ -3290,8 +3295,9 @@ public sealed partial class GameServer
             float forwardX = (float)System.Math.Sin(yawRad);
             float forwardZ = (float)System.Math.Cos(yawRad);
             float aheadMax = streamRadius * 0.5f;
-            float aheadDx = System.Math.Clamp(session.Streaming.StreamVelX * StreamLookAheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
-            float aheadDz = System.Math.Clamp(session.Streaming.StreamVelZ * StreamLookAheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
+            float aheadSeconds = band == FlightBand.OnFoot ? StreamLookAheadSeconds : FlyerLookAheadSeconds;
+            float aheadDx = System.Math.Clamp(session.Streaming.StreamVelX * aheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
+            float aheadDz = System.Math.Clamp(session.Streaming.StreamVelZ * aheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
 
             // Collect the not-yet-sent chunks in the view column and stream them NEAREST-FIRST. The player's
             // own chunk (its floor) then loads before everything else, so a freshly spawned/teleported player
@@ -3305,39 +3311,18 @@ public sealed partial class GameServer
             // never seen, so skipping them roughly halves the chunk count at a large view distance (faster fill,
             // lighter client). Surface-relative (not player-relative) so a distant valley or peak well off the
             // player's own altitude still streams its visible shell. See StreamColumnSpan.
-            int seaLevel = _generator.SeaLevel(_world.Planet); // int.MinValue on a dry world; cached per world
-            int nearRadius = NearFullColumnRadius; // #3208: the host's knob, read once per pass
-            int liftRadius = LandmarkLiftRadius(session); // #3489: how high a landmark's columns stream for this player
-            int floraLift = FloraLiftRadius(session); // #3859: how high a tall tree's columns stream for this player
+            //
+            // #4791: a pilot gets the ground however high the ship is — CollectFlyerChunks. On foot nothing of that counts.
             var pending = new List<(ChunkCoord Coord, int Key)>();
-            for (int dx = -streamRadius; dx <= streamRadius; dx++)
-                for (int dz = -streamRadius; dz <= streamRadius; dz++)
-                {
-                    if (!IsColumnInStreamDisc(dx, dz, streamRadius))
-                    {
-                        continue; // a square corner past the round fog edge — never visible, and outside the sweep's keep radius
-                    }
-
-                    var (loDy, hiDy) = StreamColumnSpan(center, dx, dz, nearRadius, seaLevel, liftRadius, floraLift);
-                    for (int dy = loDy; dy <= hiDy; dy++)
-                    {
-                        int cy = center.Y + dy;
-                        if (cy < minChunkY || cy > maxChunkY)
-                        {
-                            continue; // never stream/generate outside the build-height band
-                        }
-
-                        // Canonicalize longitude so chunks just west of the seam (center.X+dx < 0) stream as the
-                        // wrapped chunk from the far side — the player can see across X = 0 ≡ X = Circumference.
-                        var coord = WorldConstants.CanonicalChunk(new ChunkCoord(center.X + dx, cy, center.Z + dz), _world.Circumference);
-                        if (session.Streaming.SentChunks.Contains(coord))
-                        {
-                            continue;
-                        }
-
-                        pending.Add((coord, StreamPriorityKey(dx, dy, dz, forwardX, forwardZ, aheadDx, aheadDz)));
-                    }
-                }
+            var aim = new StreamAim(forwardX, forwardZ, aheadDx, aheadDz);
+            if (band == FlightBand.OnFoot)
+            {
+                CollectWalkerChunks(session, center, streamRadius, aim, pending);
+            }
+            else if (!CollectFlyerChunks(session, band, center, streamRadius, aim, pending) && pending.Count == 0)
+            {
+                continue; // how high something is built is not known yet: the view cannot be settled
+            }
 
             if (pending.Count == 0)
             {
@@ -3346,6 +3331,8 @@ public sealed partial class GameServer
                 session.Streaming.StreamSettledCenter = center;
                 session.Streaming.StreamSettledRadius = streamRadius;
                 session.Streaming.StreamSettledSentCount = sentCount;
+                session.Streaming.StreamSettledBand = (int)band;
+                session.Streaming.StreamSettledTarget = StreamTargetOf(session);
                 session.Streaming.StreamSettledTicks = 0;
                 continue;
             }
@@ -3410,6 +3397,45 @@ public sealed partial class GameServer
         {
             pool.Speculate(_world, _streamSpeculate);
         }
+    }
+
+    /// <summary>The unsent chunks of a walker's view, with their streaming order.</summary>
+    private void CollectWalkerChunks(PlayerSession session, ChunkCoord center, int streamRadius, StreamAim aim, List<(ChunkCoord Coord, int Key)> pending)
+    {
+        int minChunkY = WorldConstants.WorldToChunk(MinBuildY);
+        int maxChunkY = WorldConstants.WorldToChunk(MaxBuildY);
+        int seaLevel = _generator.SeaLevel(_world.Planet); // int.MinValue on a dry world; cached per world
+        int nearRadius = NearFullColumnRadius; // #3208: the host's knob, read once per pass
+        int liftRadius = LandmarkLiftRadius(session); // #3489: how high a landmark's columns stream for this player
+        int floraLift = FloraLiftRadius(session); // #3859: how high a tall tree's columns stream for this player
+        for (int dx = -streamRadius; dx <= streamRadius; dx++)
+            for (int dz = -streamRadius; dz <= streamRadius; dz++)
+            {
+                if (!IsColumnInStreamDisc(dx, dz, streamRadius))
+                {
+                    continue; // a square corner past the round fog edge — never visible, and outside the sweep's keep radius
+                }
+
+                var (loDy, hiDy) = StreamColumnSpan(center, dx, dz, nearRadius, seaLevel, liftRadius, floraLift);
+                for (int dy = loDy; dy <= hiDy; dy++)
+                {
+                    int cy = center.Y + dy;
+                    if (cy < minChunkY || cy > maxChunkY)
+                    {
+                        continue; // never stream/generate outside the build-height band
+                    }
+
+                    // Canonicalize longitude so chunks just west of the seam (center.X+dx < 0) stream as the
+                    // wrapped chunk from the far side — the player can see across X = 0 ≡ X = Circumference.
+                    var coord = WorldConstants.CanonicalChunk(new ChunkCoord(center.X + dx, cy, center.Z + dz), _world.Circumference);
+                    if (session.Streaming.SentChunks.Contains(coord))
+                    {
+                        continue;
+                    }
+
+                    pending.Add((coord, StreamPriorityKey(dx, dy, dz, aim.ForwardX, aim.ForwardZ, aim.AheadDx, aim.AheadDz)));
+                }
+            }
     }
 
     /// <summary>The chunk-Y span (relative to the player's chunk <paramref name="center"/>) that column (dx, dz) streams:
@@ -3502,7 +3528,10 @@ public sealed partial class GameServer
             SendEncoded(session.ConnectionId, payload, DeliveryMode.ReliableOrderedBulk); // #1534: the world-stream channel
         }
         session.Streaming.SentChunks.Add(coord);
-        MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
+        if (!session.Flight.Airborne) // #4791: what is only flown over is not walked — MarkWalkedAround at the touchdown
+        {
+            MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
+        }
     }
 
     /// <summary>Diagnostics for #1532: chunk payloads encoded vs served from the per-version cache.</summary>
@@ -3626,16 +3655,9 @@ public sealed partial class GameServer
     /// proportional to the view, not the distance travelled (the never-read MaxLoadedChunksPerPlayer knob is gone, #1824).</summary>
     private void SweepFarChunks()
     {
-        var anchors = new List<ChunkCoord>();
-        int maxViewRadius = 1;
-        foreach (var session in JoinedInActiveWorld())
-        {
-            // Canonical like the cache keys (X in [0, ChunksAround), Z in the latitude band) — see #1502.
-            anchors.Add(WorldConstants.CanonicalChunk(WorldConstants.WorldToChunk(session.State.Position.ToBlock()), _world.Circumference));
-            maxViewRadius = System.Math.Max(maxViewRadius, EffectiveViewRadius(session));
-        }
-
-        if (anchors.Count == 0)
+        var viewers = new List<ChunkViewer>();
+        CollectChunkViewers(viewers);
+        if (viewers.Count == 0)
         {
             return; // nobody here — leave the cache as-is (an idle world isn't growing it)
         }
@@ -3644,9 +3666,8 @@ public sealed partial class GameServer
         // the streamed column (dy -3..+3, #3208) is never evicted while still in view. A single shared keep radius (the
         // max across players) is safe: it can only keep MORE than any one player needs, never less. #3211: the
         // anchored chunks (Crystal Nets, base builds) stay resident wherever they are — refreshed here, at the sweep's pace.
-        int keepRadius = maxViewRadius + 4;
         RefreshChunkAnchors();
-        var removed = _world.UnloadFarChunks(anchors, keepRadius, PinnedChunks(_worlds.Active.ChunkAnchors.Anchored)); // #3985: + a rail section being stamped
+        var removed = _world.UnloadFarChunks(viewers, PinnedChunks(_worlds.Active.ChunkAnchors.Anchored)); // #3985: + a rail section being stamped
 
         // Also drop the evicted coords from every player's sent-set. A swept chunk is far from EVERY anchor (that
         // is the sweep's condition), so this is safe for all sessions — and it lets the client unload the same far
@@ -3663,7 +3684,7 @@ public sealed partial class GameServer
         }
 
         // The eviction above only forgets chunks that are far from EVERY player — but the client unloads by its
-        // own distance alone (RepositionChunks, ~384 blocks = 24 chunks). So while another player camped in an
+        // own distance alone (RepositionChunks, ~384 blocks = 24 chunks; in the air on the map, #4791). So while another player camped in an
         // area, its chunks stayed cached AND stayed in a departed player's sent-set even though that player's
         // client had long discarded them; on return, StreamChunks skipped them as "already sent" and the
         // returner stood in void terrain the server actually had ("/tpp … I only see space", #1030). Prune each
@@ -3676,11 +3697,7 @@ public sealed partial class GameServer
         // (the spawn pad is at x = 0 on every world) would re-stream half their view every sweep (#1502).
         foreach (var session in JoinedInActiveWorld())
         {
-            var anchor = WorldConstants.CanonicalChunk(WorldConstants.WorldToChunk(session.State.Position.ToBlock()), _world.Circumference);
-            int pruneRadius = SentSetPruneRadius(session);
-            int pruneSq = pruneRadius * pruneRadius;
-            int circumference = _world.Circumference;
-            session.Streaming.SentChunks.RemoveWhere(c => WorldConstants.WrappedChunkDistanceSquared(c, anchor, circumference) > pruneSq);
+            PruneSentChunks(session, ViewerOf(session));
         }
     }
 

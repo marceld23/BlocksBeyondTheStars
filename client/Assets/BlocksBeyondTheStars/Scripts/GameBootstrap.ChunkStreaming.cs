@@ -436,6 +436,8 @@ namespace BlocksBeyondTheStars.Client
             float cookDrop = ColliderCookAheadDrop(); // #1583: the descent the cook gate reaches down along
             float shadowSq = CurrentShadowDistance(); // #1823: hidden chunks inside it keep casting
             shadowSq *= shadowSq;
+            double now = Time.timeAsDouble;
+            bool mapOnly = World.Measure.MapOnly(now); // #4791: in the air heights do not count, except for the colliders
             _unloadScratch.Clear();
             foreach (var kv in _chunkObjects)
             {
@@ -457,12 +459,13 @@ namespace BlocksBeyondTheStars.Client
                     view.ScenePosKnown = true;
                 }
 
-                float distSq = ChunkDistSqToPlayer(kv.Key, pp);
+                float reachSq = ChunkDistSqToPlayer(kv.Key, pp);
+                float distSq = mapOnly ? ChunkKeepDistSq(kv.Key, pp) : reachSq;
 
                 // Far-chunk unload: a chunk the player has travelled well past (beyond even the renderer cull) is
                 // destroyed so the resident set stays bounded. Collected here, removed after the loop (can't mutate
                 // the dictionary mid-iteration). The server forgets it too, so it re-streams if the player returns.
-                if (distSq > unloadSq)
+                if (distSq > unloadSq && !World.Measure.TargetKeeps(kv.Key, Circumference, now))
                 {
                     _unloadScratch.Add(kv.Key);
                     continue;
@@ -482,7 +485,7 @@ namespace BlocksBeyondTheStars.Client
                 // Near-only colliders: only chunks within reach keep an ACTIVE collider; far ones are disabled so
                 // moving their transform each block costs nothing in PhysX (the broadphase ignores them). The
                 // baked sharedMesh stays assigned, so coming back into range re-enables collision instantly.
-                bool collide = distSq <= colliderSq;
+                bool collide = reachSq <= colliderSq;
                 if (view.ColliderEnabled != collide && view.Collider != null)
                 {
                     view.Collider.enabled = collide;
@@ -577,7 +580,7 @@ namespace BlocksBeyondTheStars.Client
                     continue; // the reposition loop owns it
                 }
 
-                if (ChunkDistSqToPlayer(coord, pp) > unloadSq)
+                if (ChunkKeepDistSq(coord, pp) > unloadSq && !World.Measure.TargetKeeps(coord, Circumference, Time.timeAsDouble))
                 {
                     UnloadChunk(coord);
                 }
@@ -628,9 +631,10 @@ namespace BlocksBeyondTheStars.Client
             _lastChunkArrivalTime = Time.time; // feed the view-settle gate (#390)
 
             // #1113: remember this chunk's map cell for the session — the chunk itself may unload again
-            // behind the player, but the planet map's fog stays lifted where they have already been.
+            // behind the player, but the planet map's fog stays lifted where they have already been. #4791: not in the air —
+            // what a ship flies over is seen, not walked; the server sends the map again at the touchdown.
             int cell = BlocksBeyondTheStars.Shared.World.ExploredMap.CellIndex(coord.X, coord.Z, Circumference);
-            if (cell >= 0)
+            if (cell >= 0 && !World.Measure.Flying)
             {
                 SessionExploredCells.Add(cell);
             }
@@ -691,7 +695,7 @@ namespace BlocksBeyondTheStars.Client
             foreach (var kv in _deferredDirty)
             {
                 if (settled || now - kv.Value >= DeferredDirtyMaxSeconds
-                    || ChunkDistSqToPlayer(kv.Key, pp) <= near * near || AllNeighboursLoaded(kv.Key))
+                    || ChunkKeepDistSq(kv.Key, pp) <= near * near || AllNeighboursLoaded(kv.Key))
                 {
                     _deferredScratch.Add(kv.Key);
                 }
@@ -1117,7 +1121,7 @@ namespace BlocksBeyondTheStars.Client
                 _chunkObjects[coord] = view;
                 // #1823: a chunk arriving behind solid rock starts hidden (the next reposition refines the distance cull).
                 float shadow = CurrentShadowDistance();
-                ApplyRendererState(coord, view, ChunkDistSqToPlayer(coord, PlayerPosition), shadow * shadow);
+                ApplyRendererState(coord, view, ChunkKeepDistSq(coord, PlayerPosition), shadow * shadow);
             }
 
             var staleMesh = view!.Filter.sharedMesh; // the mesh this rebuild replaces (null on the first build)
@@ -1285,6 +1289,15 @@ namespace BlocksBeyondTheStars.Client
             float dy = o.Y + half - player.y;
             float dz = SceneZ(o.Z) + half - player.z;
             return dx * dx + dy * dy + dz * dz;
+        }
+
+        /// <summary>#4791: the squared distance that decides whether a chunk stays, is drawn and casts a shadow: the one above on foot,
+        /// the distance on the map in the air (<see cref="ChunkMeasure"/>). Colliders and the cooks keep the one above.</summary>
+        private float ChunkKeepDistSq(ChunkCoord coord, Vector3 player)
+        {
+            var o = WorldConstants.ChunkOrigin(coord);
+            const float half = WorldConstants.ChunkSize * 0.5f;
+            return World.Measure.KeepDistanceSquared(SceneX(o.X) + half - player.x, o.Y + half - player.y, SceneZ(o.Z) + half - player.z, Time.timeAsDouble);
         }
 
         /// <summary>The atlas <c>AnimationVersion</c> the loaded chunks were meshed with (#1957) — a change re-meshes
