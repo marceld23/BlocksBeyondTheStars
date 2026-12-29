@@ -108,14 +108,14 @@ public sealed partial class WorldGenerator
         return new Shared.World.TerrainAltitudes(median, upper);
     }
 
-    private WorldCalibration Calibrate(PlanetType planet)
+    private WorldCalibration Calibrate(PlanetType planet, CalibrationSamples? samples = null)
     {
         WorldCalibration calib;
         bool outer = !_calibrating;
         _calibrating = true; // #1631: cones sample without the sea-mount lift while the sea is unknown
         try
         {
-            calib = BuildCalibration(planet);
+            calib = BuildCalibration(planet, samples);
         }
         finally
         {
@@ -130,7 +130,7 @@ public sealed partial class WorldGenerator
         return calib;
     }
 
-    private WorldCalibration BuildCalibration(PlanetType planet)
+    private WorldCalibration BuildCalibration(PlanetType planet, CalibrationSamples? samples)
     {
         long seed = PlanetSeed(planet);
         var profile = WonderFor(planet);
@@ -144,19 +144,21 @@ public sealed partial class WorldGenerator
         //    buttes, rifts) count toward MinHeight/MaxHeight, so the snow-possible gate sees a massif's
         //    summit on an otherwise warm world and the sea percentile knows about flooded rift floors.
         int period = LatPeriod;
-        int stepX = System.Math.Max(8, _circumference / 188);
-        int stepZ = System.Math.Max(8, period / 94);
-        var hs = new System.Collections.Generic.List<int>((_circumference / stepX + 1) * (period / stepZ + 1));
-        for (int z = -period / 2; z < period / 2; z += stepZ)
-            for (int x = 0; x < _circumference; x += stepX)
-                hs.Add(NaturalSurfaceHeight(planet, x, z)); // #3556: the sea is a percentile of the natural ground
-        if (c.Landscape is not null)
+        var (stepX, stepZ, columns, rows) = CalibrationGrid();
+        var hs = samples?.Heights;
+        if (hs is null)
         {
-            (c.SampledHeights, c.SampleStepX, c.SampleStepZ) = (hs.ToArray(), stepX, stepZ); // #4551: step 9 needs the places too
+            hs = new int[columns * rows];
+            SampleCalibration(planet, hs, 0, hs.Length);
         }
 
-        hs.Sort();
-        c.SortedHeights = hs.ToArray();
+        if (c.Landscape is not null)
+        {
+            (c.SampledHeights, c.SampleStepX, c.SampleStepZ) = (hs, stepX, stepZ); // #4551: step 9 needs the places too
+        }
+
+        c.SortedHeights = (int[])hs.Clone();
+        System.Array.Sort(c.SortedHeights);
         c.MinHeight = c.SortedHeights[0];
         c.MaxHeight = c.SortedHeights[c.SortedHeights.Length - 1];
         c.AltLo = c.SortedHeights[(int)(0.02 * (c.SortedHeights.Length - 1))];
@@ -172,7 +174,7 @@ public sealed partial class WorldGenerator
         {
             double carve = System.Math.Clamp(0.5 * (0.90 - planet.CaveThreshold), 0.02, 0.18);
             carve = System.Math.Clamp(carve + (R01(0x0CA7E) - 0.5) * 0.06, 0.015, 0.22);
-            var caveCdf = FieldSamplesSorted(seed + 7777, 22.0, 16.0, 22.0);
+            var caveCdf = samples?.Caves ?? FieldSamplesSorted(CaveFieldOf(planet, seed));
             c.CaveThreshold = caveCdf[(int)((1.0 - carve) * (caveCdf.Length - 1))];
         }
 
@@ -181,8 +183,8 @@ public sealed partial class WorldGenerator
         //    The fine sprinkle field (#1024) gets its own CDF: in theory both fields share one distribution,
         //    but the thresholds sit in the far tail where the 4096-sample quantile is noisy — measuring each
         //    field keeps the kept fraction exact for both.
-        c.OreCdf = FieldSamplesSorted(seed + 100, 9.0, 9.0, 9.0, samples: 16384);
-        c.OreFineCdf = FieldSamplesSorted(seed + OreFineFieldSalt, OreFineScale, OreFineScale, OreFineScale, samples: 16384);
+        c.OreCdf = samples?.Ores ?? FieldSamplesSorted(OreFieldOf(seed));
+        c.OreFineCdf = samples?.OresFine ?? FieldSamplesSorted(OreFineFieldOf(seed));
 
         // 5) Deep lava table (#472/#477 L-A): carved cave cells below this depth fill with molten rock — the
         //    danger half to the now-reachable deep ore bands. Kept below the cave-fauna scan (surface−49).
@@ -218,7 +220,7 @@ public sealed partial class WorldGenerator
 
                 if (hot >= 0 && cool.Count > 0)
                 {
-                    var field = new System.Collections.Generic.List<double>(hs.Count);
+                    var field = new System.Collections.Generic.List<double>(hs.Length);
                     for (int z = -period / 2; z < period / 2; z += stepZ)
                         for (int x = 0; x < _circumference; x += stepX)
                             field.Add(HotZoneField(seed, x, z));
@@ -372,32 +374,6 @@ public sealed partial class WorldGenerator
         }
 
         return best;
-    }
-
-    /// <summary>Sorted samples of a ValueT field over this world's domain — its empirical CDF. Thresholds
-    /// derived from this stay meaningful no matter how many interpolation axes the torus sampler stacks.
-    /// Ore thresholds sit at 98.5–99.5+ % quantiles where a 4096-sample estimate drifts a vein's kept
-    /// fraction by ±25 % between worlds — those callers pass a larger <paramref name="samples"/> (#1024);
-    /// the cave carve fraction (2–22 %) is fine at the default.</summary>
-    private double[] FieldSamplesSorted(long fieldSeed, double scaleX, double scaleY, double scaleZ,
-        int samples = 4096)
-    {
-        int N = samples;
-        var vals = new double[N];
-        int period = LatPeriod;
-        for (int i = 0; i < N; i++)
-        {
-            double u1 = Noise.Value01(fieldSeed ^ 0x5A11, i, 1, 0);
-            double u2 = Noise.Value01(fieldSeed ^ 0x5A11, i, 2, 0);
-            double u3 = Noise.Value01(fieldSeed ^ 0x5A11, i, 3, 0);
-            double x = u1 * _circumference;
-            double y = -2100.0 + u2 * 2180.0; // the FULL depth band caves/ore occupy (#580: floors reach ~-1990)
-            double z = -period / 2.0 + u3 * period;
-            vals[i] = ValueT(fieldSeed, x, y, z, scaleX, scaleY, scaleZ);
-        }
-
-        System.Array.Sort(vals);
-        return vals;
     }
 
     /// <summary>Air temperature (°C) at a world Y for this planet — the per-world base minus the altitude
