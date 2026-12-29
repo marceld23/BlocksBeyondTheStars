@@ -17,6 +17,7 @@ public sealed class AirRumbleWiringTests
     [Theory]
     [InlineData("SpaceView.Descent.cs")]
     [InlineData("TransitionDirector.Liftoff.cs")]
+    [InlineData("TransitionDirector.Touchdown.cs")]
     public void AShakeThatLasts_IsHeld_NotAddedByFrameTime(string file)
     {
         string code = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", file));
@@ -24,12 +25,31 @@ public sealed class AirRumbleWiringTests
     }
 
     [Fact]
-    public void TheLandingFilm_AndTheLiftOff_HoldTheirShake()
+    public void TheLandingFilm_TheLiftOff_AndTheTouchdown_HoldTheirShake()
     {
         string space = ClientTestPaths.ScriptPartsText("SpaceView");
         Assert.Contains("Game.Views.AirRumble?.Film(_descentAir.Shake(t), !_descentAirless);", space);
         Assert.Contains("private float DescentSeconds => _descentAir.Seconds;", space);
-        Assert.Contains("FxCamera.Hold(EngineTremble.Level(power, height, 60f));", ClientTestPaths.ScriptPartsText("TransitionDirector"));
+        string films = ClientTestPaths.ScriptPartsText("TransitionDirector");
+        Assert.Contains("FxCamera.Hold(EngineTremble.Level(power, height, 60f));", films);
+        Assert.Contains("FxCamera.Hold(EngineTremble.Level(power, height, 14f));", films);
+    }
+
+    /// <summary>The glow that is seen and the shaking that is felt last equally long.</summary>
+    [Fact]
+    public void TheGlow_LastsAsTheAirIsThick()
+    {
+        Assert.Contains("GlowSecondsFor(string bodyId) => AirFeel.GlowSeconds(AirRumble.ThicknessOf(Game, bodyId));", ClientTestPaths.ScriptPartsText("AtmosphereEntry"));
+        Assert.Contains("_diveThickness = ThicknessOf(Game, id);", Rumble);
+        Assert.Contains("AirFeel.GlowSeconds(_diveThickness)", Rumble);
+    }
+
+    /// <summary>From the cockpit only the picture shakes: the walls must not swing through the pilot's eyes.</summary>
+    [Fact]
+    public void TheHullSwings_OnlySeenFromOutside()
+    {
+        Assert.Contains("bool seen = !flight.FirstPerson;", Rumble);
+        Assert.Contains("flight.Sway(seen ? HullLift : Vector3.zero, seen ? HullTurn : Quaternion.identity);", Rumble);
     }
 
     /// <summary>A camera that turns on from where the shake left it adds every frame's shake to the next one's.</summary>
@@ -55,6 +75,14 @@ public sealed class AirRumbleWiringTests
     [Fact]
     public void TheHull_ObeysTheComfortSettings()
         => Assert.Contains("FxKit.CameraMotion ? _shake.Strength * Mathf.Clamp01(FxKit.ScreenShake) : 0f", Rumble);
+
+    /// <summary>A lift-off and a landing are calm, so that the film takes the ship over without a jump.</summary>
+    [Fact]
+    public void OnItsOwnPath_TheShipHangsStill()
+    {
+        Assert.Contains("Game.Views.AirFlight is { OnOwnPath: true }", Rumble);
+        Assert.Contains("OnOwnPath = DriveLiftOff(_input, dt, out var pose) || DriveLanding(_input, _ground, dt, out pose);", ClientTestPaths.ScriptPartsText("AtmosphereFlight"));
+    }
 
     [Fact]
     public void TheShaking_NeverMovesTheShip()

@@ -30,12 +30,12 @@ public sealed class AirShakeTests
     {
         var shake = new AirShake();
         Run(shake, Dive(AirStage.Glow, 1f), 4f, framesPerSecond);
-        Assert.InRange(shake.Dive, 0.65f, 0.71f);
+        Assert.InRange(shake.Dive, 0.84f, 0.86f);
         Run(shake, Dive(AirStage.Closing, 1f), 1.2f, framesPerSecond);
         Assert.InRange(shake.Dive, 0.97f, 1f);
         Run(shake, Dive(AirStage.Waiting, 1f), 5f, framesPerSecond);
         Assert.InRange(shake.Dive, 0.24f, 0.27f);
-        Run(shake, Dive(AirStage.Thinning, 1f), 1f, framesPerSecond);
+        Run(shake, Dive(AirStage.Thinning, 1f), 1.7f, framesPerSecond);
         Assert.Equal(0f, shake.Dive);
         Assert.True(shake.Quiet);
     }

@@ -113,14 +113,16 @@ public static class AirFeel
     public static float DiveStrength(float thickness, float storm)
         => thickness <= 0f ? AirlessStrength : Math.Min(1f, 0.3f + (0.7f * Unit(thickness)) + (0.25f * Unit(storm)));
 
-    /// <summary>The share of <see cref="DiveStrength"/> at a moment of a dive: it swells in the glow, is strongest while the clouds
-    /// close, and calms down to a quarter within four seconds of closed clouds, because a long wait must not rattle on.</summary>
+    /// <summary>The share of <see cref="DiveStrength"/> at a moment of a dive: it swells with the heat over the first half of the glow,
+    /// is strongest while the clouds close, calms down to a quarter within four seconds of closed clouds, because a long wait must not
+    /// rattle on, and fades away while they open.</summary>
     /// <param name="inStage">Seconds since the stage began.</param>
     public static float DiveCourse(AirStage stage, float inStage, float glowSeconds) => stage switch
     {
-        AirStage.Glow => 0.7f * Smooth(inStage / Math.Max(0.1f, glowSeconds)),
-        AirStage.Closing => 0.7f + (0.3f * Smooth(inStage / 0.8f)),
+        AirStage.Glow => 0.85f * Smooth(inStage / Math.Max(0.1f, 0.5f * glowSeconds)),
+        AirStage.Closing => 0.85f + (0.15f * Smooth(inStage / 0.8f)),
         AirStage.Waiting => 1f - (0.75f * Smooth(inStage / 4f)),
+        AirStage.Thinning => 0.25f * (1f - Smooth(inStage / 1.5f)),
         _ => 0f,
     };
 

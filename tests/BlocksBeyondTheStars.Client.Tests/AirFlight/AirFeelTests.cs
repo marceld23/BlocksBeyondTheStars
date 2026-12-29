@@ -91,8 +91,7 @@ public sealed class AirFeelTests
     [Fact]
     public void TheServer_WaitsLongerThanTheLongestGlow()
     {
-        const double CloudsCloseSeconds = 1.2;
-        Assert.True(AtmosphereFlightRules.CoverWaitSeconds >= AirFeel.GlowSeconds(1f) + CloudsCloseSeconds + 3);
+        Assert.True(AtmosphereFlightRules.CoverWaitSeconds >= AirFeel.GlowSeconds(1f) + AirRouteRun.DiveCloseSeconds + 3);
         Assert.True(AtmosphereFlightRules.CoverWaitSeconds < AtmosphereFlightRules.EntryStallSeconds);
     }
 
@@ -100,13 +99,16 @@ public sealed class AirFeelTests
     public void TheDive_Swells_Peaks_AndCalmsDown()
     {
         Assert.Equal(0f, AirFeel.DiveCourse(AirStage.Glow, 0f, 4f));
-        Assert.Equal(0.7f, AirFeel.DiveCourse(AirStage.Glow, 4f, 4f), 3);
-        Assert.Equal(0.7f, AirFeel.DiveCourse(AirStage.Closing, 0f, 4f), 3);
+        Assert.Equal(0.85f, AirFeel.DiveCourse(AirStage.Glow, 2f, 4f), 3); // with the heat, half-way
+        Assert.Equal(0.85f, AirFeel.DiveCourse(AirStage.Glow, 4f, 4f), 3);
+        Assert.Equal(0.85f, AirFeel.DiveCourse(AirStage.Closing, 0f, 4f), 3);
         Assert.Equal(1f, AirFeel.DiveCourse(AirStage.Closing, 1.2f, 4f), 3);
         Assert.Equal(1f, AirFeel.DiveCourse(AirStage.Waiting, 0f, 4f), 3);
         Assert.Equal(0.25f, AirFeel.DiveCourse(AirStage.Waiting, 4f, 4f), 3);
         Assert.Equal(0.25f, AirFeel.DiveCourse(AirStage.Waiting, 60f, 4f), 3);
-        foreach (var stage in new[] { AirStage.None, AirStage.Thinning, AirStage.Handover, AirStage.Returning })
+        Assert.Equal(0.25f, AirFeel.DiveCourse(AirStage.Thinning, 0f, 4f), 3);
+        Assert.Equal(0f, AirFeel.DiveCourse(AirStage.Thinning, 1.5f, 4f), 3);
+        foreach (var stage in new[] { AirStage.None, AirStage.Handover, AirStage.Returning })
         {
             Assert.Equal(0f, AirFeel.DiveCourse(stage, 1f, 4f));
         }

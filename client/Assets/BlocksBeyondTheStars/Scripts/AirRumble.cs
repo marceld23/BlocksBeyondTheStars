@@ -92,7 +92,7 @@ namespace BlocksBeyondTheStars.Client
             var entry = Game.Views.Entry;
             var route = entry != null ? entry.Route : AirRoute.None;
             ReadDive(route);
-            bool still = !Game.Airborne || route is AirRoute.AirToGround or AirRoute.AirToSpace;
+            bool still = !Game.Airborne || route is AirRoute.AirToGround or AirRoute.AirToSpace || Game.Views.AirFlight is { OnOwnPath: true };
             return new AirShakeInput(route, entry != null ? entry.Stage : AirStage.None, _diveStrength, AirFeel.GlowSeconds(_diveThickness),
                 still ? 0f : WeatherAround(), still);
         }
@@ -157,6 +157,12 @@ namespace BlocksBeyondTheStars.Client
             var sway = AirFeel.Sway(_shake.Time, Game.WorldSeed, strength);
             HullLift = new Vector3(0f, sway.Lift, 0f);
             HullTurn = Quaternion.Euler(sway.Pitch, sway.Yaw, sway.Roll);
+            var flight = Game.Views.AirFlight;
+            if (flight != null)
+            {
+                bool seen = !flight.FirstPerson; // from the cockpit the picture shakes, not the walls around the pilot
+                flight.Sway(seen ? HullLift : Vector3.zero, seen ? HullTurn : Quaternion.identity);
+            }
         }
 
         /// <summary>The thump of a bump, in the ears and in the hands; every third one makes the hull creak.</summary>

@@ -71,6 +71,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The pilot looks out of the cockpit.</summary>
         public bool FirstPerson => _active && _firstPerson;
 
+        /// <summary>A lift-off or a landing moves the ship on a path of its own; the wind does not shake it there (#4804).</summary>
+        public bool OnOwnPath { get; private set; }
+
         /// <summary>Swings the drawn hull about its place, <see cref="FlyingShipHull.Sway"/>: pose, camera and everything the server
         /// hears stay exact. <c>Sway(Vector3.zero, Quaternion.identity)</c> ends it.</summary>
         public void Sway(Vector3 lift, Quaternion turn) => _hull?.Sway(lift, turn);
@@ -306,7 +309,8 @@ namespace BlocksBeyondTheStars.Client
 
         private void MoveShip(float dt, bool held)
         {
-            if (DriveLiftOff(_input, dt, out var pose) || DriveLanding(_input, _ground, dt, out pose))
+            OnOwnPath = DriveLiftOff(_input, dt, out var pose) || DriveLanding(_input, _ground, dt, out pose);
+            if (OnOwnPath)
             {
                 // A path of its own. The model follows, so the pilot can take over at any moment without a jerk.
                 _pose = pose;
