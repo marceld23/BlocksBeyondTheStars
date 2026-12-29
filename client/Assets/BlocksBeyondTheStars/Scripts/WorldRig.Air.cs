@@ -69,6 +69,10 @@ namespace BlocksBeyondTheStars.Client
             var gear = root.AddComponent<LandingGearView>();
             gear.Game = boot;
             boot.Views.LandingGear = gear;
+
+            var rumble = root.AddComponent<AirRumble>();
+            rumble.Game = boot;
+            boot.Views.AirRumble = rumble;
         }
 
         /// <summary>The nebula, the mountains on the horizon, the atmosphere glow, the air motes and the micro-fauna.</summary>

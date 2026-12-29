@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Feel;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -15,6 +16,8 @@ namespace BlocksBeyondTheStars.Client
     /// <para>#2562: every part is frame-rate independent and bounded — the kick is an exact closed-form spring
     /// (<see cref="CameraKickSpring"/>; its old Euler step blew up below ~15 FPS and wobbled the view without end),
     /// trauma and the FOV punch fade linearly and are clamped, and a non-finite input is ignored.</para>
+    /// <para>#4804: a shake that lasts is HELD (<see cref="Hold"/>), never added a little every frame: trauma fades by 1.1 a
+    /// second, so anything added more slowly than that is gone before it is seen.</para>
     /// </summary>
     public static class FxCamera
     {
@@ -29,12 +32,13 @@ namespace BlocksBeyondTheStars.Client
         private const double NoisePeriod = 4096.0;
 
         private static readonly CameraKickSpring KickSpring = new CameraKickSpring(); // degrees of upward kick
+        private static readonly HeldLevel Held = new HeldLevel();
         private static float _trauma;
         private static float _fovPunch;  // degrees, eases back
 
         /// <summary>Adds shake trauma (0..1). A light hit ≈ 0.15, an explosion nearby ≈ 0.6. #2746: it also rumbles the
         /// gamepad (explosions, ship hits, hyperspace, a giant's stomp) unless <paramref name="rumble"/> is false — trauma
-        /// under <see cref="RumbleMixer.MinTrauma"/> (a hot hull's shimmer) never does. The rumble is its own setting,
+        /// under <see cref="RumbleMixer.MinTrauma"/> never does. The rumble is its own setting,
         /// independent of the camera-motion comfort switch.</summary>
         public static void AddTrauma(float amount, bool rumble = true)
         {
@@ -47,6 +51,11 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
         }
+
+        /// <summary>#4804: holds the shake at <paramref name="level"/> (0..1, like trauma) for this frame. An effect that lasts calls
+        /// it every frame and simply stops calling it; the stronger of the held level and the fading trauma shows. It does not
+        /// touch the gamepad (<see cref="PadRumble.Hold"/>).</summary>
+        public static void Hold(float level) => Held.Hold(level, Time.frameCount);
 
         /// <summary>#2518: trauma from the player's own damage. It builds up to <see cref="DamageFeedback.MaxTrauma"/> at
         /// most (a light rattle, never the explosion-level shake continuous damage used to stack up to) and never lowers
@@ -94,7 +103,8 @@ namespace BlocksBeyondTheStars.Client
             _fovPunch = Mathf.MoveTowards(_fovPunch, 0f, dt * 18f);
 
             float scale = FxKit.CameraMotion ? 1f : 0f;
-            float shake = _trauma * _trauma * FxKit.ScreenShake * scale;
+            float level = Mathf.Max(_trauma, Held.At(Time.frameCount));
+            float shake = level * level * FxKit.ScreenShake * scale;
             float t = (float)((Time.timeAsDouble * Frequency) % NoisePeriod);
             euler = new Vector3(
                 (Mathf.PerlinNoise(t, 0.13f) * 2f - 1f) * MaxPitch * shake - kick * scale * Mathf.Max(0.35f, FxKit.ScreenShake),
@@ -107,6 +117,7 @@ namespace BlocksBeyondTheStars.Client
         public static void Reset()
         {
             _trauma = 0f;
+            Held.Clear();
             KickSpring.Reset();
             _fovPunch = 0f;
             PadRumble.StopAll();

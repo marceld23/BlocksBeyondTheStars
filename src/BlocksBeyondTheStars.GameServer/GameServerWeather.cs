@@ -407,9 +407,7 @@ public sealed partial class GameServer
 
     /// <summary>Per-world air thickness 0..1: 0 airless, else the type's value or a seeded 0.2..0.8.</summary>
     private double AtmosphereDensityFor(PlanetType? planet, bool airless, string locationId)
-        => airless ? 0.0
-            : planet?.AtmosphereDensity is { } ad ? System.Math.Clamp(ad, 0.0, 1.0)
-            : 0.2 + ((((uint)StableStringHash(locationId) ^ (uint)_meta.Seed) & 0xFFFFu) / 65535.0) * 0.6;
+        => AirDensity.Of(planet, airless, locationId, _meta.Seed);
 
     /// <summary>#2173: a freshly loaded galaxy body enters the ambient table with its world's sim, so its weather
     /// keeps running (and stays visible from orbit) after the last player leaves.</summary>

@@ -349,7 +349,7 @@ internal sealed class FilmSetBaker
         const string Body = ShowcaseMotif.BodyId;
         int generation = ShowcaseMotif.Generation;
         int sky = AtmosphereTints.SkyRgb(Seed, Body, _planet, generation);
-        double air = _planet.AtmosphereDensity ?? (0.2 + ((((uint)AtmosphereTints.StableHash(Body) ^ (uint)Seed) & 0xFFFFu) / 65535.0 * 0.6));
+        double air = AirDensity.Of(_planet, airless: false, Body, Seed);
         var mist = MistProfiles.For(Seed, Body, _planet, air, airless: false, _generator.SurfaceAltitudes(_planet), generation);
         bool toxic = WorldTraits.For(_planet, WorldGenerator.RosterSeedFor(Seed, Body), generation).ToxicWater;
         var (water, mode) = FluidTints.ForWorld(Seed, Body, _planet, generation, toxic);

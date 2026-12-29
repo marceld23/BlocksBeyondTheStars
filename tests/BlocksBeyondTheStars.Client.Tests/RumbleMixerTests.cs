@@ -174,4 +174,44 @@ public sealed class RumbleMixerTests
 
         Assert.Equal(2, imports);
     }
+
+    /// <summary>#4804: a rumble that lasts is held frame by frame and stops with the first frame nobody holds it.</summary>
+    [Fact]
+    public void AHeldLevel_LastsOneStep_AndAPulseIsFeltThroughIt()
+    {
+        var mixer = new RumbleMixer();
+        for (int i = 0; i < 30; i++)
+        {
+            mixer.Hold(0.3f, 0.1f);
+            mixer.Hold(0.2f, 0.15f);
+            Assert.True(mixer.Active);
+            Assert.Equal((0.3f, 0.15f), mixer.Step(1f / 60f, allowed: true));
+        }
+
+        Assert.Equal((0f, 0f), mixer.Step(1f / 60f, allowed: true));
+        Assert.False(mixer.Active);
+
+        mixer.Hold(0.3f, 0.1f);
+        mixer.Pulse(0.8f, 0.05f, 1f);
+        Assert.Equal((0.8f, 0.1f), mixer.Step(0f, allowed: true));
+    }
+
+    [Fact]
+    public void AHeldLevel_IsClamped_AndForgottenWhereRumbleIsForbidden()
+    {
+        var mixer = new RumbleMixer();
+        mixer.Hold(7f, -3f);
+        Assert.Equal((1f, 0f), mixer.Step(0f, allowed: true));
+
+        mixer.Hold(float.NaN, 0.5f);
+        Assert.Equal((0f, 0f), mixer.Step(0f, allowed: true));
+
+        mixer.Hold(0.5f, 0.5f);
+        Assert.Equal((0f, 0f), mixer.Step(0f, allowed: false));
+        Assert.Equal((0f, 0f), mixer.Step(0f, allowed: true));
+
+        mixer.Hold(0.5f, 0.5f);
+        mixer.Clear();
+        Assert.Equal((0f, 0f), mixer.Step(0f, allowed: true));
+    }
 }

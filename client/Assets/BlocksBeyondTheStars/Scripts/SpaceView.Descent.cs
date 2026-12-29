@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -17,13 +18,13 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class SpaceView
     {
-        private const float DescentSeconds = 3.9f;
         private const float DescentCoverAt = 0.7f;   // the clouds (or the glare) start to close at this fraction
 
         private Vector3 _descentFrom, _descentCtrl, _descentTo, _descentBody;
         private Vector3 _descentVel = Vector3.down;
-        private Vector3 _descentCam;
-        private bool _descentAirless, _descentCovered, _descentRoar;
+        private Pose _descentCam;                    // where the camera would hang without the shake
+        private DescentAir _descentAir;              // #4804: how the destination's air shakes the ship, and for how long
+        private bool _descentCovered, _descentRoar;
         private Color _descentSky, _descentCloud, _descentPlasma;
         private string _descentName = string.Empty, _descentSub = string.Empty;
         private float _descentHeat;
@@ -33,8 +34,14 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3152: how long a descent started on the pad pick waits for the server to close the flight before it is
         /// called off (the server builds the destination world first — seconds, never this long). Below the cover's own
-        /// give-up (<c>TransitionGate.GiveUp</c>, 25 s from the cover at ~2.7 s), so the cover never opens on the held dive.</summary>
+        /// give-up (<c>TransitionGate.GiveUp</c>, 25 s from the cover, which closes 2.2 to 3.9 s into the film), so the cover never
+        /// opens on the held dive.</summary>
         private const float DescentAnswerTimeout = 24f;
+
+        /// <summary>#4804: the film's length, 3.2 to 5.5 s: thick air holds a ship longer than thin air.</summary>
+        private float DescentSeconds => _descentAir.Seconds;
+
+        private bool _descentAirless => _descentAir.Airless;
 
         private bool _descentAwaitingServer; // #3152: started on the pick; the server has not closed the flight yet
         private int _descentRefusalsSeen;
@@ -151,7 +158,7 @@ namespace BlocksBeyondTheStars.Client
             float span = Vector3.Distance(_descentFrom, _descentTo);
             _descentCtrl = _descentFrom + tangent * span * 0.35f + outward * span * 0.08f;
             _descentVel = (_descentTo - _descentFrom).normalized;
-            _descentCam = Camera != null ? Camera.transform.localPosition : _descentFrom;
+            _descentCam = Camera != null ? new Pose(Camera.transform.localPosition, Camera.transform.localRotation) : new Pose(_descentFrom, _descentFromRot);
             _descentName = name;
             _descentCovered = false;
             _descentRoar = false;
@@ -207,7 +214,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var atm = look != null ? look.Atmosphere : default;
-            _descentAirless = look != null && !atm.HasAir;
+            _descentAir = AirOfDescent(look);
             _descentSky = look != null ? TransitionDirector.Rgb(atm.SkyRgb) : new Color(0.55f, 0.75f, 0.95f);
             _descentCloud = look != null ? TransitionDirector.Rgb(atm.CloudRgb) : Color.white;
             // Hot plasma is orange-white everywhere; the outer glow takes the air's own colour (a green toxic sky glows
@@ -222,6 +229,18 @@ namespace BlocksBeyondTheStars.Client
             string type = look?.Planet?.Key;
             var loc = Game.Localizer;
             _descentSub = !string.IsNullOrEmpty(type) && loc != null && loc.Has($"planet.{type}.name") ? loc.Get($"planet.{type}.name") : string.Empty;
+        }
+
+        /// <summary>#4804: how thick the destination's air is and the storm over it. A body nobody knows counts as a usual world.</summary>
+        private DescentAir AirOfDescent(OrbitBody look)
+        {
+            if (look == null)
+            {
+                return new DescentAir(airless: false, AirFeel.UsualThickness, 0f);
+            }
+
+            string id = string.IsNullOrEmpty(look.BodyId) ? Game?.StarMap?.ActiveLocationId ?? string.Empty : look.BodyId;
+            return new DescentAir(!look.Atmosphere.HasAir, AirFeel.Thickness(look.Planet, id, Game != null ? Game.WorldSeed : 0L), AirRumble.StormOver(Game, id));
         }
 
         /// <summary>#3635: the destination's sky and clouds lit like its own (<see cref="CoverLook"/>) — the hour at the picked
@@ -284,6 +303,7 @@ namespace BlocksBeyondTheStars.Client
 
             _descentHeat = _descentAirless ? 0f : Smooth(0.16f, 0.42f, t) * (1f - Smooth(0.74f, 0.93f, t));
             EntryFx(t);
+            Game.Views.AirRumble?.Film(_descentAir.Shake(t), !_descentAirless);
             DescentSky(t);
             if (!_descentCovered && t >= DescentCoverAt)
             {
@@ -332,7 +352,6 @@ namespace BlocksBeyondTheStars.Client
 
             UpdateShock(centre, lead, size);
             PlasmaRibbons(centre, lead, size);
-            FxCamera.AddTrauma(_descentHeat * Time.deltaTime * 0.9f);
             if (_engineLight != 0)
             {
                 FxLights.Set(_engineLight, _descentPlasma, 3f * _descentHeat);
@@ -400,7 +419,6 @@ namespace BlocksBeyondTheStars.Client
                 FxKit.Emit(FxKit.Kind.Glow, centre + lead * size * 0.6f + Random.insideUnitSphere * size * 0.3f, lead * Random.Range(14f, 24f), size * Random.Range(0.4f, 0.7f), Random.Range(0.12f, 0.22f), hot);
             }
 
-            FxCamera.AddTrauma(power * Time.deltaTime * 0.5f);
             if (_engineLight != 0)
             {
                 FxLights.Set(_engineLight, new Color(1f, 0.7f, 0.4f), 3f * power);
@@ -431,11 +449,12 @@ namespace BlocksBeyondTheStars.Client
             float t = Mathf.Clamp01(_seq / DescentSeconds);
             float back = Mathf.Lerp(12f, 8f, t);
             var want = sp - _descentVel * back + outward * Mathf.Lerp(5f, 3f, t) + side * 3.5f;
-            _descentCam = Vector3.Lerp(_descentCam, want, 1f - Mathf.Exp(-Time.deltaTime * 3.5f));
+            _descentCam.position = Vector3.Lerp(_descentCam.position, want, 1f - Mathf.Exp(-Time.deltaTime * 3.5f));
             var look = sp + _descentVel * 8f;
-            Camera.transform.localPosition = _descentCam;
-            var aim = Quaternion.LookRotation(look - _descentCam, outward); // the horizon turns level, never snaps
-            Camera.transform.localRotation = Quaternion.Slerp(Camera.transform.localRotation, aim, 1f - Mathf.Exp(-Time.deltaTime * 4f));
+            var aim = Quaternion.LookRotation(look - _descentCam.position, outward); // the horizon turns level, never snaps
+            _descentCam.rotation = Quaternion.Slerp(_descentCam.rotation, aim, 1f - Mathf.Exp(-Time.deltaTime * 4f)); // from the still turn: the shake would add up
+            Camera.transform.localPosition = _descentCam.position;
+            Camera.transform.localRotation = _descentCam.rotation;
             Camera.fieldOfView = _flightFov + 7f * _descentHeat;
         }
 

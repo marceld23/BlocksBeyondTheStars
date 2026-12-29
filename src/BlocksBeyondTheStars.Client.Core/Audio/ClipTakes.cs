@@ -24,6 +24,7 @@ namespace BlocksBeyondTheStars.Client
             "mine_stone", "mine_metal", "mine_crystal", "mine_dirt",
             "place_stone", "place_metal", "place_crystal", "place_dirt", "place_wood", "place_glass",
             "melee_swing", "melee_hit",
+            "air_bump", // #4804: a ship pushed about by a gust
             "weapon_laser", "weapon_plasma", "weapon_gauss", "weapon_scrap",
             "land", "jump",
             "emote_cheer", "emote_bow",

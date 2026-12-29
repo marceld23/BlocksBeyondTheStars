@@ -57,6 +57,18 @@
    "peak": -2.6,
    "sha256": "27c6a35d63d8b7ed5b55e34b50b4f86917ca415548a9ff720e93883077663c6e"
   },
+  "air_bump": {
+   "class": "oneshot",
+   "level": -15.9,
+   "peak": -1.4,
+   "sha256": "2fc542c6e7fe66e27a4045904e23a53cee5e2837fa46970d47c3cf80199089e4"
+  },
+  "air_bump_2": {
+   "class": "oneshot",
+   "level": -14.7,
+   "peak": -0.9,
+   "sha256": "105cbf42674eb2201ebb503fafc004dcb29e4f134f6f1d0751698df586189b74"
+  },
   "alarm_siren_0": {
    "class": "machine",
    "level": -18.7,
@@ -1923,6 +1935,12 @@
    "peak": -7.2,
    "sha256": "4f5d97aaf80683a0702016aaf9482f73e04411e796c7e34f997e4889173c9778"
   },
+  "entry_rumble_loop": {
+   "class": "machine",
+   "level": -18.4,
+   "peak": -4.5,
+   "sha256": "12825b5f26ebce20dd26b101d2cd43bc68f04b57ae5c9df21dee65622bdc556b"
+  },
   "fabricator_craft": {
    "class": "oneshot",
    "level": -12.3,
@@ -2270,6 +2288,12 @@
    "level": -12.4,
    "peak": 1.0,
    "sha256": "bdf9c9233876102bc0050b60344ae01d3e32d960cc638f79de65cca556a260ff"
+  },
+  "hull_rattle_loop": {
+   "class": "machine",
+   "level": -18.4,
+   "peak": -10.2,
+   "sha256": "7406dab7511b835665833fa360b7e94d6b1e9493c7279cd1d4493e43f9c3b41d"
   },
   "hunter_shuttle_warp": {
    "class": "oneshot",

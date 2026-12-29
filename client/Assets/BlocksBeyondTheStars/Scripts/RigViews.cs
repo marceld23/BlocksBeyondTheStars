@@ -44,6 +44,7 @@ namespace BlocksBeyondTheStars.Client
         private LandingPadChooser _padChooser;
         private LandingRingView _landingRing;
         private LandingGearView _landingGear;
+        private AirRumble _airRumble;
 
         /// <summary>Set while a HUD exists so world-side FX (MiningFx) can hand off pickup fly-ins.</summary>
         public HudUi Hud { get => Live(_hud); set => _hud = value; }
@@ -143,6 +144,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#4796: the struts and ramps of the parked ships.</summary>
         public LandingGearView LandingGear { get => Live(_landingGear); set => _landingGear = value; }
+
+        /// <summary>The shaking of the ship in a dive and in bad weather (#4804).</summary>
+        public AirRumble AirRumble { get => Live(_airRumble); set => _airRumble = value; }
 
         // UnityEngine.Object's overloaded != reads a destroyed component as null, so a getter hands back null once its
         // component is gone — exactly what the former static Instance did after OnDestroy.

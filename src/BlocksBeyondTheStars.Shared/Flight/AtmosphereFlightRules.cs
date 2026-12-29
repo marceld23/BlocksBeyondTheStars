@@ -99,8 +99,9 @@ public static class AtmosphereFlightRules
     /// <summary>A dive whose world makes no progress for this long goes back to orbit.</summary>
     public const double EntryStallSeconds = 60;
 
-    /// <summary>The server waits this long after the dive intent for the client's clouds to close, then it moves the player.</summary>
-    public const double CoverWaitSeconds = 8;
+    /// <summary>The server waits this long after the dive intent for the client's clouds to close, then it moves the player.
+    /// Longer than the longest glow and the closing clouds together, with room for a slow machine.</summary>
+    public const double CoverWaitSeconds = 14;
 
     /// <summary>A climb comes out at least this far above the radius of the home body in the space scene.</summary>
     public const float OrbitShellMin = 10f;
