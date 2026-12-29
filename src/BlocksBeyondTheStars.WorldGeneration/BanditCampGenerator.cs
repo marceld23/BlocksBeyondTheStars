@@ -93,6 +93,7 @@ public static class BanditCampGenerator
         var corners = new (int X, int Z)[] { (2, 2), (w - 2 - Hut, 2), (2, l - 2 - Hut), (w - 2 - Hut, l - 2 - Hut) };
         int huts = 3 + (rng.NextDouble() < 0.5 ? 1 : 0);
         int lootPlaced = 0;
+        var built = new List<(int X, int Z, bool DoorEast)>();
         for (int i = 0; i < huts && i < corners.Length; i++)
         {
             var (ox, oz) = corners[i];
@@ -117,6 +118,7 @@ public static class BanditCampGenerator
             bool west = ox < cx;   // hut sits west of the fire → door on its east wall, and vice versa
             bool north = oz < cz;
             int doorX = west ? ox + Hut - 1 : ox;
+            built.Add((ox, oz, west));
             int doorZ0 = oz + Hut / 2 - 1;
             for (int y = 1; y <= 3; y++)
             {
@@ -162,6 +164,7 @@ public static class BanditCampGenerator
         markers.Add(new SettlementMarker("bandit", new Vector3i(gate, 1, 3)));
 
         return StructureLook.Dress(new SettlementStructure(w, h, l, "camp", ruined: false, inhabitant: "bandit",
-            blocks, markers, buildingCount: huts), StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed);
+            blocks, markers, buildingCount: huts), StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed,
+            WildLooks.On(terrainGeneration) ? WildLooks.Camp(seed, Size, Hut, built, log, B("wood_planks", log)) : null);
     }
 }

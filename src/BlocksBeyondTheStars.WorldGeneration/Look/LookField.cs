@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
@@ -40,6 +41,9 @@ internal sealed class LookField
     private const int LargestHollow = 160;
 
     private readonly Dictionary<int, bool> _hollows = new();
+    private readonly Dictionary<int, bool> _porches = new();
+    private readonly IReadOnlyList<SettlementMarker> _markers;
+    private HashSet<int>? _doorways;
     private readonly HashSet<int> _markerCells = new();
     private readonly int _stepX;
     private readonly byte[] _border; // the sides of a cell that lie on the box
@@ -49,6 +53,7 @@ internal sealed class LookField
         Grid = grid;
         Ground = ground;
         Content = content;
+        _markers = markers;
         Blocks = LookBlocks.For(content);
         Joints = joints;
         _stepX = grid.H * grid.L;
@@ -122,8 +127,9 @@ internal sealed class LookField
     public bool LooksOut(int i, int side) => Next(i, side, out int next) ? Is(next, Outside) : !ClosedBeyond(side);
 
     /// <summary>The sides of a block that look outside and those that touch a hollow; false when another side is neither closed by a
-    /// full block nor by the rock under the floor.</summary>
-    public bool Sides(int i, bool hollows, out int open, out int hollow)
+    /// full block nor by the rock under the floor. With <paramref name="porches"/> the open air under a roof counts as a hollow below: the
+    /// lower face of an upper edge stays closed.</summary>
+    public bool Sides(int i, bool hollows, out int open, out int hollow, bool porches = false)
     {
         open = hollow = 0;
         for (int side = 0; side < 6; side++)
@@ -138,7 +144,7 @@ internal sealed class LookField
             }
             else if (!Is(next, Full) && !UnderFloor(next))
             {
-                if (!hollows || !IsHollow(next))
+                if (!(hollows && IsHollow(next)) && !(porches && side == 1 && IsPorch(next)))
                 {
                     return false;
                 }
@@ -206,6 +212,62 @@ internal sealed class LookField
         }
 
         return closed;
+    }
+
+    /// <summary>Whether a covered free cell is open air and no room: a way through free cells leads outside past no door.</summary>
+    private bool IsPorch(int i)
+    {
+        if (_porches.TryGetValue(i, out bool known))
+        {
+            return known;
+        }
+
+        var doorways = _doorways ??= Doorways();
+        bool Free(int at) => Grid.Blocks[at] == 0 && !Grid.Cavity[at] && !Grid.Air[at] && !doorways.Contains(at);
+        var seen = new HashSet<int> { i };
+        var open = new Queue<int>(seen);
+        bool outside = false;
+        while (!outside && Free(i) && open.TryDequeue(out int at))
+        {
+            for (int side = 0; side < 6; side++)
+            {
+                if (!Next(at, side, out int next))
+                {
+                    outside |= !ClosedBeyond(side);
+                }
+                else if (Free(next) && seen.Add(next))
+                {
+                    outside |= Is(next, Outside);
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        foreach (int cell in seen)
+        {
+            _porches[cell] = outside;
+        }
+
+        return outside;
+    }
+
+    /// <summary>The free cells the doors hang in.</summary>
+    private HashSet<int> Doorways()
+    {
+        var cells = new HashSet<int>();
+        var doors = _markers.Where(m => RoomFurnisher.IsDoorMarker(m.Type)).Select(m => m.LocalPos);
+        foreach (var lane in RoomFurnisher.DoorLanes(Grid.Get, Grid.W, Grid.H, Grid.L, doors))
+        {
+            foreach (var (x, z) in lane.Gap)
+            {
+                for (int y = lane.FootY; Grid.In(x, y, z) && Grid.Blocks[Grid.Index(x, y, z)] == 0; y++)
+                {
+                    cells.Add(Grid.Index(x, y, z));
+                }
+            }
+        }
+
+        return cells;
     }
 
     /// <summary>Marks the ring round every marker near a region.</summary>

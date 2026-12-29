@@ -227,6 +227,36 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
         public SceneBuild StreetHall()
             => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(RailStationGenerator), "Generate", 0, _content, RailHallPlatforms.High, true), 0, null) };
 
+        /// <summary>A station as the server composes it: its kit's purpose and a colour of its own.</summary>
+        public SceneBuild Station(string kit, string purpose, int colour)
+        {
+            var s = StationKitComposer.Compose(_content.KitByKey(kit), key => _content.TemplateByKey(StructureKit.KindStation, key), Seed, _content, out _, out string failure,
+                purpose, colour, _generation) ?? throw new InvalidOperationException(kit + ": " + failure);
+            return new SceneBuild { Blocks = From(s) };
+        }
+
+        /// <summary>A station drawn as a whole.</summary>
+        public SceneBuild WholeStation(string key)
+            => new SceneBuild { Blocks = From(Make<StationStructure>(typeof(StationGenerator), "FromTemplate", _content.StationTemplateByKey(key), _content)) };
+
+        private static BuiltStructure From(StationStructure s)
+        {
+            var b = new BuiltStructure("preview", s.Width, s.Height, s.Length);
+            for (int x = 0; x < b.Width; x++)
+            {
+                for (int y = 0; y < b.Height; y++)
+                {
+                    for (int z = 0; z < b.Length; z++)
+                    {
+                        var (tint, glow) = s.GetModifier(x, y, z);
+                        b.Set(x, y, z, s.Get(x, y, z), tint, glow, s.GetShape(x, y, z));
+                    }
+                }
+            }
+
+            return b;
+        }
+
         public SceneBuild GuardianStation() => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(GuardianStationGenerator), "Generate", 0, _content), 0, null) };
 
         private static readonly Dictionary<string, string> Paris = new Dictionary<string, string>
@@ -417,6 +447,14 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             {
                 Add(all, "station_" + size, SceneGround.Bare, f => f.Source("station_kit", SceneGround.Bare, $"kit=station_{size}_1"));
             }
+
+            foreach (string purpose in new[] { "trade", "mining", "research" })
+            {
+                Add(all, "station_large_" + purpose, SceneGround.Bare, f => f.Station($"station_large_{purpose}_1", purpose, 0x2FA48E));
+            }
+
+            Add(all, "station_code", SceneGround.Bare, f => f.Source("station", SceneGround.Bare, "tier=large"));
+            Add(all, "station_whole", SceneGround.Bare, f => f.WholeStation("twin_dock_bazaar"));
         }
 
         private static void Sites(List<BuildingScene> all)

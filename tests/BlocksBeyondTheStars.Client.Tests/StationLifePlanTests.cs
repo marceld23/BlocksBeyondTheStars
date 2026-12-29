@@ -6,6 +6,7 @@ using System.Linq;
 using BlocksBeyondTheStars.Client.Core;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -70,6 +71,38 @@ public sealed class StationLifePlanTests
         var b = StationLifePlan.Build(reversed);
         Assert.Equal(a.NavLights, b.NavLights);
         Assert.Equal(a.DishCell, b.DishCell);
+    }
+
+    [Fact]
+    public void OnACutEdge_TheLightSitsLower_AndTheDishKeepsOffTheSmallParts()
+    {
+        var cells = Box(12, 5, 20);
+        var shapes = new Dictionary<Vector3i, int>();
+        foreach (var c in cells.Keys.Where(c => c.Y == 4 && c.X is 0 or 11))
+        {
+            shapes[c] = ShapeCode.Pack(BlockShape.Ramp, 1);
+        }
+
+        void Part(int x, int y, int z, BlockShape form)
+        {
+            cells[new Vector3i(x, y, z)] = new BlockId(1);
+            shapes[new Vector3i(x, y, z)] = ShapeCode.Pack(form, 0);
+        }
+
+        Part(5, 5, 9, BlockShape.HullVent);
+        Part(6, 5, 10, BlockShape.Antenna);
+        Part(-1, 7, 3, BlockShape.Post); // out at the side: no part of the hull's outline
+
+        var plan = StationLifePlan.Build(cells, shapes);
+        Assert.Equal(4, plan.NavLights.Count);
+        Assert.All(plan.NavLights, l => Assert.Equal(l.Side is StationLifePlan.Port or StationLifePlan.Starboard, l.Sloped));
+        Assert.Equal(0, plan.NavLights.Single(l => l.Side == StationLifePlan.Port).Cell.X);
+        var dish = Assert.NotNull(plan.DishCell);
+        Assert.Equal(4, dish.Y);
+        Assert.False(cells.ContainsKey(new Vector3i(dish.X, 5, dish.Z)));
+
+        // Without a form anywhere the plan is the one of plain blocks.
+        Assert.Equal(StationLifePlan.Build(Box(12, 5, 20)).NavLights, StationLifePlan.Build(Box(12, 5, 20), new Dictionary<Vector3i, int>()).NavLights);
     }
 
     [Fact]
