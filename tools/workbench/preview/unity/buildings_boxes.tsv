@@ -121,5 +121,16 @@ station_huge	-44	-1	-50	45	18	47
 station_large	-25	-1	-28	25	9	28
 station_medium	-27	-1	-13	27	8	14
 station_small	-21	-1	-23	22	8	24
+story_choir_tower	-7	0	-7	8	29	8
+story_core_chamber	-5	-26	-5	6	2	6
+story_core_mouth	-2	0	1	3	2	6
+story_mirun	-13	0	-14	16	6	16
+story_observatory	-4	0	-4	5	7	5
+story_ornasa	-22	0	-21	23	5	22
+story_shrine	-5	0	-5	6	4	6
+story_vault_chamber	-4	-18	-4	5	2	5
+story_vault_crystal	-4	-18	-5	5	2	6
+story_vault_mouth	0	0	-3	4	2	3
+story_vault_well	-2	0	-3	4	7	3
 text_tablet	-46	0	-2	47	80	2
 town_row	-24	0	-5	24	11	4
