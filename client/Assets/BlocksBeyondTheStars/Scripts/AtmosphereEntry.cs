@@ -157,8 +157,8 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>How long a dive into this body glows.</summary>
-        private static float GlowSecondsFor(string bodyId) => AirRouteRun.UsualGlowSeconds;
+        /// <summary>How long a dive into this body glows: the thicker its air, the longer (#4804).</summary>
+        private float GlowSecondsFor(string bodyId) => AirFeel.GlowSeconds(AirRumble.ThicknessOf(Game, bodyId));
 
         private bool Begin(AirRoute route, float glowSeconds = AirRouteRun.UsualGlowSeconds)
         {

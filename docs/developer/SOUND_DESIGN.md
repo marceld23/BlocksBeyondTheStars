@@ -1204,6 +1204,27 @@ One cue for the Body page ([BIONICS_AND_CYBERWARE.md](BIONICS_AND_CYBERWARE.md))
 |---|---|---|---|---|
 | `body_install` | oneshot | 1.2 s | a part went into a body place (`CraftingTechShipUI.Body.cs`); swapping plays it too, removing does not | "A small friendly sci-fi upgrade clicking into place: a soft mechanical latch, a short liquid shimmer and a warm rising two-note chime. Clean, gentle, no music, no background noise." |
 
+## 51. A ship shaken by the air (#4804, 2026-12-29) — *ElevenLabs clips*
+
+A dive into an atmosphere, the landing film in space and a flight through a storm. `AirRumble` drives the two loops by the strength
+`AirFeel` gives (`AirRumbleSound`: the dive's rush 0.75, the rattle 0.4 of the effects slider, both a little higher in pitch the
+stronger it gets, silent within a third of a second) and cues a bump, every third one with the old `hull_creak`. In a pause of the
+world everything falls silent; nothing plays without air but a faint rattle under the braking engines. The dive keeps
+`reentry_roar` as its beginning.
+
+The raw takes come from `tools/ai-assets/gen_sound.py` (loops: `eleven_text_to_sound_v2 --loop --influence 0.6`; bumps:
+`eleven_text_to_sound_v3`, influence 0.5) and are finished by `tools/audio/air_rumble_batch.py`, which records every prompt: the
+dive loop gets a rush of filtered noise over its deep rumble (small speakers play nothing below 300 Hz), the rattle loses its hiss,
+the bumps their silence, and both loops are turned so that the seam lies in their quietest moment. Levelled by
+`tools/audio/level_clips.py --apply --only entry_rumble_loop,hull_rattle_loop,air_bump,air_bump_2`. Chosen and checked by
+measurement. **Not listened to by anybody yet.**
+
+| clip | class | length | where |
+|---|---|---|---|
+| `entry_rumble_loop` | machine (loop) | 6.0 s | a dive and the landing film in air; quietly under a storm |
+| `hull_rattle_loop` | machine (loop) | 5.0 s | the hull in gusts; quietly in a dive |
+| `air_bump`, `air_bump_2` | oneshot | 0.65 s | a bump: two takes that rotate (`ClipTakes`) |
+
 ## Totals & rollout
 
 The planned rollout has largely landed. Current state:

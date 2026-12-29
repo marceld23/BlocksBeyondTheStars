@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Shared.Geometry;
 using UnityEngine;
 
@@ -193,10 +194,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 ShipCinematicFx.Steam(_hullBox, Mathf.Clamp01(1.4f - (_stageTime - DescendSeconds)));
             }
-            else
-            {
-                FxCamera.AddTrauma(0.15f * near * Time.deltaTime * 4f, rumble: false);
-            }
+
+            FxCamera.Hold(EngineTremble.Level(power, height, 14f)); // up to the thump, and out with the engines
         }
 
         private void Impact()
