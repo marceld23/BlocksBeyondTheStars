@@ -5177,7 +5177,6 @@ public sealed partial class GameServer
             dropDesign = 0;
         }
 
-
         // Work out exactly what this break yields. Nothing here can fail any more: what the player cannot
         // carry ends up on the ground (see SpillPoolOverflow at the call sites), so the block always falls.
         var yield = new List<ItemAmount>();
