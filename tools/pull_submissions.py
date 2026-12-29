@@ -34,6 +34,11 @@ device settings and sign texts included — is flagged "IDENTICAL TO SHIPPED <ke
 submission.json (#4065, #4067): only its stats, name or texts changed, so there is nothing to adopt — answer the player
 kindly instead. The editors themselves refuse to send such a build now; the flag catches older clients.
 
+A station / town template holds the plain plan, and new worlds lay the look of refined structures over it. A submission that
+is a copy of the finished building, with the look in it, is recognised (#4820, tools/structure_plan.py; needs the .NET SDK):
+the plain building becomes its layout.json, the one that was sent stays beside it as layout_as_submitted.json, and
+submission.json says so under `look`. With only a part of the look in it the building is left as it is and reported.
+
 Names and texts are NEVER copied into the locale files by this tool: a player's ship name, description, sign or label
 is free text from a child's keyboard. Read the inbox card's "free text" list first, then name the adopted design
 yourself (the merge tools write placeholders for the locale keys). Ship stats are re-balanced by hand at merge.
@@ -46,7 +51,7 @@ Configuration (environment, never the command line — keys do not belong in a s
     BBS_REPORTS_URL        e.g. https://reports.example.com
     BBS_REPORTS_READ_KEY   the inbox's read key
 
-Standard library only (plus tools/content_edit.py from this folder).
+Standard library only (plus tools/content_edit.py and tools/structure_plan.py from this folder).
 """
 import argparse
 import gzip
@@ -60,6 +65,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import structure_plan
 from content_edit import load_entries
 
 REPO = Path(__file__).resolve().parents[1]
@@ -273,15 +279,30 @@ def shipped_template_twin(files):
     """The key of the shipped station / settlement template (data/<kind>_templates.json) that holds exactly the cells
     of this submission's layout.json, device settings included, else "" (#4067)."""
     layout = files.get("layout.json")
-    build = build_of(layout.get("cells"), devices=True) if isinstance(layout, dict) else frozenset()
+    build = build_of(structure_plan.cells_of(layout), devices=True) if isinstance(layout, dict) else frozenset()
     if not build:
         return ""
     kind = "settlement" if (files.get("structure.json") or {}).get("kind") == "settlement" else "station"
-    pool = [t for t in load_entries(REPO / "data" / f"{kind}_templates.json") if isinstance(t, dict) and t.get("cells")]
+    pool = [t for t in load_entries(REPO / "data" / f"{kind}_templates.json") if isinstance(t, dict) and (t.get("cells") or t.get("rows"))]
     for template in sorted(pool, key=lambda t: str(t.get("key", ""))):
-        if len(template["cells"]) == len(layout.get("cells") or []) and build_of(template["cells"], devices=True) == build:
+        cells = structure_plan.cells_of(template)
+        if len(cells) == len(build) and build_of(cells, devices=True) == build:
             return str(template.get("key", ""))
     return ""
+
+
+def plain_layout(target, files, based_on):
+    """Takes the look of new worlds out of a fetched structure (#4820): what `structure_plan.look_in` found. When it wears the
+    look, its layout.json is the plain building afterwards and layout_as_submitted.json the one that was sent."""
+    layout = files.get("layout.json")
+    if not isinstance(layout, dict):
+        return {"state": "none"}
+    plain = target / "layout_plain.json"
+    look = structure_plan.look_in(target, layout, based_on=based_on, out=plain)
+    if look["state"] == "worn" and plain.exists():
+        (target / "layout.json").replace(target / "layout_as_submitted.json")
+        plain.replace(target / "layout.json")
+    return look
 
 
 def twin_of(files, kind):
@@ -329,6 +350,10 @@ def fetch_creation(base, key, item, block, kind, out_root, block_keys):
     target.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         (target / name).write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    look = {"state": "none"}
+    if kind == "structure" and not twin:
+        look = plain_layout(target, files, block.get("basedOn") or "")
+        twin = look.get("identicalTo") or "" if look["state"] == "worn" else ""
     info = {
         "submission": item["id"],
         "kind": kind,
@@ -342,10 +367,15 @@ def fetch_creation(base, key, item, block, kind, out_root, block_keys):
     }
     if kind in ("ship", "structure"):
         info["identicalTo"] = twin
+    if look["state"] != "none":
+        info["look"] = look
     (target / "submission.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     notes = [f"-> {target}"]
     if twin:
-        notes.append(f"IDENTICAL TO SHIPPED {twin}: not a new design, nothing to adopt — answer the player kindly")
+        with_look = " (its finished building, with the look of new worlds in it)" if look["state"] == "worn" else ""
+        notes.append(f"IDENTICAL TO SHIPPED {twin}{with_look}: not a new design, nothing to adopt — answer the player kindly")
+    elif structure_plan.look_note(look, target):
+        notes.append("LOOK: " + structure_plan.look_note(look, target))
     if unknown:
         listed = ", ".join(f"{k or '?'} ({n})" for k, n in sorted(unknown.items()))
         notes.append(f"UNKNOWN BLOCKS (would load as air): {listed}")
