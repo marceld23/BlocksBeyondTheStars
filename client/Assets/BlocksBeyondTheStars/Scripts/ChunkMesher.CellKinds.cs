@@ -300,7 +300,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>
         /// A custom building SHAPE (sphere/dome/pyramid/ramp/…) stamped on a placed block: its own geometry (+ a matching
         /// collider) instead of the cube faces, carrying the dye colour through; it bows out of the neighbours' face culling,
-        /// so a cube beside it still draws the face between them. A painted design (#819) is its surface, in the paint
+        /// so a cube beside it still draws the face between them, unless a full side of it lies there (ChunkMesher.FormSides.cs).
+        /// A painted design (#819) is its surface, in the paint
         /// submesh. A flower pot (#809) also gets its flower. <paramref name="paint"/> = the hull paint of a ship's block
         /// (black = none, #4761).
         /// </summary>
@@ -308,9 +309,13 @@ namespace BlocksBeyondTheStars.Client
             Rect designRect, bool isWood, bool transparent, float leafFlag, Color paint)
         {
             int wx = cell.Wx, wy = cell.Wy, wz = cell.Wz;
-            float shSky = ctx.Light.Skylight(wx, wy + 1, wz);          // open sky above the shaped block
-            Vector3 shBl = ctx.Light.BlockLightAt(wx, wy + 1, wz);     // coloured block-light reaching it
-            Vector3 shBlDir = ctx.Light.BlockLightDirAt(wx, wy + 1, wz);
+            FormLight(ctx, in cell, out float shSky, out Vector3 shBl, out Vector3 shBlDir); // ChunkMesher.FormSides.cs
+            int formKey = FormSides.KeyOf(shapeDesc), hiddenSides = 0;
+            if (formKey >= 0)
+            {
+                hiddenSides = ctx.HiddenFormSides(wx, wy, wz, out int untouchable);
+                ctx.FormRuns.Add(cell.X, cell.Y, cell.Z, formKey, untouchable, ctx.ColliderFaces);
+            }
             Color shTint = designId != 0 ? Color.black : cell.Dyed ? cell.Dye : (isWood || cell.FloraTinted) ? cell.SpeciesTint : paint;
             bool painted = paint.r + paint.g + paint.b > 0.001f; // #4761: the ship's hull paint, as on the cube beside it
             float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : painted ? 2f : 0f; // matches the cubes
@@ -326,7 +331,8 @@ namespace BlocksBeyondTheStars.Client
                 formCell: ShapeCode.CellOf(shapeDesc), // #1961: which block of a form over several blocks this is
                 animCode: designId != 0 ? 0f : cell.AnimCode, ownTile: cell.Uv, leafCode: transparent ? leafFlag : 0f,
                 colourSlots: designId == 0 && !transparent, // Painted and see-through forms as today
-                softEdges: ctx.SoftEdges); // #4304: the build's tier, not the preset of the moment
+                softEdges: ctx.SoftEdges, // #4304: the build's tier, not the preset of the moment
+                hiddenSides: hiddenSides, collides: formKey < 0);
             LightShapedPane(data, ctx.Light, in cell, firstPane);
             if (!transparent || designId != 0)
             {
@@ -407,10 +413,11 @@ namespace BlocksBeyondTheStars.Client
         /// leaves it open, the skylight, block light and its direction of the cell it looks into, and the AO of an open face;
         /// near a lamp an open side also gets the light at its four corners, by the plain cubes' rule.
         /// The collider faces are recorded with the cube loop's rule — a full unit face toward each neighbour that leaves it
-        /// open, a formed neighbour not counting — so the collision body is the cube's. <paramref name="exposed"/> = the open
-        /// faces as bits.
+        /// open, a formed neighbour not counting — so the collision body is the cube's. <paramref name="sealable"/> = the cell
+        /// ends flush with its closed sides (natural ground, not a device), so the full side of a slope or a slab closes one like
+        /// a cube does. <paramref name="exposed"/> = the open faces as bits.
         /// </summary>
-        private static DeviceCell ProbeFormFaces(MeshBuild ctx, in MeshCell cell, bool collidable, out int exposed)
+        private static DeviceCell ProbeFormFaces(MeshBuild ctx, in MeshCell cell, bool collidable, bool sealable, out int exposed)
         {
             var c = DeviceCellScratch();
             var traits = ctx.Traits;
@@ -422,7 +429,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 var d = Faces[f];
                 int ox = cell.Wx + d.X, oy = cell.Wy + d.Y, oz = cell.Wz + d.Z;
-                bool open = traits.ExposesOpaqueFace(world(ox, oy, oz)) || ctx.ShapedNeighbourOpens(ox, oy, oz);
+                bool open = traits.ExposesOpaqueFace(world(ox, oy, oz))
+                    || (ctx.ShapedNeighbourOpens(ox, oy, oz) && !(sealable && ctx.FormSeals(ox, oy, oz, f)));
                 if (open)
                 {
                     exposed |= 1 << f;
@@ -451,7 +459,7 @@ namespace BlocksBeyondTheStars.Client
         private static void AddFormedDevice(ChunkMeshData data, MeshBuild ctx, in MeshCell cell, DeviceFormInfo info, in CubeLook look,
             bool collidable)
         {
-            var c = ProbeFormFaces(ctx, in cell, collidable, out _);
+            var c = ProbeFormFaces(ctx, in cell, collidable, sealable: false, out _);
             int front = look.Front >= 0 ? look.Front : OpenFront(ctx, cell.Wx, cell.Wy, cell.Wz);
             c.SetCubeTiles(ctx.Atlas, cell.Uv, look.HasCap, look.CapUv, look.UvRot, look.Tiles, look.Front);
             AddDeviceForm(data, ctx.Atlas, info, cell.Local, DeviceFormFaces.YawForFront(front), c,
@@ -476,7 +484,7 @@ namespace BlocksBeyondTheStars.Client
         private static bool AddTerrainCell(ChunkMeshData data, MeshBuild ctx, TerrainFormContext terrain, in MeshCell cell,
             in CubeLook look, bool collidable)
         {
-            var c = ProbeFormFaces(ctx, in cell, collidable, out int exposed);
+            var c = ProbeFormFaces(ctx, in cell, collidable, sealable: true, out int exposed);
             if (terrain.Steps)
             {
                 ShareTerrainLight(c);

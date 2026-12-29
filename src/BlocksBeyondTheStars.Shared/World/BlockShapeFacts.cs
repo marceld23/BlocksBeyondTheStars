@@ -69,6 +69,12 @@ public static class BlockShapeFacts
         };
     }
 
+    /// <summary>How much of the side of its cell along the unit direction (<paramref name="dx"/>, <paramref name="dy"/>,
+    /// <paramref name="dz"/>) a slab, a panel or one of the four slopes covers, as it was turned and tilted (#4808);
+    /// <see cref="SideCover.None"/> for every other form. <see cref="FormSides"/> compares two such sides exactly.</summary>
+    public static SideCover SideCoverOf(int descriptor, int dx, int dy, int dz)
+        => FormSides.CoverOf(descriptor, ShapeCode.FaceFromDirection(dx, dy, dz));
+
     private static bool IsLocalSide(int descriptor, int lx, int ly, int lz, int dx, int dy, int dz)
         => Turn(descriptor, lx, ly, lz) == (dx, dy, dz);
 

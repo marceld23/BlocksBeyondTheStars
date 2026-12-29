@@ -385,7 +385,6 @@ namespace BlocksBeyondTheStars.Client
             // the rare cell kinds (ChunkMesher.CellKinds.cs) take the context itself.
             var build = BeginMeshBuild(data, chunk, content, atlas, traits, worldBlock, worldShape, floraTint, worldLoaded, origin, lights);
             build.WorldEdited = worldEdited;
-            build.HullForms = paintTint != null; // ChunkMesher.HullForms.cs
             build.Hull = hull;
             var colliderFaces = build.ColliderFaces;
             var light = build.Light;
@@ -909,7 +908,8 @@ namespace BlocksBeyondTheStars.Client
                 // Custom building SHAPE (sphere/dome/pyramid/ramp/…): a per-voxel form stamped on a placed
                 // block. Like the cross-plant above, it replaces the standard cube faces with its own geometry
                 // (+ a matching collider) and bows out of neighbour face-culling (see below), so a cube beside
-                // it still draws the face between them. Carries the dye colour through.
+                // it still draws the face between them, unless a full side of it lies there (ChunkMesher.FormSides.cs).
+                // Carries the dye colour through.
                 int shapeDesc = atlas != null ? chunk.GetShapeLocal(WorldConstants.LocalIndex(x, y, z)) : 0;
 
                 // Player-painted design (#819): the shape descriptor's design bits reference a paint-atlas
@@ -1180,7 +1180,7 @@ namespace BlocksBeyondTheStars.Client
                     // would otherwise be culled, so chunks with no shapes pay nothing. #4708: water faces it only while it
                     // stands dry; a form in the water draws the water of its own cell.
                     if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.NeighbourOpens(body, foliage || transparent, nx, ny, nz)
-                        && (foliage || transparent || !build.HullSlopeSeals(nx, ny, nz, f)))) // ChunkMesher.HullForms.cs
+                        && (foliage || transparent || !build.FormSeals(nx, ny, nz, f)))) // ChunkMesher.FormSides.cs
                     {
                         drawFace = true;
                     }
@@ -1436,6 +1436,7 @@ namespace BlocksBeyondTheStars.Client
             // direction + slice, emitted into the collider's OWN vertex list. Because the bits were set at
             // exactly the spots the old code emitted a per-face collider quad, the merged mesh covers the
             // identical surface — just with far fewer triangles to cook/bake.
+            EmitFormColliderRuns(build.FormRuns, colliderVerts, colliderTris); // slopes, slabs and panels, ChunkMesher.FormSides.cs
             EmitGreedyColliderFaces(colliderFaces, colliderVerts, colliderTris, n);
 
             build.PlaceLowerSides(); // #4728
@@ -1831,12 +1832,14 @@ namespace BlocksBeyondTheStars.Client
             float emission, Color tint, float tintMode, float sky, Vector3 bl, Vector3 blDir, float sizeXZ = 1f, float sizeY = 1f,
             FaceSlot[] slots = null, BlockTextureAtlas slotAtlas = null, int formCell = 0, float animCode = 0f, Rect ownTile = default,
             float leafCode = 0f, List<BlockShapeGeometry.Face> cluster = null, bool colourSlots = false, bool? softEdges = null,
-            List<BlockShapeGeometry.Face> farForm = null)
+            List<BlockShapeGeometry.Face> farForm = null, int hiddenSides = 0, bool collides = true)
         {
             // `cluster` = a crown cluster's ready faces (BlockShapeGeometry.CrownCluster) instead of a form —
             // display only (no collider: crowns are walked through), every cube with its own shade, tint and flutter phase.
             // softEdges: the build's tier (#4304); null = the preset of the moment, for a caller outside a chunk build.
             // farForm: faces to draw instead of the form's, which stays the collider (ChunkMesher.CrystalFar.cs).
+            // hiddenSides: cell sides whose faces are left out; collides false: the collision faces come from elsewhere
+            // (both ChunkMesher.FormSides.cs).
             var faces = cluster ?? BlockShapeGeometry.Build(shapeIndex, orientation, upFace, formCell, softEdges);
             if (faces == null)
             {
@@ -1865,6 +1868,11 @@ namespace BlocksBeyondTheStars.Client
             var leaf = new Vector4(leafCode, tint.r, tint.g, tint.b);
             foreach (var face in faces)
             {
+                if (hiddenSides != 0 && LiesInSide(in face, hiddenSides))
+                {
+                    continue;
+                }
+
                 Vector3 a = cell + Scaled(face.A), b = cell + Scaled(face.B), c = cell + Scaled(face.C);
                 Vector3 d = face.IsQuad ? cell + Scaled(face.D) : Vector3.zero;
                 Vector3 edge1 = b - a;
@@ -1899,7 +1907,7 @@ namespace BlocksBeyondTheStars.Client
                 // so shaped blocks append their vertices to BOTH streams with independent base indices.
                 int collBase = colliderVerts.Count;
                 int n = face.IsQuad ? 4 : 3;
-                bool collide = cluster == null && !ownCollider;
+                bool collide = collides && cluster == null && !ownCollider;
                 verts.Add(a); verts.Add(b); verts.Add(c);
                 if (collide)
                 {
@@ -1957,7 +1965,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (ownCollider)
+            if (ownCollider && collides)
             {
                 AddShapeColliderFaces(colliderVerts, colliderTris, plainFaces, cell, sizeXZ, sizeY);
             }
