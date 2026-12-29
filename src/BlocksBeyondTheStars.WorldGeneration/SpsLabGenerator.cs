@@ -237,14 +237,57 @@ public static class SpsLabGenerator
             var grid = VoxelGrid.Over(w, h, l, blocks);
             var trim = StructureLook.For(look, terrainGeneration)
                 ? StructureLook.Plan(grid, markers, content, LookProfiles.Fallen(LookProfiles.Industry), LookGround.Row(0), seed) : null;
-            RuinPass(grid, markers, seed, groundBlock, content);
-            trim?.LayRuin(grid, markers, LookGround.Row(0));
+            RuinPass(grid, markers, seed, groundBlock, content, terrainGeneration);
+            LayLook(trim, grid, markers, content);
             return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
                 blocks, markers, buildingCount: modules, grid.Mods, grid.Shapes);
         }
 
         return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
             blocks, markers, buildingCount: modules);
+    }
+
+    /// <summary>#4814: the look over what the decay left. A panel that rusted is still the panel its module was built with, so it is cut
+    /// like the clean one beside it; else only the few clean cells of a roof edge would get a slope. The dark base stays off the rust:
+    /// the paint turns its orange into a pale pink, lighter than the wall above.</summary>
+    private static void LayLook(LookPlan? look, VoxelGrid grid, List<SettlementMarker> markers, GameContent content)
+    {
+        if (look is null || content.GetBlock(PanelBlock) is not { } panel || content.GetBlock(RustedPanelBlock) is not { } rust)
+        {
+            return;
+        }
+
+        var rusted = new List<int>();
+        for (int i = 0; i < grid.Blocks.Length; i++)
+        {
+            if (grid.Blocks[i] == rust.NumericId.Value)
+            {
+                grid.Blocks[i] = panel.NumericId.Value;
+                rusted.Add(i);
+            }
+        }
+
+        look.LayRuin(grid, markers, LookGround.Row(0));
+        foreach (int i in rusted)
+        {
+            grid.Blocks[i] = rust.NumericId.Value;
+            grid.Mods.Remove(i);
+        }
+
+        DropSingles(look, grid);
+    }
+
+    /// <summary>Where the decay bit twice into one roof edge a single slope can be left between two gaps; it stays a cube.</summary>
+    private static void DropSingles(LookPlan look, VoxelGrid grid)
+    {
+        foreach (var c in look.Cells)
+        {
+            int x = c.Index / (grid.H * grid.L), y = c.Index / grid.L % grid.H, z = c.Index % grid.L;
+            if (c.Kind == LookKind.Edge && grid.ShapeAt(x, y, z) == c.Shape && !System.Array.Exists(HullEdgeForms.Sides, d => grid.ShapeAt(x + d.X, y + d.Y, z + d.Z) != 0))
+            {
+                grid.Shapes.Remove(c.Index);
+            }
+        }
     }
 
     /// <summary>The wall and roof panel a lab of generation 38 is built of (#3516), and what it weathers to.</summary>
@@ -269,7 +312,8 @@ public static class SpsLabGenerator
     /// above the pad row — the pass only takes from what stands and piles scrap where something fell). The markers' cells (the
     /// data terminal, the caches) stay free.
     /// </summary>
-    private static void RuinPass(VoxelGrid grid, List<SettlementMarker> markers, long seed, string groundBlock, GameContent content)
+    private static void RuinPass(VoxelGrid grid, List<SettlementMarker> markers, long seed, string groundBlock, GameContent content,
+        int terrainGeneration)
     {
         grid.KeepBox(LabModule.MinX, 0, LabModule.MinZ, LabModule.MaxX, Height - 1, LabModule.MaxZ);
         var options = new RuinOptions
@@ -280,6 +324,6 @@ public static class SpsLabGenerator
             ProtectRowsUpTo = 0, // the floor and the pads: their lamps (the red corners, the white line, the "H") stay lit
         };
         StructureRuiner.Run(grid, content, StructureDecay.Seed("sps_lab", seed), LandmarkRules.ProfileMasonry, RuinStrength,
-            groundRow: 0, markers, groundBlock, StructureDecay.Revision, options);
+            groundRow: 0, markers, groundBlock, StructureDecay.RevisionFor(terrainGeneration), options);
     }
 }

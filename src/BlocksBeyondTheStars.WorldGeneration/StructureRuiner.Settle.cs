@@ -157,7 +157,7 @@ internal sealed partial class StructureRuiner
                 }
 
                 int n = _g.Index(nx, ny, nz);
-                if (_g.Blocks[n] != 0 && !marked[n])
+                if (_g.Blocks[n] != 0 && !marked[n] && !TornApart(x, y, z, dx, dy, dz))
                 {
                     marked[n] = true;
                     open.Push(n);

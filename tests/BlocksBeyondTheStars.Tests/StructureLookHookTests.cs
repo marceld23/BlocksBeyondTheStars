@@ -45,9 +45,9 @@ public sealed class StructureLookHookTests
         ExtraBlocks = new[] { "crystal", "wood_log", "carved_obsidian" },
     };
 
-    /// <summary>What a case builds: the structure for a generation, whether it is a ruin (its blocks fell, so the ways of the intact
-    /// building prove nothing), and whether it stands of blocks that take no form at all (runes, glass).</summary>
-    private sealed record Case(Func<int, LookView> Build, bool Ruin = false, bool Bare = false);
+    /// <summary>What a case builds: the structure for a generation, and whether it is a ruin (its blocks fell, so the ways of the intact
+    /// building prove nothing).</summary>
+    private sealed record Case(Func<int, LookView> Build, bool Ruin = false);
 
     private static readonly Dictionary<string, Case> Cases = AllCases();
 
@@ -83,8 +83,8 @@ public sealed class StructureLookHookTests
         Source("station", "station", free: true);
         Source("station kit", "station_kit", free: true);
         Source("vault", "vault");
-        cases.Add("shrine", new Case(g => FromSource("singing_shrine", "", 5, g, free: false), Bare: true));
-        cases.Add("observatory", new Case(g => FromSource("sealed_observatory", "", 5, g, free: false), Bare: true));
+        Source("shrine", "singing_shrine");
+        Source("observatory", "sealed_observatory");
         Source("choir tower", SoaniriBuilder.ChoirTowerKey);
         Source("guardian core", "guardian_core");
         Source("maze", "maze_ruin", "size=S");
@@ -182,16 +182,17 @@ public sealed class StructureLookHookTests
             terrainGeneration: generation, suburbPlans: new List<string>());
     }
 
-    private static T With<T>(Func<LookProfile, LookProfile>? swap, Func<T> build)
+    private static T With<T>(Func<LookProfile, LookProfile>? swap, Func<T> build, bool oldDecay = false)
     {
         LookProfiles.Swap = swap;
+        StructureRuiner.Swap = oldDecay ? r => Math.Min(r, StructureRuiner.Revision) : null; // #4822: a ruin falls another way from 64 on
         try
         {
             return build();
         }
         finally
         {
-            LookProfiles.Swap = null;
+            (LookProfiles.Swap, StructureRuiner.Swap) = (null, null);
         }
     }
 
@@ -200,18 +201,18 @@ public sealed class StructureLookHookTests
     public void EmptyProfiles_BuildWhatTheGenerationBeforeBuilds(string name)
     {
         var build = Cases[name].Build;
-        Assert.Empty(StructureLookProof.Same(build(Before), With(_ => new LookProfile(), () => build(Refined))));
+        Assert.Empty(StructureLookProof.Same(build(Before), With(_ => new LookProfile(), () => build(Refined), oldDecay: true)));
     }
 
     [Theory]
     [MemberData(nameof(Names))]
     public void LoudProfile_ShowsInTheGenerator_AndPassesTheProofs(string name)
     {
-        var (build, ruin, bare) = Cases[name];
-        var before = build(Before);
+        var (build, ruin) = Cases[name];
+        var before = With(_ => new LookProfile(), () => build(Refined));
         var after = With(_ => Loud, () => build(Refined));
         before = after.Grid.H > before.Grid.H ? before.Raised(after.Grid.H) : before; // an outpost's look needs two rows more
-        Assert.Equal(bare, StructureLookProof.Changed(before, after).Count == 0);
+        Assert.NotEmpty(StructureLookProof.Changed(before, after));
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(before, after));
         if (!ruin)
         {
@@ -228,7 +229,8 @@ public sealed class StructureLookHookTests
     {
         foreach (var source in StructureSources.All)
         {
-            ulong Hash(int generation) => source.Build(new StructureBuildRequest(Content, 3) { Surface = "grass", Generation = generation }).ContentHash();
+            ulong Hash(int generation) => With(null, () => source.Build(new StructureBuildRequest(Content, 3) { Surface = "grass", Generation = generation }), oldDecay: true)
+                .ContentHash();
             Assert.True(Hash(Before) == Hash(Refined), $"'{source.Key}' has a look nobody asked for");
         }
     }

@@ -93,7 +93,7 @@ public static partial class MonumentGenerator
         var trim = StructureLook.For(look, terrainGeneration) ? PlanLook(c, archetype, content, seed) : null;
         if (pipeline)
         {
-            RuinPass(c, archetype, seed, biomeSurfaceBlock, airless, content); // #3516: before the runes and the cache, as the erosion was
+            RuinPass(c, archetype, seed, biomeSurfaceBlock, airless, content, terrainGeneration); // #3516: before the runes and the cache, as the erosion was
         }
 
         if (!IsFossil(archetype))

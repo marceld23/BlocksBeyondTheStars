@@ -219,9 +219,14 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
         public SceneBuild GuideTower(string key)
         {
             var template = _content.SpsTowers.First(t => t.Key == key);
-            var tower = Make<LandmarkLayout>(typeof(SpsTowerGenerator), "Build", template, Seed, 0, _content, "grass", true, false); // in air, without a guard post
+            var tower = Make<LandmarkLayout>(typeof(SpsTowerGenerator), "Build", template, Seed, 0, _content, "grass", true, false, // in air, without a guard post
+                SpsTowerGenerator.RuinRevisionFor(_generation));
             return new SceneBuild { Blocks = From(tower.Structure, tower.GroundRow, tower.IsCavity) };
         }
+
+        /// <summary>The hall of a big city: one platform, the track in the street before it.</summary>
+        public SceneBuild StreetHall()
+            => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(RailStationGenerator), "Generate", 0, _content, RailHallPlatforms.High, true), 0, null) };
 
         /// <summary>A station as the server composes it: its kit's purpose and a colour of its own.</summary>
         public SceneBuild Station(string kit, string purpose, int colour)
@@ -251,6 +256,16 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             }
 
             return b;
+        }
+
+        /// <summary>A labyrinth as it stands in a world: fallen.</summary>
+        public SceneBuild FallenMaze(string key)
+        {
+            var site = _content.CivilizationTemplates.First(t => t.Key == key);
+            var built = SourceTemplates.Build(site, _content, Seed, "grass", null, _generation, out string failure) ?? throw new InvalidOperationException(failure);
+            var maze = BuiltConverters.ToLandmarkLayout(built, site, Seed, _content, "grass", LandmarkGenerator.RuinRevisionFor(_generation),
+                new RuinOptions { Overgrowth = false }, look: _generation >= RefinedGeneration);
+            return new SceneBuild { Blocks = From(maze.Structure, maze.GroundRow, maze.IsCavity) };
         }
 
         public SceneBuild GuardianStation() => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(GuardianStationGenerator), "Generate", 0, _content), 0, null) };
@@ -358,6 +373,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Districts(all);
             Stations(all);
             Sites(all);
+            StoryPlaces(all);
             foreach (var t in content.Landmarks.Where(t => !t.IsSource).OrderBy(t => t.Key, StringComparer.Ordinal))
             {
                 string key = t.Key;
@@ -467,6 +483,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Add(all, "factory", grass, f => f.Source("factory", grass, "machines=4"));
             Add(all, "sps_lab", grass, f => f.Source("sps_lab", grass), doors);
             Add(all, "rail_station", grass, f => f.Source("rail_station", grass, "heading=0"));
+            Add(all, "rail_hall_street", grass, f => f.StreetHall());
             Add(all, "guardian_station", grass, f => f.GuardianStation());
             foreach (string monument in new[] { "gate", "ziggurat", "watchtower" })
             {
@@ -476,11 +493,49 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Add(all, "ruin_town", grass, f => f.Source("fallen_ruin", grass, "tier=town"));
             Add(all, "ruin_maze", grass, f => f.Source("maze_ruin", grass));
             Add(all, "ruin_rail", grass, f => f.Source("rail_ruin", grass, "heading=0"));
+            foreach (string monument in new[] { "arcade", "aqueduct", "fossil_sauropod" })
+            {
+                Add(all, "monument_" + monument, grass, f => f.Source("monument", grass, "archetype=" + monument));
+            }
+
+            Add(all, "ruin_village", grass, f => f.Source("settlement", grass, "tier=village;ruined=true"));
+            Add(all, "ruin_city", grass, f => f.Source("fallen_ruin", grass, "tier=city"));
+            Add(all, "ruin_ancient", SceneGround.Bare, f => f.Source("ancient_ruin", SceneGround.Bare));
+            Add(all, "fallen_maze", grass, f => f.FallenMaze("lb_maze_s"));
+            foreach (string landmark in new[] { "porta_nigra", "soaniri_castle", "leaning_tower", "golden_bird_gate", "earth_pyramid_third", "earth_sps_hq_hangar", "suspension_bridge" })
+            {
+                Add(all, "fallen_" + landmark, grass, f => f.Source("landmark", grass, "ruin=yes;template=" + landmark), LandmarkSides.TryGetValue(landmark, out int side) ? side : 0);
+            }
+
             Add(all, "text_tablet", grass, f => f.Source("text_tablet", grass, "lines=KuBa/West/Trier"));
             foreach (string tower in new[] { "broken", "leaning", "stump" })
             {
                 Add(all, "guide_tower_" + tower, grass, f => f.GuideTower("sps_tower_" + tower));
             }
+        }
+
+        /// <summary>The places of the stories. What lies under the ground is shown twice: its mouth on the ground, and a visitor's view of the
+        /// chamber with nothing round it.</summary>
+        private static void StoryPlaces(List<BuildingScene> all)
+        {
+            const SceneGround grass = SceneGround.Grass, bare = SceneGround.Bare;
+            Add(all, "story_vault_mouth", grass, f => f.Source("vault", grass));
+            Add(all, "story_vault_well", grass, f => f.Source("vault", grass, "wellhead=true"));
+            Add(all, "story_core_mouth", grass, f => f.Source("guardian_core", grass));
+            foreach (var (key, source, settings, inside) in new[]
+            {
+                ("story_vault_chamber", "vault", string.Empty, (1, 1, 2)), ("story_vault_crystal", "vault", "crystal=true", (4, 1, 1)),
+                ("story_core_chamber", "guardian_core", string.Empty, (1, 1, 2)),
+            })
+            {
+                all.Add(new BuildingScene { Key = key, Ground = bare, Inside = inside, Build = f => f.Source(source, bare, settings) });
+            }
+
+            Add(all, "story_shrine", grass, f => f.Source("singing_shrine", grass));
+            Add(all, "story_observatory", grass, f => f.Source("sealed_observatory", grass), side: 1); // its doorway is on +Z
+            Add(all, "story_mirun", grass, f => f.Source("mirun", grass));
+            Add(all, "story_ornasa", grass, f => f.Source("ornasa", grass));
+            Add(all, "story_choir_tower", grass, f => f.Source("choir_tower", grass));
         }
     }
 }

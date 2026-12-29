@@ -383,10 +383,14 @@ namespace BlocksBeyondTheStars.Client
             "structure_trims/blocks_king.json", // #4806: what the look of refined structures leaves alone or sets by hand
             "structure_trims/blocks_restaurant.json",
             "structure_trims/city_clock_tower_1.json",
+            "structure_trims/city_clock_tower_1_alien.json",
+            "structure_trims/city_town_hall_1.json",
+            "structure_trims/city_town_hall_1_alien.json",
             "structure_trims/distru_filter_plant.json",
             "structure_trims/distru_reactor_plant.json",
             "structure_trims/earth_berlin_tv_tower.json",
             "structure_trims/earth_brandenburg_gate.json",
+            "structure_trims/earth_civic_square_1.json",
             "structure_trims/earth_gds_tower.json",
             "structure_trims/earth_new_york_statue.json",
             "structure_trims/earth_pyramid_great.json",
@@ -415,8 +419,10 @@ namespace BlocksBeyondTheStars.Client
             "structure_trims/sample_store.json",
             "structure_trims/sample_tower.json",
             "structure_trims/singer_statue.json",
+            "structure_trims/soaniri_castle.json",
             "structure_trims/soundi_statue.json",
             "structure_trims/sps_garage.json",
+            "structure_trims/suspension_bridge.json",
             "structure_types.json", // #3517
             "systems/sol.json", // #3970: the hand-made star systems
             "village_life.json",

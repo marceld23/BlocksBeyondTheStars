@@ -72,9 +72,7 @@ public sealed partial class SoaniriBuilder
 
                 if (d >= OrnasaRadius - 1.5)
                 {
-                    double sector = Hash("ornasa-wall", (int)Math.Floor(Math.Atan2(dx, dz) * 6.0), 0);
-                    int height = sector < 0.22 ? 0 : 1 + (int)(Hash("ornasa-wall-h", x, z) * 4.0);
-                    Column(x, z, floorY + 1, floorY + height, _b.CarvedObsidian);
+                    BuildOrnasaWall(cx, floorY, cz, x, z);
                     continue;
                 }
 
@@ -83,6 +81,32 @@ public sealed partial class SoaniriBuilder
                     Set(x, floorY, z, _b.CarvedObsidian);
                 }
             }
+        }
+    }
+
+    /// <summary>How high the outer wall still stands in a column; 0 = beside the wall, or where a section fell.</summary>
+    private int OrnasaWallHeight(int cx, int cz, int x, int z)
+    {
+        int dx = x - cx, dz = z - cz;
+        double d = Math.Sqrt((dx * dx) + (dz * dz));
+        return d < OrnasaRadius - 1.5 || d > OrnasaRadius || Hash("ornasa-wall", (int)Math.Floor(Math.Atan2(dx, dz) * 6.0), 0) < 0.22
+            ? 0 : 1 + (int)(Hash("ornasa-wall-h", x, z) * 4.0);
+    }
+
+    /// <summary>One column of the outer wall. With the look its top crumbles toward the lower neighbours, and in a gap lies a stone here
+    /// and there, none too high to step over.</summary>
+    private void BuildOrnasaWall(int cx, int floorY, int cz, int x, int z)
+    {
+        int height = OrnasaWallHeight(cx, cz, x, z);
+        Column(x, z, floorY + 1, floorY + height - 1, _b.CarvedObsidian);
+        double roll = _look ? Hash("ornasa-crumble", x, z) : 1.0;
+        if (height > 0)
+        {
+            Set(x, floorY + height, z, _b.CarvedObsidian, _look ? StoryForms.Crumbled(roll, (wx, wz) => OrnasaWallHeight(cx, cz, wx, wz), x, z) : 0);
+        }
+        else if (roll < 0.25)
+        {
+            Set(x, floorY + 1, z, _b.CarvedObsidian, StoryForms.Rubble(roll));
         }
     }
 
@@ -116,6 +140,13 @@ public sealed partial class SoaniriBuilder
     private void BuildOrnasaHall(int sx, int floorY, int sz, int cx, int cz)
     {
         var (tx, tz) = SounderSiteLayout.TowardCentre(sx, sz, cx, cz);
+        int Height(int x, int z)
+        {
+            int dx = x - sx, dz = z - sz;
+            bool doorway = (dx == tx * 3 && dz == 0 && tz == 0) || (dz == tz * 3 && dx == 0 && tx == 0);
+            return doorway || Math.Max(Math.Abs(dx), Math.Abs(dz)) != 3 ? 0 : 1 + (int)(Hash("ornasa-hall", x, z) * 5.0);
+        }
+
         for (int dx = -3; dx <= 3; dx++)
         {
             for (int dz = -3; dz <= 3; dz++)
@@ -127,12 +158,12 @@ public sealed partial class SoaniriBuilder
                     continue;
                 }
 
-                bool doorway = (dx == tx * 3 && dz == 0 && tz == 0) || (dz == tz * 3 && dx == 0 && tx == 0);
-                int height = doorway ? 0 : 1 + (int)(Hash("ornasa-hall", x, z) * 5.0);
+                int height = Height(x, z);
                 for (int y = 1; y <= height; y++)
                 {
                     bool top = y == height && height >= 3 && Hash("ornasa-hall-rune", x, z) < 0.2;
-                    Set(x, floorY + y, z, top ? _b.Rune : y == 1 ? _b.Brick : _b.CarvedObsidian);
+                    int form = _look && y == height && !top ? StoryForms.Crumbled(Hash("ornasa-hall-crumble", x, z), Height, x, z) : 0;
+                    Set(x, floorY + y, z, top ? _b.Rune : y == 1 ? _b.Brick : _b.CarvedObsidian, form);
                 }
             }
         }
@@ -145,6 +176,7 @@ public sealed partial class SoaniriBuilder
     private void BuildOrnasaChamber(int sx, int floorY, int sz, int cx, int cz)
     {
         var (tx, tz) = SounderSiteLayout.TowardCentre(sx, sz, cx, cz);
+        static bool Roof(int dx, int dz) => Math.Abs(dx) <= 2 && Math.Abs(dz) <= 2;
         for (int dx = -2; dx <= 2; dx++)
         {
             for (int dz = -2; dz <= 2; dz++)
@@ -158,7 +190,8 @@ public sealed partial class SoaniriBuilder
                     }
                     else
                     {
-                        Set(sx + dx, floorY + y, sz + dz, _b.CarvedObsidian); // the walls, the roof — and the seal
+                        int form = _look && y == 4 ? StoryForms.Edge(Roof, dx, dz) : 0;
+                        Set(sx + dx, floorY + y, sz + dz, _b.CarvedObsidian, form); // the walls, the roof — and the seal
                     }
                 }
             }

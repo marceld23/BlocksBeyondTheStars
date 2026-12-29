@@ -95,7 +95,7 @@ public sealed partial class GameServer
             Template = template,
             Seed = seed,
             Turns = StableHashing.Index(lane + ":turn", _meta.Seed, 4),
-            Revision = SpsTowerGenerator.RuinRevision,
+            Revision = SpsTowerGenerator.RuinRevisionFor(_generator.TerrainGeneration),
             GuardPost = guardPost ?? SpsTowerGenerator.RollsGuardPost(template, seed),
             Index = index,
             Fresh = true,

@@ -72,10 +72,21 @@ internal sealed partial class StructureRuiner
             return;
         }
 
+        revision = Asked(revision);
+        if (revision == 0)
+        {
+            return;
+        }
+
         options ??= new RuinOptions();
         int[] owner = ZoneOwners(grid, zones);
         var authorKeep = (BitArray)grid.Keep.Clone();
         var whole = new StructureRuiner(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, options, revision);
+        if (whole._bites)
+        {
+            whole.SpareWays(markerCells);
+        }
+
         for (int k = 0; k < zones.Count; k++)
         {
             DecayZone(grid, owner, k, zones[k], whole, content, unchecked(seed + ((k + 1) * ZoneSeedStep)), groundRow, markerCells,
@@ -165,8 +176,14 @@ internal sealed partial class StructureRuiner
 
         var r = new StructureRuiner(sub, content, seed, zone.Profile, zone.Strength, groundRow - y0, markers, surfaceBlock,
             ZoneOptions(options, x0, y0, z0), whole._revision);
+        r.SpareAs(whole, x0, y0, z0);
         r.Decay();
         CopyWindow(grid, sub, owner, k, x0, y0, z0, toWindow: false);
+        foreach (int i in r._lost ?? new List<int>())
+        {
+            whole._breach![grid.Index((i / (sub.H * sub.L)) + x0, ((i / sub.L) % sub.H) + y0, (i % sub.L) + z0)] = true;
+        }
+
         for (int x = 0; x < sub.W; x++)
         {
             for (int z = 0; z < sub.L; z++)

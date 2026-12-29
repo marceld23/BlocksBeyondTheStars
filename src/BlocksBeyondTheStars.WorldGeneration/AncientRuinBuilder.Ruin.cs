@@ -28,7 +28,7 @@ internal sealed partial class AncientRuinBuilder
     /// marker's cell. Returns the crate markers (<c>loot</c> / <c>chest</c>) whose cell is free, seated on what is left — a
     /// crate whose floor fell lies on the floor below (a marker inside a block never held a crate and is left out).
     /// </summary>
-    public List<SettlementMarker> RuinPass(IReadOnlyList<SettlementMarker> markers)
+    public List<SettlementMarker> RuinPass(IReadOnlyList<SettlementMarker> markers, int terrainGeneration = 0)
     {
         var crates = new List<SettlementMarker>();
         var free = new List<Vector3i>();
@@ -53,7 +53,7 @@ internal sealed partial class AncientRuinBuilder
         };
         long seed = StructureDecay.Seed("gds", unchecked((long)_seedMix));
         StructureRuiner.Run(grid, _content, seed, LandmarkRules.ProfileMasonry, RuinStrength, groundRow: 0, free, "stone",
-            StructureDecay.Revision, options);
+            StructureDecay.RevisionFor(terrainGeneration), options);
         for (int i = 0; i < crates.Count; i++)
         {
             crates[i] = Drop(crates[i]);

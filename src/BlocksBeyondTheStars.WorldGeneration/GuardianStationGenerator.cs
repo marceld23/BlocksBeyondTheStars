@@ -76,6 +76,7 @@ public static class GuardianStationGenerator
         var (w, l) = Footprint(heading);
         int h = Height;
         var blocks = new ushort[w * h * l];
+        var shapes = new Dictionary<int, int>();
         var markers = new List<SettlementMarker>();
 
         void Set(int u, int y, int v, ushort id)
@@ -90,6 +91,11 @@ public static class GuardianStationGenerator
         }
 
         LayHall(content, Set);
+        if (StructureLook.For(terrainGeneration))
+        {
+            new RailHallLook(VoxelGrid.Over(w, h, l, blocks, mods: null, shapes), content, (u, v) => ToStructure(heading, u, v)).DressGuardianHall();
+        }
+
         void Mark(string type, int u, int v)
         {
             var (x, z) = ToStructure(heading, u, v);
@@ -106,8 +112,8 @@ public static class GuardianStationGenerator
 
         Mark(ArchiveMarker, ArchivePost.U, ArchivePost.V);
         return StructureLook.Dress(new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: new Dictionary<int, int>()),
-            StructureLook.For(terrainGeneration), LookProfiles.Rail, content, seed: 0);
+            blocks, markers, buildingCount: 1, mods: null, shapes: shapes),
+            StructureLook.For(terrainGeneration), LookProfiles.GuardianHall, content, seed: 0);
     }
 
     /// <summary>The hall's ground plan in station-local coordinates: the floor, the posts, the roof, the lamps, the pylons

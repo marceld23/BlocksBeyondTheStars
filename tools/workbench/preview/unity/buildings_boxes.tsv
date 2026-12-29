@@ -111,6 +111,7 @@ monument_gate	-6	0	-2	7	13	3
 monument_watchtower	-2	0	-2	2	13	2
 monument_ziggurat	-6	0	-6	7	6	7
 pioneer_outpost	-6	0	-8	3	4	9
+rail_hall_street	-10	0	-3	10	6	4
 rail_station	-10	0	-5	10	6	6
 ruin_maze	-60	0	-60	60	25	60
 ruin_rail	-16	0	-5	16	6	6
@@ -126,5 +127,16 @@ station_large_trade	-55	-1	-46	55	9	44
 station_medium	-27	-1	-13	27	8	14
 station_small	-21	-1	-23	22	8	24
 station_whole	-6	-1	-5	7	5	6
+story_choir_tower	-7	0	-7	8	29	8
+story_core_chamber	-5	-26	-5	6	2	6
+story_core_mouth	-2	0	1	3	2	6
+story_mirun	-13	0	-14	16	6	16
+story_observatory	-4	0	-4	5	7	5
+story_ornasa	-22	0	-21	23	5	22
+story_shrine	-5	0	-5	6	4	6
+story_vault_chamber	-4	-18	-4	5	2	5
+story_vault_crystal	-4	-18	-5	5	2	6
+story_vault_mouth	0	0	-3	4	2	3
+story_vault_well	-2	0	-3	4	7	3
 text_tablet	-46	0	-2	47	80	2
 town_row	-24	0	-5	24	11	4

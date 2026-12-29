@@ -223,7 +223,7 @@ public static class BuiltConverters
             var trim = look ? StructureLook.Plan(grid, markers, content,
                 LookProfiles.Fallen(LookProfiles.OfSource(b.SourceKey, LookProfiles.Settlement(tier))), ground, seed) : null;
             var fallen = SettlementGenerator.Fall(grid, markers, tier, "source:" + entryKey, seed, surface, LandmarkRules.ProfileMasonry,
-                StructureRuiner.DefaultStrength(LandmarkRules.ProfileMasonry), content);
+                StructureRuiner.DefaultStrength(LandmarkRules.ProfileMasonry), content, look ? StructureRuiner.BiteRevision : StructureDecay.Revision);
             trim?.LayRuin(grid, markers, ground);
             return fallen;
         }
@@ -280,6 +280,13 @@ public static class BuiltConverters
         foreach (var m in b.Markers)
         {
             markers.Add(new SettlementMarker(m.Type, new Shared.Geometry.Vector3i(m.X, m.Y, m.Z), m.DoorAxis, m.Data));
+        }
+
+        if (b.SourceKey == "maze_ruin")
+        {
+            options ??= new RuinOptions();
+            options.MaxHeapRows = 0; // its passages stay clear …
+            options.WholeRows = MazeRuinGenerator.WholeRows; // … and nothing broken out is a step up its walls
         }
 
         return LandmarkGenerator.Finish(entry, grid, markers, b.GroundRow, LandmarkRules.IsRuin(entry), seed, content, surfaceBlock,
