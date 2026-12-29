@@ -27,6 +27,11 @@ public sealed partial class GameServer
     {
         string oldLoc = session.CurrentLocationId;
         LoadWorld(body.PlanetType!, body.Id); // loads/initialises the destination + sets the Active cursor
+        if (IsAirborne(session) && !InSpace(session.State.PlayerId))
+        {
+            EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790: out of one sky to another place; a dive comes from space
+        }
+
         LeaveSpace(session.State.PlayerId);
         SetActiveWorld(body.Id);
         session.CurrentLocationId = body.Id;
@@ -35,7 +40,10 @@ public sealed partial class GameServer
             ship.CurrentLocationId = body.Id; // keep the ship's body in sync so a later launch rises off THIS body (B48)
         }
 
-        OnMarkerOwnerLeftWorld(session, oldLoc, disconnected: false); // the players left behind lose this player's pings (#1293)
+        if (oldLoc != body.Id) // #4790: a dive onto the body below leaves nobody behind
+        {
+            OnMarkerOwnerLeftWorld(session, oldLoc, disconnected: false); // the players left behind lose this player's pings (#1293)
+        }
     }
 
     /// <summary>Books an arrival on a body in one go, for a landing whose ship stands already. Travel calls the two halves itself: the

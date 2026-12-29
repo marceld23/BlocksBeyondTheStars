@@ -776,12 +776,12 @@ public sealed partial class GameServer
             return;
         }
 
-        if (_playerInstance.ContainsKey(playerId))
+        if (_playerInstance.ContainsKey(playerId) || (session is not null && IsAirborne(session)))
         {
-            return; // already in space
+            return; // already in space, or in the air (#4790: a climb and a jump end that flight first)
         }
 
-        if (ShipLaunchProblem() is { } problem)
+        if (!fromAir && ShipLaunchProblem() is { } problem) // a ship in the air flies: it is not kept there
         {
             RejectSpace(session, problem);
             return;
@@ -860,14 +860,14 @@ public sealed partial class GameServer
 
         if (session is not null)
         {
-            RaiseGameEvent(session, GameEventKeys.SpaceEnter, SpaceEntryContext(skipLaunch, hyperjump, wormhole)); // #2465
+            RaiseGameEvent(session, GameEventKeys.SpaceEnter, SpaceEntryContext(skipLaunch && !fromAir, hyperjump, wormhole)); // #2465
             ShipAiBanditSectorWarning(session, instance); // pirate space? warn BEFORE any raider appears
             // #1677: the star map goes FIRST. The flight view builds its scene — star, planets, landables —
             // from the map the moment it sees the space state, so a map arriving after it (a big message, a
             // late packet) had the view build the DEPARTURE system and offer its planets to land on.
             SendStarMap(session); // the space view needs the system's bodies to render + land on them
             SendSystemWeather(session); // #2173: …and their live weather, before the view builds its cloud shells
-            SendSpaceState(session, instance, skipLaunch, hyperjump, resume, wormhole, evaStart);
+            SendSpaceState(session, instance, skipLaunch, hyperjump, resume, wormhole, evaStart, fromAir);
             SendShipCombatStatus(session);
 
             // item 20 S1: carry the player's ship as a voxel structure in the instance + send it so the flight
@@ -955,6 +955,7 @@ public sealed partial class GameServer
         if (FindSessionByPlayerId(playerId) is { } leaveSession)
         {
             leaveSession.State.InEva = false; // back on the surface — the spacewalk is over
+            _atmosphereFlightSystem.CancelEntry(leaveSession, string.Empty); // #4793: whoever leaves space otherwise dives no more
         }
         if (_spaceInstances.TryGetValue(instanceId, out var instance))
         {
@@ -1247,6 +1248,11 @@ public sealed partial class GameServer
         {
             RejectSpace(session, "@srv.space.not_flying");
             return;
+        }
+
+        if (IsDiving(session))
+        {
+            return; // #4793: behind the clouds
         }
 
         if (session is not null)
@@ -2020,7 +2026,12 @@ public sealed partial class GameServer
     }
 
     private void HandleShipMove(PlayerSession session, ShipMoveIntent move)
-        => ShipMove(session.State.PlayerId, move.X, move.Y, move.Z, move.Yaw);
+    {
+        if (!IsDiving(session)) // #4793: the dive is a drawn way, no flight between the asteroids
+        {
+            ShipMove(session.State.PlayerId, move.X, move.Y, move.Z, move.Yaw);
+        }
+    }
 
     // ---------------- Space simulation tick ----------------
 
@@ -2172,7 +2183,7 @@ public sealed partial class GameServer
                 TickDebrisBump(pilot, sim, pose, speed, inDebrisField, dt);
                 // #2712: a Sandbox (or god-mode) pilot's ship takes no rams and no fire — nothing out here may
                 // disable or wreck it and send its pilot home.
-                bool shipHurtable = PlayerTakesDamage(pilot.State);
+                bool shipHurtable = PlayerTakesDamage(pilot.State) && !IsDiving(pilot); // #4793: nor on a ship that dives
                 if (ramSpeed > ShipCollisionMinSpeed && shipHurtable)
                 {
                     if (sim.CollisionCooldown <= 0.0)
@@ -2569,10 +2580,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>Damage hits the shield first, then the hull. Returns true when an Mk3 AI core evaded the
-    /// whole event (VEGA's evasive manoeuvre — Phase C ability; no damage is applied then).</summary>
+    /// whole event (VEGA's evasive manoeuvre — Phase C ability; no damage is applied then), and for a ship that dives (#4793).</summary>
     private bool ApplyShipDamage(float amount)
     {
-        if (VegaTryEvade())
+        if (IsDiving(_current) || VegaTryEvade())
         {
             return true;
         }
@@ -2751,7 +2762,7 @@ public sealed partial class GameServer
         => shipsAhead <= 0 ? 0f : (shipsAhead % 2 == 1 ? 1f : -1f) * 8f * ((shipsAhead + 1) / 2);
 
     private void SendSpaceState(PlayerSession session, SpaceInstance instance, bool skipLaunch = false, bool hyperjump = false,
-        SpacePlayerPose? resume = null, bool wormhole = false, SpacePlayerPose? evaStart = null)
+        SpacePlayerPose? resume = null, bool wormhole = false, SpacePlayerPose? evaStart = null, bool fromAir = false)
     {
         var (systemName, bodyName) = LocationNamesFor(session.CurrentLocationId); // #1565: the flight names where it is
 
@@ -2794,6 +2805,7 @@ public sealed partial class GameServer
             SystemPilots = systemPilots,                  // #2737: friends in the system's other flights (navigation only)
             ScannedIds = ScannedIdsIn(instance, session), // #2238: what this pilot's scanner has already read here
             Wormhole = wormhole,                         // #2242: arrived through a rift, not a warp
+            FromAir = fromAir,                           // #4798: climbed out of a planet's sky
             HasEvaStart = evaStart.HasValue,             // #2636: the suit starts there (fell out of a derelict), not beside the ship
             EvaStartX = evaStart?.Pos.X ?? 0f,
             EvaStartY = evaStart?.Pos.Y ?? 0f,
@@ -3214,7 +3226,7 @@ public sealed partial class GameServer
         // flight follow once the client reports the take-off (AdvanceTransit). An observer has no ship to launch.
         if (takeOffFirst && !InSpace(playerId) && !session.Spectating)
         {
-            BeginTransit(session, destinationBodyId: null, system.Id, padIndex: -1);
+            BeginTransit(session, session.Claim, destinationBodyId: null, system.Id, padIndex: -1);
             return;
         }
 
@@ -3247,6 +3259,7 @@ public sealed partial class GameServer
         string playerId = session.State.PlayerId;
         var origin = _galaxy?.FindBody(session.CurrentLocationId);
         Serve(session); // _ship = this player's ship
+        EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790
 
         bool wasLanded = !InSpace(playerId);
         // Launching off a surface? Remove the parked ship from the OLD world before we switch systems.
@@ -3349,6 +3362,11 @@ public sealed partial class GameServer
     /// system would need a hyperspace jump (offered via the star map, not from flight).</summary>
     private void HandleLeaveSpace(PlayerSession session, LeaveSpaceIntent intent)
     {
+        if (IsAirborne(session))
+        {
+            return; // #4790: an echo of the way down — from here a landing has its own intent
+        }
+
         string dest = intent.DestinationBodyId ?? string.Empty;
         // From an EVA spacewalk you can only land on an asteroid — not a planet or moon.
         if (session.State.InEva)

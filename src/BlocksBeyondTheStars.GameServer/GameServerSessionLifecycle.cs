@@ -44,6 +44,7 @@ public sealed partial class GameServer
         new("npc conversation", static (g, s, _) => g.EndNpcConversation(s, tellClient: false)), // #2616: back to its day
         new("fallen", static (g, s, _) => g.FallenOnLeave(s)), // #3765: a watching player is saved at the ship
         new("other side", static (g, s, _) => g.OtherSideOnLeave(s)), // #3904: a player over there is saved at their entry gate, on our side
+        new("atmosphere flight", static (g, s, _) => g.AirFlightOnLeave(s)), // #4790: a pilot in the air is saved on the ground
         new("fleet save", static (g, s, _) => g.SaveLeaverFleet(s)),
         new("player save", static (g, s, _) => g.SaveLeaver(s)),
     };

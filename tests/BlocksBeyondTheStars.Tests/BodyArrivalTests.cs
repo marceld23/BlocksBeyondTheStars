@@ -199,7 +199,8 @@ public sealed class BodyArrivalTests : IDisposable
         Launch(_ada);
         Dive(_ada, _near.Id);
         _ada.HoldPad(1);
-        var seen = new ChunkCoord(40, 4, 40);
+        var place = _server.LandingPadForTest(1);
+        var seen = WorldConstants.WorldToChunk(new Vector3i(place.X, place.Y + 40, place.Z)); // near enough to be kept
         _ada.Streaming.SentChunks.Add(seen);
         _transport.Sent.Clear();
 

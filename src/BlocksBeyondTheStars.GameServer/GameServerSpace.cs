@@ -866,15 +866,17 @@ public sealed partial class GameServer
 
     /// <summary>Tells the players already on a body that another player's ship is arriving/departing at a pad, so
     /// they see a landing/launch animation (item 38). Sent only to the others on that body (not the mover, not
-    /// anyone in space). Every landing and launch passes here, so its jets scare the animals off the pad too (#3149).</summary>
-    private void BroadcastShipTransit(PlayerSession mover, string bodyId, float x, float y, float z, bool landing)
+    /// anyone in space). Every landing and launch passes here, so its jets scare the animals off the pad too (#3149).
+    /// <paramref name="onlyWithoutFlight"/> (#4790): whoever knows flying ships sees the ship itself go.</summary>
+    private void BroadcastShipTransit(PlayerSession mover, string bodyId, float x, float y, float z, bool landing, bool onlyWithoutFlight = false)
     {
         ScareAnimalsOffPad(bodyId, new Vector3f(x, y, z));
         ShipTransitFx? msg = null;
         SpaceStructure? design = null;
         foreach (var s in _sessions.Values)
         {
-            if (!s.Joined || s == mover || s.CurrentLocationId != bodyId || InSpace(s.State.PlayerId))
+            if (!s.Joined || s == mover || s.CurrentLocationId != bodyId || InSpace(s.State.PlayerId)
+                || (onlyWithoutFlight && s.SupportsAtmosphereFlight))
             {
                 continue;
             }

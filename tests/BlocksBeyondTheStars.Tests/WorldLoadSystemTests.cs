@@ -252,7 +252,10 @@ public sealed class WorldLoadSystemTests : IDisposable
         Assert.True(said[^1].Failed);
         Assert.Single(said, p => p.Failed);
 
+        Assert.Equal(AirFlightPhase.None, ada.Flight.Phase); // the dive ended with it
+
         _arena.Loads.FailWorldLoadAtStepForTest = -1;
+        Enter(ada, body);
         Assert.True(_arena.Loads.Begin(body));
         _arena.Loads.SendProgress(ada, body);
         Assert.False(_arena.Transport.To<WorldLoadProgress>(ada)[^1].Failed);
@@ -381,10 +384,12 @@ public sealed class WorldLoadSystemTests : IDisposable
         return session;
     }
 
+    /// <summary>A pilot on the way down who never gets there: these tests are about the load, not about the change of world.</summary>
     private static void Enter(PlayerSession session, string bodyId)
     {
         session.Flight.Phase = AirFlightPhase.Entering;
         session.Flight.EntryBodyId = bodyId;
+        session.Flight.EntryStartedAt = double.PositiveInfinity;
     }
 
     /// <summary>Lets the clock run in jumps: the idle rule looks every ten seconds.</summary>
