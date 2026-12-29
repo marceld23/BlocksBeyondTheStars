@@ -47,6 +47,9 @@ internal interface ILandingSpotHost : IServerHost
     /// <summary>Reserves the nearest free landing pad for a pilot who found no spot; null when all are taken.</summary>
     LandingGuide? GuideToPad(PlayerSession session, LandingShip ship);
 
+    /// <summary>Shows everybody on this world which landing pads are free.</summary>
+    void BroadcastLandingPads();
+
     /// <summary>Puts the pilot's ship down on a spot of this world.</summary>
     void LandOnSpot(PlayerSession session, FreeLandingSpot spot);
 }
@@ -421,15 +424,21 @@ internal sealed partial class LandingSpotSystem
         _host.Send(session, guide ?? new LandingGuide { Kind = LandingGuideKinds.None, Reason = "@srv.land.full" });
     }
 
-    /// <summary>Gives a held spot or a reserved pad back; the ring and a running search stay.</summary>
-    private static void LetGo(PlayerSessionFlight flight)
+    /// <summary>Gives a held spot or a reserved pad back; the ring and a running search stay. The others see at once that the pad is
+    /// free (#4797).</summary>
+    private void LetGo(PlayerSessionFlight flight)
     {
+        bool reserved = flight.ReservedPadIndex >= 0 || flight.ReservedBasePad is not null;
         flight.HeldSpot = null;
         flight.HeldSpotUntil = 0;
         flight.ReservedPadIndex = -1;
         flight.ReservedBasePad = null;
         flight.ReservedUntil = 0;
         flight.StreamTarget = null;
+        if (reserved)
+        {
+            _host.BroadcastLandingPads();
+        }
     }
 
     // ---------------- The search ----------------

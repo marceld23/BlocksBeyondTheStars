@@ -140,7 +140,15 @@ public sealed class UnfinishedBodyTests
     /// <summary>The server dies after every single step of a first load. The next start finds the save as if the load had never
     /// begun, and the body then becomes the same world as on a server where nothing happened.</summary>
     [Fact]
-    public void CrashAfterEveryStep_NextStartIsClean()
+    [Trait("Category", "Slow")]
+    public void CrashAfterEveryStep_NextStartIsClean() => CrashAfter(saves => saves, step => step % 24 == 23);
+
+    /// <summary>The same with an early, a middle and a late step.</summary>
+    [Fact]
+    public void CrashEarlyInTheMiddleAndLate_NextStartIsClean()
+        => CrashAfter(saves => new[] { saves[2], saves[saves.Count / 2], saves[^1] }, step => false);
+
+    private static void CrashAfter(Func<List<(int Step, MemoryWorldRepository Save)>, IEnumerable<(int Step, MemoryWorldRepository Save)>> which, Func<int, bool> loadsAgain)
     {
         using var arena = new WorldLoadArena(Villages);
         string body = Moon(arena);
@@ -158,13 +166,17 @@ public sealed class UnfinishedBodyTests
 
         using var clean = new WorldLoadArena(Villages, untouched);
         var expected = Lines(untouched);
-        foreach (var (step, save) in saves)
+        foreach (var (step, save) in which(saves))
         {
             using var next = new WorldLoadArena(Villages, save);
             Assert.False(save.HasAnyBlockEdits(body), $"blocks left after step {step}");
             Assert.Empty(Open(next));
-            AssertSameLines(expected, Lines(save), body, step);
-            if (step % 24 == 23)
+            AssertSameLines(expected.Select(Named).ToList(), Lines(save).Select(Named).ToList(), body, step);
+
+            // On the home life goes on: lamps, the boxes of the animal pens. What stands there is compared by its place alone.
+            string Named(string line) => !line.Contains(next.Home, StringComparison.Ordinal) ? line
+                : new[] { ",\"Block\":", ",\"Items\":" }.Aggregate(line, (rest, part) => rest.Split(part)[0]);
+            if (loadsAgain(step))
             {
                 Assert.Equal(body, Moon(next));
                 Assert.True(next.Server.VisitBodyForTest(body));
@@ -222,7 +234,7 @@ public sealed class UnfinishedBodyTests
     public void LootOfOtherBodies_Stays()
     {
         using var arena = new WorldLoadArena(Villages);
-        string body = Moon(arena);
+        string body = arena.Calculated(Moon(arena));
         var meta = arena.Server.Metadata;
         meta.SpsTowerGuaranteeSpent = false;
         meta.GeneratedLoot.Add("somewhere:else");
@@ -255,6 +267,34 @@ public sealed class UnfinishedBodyTests
         using var next = new WorldLoadArena(c => c.Lean(), Copy(arena));
         Assert.False(next.Server.Metadata.SpsTowerGuaranteeSpent);
         Assert.DoesNotContain(next.Server.Metadata.SpsTowers, t => t.LocationId == body);
+    }
+
+    /// <summary>A first load that has just put up the save's promised tower is cut off, by the end of the server or by an error: the
+    /// promise stands again, so the players still get their tower.</summary>
+    [Fact]
+    public void AStampedTower_OfACutOffLoad_GivesThePromiseBack()
+    {
+        using var arena = new WorldLoadArena(OneTower);
+        string body = arena.Calculated(Moon(arena));
+        var meta = arena.Server.Metadata;
+        meta.SpsTowerGuaranteeSpent = false; // the home may have taken it
+        Assert.True(arena.Loads.Begin(body));
+        var run = arena.Loads.Find(body)!;
+        while (!meta.SpsTowers.Any(t => t.LocationId == body))
+        {
+            Assert.False(run.Ready || run.Failed, "no tower was put up");
+            arena.Tick();
+        }
+
+        Assert.True(meta.SpsTowerGuaranteeSpent);
+        using var next = new WorldLoadArena(OneTower, Copy(arena));
+        Assert.False(next.Server.Metadata.SpsTowerGuaranteeSpent);
+        Assert.DoesNotContain(next.Server.Metadata.SpsTowers, t => t.LocationId == body);
+
+        arena.Loads.FailWorldLoadAtStepForTest = run.StepIndex;
+        arena.Tick();
+        Assert.True(run.Failed);
+        Assert.False(meta.SpsTowerGuaranteeSpent);
     }
 
     // ------------------------------------------------------------------ the first boot, and older saves
@@ -303,6 +343,14 @@ public sealed class UnfinishedBodyTests
     {
         config.Seed = 5;
         config.World.SettlementTemplateUse = Frequency.Frequent;
+    }
+
+    /// <summary>The same villages and nothing else but a guide tower, and that one only by the promise: no body would roll one.</summary>
+    private static void OneTower(ServerConfig config)
+    {
+        Villages(config);
+        config.Lean(nameof(ServerConfig.PlaceSettlements), nameof(ServerConfig.PlaceSpsTowers));
+        config.SpsTowerChance = 1e-9;
     }
 
     private static string Moon(WorldLoadArena arena) => arena.Body(CelestialKind.Moon, "varied");

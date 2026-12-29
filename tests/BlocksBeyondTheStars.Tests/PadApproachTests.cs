@@ -129,6 +129,23 @@ public sealed class PadApproachTests : IDisposable
         Assert.Null(Ada.Flight.HeldSpot);
     }
 
+    /// <summary>The pilot has a pad reserved and then wants down on open ground: the others see at once that the pad is free.</summary>
+    [Fact]
+    public void AskingForOpenGround_FreesThePad_ForTheOthersAtOnce()
+    {
+        _arena.LiftOff(Ada);
+        int pad = FreePad();
+        Assert.True(Reserve(pad).Ok);
+        Assert.True(PadIn(Bea, pad).Occupied);
+        _arena.Hush();
+        _arena.Say(Ada, new LandHereIntent { X = Ada.State.Position.X, Z = Ada.State.Position.Z });
+
+        Assert.Empty(_arena.Log.Errors);
+        Assert.Equal(-1, Ada.Flight.ReservedPadIndex);
+        Assert.False(PadIn(Bea, pad).Occupied);
+        Assert.Equal(string.Empty, Claim(Bea, pad));
+    }
+
     /// <summary>The pilot climbs into orbit with a pad reserved: the others see at once that it is free.</summary>
     [Fact]
     public void TheEndOfTheFlight_FreesThePad()
