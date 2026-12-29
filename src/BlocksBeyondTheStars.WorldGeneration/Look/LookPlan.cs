@@ -55,7 +55,7 @@ internal sealed partial class LookPlan
     }
 
     /// <summary>Lays the look: every cell whose block still is the intact one, still free where a part goes, and whose neighbours still
-    /// stand. Returns how many cells it changed or added.</summary>
+    /// stand; what a list sets stays, but in a ruin (<see cref="LayRuin"/>). Returns how many cells it changed or added.</summary>
     public int Lay(VoxelGrid grid) => Lay(grid, _ => true);
 
     private int Lay(VoxelGrid grid, Func<LookCell, bool> wanted)
@@ -64,7 +64,7 @@ internal sealed partial class LookPlan
         foreach (var c in _cells)
         {
             int i = c.Index;
-            if (grid.Blocks[i] != c.Expect || (grid.Shapes.TryGetValue(i, out int shape) ? shape : 0) != c.ExpectShape || !Stands(grid, c) || !wanted(c)
+            if (grid.Blocks[i] != c.Expect || (grid.Shapes.TryGetValue(i, out int shape) ? shape : 0) != c.ExpectShape || (c.Kind != LookKind.Hand && !Stands(grid, c)) || !wanted(c)
                 || (c.Added && (grid.Cavity[i] || grid.Air[i])))
             {
                 continue;

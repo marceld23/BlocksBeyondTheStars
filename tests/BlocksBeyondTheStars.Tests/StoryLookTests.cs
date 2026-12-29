@@ -71,7 +71,7 @@ public sealed class StoryLookTests
             var wrong = StructureLookProof.OnlyTheLookDiffers(before, after);
             wrong.AddRange(StructureLookProof.WaysStay(before, after));
             wrong.AddRange(StructureLookProof.AirStays(before, after));
-            wrong.AddRange(StructureLookProof.NothingHangs(before, after));
+            wrong.AddRange(StructureLookProof.NothingHangs(before, after, buried: key == "vault"));
             wrong.AddRange(StructureLookProof.WithinLimits(before, after, limits, least));
             Assert.True(wrong.Count == 0, $"seed {seed}: " + string.Join(" | ", wrong));
             Assert.Empty(StructureLookProof.Same(after, Site(key, settings, seed, Refined)));

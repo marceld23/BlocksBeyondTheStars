@@ -701,6 +701,56 @@ public sealed class StructureLookTests
         Assert.Equal(2, StructureLookProof.Changed(site.View, Refined(site, Edges, LookMask.From(trim, 9, 9, 0, Content), symmetric: false)).Count);
     }
 
+    /// <summary>In a ruin a list's part falls with a block it touched, and one that leaned on it falls too; what lies on the ground or
+    /// still has its wall stays, and so does a cut whose own block stands. A building that never falls gets its list as it is.</summary>
+    [Fact]
+    public void HandList_InARuin_KeepsOnlyWhatIsCarried()
+    {
+        var site = new Site(11, 9, 5).Box(2, 1, 2, 2, 6, 2).Box(8, 1, 2, 8, 6, 2);
+        int slab = ShapeCode.Pack(BlockShape.Slab, 0);
+        var mask = new LookMask();
+        foreach (var (x, y) in new[] { (3, 5), (4, 5), (7, 5), (6, 5), (5, 1), (5, 8) }) // a pair on each wall, one on the floor, one in the air
+        {
+            mask.Cells.Add(new LookMask.HandCell(x, y, 2, 0, slab, Id("bricks"), null));
+        }
+
+        mask.Cells.Add(new LookMask.HandCell(2, 3, 2, null, Slope(3), null, null));
+        VoxelGrid Copy() => VoxelGrid.CopyOf(site.Grid.W, site.Grid.H, site.Grid.L, site.Grid.Blocks, site.Grid.Mods, site.Grid.Shapes);
+        var plan = StructureLook.Plan(Copy(), site.Markers, Content, new LookProfile(), site.Ground, 1, mask)!;
+
+        var whole = Copy();
+        Assert.Equal(7, plan.Lay(whole));
+
+        var ruin = Copy();
+        for (int y = 4; y <= 6; y++)
+        {
+            ruin.Clear(2, y, 2);
+        }
+
+        Assert.Equal(4, plan.LayRuin(ruin, site.Markers, site.Ground));
+        Assert.Equal(new[] { false, false, true, true, true, false },
+            new[] { ruin.Solid(3, 5, 2), ruin.Solid(4, 5, 2), ruin.Solid(7, 5, 2), ruin.Solid(6, 5, 2), ruin.Solid(5, 1, 2), ruin.Solid(5, 8, 2) });
+        Assert.Equal(Slope(3), ruin.ShapeAt(2, 3, 2));
+    }
+
+    /// <summary>The proof itself: a stone may lie on bare ground, not over a shaft with a floor below.</summary>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void NothingHangs_KnowsBareGroundFromAShaft(bool shaft, int findings)
+    {
+        var before = new VoxelGrid(5, 6, 5);
+        if (shaft)
+        {
+            before.Set(2, 0, 2, Id("stone"));
+        }
+
+        var after = VoxelGrid.CopyOf(5, 6, 5, before.Blocks, before.Mods, before.Shapes);
+        after.Set(2, 3, 2, Id("stone"), shape: ShapeCode.Pack(BlockShape.Slab, 0));
+        var none = new List<SettlementMarker>();
+        Assert.Equal(findings, StructureLookProof.NothingHangs(new LookView(before, none, LookGround.Row(2)), new LookView(after, none, LookGround.Row(2))).Count);
+    }
+
     [Fact]
     public void Joint_IsClosed()
     {

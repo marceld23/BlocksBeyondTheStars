@@ -321,14 +321,16 @@ internal static class StructureLookProof
 
     // ---------------------------------------------------------------- 6: nothing hangs free
 
-    /// <summary>Every added cell touches what stands or lies on the ground, in eighths; every ladder, slim lamp and sign keeps the full cube behind it.</summary>
-    public static List<string> NothingHangs(LookView before, LookView after)
+    /// <summary>Every added cell touches what stands, in eighths, or lies on bare ground: in the first row, with nothing of the building in
+    /// the column below it, so no shaft and no cellar counts. Every ladder, slim lamp and sign keeps the full cube behind it.
+    /// <paramref name="buried"/>: the building lies deep in the ground, so rock the grid does not know lies over it; its test checks the shafts itself.</summary>
+    public static List<string> NothingHangs(LookView before, LookView after, bool buried = false)
     {
         var (a, b) = (before.Grid, after.Grid);
         var changed = Changed(before, after);
-        bool OnGround(int i) => CellOf(b, i) is var p && after.Ground.Grounded && p.Y == after.Ground.FloorAt(p.X, p.Z) + 1
-            && StructureLookForms.Contact(ShapeOf(b, i), 0, 0, -1, 0) > 0; // the ground itself is not always part of a building
-        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0 && !OnGround(i)));
+        bool OnBareGround(int i) => CellOf(b, i) is var p && after.Ground.Grounded && after.Ground.Owns(p.X, p.Z) && p.Y == after.Ground.FloorAt(p.X, p.Z) + 1
+            && (buried || Enumerable.Range(0, p.Y).All(y => b.Blocks[b.Index(p.X, y, p.Z)] == 0)) && StructureLookForms.Contact(ShapeOf(b, i), 0, 0, -1, 0) > 0;
+        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0 && !OnBareGround(i)));
         for (bool found = true; found;)
         {
             var held = loose.Where(i => HullEdgeForms.Sides.Any(d => Next(b, i, d) is { } at && b.Blocks[at] != 0 && !loose.Contains(at)
