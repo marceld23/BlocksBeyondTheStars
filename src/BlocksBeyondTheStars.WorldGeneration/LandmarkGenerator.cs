@@ -176,7 +176,7 @@ public static class LandmarkGenerator
 
         if (ruined)
         {
-            trim?.LayRuin(grid, markers, ground);
+            trim?.LayRuin(grid, markers, ground, dress);
         }
         else
         {
