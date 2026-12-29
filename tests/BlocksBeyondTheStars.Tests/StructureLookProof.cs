@@ -27,6 +27,23 @@ internal sealed record LookView(VoxelGrid Grid, IReadOnlyList<SettlementMarker> 
     public static LookView Of(BuiltStructure b, LookGround ground)
         => new(VoxelGrid.CopyOf(b.Width, b.Height, b.Length, b.Blocks, b.Mods, b.Shapes),
             b.Markers.Select(m => new SettlementMarker(m.Type, new Vector3i(m.X, m.Y, m.Z), m.DoorAxis, m.Data)).ToList(), ground);
+
+    /// <summary>The same building in a higher box, for one whose look needs the room.</summary>
+    public LookView Raised(int height)
+    {
+        var to = new VoxelGrid(Grid.W, height, Grid.L);
+        for (int i = 0; i < Grid.Blocks.Length; i++)
+        {
+            var p = StructureLookProof.CellOf(Grid, i);
+            if (Grid.Blocks[i] != 0 && p.Y < height)
+            {
+                var (tint, glow) = Grid.Mods.TryGetValue(i, out var m) ? m : (0, 0);
+                to.Set(p.X, p.Y, p.Z, Grid.Blocks[i], tint, glow, StructureLookProof.ShapeOf(Grid, i));
+            }
+        }
+
+        return this with { Grid = to };
+    }
 }
 
 /// <summary>
