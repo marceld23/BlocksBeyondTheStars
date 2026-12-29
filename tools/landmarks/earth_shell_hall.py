@@ -159,14 +159,20 @@ def concert_hall(d: Design, cx: int, group: list[Shell]) -> None:
         d.put(x, BASE + 2, z_stage + 6, "lantern")
 
 
-def build() -> Design:
-    d = earth_design("earth_sydney_opera", "Harbour Shell Hall")
-    podium(d)
+def sails() -> tuple[list[Shell], list[Shell], list[Shell]]:
+    """The shells of the concert hall, the theatre and the restaurant; `structure_trims.py` cuts the tiles along them."""
     concert = [Shell(32, 54, 16, 13, 24, facing=-1, lean=2), Shell(32, 46, 34, 18, 38),
                Shell(32, 66, 38, 19, 47), Shell(32, 90, 42, 19, 54)]
     theatre = [Shell(80, 60, 14, 11, 20, facing=-1, lean=2), Shell(80, 52, 30, 15, 31),
                Shell(80, 70, 34, 16, 39), Shell(80, 92, 36, 16, 45)]
     restaurant = [Shell(9, 44, 12, 7, 15, facing=-1, lean=2), Shell(9, 36, 12, 6, 11)]
+    return concert, theatre, restaurant
+
+
+def build() -> Design:
+    d = earth_design("earth_sydney_opera", "Harbour Shell Hall")
+    podium(d)
+    concert, theatre, restaurant = sails()
     for group, cx in ((concert, 32), (theatre, 80), (restaurant, 9)):
         shells(d, group)
         front = group[0]
