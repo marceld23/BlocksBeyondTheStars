@@ -45,9 +45,9 @@ public sealed class StructureLookHookTests
         ExtraBlocks = new[] { "crystal", "wood_log", "carved_obsidian" },
     };
 
-    /// <summary>What a case builds: the structure for a generation, whether it is a ruin (its blocks fell, so the ways of the intact
-    /// building prove nothing), and whether it stands of blocks that take no form at all (runes, glass).</summary>
-    private sealed record Case(Func<int, LookView> Build, bool Ruin = false, bool Bare = false);
+    /// <summary>What a case builds: the structure for a generation, and whether it is a ruin (its blocks fell, so the ways of the intact
+    /// building prove nothing).</summary>
+    private sealed record Case(Func<int, LookView> Build, bool Ruin = false);
 
     private static readonly Dictionary<string, Case> Cases = AllCases();
 
@@ -83,8 +83,8 @@ public sealed class StructureLookHookTests
         Source("station", "station", free: true);
         Source("station kit", "station_kit", free: true);
         Source("vault", "vault");
-        cases.Add("shrine", new Case(g => FromSource("singing_shrine", "", 5, g, free: false), Bare: true));
-        cases.Add("observatory", new Case(g => FromSource("sealed_observatory", "", 5, g, free: false), Bare: true));
+        Source("shrine", "singing_shrine");
+        Source("observatory", "sealed_observatory");
         Source("choir tower", SoaniriBuilder.ChoirTowerKey);
         Source("guardian core", "guardian_core");
         Source("maze", "maze_ruin", "size=S");
@@ -207,11 +207,11 @@ public sealed class StructureLookHookTests
     [MemberData(nameof(Names))]
     public void LoudProfile_ShowsInTheGenerator_AndPassesTheProofs(string name)
     {
-        var (build, ruin, bare) = Cases[name];
+        var (build, ruin) = Cases[name];
         var before = build(Before);
         var after = With(_ => Loud, () => build(Refined));
         before = after.Grid.H > before.Grid.H ? before.Raised(after.Grid.H) : before; // an outpost's look needs two rows more
-        Assert.Equal(bare, StructureLookProof.Changed(before, after).Count == 0);
+        Assert.NotEmpty(StructureLookProof.Changed(before, after));
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(before, after));
         if (!ruin)
         {
