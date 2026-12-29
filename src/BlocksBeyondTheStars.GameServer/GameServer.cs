@@ -1296,13 +1296,14 @@ public sealed partial class GameServer
 
     /// <summary>Whoever was saved aboard wakes up aboard (#4790), also when the ship was put down at another place than the save names:
     /// a pilot who left in orbit after a dive or a jump holds no place, one who had just set out on a trip holds the pad they were off
-    /// to, and a pad may have been taken meanwhile. The saved position is then only a guess, and may lie inside somebody else's ship.</summary>
+    /// to, and a pad may have been taken meanwhile. The saved position is then only a guess, and may lie inside somebody else's ship.
+    /// In the same place the ship may stand higher or lower than it did (#4797).</summary>
     private void WakeAboardElsewhere(PlayerSession session)
     {
         var p = session.State;
-        if (p.AboardShip && _shipPlaced && !WithinShipExtents(CurLanded, p.Position, 0.4f))
+        if (_shipPlaced)
         {
-            p.Position = _healTank;
+            p.Position = p.AboardShip && !WithinShipExtents(CurLanded, p.Position, 0.4f) ? _healTank : OnTheSameDeck(CurLanded, p);
         }
     }
 

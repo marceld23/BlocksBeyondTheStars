@@ -51,6 +51,12 @@ public sealed class LandingGearWiringTests
         Assert.DoesNotContain("CreatePrimitive", view); // primitives bring one along
     }
 
+    /// <summary>One plate for every level of detail, cut where <see cref="Client.AirFlight.LandingGearPose.RampEnd"/> says.</summary>
+    [Fact]
+    public void TheRampsPlate_EndsOnTheGround()
+        => Assert.Contains("b.Plate(half, LandingGearPose.PlateThickness, length, LandingGearPose.RampEnd(length, LandingGearPose.PlateThickness));",
+            FlightHudWiringTests.Code("LandingGearMeshes.cs"));
+
     [Fact]
     public void WhatItMade_IsFreed()
     {

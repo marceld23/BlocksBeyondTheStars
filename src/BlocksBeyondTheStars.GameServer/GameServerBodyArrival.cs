@@ -141,7 +141,9 @@ public sealed partial class GameServer
     private void ShowTouchdownToOthers(PlayerSession session)
     {
         var pad = PlayerPad(session);
-        BroadcastShipTransit(session, session.CurrentLocationId, pad.CenterX + 0.5f, PadSurfaceY(pad.CenterX, pad.CenterZ), pad.CenterZ + 0.5f, landing: true);
+        var rec = _worlds.Active.LandedFor(session.State.PlayerId);
+        int ground = rec.Placed ? rec.Origin.Y - 1 : PadSurfaceY(pad.CenterX, pad.CenterZ); // where the hull comes down, not where the pad is
+        BroadcastShipTransit(session, session.CurrentLocationId, pad.CenterX + 0.5f, ground, pad.CenterZ + 0.5f, landing: true);
     }
 
     /// <summary>Everything a client needs of the active world after it was told to enter it. <paramref name="airborne"/> (#4790): the

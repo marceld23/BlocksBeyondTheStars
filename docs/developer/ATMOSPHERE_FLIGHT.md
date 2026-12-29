@@ -38,7 +38,7 @@ the glow and the clouds of the dive.
 | Class | Role | Facade |
 |---|---|---|
 | `AtmosphereFlightSystem` | the flight itself: dive, lift-off, poses, climb, end | `GameServerAtmosphereFlight.cs`, `GameServerAtmosphereEntry.cs` |
-| `LandingSpotSystem` | the landing ring, "land here", the search for a place, the legs | `GameServerLandingSpots.cs`, `GameServerLandingGear.cs` |
+| `LandingSpotSystem` | the landing ring, "land here", the search for a place, the legs | `GameServerLandingSpots.cs`, `GameServerLandingGear.cs`, `GameServerParkedHeight.cs` |
 | — | a pad reserved from the air | `GameServerPadApproach.cs` |
 | `AirMapSystem` | the map uncovered from the air, places seen and visited | `GameServerAirMap.cs` |
 | `BodyPrewarmSystem` | calculates a body ahead of time (`BodyPreparation`, `LandingPadSearch`) | `GameServerBodyPrewarm.cs` |
@@ -219,7 +219,20 @@ People and empty vehicles under the ship are set to its edge.
 
 As above, with `PadApproachIntent` and `PadReservation` instead: *Reserve* keeps a landing pad or a base pad for the pilot
 for 90 s and is renewed every 30 s, *TouchDown* lands, *Cancel* frees it. A pad that is taken, locked or full comes back with the
-reason, and the pilot flies on. Ships on pads have no legs.
+reason, and the pilot flies on.
+
+**The height on a pad** (`HullFloorY`, for old pads, base pads, city fields and landing decks alike): a player's ship stands on its
+legs, one block (`LandingSpotRules.StrutClearance`) over the ground, with a ramp of two steps. The reservation, the landing film of the
+others and the parked ship all use this one height; `PadSurfaceY` is only the ground. The ship stands flat on the pad instead when
+
+- the pilot's client does not know the flight (`SupportsAtmosphereFlight`): it neither draws nor walks a ramp, and two blocks are too
+  high to step;
+- the raised hull would lie in more blocks than the flat one, such as a roof or a beam over the pad;
+- nobody could walk out of the raised hull (`LandingGearLayout.WalksOut`): no door, or no room for the ramp.
+
+The height comes only from the hull and the blocks around it, so every placement gives the same one. When it does change (an older
+save, another client, a new roof), whoever is in the ship comes along: `OnTheSameDeck` for the owner who joins, `PushPeopleFromUnderShip`
+for the others. The ships of travelling traders and other NPCs stand flat and have no gear.
 
 ### Taking off by hand
 
@@ -439,7 +452,8 @@ else the reason. That keeps the ring still.
 **Search:** at most 150 places ranked and 3 checked per tick, within 6 ms; near ones in steps of 2 blocks, far ones in steps of 8.
 
 **Legs and ramp** (`LandingGearLayout`): four legs, six from 14 blocks of length on; a ramp from the rear hatch or a side door, up to 3 wide
-and 8 long, else a ladder of up to 32. They are no blocks and are not saved: the server works them out when the ship is
+and 8 long, else a ladder of up to 32. Off open ground a leg reaches at most 4 blocks down: a ship longer than its pad has none over a
+drop. No snow settles under a parked ship. They are no blocks and are not saved: the server works them out when the ship is
 placed and again 1 s after a change of the hull. Nobody can build into them (`IsGearCell`). What places blocks by itself asks
 `GearKeepsFree`, which also covers two cells of headroom over each step: growing trees and plants, water and lava, falling sand,
 snow, fire, workers, building sites. A tree or a picked plant waits until the ship is gone. Anything new that places blocks

@@ -215,12 +215,12 @@ namespace BlocksBeyondTheStars.Client
             float tilt = LandingGearPose.RampTilt(share);
             ramp.Plate.localRotation = Quaternion.Euler(tilt, 0f, 0f);
             Stretch(ramp.Plate, new Vector3(1f, 1f, reach));
-            float hold = Mathf.Min(1.1f, ramp.Plan.Length * 0.75f) * reach;
+            float hold = LandingGearPose.RodHold(ramp.Plan.Length) * reach;
             for (int i = 0; i < ramp.Rods.Length; i++)
             {
                 float side = (i == 0 ? -1f : 1f) * (ramp.Plan.Width * 0.5f - 0.15f);
-                var hull = new Vector3(side, -0.85f, 0f);
-                var plate = ramp.Plate.localRotation * new Vector3(side, -LandingGearMeshes.PlateThickness, hold);
+                var hull = new Vector3(side, -LandingGearPose.RodTop, 0f);
+                var plate = ramp.Plate.localRotation * new Vector3(side, -LandingGearPose.PlateThickness, hold);
                 ramp.Rods[i].localPosition = hull;
                 ramp.Rods[i].localRotation = Quaternion.FromToRotation(Vector3.down, plate - hull);
                 Stretch(ramp.Rods[i], new Vector3(0.05f, share > 0f ? Vector3.Distance(hull, plate) : 0f, 0.05f));

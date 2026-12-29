@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -10,8 +11,6 @@ namespace BlocksBeyondTheStars.Client
     /// every ship; <see cref="Release"/> frees them.</summary>
     internal sealed class LandingGearMeshes
     {
-        public const float PlateThickness = 0.12f;
-
         private const int PistonSides = 14;
         private const float RailWidth = 0.09f, RailHeight = 0.12f;
         private const float LadderHalf = 0.36f, LadderThick = 0.07f, WallGap = 0.06f;
@@ -24,11 +23,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A round column from y 0 down to −1, radius 1.</summary>
         public Mesh Piston => Get(("piston", 0, 0, false), b => b.Column(PistonSides));
 
-        /// <summary>A ramp from its upper edge along +z; y 0 is the walking surface. <paramref name="steps"/> = the blocks it goes down.</summary>
+        /// <summary>A ramp from its upper edge along +z; y 0 is the walking surface. <paramref name="steps"/> = the blocks it goes down.
+        /// Its lower end is cut so that it lies flat on the ground.</summary>
         public Mesh Ramp(int width, int steps, bool rails) => Get(("ramp", width, steps, rails), b =>
         {
             float half = width * 0.5f, length = steps * Mathf.Sqrt(2f);
-            b.Box(new Vector3(-half, -PlateThickness, 0f), new Vector3(half, 0f, length));
+            b.Plate(half, LandingGearPose.PlateThickness, length, LandingGearPose.RampEnd(length, LandingGearPose.PlateThickness));
             if (rails)
             {
                 b.Box(new Vector3(-half, 0f, 0f), new Vector3(-half + RailWidth, RailHeight, length));
@@ -89,6 +89,29 @@ namespace BlocksBeyondTheStars.Client
                 Quad(min + y, x, z, Vector3.up);
                 Quad(min, x, y, Vector3.back);
                 Quad(min + z, x, y, Vector3.forward);
+            }
+
+            /// <summary>A plate from y 0 down, 2 × <paramref name="half"/> wide and <paramref name="length"/> long at the top,
+            /// <paramref name="under"/> long at its underside.</summary>
+            public void Plate(float half, float thickness, float length, float under)
+            {
+                Vector3 corner = new Vector3(-half, -thickness, 0f), across = new Vector3(half * 2f, 0f, 0f);
+                Quad(new Vector3(-half, 0f, 0f), across, new Vector3(0f, 0f, length), Vector3.up);
+                Quad(corner, across, new Vector3(0f, 0f, under), Vector3.down);
+                Quad(corner, across, new Vector3(0f, thickness, 0f), Vector3.back);
+                Quad(new Vector3(-half, -thickness, under), across, new Vector3(0f, thickness, length - under),
+                    new Vector3(0f, under - length, thickness).normalized);
+                foreach (var side in new[] { Vector3.left, Vector3.right })
+                {
+                    int first = _vertices.Count;
+                    float x = side.x * half;
+                    Add(new Vector3(x, 0f, 0f), side, new Vector2(0f, thickness));
+                    Add(new Vector3(x, 0f, length), side, new Vector2(length, thickness));
+                    Add(new Vector3(x, -thickness, under), side, new Vector2(under, 0f));
+                    Add(new Vector3(x, -thickness, 0f), side, Vector2.zero);
+                    Triangle(first, first + 1, first + 2);
+                    Triangle(first, first + 2, first + 3);
+                }
             }
 
             /// <summary>A round column with a lid on either end.</summary>
