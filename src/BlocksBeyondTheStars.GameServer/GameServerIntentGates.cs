@@ -74,11 +74,12 @@ public sealed partial class GameServer
         // in the same poll as the join, before the next tick lifts the hold — dropping them left the newcomer in the
         // default colours with no face or paint for everyone.
         SetAppearanceIntent or SetFaceIntent or SetBodyPaintIntent or SetToolLookIntent => true,
-        // #4790: the dive into an atmosphere while the pause menu holds the world: giving it up (the menu took the helm) and
-        // "my clouds are closed" (sent a moment before the hold). Both only note something for the next tick.
-        CancelEntryIntent or EntryCoverClosedIntent => true,
-        _ => LetsGoOfTheBoost(message) || AdminViewMayPassAHold(message),
+        _ => LetsGoOfTheBoost(message) || EndsOrCoversADive(message) || AdminViewMayPassAHold(message),
     };
+
+    /// <summary>#4790: the dive into an atmosphere while the pause menu holds the world: giving it up (the menu took the helm) and
+    /// "my clouds are closed" (sent a moment before the hold). Both only note something for the next tick.</summary>
+    private static bool EndsOrCoversADive(object message) => message is CancelEntryIntent or EntryCoverClosedIntent;
 
     /// <summary>Letting go of the ship's boost — the client sends it the moment the pause menu takes the helm. Dropped,
     /// the server kept the boost on and burned the charge behind the menu; then the two meters disagreed after the hold.

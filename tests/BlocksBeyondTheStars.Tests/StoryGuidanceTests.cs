@@ -127,6 +127,7 @@ public sealed class StoryGuidanceTests : IDisposable
         var (server, transport) = World("signal_settlement", SlowStory);
         var p = Join(server, 1, "Pilot");
         AddSettlement(server, p);
+        server.UncoverMapForTest("Pilot"); // the village is on the map already (#4800): the lists counted below are the signal's
         p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1)); // the chapter's fragment is found: the stand-in is next
         p.State.Milestones.Add(StoryPackKeys.ChapterDone(V, "m_signal")); // and VEGA's mission about it is done
         EnsureFragments(server, 2);

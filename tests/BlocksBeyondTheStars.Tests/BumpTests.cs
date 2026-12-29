@@ -275,9 +275,10 @@ public sealed class BumpTests : IDisposable
     {
         var (server, _, paths) = StartWorld();
         var (connectionId, pilot) = server.Sessions.First(kv => kv.Value.Joined);
+        long clock = 60_000;
         System.Text.Json.JsonElement Flight(string note)
         {
-            server.AdvanceUptimeForTest(10); // past the chat's own limit
+            server.SetChatClockForTest(clock += 60_000); // past the chat's own limit
             var before = MyBumpFiles(paths, "*.json");
             server.HandlePayloadForTest(connectionId, NetCodec.Encode(new ChatIntent { Text = "/bump " + note }));
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Assert.Single(MyBumpFiles(paths, "*.json").Except(before))));
