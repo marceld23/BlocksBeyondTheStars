@@ -608,7 +608,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 _ship.transform.localPosition = Game.SpaceResumePos;
                 _yaw = Game.SpaceResumeYaw;
-                _ship.transform.localRotation = Quaternion.Euler(0f, _yaw, 0f);
+                _pitch = Game.SpaceFromAir ? OrbitPoint.PitchAway(Game.SpaceResumePos) : 0f; // #4798: the planet lies behind the ship
+                _ship.transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
             }
 
             // #2440: a launch into an orbit that already holds other ships starts a few units to the side of them — the

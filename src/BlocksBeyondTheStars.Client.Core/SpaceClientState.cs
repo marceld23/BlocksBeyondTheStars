@@ -43,6 +43,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Entered space already airborne (helm) → no take-off animation. Latched on entry only.</summary>
         public bool SpaceSkipLaunch { get; private set; }
 
+        /// <summary>#4798: the ship climbed out of the sky of a planet. Latched on entry only.</summary>
+        public bool SpaceFromAir { get; private set; }
+
         /// <summary>#1614: this flight is an automatic landed-ship transit (not latched — it ends in flight when refused).</summary>
         public bool SpaceAutomaticTransit { get; private set; }
 
@@ -103,6 +106,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             SpaceSkipLaunch = m.SkipLaunch; // latched on entry only (later updates don't re-trigger Enter)
+            SpaceFromAir = m.FromAir;
             return true;
         }
 

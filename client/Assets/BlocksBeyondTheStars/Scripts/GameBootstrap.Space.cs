@@ -180,6 +180,7 @@ namespace BlocksBeyondTheStars.Client
 
         public bool InSpace => _space.InSpace;
         public bool SpaceSkipLaunch => _space.SpaceSkipLaunch;    // entered space already airborne (helm) → no take-off anim
+        public bool SpaceFromAir => _space.SpaceFromAir;          // #4798: climbed out of a planet's sky
         public bool SpaceAutomaticTransit => _space.SpaceAutomaticTransit; // #1614: this flight is an automatic landed-ship transit (take-off → [warp] → landing, hands-off)
         public string SpaceTransitDestination => _space.SpaceTransitDestination; // #1614: …the body it lands on (empty: it ends in flight)
         public bool SpaceHasResume { get; private set; }     // #2118: this flight resumes where the ship floated (helm / airlock / undock to EVA)

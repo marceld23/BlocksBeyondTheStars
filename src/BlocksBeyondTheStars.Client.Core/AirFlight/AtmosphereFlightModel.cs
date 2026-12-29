@@ -146,6 +146,9 @@ public sealed class AtmosphereFlightModel
         _avoid.Reset();
     }
 
+    /// <summary>After <see cref="Reset"/>: the ship was rising already, and goes on from that speed (blocks per second, #4798).</summary>
+    public void Rising(float speed) => _climb = Number(speed);
+
     /// <summary>Moves the ship by whole laps (<see cref="LapShift"/>); nothing else changes.</summary>
     public void ShiftBy(float dx, float dz)
     {

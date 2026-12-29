@@ -49,7 +49,7 @@ namespace BlocksBeyondTheStars.Client
         {
             ShowShip();
             float share = Mathf.Clamp01(_pose.Speed / FlyingShipView.TopSpeed(Game));
-            _hull.Burn(FlyingShipHull.PowerAt(Mathf.Max(share, Mathf.Abs(_input.Rise) * 0.4f), Boosting));
+            _hull.Burn(FlyingShipHull.PowerAt(Mathf.Max(share, Mathf.Abs(_input.Rise) * (OnOwnPath ? 1f : 0.4f)), Boosting));
             _hull.Dust(Game);
             _sound?.Tick(Mathf.Abs(_input.Throttle), share, Boosting, _firstPerson);
             Wind();

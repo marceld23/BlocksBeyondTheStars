@@ -167,15 +167,19 @@ namespace BlocksBeyondTheStars.Client
         /// direction from the body to the star in the sphere's PARENT space.</summary>
         public static void Spin(Transform sphere, double timeOfDay, Vector3 sunLocal)
         {
-            if (sphere == null)
+            if (sphere != null)
             {
-                return;
+                sphere.localRotation = Turn(timeOfDay, sunLocal);
             }
+        }
 
+        /// <summary>How a body sphere stands at that hour, see <see cref="Spin"/>.</summary>
+        public static Quaternion Turn(double timeOfDay, Vector3 sunLocal)
+        {
             MeasureMapping();
             float sunAz = Mathf.Atan2(sunLocal.z, sunLocal.x) * Mathf.Rad2Deg;
             float yaw = (float)PlanetSpin.YawDegrees(timeOfDay, sunAz, _seamDeg, _uvDirection);
-            sphere.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return Quaternion.Euler(0f, yaw, 0f);
         }
 
         /// <summary>The point on the globe (<see cref="FxKit.GlobeMesh"/>, radius 0.5, unrotated local space) at map
