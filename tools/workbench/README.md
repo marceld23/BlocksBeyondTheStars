@@ -47,7 +47,8 @@ uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain 
   `builds 1`). Measured on 2026-12-29 with eleven workers: a build took one minute and waited five to ten for its turn, while the machine used 8
   of its 16 cores. Only `dotnet build` and the client compile check take the second place. Two jobs that work in the same checkout never run at
   once; the queue reads the checkout from the folder a job starts in and from the full paths in its command, so start a job in the worktree it
-  is about. The second place stays closed while Unity, a player build or the game has the heavy lane, and below 6 GB of free memory.
+  is about. The second place stays closed while Unity, a player build or the game runs, and below 6 GB of free memory. While such a
+  job only waits for the last tests to end, builds go on: at first the place closed at once and stood empty for 15 minutes with seven builds waiting.
 - A job that needs Unity waits in the queue until no other Unity runs, and tests pass it meanwhile. A picture run lets an older one of these jobs
   go first. Before, it took the heavy lane first and
   held up every test while it waited for the pictures.

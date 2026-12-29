@@ -175,11 +175,20 @@ class SecondBuild(unittest.TestCase):
         self.assertEqual("light", first())
         with open(job_queue.HOME / f"{job_queue.SECOND}.lock", "a+") as player:
             self.assertTrue(job_queue.try_lock(player))
+            (job_queue.HOME / "heavy.txt").write_text("player since 12:00:00: build-client.ps1", encoding="utf-8")
             self.assertIsNone(second())
             job_queue.unlock(player)
         with unittest.mock.patch.object(job_queue, "free_memory_gb", lambda: job_queue.SECOND_BUILD_NEEDS_GB - 1):
             self.assertIsNone(second())
         self.assertEqual(job_queue.SECOND_BUILD, second())
+
+    def test_beside_unity_that_still_waits_for_the_last_tests(self):
+        first, second = self.comes("a"), self.comes("b")
+        self.assertEqual("light", first())
+        with open(job_queue.HOME / f"{job_queue.ALONE}.lock", "a+") as waits:
+            self.assertTrue(job_queue.try_lock(waits))
+            (job_queue.HOME / "heavy.txt").write_text("free", encoding="utf-8")
+            self.assertEqual(job_queue.SECOND_BUILD, second())
 
     def test_a_build_is_told_from_other_light_jobs(self):
         self.assertTrue(job_queue.is_plain_build(["dotnet", "build", "tests/x"]))

@@ -207,8 +207,9 @@ def take_place(lane, ticket, plain_test, files):
 
 
 def heavy_lane_belongs_to_one():
-    """Unity, a player build or the game: such a job holds every place of the heavy lane (an older copy of this script: the first two)."""
-    return held(ALONE) or (held(SECOND) and holder(SECOND) == "free")
+    """Unity, a player build or the game runs: such a job holds every place of the heavy lane (an older copy of this script: the first
+    two). While it only waits for the last tests to end it writes no line, and builds may go on: that wait can take 15 minutes."""
+    return (held(ALONE) or (held(SECOND) and holder(SECOND) == "free")) and holder("heavy") != "free"
 
 
 def take_build_place(ticket, plain_build, folders, files):
