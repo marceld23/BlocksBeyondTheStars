@@ -27,6 +27,23 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🏠 Finer buildings: houses, ruins and giants wear slopes, bands and small parts like the ships (#4805–#4822) — ✅ 2026-12-29 (WorldGeneration + Shared + server + client + Client.Core + data + tests + docs + tools; texts in 14 languages; **terrain generation 64**, settlement plan revision 5; no save or protocol bump)
+
+- ✅ **The look (#4806).** A layer over the finished building: sloped roof edges, smooth stepped roofs, corner pieces, bands of plates, canopies, small roof parts. The plan, rooms, ways, doors, beds, loot,
+  markers, air and random draws stay; `StructureLookProof` proves it for every template and generator. Rules per family in `LookProfiles`, hand lists and masks in `data/structure_trims/`. See
+  [STRUCTURE_LOOK.md](docs/developer/STRUCTURE_LOOK.md).
+- ✅ **Who wears it (#4809–#4818):** villages, towns, cities and planned cities, stations, camps, lodges, outposts, factories, laboratories, railway halls, monuments, story places, guide towers, landmarks and
+  the sites of lost civilizations. Fourteen giants have a computed list (opera shells, pyramid corners, round towers, statue bases).
+- ✅ **Ruins break in big pieces (#4822).** Ruin pass revision 4: about as much is gone as before, but in coherent bites, with a few rubble heaps. Labyrinths keep their lowest eight rows whole.
+- ✅ **Drawing (#4808):** formed cells use calm tiles without the groove, take light from both sides, and equal pieces in a row share one collider.
+- ✅ **Worlds (#4819):** a save keeps the generation it was made with, so existing worlds stay block for block, also in places nobody has visited yet. A shaped stone the world placed gives the plain block in
+  every world; what a player shaped keeps its form.
+- ✅ **Editor and tools (#4820):** a shipped building loads as its plain plan, "As in a new world" shows the look, submissions and merges take the look out again and check the hand list. Two older faults went
+  with it: ten shipped buildings opened with walls instead of windows, and "send my work along" could send the preview.
+- ✅ **Workbench (#4807):** the preview tool takes before and after pictures of every kind of building without a window.
+- ⬜ **Open:** frame times with the finer buildings were never measured on any graphics level, nor in the browser, on tablets, Linux or macOS. Derelict stations and The Long Quiet stay plain on purpose.
+- ⬜ **Open:** older find, not from this package: in `lively_village_library_1`, `_2` and `lively_village_newsroom_1` the marker of a resident stands on the roof.
+
 ### 🛬 Flying over planets: dive in, fly over the real land, land anywhere (#4789–#4802, #4804) — ✅ 2026-12-29 (client + shaders + Client.Core + Shared + server + data + sounds + tests + docs + tools; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 How it is built: [ATMOSPHERE_FLIGHT.md](docs/developer/ATMOSPHERE_FLIGHT.md), why: [ADR 0025](docs/developer/adr/0025-flying-over-planets-in-the-real-world.md), how to play it: USER_MANUAL "Flying over a planet".
