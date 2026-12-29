@@ -188,6 +188,7 @@ public sealed partial class GameServer
                 Seed = seed,
                 Turns = StableHashing.Index("spstower:turn:" + body, _meta.Seed, 4),
                 Revision = SpsTowerGenerator.RuinRevisionFor(_generator.TerrainGeneration),
+                Look = RefinedWorld,
                 // #3897: the save's guaranteed tower always keeps its guard post (the mission "The Sleeper" needs a tank in
                 // reach); every other tower rolls it by its seed as before. Pinned in the record (post=1) like any other.
                 GuardPost = (guaranteed && SpsTowerRules.GuardPostBox(template) is not null) || SpsTowerGenerator.RollsGuardPost(template, seed),
@@ -216,7 +217,7 @@ public sealed partial class GameServer
     /// plan's revision, then the console, the lamps and the tank (<see cref="SpsTowerGenerator"/>).</summary>
     private LandmarkLayout BuildSpsTowerLayout(LandmarkPlan plan, bool atmosphere)
         => SpsTowerGenerator.Build(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), atmosphere, plan.GuardPost,
-            plan.Revision);
+            plan.Revision, BuildsLook(plan, SpsTowerRules.FeatureKey(plan.Index)));
 
     /// <summary>Seats the planned tower with the guaranteed search (#586) and the footprint registry: dry ground of any relief
     /// the site grade can level — and only where its top stays below the body's atmosphere line (an absolute world row).</summary>
@@ -249,15 +250,22 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------- the record
 
     private string SpsTowerPin(LandmarkPlan plan, bool atmosphere)
-        => new MarkerSettings()
+    {
+        var pin = new MarkerSettings()
             .Set("turns", plan.Turns)
             .Set("rev", plan.Revision)
             .Set("seed", plan.Seed.ToString(CultureInfo.InvariantCulture))
             .Set(GiantWreckAirPin, atmosphere ? 1 : 0)
             .Set(SpsTowerPostPin, plan.GuardPost ? 1 : 0)
             .Set(GiantWreckFingerprintPin, SpsTowerGenerator.Fingerprint(plan.Template))
-            .Set(LandmarkStoragePin, LandmarkOverlayStorage)
-            .ToString();
+            .Set(LandmarkStoragePin, LandmarkOverlayStorage);
+        if (plan.Look)
+        {
+            pin.Set(LandmarkLookPin, 1);
+        }
+
+        return pin.ToString();
+    }
 
     /// <summary>The plan a placed record pins — null (warned) when its template left the content, or changed since it was
     /// stamped (another fingerprint): its blocks stay in the overlay, its tower record stays, nothing else is re-derived.</summary>
@@ -288,6 +296,7 @@ public sealed partial class GameServer
             Seed = seed,
             Turns = pin.GetInt("turns", 0),
             Revision = pin.GetInt("rev", SpsTowerGenerator.RuinRevision),
+            Look = pin.GetInt(LandmarkLookPin, 0) != 0,
             GuardPost = pin.GetInt(SpsTowerPostPin, 0) != 0,
             OriginX = rec.X,
             OriginZ = rec.Z,

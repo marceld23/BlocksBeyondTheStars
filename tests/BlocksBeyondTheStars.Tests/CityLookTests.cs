@@ -146,17 +146,22 @@ public sealed class CityLookTests
 
     public static IEnumerable<object[]> CityKits => Content.StructureKits.Where(k => k.KindOrDefault == StructureKit.KindCity && !k.Underground).Select(k => new object[] { k.Key });
 
-    /// <summary>A whole city of a kit: the G.D.S. ones on their own grid, a metropolis of Earth on a coast.</summary>
-    internal static SettlementStructure Whole(StructureKit kit, long seed, bool look, IReadOnlyList<CityGenerator.OpenZone>? zones = null)
-    {
-        bool earth = kit.Key.StartsWith("city_earth", StringComparison.Ordinal);
-        var layout = !earth ? CityLayoutSpec.FromKit(kit) : MetropolisPlanner.Lay(new MetropolisPlanner.Request
+    private static bool IsEarth(StructureKit kit) => kit.Key.StartsWith("city_earth", StringComparison.Ordinal);
+
+    private static CityLayoutSpec LayoutOf(StructureKit kit, long seed)
+        => !IsEarth(kit) ? CityLayoutSpec.FromKit(kit) : MetropolisPlanner.Lay(new MetropolisPlanner.Request
         {
             Grid = 5,
             Plaza = (2, 2),
             Seed = seed,
             Ground = (gx, gz) => gx + gz > 7 ? new MetropolisPlanner.CellGround(0, 0, 1) : gx + gz == 7 ? new MetropolisPlanner.CellGround(0.7, 0, 0.3) : new MetropolisPlanner.CellGround(1, 0, 0),
         }).Layout;
+
+    /// <summary>A whole city of a kit: the G.D.S. ones on their own grid, a metropolis of Earth on a coast.</summary>
+    internal static SettlementStructure Whole(StructureKit kit, long seed, bool look, IReadOnlyList<CityGenerator.OpenZone>? zones = null)
+    {
+        bool earth = IsEarth(kit);
+        var layout = LayoutOf(kit, seed);
         return CityGenerator.Generate(seed, Content, zones ?? Array.Empty<CityGenerator.OpenZone>(), null, 0.0, new List<string>(), null, layout, kit, CityScenes.Pool,
             terrainGeneration: Refined, suburbPlans: new List<string>(), materials: earth ? ModuleMaterials.FromPalette(Content, CityScenes.Paris) : null, look: look);
     }
@@ -188,6 +193,29 @@ public sealed class CityLookTests
         }
 
         AssertNone(wrong);
+    }
+
+    /// <summary>The trains of Earth ride through the streets of its cities, a hand's breadth from the houses: no canopy hangs into those,
+    /// while the other streets have theirs.</summary>
+    [Fact]
+    public void NothingOfTheLook_HangsIntoAStreetTheTrainsRideThrough()
+    {
+        int streets = 0, elsewhere = 0;
+        foreach (var kit in Content.StructureKits.Where(k => k.KindOrDefault == StructureKit.KindCity && IsEarth(k)))
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var zones = CityGenerator.RailStreets(LayoutOf(kit, seed)).ToList();
+                var (before, after) = (LookView.Of(Whole(kit, seed, look: false)), LookView.Of(Whole(kit, seed, look: true)));
+                streets += zones.Count;
+                foreach (int i in StructureLookProof.Changed(before, after).Where(i => before.Grid.Blocks[i] == 0))
+                {
+                    var p = StructureLookProof.CellOf(before.Grid, i);
+                    Assert.False(zones.Any(z => z.Contains(p.X, p.Z)), $"{kit.Key} seed {seed}: {p}");
+                    elsewhere++;
+                }
+            }
+
+        Assert.True(streets > 0 && elsewhere > 0, $"{streets} streets, {elsewhere} cells");
     }
 
     /// <summary>Planned cities as every planet has them. A gas giant's stands on a deck over the gas: what the look adds stands over a

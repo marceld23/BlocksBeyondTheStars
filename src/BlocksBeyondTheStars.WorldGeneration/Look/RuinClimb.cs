@@ -21,6 +21,9 @@ internal sealed class RuinClimb
 
     private readonly VoxelGrid _grid;
     private readonly List<int>[] _tops; // per column: the heights a player can stand at, from below
+    private readonly List<int>[] _raised; // of these the ones over the floor
+    private readonly BitArray _floor;
+    private readonly int _highestFloor;
     private readonly BitArray[] _maybe = new BitArray[Jumps.Length];
     private readonly BitArray[] _surely = new BitArray[Jumps.Length];
 
@@ -34,12 +37,14 @@ internal sealed class RuinClimb
         _grid = grid;
         _wall = wall;
         _tops = new List<int>[grid.W * grid.L];
-        var floor = new List<int>();
+        _raised = new List<int>[grid.W * grid.L];
+        _floor = new BitArray(grid.W * (grid.H + 1) * grid.L);
         for (int x = 0; x < grid.W; x++)
             for (int z = 0; z < grid.L; z++)
             {
                 int first = Math.Max(0, ground.FloorAt(x, z) + 1);
                 var tops = _tops[(x * grid.L) + z] = new List<int>();
+                var raised = _raised[(x * grid.L) + z] = new List<int>();
                 for (int y = 0; y <= grid.H; y++)
                 {
                     if (!grid.Solid(x, y, z) && !grid.Solid(x, y + 1, z) && (y == first || (y > 0 && grid.Solid(x, y - 1, z))))
@@ -47,7 +52,12 @@ internal sealed class RuinClimb
                         tops.Add(y);
                         if (y <= first)
                         {
-                            floor.Add(Key(x, y, z));
+                            _floor[Key(x, y, z)] = true;
+                            _highestFloor = Math.Max(_highestFloor, y);
+                        }
+                        else
+                        {
+                            raised.Add(y);
                         }
                     }
                 }
@@ -55,8 +65,8 @@ internal sealed class RuinClimb
 
         for (int n = 0; n < Jumps.Length; n++)
         {
-            _maybe[n] = Flood(floor, Jumps[n].Jump, Jumps[n].Far, false);
-            _surely[n] = Flood(floor, Jumps[n].Jump, 2, true);
+            _maybe[n] = Flood(Jumps[n].Jump, Jumps[n].Far, false);
+            _surely[n] = Flood(Jumps[n].Jump, 2, true);
         }
     }
 
@@ -120,15 +130,28 @@ internal sealed class RuinClimb
 
     private int Key(int x, int height, int z) => (((x * (_grid.H + 1)) + height) * _grid.L) + z;
 
-    private BitArray Flood(List<int> floor, double jump, int far, bool sure)
+    /// <summary>The tops a player gets to from the floor. A labyrinth is mostly open floor, so the first jump is asked for from the raised
+    /// tops (is there a floor to come from?) and only the ones reached look further.</summary>
+    private BitArray Flood(double jump, int far, bool sure)
     {
-        var reached = new BitArray(_grid.W * (_grid.H + 1) * _grid.L);
-        floor.ForEach(at => reached[at] = true);
-        var open = new Queue<int>(floor);
+        var reached = new BitArray(_floor);
+        var open = new Queue<(int X, int Top, int Z)>();
+        for (int x = 0; x < _grid.W; x++)
+            for (int z = 0; z < _grid.L; z++)
+            {
+                foreach (int top in _raised[(x * _grid.L) + z])
+                {
+                    if (top - 1 <= _highestFloor + jump && FromFloor(x, top, z, jump, far, sure))
+                    {
+                        reached[Key(x, top, z)] = true;
+                        open.Enqueue((x, top, z));
+                    }
+                }
+            }
+
         while (open.Count > 0)
         {
-            int at = open.Dequeue();
-            int x = at / ((_grid.H + 1) * _grid.L), from = at / _grid.L % (_grid.H + 1), z = at % _grid.L;
+            var (x, from, z) = open.Dequeue();
             if (Over(from, jump))
             {
                 continue;
@@ -137,21 +160,43 @@ internal sealed class RuinClimb
             for (int cx = Math.Max(0, x - far); cx <= Math.Min(_grid.W - 1, x + far); cx++)
                 for (int cz = Math.Max(0, z - far); cz <= Math.Min(_grid.L - 1, z + far); cz++)
                 {
-                    foreach (int to in _tops[(cx * _grid.L) + cz])
+                    foreach (int to in _raised[(cx * _grid.L) + cz])
                     {
-                        int key = Key(cx, to, cz);
-                        bool formed = to > 0 && _grid.ShapeAt(cx, to - 1, cz) != 0; // a statue's arm, a slope: one may get onto its low side
-                        if (to - (formed && !sure ? 1 : 0) <= from + jump && !reached[key]
-                            && (sure ? !formed && Easy(x, from, z, cx, to, cz) : !Walled(x, z, cx, cz, Math.Max(from, to), from + (int)jump + 1)))
+                        if (!reached[Key(cx, to, cz)] && GetsOnto(x, from, z, cx, to, cz, jump, sure))
                         {
-                            reached[key] = true;
-                            open.Enqueue(key);
+                            reached[Key(cx, to, cz)] = true;
+                            open.Enqueue((cx, to, cz));
                         }
                     }
                 }
         }
 
         return reached;
+    }
+
+    private bool FromFloor(int cx, int to, int cz, double jump, int far, bool sure)
+    {
+        for (int x = Math.Max(0, cx - far); x <= Math.Min(_grid.W - 1, cx + far); x++)
+            for (int z = Math.Max(0, cz - far); z <= Math.Min(_grid.L - 1, cz + far); z++)
+            {
+                foreach (int from in _tops[(x * _grid.L) + z])
+                {
+                    if (_floor[Key(x, from, z)] && !Over(from, jump) && GetsOnto(x, from, z, cx, to, cz, jump, sure))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+        return false;
+    }
+
+    /// <summary>One jump from a top to another one.</summary>
+    private bool GetsOnto(int x, int from, int z, int cx, int to, int cz, double jump, bool sure)
+    {
+        bool formed = to > 0 && _grid.ShapeAt(cx, to - 1, cz) != 0; // a statue's arm, a slope: one may get onto its low side
+        return to - (formed && !sure ? 1 : 0) <= from + jump
+            && (sure ? !formed && Easy(x, from, z, cx, to, cz) : !Walled(x, z, cx, cz, Math.Max(from, to), from + (int)jump + 1));
     }
 
     /// <summary>A jump nobody misses: to the next block or straight across a gap one wide, with room for the player all the way.</summary>

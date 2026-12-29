@@ -317,6 +317,7 @@ public sealed partial class GameServer
                 Seed = unchecked((long)StableHashing.Mixed(tryLane + ":seed", _meta.Seed)),
                 Turns = template.IsSource ? 0 : StableHashing.Index(tryLane + ":turn", _meta.Seed, 4),
                 Revision = LandmarkGenerator.RuinRevisionFor(_generator.TerrainGeneration),
+                Look = RefinedWorld,
                 Index = index,
                 Fresh = true,
                 SiteNameKey = site.NameKey,
@@ -352,11 +353,12 @@ public sealed partial class GameServer
     {
         string surface = LandmarkSurfaceBlock();
         bool airless = _world.Planet.IsAirless, underwater = civ.Scope.Underwater;
+        bool look = BuildsLook(plan, CivilizationRules.FeatureKey(civ.Key, plan.Index));
         if (!plan.Template.IsSource)
         {
             var into = new LandmarkBuild();
             foreach (string cut in Raise(CivilizationLayouts.BuildInSlices(plan.Template, civ, plan.Seed, plan.Turns, _content, surface, into,
-                         plan.Revision, airless, underwater), pace))
+                         plan.Revision, airless, underwater, look), pace))
             {
                 yield return cut;
             }
@@ -366,7 +368,7 @@ public sealed partial class GameServer
         }
 
         var built = SourceTemplates.Build(plan.Template, _content, plan.Seed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration,
-            out string failure);
+            out string failure, look: look && !LandmarkRules.IsRuin(plan.Template));
         if (built is null)
         {
             _log.Warn($"Civilization entry '{plan.Template.Key}' ({plan.Template.Source}) cannot be built on '{_world.LocationId}': {failure}.");
@@ -375,7 +377,7 @@ public sealed partial class GameServer
 
         var materials = CivilizationLayouts.MaterialsOf(civ, surface, _content);
         plan.Layout = BuiltConverters.ToLandmarkLayout(built, plan.Template, plan.Seed, _content, surface, plan.Revision,
-            CivilizationLayouts.RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, plan.Seed, _content, materials));
+            CivilizationLayouts.RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, plan.Seed, _content, materials), look);
     }
 
     // ---------------------------------------------------------------- the record
@@ -390,6 +392,11 @@ public sealed partial class GameServer
         if (plan.Template.IsSource)
         {
             pin.Set(SourceTemplates.PinKey, plan.Template.Source);
+        }
+
+        if (plan.Look)
+        {
+            pin.Set(LandmarkLookPin, 1);
         }
 
         if (plan.WaterTop is int top)
@@ -432,6 +439,7 @@ public sealed partial class GameServer
             Seed = seed,
             Turns = pin.GetInt("turns", 0),
             Revision = pin.GetInt("rev", LandmarkGenerator.RuinRevision),
+            Look = pin.GetInt(LandmarkLookPin, 0) != 0,
             OriginX = rec.X,
             OriginZ = rec.Z,
             GroundY = rec.GroundY,

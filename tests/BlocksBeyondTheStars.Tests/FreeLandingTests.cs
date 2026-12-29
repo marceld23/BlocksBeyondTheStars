@@ -492,6 +492,7 @@ public sealed class FreeLandingTests
 
     [Theory]
     [InlineData(null)]
+    [InlineData(WorldDescription.RefinedStructuresGeneration)] // roofs with slopes (#4819)
     [InlineData(37)]
     [InlineData(5)]
     [InlineData(0)]

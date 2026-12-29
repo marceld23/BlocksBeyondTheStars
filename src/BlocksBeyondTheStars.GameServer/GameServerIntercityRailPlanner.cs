@@ -573,7 +573,7 @@ public sealed partial class GameServer
     private IntercityStation StationFor(SettlementInstance s, int heading, double partnerX, double partnerZ)
     {
         int circ = _world.Circumference;
-        var structure = RailStationGenerator.Generate(heading, _content);
+        var structure = RailStationGenerator.Generate(heading, _content, _generator.TerrainGeneration);
         int w = structure.Width, l = structure.Length;
         double sCx = (s.Min.X + s.Max.X) * 0.5;
         double px = sCx + WorldConstants.WrapDeltaX(partnerX - sCx, circ);
@@ -600,14 +600,14 @@ public sealed partial class GameServer
     }
 
     /// <summary>A station from its pinned parts (heading, origin, seat, the hall's shape): the structure is regenerated, the
-    /// markers placed.</summary>
+    /// markers placed. The save's terrain generation decides its look (#4819), so every load rebuilds the hall that stands.</summary>
     private IntercityStation BuildStation(string settlementName, int heading, Vector3i origin, string seat, SettlementStructure? structure = null,
         IntercityHallShape shape = default)
     {
         int circ = _world.Circumference;
         structure ??= shape.Guardian
-            ? GuardianStationGenerator.Generate(heading, _content) // #4505
-            : RailStationGenerator.Generate(heading, _content, shape.Platforms, shape.Through);
+            ? GuardianStationGenerator.Generate(heading, _content, _generator.TerrainGeneration) // #4505
+            : RailStationGenerator.Generate(heading, _content, shape.Platforms, shape.Through, _generator.TerrainGeneration);
         var st = new IntercityStation
         {
             SettlementName = settlementName,

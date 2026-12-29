@@ -104,7 +104,7 @@ public sealed partial class StructureSourceTests
 
         var kit = Content.KitsFor(StructureKit.KindStation, null, null, null).First();
         var composed = StationKitComposer.Compose(kit, key => Content.TemplateByKey(StructureKit.KindStation, key), SeedB, Content, out _, out _,
-            terrainGeneration: WorldDescription.CurrentTerrainGeneration); // the request's default generation furnishes the rooms (#4341)
+            terrainGeneration: Generation); // the request's generation furnishes the rooms (#4341)
         Assert.NotNull(composed);
         AssertSame(Build("station_kit", SeedB, ("kit", kit.Key)), composed!);
     }
@@ -142,7 +142,7 @@ public sealed partial class StructureSourceTests
             .OrderBy(c => StableHashing.Unit($"gds_ruin:cross:{c.I}:{c.J}", SeedA)).First();
         var pool = Content.SettlementTemplates.Where(t => t.IsModule).ToList();
         var layout = AncientRuinGenerator.Compose(SeedA, Content, spec, kit, pool, new List<string>(), cross.I, cross.J,
-            terrainGeneration: WorldDescription.CurrentTerrainGeneration); // the request's default generation (#3516)
+            terrainGeneration: Generation); // the request's generation (#3516)
 
         var b = Build("ancient_ruin", SeedA);
         int shift = b.GroundRow;

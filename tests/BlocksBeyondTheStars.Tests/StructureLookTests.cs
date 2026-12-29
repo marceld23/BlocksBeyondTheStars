@@ -121,9 +121,10 @@ public sealed class StructureLookTests
     // ---------------------------------------------------------------- the gate
 
     [Fact]
-    public void Gate_OpensAtItsGeneration_AndIsNotSwitchedOn()
+    public void Gate_OpensAtItsGeneration_AndNewWorldsHaveIt()
     {
         Assert.Equal(64, WorldDescription.RefinedStructuresGeneration);
+        Assert.True(StructureLook.For(WorldDescription.CurrentTerrainGeneration));
         Assert.False(StructureLook.For(63));
         Assert.True(StructureLook.For(64));
         Assert.Equal(5, SettlementPlan.RevisionFor(64));

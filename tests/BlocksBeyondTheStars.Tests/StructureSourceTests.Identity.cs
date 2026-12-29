@@ -19,14 +19,16 @@ namespace BlocksBeyondTheStars.Tests;
 /// </summary>
 public sealed partial class StructureSourceTests
 {
-    /// <summary>The generation a request builds for by default — the generators are called with it too (#3516: the ruins,
-    /// monuments, G.D.S. ruins and SPS labs of generation 38 decay through the shared ruin pass).</summary>
-    private const int Generation = WorldDescription.CurrentTerrainGeneration;
+    /// <summary>The newest generation without the refined look — the request and the generators both get it (#3516: the ruins,
+    /// monuments, G.D.S. ruins and SPS labs of generation 38 decay through the shared ruin pass). The same comparison with the look
+    /// on is <see cref="StructureSourceLookTests"/>'s (#4805).</summary>
+    private const int Generation = WorldDescription.RefinedStructuresGeneration - 1;
 
     private static BuiltStructure Build(string key, long seed, params (string Key, string Value)[] values)
         => StructureSources.Get(key)!.Build(new StructureBuildRequest(Content, seed)
         {
             Params = values.ToDictionary(v => v.Key, v => v.Value, StringComparer.Ordinal),
+            Generation = Generation,
         });
 
     private static void AssertSame(BuiltStructure b, SettlementStructure s, int yShift = 0)

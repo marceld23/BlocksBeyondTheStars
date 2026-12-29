@@ -5168,24 +5168,13 @@ public sealed partial class GameServer
         var current = _world.GetBlock(pos);
         var (dropTint, dropGlow) = _world.GetModifier(pos); // read the dye/glow BEFORE clearing, to recover it into the drop
         int dropDescriptor = _world.GetShape(pos);
-        int dropShape = ShapeCode.ShapeOf(dropDescriptor); // recover the FORM (orientation is re-derived on re-place)
+        int dropShape = DroppedForm(def, pos, dropDescriptor); // recover the FORM (orientation is re-derived on re-place)
         // Recover the paint design into the drop too — the same round trip dye and form make. Only a LIVE
         // design travels; a wiped one is dropped here so the tombstoned id never rides an item into a stack.
         int dropDesign = ShapeCode.DesignOf(dropDescriptor);
         if (!IsLivePaintDesign(dropDesign))
         {
             dropDesign = 0;
-        }
-
-        if (PropShapes.IsStampedForm(def.Key, dropShape))
-        {
-            // A prop's server-stamped form is not player data — dropping it plain keeps the mined item
-            // stacking with crafted ones (a "bed#s01" would never merge with a "bed"). Asking the shared
-            // helper rather than comparing against the ONE default matters for the ladder (#909), which is
-            // stamped as a wall plate OR a free-standing pole: the pole form would otherwise drop as its own
-            // item key, split the stack, and then place as a plate anyway (the ladder item is not shapeable,
-            // so a shape suffix on it is ignored at place time).
-            dropShape = 0;
         }
 
         // Work out exactly what this break yields. Nothing here can fail any more: what the player cannot

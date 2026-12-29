@@ -162,9 +162,9 @@ public sealed class TintedBlocksTests : IDisposable
         }
         catch { }
     }
-    /// <summary>#1834: the ruin stamps build narrow pillars (BlockShape.Post) and glowing runes from these two
-    /// blocks; mining recovers form and glow into the item, and placing must keep them — before, both keys were
-    /// missing from the shapeable/tintable set and every "Alter Ziegel · Pfeiler" came back as a plain cube.</summary>
+    /// <summary>#1834: ancient brick shaped into a pillar and a glowing rune keep form and glow when they are placed —
+    /// before, both keys were missing from the shapeable/tintable set. What a ruin's own pillar gives when it is mined:
+    /// <c>DroppedFormTests</c>.</summary>
     [Fact]
     public void RuinMasonry_KeepsItsFormAndGlow_OnPlacement()
     {

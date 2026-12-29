@@ -119,6 +119,10 @@ public sealed partial class GameServer
         /// stall the tick and bloat the save).</summary>
         public bool ForceOverlay;
 
+        /// <summary>#4819: a landmark, a civilization's site or a guide tower of a world of refined structures (its record's
+        /// <c>look=1</c>): its cells are written with their look. A record without the pin stays plain for ever.</summary>
+        public bool Look;
+
         /// <summary>#4766: a giant wreck built with its ship's trim (its record's <c>trim=1</c>).</summary>
         public bool Trimmed;
 
@@ -370,23 +374,29 @@ public sealed partial class GameServer
         if (plan.Fresh)
         {
             plan.Revision = LandmarkGenerator.RuinRevisionFor(PipelineGeneration(_generator.TerrainGeneration));
+            plan.Look = RefinedWorld; // the save's own generation: a map world in an old save stays plain
         }
 
+        bool look = BuildsLook(plan, LandmarkFeature(plan.Index));
         if (plan.Template.IsSource)
         {
-            plan.Layout = BuildSourceLandmark(plan.Template, plan.Seed, plan.Revision);
+            plan.Layout = BuildSourceLandmark(plan.Template, plan.Seed, plan.Revision, look);
             yield break;
         }
 
         var into = new LandmarkBuild();
         foreach (string cut in Raise(LandmarkGenerator.BuildInSlices(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), into,
-                     ruin: null, plan.Revision), pace))
+                     ruin: null, plan.Revision, look: look), pace))
         {
             yield return cut;
         }
 
         plan.Layout = into.Layout;
     }
+
+    /// <summary>#4819: whether a plan's layout is built with its look now — only while its cells are still to be written. Later loads
+    /// need the markers alone, which the look never moves, and are spared the time.</summary>
+    private bool BuildsLook(LandmarkPlan plan, string feature) => plan.Look && !FeatureStamped(feature);
 
     /// <summary>What a landmark keeps clear of: every pad (with a wide margin), the wreck site, the settlements, the rail
     /// line and its ruin, the lodges, the Sounder sites, the fallen ruins, the monuments, the camps, the factories, the labs.</summary>
@@ -460,6 +470,9 @@ public sealed partial class GameServer
 
     // ---------------------------------------------------------------- the record
 
+    /// <summary>The pin of a landmark's, a civilization site's or a guide tower's record that was stamped with its look (#4819).</summary>
+    internal const string LandmarkLookPin = "look";
+
     private string LandmarkPin(LandmarkPlan plan)
     {
         var pin = new MarkerSettings()
@@ -474,6 +487,11 @@ public sealed partial class GameServer
         if (LandmarkOverlayWorld || plan.ForceOverlay)
         {
             pin.Set(LandmarkStoragePin, LandmarkOverlayStorage); // generation 39: its cells are one structure overlay (GameServerLandmarkOverlay.cs)
+        }
+
+        if (plan.Look)
+        {
+            pin.Set(LandmarkLookPin, 1);
         }
 
         return pin.ToString();
@@ -509,6 +527,7 @@ public sealed partial class GameServer
             Seed = seed,
             Turns = pin.GetInt("turns", 0),
             Revision = pin.GetInt("rev", 1), // #3515: replay through the revision it was stamped with
+            Look = pin.GetInt(LandmarkLookPin, 0) != 0,
             OriginX = rec.X,
             OriginZ = rec.Z,
             GroundY = rec.GroundY,
