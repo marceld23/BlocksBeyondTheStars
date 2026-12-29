@@ -837,6 +837,7 @@ public sealed partial class GameServer
     {
         EnsureGuardianSystemInGalaxy();
         LoadWorld(GuardianCorePlanetType(), GuardianCoreBodyId);
+        MarkBodyVisited(GuardianCoreBodyId);
         return _worlds.Active.CoreChamberCenter;
     }
 

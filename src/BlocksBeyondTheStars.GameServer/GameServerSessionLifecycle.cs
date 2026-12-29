@@ -126,7 +126,7 @@ public sealed partial class GameServer
     /// <summary>Drops the body the leaver was on from memory when nobody is left there (its edits are persisted).</summary>
     private void UnloadLeftWorld(string loc)
     {
-        if (!string.IsNullOrEmpty(loc) && loc != _meta.ActiveLocationId && !OccupiedLocations().Contains(loc))
+        if (!string.IsNullOrEmpty(loc) && loc != _meta.ActiveLocationId && !OccupiedLocations().Contains(loc) && !_worldLoadSystem.SomebodyComes(loc))
         {
             // Move the cursor off the world we're about to drop, back to the (always-resident) default body. Without this
             // the Unload would target the world the disconnect just made Active and silently no-op, leaking that world

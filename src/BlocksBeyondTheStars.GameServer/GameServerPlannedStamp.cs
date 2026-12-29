@@ -163,7 +163,7 @@ public sealed partial class GameServer
     /// </summary>
     private void ReservePlanGround(string kind, SettlementPlan plan, Vector3i origin, int groundY, string seat)
     {
-        if (!_siteGroundOpen || !GeographyWorld || !_worlds.Active.VirginAtLoad || seat is not ("flat" or "slope" or "shelf"))
+        if (!SiteGroundOpen || seat is not ("flat" or "slope" or "shelf"))
         {
             return;
         }

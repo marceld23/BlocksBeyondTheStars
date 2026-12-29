@@ -128,6 +128,7 @@ public sealed partial class GameServer
         }
 
         LoadWorld(type, body.Id);
+        MarkBodyVisited(body.Id);
         return true;
     }
 

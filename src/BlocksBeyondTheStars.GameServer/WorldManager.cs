@@ -703,6 +703,9 @@ internal sealed class WorldManager
 
     private readonly Dictionary<string, LoadedWorld> _loaded = new();
 
+    /// <summary>The worlds whose load has not come to its end yet: one that loads in steps, and now and then one that loads at once.</summary>
+    private readonly Dictionary<string, LoadedWorld> _loading = new();
+
     /// <summary>The world the server is currently operating on (the "Active cursor"). In the multi-world
     /// tick it is set to each occupied world in turn, and to a player's world before handling their
     /// messages. Settable within the assembly so the tick can move the cursor.</summary>
@@ -720,41 +723,34 @@ internal sealed class WorldManager
     /// <summary>How many worlds are currently resident.</summary>
     public int Count => _loaded.Count;
 
-    /// <summary>(Re)builds the world for a body and makes it active, NOT caching it — the single-world
-    /// path (Start + travel today). Multi-world uses <see cref="GetOrCreate"/> instead.</summary>
-    public LoadedWorld Activate(PlanetType planet, string locationId, int circumference)
+    /// <summary>Creates the world of a body whose load begins and makes it active WITHOUT listing it (#4789): until
+    /// <see cref="Adopt"/>, <see cref="Loaded"/>, <see cref="IsLoaded"/>, <see cref="Find"/> and <see cref="Count"/> do not know it.</summary>
+    public LoadedWorld CreateLoading(PlanetType planet, string locationId, int circumference)
     {
-        Active = new LoadedWorld
+        var world = new LoadedWorld
         {
             World = new ServerWorld(_content, _generator, _repo, planet, locationId, circumference),
             LocationId = locationId,
             PlanetType = planet.Key,
         };
-        return Active;
+        _loading[locationId] = world;
+        Active = world;
+        return world;
     }
 
-    /// <summary>Returns the resident world for a body, creating (and caching) a fresh one if absent. Sets
-    /// it active. <paramref name="isNew"/> tells the caller to run the one-time world init/stamp.</summary>
-    public LoadedWorld GetOrCreate(PlanetType planet, string locationId, int circumference, out bool isNew)
+    /// <summary>The last step of its load is done: from here on everybody sees this world.</summary>
+    public void Adopt(LoadedWorld world)
     {
-        if (_loaded.TryGetValue(locationId, out var w))
-        {
-            isNew = false;
-            Active = w;
-            return w;
-        }
-
-        w = new LoadedWorld
-        {
-            World = new ServerWorld(_content, _generator, _repo, planet, locationId, circumference),
-            LocationId = locationId,
-            PlanetType = planet.Key,
-        };
-        _loaded[locationId] = w;
-        isNew = true;
-        Active = w;
-        return w;
+        _loading.Remove(world.LocationId);
+        _loaded[world.LocationId] = world;
     }
+
+    /// <summary>The load of a body broke off: its half world is gone.</summary>
+    public void DropLoading(string locationId) => _loading.Remove(locationId);
+
+    /// <summary>Whether a body's world is resident or being built. Clean-ups of what worlds keep outside of themselves ask this,
+    /// not <see cref="IsLoaded"/>: a half world still needs what its first steps have written.</summary>
+    public bool IsLoadedOrLoading(string locationId) => _loaded.ContainsKey(locationId) || _loading.ContainsKey(locationId);
 
     /// <summary>Points the Active cursor at an already-resident world. Returns false if it isn't loaded.</summary>
     public bool SetActive(string locationId)
