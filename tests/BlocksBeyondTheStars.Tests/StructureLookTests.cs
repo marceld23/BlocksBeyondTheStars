@@ -281,6 +281,29 @@ public sealed class StructureLookTests
     }
 
     [Fact]
+    public void CorniceOverPillars_IsCutOverItsWholeLength()
+    {
+        var site = new Site(15, 9, 9).Box(2, 1, 2, 12, 6, 6);
+        site.Box(3, 1, 2, 6, 4, 2, "air").Box(8, 1, 2, 11, 4, 2, "air"); // deep between the pillars: covered, but no room
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Ramp] = 24, [BlockShape.CornerRamp] = 4 }, Forms(site, Refined(site, Edges)));
+    }
+
+    /// <summary>The same deck over the same walls: a cut may lie over a hall that stands open, not over a room behind a door.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 16)]
+    public void DeckOverARoom_StaysWhole(bool door, int cut)
+    {
+        var site = new Site(9, 9, 9).Box(1, 1, 1, 7, 5, 7).Box(2, 1, 2, 6, 5, 6, "air").Box(2, 6, 2, 6, 6, 6).Box(4, 1, 1, 5, 3, 1, "air");
+        if (door)
+        {
+            site.Mark("door_slide", 4, 1, 1, DoorWall.AlongX);
+        }
+
+        Assert.Equal(cut, Forms(site, Refined(site, Edges)).Values.Sum());
+    }
+
+    [Fact]
     public void Merlons_KeepTheirCubes_AndGetSlabsBetween()
     {
         var site = new Site(11, 9, 11).Box(1, 1, 1, 9, 5, 9);
