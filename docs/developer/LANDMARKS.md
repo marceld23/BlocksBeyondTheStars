@@ -108,7 +108,9 @@ streams are in saved worlds.
 `LandmarkGenerator.Build(template, seed, turns, content, surface)` reads the body into a voxel grid, turns it by
 quarter turns, resolves the material tokens (`@wall` … follow the planet) and — for a ruin — runs `StructureRuiner`.
 Every choice is a stateless function of seed, lane and cell (hashes and value noise), so the same seed gives the same
-ruin and no step moves another:
+ruin and no step moves another. A giant of millions of cells takes up to seconds, so a world loaded while others play builds it
+with `LandmarkGenerator.BuildInSlices` (a giant wreck: `GiantShipGenerator.BuildPlanetInSlices`), which stops after every slab of
+the grid; `Build` is the same code run through. The steps:
 
 1. **Crumbled patches** — in coherent patches of columns (2-D value noise) everything above a cut height falls: a
    tower loses one flank of its top.

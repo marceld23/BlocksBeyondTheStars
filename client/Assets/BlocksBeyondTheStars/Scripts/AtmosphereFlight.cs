@@ -50,7 +50,7 @@ namespace BlocksBeyondTheStars.Client
         private float _nextPose;
         private FlyingShipHull _hull;
         private FlyingShipSound _sound;
-        private float _lingerUntil; // the ship of a flight that is over, still in the picture; 0 = none
+        private bool _lingers; // the ship of a flight that is over is still in the picture
 
         /// <summary>The ship in the scene, null while nobody flies: with the last word of the flight already, though the hull may be seen
         /// a moment longer.</summary>
@@ -132,7 +132,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (!Game.Airborne)
             {
-                return HoldAfterTheFlight();
+                return HoldAfterTheFlight(Game.WorldDeltaTime);
             }
 
             if (!_active)
@@ -154,7 +154,9 @@ namespace BlocksBeyondTheStars.Client
         private void Enter()
         {
             _active = true;
-            _lingerUntil = 0f;
+            _lingers = false;
+            ForgetLanding();
+            ResetPads();
             var space = Entry != null ? Entry.Space : null;
             bool dived = Game.Air.Source != AirborneSources.LiftOff;
             LookFrom(dived && space != null && space._viewMode == 1); // a dive keeps its view, a lift-off is seen from behind
@@ -183,11 +185,13 @@ namespace BlocksBeyondTheStars.Client
             _sinceLook = float.MaxValue;
             _nextPose = 0f;
             _cameraKnown = false;
+            ApproachFromHere();
         }
 
         /// <summary>The server's last word on the flight and what comes next may arrive in different frames. Until then ship and
         /// camera stand still; nobody falls out of the sky.</summary>
-        private bool HoldAfterTheFlight()
+        /// <param name="dt">The time that counts as held: the frame's, and 0 for a second look in the same frame.</param>
+        private bool HoldAfterTheFlight(float dt)
         {
             if (!_active)
             {
@@ -198,8 +202,18 @@ namespace BlocksBeyondTheStars.Client
             var next = FlightReleaseRule.Decide(Game.SpaceViewActive, Player.AwaitsGround, Game.InSpace, _held);
             if (next == FlightRelease.Keep)
             {
-                _held += Game.AwaitingRespawnConfirm ? 0f : Game.WorldDeltaTime; // the choice of a respawn takes as long as it takes
+                _held += Game.AwaitingRespawnConfirm ? 0f : dt; // the choice of a respawn takes as long as it takes
                 PlacePlayer();
+                Show(0f);
+                return true;
+            }
+
+            if (next == FlightRelease.ToGround && AwaitsParkedShip())
+            {
+                // The body is at its place already and lets the ground come; the picture stays up here until the film can take it.
+                Player.RideShip();
+                Game.PlayerPosition = Player.transform.position;
+                _held += dt;
                 Show(0f);
                 return true;
             }
@@ -208,10 +222,20 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        /// <summary>Looks once more, later in the same frame, whether the picture can be given away now.</summary>
+        internal void LetGoIfReady() => HoldAfterTheFlight(0f);
+
+        /// <summary>A landing whose film cannot begin yet, because the parked ship is not in the scene: a slow machine may need a few
+        /// frames for it.</summary>
+        private bool AwaitsParkedShip()
+            => Entry is { Route: AirRoute.AirToGround } && _held < FlightReleaseRule.LongestHold
+                && Game.Views.Transitions is { AirTouchdownReady: false };
+
         private void Leave(bool toSpace)
         {
             _active = false;
             _held = 0f;
+            ForgetLanding();
             _sound?.Stop();
             Player.LeaveShip(toSpace);
             if (toSpace)
@@ -231,7 +255,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 // The landing film flies the parked hull from here. This one stays in its place until the film shows that.
                 _hull?.SetDrawn(true);
-                _lingerUntil = Time.time + FlightReleaseRule.LongestHold;
+                _lingers = true;
             }
             else
             {
@@ -241,20 +265,20 @@ namespace BlocksBeyondTheStars.Client
 
         private void DropShip()
         {
-            _lingerUntil = 0f;
+            _lingers = false;
             _hull?.Destroy();
             _hull = null;
         }
 
         private void LateUpdate()
         {
-            if (_lingerUntil <= 0f)
+            if (!_lingers)
             {
                 return;
             }
 
             bool filmRuns = Game.Views.Transitions is { Busy: true };
-            if (filmRuns || Entry == null || Entry.Route != AirRoute.AirToGround || Time.time >= _lingerUntil)
+            if (filmRuns || Entry == null || Entry.Route != AirRoute.AirToGround) // it always ends by itself
             {
                 DropShip();
             }
@@ -272,6 +296,7 @@ namespace BlocksBeyondTheStars.Client
         {
             FollowWorldAndSettings();
             bool frozen = Player.ControlFrozenByUi || Game.AwaitingRespawnConfirm;
+            frozen |= TickPads();
             bool held = Entry != null && Entry.HoldsPilot;
             if (!frozen && InputMap.Down(InputAction.ToggleThirdPerson) && !VoiceChat.TalkKeyClaims(InputAction.ToggleThirdPerson))
             {
@@ -319,7 +344,11 @@ namespace BlocksBeyondTheStars.Client
                 _pose = pose;
                 _model.Reset(pose);
                 _model.ViewPitch += dt > 0f ? _input.PitchDelta : 0f;
-                LookAtTheGround(dt);
+                if (!Landing)
+                {
+                    LookAtTheGround(dt); // a landing looks for itself
+                }
+
                 return;
             }
 
@@ -356,7 +385,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>After a long way in one direction the scene goes back by whole laps, all of it in this one frame.</summary>
         private void GoRoundTheWorld()
         {
-            if (!LapShift.Wanted(_pose.X, _pose.Z, Game.Circumference, out float dx, out float dz))
+            if (!LapShift.Wanted(_pose.X, _pose.Z, Game.Circumference, out float dx, out float dz) && !_approach.WantsHome(out dx, out dz))
             {
                 return;
             }
@@ -364,6 +393,7 @@ namespace BlocksBeyondTheStars.Client
             var delta = new Vector3(dx, 0f, dz);
             _pose = new AirPose(_pose.X + dx, _pose.Y, _pose.Z + dz, _pose.Yaw, _pose.Pitch, _pose.Bank, _pose.Speed);
             _model.ShiftBy(dx, dz);
+            _approach.ShiftBy(dx, dz);
             _hull?.ShiftBy(delta);
             _cameraAt += delta;
             PlacePlayer(); // the chunks go to the copy that is nearest to the player

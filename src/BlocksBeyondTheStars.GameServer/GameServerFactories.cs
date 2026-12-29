@@ -88,20 +88,20 @@ public sealed partial class GameServer
     /// <summary>Test seam (#2070).</summary>
     public bool InFactoryAirForTest(Vector3f pos) => InFactoryAir(pos);
 
-    private void StampFactories()
+    private IEnumerable<string> StampFactories(WorldLoadPace pace)
     {
         _factories.Clear();
 
         var planet = _world.Planet;
         if (!StructureConditionsHold(StructureTypeRules.Factory, planet)) // #3517: not airless, as shipped
         {
-            return; // factories belong to once-industrialised worlds, not bare airless rocks
+            yield break; // factories belong to once-industrialised worlds, not bare airless rocks
         }
 
         double factor = _meta.Description.Settlements.StructureFactor();
         if (factor <= 0)
         {
-            return;
+            yield break;
         }
 
         // #2067: recipes marked factoryPool:false (Toxica-Maxima's ore washes) never enter the seeded roll — only a type that
@@ -113,7 +113,7 @@ public sealed partial class GameServer
             .ToList();
         if (factoryRecipes.Count == 0)
         {
-            return;
+            yield break;
         }
 
         bool gen15 = _meta.Description.TerrainGeneration >= Shared.World.WorldDescription.ToxicaMaximaGeneration;
@@ -146,7 +146,7 @@ public sealed partial class GameServer
         count = PinnedCount("factory", count); // #3513: drawn above as always, pinned at the first run
         if (count <= 0)
         {
-            return;
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -181,6 +181,11 @@ public sealed partial class GameServer
 
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a factory";
+            }
+
             long instSeed = fSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
 
@@ -235,13 +240,23 @@ public sealed partial class GameServer
             else
             {
                 // #2070: on an industrial type the FIRST hall stands in sight of the pad (the near ring, ≤ 80 blocks).
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
-                        wantIsland: false, SeatPolicyOf(StructureTypeRules.Factory, SeatPolicy.Factory), avoidPlayerEdits: false,
-                        out origin, out groundY, out _, out seat, nearDistance: typedCount && i == 0 ? 80 : 0, siteKind: StructureTypeRules.Factory))
+                var find = new SeatSearch(structure, RngFor(instSeed, "search"), reserved, SeatPolicyOf(StructureTypeRules.Factory, SeatPolicy.Factory))
+                {
+                    NearDistance = typedCount && i == 0 ? 80 : 0,
+                    SiteKind = StructureTypeRules.Factory,
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
                 {
                     RecordPlacementSkip("factory", i);
                     continue;
                 }
+
+                (origin, groundY, _, seat) = find;
 
                 name = UniqueName(FactoryName(RngFor(instSeed, "name")), usedNames);
                 RecordPlacement("factory", i, origin, groundY, onIsland: false, seat, name);
@@ -270,20 +285,17 @@ public sealed partial class GameServer
         ReportStamp("factory", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         // #1990: a factory hall's voxels go into the world once — a later load leaves what the players made of it.
         var fresh = placed.FindAll(e => !StructureBlocksStamped(e.Item1));
         if (fresh.Count > 0)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(fresh.SelectMany(e => StampSettlementBlocks(e.P, surface, pace))))
             {
-                foreach (var (p, _) in fresh)
-                {
-                    StampSettlementBlocks(p, surface);
-                }
-            });
+                yield return cut;
+            }
 
             foreach (var (p, _) in fresh)
             {

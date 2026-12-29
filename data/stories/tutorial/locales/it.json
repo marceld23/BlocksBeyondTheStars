@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Ricerca un progetto",
   "story.tutorial.b5.research.hint": "Il più economico è il Pennello: 4 bacche e 1 lastra di ferro. Ricercalo nella tua cabina di pilotaggio.",
   "story.tutorial.b5.fragments.start": "I progetti più grandi richiedono anche frammenti di dati. Li trovi negli archivi dati, nei relitti e nelle rovine.",
-  "story.tutorial.b6.launch.start": "È ora di volare! Vai alla cabina di pilotaggio della nave, premi {key:Interact} e scegli Decolla.",
+  "story.tutorial.b6.launch.start": "È ora di volare! Vai alla cabina di pilotaggio della nave, premi {key:Interact} e scegli «In orbita».",
   "story.tutorial.b6.launch.chip": "Decolla nello spazio",
   "story.tutorial.b6.fly.start": "Pilota con {key:Move} e {key:Look}. La carta ({key:FlightMap}) imposta i waypoint. Vola per un tratto.",
   "story.tutorial.b6.fly.chip": "Vola un po'",

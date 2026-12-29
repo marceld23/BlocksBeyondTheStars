@@ -24,8 +24,8 @@ namespace BlocksBeyondTheStars.GameServer;
 public sealed partial class GameServer
 {
     /// <summary>Makes the lines the active world's, then stamps every line whose voxels are not in the world yet (each in
-    /// its own transaction, marked after it), and logs each.</summary>
-    private void BuildIntercityLines(IReadOnlyList<IntercityPlan> lines, PlanetType planet, Stopwatch sw)
+    /// its own transactions, marked after them), and logs each.</summary>
+    private IEnumerable<string> BuildIntercityLines(IReadOnlyList<IntercityPlan> lines, PlanetType planet, Stopwatch sw, WorldLoadPace pace)
     {
         ActivateIntercity(lines);
         var surface = IntercitySurface(planet);
@@ -41,8 +41,14 @@ public sealed partial class GameServer
             string feature = IntercityFeatureOf(line.LineIndex);
             if (!FeatureStamped(feature))
             {
-                _repo.RunInTransaction(() => (carved, trees) = StampIntercityVoxels(line, surface));
-                MarkFeatureStamped(feature); // after the transaction: a crash mid-stamp re-stamps, never half-marks
+                var work = NewIntercityStampWork(line, surface, 0, line.Pylons.Count - 1);
+                foreach (string cut in InTransactions(StampIntercityVoxels(work, pace)))
+                {
+                    yield return cut;
+                }
+
+                (carved, trees) = (work.Carved, work.Trees);
+                MarkFeatureStamped(feature); // after the last transaction: a crash mid-stamp re-stamps, never half-marks
             }
 
             string which = line.LineIndex == 0 ? string.Empty : " " + line.LineIndex.ToString(CultureInfo.InvariantCulture); // line 0: the line as it always logged
@@ -228,10 +234,14 @@ public sealed partial class GameServer
     // Voxels (once)
     // =====================================================================================================
 
-    /// <summary>Stamps a line's stations, its pylon columns and its corridor. Returns the corridor cells and tree cells
-    /// cleared. Must run inside a repo transaction.</summary>
-    private (int Carved, int Trees) StampIntercityVoxels(IntercityPlan plan, string surface)
-        => StampIntercityVoxels(plan, surface, 0, plan.Pylons.Count - 1);
+    /// <summary>Stamps a line's stations, its pylon columns and its corridor (inside the caller's transactions).</summary>
+    private IEnumerable<string> StampIntercityVoxels(IntercityStampWork work, WorldLoadPace pace)
+    {
+        while (!AdvanceIntercityStamp(work, pace.Deadline, missing: null))
+        {
+            yield return "an intercity line";
+        }
+    }
 
     /// <summary>The corridor of one span: first exactly the cells <c>LinkClear</c> checks (so the generated link passes the
     /// player's own clearance rule), then the wagon's whole box (3 wide, 3.2 high over its floor) swept along the straight

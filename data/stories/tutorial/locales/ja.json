@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "設計図を研究する",
   "story.tutorial.b5.research.hint": "いちばん安いのはペイントツール：ベリー4つと鉄板1枚。自分の船のコックピットで研究してください。",
   "story.tutorial.b5.fragments.start": "大きな設計図には、データ断片も必要です。データキャッシュ、残骸、遺跡で見つかります。",
-  "story.tutorial.b6.launch.start": "飛ぶ時間です！船のコックピットへ行き、{key:Interact}を押して「発進」を選んでください。",
+  "story.tutorial.b6.launch.start": "飛ぶ時間です！船のコックピットへ行き、{key:Interact}を押して「軌道へ」を選んでください。",
   "story.tutorial.b6.launch.chip": "宇宙へ発進する",
   "story.tutorial.b6.fly.start": "{key:Move}と{key:Look}で操縦します。星図（{key:FlightMap}）でウェイポイントを設定できます。少し飛んでみましょう。",
   "story.tutorial.b6.fly.chip": "少し飛ぶ",

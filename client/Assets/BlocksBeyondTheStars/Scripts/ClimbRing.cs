@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client
 
         private const float KeyHeld = 0.5f;
 
-        private readonly PressRing _ring = new PressRing(goesOn: true);
+        private readonly PressRing _ring = new PressRing(patience: 0f);
         private RingWidget _widget;
         private int _frame = -1;
         private bool _offered;

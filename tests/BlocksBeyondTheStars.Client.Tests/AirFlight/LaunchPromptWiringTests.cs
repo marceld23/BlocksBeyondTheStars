@@ -51,6 +51,19 @@ public sealed class LaunchPromptWiringTests
             "Game.SetMenuOwner(this, true);");
     }
 
+    /// <summary>The Enter that presses "Fly yourself" must not open the chat: it would hold the controls of the ship that lifts off.</summary>
+    [Fact]
+    public void TheKeyThatAnswers_OpensNoChat()
+    {
+        foreach (string answer in new[] { "Confirm", "FlySelf", "Decline" })
+        {
+            InOrder(Method(Prompt, $"private void {answer}()"), "TakeKeyPress();", "Close();");
+        }
+
+        Assert.Contains("private void TakeKeyPress() => Game?.MarkMenuInputHandled();", Prompt);
+        Assert.Contains("!Game.MenuInputHandledThisFrame", Method(ClientTestPaths.ScriptPartsText("ChatUi"), "private void HandleKeys()"));
+    }
+
     [Fact]
     public void AskingForALiftOff_TakesEverythingBack_WhenNobodyLiftsOff()
     {
@@ -79,6 +92,6 @@ public sealed class LaunchPromptWiringTests
         InOrder(late, "_frame != Time.frameCount", "_offered = false;", "GameBootstrap.HudHidden", "_widget.Show(_ring.Fill", "_widget.Hide();");
         Assert.DoesNotContain("Fill > 0f", late);
         Assert.Contains("\"ui.air.climb_ring\"", Ring);
-        Assert.Contains("goesOn: true", Ring);
+        Assert.Contains("new PressRing(patience: 0f)", Ring);
     }
 }

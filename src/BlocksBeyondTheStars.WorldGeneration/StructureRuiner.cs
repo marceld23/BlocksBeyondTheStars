@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
@@ -141,42 +142,126 @@ internal sealed partial class StructureRuiner
     public static void Run(VoxelGrid grid, GameContent content, long seed, string profile, double strength, int groundRow,
         IReadOnlyList<Vector3i> markerCells, string surfaceBlock, int revision, RuinOptions? options)
     {
+        foreach (int _ in RunInSlices(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, revision, options))
+        {
+        }
+    }
+
+    /// <summary>The same pass, a slice of the grid per step, for whoever must not wait for all of it at once.</summary>
+    private static IEnumerable<int> RunInSlices(VoxelGrid grid, GameContent content, long seed, string profile, double strength, int groundRow,
+        IReadOnlyList<Vector3i> markerCells, string surfaceBlock, int revision, RuinOptions? options)
+    {
         var r = new StructureRuiner(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock,
             options ?? new RuinOptions(), revision);
-        r.Decay();
-        r.Finish();
+        foreach (int cut in r.Decay())
+        {
+            yield return cut;
+        }
+
+        foreach (int cut in r.Finish())
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>The decay steps — everything before the settle (a ruin zone runs these on its own, StructureRuiner.Zones.cs):
     /// revision 1's as the landmarks shipped with it (#3487), plus the option steps of #3515, which draw nothing unless asked
     /// for, plus revision 2's lattice breaks, plus revision 3's giant-wreck steps (StructureRuiner.Giant.cs) and the frozen
     /// water (an option).</summary>
-    private void Decay()
+    private IEnumerable<int> Decay() => InOrder(DecaySteps());
+
+    /// <summary>The steps of the decay; each begins when the one before it is through.</summary>
+    private IEnumerable<IEnumerable<int>> DecaySteps()
     {
         if (!_hull && !_crash && _profile != LandmarkRules.ProfileLattice)
         {
-            Crumble();
+            yield return Slabs(Crumble);
         }
 
-        Erode();
-        CollapseSpots();
-        Breaks();
-        Openings();
-        Weather();
-        ScorchMarks();
-        Freeze();
-        CaveIns();
+        if (!_giant)
+        {
+            yield return Slabs(Erode);
+        }
+
+        yield return _giant ? GiantCollapse() : Whole(CollapseSpots);
+        yield return Whole(Breaks);
+        if (_giant)
+        {
+            yield return GiantBites();
+        }
+
+        yield return Slabs(_giant ? GiantOpenings : Openings);
+        if (_t.Weathering.Count > 0)
+        {
+            yield return Slabs(Weather);
+        }
+
+        if (_t.Scorch is { } scorch && _breach is not null)
+        {
+            yield return _giant ? GiantScorch(scorch) : Slabs(x => ScorchMarks(x, scorch));
+        }
+
+        if (_t.FreezeFrom != 0)
+        {
+            yield return Parts(_g.Blocks.Length, Freeze);
+        }
+
+        yield return Whole(CaveIns);
     }
 
     /// <summary>The pass's end: the settle, then rubble and overgrowth where something fell (none for a hull, nor for a
     /// crash with no ground).</summary>
-    private void Finish()
+    private IEnumerable<int> Finish() => InOrder(FinishSteps());
+
+    private IEnumerable<IEnumerable<int>> FinishSteps()
     {
-        Settle();
+        yield return Settle();
         if (!_hull && _ground >= 0)
         {
-            Rubble();
-            Overgrowth();
+            yield return Whole(Rubble);
+            yield return Whole(Overgrowth);
+        }
+    }
+
+    // ---------------------------------------------------------------- slices
+
+    /// <summary>How many cells one part of a pass over all of them takes.</summary>
+    private const int PartCells = 1 << 16;
+
+    private static IEnumerable<int> InOrder(IEnumerable<IEnumerable<int>> steps)
+    {
+        foreach (var step in steps)
+        {
+            foreach (int cut in step)
+            {
+                yield return cut;
+            }
+        }
+    }
+
+    private static IEnumerable<int> Whole(Action step)
+    {
+        step();
+        yield return 0;
+    }
+
+    /// <summary>One slab of the grid after the other: every cell of one x.</summary>
+    private IEnumerable<int> Slabs(Action<int> slab)
+    {
+        for (int x = 0; x < _g.W; x++)
+        {
+            slab(x);
+            yield return x;
+        }
+    }
+
+    /// <summary>The numbers from 0 to <paramref name="count"/> in parts (first, behind the last).</summary>
+    private static IEnumerable<int> Parts(int count, Action<int, int> part)
+    {
+        for (int from = 0; from < count; from += PartCells)
+        {
+            part(from, System.Math.Min(count, from + PartCells));
+            yield return from;
         }
     }
 
@@ -283,30 +368,27 @@ internal sealed partial class StructureRuiner
 
     /// <summary>In coherent patches of columns everything above a cut height falls. The patches come from 2-D value
     /// noise, so a tower loses one flank of its top instead of single stones.</summary>
-    private void Crumble()
+    private void Crumble(int x)
     {
         double scale = System.Math.Clamp(System.Math.Min(_g.W, _g.L) / 6.0, 4.0, 12.0);
-        for (int x = 0; x < _g.W; x++)
+        for (int z = 0; z < _g.L; z++)
         {
-            for (int z = 0; z < _g.L; z++)
+            double s = S(x, z);
+            double threshold = 0.72 - (0.25 * s);
+            double n = Noise.Value3D(_seed + LaneCrumble, x / scale, 0.5, z / scale);
+            if (n <= threshold)
             {
-                double s = S(x, z);
-                double threshold = 0.72 - (0.25 * s);
-                double n = Noise.Value3D(_seed + LaneCrumble, x / scale, 0.5, z / scale);
-                if (n <= threshold)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                double depth = System.Math.Min(1.0, (n - threshold) / (1.0 - threshold) * (0.9 + (1.2 * s)));
-                int jitter = (int)(U(LaneJitter, x, 0, z) * 3) - 1;
-                int cut = _ground + 2 + (int)(_above * System.Math.Clamp(1.0 - depth, 0.12, 1.0)) + jitter;
-                for (int y = System.Math.Max(cut, _ground + 2); y < _g.H; y++)
+            double depth = System.Math.Min(1.0, (n - threshold) / (1.0 - threshold) * (0.9 + (1.2 * s)));
+            int jitter = (int)(U(LaneJitter, x, 0, z) * 3) - 1;
+            int cut = _ground + 2 + (int)(_above * System.Math.Clamp(1.0 - depth, 0.12, 1.0)) + jitter;
+            for (int y = System.Math.Max(cut, _ground + 2); y < _g.H; y++)
+            {
+                if (_g.Solid(x, y, z) && Takeable(x, y, z))
                 {
-                    if (_g.Solid(x, y, z) && Takeable(x, y, z))
-                    {
-                        Fell(x, y, z);
-                    }
+                    Fell(x, y, z);
                 }
             }
         }
@@ -318,34 +400,26 @@ internal sealed partial class StructureRuiner
     /// both rising with height. The first course above the ground stays, so the footprint reads. A hull erodes alike
     /// at every height. A giant wreck (revision 3) is never eroded cell by cell — its bites are coherent shapes at the edges
     /// of its breaches (<see cref="GiantBites"/>).</summary>
-    private void Erode()
+    private void Erode(int x)
     {
-        if (_giant)
-        {
-            return;
-        }
-
         bool lattice = _profile == LandmarkRules.ProfileLattice;
-        for (int x = 0; x < _g.W; x++)
+        for (int y = _floor; y < _g.H; y++)
         {
-            for (int y = _floor; y < _g.H; y++)
+            double frac = _hull ? HullFrac : (double)(y - _ground) / _above;
+            for (int z = 0; z < _g.L; z++)
             {
-                double frac = _hull ? HullFrac : (double)(y - _ground) / _above;
-                for (int z = 0; z < _g.L; z++)
+                ushort b = _g.Blocks[_g.Index(x, y, z)];
+                if (b == 0 || !Erodible(x, y, z, b))
                 {
-                    ushort b = _g.Blocks[_g.Index(x, y, z)];
-                    if (b == 0 || !Erodible(x, y, z, b))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    double s = S(x, z);
-                    double biteAt = lattice ? 2.0 : 0.86 - (s * (0.10 + (0.22 * frac)));
-                    double speckle = s * (lattice ? 0.03 : 0.04) * (0.3 + frac);
-                    if (Noise.Value3D(_seed + LaneBite, x / 4.0, y / 4.0, z / 4.0) > biteAt || U(LaneSpeckle, x, y, z) < speckle)
-                    {
-                        Fell(x, y, z);
-                    }
+                double s = S(x, z);
+                double biteAt = lattice ? 2.0 : 0.86 - (s * (0.10 + (0.22 * frac)));
+                double speckle = s * (lattice ? 0.03 : 0.04) * (0.3 + frac);
+                if (Noise.Value3D(_seed + LaneBite, x / 4.0, y / 4.0, z / 4.0) > biteAt || U(LaneSpeckle, x, y, z) < speckle)
+                {
+                    Fell(x, y, z);
                 }
             }
         }
@@ -358,12 +432,6 @@ internal sealed partial class StructureRuiner
     /// (revision 3) takes balls that scale with its volume instead (<see cref="GiantCollapse"/>).</summary>
     private void CollapseSpots()
     {
-        if (_giant)
-        {
-            GiantCollapse();
-            return;
-        }
-
         bool lattice = _profile == LandmarkRules.ProfileLattice;
         double area = _g.W * (double)_g.L / 4096.0;
         int spots = System.Math.Clamp((int)System.Math.Round(1 + ((1 + (5 * _s)) * area * (lattice ? 2 : 1))), 1, 14);
@@ -438,42 +506,33 @@ internal sealed partial class StructureRuiner
     /// cell or a protected row). A light becomes its switched-off twin (<c>&lt;key&gt;_off</c>) where the content has
     /// one, else it is gone — or the options' fixed switched-off light. A giant wreck (revision 3) smashes its glass in
     /// patches and switches every light off instead (<see cref="GiantOpenings"/>).</summary>
-    private void Openings()
+    private void Openings(int x)
     {
-        if (_giant)
+        for (int y = 0; y < _g.H; y++)
         {
-            GiantOpenings();
-            return;
-        }
-
-        for (int x = 0; x < _g.W; x++)
-        {
-            for (int y = 0; y < _g.H; y++)
+            if (Protected(y))
             {
-                if (Protected(y))
+                continue;
+            }
+
+            for (int z = 0; z < _g.L; z++)
+            {
+                int i = _g.Index(x, y, z);
+                ushort b = _g.Blocks[i];
+                if (b == 0 || _g.Keep[i])
                 {
                     continue;
                 }
 
-                for (int z = 0; z < _g.L; z++)
+                int kind = KindOf(b);
+                if (kind == 1 && U(LaneGlass, x, y, z) < 0.3 + (0.5 * S(x, z)))
                 {
-                    int i = _g.Index(x, y, z);
-                    ushort b = _g.Blocks[i];
-                    if (b == 0 || _g.Keep[i])
-                    {
-                        continue;
-                    }
-
-                    int kind = KindOf(b);
-                    if (kind == 1 && U(LaneGlass, x, y, z) < 0.3 + (0.5 * S(x, z)))
-                    {
-                        _g.Clear(x, y, z);
-                    }
-                    else if (kind == 2 && U(LaneLight, x, y, z) < 0.5 + (0.4 * S(x, z)))
-                    {
-                        ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
-                        _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
-                    }
+                    _g.Clear(x, y, z);
+                }
+                else if (kind == 2 && U(LaneLight, x, y, z) < 0.5 + (0.4 * S(x, z)))
+                {
+                    ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
+                    _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
                 }
             }
         }

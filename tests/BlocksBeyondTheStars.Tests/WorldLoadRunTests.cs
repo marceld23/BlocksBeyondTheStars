@@ -43,7 +43,23 @@ public sealed class WorldLoadRunTests
     public void APlanet_LoadedStepByStep_EqualsOneLoadedAtOnce(string planetType)
     {
         using var atOnce = new WorldLoadArena(Villages);
-        CompareBothWays(atOnce, atOnce.Body(CelestialKind.Planet, planetType), planetType);
+        string body = atOnce.Body(CelestialKind.Planet, planetType);
+        CompareBothWays(atOnce, body, planetType);
+        CompareInPieces(atOnce.Look(body), body, planetType);
+    }
+
+    /// <summary>A long step stops on its way (#4789): cut at every place where it can stop, it still builds the same world, and between
+    /// two pieces nobody sees any of it.</summary>
+    [Fact]
+    public void ABody_LoadedInTheSmallestPieces_EqualsOneLoadedAtOnce()
+    {
+        using var atOnce = new WorldLoadArena(Villages);
+        string body = Moon(atOnce, "varied");
+        Assert.True(atOnce.Server.VisitBodyForTest(body));
+        var cut = CompareInPieces(atOnce.Look(body), body, "varied");
+        Assert.Contains("settlements", cut); // the premise
+        Assert.Contains("intercity rail", cut);
+        Assert.Contains("ruins", cut);
     }
 
     [Fact]
@@ -85,9 +101,12 @@ public sealed class WorldLoadRunTests
     }
 
     /// <summary>What has to live from one step to the next belongs to the world, not to the server: a normal load of a third body in
-    /// the middle of the steps changes neither of the two.</summary>
-    [Fact]
-    public void AnotherWorldLoadedInBetween_ChangesNeither()
+    /// the middle of the steps, or of one step, changes neither of the two.</summary>
+    [Theory]
+    [InlineData("ruins", false)] // the villages stand, more buildings will still ask for their ground
+    [InlineData("settlements", true)]
+    [InlineData("intercity rail", true)]
+    public void AnotherWorldLoadedInBetween_ChangesNeither(string step, bool onItsWay)
     {
         using var reference = new WorldLoadArena(Villages);
         string body = Moon(reference, "varied");
@@ -103,9 +122,15 @@ public sealed class WorldLoadRunTests
         Moon(arena, "varied");
         Moon(arena, "varied", 1);
         SortedDictionary<string, string>? seenOther = null;
+        if (onItsWay)
+        {
+            arena.CutEverywhere(tickMs: 5);
+        }
+
         arena.LoadInSteps(body, arena.Server.AddLocalPlayer("Ada"), beforeTick: _ =>
         {
-            if (arena.Loads.Find(body)!.StepName == "ruins") // the villages stand, more buildings will still ask for their ground
+            var run = arena.Loads.Find(body)!;
+            if (seenOther is null && run.StepName == step && run.LastCut.Length > 0 == onItsWay)
             {
                 Assert.True(arena.Server.VisitBodyForTest(other));
                 seenOther = arena.Look(other);
@@ -173,9 +198,11 @@ public sealed class WorldLoadRunTests
     }
 
     /// <summary>Somebody arrives in another way — a quick travel, a join, a respawn — while the steps run: he does not wait, the rest
-    /// of the steps runs at once, and nothing is built twice.</summary>
-    [Fact]
-    public void WhoArrivesInBetween_GetsTheFinishedWorld()
+    /// of the steps runs at once — the one that stopped on its way from where it is — and nothing is built twice.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhoArrivesInBetween_GetsTheFinishedWorld(bool onItsWay)
     {
         using var atOnce = new WorldLoadArena(Villages);
         string body = Moon(atOnce, "varied");
@@ -186,12 +213,19 @@ public sealed class WorldLoadRunTests
         arena.Server.AddLocalPlayer("Ada");
         Assert.Equal(body, Moon(arena, "varied"));
         Assert.True(arena.Loads.Begin(body));
-        for (int i = 0; i < 15; i++)
+        var run = arena.Loads.Find(body)!;
+        if (onItsWay)
         {
-            arena.Tick();
+            TickInto(arena, run, "settlements");
+        }
+        else
+        {
+            for (int i = 0; i < 15; i++)
+            {
+                arena.Tick();
+            }
         }
 
-        var run = arena.Loads.Find(body)!;
         var half = run.World;
         Assert.NotNull(half);
         Assert.False(run.Ready);
@@ -283,6 +317,30 @@ public sealed class WorldLoadRunTests
         Assert.NotNull(arena.Server.WorldAt(body));
     }
 
+    [Fact]
+    public void AStepThatThrowsOnItsWay_LeavesNoHalfWorld()
+    {
+        using var arena = new WorldLoadArena(Villages);
+        arena.Server.AddLocalPlayer("Ada");
+        string body = Moon(arena, "varied");
+        int resident = arena.Server.ResidentWorldCount;
+        Assert.True(arena.Loads.Begin(body));
+        var run = arena.Loads.Find(body)!;
+        TickInto(arena, run, "settlements");
+        arena.Loads.FailWorldLoadAtStepForTest = run.StepIndex;
+        arena.Tick();
+
+        Assert.True(run.Failed);
+        Assert.Empty(run.LastCut);
+        Assert.Equal(arena.Home, arena.Server.World.LocationId);
+        Assert.Equal(resident, arena.Server.ResidentWorldCount);
+        Assert.Null(arena.Server.WorldAt(body));
+
+        arena.Loads.FailWorldLoadAtStepForTest = -1;
+        arena.LoadInSteps(body);
+        Assert.NotNull(arena.Server.WorldAt(body));
+    }
+
     /// <summary>A load that breaks off on a body players know takes nothing from them, whatever step it was.</summary>
     [Fact]
     public void AStepThatThrows_OnAKnownBody_DeletesNothing()
@@ -295,8 +353,7 @@ public sealed class WorldLoadRunTests
         var stone = TestContent.Shared.GetBlock("stone")!.NumericId;
         arena.Server.World.SetBlock(built, stone, owner: "Ada");
         var expected = arena.Look(body);
-        int steps = 0;
-        for (int failAt = 5; failAt < 42; failAt += 12) // from the containers to the last step
+        foreach (int failAt in new[] { 5, 17, 29, StepCount() - 1 }) // from the containers to the last step
         {
             Assert.True(arena.Server.VisitBodyForTest(arena.Home));
             Assert.True(arena.Server.UnloadWorldForTest(body));
@@ -304,14 +361,20 @@ public sealed class WorldLoadRunTests
             Assert.Throws<InvalidOperationException>(() => arena.Server.VisitBodyForTest(body));
             arena.Loads.FailWorldLoadAtStepForTest = -1;
             Assert.True(arena.Server.VisitBodyForTest(body));
-            steps++;
         }
 
-        Assert.Equal(4, steps);
         Assert.Equal(stone, arena.Server.World.GetBlock(built));
         var seen = arena.Look(body);
         WithoutSharedCounts(expected, seen);
         WorldLoadArena.AssertSame(SaveOf(expected), SaveOf(seen));
+    }
+
+    private static int StepCount()
+    {
+        using var arena = new WorldLoadArena(c => c.Lean());
+        string body = Moon(arena, "varied");
+        arena.LoadInSteps(body);
+        return arena.Loads.Find(body)!.StepCount;
     }
 
     private static SortedDictionary<string, string> SaveOf(SortedDictionary<string, string> look)
@@ -368,6 +431,41 @@ public sealed class WorldLoadRunTests
         return atOnce.Server.ResidentWorldForTest(body)!;
     }
 
+    /// <summary>Loads the body cut wherever it can be; returns the steps that stopped on their way.</summary>
+    private static HashSet<string> CompareInPieces(SortedDictionary<string, string> expected, string body, string planetType)
+    {
+        using var inPieces = new WorldLoadArena(Villages);
+        inPieces.CutEverywhere(tickMs: 5);
+        inPieces.Server.Galaxy.FindBody(body)!.PlanetType = planetType;
+        var cut = new HashSet<string>(StringComparer.Ordinal);
+        inPieces.LoadInSteps(body, inPieces.Server.AddLocalPlayer("Ada"), _ =>
+        {
+            var run = inPieces.Loads.Find(body)!;
+            if (run.LastCut.Length > 0)
+            {
+                cut.Add(run.StepName);
+            }
+
+            Assert.Null(inPieces.Server.WorldAt(body));
+            Assert.Equal(inPieces.Home, inPieces.Server.World.LocationId);
+        });
+
+        Assert.NotEmpty(cut);
+        WorldLoadArena.AssertSame(expected, inPieces.Look(body));
+        return cut;
+    }
+
+    /// <summary>Ticks until the load has stopped in the middle of a step.</summary>
+    private static void TickInto(WorldLoadArena arena, WorldLoadRun run, string step)
+    {
+        arena.CutEverywhere(tickMs: 5);
+        while (run.StepName != step || run.LastCut.Length == 0)
+        {
+            Assert.False(run.Ready || run.Failed, $"'{step}' never stopped on its way");
+            arena.Tick();
+        }
+    }
+
     /// <summary>What a save counts across all its bodies, so it depends on which were loaded before and not on how: the loot marks
     /// (they carry no body), and the net fragments of the story (each load counts how many bodies there were since the last one).</summary>
     private static void WithoutSharedCounts(params SortedDictionary<string, string>[] looks)
@@ -381,5 +479,5 @@ public sealed class WorldLoadRunTests
     }
 
     private static string Moon(WorldLoadArena arena, string planetType, int index = 0, string? systemId = null)
-        => arena.Body(CelestialKind.Moon, planetType, index, systemId);
+        => arena.Calculated(arena.Body(CelestialKind.Moon, planetType, index, systemId));
 }

@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
@@ -39,19 +40,30 @@ public sealed partial class GameServer
 
     /// <summary>Stamps every fixed landmark of the body's type (none recorded yet): on a body untouched at load each is planned,
     /// seated and committed in list order; one without a seat — or every one on a body visited before — records a skip.</summary>
-    private void StampFixedLandmarks(IReadOnlyList<(int Index, StructureTemplate Template)> fixedOnes)
+    private IEnumerable<string> StampFixedLandmarks(IReadOnlyList<(int Index, StructureTemplate Template)> fixedOnes, WorldLoadPace pace)
     {
         foreach (var (index, template) in fixedOnes)
         {
-            var plan = _worlds.Active.VirginAtLoad ? PlanFixedLandmark(template, index) : null;
-            if (plan is null)
+            var found = new Outcome<LandmarkPlan>();
+            if (_worlds.Active.VirginAtLoad)
+            {
+                foreach (string cut in PlanFixedLandmark(template, index, avoidPlayerEdits: false, found, pace))
+                {
+                    yield return cut;
+                }
+            }
+
+            if (found.Value is not { } plan)
             {
                 RecordPlacementSkip(LandmarkRules.RecordKind, index); // decided once: this one has no place here
                 SavePlacementRecords();
                 continue;
             }
 
-            CommitLandmark(plan);
+            foreach (string cut in CommitLandmark(plan, pace))
+            {
+                yield return cut;
+            }
         }
     }
 
@@ -59,7 +71,8 @@ public sealed partial class GameServer
     /// cut the boot stamp short between two of them (or a content update added one to the type). Each missing one is planned
     /// now — its seat keeps clear of every player-built cell, since the body may have been played on — and committed, or a
     /// skip is recorded. A body whose fixed records are all there is left exactly as it was.</summary>
-    private void StampMissingFixedLandmarks(IReadOnlyList<(int Index, StructureTemplate Template)> fixedOnes, List<StructurePlacementRecord> records)
+    private IEnumerable<string> StampMissingFixedLandmarks(IReadOnlyList<(int Index, StructureTemplate Template)> fixedOnes,
+        List<StructurePlacementRecord> records, WorldLoadPace pace)
     {
         foreach (var (index, template) in fixedOnes)
         {
@@ -68,9 +81,19 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (PlanFixedLandmark(template, index, avoidPlayerEdits: true) is { } plan)
+            var found = new Outcome<LandmarkPlan>();
+            foreach (string cut in PlanFixedLandmark(template, index, avoidPlayerEdits: true, found, pace))
             {
-                CommitLandmark(plan);
+                yield return cut;
+            }
+
+            if (found.Value is { } plan)
+            {
+                foreach (string cut in CommitLandmark(plan, pace))
+                {
+                    yield return cut;
+                }
+
                 continue;
             }
 
@@ -79,9 +102,10 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>A fixed landmark's plan: its seed and turn hashed from its key and the body, its seat — null (reported) when
+    /// <summary>A fixed landmark's plan: its seed and turn hashed from its key and the body, its seat — nothing found (reported) when
     /// it does not fit the body, its source cannot build it or no seat is found.</summary>
-    private LandmarkPlan? PlanFixedLandmark(StructureTemplate template, int index, bool avoidPlayerEdits = false)
+    private IEnumerable<string> PlanFixedLandmark(StructureTemplate template, int index, bool avoidPlayerEdits, Outcome<LandmarkPlan> found,
+        WorldLoadPace pace)
     {
         string lane = "landmark:fixed:" + template.Key + ":" + _world.LocationId;
         var plan = new LandmarkPlan
@@ -92,34 +116,60 @@ public sealed partial class GameServer
             Index = index,
             Fresh = true,
         };
-        if (template.IsSource || LandmarkFitsBody(template, _world.Circumference))
+        if (pace.Due)
         {
-            plan.Layout = BuildLandmarkLayout(plan);
+            yield return "planning a landmark";
         }
 
-        if (plan.Layout is null || !TrySeatLandmark(plan, avoidPlayerEdits))
+        if (template.IsSource || LandmarkFitsBody(template, _world.Circumference))
+        {
+            foreach (string cut in BuildLandmarkLayout(plan, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (plan.Layout is not null)
+        {
+            foreach (string cut in TrySeatLandmark(plan, avoidPlayerEdits, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (!plan.Seated)
         {
             _log.Warn($"The fixed landmark '{template.Key}' (record {index.ToString(CultureInfo.InvariantCulture)}) found no place on '{_world.LocationId}'.");
             ReportStamp(LandmarkRules.RecordKind, 1, 0);
-            return null;
+            yield break;
         }
 
-        return plan;
+        found.Value = plan;
     }
 
     // ---------------------------------------------------------------- the span seat
 
     /// <summary>Seats a span landmark: the plan's turn first, then a quarter turn more (the long axis the other way). The plan
-    /// takes the turn and the layout that found a seat; false when neither does.</summary>
-    private bool TrySeatLandmarkSpan(LandmarkPlan plan)
+    /// takes the turn and the layout that found a seat, and stays unseated when neither does.</summary>
+    private IEnumerable<string> TrySeatLandmarkSpan(LandmarkPlan plan, WorldLoadPace pace)
     {
         var reserved = KeepClearFor(StructureTypeRules.Landmark, LandmarkReserved());
         for (int o = 0; o < 2; o++)
         {
             int turns = (plan.Turns + o) & 3;
-            var layout = o == 0 ? plan.Layout
-                : plan.Template.IsSource ? null // an entry stands as built: one orientation
-                : LandmarkGenerator.Build(plan.Template, plan.Seed, turns, _content, LandmarkSurfaceBlock(), ruin: null, plan.Revision);
+            var layout = o == 0 ? plan.Layout : null;
+            if (o > 0 && !plan.Template.IsSource) // an entry stands as built: one orientation
+            {
+                var into = new LandmarkBuild();
+                foreach (string cut in Raise(LandmarkGenerator.BuildInSlices(plan.Template, plan.Seed, turns, _content, LandmarkSurfaceBlock(), into,
+                             ruin: null, plan.Revision), pace))
+                {
+                    yield return cut;
+                }
+
+                layout = into.Layout;
+            }
+
             if (layout is null)
             {
                 continue;
@@ -127,26 +177,29 @@ public sealed partial class GameServer
 
             var s = layout.Structure;
             bool alongX = s.Width > s.Length || (s.Width == s.Length && o == 0);
-            if (FindSpanSeat(s.Width, s.Length, alongX, RngFor(plan.Seed, "span:" + o.ToString(CultureInfo.InvariantCulture)), reserved,
-                    out int ox, out int oz, out int groundY))
+            var find = new SeatSearch(s, RngFor(plan.Seed, "span:" + o.ToString(CultureInfo.InvariantCulture)), reserved,
+                new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false));
+            foreach (string cut in FindSpanSeat(find, alongX, pace))
+            {
+                yield return cut;
+            }
+
+            if (find.Found)
             {
                 plan.Turns = turns;
                 plan.Layout = layout;
-                (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (ox, oz, groundY, LandmarkRules.SeatSpan);
-                return true;
+                TakeSeat(plan, find);
+                yield break;
             }
         }
-
-        return false;
     }
 
     /// <summary>The span search of one orientation: spots drawn around pad 0 like the guaranteed search's rings, clear of every
-    /// reserved box, the first one that <see cref="SpanFits"/> wins. Out: the footprint's origin corner and the deck row's world
-    /// Y (the bank level).</summary>
-    private bool FindSpanSeat(int w, int l, bool alongX, System.Random rng, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
-        out int originX, out int originZ, out int groundY)
+    /// reserved box, the first one that <see cref="SpanFits"/> wins. Found: the footprint's origin corner and, as the ground, the deck
+    /// row's world Y (the bank level).</summary>
+    private IEnumerable<string> FindSpanSeat(SeatSearch find, bool alongX, WorldLoadPace pace)
     {
-        (originX, originZ, groundY) = (0, 0, 0);
+        var (w, l, rng) = (find.Structure.Width, find.Structure.Length, find.Rng);
         var planet = _world.Planet;
         int circ = _world.Circumference;
         int latBand = System.Math.Max(8, (WorldConstants.LatitudePeriodFor(circ) / 2) - (System.Math.Max(w, l) / 2) - 16);
@@ -155,11 +208,16 @@ public sealed partial class GameServer
         int maxDist = System.Math.Max(80, System.Math.Min(circ / 2, (int)(circ * 0.8)));
         for (int attempt = 0; attempt < SpanSeatAttempts; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "the seat of a bridge";
+            }
+
             double ang = rng.NextDouble() * System.Math.PI * 2.0;
             int dist = 40 + rng.Next(0, maxDist);
             int cx = WorldConstants.WrapX(pad0X + (int)System.Math.Round(System.Math.Cos(ang) * dist), circ);
             int cz = System.Math.Clamp(pad0Z + (int)System.Math.Round(System.Math.Sin(ang) * dist), -latBand, latBand);
-            if (OverlapsFootprint(cx, cz, (w / 2) + 1, (l / 2) + 1, reserved, SettlementCollisionMargin))
+            if (OverlapsFootprint(cx, cz, (w / 2) + 1, (l / 2) + 1, find.Reserved, SettlementCollisionMargin))
             {
                 continue;
             }
@@ -167,12 +225,10 @@ public sealed partial class GameServer
             int ox = cx - (w / 2), oz = cz - (l / 2);
             if (SpanFits(planet, ox, oz, w, l, alongX, out int gy))
             {
-                (originX, originZ, groundY) = (ox, oz, gy);
-                return true;
+                find.Take(new Vector3i(ox, gy, oz), gy, LandmarkRules.SeatSpan);
+                yield break;
             }
         }
-
-        return false;
     }
 
     /// <summary>

@@ -39,6 +39,10 @@ namespace BlocksBeyondTheStars.Client
         /// is played from there.</summary>
         public void ClaimAirTouchdown(float drop) => Game.Views.Entry?.BeginGround(drop);
 
+        /// <summary>#4795: the parked ship stands in the scene, so <see cref="BeginAirTouchdown"/> can start.</summary>
+        internal bool AirTouchdownReady => Camera != null && _stage == Stage.Idle && OwnLandedShip() is { } model
+            && Game.Views.LandedShips != null && Game.Views.LandedShips.RootOf(model.StructureId) != null;
+
         /// <summary>#4793: starts the touchdown out of the air, without a cover. False when it cannot start (yet).</summary>
         internal bool BeginAirTouchdown(float drop)
         {

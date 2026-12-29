@@ -167,12 +167,17 @@ public sealed partial class GameServer
         => kind is not null && GeographyWorld && StructureType(kind).Site is { IsNeutral: false } rule ? rule : null;
 
     /// <summary>Orders the first ring's candidates best-first by the site rule (stable: equal scores keep their draw order).</summary>
-    private void RankBySite((int Cx, int Cz)[] spots, StructureSiteRule rule)
+    private IEnumerable<string> RankBySite((int Cx, int Cz)[] spots, StructureSiteRule rule, WorldLoadPace pace)
     {
         var scores = new double[spots.Length];
         var order = new int[spots.Length];
         for (int i = 0; i < spots.Length; i++)
         {
+            if (pace.Due)
+            {
+                yield return "ranking sites";
+            }
+
             scores[i] = SiteScore(rule, spots[i].Cx, spots[i].Cz);
             order[i] = i;
         }

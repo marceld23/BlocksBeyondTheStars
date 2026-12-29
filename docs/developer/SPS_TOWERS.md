@@ -221,8 +221,12 @@ and lands in the Journal's field records), read in a fixed order, not drawn by w
 
 | order | lore key | what it is |
 |---|---|---|
-| 1–4 | `tower_ships`, `tower_recall`, `tower_red_night`, `tower_guard_log` | the colony ships led in · the recall order · the night the lamps turned red · a guard's last entry |
-| then | `tower_echo_1` … `tower_echo_3` | ECHO's last call in three pieces. **One piece per tower and player** (the next one they have not heard; per-player key `story:sps_tower:echo:<site>`), given once the four records are read — or at once as the tower's message when it is lit. Three towers tell the whole call |
+| 1–5 | `tower_ships`, `tower_pads`, `tower_recall`, `tower_red_night`, `tower_guard_log` | the colony ships led in · a landing ground reported clear (#4801: the old landing pads, LORE_STRUCTURE C23) · the recall order · the night the lamps turned red · a guard's last entry |
+| then | `tower_echo_1` … `tower_echo_3` | ECHO's last call in three pieces. **One piece per tower and player** (the next one they have not heard; per-player key `story:sps_tower:echo:<site>`), given once the five records are read — or at once as the tower's message when it is lit. Three towers tell the whole call |
+
+A record that joins the list later (as `tower_pads` did) is simply one more unread text for a player who had read all of
+them: any console shows it at the next use, and nothing already read, told or rewarded comes again — what counts are the
+per-player keys `lore:<key>`, never a number of records.
 
 They are records, never narration (LORE_STRUCTURE §G): none names the Guardian or says what the players are, so none is
 gated by the world's knowledge level. A line (`srv.sps_tower.console_locked`) says that the console is locked red and what

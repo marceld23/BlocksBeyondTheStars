@@ -102,6 +102,183 @@ public sealed class WorldLoadSystemTests : IDisposable
         _arena.LoadInSteps(body);
     }
 
+    /// <summary>A long step gives the tick back when its time is up, and goes on from there in the next one.</summary>
+    [Fact]
+    public void ALongStep_StopsWhenItsTimeIsUp()
+    {
+        using var arena = new WorldLoadArena(c =>
+        {
+            c.Seed = 5;
+            c.World.SettlementTemplateUse = Frequency.Frequent;
+        });
+        arena.CutEverywhere(tickMs: 0);
+        string body = arena.Body(CelestialKind.Moon, "varied");
+        Assert.True(arena.Loads.Begin(body));
+        var run = arena.Loads.Find(body)!;
+        while (run.LastCut.Length == 0)
+        {
+            Assert.False(run.Ready || run.Failed);
+            arena.Tick();
+        }
+
+        (int step, int done) = (run.StepIndex, run.StepsDone);
+        double at = run.LastProgressAt;
+        arena.Tick();
+        Assert.Equal((step, done), (run.StepIndex, run.StepsDone));
+        Assert.True(run.LastProgressAt > at); // whoever measures the silence sees that it goes on
+    }
+
+    // ------------------------------------------------------------------ with the real calculation
+
+    /// <summary>Two thirds of the way are the calculation: the progress grows through it in many small parts and never falls.</summary>
+    [Theory]
+    [InlineData(47894001, 0)]
+    [InlineData(47894002, 2)]
+    public void Progress_GrowsThroughTheRealCalculation_ToTheEnd(long seed, int workers)
+    {
+        using var arena = Uncalculated(seed, workers);
+        var ada = Pilot("Ada", arena);
+        string body = BodyNearby(arena, 0);
+        Enter(ada, body);
+        Assert.True(arena.Loads.Begin(body));
+        var run = arena.Loads.Find(body)!;
+        Assert.False(run.Prepared);
+        arena.Loads.SendProgress(ada, body);
+        var seen = new List<int> { run.StepsDone };
+        arena.LoadInSteps(body, beforeTick: _ =>
+        {
+            seen.Add(run.StepsDone);
+            Assert.True(run.World is null ? run.StepsDone <= WorldLoadRun.PrepareParts : run.StepsDone >= WorldLoadRun.PrepareParts);
+            if (workers > 0 && !run.Prepared)
+            {
+                Thread.Sleep(2); // the background thread works below normal priority
+            }
+        });
+        arena.Tick(seconds: 1);
+
+        Assert.Null(run.Preparation!.Failure);
+        Assert.Equal(seen.Order(), seen);
+        Assert.InRange(seen.Where(step => step < WorldLoadRun.PrepareParts).Distinct().Count(), 5, WorldLoadRun.PrepareParts);
+        Assert.Equal(AllSteps, run.StepsDone);
+        var said = arena.Transport.To<WorldLoadProgress>(ada).Select(p => p.Step).ToList();
+        Assert.Equal(said.Order(), said);
+        Assert.InRange(said[0], 0, WorldLoadRun.PrepareParts - 1);
+        Assert.Equal(AllSteps, said[^1]);
+    }
+
+    /// <summary>Who turns away gives the calculation back: it goes on only for a pilot who still heads there, and no longer before
+    /// everything else.</summary>
+    [Theory]
+    [InlineData(47894011, false)]
+    [InlineData(47894012, true)]
+    public void TurnedAway_TheCalculationWaitsForNobody(long seed, bool anotherHeadsThere)
+    {
+        using var arena = Uncalculated(seed, workers: 0);
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string body = BodyNearby(arena, 0);
+        var calculations = arena.Server.BodyPrewarmForTest;
+        if (anotherHeadsThere)
+        {
+            calculations.Wish(ben.State.PlayerId, body);
+        }
+
+        Enter(ada, body);
+        Assert.True(arena.Loads.Begin(body));
+        arena.Tick();
+        var job = arena.Loads.Find(body)!.Preparation!;
+        Assert.True(job.Waiting);
+        Assert.False(job.Done);
+
+        ada.Flight.Clear();
+        arena.Loads.Cancel(body);
+        Assert.False(job.Waiting);
+        Assert.Null(arena.Loads.Find(body));
+        arena.Tick();
+        Assert.Equal(anotherHeadsThere ? new[] { body } : Array.Empty<string>(), calculations.JobsForTest);
+        Assert.Equal(!anotherHeadsThere, job.Cancelled);
+
+        Enter(ada, body); // and back again
+        Assert.True(arena.Loads.Begin(body));
+        Assert.True(arena.Loads.Find(body)!.Preparation!.Waiting);
+        Assert.Equal(anotherHeadsThere, ReferenceEquals(job, arena.Loads.Find(body)!.Preparation));
+    }
+
+    /// <summary>A pilot dives at one body, turns away and dives at another: the second is calculated now, although somebody else still
+    /// heads for the first.</summary>
+    [Fact]
+    public void TurnedAway_AndDivedAtAnotherBody_ThatOneIsCalculatedFirst()
+    {
+        using var arena = Uncalculated(47894031, workers: 0);
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string first = BodyNearby(arena, 0), second = BodyNearby(arena, 1);
+        arena.Server.BodyPrewarmForTest.Wish(ben.State.PlayerId, first);
+        Enter(ada, first);
+        Assert.True(arena.Loads.Begin(first));
+        arena.Tick();
+        var left = arena.Loads.Find(first)!.Preparation!;
+        Assert.False(left.Done);
+
+        ada.Flight.Clear();
+        arena.Loads.Cancel(first);
+        Enter(ada, second);
+        Assert.True(arena.Loads.Begin(second));
+        var wanted = arena.Loads.Find(second)!.Preparation!;
+        (int leftSlices, int wantedSlices) = (left.Slices, wanted.Slices);
+        arena.Tick();
+        Assert.Equal(leftSlices, left.Slices);
+        Assert.True(wanted.Slices > wantedSlices);
+        Assert.False(left.Cancelled); // the other pilot still heads there
+    }
+
+    /// <summary>Another pilot dives into the same body, or waits for its pad list: the calculation goes on for them.</summary>
+    [Theory]
+    [InlineData(47894041, true)]
+    [InlineData(47894042, false)]
+    public void TurnedAway_TheCalculationGoesOn_ForWhoeverStillWaits(long seed, bool dives)
+    {
+        using var arena = Uncalculated(seed, workers: 0);
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string body = BodyNearby(arena, 0);
+        Enter(ada, body);
+        Assert.True(arena.Loads.Begin(body));
+        if (dives)
+        {
+            Enter(ben, body);
+        }
+        else
+        {
+            Assert.True(arena.Server.BodyPrewarmForTest.Park(ben, body, body));
+        }
+
+        arena.Tick();
+        var job = arena.Loads.Find(body)!.Preparation!;
+        ada.Flight.Clear();
+        arena.Loads.Cancel(body);
+        int slices = job.Slices;
+        arena.Tick();
+        Assert.Equal(dives, job.Waiting);
+        Assert.False(job.Cancelled);
+        Assert.True(job.Slices > slices);
+    }
+
+    [Fact]
+    public void ALoadNobodyEnters_GivesWayToTheNext_AndItsCalculationWaitsForNobody()
+    {
+        using var arena = Uncalculated(47894021, workers: 0);
+        arena.Server.AddLocalPlayer("Ada");
+        string first = arena.Body(CelestialKind.Planet, "varied"), second = arena.Body(CelestialKind.Planet, "varied", 1);
+        Assert.True(arena.Loads.Begin(first));
+        var job = arena.Loads.Find(first)!.Preparation!;
+        Assert.True(arena.Loads.Begin(second));
+        Assert.False(job.Waiting);
+        Assert.True(arena.Loads.Find(second)!.Preparation!.Waiting);
+        arena.Tick();
+        Assert.Equal(new[] { second }, arena.Server.BodyPrewarmForTest.JobsForTest);
+    }
+
     // ------------------------------------------------------------------ turned away, and worlds nobody uses
 
     [Fact]
@@ -361,26 +538,40 @@ public sealed class WorldLoadSystemTests : IDisposable
 
     // ------------------------------------------------------------------ helpers
 
+    /// <summary>A server that calculates in small slices. What a calculation gives is kept for the whole process, so each test that needs
+    /// a body nobody has calculated has a seed of its own.</summary>
+    private static WorldLoadArena Uncalculated(long seed, int workers) => new(c =>
+    {
+        c.Lean();
+        c.Seed = seed;
+        c.ChunkGenWorkers = workers;
+        c.ChunkStreamBudgetMs = workers == 0 ? 1 : 0;
+    });
+
     private static string Text(FarTerrainWorldInfo info) => JsonSerializer.Serialize(info);
 
-    private string Moon(int index) => _arena.Body(CelestialKind.Moon, "varied", index);
+    private string Moon(int index) => _arena.Calculated(_arena.Body(CelestialKind.Moon, "varied", index));
 
     /// <summary>A body a pilot who starts at home can fly to.</summary>
-    private string SystemBody(int index)
+    private string SystemBody(int index) => _arena.Calculated(BodyNearby(_arena, index));
+
+    private static string BodyNearby(WorldLoadArena arena, int index)
     {
-        var body = _arena.Server.Galaxy.AllBodies()
-            .Where(b => b.SystemId == _arena.HomeSystem && b.Id != _arena.Home && b.Kind is (CelestialKind.Planet or CelestialKind.Moon))
+        var body = arena.Server.Galaxy.AllBodies()
+            .Where(b => b.SystemId == arena.HomeSystem && b.Id != arena.Home && b.Kind is (CelestialKind.Planet or CelestialKind.Moon))
             .ElementAt(index);
         body.PlanetType = "varied";
         return body.Id;
     }
 
-    private PlayerSession Pilot(string name)
+    private PlayerSession Pilot(string name) => Pilot(name, _arena);
+
+    private static PlayerSession Pilot(string name, WorldLoadArena arena)
     {
-        var session = _arena.Server.AddLocalPlayer(name);
+        var session = arena.Server.AddLocalPlayer(name);
         session.State.AboardShip = true;
-        _arena.Server.EnterSpace(session.State.PlayerId);
-        Assert.True(_arena.Server.InSpace(session.State.PlayerId));
+        arena.Server.EnterSpace(session.State.PlayerId);
+        Assert.True(arena.Server.InSpace(session.State.PlayerId));
         return session;
     }
 

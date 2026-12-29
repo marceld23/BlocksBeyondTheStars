@@ -55,6 +55,16 @@ public sealed class DiveRingWiringTests
         }
     }
 
+    /// <summary>The ring is not hidden: it is there while the ship pushes against the body, empty at first.</summary>
+    [Fact]
+    public void TheRing_IsThere_AsSoonAsTheShipPushes()
+    {
+        string note = LandingPadChooserWiringTests.Method(Ring, "public void Note(");
+        Assert.Contains("_pushes = counts;", note);
+        Assert.Contains("if ((_pushes || _ring.Fill > 0f) && !_asked", Ring);
+        Assert.Contains("new PressRing()", Ring); // the push that brought the ship here counts too, a second later
+    }
+
     /// <summary>The pad list offers the same way down by the same rules, and takes the autopilot's hand off first.</summary>
     [Fact]
     public void ThePadList_LeadsDownToo()

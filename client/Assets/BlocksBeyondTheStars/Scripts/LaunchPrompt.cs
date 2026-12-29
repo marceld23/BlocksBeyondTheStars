@@ -117,12 +117,14 @@ namespace BlocksBeyondTheStars.Client
 
         private void Confirm()
         {
+            TakeKeyPress();
             Close();
             Game?.Network?.SendEnterSpace(); // the server answers with the flight view (or "board your ship first")
         }
 
         private void FlySelf()
         {
+            TakeKeyPress();
             Close();
             if (Game != null && Game.Views.AirFlight != null)
             {
@@ -130,8 +132,12 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The Enter that pressed a button must not open the chat as well: that would hold the ship's controls.</summary>
+        private void TakeKeyPress() => Game?.MarkMenuInputHandled();
+
         private void Decline()
         {
+            TakeKeyPress();
             Close();
             _onDecline?.Invoke();
         }

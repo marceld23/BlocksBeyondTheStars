@@ -60,7 +60,7 @@ internal sealed partial class StructureRuiner
     {
         if (_giant)
         {
-            HullBreaks(); // revision 3: a long giant hull breaks into sections (StructureRuiner.Giant.cs)
+            HullBreaks(); // revision 3: a long giant hull breaks into sections (StructureRuiner.Giant.cs); the bites are the next step
             return;
         }
 

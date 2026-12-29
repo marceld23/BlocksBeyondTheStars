@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Bir planı araştır",
   "story.tutorial.b5.research.hint": "En ucuzu Boya Aracı: 4 yaban mersini ve 1 demir plaka. Onu kendi kokpitinde araştır.",
   "story.tutorial.b5.fragments.start": "Daha büyük planlar veri parçacıkları da ister. Onları veri önbelleklerinde, enkazlarda ve harabelerde bulursun.",
-  "story.tutorial.b6.launch.start": "Uçma zamanı! Geminin kokpitine git, {key:Interact} tuşuna bas ve Kalkış'ı seç.",
+  "story.tutorial.b6.launch.start": "Uçma zamanı! Geminin kokpitine git, {key:Interact} tuşuna bas ve “Yörüngeye” seçeneğini seç.",
   "story.tutorial.b6.launch.chip": "Uzaya kalk",
   "story.tutorial.b6.fly.start": "{key:Move} ve {key:Look} ile yönlendir. Seyir haritası ({key:FlightMap}) rota noktaları koyar. Biraz uç.",
   "story.tutorial.b6.fly.chip": "Biraz uç",

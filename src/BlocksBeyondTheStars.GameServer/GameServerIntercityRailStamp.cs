@@ -159,7 +159,7 @@ public sealed partial class GameServer
         }
 
         var cells = new BufferedCellSink(_world) { Keep = work.PlayerCell };
-        StampSettlementBlocks(new PlacedSettlement
+        var hall = new PlacedSettlement
         {
             Structure = st.Structure,
             Origin = st.Origin,
@@ -171,7 +171,8 @@ public sealed partial class GameServer
             Rng = new Random(1),
             Seat = st.Seat,
             Cells = cells,
-        }, work.Surface, crownRing: false);
+        };
+        Finish(StampSettlementBlocks(hall, work.Surface, WorldLoadPace.Whole, crownRing: false));
         work.StationCells = cells;
         return true;
     }

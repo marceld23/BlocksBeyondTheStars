@@ -11,7 +11,8 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// Pushing on against a planet fills a ring, and the ship dives in (#4793): decides when a dive is offered, where it arrives,
+    /// Pushing on against a planet fills a ring, and the ship dives in (#4793). The ring is there as soon as the ship pushes, so nobody
+    /// has to know about it; the push that brought the ship here fills it a second later than a new one. This class decides when a dive is offered, where it arrives,
     /// asks the server for it, shows the server's "no" and turns back when the pilot pulls. The dive itself — glow, clouds, the
     /// wait for the ground — is <see cref="AtmosphereEntry"/>'s.
     /// </summary>
@@ -28,6 +29,7 @@ namespace BlocksBeyondTheStars.Client
         private RingWidget _widget;
         private SpaceView _view;
         private int _notedFrame = -1;
+        private bool _pushes;       // against the body, the right way
         private string _knownId;    // the body the last "can it be dived into" was asked for
         private bool _knownDivable;
         private bool _asked;        // a dive was sent and its end is not known yet
@@ -47,6 +49,7 @@ namespace BlocksBeyondTheStars.Client
             bool counts = offered && forward > 0.5f
                           && (wanted - body.Pos).magnitude <= body.Radius + SystemBodyLayout.KeepOutMargin + ShellSlack
                           && DivePoint.NoseAngle(Numeric(ship - body.Pos), Numeric(nose)) <= MaxNoseAngle;
+            _pushes = counts;
             if (_ring.Step(offered, forward > 0.25f, Time.deltaTime, counts))
             {
                 Dive(view, body, ship - body.Pos, nose);
@@ -103,9 +106,10 @@ namespace BlocksBeyondTheStars.Client
             if (_notedFrame != Time.frameCount)
             {
                 _ring.Reset(); // a menu, the pad list, a chat line: the push starts over
+                _pushes = false;
             }
 
-            if (_ring.Fill > 0f && !_asked && _view != null && _view._ui != null)
+            if ((_pushes || _ring.Fill > 0f) && !_asked && _view != null && _view._ui != null)
             {
                 if (_widget == null)
                 {
