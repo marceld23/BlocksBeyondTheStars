@@ -103,6 +103,7 @@ public sealed partial class GameServer
     /// torching someone's base trivial.</summary>
     private bool IsFireProtected(Vector3i pos)
         => IsShipBlock(pos)
+           || GearKeepsFree(pos) // #4796: the ash would lie on the ramp
            || IsSettlementBlock(pos)
            || IsStationBlock(pos)
            || IsProtectedStructureCell(pos) // generation 39: a structure its template protects
@@ -332,7 +333,7 @@ public sealed partial class GameServer
             if (t <= 0f)
             {
                 UntrackFire(pos);
-                SetCell(pos, _ashId); // burned out → charred ash
+                SetCell(pos, GearKeepsFree(pos) ? (ushort)0 : _ashId); // burned out → charred ash
                 continue;
             }
 

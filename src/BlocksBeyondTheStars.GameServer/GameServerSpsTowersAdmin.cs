@@ -41,7 +41,7 @@ public sealed partial class GameServer
         }
 
         var planet = _world.Planet;
-        if (planet is null || planet.Void || planet.IsGasWorld || InSpace(session.State.PlayerId) || session.CurrentLocationId != _world.LocationId)
+        if (planet is null || planet.Void || planet.IsGasWorld || OffGround(session) || session.CurrentLocationId != _world.LocationId)
         {
             Reject(session, "admin", "@srv.spstower.not_here");
             return;
@@ -106,7 +106,7 @@ public sealed partial class GameServer
         plan.OriginZ = at.Z + LandmarkAdminGap;
         plan.GroundY = _generator.SurfaceHeight(_world.Planet, plan.OriginX + (s.Width / 2), plan.OriginZ + (s.Length / 2));
         plan.Seat = "flat";
-        CommitSpsTower(plan);
+        Finish(CommitSpsTower(plan, WorldLoadPace.Whole));
         BroadcastLandmarks(); // the silhouette, for everyone already here
         return _spsTowers[^1];
     }

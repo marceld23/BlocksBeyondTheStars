@@ -78,6 +78,11 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (Game.Airborne) // over a planet: nobody to trade or dock with, and T picks a landing pad there
+            {
+                return;
+            }
+
             // Leave a boarded space station (returns you to your ship). Boarding it is otherwise a one-way trip.
             if (!string.IsNullOrEmpty(Game.StationName))
             {

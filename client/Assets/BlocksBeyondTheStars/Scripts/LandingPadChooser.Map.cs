@@ -2,108 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
-using BlocksBeyondTheStars.Shared.Geometry;
-using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Client.AirFlight;
+using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BlocksBeyondTheStars.Client
 {
-    /// <summary>
-    /// The landing-pad chooser (item 38): the planet map with its pads, the day/night terminator and the weather layer
-    /// (#2176), opened before a landing and torn down after it.
-    /// </summary>
-    public sealed partial class SpaceView
+    /// <summary>The map of the chooser (item 38): the whole body as one strip with its pads, the day/night terminator and the
+    /// line under it, built when the pad list is there.</summary>
+    public sealed partial class LandingPadChooser
     {
-        private LandMapWeather _landWeather; // #2176: the weather layer of the open pad chooser
-        private GameObject _padLoadingGo;    // #3151: the chooser's panel while the pad list is on its way
-
-        /// <summary>#3151: the chooser opens AT ONCE — its panel with the body's name, a spinner and what is happening — until
-        /// the pad list is there and the map replaces it. A first approach to a world makes the server search its pads first
-        /// (seconds on a slow machine); the old one-line flight hint was easy to miss, so it looked as if E did nothing.</summary>
-        private void ShowPadLoading()
-        {
-            if (_padLoadingGo != null || _landMapGo != null)
-            {
-                return;
-            }
-
-            EnsureUi();
-            Game.SetCursorOwner(this, true); // the Cancel button wants the cursor, as the map does
-            const float pw = 560f, ph = 230f;
-            float px = (UiKit.HudRefW - pw) * 0.5f, py = (UiKit.HudRefH - ph) * 0.5f;
-            var panel = UiKit.AddPanel(_ui.transform, px, py, pw, ph, new Color(0.03f, 0.07f, 0.13f, 0.97f));
-            panel.raycastTarget = true;
-            _padLoadingGo = panel.gameObject;
-            string bodyName = string.IsNullOrEmpty(_landTargetName) ? string.Empty : $" — {_landTargetName}";
-            // #3158: UiKit texts never wrap — the note ran far past the panel's edge as one line. The one-line texts shrink to
-            // their width (a long body name), the note wraps and shrinks inside its box.
-            var title = UiKit.AddText(panel.transform, 20, 16, pw - 40, 30, Loc("ui.space.pad_choose", "Choose a landing pad") + bodyName, 20,
-                UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiKit.FitLabelSingleLine(title, pw - 40, 13, 20);
-            UiKit.AddSpinner(panel.transform, 36, 66, 40);
-            var line = UiKit.AddText(panel.transform, 92, 60, pw - 112, 28, Loc("ui.space.pad_loading", "Reading landing pads…"), 17,
-                UiKit.TextCol, TextAnchor.MiddleLeft);
-            UiKit.FitLabelSingleLine(line, pw - 112, 12, 17);
-            var note = UiKit.AddText(panel.transform, 92, 92, pw - 112, 72, Loc("ui.space.pad_loading_hint",
-                "On your first approach to a world its landing pads are searched first — that can take a few seconds."), 14,
-                UiKit.CyanDim, TextAnchor.UpperLeft);
-            UiKit.FitLabel(note, 10, 14);
-            UiKit.AddButton(panel.transform, (pw - 220) * 0.5f, ph - 56, 220, 40, Loc("ui.action.close", "Cancel (Esc)"), CancelLandChooser);
-            UiNav.Enable(_padLoadingGo); // pad: the Cancel button takes the focus, as the map's buttons do (#1043)
-        }
-
-        /// <summary>Opens the landing-pad chooser for a body (item 38): asks the server for its pads + occupancy
-        /// and shows the keyboard chooser. An empty body id means the current body (land back where you launched).</summary>
-        private void OpenPadChooser(string bodyId)
-        {
-            _confirmLand = true;
-            // Resolve the "" home-body shorthand to the real id before asking (#956): released servers
-            // silently drop an empty-id request, and the reply echoes the id the chooser gates on.
-            if (string.IsNullOrEmpty(bodyId) && Game.StarMap != null)
-            {
-                bodyId = Game.StarMap.ActiveLocationId;
-            }
-
-            _choosePadBody = bodyId ?? string.Empty;
-            _padRequestAt = Time.time;
-            _padRequestRetried = false;
-            Game.LandingPadBook.ForgetSignals(_choosePadBody); // #4727: the answer brings the ones still unread
-            Game.Network?.SendRequestLandingPads(_choosePadBody);
-        }
-
-        /// <summary>Closes the landing-pad map without landing (Esc / cancel).</summary>
-        private void CancelLandChooser()
-        {
-            _confirmLand = false;
-            _choosePadBody = null;
-            _landDestBody = null; // chooser cancelled — no committed landing destination
-            _descentPadTime = double.NaN;
-            HideLandMap();
-        }
-
-        /// <summary>Touches down on the chosen pad and tears the chooser down.</summary>
-        private void LandOnPad(int padIndex)
-        {
-            // Remember the chosen destination before clearing _choosePadBody: the descent (BeginDescent) reads it — at
-            // once since #3152, and again if the flight closes without the early start — and would otherwise read a
-            // nulled _choosePadBody → "" → fly back to the home/launch body instead.
-            _landDestBody = _choosePadBody;
-            NoteDescentPad(PadX(padIndex)); // #3635: before _choosePadBody is cleared
-            Game.Network?.SendLeaveSpace(_choosePadBody, padIndex);
-            _confirmLand = false;
-            _choosePadBody = null;
-            HideLandMap();
-            BeginEarlyDescent(); // #3152: the descent starts now, while the server builds the destination
-        }
-
         /// <summary>Builds (once per body) the planet map shown before landing: a top-down plan of the body's
         /// fixed landing pads plotted by their world X/Z, each a clickable marker — green = free (click to land
         /// here), red = taken by another player. The cursor is freed so the player can click a pad (item 38).
         /// Built in named steps (#4323): the panel, the map strip, the weather switch, the day/night band, a marker
         /// per pad, the base markers and the footer.</summary>
-        private void ShowLandMap(BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads)
+        private void ShowLandMap(NetLandingPad[] pads)
         {
             if (_landMapGo != null && _landMapBody == _choosePadBody)
             {
@@ -113,12 +30,9 @@ namespace BlocksBeyondTheStars.Client
             HideLandMap();
             _landMapBody = _choosePadBody;
             _captureFreePads.Clear(); // re-collected below for the synthetic capture cursor
-            EnsureUi();
 
             var loc = Game.Localizer;
-            // Cursor-only owner (#413): the pad map needs a free cursor for its click-to-land buttons,
-            // but flight holds through _confirmLand, not MenuOpen.
-            Game.SetCursorOwner(this, true);
+            HoldCursor(); // the pad map needs a free cursor for its click-to-land buttons (#413)
 
             // Centre panel in the 1536×864 HUD space (equirect map strip + button rows below).
             const float pw = 760f, ph = 540f;
@@ -155,22 +69,23 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary><see cref="ShowLandMap"/>'s panel: centred in the HUD, eating the clicks behind it, walked by the
         /// pad's stick, with the title and the body's name.</summary>
-        private Image AddLandMapPanel(float pw, float ph, BlocksBeyondTheStars.Shared.Localization.Localizer loc)
+        private Image AddLandMapPanel(float pw, float ph, Localizer loc)
         {
             float px = (UiKit.HudRefW - pw) * 0.5f, py = (UiKit.HudRefH - ph) * 0.5f;
-            var panel = UiKit.AddPanel(_ui.transform, px, py, pw, ph, new Color(0.03f, 0.07f, 0.13f, 0.97f));
+            var panel = UiKit.AddPanel(_canvasRoot, px, py, pw, ph, new Color(0.03f, 0.07f, 0.13f, 0.97f));
             panel.raycastTarget = true; // eat clicks behind the map
             _landMapGo = panel.gameObject;
+            MatchCanvas(panel.rectTransform);
             UiNav.Enable(_landMapGo); // pad: the stick walks the pad markers + Cancel, A lands (#1043) — no number keys on a pad
 
-            string title = loc != null ? loc.Get("ui.space.pad_choose") : "Choose a landing pad";
-            string bodyName = string.IsNullOrEmpty(_landTargetName) ? string.Empty : $" — {_landTargetName}";
-            if (loc != null && LandscapeKinds.NameKeyOf((LandscapeKind)(FindStarMapBody(_choosePadBody, out _)?.Landscape ?? 0)) is { } landscape)
+            string bodyName = string.IsNullOrEmpty(_bodyName) ? string.Empty : $" — {_bodyName}";
+            if (loc != null && LandscapeKinds.NameKeyOf((LandscapeKind)(FindStarMapBody(Game, _choosePadBody, out _)?.Landscape ?? 0)) is { } landscape)
             {
                 bodyName += $" · {loc.Get(landscape)}"; // #4556: calm plain or wild mountains, before you pick a pad
             }
 
-            UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, title + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var title = UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, TitleText() + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiKit.FitLabelSingleLine(title, pw - 48, 14, 22);
             return panel;
         }
 
@@ -183,7 +98,7 @@ namespace BlocksBeyondTheStars.Client
         private GameObject AddLandMapStrip(Image panel, float pad, float mapTop, float mapW, float mapH,
             out int circ, out int latP)
         {
-            var body = FindStarMapBody(_choosePadBody, out string bodySystem);
+            var body = FindStarMapBody(Game, _choosePadBody, out string bodySystem);
             string typeKey = body?.PlanetType;
             if (string.IsNullOrEmpty(typeKey)) { typeKey = Game?.Environment?.Biome; }
             string locName = !string.IsNullOrEmpty(body?.Name)
@@ -196,38 +111,20 @@ namespace BlocksBeyondTheStars.Client
                 !string.IsNullOrEmpty(_choosePadBody) ? _choosePadBody : Game?.LocationName ?? "home", body?.Kind, typeKey,
                 padIsHere ? (Game?.Circumference ?? 0) : 0);
             latP = WorldConstants.LatitudePeriodFor(circ);
-            _landMapCirc = circ; // #3635: the picked pad's longitude lights the descent's clouds
+            Circumference = circ;
 
             var mapGo = new GameObject("PadMap", typeof(RectTransform));
             mapGo.transform.SetParent(panel.transform, false);
             UiKit.Place(mapGo, pad, mapTop, mapW, mapH);
-            var raw = mapGo.AddComponent<UnityEngine.UI.RawImage>();
+            var raw = mapGo.AddComponent<RawImage>();
             raw.color = new Color(0.10f, 0.13f, 0.18f, 1f); // dark until the map is baked (#2172: off the main thread)
             raw.raycastTarget = true;
             string padBodyId = !string.IsNullOrEmpty(_choosePadBody) ? _choosePadBody : Game?.LocationName ?? "home";
             var mapLoading = UiKit.AddText(mapGo.transform, 0, 0, mapW, mapH, Loc("ui.map.mapping_surface", "Mapping the surface…"),
                 16, UiKit.CyanDim, TextAnchor.MiddleCenter);
 
-            // The weather layer (#2176): over the terrain, under the day/night band and the pad markers. The pads' own
-            // weather comes from the server (exact); the layer is the shared projection, fronts drawn wider.
-            var weatherGo = new GameObject("WeatherLayer", typeof(RectTransform));
-            weatherGo.transform.SetParent(mapGo.transform, false);
-            UiKit.Place(weatherGo, 0, 0, mapW, mapH);
-            var weatherRaw = weatherGo.AddComponent<UnityEngine.UI.RawImage>();
-            weatherRaw.raycastTarget = false;
-            weatherRaw.enabled = false;
             var padPlanet = Game?.Content?.GetPlanet(typeKey ?? string.Empty);
-            var lw = new LandMapWeather
-            {
-                Raw = weatherRaw,
-                BodyId = padBodyId,
-                Planet = padPlanet,
-                MapW = mapW,
-                MapH = mapH,
-                Atmosphere = OrbitLook.For(padPlanet, Game?.WorldSeed ?? 0L, padBodyId, Game?.TerrainGeneration ?? 0),
-                Seed = CloudShellSeed(padBodyId),
-            };
-            _landWeather = lw;
+            var lw = AddWeatherLayer(mapGo.transform, padBodyId, padPlanet, mapW, mapH);
             bool cratered = body?.Kind == "Moon" && padPlanet is { IsAirless: true };
             var mapRequest = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed, locName, typeKey, circ, 256, 128,
                 padBodyId, Game.Terrain, cratered);
@@ -237,7 +134,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The strip's textures (#2760): never a blank panel — the coarse map of the body shows at once,
         /// the sharp map replaces it when ready; both also size the weather layer.</summary>
-        private void RequestLandMapTextures(UnityEngine.UI.RawImage raw, Text mapLoading, LandMapWeather lw,
+        private void RequestLandMapTextures(RawImage raw, Text mapLoading, LandMapWeather lw,
             PlanetMapRequest mapRequest, string locName, string typeKey, int circ, string padBodyId, bool cratered)
         {
             bool sharpShown = false;
@@ -294,25 +191,9 @@ namespace BlocksBeyondTheStars.Client
                 priority: PlanetMapSchedule.InteractivePriority);
         }
 
-        /// <summary>Weather layer toggle (remembered — the same switch as the M map's layer).</summary>
-        private void AddLandMapWeatherToggle(Image panel, float pw)
-        {
-            Button weatherBtn = null;
-            weatherBtn = UiKit.AddButton(panel.transform, pw - 24 - 170, 18, 170, 30, WeatherToggleLabel(), () =>
-            {
-                MapWeatherLayer.On = !MapWeatherLayer.On;
-                if (weatherBtn != null && weatherBtn.GetComponentInChildren<Text>() is { } t)
-                {
-                    t.text = WeatherToggleLabel();
-                }
-
-                RefreshLandWeather(force: true);
-            });
-        }
-
         /// <summary>One pad's marker on the strip: a button for a free pad (<see cref="AddFreePadMarker"/>), a red
         /// panel with the occupant for a taken one.</summary>
-        private void AddPadMarker(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad p, float pad, float mapTop,
+        private void AddPadMarker(Image panel, NetLandingPad p, float pad, float mapTop,
             float mapW, float mapH, int circ, float marker)
         {
             // True position on the strip: u = longitude / circumference, v = latitude in the band
@@ -348,7 +229,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A free pad's button (click to land) and its captions: yours, lava, under water, the weather.</summary>
-        private void AddFreePadMarker(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad p, float mx, float my,
+        private void AddFreePadMarker(Image panel, NetLandingPad p, float mx, float my,
             float marker, int padIndex, string label)
         {
             var btn = UiKit.AddButton(panel.transform, mx, my, marker, marker, label, () => LandOnPad(padIndex));
@@ -395,21 +276,39 @@ namespace BlocksBeyondTheStars.Client
             AddPadWeatherCaption(panel.transform, mx, captionY, marker, p.Weather);
         }
 
-        /// <summary>The line under the map (a free pad to click, or all taken) and the Cancel button.</summary>
-        private void AddLandMapFooter(Image panel, BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads,
-            List<BlocksBeyondTheStars.Networking.Messages.NetLandingPad> communal,
-            BlocksBeyondTheStars.Shared.Localization.Localizer loc, float pw, float ph)
+        /// <summary>The line under the map (a free pad to click, or all taken) and the buttons without a pad.</summary>
+        private void AddLandMapFooter(Image panel, NetLandingPad[] pads,
+            List<NetLandingPad> communal,
+            Localizer loc, float pw, float ph)
         {
-            string hint = loc != null ? loc.Get("ui.space.pad_full") : string.Empty;
             bool anyFree = AnyBasePadLandable(pads);
             foreach (var p in communal) { if (!p.Occupied) { anyFree = true; break; } }
-            UiKit.AddText(panel.transform, 24, ph - 96, pw - 48, 22,
-                anyFree ? (loc != null ? loc.Get("ui.space.pad_choose") : "Click a free (green) pad to land")
-                        : (loc != null ? loc.Get("ui.space.pad_full") : "All pads are occupied — wait for one to free up"),
-                15, anyFree ? UiKit.CyanDim : new Color(1f, 0.6f, 0.55f), TextAnchor.MiddleCenter);
+            if (!anyFree || !AddOldPadsLine(panel, communal.Count, pw, ph))
+            {
+                UiKit.AddText(panel.transform, 24, ph - 96, pw - 48, 22,
+                    anyFree ? (loc != null ? loc.Get("ui.space.pad_choose") : "Click a free (green) pad to land")
+                            : (loc != null ? loc.Get("ui.space.pad_full") : "All pads are occupied — wait for one to free up"),
+                    15, anyFree ? UiKit.CyanDim : new Color(1f, 0.6f, 0.55f), TextAnchor.MiddleCenter);
+            }
 
-            UiKit.AddButton(panel.transform, (pw - 220) * 0.5f, ph - 64, 220, 46,
-                loc != null ? loc.Get("ui.action.close") : "Cancel (Esc)", CancelLandChooser);
+            AddWaysOut(panel, pw, ph - 64, 46);
+        }
+
+        /// <summary>#4801: why there are pads where nobody lives, in two lines instead of the title said again. False where there is
+        /// nothing to tell.</summary>
+        private bool AddOldPadsLine(Image panel, int communalPads, float pw, float ph)
+        {
+            var body = FindStarMapBody(Game, _choosePadBody, out _);
+            var planet = body != null ? Game.Content?.GetPlanet(body.PlanetType ?? string.Empty) : null;
+            string key = body == null ? null : OldPadsLine.KeyFor(body.Kind, planet, !string.IsNullOrEmpty(planet?.CityWorld), communalPads);
+            if (key == null)
+            {
+                return false;
+            }
+
+            var line = UiKit.AddText(panel.transform, 24, ph - 104, pw - 48, 38, Loc(key, string.Empty), 14, UiKit.CyanDim, TextAnchor.MiddleCenter);
+            UiKit.FitLabel(line, 11, 14);
+            return true;
         }
 
         /// <summary>Draws the day/night terminator onto the equirect pad map (children of <paramref name="map"/>,
@@ -444,145 +343,6 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddPanel(map, duskU * mapW - 1.5f, 0f, 3f, mapH, new Color(0.45f, 0.55f, 1f, 0.85f)).raycastTarget = false;
         }
 
-        /// <summary>Finds a star-map body by id (the active system is searched too), or null.
-        /// <paramref name="systemName"/> carries the owning system's name for the flora location key.</summary>
-        internal BlocksBeyondTheStars.Networking.Messages.NetBody FindStarMapBody(string bodyId, out string systemName)
-        {
-            systemName = string.Empty;
-            var map = Game?.StarMap;
-            if (map?.Systems == null || string.IsNullOrEmpty(bodyId))
-            {
-                return null;
-            }
-
-            foreach (var sys in map.Systems)
-            {
-                foreach (var b in sys.Bodies)
-                {
-                    if (b.Id == bodyId)
-                    {
-                        systemName = sys.Name;
-                        return b;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>The weather layer state of the open pad chooser (#2176).</summary>
-        private sealed class LandMapWeather
-        {
-            public RawImage Raw;
-            public string BodyId = string.Empty;
-            public BlocksBeyondTheStars.Shared.Definitions.PlanetType Planet;
-            public OrbitAtmosphere Atmosphere;
-            public PlanetMapData Map;
-            public WeatherMapPixels Pixels;
-            public Texture2D Tex;
-            public Color32[] Buffer;
-            public float MapW;
-            public float MapH;
-            public int Seed;
-            public int SeenVersion = -1;
-            public double NextRefresh;
-            public readonly List<GameObject> FrontMarks = new List<GameObject>();
-        }
-
-        private string WeatherToggleLabel()
-            => "☁ " + (MapWeatherLayer.On ? Loc("ui.map.weather_on", "Weather: on") : Loc("ui.map.weather_off", "Weather: off"));
-
-        /// <summary>A pad's weather caption: glyph + name, in the HUD's warning colour for violent/exotic weather.</summary>
-        private void AddPadWeatherCaption(Transform parent, float mx, float y, float marker, string state)
-        {
-            if (string.IsNullOrEmpty(state))
-            {
-                return; // an older server sends no pad weather
-            }
-
-            string family = WeatherLook.Family(state);
-            Color col = WeatherLook.FamilyColorHex(family) is { } hex && ColorUtility.TryParseHtmlString(hex, out var c)
-                ? c
-                : new Color(0.85f, 0.92f, 1f);
-            UiKit.AddText(parent, mx - 50, y, marker + 100, 18, $"{WeatherLook.Glyph(state)} {Loc("weather." + state, state)}",
-                12, col, TextAnchor.UpperCenter);
-        }
-
-        /// <summary>Re-projects the chooser's weather layer when a snapshot arrived (and every 2 s as fronts drift).</summary>
-        private void RefreshLandWeather(bool force)
-        {
-            var lw = _landWeather;
-            if (lw == null || lw.Raw == null || Game == null)
-            {
-                return;
-            }
-
-            bool on = MapWeatherLayer.On;
-            foreach (var mark in lw.FrontMarks)
-            {
-                if (mark != null)
-                {
-                    mark.SetActive(on);
-                }
-            }
-
-            if (lw.Map == null || !PlanetWeatherVisuals.TryBodyWeather(Game, lw.BodyId, out var bw))
-            {
-                lw.Raw.enabled = false;
-                return;
-            }
-
-            double now = Time.realtimeSinceStartupAsDouble;
-            int version = Game.SystemWeather.Version;
-            if (!force && lw.SeenVersion == version && now < lw.NextRefresh)
-            {
-                lw.Raw.enabled = on && lw.Tex != null;
-                return;
-            }
-
-            lw.Pixels ??= new WeatherMapPixels();
-            PlanetWeatherVisuals.Project(Game, bw, lw.Map, lw.Planet, lw.Atmosphere.CloudDensity, lw.Pixels);
-            if (lw.Tex == null)
-            {
-                lw.Tex = new Texture2D(lw.Map.Width, lw.Map.Height, TextureFormat.RGBA32, false)
-                {
-                    wrapMode = TextureWrapMode.Repeat,
-                    filterMode = FilterMode.Bilinear,
-                    name = "LandMapWeather",
-                };
-                lw.Buffer = new Color32[lw.Map.Width * lw.Map.Height];
-            }
-
-            PlanetWeatherVisuals.ComposeMapLayer(lw.Tex, lw.Buffer, lw.Map, lw.Pixels, PlanetWeatherVisuals.Noise(lw.Seed), lw.Atmosphere.CloudRgb);
-            lw.Raw.texture = lw.Tex;
-            lw.Raw.enabled = on;
-
-            // Fronts: a drift arrow at the top of each band ("◀ front" moving west, "front ▶" moving east).
-            foreach (var mark in lw.FrontMarks)
-            {
-                if (mark != null)
-                {
-                    Destroy(mark);
-                }
-            }
-
-            lw.FrontMarks.Clear();
-            string frontWord = Loc("ui.map.weather_front", "front");
-            foreach (var f in Game.SystemWeather.Fronts(bw, now, lw.Map.Circumference))
-            {
-                float x = (float)(f.CenterX / lw.Map.Circumference) * lw.MapW;
-                string text = f.Drift < 0 ? $"◀ {frontWord}" : $"{frontWord} ▶";
-                var t = UiKit.AddText(lw.Raw.transform, Mathf.Clamp(x - 50f, 0f, lw.MapW - 100f), 2f, 100f, 18f, text, 12,
-                    new Color(1f, 1f, 1f, 0.9f), TextAnchor.UpperCenter, FontStyle.Bold);
-                t.raycastTarget = false;
-                t.gameObject.SetActive(on);
-                lw.FrontMarks.Add(t.gameObject);
-            }
-
-            lw.SeenVersion = version;
-            lw.NextRefresh = now + 2.0;
-        }
-
         /// <summary>Tears down the landing-pad map + releases its cursor ownership (the arbiter re-locks
         /// for flight only once no other panel is open, #413).</summary>
         private void HideLandMap()
@@ -609,7 +369,22 @@ namespace BlocksBeyondTheStars.Client
             _landWeather = null;
 
             _landMapBody = null;
-            Game?.SetCursorOwner(this, false);
+            ReleaseCursor();
+        }
+
+        /// <summary>The world X of pad <paramref name="padIndex"/> in the last pad list (0, the home pad's longitude, when
+        /// it is not listed).</summary>
+        private int PadX(int padIndex)
+        {
+            foreach (var p in Game?.LandingPads ?? System.Array.Empty<NetLandingPad>())
+            {
+                if (p != null && p.Index == padIndex)
+                {
+                    return p.X;
+                }
+            }
+
+            return 0;
         }
     }
 }

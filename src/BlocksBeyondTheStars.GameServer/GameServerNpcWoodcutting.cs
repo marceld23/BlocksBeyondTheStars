@@ -334,7 +334,7 @@ public sealed partial class GameServer
         List<string>? gone = null;
         foreach (var loc in _npcFellings.Keys)
         {
-            if (!_worlds.IsLoaded(loc))
+            if (!_worlds.IsLoadedOrLoading(loc))
             {
                 (gone ??= new List<string>()).Add(loc);
             }
@@ -408,7 +408,7 @@ public sealed partial class GameServer
     private void PlantFelledTreeSapling(Vector3i cell)
     {
         if (_saplingId == 0 || !NpcCellLoaded(cell) || !NpcCellLoaded(new Vector3i(cell.X, cell.Y - 1, cell.Z))
-            || !_world.GetBlockIfLoaded(cell).IsAir || !IsValidFloraHost(_saplingId, cell) || InShipInterior(cell)
+            || !_world.GetBlockIfLoaded(cell).IsAir || !IsValidFloraHost(_saplingId, cell) || InShipInterior(cell) || GearKeepsFree(cell)
             || !IsFloraEnclosedForVoidWorld(cell) || NpcCellPlayerEdited(cell))
         {
             return;

@@ -116,4 +116,17 @@ public sealed class TickScheduleTests : IDisposable
         Assert.True(flora >= 0, "TickFlora is missing from the per-world phase");
         Assert.Equal("TickHives", names[flora + 1]);
     }
+
+    [Theory]
+    [InlineData("PreWorld", "Transits", "AtmosphereEntries", "SpaceEnemyEncounters")]
+    [InlineData("PerWorld", "TickAtmosphereFlight", "TickAirMap", "TickPresence")] // a pose of this tick is in this tick's presence
+    [InlineData("PostWorld", "DerelictSpacewalks", "BodyPrewarm", "WorldLoad")] // after the loop: no world is in the middle of its tick
+    public void TheFlightOverAPlanet_HasItsSteps_InThisOrder(string phase, params string[] inARow)
+    {
+        string[] names = _server.TickScheduleNamesForTest(Enum.Parse<SvGameServer.TickPhase>(phase));
+
+        int first = Array.IndexOf(names, inARow[0]);
+        Assert.True(first >= 0, inARow[0] + " is missing");
+        Assert.Equal(inARow, names.Skip(first).Take(inARow.Length));
+    }
 }

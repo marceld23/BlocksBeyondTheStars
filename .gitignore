@@ -75,6 +75,8 @@ client/Assets/Plugins/*
 !client/Assets/Plugins/BbsLocalTime.jslib.meta
 !client/Assets/Plugins/BbsPlaytime.jslib
 !client/Assets/Plugins/BbsPlaytime.jslib.meta
+!client/Assets/Plugins/BbsPageClose.jslib
+!client/Assets/Plugins/BbsPageClose.jslib.meta
 client/Assets/Plugins.meta
 client/Assets/StreamingAssets/
 client/Assets/StreamingAssets.meta

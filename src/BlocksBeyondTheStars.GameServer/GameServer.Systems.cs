@@ -17,8 +17,11 @@ public sealed partial class GameServer : IServerHost
     // One field per extracted subsystem (alphabetical slots; a package replaces its own slot line only). Not readonly:
     // they are assigned in ConstructSystems, not in the constructor body.
     private AiLinesSystem _aiLinesSystem = null!;
+    private AirMapSystem _airMapSystem = null!;
     private ArchiveGuardSystem _archiveGuardSystem = null!;
+    private AtmosphereFlightSystem _atmosphereFlightSystem = null!;
     private BioLabSystem _bioLabSystem = null!;
+    private BodyPrewarmSystem _bodyPrewarmSystem = null!;
     private BodyUpgradeSystem _bodyUpgradeSystem = null!;
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
@@ -33,6 +36,7 @@ public sealed partial class GameServer : IServerHost
     private HostileStandDownSystem _hostileStandDownSystem = null!;
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
+    private LandingSpotSystem _landingSpotSystem = null!;
     private LightSwitchSystem _lightSwitchSystem = null!;
     private MarkerSystem _markerSystem = null!;
     private MarketLedger _marketLedger = null!;
@@ -47,7 +51,9 @@ public sealed partial class GameServer : IServerHost
     private TemperatureSystem _temperatureSystem = null!;
     private TrainingGuardianSystem _trainingGuardianSystem = null!;
     private TutorialSystem _tutorialSystem = null!;
+    private UnfinishedBodySystem _unfinishedBodySystem = null!;
     private VehicleSystem _vehicleSystem = null!;
+    private WorldLoadSystem _worldLoadSystem = null!;
 
     /// <summary>Builds every extracted subsystem; called once from the constructor, just before the tick schedules
     /// (GameServerTickSchedule.cs) are built. A subsystem's constructor only stores references — <c>_worlds</c>,
@@ -56,8 +62,11 @@ public sealed partial class GameServer : IServerHost
     private void ConstructSystems()
     {
         _aiLinesSystem = new AiLinesSystem(this, _config);
+        _airMapSystem = new AirMapSystem(this);
         _archiveGuardSystem = new ArchiveGuardSystem(this, _log);
+        _atmosphereFlightSystem = new AtmosphereFlightSystem(this, _content, _log);
         _bioLabSystem = new BioLabSystem(this, _content);
+        _bodyPrewarmSystem = new BodyPrewarmSystem(this, _config, _log);
         _bodyUpgradeSystem = new BodyUpgradeSystem(this, _content);
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);
@@ -72,6 +81,7 @@ public sealed partial class GameServer : IServerHost
         _hostileStandDownSystem = new HostileStandDownSystem(this, _log);
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);
+        _landingSpotSystem = new LandingSpotSystem(this, _content, _repo, _log);
         _lightSwitchSystem = new LightSwitchSystem(this, _content, _repo);
         _markerSystem = new MarkerSystem(this, _repo, _log);
         _marketLedger = new MarketLedger(_repo, _content.Market, _log);
@@ -86,7 +96,9 @@ public sealed partial class GameServer : IServerHost
         _temperatureSystem = new TemperatureSystem(this, _content);
         _trainingGuardianSystem = new TrainingGuardianSystem(this);
         _tutorialSystem = new TutorialSystem(this, _content);
+        _unfinishedBodySystem = new UnfinishedBodySystem(this, _repo, _log);
         _vehicleSystem = new VehicleSystem(this, _content, _repo);
+        _worldLoadSystem = new WorldLoadSystem(this, _config, _log);
     }
 
     // IServerHost: each member delegates to the server's own member of the same name (never to the interface member,
@@ -114,6 +126,8 @@ public sealed partial class GameServer : IServerHost
     GameRules IServerHost.Rules => Rules;
 
     bool IServerHost.InSpace(string playerId) => InSpace(playerId);
+
+    bool IServerHost.OffGround(string playerId) => OffGround(playerId);
 
     void IServerHost.BroadcastToWorld(object message) => BroadcastToWorld(message);
 

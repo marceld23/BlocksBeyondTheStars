@@ -167,7 +167,7 @@ public sealed class HotbarTouchTests
         foreach (var (w, h) in Screens)
         {
             var (cw, ch) = TouchLayout.ExpandCanvas(w, h, TouchLayout.RefW, TouchLayout.RefH);
-            foreach (var cluster in new[] { TouchCluster.Flight, TouchCluster.Speeder })
+            foreach (var cluster in new[] { TouchCluster.Flight, TouchCluster.Speeder, TouchCluster.Air })
             {
                 foreach (var (control, spot) in TouchBarButtons.Place(cluster, cw, ch, 1f, TouchBarState.None))
                 {

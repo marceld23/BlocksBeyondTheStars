@@ -219,16 +219,8 @@ namespace BlocksBeyondTheStars.Client
         internal float _shipSpeedMul = 1f; // cruise-speed factor from the active ship design
         private float _shipTurnMul = 1f;  // turn-rate factor from the active ship design
 
-        internal bool _confirmLand;        // a landing prompt is up — the pad chooser map (item 38)
-        private string _choosePadBody;    // body whose pads the chooser is showing (null = no chooser)
-        private float _padRequestAt;      // when the pad list was requested — drives the no-reply timeout (#956)
-        private bool _padRequestRetried;  // one silent re-request before giving up
         private string _landDestBody;     // confirmed landing destination of the in-flight descent (survives until
                                           // the animation reads it; "" = home body, null = no landing committed).
-                                          // Separate from _choosePadBody, which is cleared the moment a pad is picked
-                                          // — reading it in BeginDescent() would yield "" → wrong (home) planet.
-        private GameObject _landMapGo;    // the on-screen planet map of landing pads (built while choosing)
-        private string _landMapBody;      // which body the currently-built land map is for
         private string _boardTargetId;    // station being boarded during the dock-approach animation
         private Vector3 _boardTargetPos, _boardStartPos;
 
@@ -343,7 +335,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether the flight controls (cruise, EVA, the V camera toggle) may read input this frame —
         /// the one gate behind all three (<see cref="InputGate.FlightControlAllowed"/>, #1858): no menu-style
         /// dialog, no destruction prompt, no chat box, no focused text field.</summary>
-        private bool FlightInputAllowed // a cutscene holds the ship still like a menu (#2461: the ending can be replayed in flight)
+        internal bool FlightInputAllowed // a cutscene holds the ship still like a menu (#2461: the ending can be replayed in flight)
             => InputGate.FlightControlAllowed(Game.MenuOpen || GameBootstrap.CutsceneActive, Game.AwaitingRespawnConfirm, Game.ChatTyping, InputMap.TextEntryActive);
 
         /// <summary>#2724: true while the flight verbs of docking may act — cruising at the helm or floating on a spacewalk,
@@ -383,6 +375,11 @@ namespace BlocksBeyondTheStars.Client
 
             if (Game.InSpace && !_active)
             {
+                if (Game.Views.Entry is { HoldsSpaceView: true }) // #4793: a climb opens the view once its clouds are closed
+                {
+                    return;
+                }
+
                 // #3141/#3142: a launch first lifts off on the real surface (or closes the station's hangar doors); the
                 // flight view opens behind the cover once that has played.
                 if (Transitions != null && Transitions.ClaimDeparture())
@@ -458,10 +455,16 @@ namespace BlocksBeyondTheStars.Client
             // player clicks "Weiter" on the destruction prompt — then tear down at once (no recovery descent).
             if (!Game.InSpace && !Game.AwaitingRespawnConfirm)
             {
-                _descentAwaitingServer = false; // #3152: a descent started on the pad pick may finish now
-                if (_hyperjumping || _phase == Phase.Boarding || _enteringInterior || _shipDestroyed)
+                if (Game.Views.Entry is { HoldsSpaceExit: true }) // #4793: a dive closes the view once the player flies over the planet
                 {
-                    Exit(); // jump / station dock / stepping inside the ship / ship blown up: no landing descent
+                    return;
+                }
+
+                _descentAwaitingServer = false; // #3152: a descent started on the pad pick may finish now
+                if (_hyperjumping || _phase == Phase.Boarding || _enteringInterior || _shipDestroyed
+                    || Game.Views.Entry is { OwnsSpaceExit: true })
+                {
+                    Exit(); // jump / station dock / stepping inside the ship / ship blown up / a dive (#4793): no landing descent
                     return;
                 }
 
@@ -568,8 +571,7 @@ namespace BlocksBeyondTheStars.Client
             _seq = 0f;
             _yaw = _pitch = 0f;
             ResetFlightFeel(); // the last flight's lean, speed and chase camera do not carry over (SpaceView.Feel.cs)
-            _confirmLand = false;
-            HideLandMap();
+            Game.Views.PadChooser?.Cancel();
             _dockHandoff.Reset();
             _hyperjumping = false;
             _transitLaunchDone = false;
@@ -606,7 +608,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 _ship.transform.localPosition = Game.SpaceResumePos;
                 _yaw = Game.SpaceResumeYaw;
-                _ship.transform.localRotation = Quaternion.Euler(0f, _yaw, 0f);
+                _pitch = Game.SpaceFromAir ? OrbitPoint.PitchAway(Game.SpaceResumePos) : 0f; // #4798: the planet lies behind the ship
+                _ship.transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
             }
 
             // #2440: a launch into an orbit that already holds other ships starts a few units to the side of them — the
@@ -670,8 +673,8 @@ namespace BlocksBeyondTheStars.Client
             // The pad chooser can still be up when space closes under us (ship destroyed while choosing,
             // #413 M15): its map lives on the persistent _ui canvas and would survive Exit as a dead
             // overlay with live click-to-land raycast targets. Tear it down with the view.
-            CancelLandChooser();
-            _landDestBody = null; // descent finished — don't let a stale target steer a later recovery landing
+            Game?.Views.PadChooser?.Cancel();
+            ForgetLandChoice(); // descent finished — don't let a stale target steer a later recovery landing
             Scanner.StopScanner();          // #2237: no lock brackets or charging fan outlive the flight view
             TargetLock.ResetTargetLock();      // #2277: landing, docking, the interior, a jump, a new instance — the lock goes
             _nearWormholeId = null; // #2242
@@ -847,6 +850,24 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The system's landable bodies (scene-local positions + names) — the radar reads these to
         /// draw a bearing marker toward each planet/moon you can fly to.</summary>
         public IReadOnlyList<(string Id, string Name, Vector3 Pos, float Radius)> Landables => _landables;
+
+        /// <summary>The autopilot steers.</summary>
+        internal bool OnAutopilot => _autopilot;
+
+        /// <summary>The globe of a body by its star map id (<see cref="StarMapIdOf"/>): it turns with the day, so the map place under
+        /// a point of it is <see cref="PlanetWeatherVisuals.MapPoint"/>'s answer. Null when the scene has none.</summary>
+        internal Transform BodyGlobe(string bodyId)
+        {
+            foreach (var body in _orbitBodies)
+            {
+                if (body.BodyId == bodyId && body.Sphere != null)
+                {
+                    return body.Sphere;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Scene-local star position (meaningful when <see cref="HasStar"/>) — the system
         /// chart (#597) marks the star with it.</summary>

@@ -34,7 +34,7 @@ namespace BlocksBeyondTheStars.Client
                 return ExpandKeyTokens(loc, loc.Get("ui.rest.get_up"));
             }
 
-            bool onFoot = string.IsNullOrEmpty(Game.InSpeeder);
+            bool onFoot = !Game.InVehicle;
             if (onFoot && OwnParkedVehicleInBoardReach())
             {
                 // Beside an own parked speeder/boat (#1670): "Board (E) · Pack up (X)", the same verbs PlayerController polls

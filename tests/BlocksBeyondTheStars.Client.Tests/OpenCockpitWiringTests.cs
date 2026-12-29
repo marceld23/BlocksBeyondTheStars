@@ -99,7 +99,7 @@ public sealed class OpenCockpitWiringTests
     public void LightWeatherAndSound_AskForACabin_NotForBeingAboard()
     {
         string space = Script("GameBootstrap.Space.cs");
-        Assert.Contains("public bool InCabin => ShipShelter.InCabin(Aboard, InOpenCockpit);", space);
+        Assert.Contains("public bool InCabin => ShipShelter.InCabin(Aboard, InOpenCockpit || Airborne);", space);
         Assert.Contains("!s.OpenCockpit(Content) || ShipShelter.RoofedAt(", Method(space, "public bool LandedShipCovers("));
         Assert.Contains("if (InCabin && !CaptureLens.HasValue)", Method(Script("GameBootstrap.Environment.cs"), "private bool ComputeExposedToSky()"));
         Assert.Contains("if (InCabin)", Method(Script("GameBootstrap.Environment.cs"), "private bool ComputeAtHome()"));
@@ -117,7 +117,8 @@ public sealed class OpenCockpitWiringTests
     [Fact]
     public void AnOpenShip_ShowsItsSeatOnASpacewalk_ShootsFromItsWings_AndOffersNoVisit()
     {
-        Assert.Contains("? ShipHatch.ForOpenSeat(seat)", Script("SpaceView.Scene.cs"));
+        Assert.Contains("return ShipHatch.ForOpenSeat(seat);", Script("ShipHatchDoor.cs"));
+        Assert.Contains("ShipHatchDoor.PlanFor(Game.Content, d, cells, _shipShapes)", Script("SpaceView.Scene.cs"));
         Assert.Contains("open != null ? open.WingMuzzle(side)", Script("SpaceFx.cs"));
         Assert.Contains("oneSeat: HasOneSeat(dock?.Partner)", Script("SpaceView.Docking.cs"));
     }

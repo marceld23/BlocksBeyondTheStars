@@ -159,24 +159,30 @@ public sealed partial class GameServer
 
     /// <summary>The boot stamp (one line in the structure chain, before the vaults so they keep clear of it): the city slot on
     /// a city world, then the roll slot when the planet rolls it.</summary>
-    private void StampAncientRuins(bool restricted)
+    private IEnumerable<string> StampAncientRuins(bool restricted, WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.AncientRuinStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.AncientRuinStamped = true;
         var (city, roll) = AncientRuinSlotsFor(_world.Planet, _world.LocationId, restricted);
         if (city)
         {
-            StampUndergroundSlot(UndergroundCitySlot);
+            foreach (string cut in StampUndergroundSlot(UndergroundCitySlot, pace))
+            {
+                yield return cut;
+            }
         }
 
         if (roll)
         {
-            StampUndergroundSlot(UndergroundRollSlot);
+            foreach (string cut in StampUndergroundSlot(UndergroundRollSlot, pace))
+            {
+                yield return cut;
+            }
         }
     }
 
@@ -209,17 +215,25 @@ public sealed partial class GameServer
 
     /// <summary>One slot: replay its record, or — on a world untouched at load — plan, seat and stamp it fresh. A world that
     /// already holds edits without a record gets a pinned skip: nothing is ever carved under a base after the fact.</summary>
-    private void StampUndergroundSlot(int slot)
+    private IEnumerable<string> StampUndergroundSlot(int slot, WorldLoadPace pace)
     {
         var rec = FindPlacementRecord(UndergroundKind, slot);
         if (rec is not null)
         {
             if (rec.Placed && UndergroundPlanFromRecord(rec) is { } pinned)
             {
-                CommitAncientRuin(pinned);
+                foreach (string cut in CommitAncientRuin(pinned, pace))
+                {
+                    yield return cut;
+                }
             }
 
-            return;
+            yield break;
+        }
+
+        if (pace.Due)
+        {
+            yield return "an underground place";
         }
 
         var plan = _worlds.Active.VirginAtLoad ? PlanUnderground(slot) : null;
@@ -232,10 +246,13 @@ public sealed partial class GameServer
                 ReportStamp(UndergroundKind, 1, 0);
             }
 
-            return;
+            yield break;
         }
 
-        CommitAncientRuin(plan);
+        foreach (string cut in CommitAncientRuin(plan, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>A fresh plan for a slot: a source by weight, then a seat under the city (the city slot) or in the open land.</summary>
@@ -257,8 +274,13 @@ public sealed partial class GameServer
 
     /// <summary>Composes the planned structure, pins a fresh one, stamps its blocks once, then re-derives the runtime state —
     /// the G.D.S. crates or an authored structure's doors, containers and circuits — and remembers the site.</summary>
-    private void CommitAncientRuin(AncientRuinPlan plan)
+    private IEnumerable<string> CommitAncientRuin(AncientRuinPlan plan, WorldLoadPace pace)
     {
+        if (pace.Due)
+        {
+            yield return "an underground place";
+        }
+
         var layout = plan.Gds
             ? AncientRuinGenerator.Compose(plan.Seed, _content, plan.Spec, plan.Kit, ModulePool(), plan.Composition, plan.CrossI, plan.CrossJ, _log.Warn,
                 _generator.TerrainGeneration) // #3516: generation 38 decays through the shared ruin pass
@@ -275,11 +297,15 @@ public sealed partial class GameServer
         if (!FeatureStamped(feature))
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            int cells = 0;
-            _repo.RunInTransaction(() => cells = WriteAncientRuin(plan, layout));
+            var cells = new Outcome<int>();
+            foreach (string cut in InTransactions(WriteAncientRuin(plan, layout, cells, pace)))
+            {
+                yield return cut;
+            }
+
             MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
             _log.Info($"Stamped an underground {plan.Source} ({plan.KitKey}, {layout.Width}×{layout.Length}, {(plan.Hatch ? "hatch" : "vent")}) " +
-                      $"on '{_world.LocationId}': {cells} cells in {clock.ElapsedMilliseconds} ms.");
+                      $"on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
         }
 
         var caches = SpawnAncientRuinCaches(plan, layout);
@@ -394,7 +420,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        CommitAncientRuin(plan);
+        Finish(CommitAncientRuin(plan, WorldLoadPace.Whole));
         return true;
     }
 }

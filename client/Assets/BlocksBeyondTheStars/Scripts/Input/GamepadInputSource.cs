@@ -327,6 +327,9 @@ namespace BlocksBeyondTheStars.Client
         /// the look rate / sensitivity that <see cref="LookY"/> applies — menus scroll a pane with it.</summary>
         public static float RawRightStickY() => Connected() ? Deadzoned(Input.GetAxis(AxisRightStickY)) : 0f;
 
+        /// <summary>Raw right stick horizontal, deadzoned — the twin of <see cref="RawRightStickY"/> (#4799: the planet map).</summary>
+        public static float RawRightStickX() => Connected() ? Deadzoned(Input.GetAxis(AxisRightStickX)) : 0f;
+
         /// <summary>D-pad X as a raw −1/0/1-ish axis (deadzoned), for the minigame host's own edge+repeat
         /// logic (#1218) — unlike <see cref="DpadStep"/> this applies NO cooldown of its own.</summary>
         public static float RawDpadX() => Connected() ? Deadzoned(Input.GetAxis(AxisDpadX)) : 0f;
@@ -393,6 +396,10 @@ namespace BlocksBeyondTheStars.Client
             // (InputMap.ContextPressIsBoost). A is idle at the helm (it jumps on foot and lifts the suit on a spacewalk).
             InputAction.FlightBoost => BtnL3,
             InputAction.FlightRoll => BtnA,
+            // #4794: up and down over a planet, where the same two buttons lift and lower on a spacewalk. Neither is a roll or a
+            // jump there; the A or B that closed a menu does nothing (InputMap.Air.cs).
+            InputAction.AirAscend => BtnA,
+            InputAction.AirDescend => BtnB,
             _ => KeyCode.None,
         };
 

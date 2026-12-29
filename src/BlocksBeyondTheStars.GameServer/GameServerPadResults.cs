@@ -43,6 +43,7 @@ public sealed partial class GameServer
     /// (stored for the next server). Fresh instances either way.</summary>
     private List<LandingPad> ComputeLandingPadsShared(PlanetType planet, CelestialKind kind, string locationId, int circ)
     {
+        _bodyPrewarmSystem.FinishNow(locationId); // #4789: a search half done is finished, not started again; its pads are kept below
         if (ListedPadCount(planet.Key) > 0 || PadSearchKeyFor(planet, kind, locationId, circ) is not { } key)
         {
             return ComputeLandingPadsUncached(planet, kind, locationId, circ);
@@ -105,6 +106,15 @@ public sealed partial class GameServer
 
         /// <summary>How many searches another server's result answered (test seam).</summary>
         public int Hits => System.Threading.Volatile.Read(ref _hits);
+
+        /// <summary>Whether the pads of a key are known, without counting as an answer.</summary>
+        public bool Holds(PadSearchKey key)
+        {
+            lock (_lock)
+            {
+                return _done.ContainsKey(key);
+            }
+        }
 
         public List<LandingPad>? TryGet(PadSearchKey key)
         {

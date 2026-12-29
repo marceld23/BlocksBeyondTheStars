@@ -259,7 +259,7 @@ public sealed partial class GameServer
     /// posts (vendor, quartermaster, gardener, craftsman, innkeeper) staffed by them, the G.D.S. guardians extra — see
     /// <see cref="SpawnSettlementResidents"/>. Deterministic from the world's seeded RNG. No-op for ruins.
     /// </summary>
-    private void SpawnSettlementNpcs(System.Random rng)
+    private IEnumerable<string> SpawnSettlementNpcs(System.Random rng, WorldLoadPace pace)
     {
         _npcs.Clear();
         _npcBroadcastTimer = 0;
@@ -275,6 +275,10 @@ public sealed partial class GameServer
 
             // #1887: the beds are the residents (capped per size), the posts are staffed by them, guardians stay extra.
             SpawnSettlementResidents(settlement, rng);
+            if (pace.Due)
+            {
+                yield return "the residents";
+            }
         }
 
         // #3983: the landmarks stamped before the settlements (the given ones — a city's landmarks among them) lost their
@@ -381,7 +385,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             // #2713: an owner aboard still watches a guest of theirs walk home — the NPCs keep moving meanwhile.
-            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !InSpace(s.State.PlayerId))
+            if ((!_shipPlaced || !s.State.AboardShip || WatchesGuestLeave(s)) && !OffGround(s))
             {
                 _npcTargets.Add(s);
             }

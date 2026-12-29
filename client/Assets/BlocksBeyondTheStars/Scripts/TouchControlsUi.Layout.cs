@@ -26,9 +26,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4748: the hotbar slot a finger tapped; the look pad writes it, the game reads it for one frame.</summary>
         internal readonly HotbarTap SlotTap = new HotbarTap();
 
-        /// <summary>The control context the layer shows: flight (and the EVA), a driven speeder, or on foot.</summary>
+        /// <summary>The control context the layer shows: flight (and the EVA), a flight over a planet, a driven speeder, or on foot.</summary>
         private TouchCluster CurrentCluster()
             => Game.SpaceViewActive ? TouchCluster.Flight
+                : Game.Airborne ? TouchCluster.Air
                 : Game.DrivenSpeeder != null ? TouchCluster.Speeder
                 : TouchCluster.OnFoot;
 
@@ -36,7 +37,7 @@ namespace BlocksBeyondTheStars.Client
         /// above it while that is open; at the helm and in a vehicle there is none.</summary>
         private TouchBarState CurrentBar(TouchCluster cluster)
         {
-            if (cluster == TouchCluster.Speeder || (cluster == TouchCluster.Flight && !Game.InEva))
+            if (cluster == TouchCluster.Speeder || cluster == TouchCluster.Air || (cluster == TouchCluster.Flight && !Game.InEva))
             {
                 return TouchBarState.None;
             }

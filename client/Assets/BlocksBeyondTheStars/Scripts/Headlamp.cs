@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -94,6 +95,28 @@ namespace BlocksBeyondTheStars.Client
             LocalPosition = position;
             LocalAxis = axis;
             LocalLit = true;
+        }
+
+        /// <summary>Lights the ground under a flying ship with the own lamp's globals (<see cref="LandingLight"/>); the suit lamp is dark
+        /// in the air. <see cref="LocalLit"/> stays off: the light is far from the eye, so neither the eyes nor the dust and the beams at
+        /// the visor go by it. <paramref name="power"/> = its strength relative to the suit lamp.</summary>
+        public static void PublishLanding(Vector3 position, Vector3 axis, float range, float power)
+        {
+            PublishShape();
+            Shader.SetGlobalVector(PosId, new Vector4(position.x, position.y, position.z, range));
+            Shader.SetGlobalVector(DirId, new Vector4(axis.x, axis.y, axis.z, Mathf.Cos(LandingLightRules.ConeDegrees * Mathf.Deg2Rad)));
+            Color led = LedUpload(1f) * power;
+            led.a = 1f;
+            Shader.SetGlobalColor(ColorId, led);
+        }
+
+        /// <summary>The landing light goes off; a suit lamp that is lit again keeps the globals.</summary>
+        public static void ClearLanding()
+        {
+            if (!LocalLit)
+            {
+                ClearLocal();
+            }
         }
 
         private static readonly int BounceId = Shader.PropertyToID("_Sc_LampBounce");

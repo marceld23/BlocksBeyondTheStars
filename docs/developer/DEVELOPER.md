@@ -734,7 +734,16 @@ Read them in the server log (`<save>/logs/server.log`, or the client's `Player.l
 bundled server's stdout with a `[server]` prefix). The same lines drive the desktop loading bar: the
 launcher parses `k/n` off stdout (`LoadingHandoffPolicy.TryParseBootStage`) and
 `LoadingHandoffPolicy.Progress` moves the bar with the passes instead of the clock. Only the initial boot is
-instrumented — a travel-time world load runs the same passes unreported.
+instrumented this way. The passes of a world are one list of steps, `WorldLoadSteps` in `GameServerWorldLoad.cs`: the boot and
+a landing by the list run it in one go, a dive into a planet runs it a few milliseconds per tick (`WorldLoadSystem`). **A new pass is a
+new step in that list**; what it keeps between two steps belongs into `LoadedWorld` (see
+[ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#loading-a-world-while-the-pilot-is-on-the-way)). A load in steps logs every piece
+of a step above 100 ms, with the place where it stopped, and its end:
+
+```
+[world] 'sys1-p2' step 'settlements' 140 ms, until 'the seat of a bridge'
+[world] 'sys1-p2' ready after 5.1 s.
+```
 
 To time a world without the client, run the server straight at a **copy** of the save
 (`--saves <dir> --world <name> --data <repo>/data --port 31599`) and pipe `stop` into its stdin.
@@ -917,7 +926,7 @@ worked example (a narrow host); `BioLabSystem.cs` and `ObserverSystem.cs` show w
    `_host.X` and add one line to `internal interface IXHost : IServerHost` at the top of `XSystem.cs`, plus one explicit
    one-line implementation on `GameServer` (`string IXHost.NameOf(string playerId) => NameOf(playerId);`). Members
    `IServerHost` already has (`Send`, `Reject`, `RaiseGameEvent`, `FindSessionByPlayerId`, `World`, `Uptime`, `Worlds`,
-   `SendPlayerState`, `SendInventory`, `Sessions`, `Rules`, `InSpace`, `BroadcastToWorld`, `WrapDistSq`,
+   `SendPlayerState`, `SendInventory`, `Sessions`, `Rules`, `InSpace`, `OffGround`, `BroadcastToWorld`, `WrapDistSq`,
    `ShipInteriorContains`) need no line. Fields become host properties (`_world` → `_host.World`). A static
    method that now calls `_host` loses `static`; a private static `GameServer` helper becomes `internal static` and is
    called as `GameServer.X`; a private nested type or constant becomes `internal` and is written `GameServer.X` (e.g.

@@ -127,6 +127,13 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
             return cells.TryGetValue(cz * FarTerrainTile.CellsPerSide + cx, out top);
         }
 
+        /// <summary>Whether the server has told what is built around a (scene) column — also when that is nothing.</summary>
+        public bool Answered(int worldX, int worldZ)
+        {
+            var canon = WorldConstants.CanonicalBlock(new Vector3i(worldX, 0, worldZ), Circumference);
+            return _requested.TryGetValue((canon.X >> 6, canon.Z >> 6), out double at) && double.IsPositiveInfinity(at);
+        }
+
         /// <summary>The highest build over a square area of (scene) columns, stepping 4 blocks; false when none.</summary>
         public bool TryGetTopInArea(int minX, int minZ, int size, out FarEditTop best)
         {

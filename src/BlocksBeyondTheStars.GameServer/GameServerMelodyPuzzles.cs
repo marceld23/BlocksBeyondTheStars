@@ -100,7 +100,7 @@ public sealed partial class GameServer
     internal bool StartMelodyPuzzle(PlayerSession session, MelodyPuzzleSpec spec)
     {
         if (session is null || spec is null || string.IsNullOrEmpty(spec.Id) || !session.Joined || session.Spectating
-            || InSpace(session.State.PlayerId))
+            || OffGround(session))
         {
             return false;
         }
@@ -170,7 +170,7 @@ public sealed partial class GameServer
     /// hear. Tone -1 leaves the running puzzle.</summary>
     private void HandleMelodyNote(PlayerSession session, MelodyNoteIntent intent)
     {
-        if (session.Spectating || InSpace(session.State.PlayerId) || !TakeMelodyNoteBudget(session.State.PlayerId))
+        if (session.Spectating || OffGround(session) || !TakeMelodyNoteBudget(session.State.PlayerId))
         {
             return;
         }

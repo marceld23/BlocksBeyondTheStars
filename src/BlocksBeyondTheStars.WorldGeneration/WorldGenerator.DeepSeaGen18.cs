@@ -43,7 +43,40 @@ public sealed partial class WorldGenerator
             }
         }
 
-        bool hosts = DeepSeaShare(planet) >= GiantRules.LeviathanMinDeepShare;
+        return KeepDeepSea(planet, DeepSeaShare(planet));
+    }
+
+    /// <summary>The measurement behind <see cref="HostsDeepSea"/>, a row of the grid per step, for whoever must not wait for all of
+    /// it at once; run to its end, the answer is known. Nothing to do when it already is.</summary>
+    public IEnumerable<int> SurveyDeepSea(PlanetType planet)
+    {
+        if (planet is null || planet.Void || SeaLevel(planet) == int.MinValue)
+        {
+            yield break;
+        }
+
+        lock (_deepSeaWorlds)
+        {
+            if (_deepSeaWorlds.ContainsKey(planet.Key))
+            {
+                yield break;
+            }
+        }
+
+        int n = 0, deep = 0;
+        foreach (var row in DeepSeaRows(planet, DeepSeaStep))
+        {
+            n += row.Columns;
+            deep += row.Deep;
+            yield return n;
+        }
+
+        KeepDeepSea(planet, n == 0 ? 0.0 : deep / (double)n);
+    }
+
+    private bool KeepDeepSea(PlanetType planet, double share)
+    {
+        bool hosts = share >= GiantRules.LeviathanMinDeepShare;
         lock (_deepSeaWorlds)
         {
             _deepSeaWorlds[planet.Key] = hosts;
@@ -52,12 +85,27 @@ public sealed partial class WorldGenerator
         return hosts;
     }
 
+    private const int DeepSeaStep = 48;
+
     /// <summary>The share of this world's surface that is deep sea, sampled on a coarse grid (the hosting rule, tests).</summary>
-    internal double DeepSeaShare(PlanetType planet, int step = 48)
+    internal double DeepSeaShare(PlanetType planet, int step = DeepSeaStep)
     {
         int n = 0, deep = 0;
+        foreach (var row in DeepSeaRows(planet, step))
+        {
+            n += row.Columns;
+            deep += row.Deep;
+        }
+
+        return n == 0 ? 0.0 : deep / (double)n;
+    }
+
+    private IEnumerable<(int Columns, int Deep)> DeepSeaRows(PlanetType planet, int step)
+    {
         int period = LatPeriod;
         for (int z = -period / 2; z < period / 2; z += step)
+        {
+            int n = 0, deep = 0;
             for (int x = 0; x < _circumference; x += step)
             {
                 n++;
@@ -67,6 +115,7 @@ public sealed partial class WorldGenerator
                 }
             }
 
-        return n == 0 ? 0.0 : deep / (double)n;
+            yield return (n, deep);
+        }
     }
 }

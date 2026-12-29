@@ -110,8 +110,9 @@ public sealed partial class GameServer
             var pad = _landingPads[i];
             // #1367: the real ground over the pad (a paved yard raises it), never the generated median alone —
             // "/tp pad 1" used to drop the admin into their own concrete and leave the rescue to dig them out.
-            list.Add(new TeleportTarget("pad", i + 1, $"pad{i + 1}",
-                new Vector3f(pad.CenterX + 0.5f, PadSurfaceY(pad.CenterX, pad.CenterZ) + 2f, pad.CenterZ + 0.5f)));
+            // A ship that stands there on its legs has its deck one block higher (#4797).
+            var spot = new Vector3f(pad.CenterX + 0.5f, PadSurfaceY(pad.CenterX, pad.CenterZ) + 2f, pad.CenterZ + 0.5f);
+            list.Add(new TeleportTarget("pad", i + 1, $"pad{i + 1}", LiftOutOfHullFloor(spot) ?? spot));
         }
 
         // Settlements split into three numbering series, because a city, a village and a ruin are different places
@@ -491,6 +492,7 @@ public sealed partial class GameServer
     private void SnapPlayerTo(PlayerSession session, Vector3f target, string reason)
     {
         OtherSideBeforeMove(session); // #3904: a teleport brings a player back from over there first
+        EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: …and out of the air
         session.State.Position = target;
         Send(session, new RespawnNotice { X = target.X, Y = target.Y, Z = target.Z, Reason = reason });
         SendPlayerState(session);

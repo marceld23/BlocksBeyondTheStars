@@ -8,8 +8,8 @@ namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
 /// The intent filters <c>Dispatch</c> applies before any handler runs, for the states in which a player
-/// may still talk to the server but must not act in the world: the held pause (#995) and the body that waits for the
-/// respawn choice (#3370). The observer filter lives with observer mode (GameServerObserver.cs).
+/// may still talk to the server but must not act in the world: the held pause (#995), the body that waits for the
+/// respawn choice (#3370) and the pilot who flies over a planet (#4790). The observer filter lives with observer mode (GameServerObserver.cs).
 /// </summary>
 public sealed partial class GameServer
 {
@@ -74,8 +74,12 @@ public sealed partial class GameServer
         // in the same poll as the join, before the next tick lifts the hold — dropping them left the newcomer in the
         // default colours with no face or paint for everyone.
         SetAppearanceIntent or SetFaceIntent or SetBodyPaintIntent or SetToolLookIntent => true,
-        _ => LetsGoOfTheBoost(message) || AdminViewMayPassAHold(message),
+        _ => LetsGoOfTheBoost(message) || EndsOrCoversADive(message) || AdminViewMayPassAHold(message),
     };
+
+    /// <summary>#4790: the dive into an atmosphere while the pause menu holds the world: giving it up (the menu took the helm) and
+    /// "my clouds are closed" (sent a moment before the hold). Both only note something for the next tick.</summary>
+    private static bool EndsOrCoversADive(object message) => message is CancelEntryIntent or EntryCoverClosedIntent;
 
     /// <summary>Letting go of the ship's boost — the client sends it the moment the pause menu takes the helm. Dropped,
     /// the server kept the boost on and burned the charge behind the menu; then the two meters disagreed after the hold.
@@ -110,4 +114,76 @@ public sealed partial class GameServer
 
     /// <summary>Exposes the respawn-choice intent filter (#3370) so a test can pin what a dead body may still do.</summary>
     public static bool ChoicePendingMayHandleForTest(object message) => ChoicePendingMayHandle(message);
+
+    /// <summary>#4790: what a pilot flying over a planet may send. The ship is the body, so nothing that needs hands or feet at a
+    /// place goes through: the flight itself, the map and journey screens, talking, the player's own ledger, the off-switches of
+    /// what was on at lift-off and declining an open invitation. <see cref="MoveIntent"/> is only a sign of life
+    /// (<see cref="HandleMove"/> ignores the pose). On top of that the control plane the held pause keeps — except what puts a
+    /// companion or an item somewhere. Everything else is answered by <see cref="AirborneAllows"/>.</summary>
+    private static bool AirborneMayHandle(object message) => message switch
+    {
+        MoveIntent or FlightPoseIntent or LandHereIntent or PadApproachIntent or ClimbToOrbitIntent => true,
+        TravelIntent or HyperjumpSystemIntent or TransitLaunchDoneIntent => true,
+        MarkerActionIntent or NoteActionIntent or CrewActionIntent or RequestKnownNpcsIntent => true,
+        RequestAllianceIntent or AllianceResponseIntent or DissolveAllianceIntent => true,
+        SetWorldRulesIntent or AdminJumpIntent => true, // the rest of the admin view comes with the pause's list
+        UnlockGameIntent or MinigameResultIntent or PublishWorldTextureIntent or RemoveWorldTextureIntent => true,
+        SetLampIntent or ReleaseRopeIntent => true,
+        SetSeatedIntent seat => !seat.Active,
+        SetJetpackIntent jetpack => !jetpack.Active,
+        SetGlidingIntent glide => !glide.Active,
+        TradeCancelIntent => true,
+        TradeRespondIntent trade => !trade.Accept,
+        DockResponseIntent dock => !dock.Accept,
+        DuelIntent duel => string.Equals(duel.Action, "decline", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(duel.Action, "end", StringComparison.OrdinalIgnoreCase),
+        EnterAtmosphereIntent or CancelEntryIntent or EntryCoverClosedIntent or AtmosphereApproachIntent => false, // the dive is over
+        ReturnToShipIntent or SetCompanionFollowIntent or TakeCompanionGearIntent or GiveSampleToStationIntent or MelodyNoteIntent => false,
+        _ => PausedMayHandle(message),
+    };
+
+    /// <summary>What a client sends by itself, late, or for a scene it has just left: refused in the air like everything
+    /// unlisted, but without the line.</summary>
+    private static bool AirborneDropsQuietly(object message) => message switch
+    {
+        EnterAtmosphereIntent or CancelEntryIntent or EntryCoverClosedIntent or AtmosphereApproachIntent or LiftOffIntent => true,
+        // The space scene's own traffic, still on its way when the world below took over.
+        ShipMoveIntent or ShipManeuverIntent or FireWeaponIntent or TractorPullIntent or SetEvaIntent
+            or EnterSpaceIntent or LeaveSpaceIntent or EnterShipIntent or ExitShipIntent => true,
+        // The on-foot scene's: reports, looks and lookups nobody asked for by hand.
+        FallDamageIntent or SpeederImpactIntent or NetFragmentFoundIntent or NpcGreetIntent or FxIntent or MelodyNoteIntent
+            or LocateStationIntent or MarketQuoteIntent or RespawnChoiceIntent or BeamWeaponIntent => true,
+        UseStationIntent station => string.IsNullOrEmpty(station.Station), // the client letting go of a station
+        _ => false,
+    };
+
+    /// <summary>The gate itself (from <c>Dispatch</c>): true lets the intent of an airborne pilot through to its handler. A
+    /// refused one is answered with "Land first.", at most one line every <see cref="LandFirstLineSeconds"/> seconds.</summary>
+    private bool AirborneAllows(PlayerSession session, object message)
+    {
+        if (AirborneMayHandle(message))
+        {
+            return true;
+        }
+
+        if (!AirborneDropsQuietly(message) && _uptime >= session.Throttles.NextLandFirstAt)
+        {
+            session.Throttles.NextLandFirstAt = _uptime + LandFirstLineSeconds;
+            Send(session, new ServerMessage { Text = LandFirstLine });
+        }
+
+        return false;
+    }
+
+    private const string LandFirstLine = "@srv.flight.land_first";
+    private const double LandFirstLineSeconds = 2.0;
+
+    /// <summary>Exposes the airborne intent filter (#4790) so a test can pin it for every intent the server handles.</summary>
+    public static bool AirborneMayHandleForTest(object message) => AirborneMayHandle(message);
+
+    /// <summary>Test seam: what is refused in the air without the line.</summary>
+    public static bool AirborneDropsQuietlyForTest(object message) => AirborneDropsQuietly(message);
+
+    /// <summary>Test seam: what passes the held pause.</summary>
+    public static bool PausedMayHandleForTest(object message) => PausedMayHandle(message);
 }

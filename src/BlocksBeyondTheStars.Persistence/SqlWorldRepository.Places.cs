@@ -436,4 +436,41 @@ public abstract partial class SqlWorldRepository
             cmd.ExecuteNonQuery();
         }
     }
+
+    // --- A whole body (#4789) ---
+
+    /// <summary>The tables <see cref="DeleteBody"/> empties, each with the column that names the location. A new table with a
+    /// <c>planet</c> column belongs here or into the written exceptions of the contract test.</summary>
+    internal static readonly IReadOnlyList<(string Table, string Column)> BodyTables = new[]
+    {
+        ("block_edit", "planet"),
+        ("structure_overlay", "planet"),
+        ("container", "planet"),
+        ("door", "planet"),
+        ("beacon", "planet"),
+        ("beam", "planet"),
+        ("crystal_cell", "planet"),
+        ("flora_regrow", "planet"),
+        ("weather_deposit", "planet"),
+        ("fluid_cell", "planet"),
+        ("fluid_source", "planet"),
+        ("fire_cell", "planet"),
+        ("sound_edit", "planet"),
+        ("light_switch", "planet"),
+        ("poster", "scope"),
+    };
+
+    public void DeleteBody(string location)
+    {
+        RunInTransaction(() =>
+        {
+            foreach (var (table, column) in BodyTables)
+            {
+                using var cmd = Connection.CreateCommand();
+                cmd.CommandText = $"DELETE FROM {table} WHERE {column} = @p;"; // names from the list above, never from outside
+                cmd.AddParameter("@p", location);
+                cmd.ExecuteNonQuery();
+            }
+        });
+    }
 }

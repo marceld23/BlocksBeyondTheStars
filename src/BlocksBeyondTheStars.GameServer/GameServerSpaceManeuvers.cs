@@ -499,7 +499,7 @@ public sealed partial class GameServer
     /// hull (<see cref="SpaceCombatRules.HeavyHullDamage"/>). VEGA's evasive manoeuvre (Mk3) can still dodge it all.</summary>
     private void ApplyCappedShipDamage(float amount, float maxHullShare)
     {
-        if (VegaTryEvade())
+        if (IsDiving(_current) || VegaTryEvade()) // #4793: nor does it hit a ship that dives
         {
             return;
         }

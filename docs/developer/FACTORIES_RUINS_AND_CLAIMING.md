@@ -14,8 +14,8 @@ This is the *how it fits together* reference. For the surrounding world-gen pipe
 
 ## 1. Where it plugs into world generation
 
-All surface structures are stamped from `GameServer.LoadWorld` (`GameServer.cs`), each behind a
-`ServerConfig.Place*` flag. The new stampers join the existing chain:
+All surface structures are stamped by steps of the world load (`AddStructureSteps` and its neighbours in `GameServerWorldLoad.cs`), each
+behind a `ServerConfig.Place*` flag, in this order:
 
 ```
 StampSettlement → StampIntercityRail → StampRuins → StampRailRuins → StampBanditCamps → StampMonuments → StampFactories → StampWreck

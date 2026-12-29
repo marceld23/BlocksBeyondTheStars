@@ -713,8 +713,9 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether a unique site is (or will be) there: the derelict always (it is registered at start); a surface site
-    /// when its world pinned it, or when that world has never been edited (it stamps at the first landing). A world that
-    /// recorded a skip — stamped before the sites existed — never gets it.</summary>
+    /// when its world pinned it, when that world has never been edited (it stamps at the first landing), or while its first load
+    /// is still running (the sites come last in it, #4789). A world that recorded a skip — stamped before the sites existed —
+    /// never gets it.</summary>
     private bool UniqueSiteExists(string kind, string bodyId)
     {
         if (kind == "derelict")
@@ -724,7 +725,8 @@ public sealed partial class GameServer
 
         string placementKind = "unique:" + UniqueSiteKey(kind);
         var record = _meta.Placements.Find(r => r.LocationId == bodyId && r.Kind == placementKind && r.Index == 0);
-        return record is not null ? record.Placed : !_repo.HasAnyBlockEdits(bodyId);
+        return record is not null ? record.Placed
+            : _worldLoadSystem.Find(bodyId) is { Ready: false, Failed: false, World.VirginAtLoad: true } || !_repo.HasAnyBlockEdits(bodyId);
     }
 
     /// <summary>Whether the player can get to a body: instant travel, a landing there before, the same system, or a jump
@@ -839,7 +841,7 @@ public sealed partial class GameServer
     /// <summary>The heal-tank lead's completion: the player stands at their landed ship's tank (the position read once a
     /// second, no search).</summary>
     private bool AtHealTank(PlayerSession s, ResolvedStoryLead lead)
-        => lead.Kind == StoryLeadTypes.HealTank && lead.GroundTarget is { } tank && !InSpace(s.State.PlayerId)
+        => lead.Kind == StoryLeadTypes.HealTank && lead.GroundTarget is { } tank && !OffGround(s)
            && _worlds.Find(s.CurrentLocationId ?? string.Empty) is { } world
            && WorldConstants.WrapDistanceSquared(tank, s.State.Position, world.World.Circumference) <= HealTankLeadReach * HealTankLeadReach;
 

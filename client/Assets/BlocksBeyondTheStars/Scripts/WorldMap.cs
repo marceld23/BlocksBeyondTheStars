@@ -9,34 +9,26 @@ using BlocksBeyondTheStars.Shared.World;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// A toggleable (key <b>M</b>) full-screen planet map, distinct from the star map (Tab→Map). Renders a
-    /// player-centred top-down view of the streamed terrain — only loaded chunks are drawn, so it reveals
-    /// as you explore (fog-of-war). Shows the player (with heading), the ship, ship stations and a
-    /// click-to-set waypoint (which the HUD compass then points to). uGUI on a DPI-independent canvas.
+    /// A toggleable (key <b>M</b>) full-screen planet map, distinct from the star map (Tab→Map): the whole planet from above,
+    /// moved and zoomed in <see cref="PlanetMapView"/>, sharp where the player has been, veiled where nobody has looked. This
+    /// class says what is marked on it — the player (with heading), the ship, places, pads, markers, a click-to-set waypoint
+    /// (which the HUD compass then points to) — and holds the panel beside it. uGUI on a DPI-independent canvas.
     /// </summary>
     public sealed partial class WorldMap : MonoBehaviour
     {
         public GameBootstrap Game;
 
         private Canvas _canvas;
-        private RectTransform _mapRt;   // the terrain RawImage (markers anchor inside it)
-
-        // #2178: the weather layer over the shown region — the shared projection on the body's planet map (baked once,
-        // off the main thread), refreshed when the server's weather snapshot changes.
-        private const string WeatherLayerName = "WeatherLayer";
-        private const int WeatherCells = 64;
-        private RawImage _weatherRaw;
-        private Texture2D _weatherTex;
-        private Color32[] _weatherBuf;
-        private PlanetMapData _bodyMap;
-        private string _bodyId;
-        private int _weatherSeen = -1;
-        private float _mapSize;
-        private readonly List<GameObject> _frontMarks = new List<GameObject>();
+        private PlanetMapView _view;    // the map itself: its window, its layers and the marks on it
         private Text _info;
+        private string _infoRest = string.Empty; // everything below the scale line
+        private Text _hint;
+        private InputDeviceKind _hintFor;
+        private Button _toShip;
+        private PlanetMapView.Mark _you;
         private bool _open;
-        private int _radius = 180;      // half-side of the shown square, in blocks (zoomable)
-        private float _ox, _oz, _side;  // region origin (world) + side, for marker mapping
+        private bool _drawnAirborne;
+        private object _poisDrawn, _markersDrawn, _beaconsDrawn, _beamsDrawn, _basesDrawn, _rowsDrawn; // the lists the marks were made from
 
         // Markers scale with the player's UI-scale setting (#592). The CANVAS must stay absolute-1920
         // (a scaled full-screen layout would run off-screen, #483) — marker size is not layout though,
@@ -78,19 +70,14 @@ namespace BlocksBeyondTheStars.Client
                 Close();
             }
 
+            if (_open)
+            {
+                WatchOpenMap();
+            }
+
             // Not while the death/ship-destruction prompt is up — confirming it would otherwise reveal a
             // still-open map (#413 N6). The toggle is the rebindable PlanetMap action (default M) so the
             // touch MAP button and the context-actions list reach it as well (#1042).
-            if (_open && _weatherRaw != null && Game.SystemWeather.Version != _weatherSeen)
-            {
-                RefreshWeatherLayer(); // #2178: a new weather snapshot arrived while the map is open
-            }
-
-            if (_open && Game.LandingPadBook.Version != _padsSeen)
-            {
-                Refresh(); // #3070: a pad was built, renamed, locked or taken while the map is open
-            }
-
             if (InputMap.Down(InputAction.PlanetMap) && !Game.ChatTyping && !Game.AwaitingRespawnConfirm)
             {
                 if (_open)
@@ -102,19 +89,36 @@ namespace BlocksBeyondTheStars.Client
                     Open();
                 }
             }
+        }
 
-            // Clicking the map sets a waypoint (and lets the compass guide you there).
-            if (_open && Input.GetMouseButtonDown(0) && _mapRt != null)
+        /// <summary>What happens while the map is open: another world closes it, new marks from the server are drawn, and the player's
+        /// own mark goes with them — a ship in the air keeps flying behind the map.</summary>
+        private void WatchOpenMap()
+        {
+            if (Game.InSpace || Game.Circumference != _view.Circumference || (Game.StarMap?.ActiveLocationId ?? string.Empty) != _view.BodyId)
             {
-                if (RectTransformUtility.RectangleContainsScreenPoint(_mapRt, Input.mousePosition, null)
-                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapRt, Input.mousePosition, null, out var lp))
-                {
-                    var rect = _mapRt.rect;
-                    float u = (lp.x - rect.xMin) / rect.width;
-                    float v = (lp.y - rect.yMin) / rect.height;
-                    Game.Waypoint = new Vector3(_ox + u * _side, 0f, _oz + v * _side);
-                    Refresh();
-                }
+                Close();
+                return;
+            }
+
+            if (!ReferenceEquals(_rowsDrawn, Game.Markers))
+            {
+                RefreshMarkerRows();
+            }
+
+            if (!ReferenceEquals(_poisDrawn, Game.PlanetPois) || !ReferenceEquals(_markersDrawn, Game.Markers)
+                || !ReferenceEquals(_beaconsDrawn, Game.Beacons) || !ReferenceEquals(_beamsDrawn, Game.Beams)
+                || !ReferenceEquals(_basesDrawn, Game.Bases) || _drawnAirborne != Game.Airborne
+                || Game.LandingPadBook.Version != _padsSeen) // #3070: a pad was built, renamed, locked or taken
+            {
+                Refresh();
+            }
+
+            _view.Move(_you, Game.PlayerPosition.x, Game.PlayerPosition.z);
+            _you.Graphic.transform.localRotation = Quaternion.Euler(0, 0, -Game.PlayerYaw);
+            if (InputMap.ActiveDevice != _hintFor)
+            {
+                ShowHint();
             }
         }
 
@@ -128,8 +132,8 @@ namespace BlocksBeyondTheStars.Client
         private void Close()
         {
             _open = false;
-            _weatherRaw = null;
-            _frontMarks.Clear();
+            _view = null; // its textures go with the canvas
+            _you = null;
             Game.SetMenuOwner(this, false); // arbiter re-locks only once NO other panel is open (#413)
             if (_canvas != null)
             {
@@ -138,6 +142,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Builds the screen, once per opening: moving and zooming the map only moves what is on it.</summary>
         private void Build()
         {
             if (_canvas != null)
@@ -158,50 +163,42 @@ namespace BlocksBeyondTheStars.Client
             AddIconLegend(root, ix);
 
             const float buttonsY = 938f;
-            UiKit.AddButton(root, ix, buttonsY, 120, 50, "−", () => { _radius = Mathf.Min(640, _radius + 90); Build(); });
-            UiKit.AddButton(root, ix + 140, buttonsY, 120, 50, "+", () => { _radius = Mathf.Max(60, _radius - 90); Build(); });
-            UiKit.AddButton(root, ix + 300, buttonsY, 240, 50, L("ui.map.clear_waypoint"), () => { Game.Waypoint = null; Refresh(); });
-            UiKit.AddButton(root, ix + 560, buttonsY, 200, 50, L("ui.action.close"), Close);
+            UiKit.AddFitButton(root, ix, buttonsY, 70, 50, "−", () => _view.StepZoom(closer: false));
+            UiKit.AddFitButton(root, ix + 76, buttonsY, 70, 50, "+", () => _view.StepZoom(closer: true));
+            UiKit.AddFitButton(root, ix + 152, buttonsY, 150, 50, L("ui.map.to_me"), () => _view.ShowPlayer());
+            _toShip = UiKit.AddFitButton(root, ix + 308, buttonsY, 200, 50, L("ui.map.to_ship"), () => _view.ShowShip());
+            UiKit.AddFitButton(root, ix + 514, buttonsY, 170, 50, L("ui.map.whole"), () => _view.ShowWholePlanet());
+            UiKit.AddFitButton(root, ix + 690, buttonsY, 150, 50, L("ui.action.close"), Close);
 
+            RefreshMarkerRows();
             Refresh();
         }
 
-        /// <summary>The square map area on the left (the rendered texture) and the weather layer over it (#2178).</summary>
+        /// <summary>The square map area on the left with the lines below it.</summary>
         private void AddMapArea(Transform root)
         {
-            // Square map area on the left.
             const float A = 900f, ax = 40f, ay = 100f;
             UiKit.AddPanel(root, ax - 6, ay - 6, A + 12, A + 12, UiKit.Panel);
-            var tex = BuildTexture();
-            var go = new GameObject("Map", typeof(RectTransform));
-            go.transform.SetParent(root, false);
-            UiKit.Place(go, ax, ay, A, A);
-            var raw = go.AddComponent<RawImage>();
-            raw.texture = tex;
-            _mapRt = go.GetComponent<RectTransform>();
-            _mapSize = A;
-
-            // #2178: the weather layer — the map's FIRST child, so every marker added by Refresh draws above it
-            // (Refresh keeps it when it clears the markers).
-            var wgo = new GameObject(WeatherLayerName, typeof(RectTransform));
-            wgo.transform.SetParent(go.transform, false);
-            UiKit.Place(wgo, 0, 0, A, A);
-            _weatherRaw = wgo.AddComponent<RawImage>();
-            _weatherRaw.raycastTarget = false;
-            _weatherRaw.enabled = false;
-            _frontMarks.Clear();
-            _weatherSeen = -1;
-            RequestBodyMap();
+            _view = PlanetMapView.Create(Game, root, ax, ay, A);
+            _view.Moved += ShowInfo;
+            _view.Picked += SetWaypoint;
+            AddMapFooter(root, ax, ay + A + 8f, A);
         }
 
-        /// <summary>The info / legend panel on the right: its title, the weather switch and the truncating info text. Returns the panel's
+        private void SetWaypoint(float x, float z)
+        {
+            Game.Waypoint = new Vector3(x, 0f, z);
+            Refresh();
+        }
+
+        /// <summary>The info / legend panel on the right: its title, the waypoint and weather switches and the truncating info text. Returns the panel's
         /// x and the y below the title.</summary>
         private (float ix, float iy) AddInfoPanel(Transform root)
         {
             // Info / legend panel on the right.
             UiKit.AddPanel(root, 980, 100, 900, 900, UiKit.Panel);
             float ix = 1010f, iy = 130f;
-            UiKit.AddText(root, ix, iy, 840, 28, L("ui.map.legend"), 22, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UiKit.AddText(root, ix, iy, 390, 28, L("ui.map.legend"), 22, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             Button weatherBtn = null;
             weatherBtn = UiKit.AddButton(root, ix + 640, iy - 4, 200, 36, WeatherToggleLabel(), () =>
             {
@@ -211,8 +208,9 @@ namespace BlocksBeyondTheStars.Client
                     t.text = WeatherToggleLabel();
                 }
 
-                RefreshWeatherLayer();
+                _view.ApplyWeatherSwitch();
             });
+            UiKit.AddFitButton(root, ix + 400, iy - 4, 230, 36, L("ui.map.clear_waypoint"), () => { Game.Waypoint = null; Refresh(); });
             iy += 40f;
             // Truncate (not Overflow): a long POI/beacon list must not run through the legend and buttons
             // below — the last visible line simply cuts off (#592; the layout-overflow class of bug).
@@ -301,6 +299,7 @@ namespace BlocksBeyondTheStars.Client
                 ("map_station", "ui.map.other", new Color(0.8f, 0.8f, 0.9f)),
                 (null, "poi.fragment", new Color(0.45f, 0.95f, 1f)), (null, "poi.guardian_core", GuardianCoreCol), // glyph-only rows (⦿, ◎ #1792)
                 ("map_beacon", SpsTowerKindKey, SpsTowerCol), // #3893: a guide tower (WorldMap.SpsTowers.cs)
+                ("map_mark_question", "ui.map.unknown_place", UnknownLook.col), // the last one: its long text needs the row's free slots
             };
             // Six slots per row of 140 px (the longest label at 15 px, "Netzfragment-Signal", wraps nowhere). The third row
             // (y 863–893) was full since #3676; #3893 opened a fourth (y 897–927), which moved the buttons below from
@@ -309,6 +308,11 @@ namespace BlocksBeyondTheStars.Client
             const float slotW = 140f, rowH = 34f;
             for (int li = 0; li < entries.Length; li++)
             {
+                if (entries[li].key == "ui.map.unknown_place" && !Game.CanFlyOverPlanets)
+                {
+                    continue; // nobody flies here
+                }
+
                 float lx = ix + (li % perRow) * slotW;
                 float ly = 795f + (li / perRow) * rowH;
                 var sprite = entries[li].icon != null ? UiKit.Icon(entries[li].icon) : null;
@@ -324,134 +328,23 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Player-centred surface render of the loaded chunks (fog where nothing is streamed).</summary>
-        private Texture2D BuildTexture()
-        {
-            int r = _radius;
-            _ox = Game.PlayerPosition.x - r;
-            _oz = Game.PlayerPosition.z - r;
-            _side = r * 2f;
-
-            int step = Mathf.Max(1, Mathf.CeilToInt(_side / 360f));
-            int size = Mathf.Clamp(Mathf.RoundToInt(_side / step), 16, 512);
-
-            var height = new int[size * size];
-            var block = new ushort[size * size];
-            for (int i = 0; i < height.Length; i++)
-            {
-                height[i] = int.MinValue;
-            }
-
-            int n = WorldConstants.ChunkSize;
-            int minY = int.MaxValue, maxY = int.MinValue;
-            foreach (var kv in Game.World.Chunks)
-            {
-                var o = WorldConstants.ChunkOrigin(kv.Key);
-                var c = kv.Value;
-                // Round worlds: place the chunk at the scene X AND Z nearest the player so the map has no seam.
-                float sxo = Game.SceneX(o.X);
-                float szo = Game.SceneZ(o.Z);
-                for (int lx = 0; lx < n; lx++)
-                for (int lz = 0; lz < n; lz++)
-                {
-                    float wx = sxo + lx;
-                    float wz = szo + lz;
-                    int px = Mathf.FloorToInt((wx - _ox) / step), py = Mathf.FloorToInt((wz - _oz) / step);
-                    if (px < 0 || px >= size || py < 0 || py >= size)
-                    {
-                        continue;
-                    }
-
-                    for (int ly = n - 1; ly >= 0; ly--)
-                    {
-                        if (!c.Get(lx, ly, lz).IsAir)
-                        {
-                            int wy = o.Y + ly, idx = py * size + px;
-                            if (wy > height[idx])
-                            {
-                                height[idx] = wy;
-                                block[idx] = c.Get(lx, ly, lz).Value;
-                                if (wy < minY) minY = wy;
-                                if (wy > maxY) maxY = wy;
-                            }
-
-                            break;
-                        }
-                    }
-                }
-            }
-
-            float span = Mathf.Max(1, maxY - minY);
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px2 = new Color[size * size];
-            var fog = new Color(0.06f, 0.09f, 0.16f, 1f);
-
-            // #1113: where the player HAS been but no chunk is loaded any more, the fog lifts to a
-            // "remembered" tone instead of going dark — from the server's persisted bitmap (survives a
-            // reload) plus the cells streamed live this session (chunks unload behind the player).
-            var exploredFog = new Color(0.14f, 0.19f, 0.28f, 1f);
-            int circ = Game.Circumference;
-            BlocksBeyondTheStars.Networking.Messages.ExploredMapData explored = null;
-            if (Game.StarMap != null && !string.IsNullOrEmpty(Game.StarMap.ActiveLocationId))
-            {
-                Game.ExploredMaps.TryGetValue(Game.StarMap.ActiveLocationId, out explored);
-            }
-
-            for (int i = 0; i < px2.Length; i++)
-            {
-                if (height[i] == int.MinValue)
-                {
-                    int cell = -1;
-                    if (circ > 0)
-                    {
-                        float wx = _ox + ((i % size) + 0.5f) * step;
-                        float wz = _oz + ((i / size) + 0.5f) * step;
-                        cell = BlocksBeyondTheStars.Shared.World.ExploredMap.CellIndex(
-                            WorldConstants.CanonicalChunkX(Mathf.FloorToInt(wx / WorldConstants.ChunkSize), circ),
-                            WorldConstants.CanonicalChunkZ(Mathf.FloorToInt(wz / WorldConstants.ChunkSize), circ),
-                            circ);
-                    }
-
-                    bool seen = cell >= 0
-                        && (Game.SessionExploredCells.Contains(cell)
-                            || (explored != null && BlocksBeyondTheStars.Shared.World.ExploredMap.GetBit(explored.Cells, cell)));
-                    px2[i] = seen ? exploredFog : fog;
-                    continue;
-                }
-
-                var col = MapColor(Game.Content.BlockById(new BlocksBeyondTheStars.Shared.Primitives.BlockId(block[i]))?.Key);
-                float shade = Mathf.Lerp(0.55f, 1.1f, (height[i] - minY) / span);
-                px2[i] = new Color(Mathf.Clamp01(col.r * shade), Mathf.Clamp01(col.g * shade), Mathf.Clamp01(col.b * shade), 1f);
-            }
-
-            tex.SetPixels(px2);
-            tex.Apply();
-            return tex;
-        }
-
         private void Refresh()
         {
-            if (_mapRt == null)
+            if (_view == null)
             {
                 return;
             }
 
-            // Clear old markers (children of the map) — the weather layer stays (#2178).
-            for (int i = _mapRt.childCount - 1; i >= 0; i--)
-            {
-                if (_mapRt.GetChild(i).name == WeatherLayerName)
-                {
-                    continue;
-                }
-
-                Destroy(_mapRt.GetChild(i).gameObject);
-            }
+            _view.ClearMarks();
+            (_poisDrawn, _markersDrawn, _beaconsDrawn) = (Game.PlanetPois, Game.Markers, Game.Beacons);
+            (_beamsDrawn, _basesDrawn, _drawnAirborne) = (Game.Beams, Game.Bases, Game.Airborne);
+            _toShip.interactable = ShipStandsHere;
 
             // Waypoint + places as icons; your own ship and you come last (DrawOnTop). Sizes were 20–28 px before
             // #592 — with 1–10 % ink line icons that lit a handful of pixels; the bold set at ~1.5× reads.
             if (Game.Waypoint.HasValue)
             {
-                Marker(Game.Waypoint.Value.x, Game.Waypoint.Value.z, 36f, new Color(1f, 0.85f, 0.3f), "✛", "map_waypoint");
+                Marker(Game.Waypoint.Value.x, Game.Waypoint.Value.z, 36f, new Color(1f, 0.85f, 0.3f), "✛", "map_waypoint", pinned: 26f);
             }
 
             // World POIs (settlements, …) from the server.
@@ -460,7 +353,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 foreach (var p in Game.PlanetPois)
                 {
-                    var (glyph, col, icon) = PoiLook(p.Type);
+                    var (glyph, col, icon) = LookOf(p);
                     col = GuardianGiantTint(p, col); // #3676: a giant lying, awake or defeated (WorldMap.GuardianGiants.cs)
                     if (p.Type != TraderShipPoi)
                     {
@@ -470,6 +363,16 @@ namespace BlocksBeyondTheStars.Client
                     if (p.Type == HunterShuttlePoi)
                     {
                         MarkerLabel(p.X, p.Z, p.Name, col); // #4667: it says its name, like a landed trader
+                    }
+
+                    if (p.Type == UnknownPoi)
+                    {
+                        continue; // ListUnknownPlaces
+                    }
+
+                    if (p.Type == PlacePoi)
+                    {
+                        MarkerLabel(p.X, p.Z, p.Name, col); // several kinds share an icon
                     }
 
                     float d = GroundDistance(p.X, p.Z);
@@ -541,8 +444,6 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            RefreshMarkerRows();
-
             // Player-placed beam blocks (teleporter pads): a cyan ring + the typed name beside it.
             if (Game.Beams != null)
             {
@@ -589,6 +490,7 @@ namespace BlocksBeyondTheStars.Client
             string wp = Game.Waypoint.HasValue
                 ? $"\n{L("ui.map.waypoint")}: {Mathf.RoundToInt(GroundDistance(Game.Waypoint.Value.x, Game.Waypoint.Value.z))} m"
                 : string.Empty;
+            ListUnknownPlaces(poiLines);
             if (_info != null)
             {
                 string pois = poiLines.Length > 0 ? $"\n\n{L("ui.map.pois")}:{poiLines}" : string.Empty;
@@ -597,171 +499,25 @@ namespace BlocksBeyondTheStars.Client
                 string weatherHere = env != null && !env.SpaceSky && !string.IsNullOrEmpty(env.Weather)
                     ? $"\n{L("ui.map.weather_here")}: {WeatherLook.Glyph(env.Weather)} {L("weather." + env.Weather)}"
                     : string.Empty;
+                _infoRest = $"{weatherHere}{wp}{pois}";
+                ShowInfo();
+            }
+        }
+
+        /// <summary>The text beside the map. Its first lines follow the player and the zoom.</summary>
+        private void ShowInfo()
+        {
+            if (_view != null && _info != null)
+            {
+                // #2993: the world's own block coordinates (the scene position runs on as the player laps the world).
                 _info.text =
-                    // #2993: the world's own block coordinates (the scene position runs on as the player laps the world).
                     $"{L("ui.map.you")}: {CoordinateText.Format(Game.PlayerPosition.x, Game.PlayerPosition.y, Game.PlayerPosition.z, Game.Circumference)}\n" +
-                    $"{L("ui.map.scale")}: ±{_radius} m{weatherHere}\n" +
-                    $"{L("ui.map.click_hint")}{wp}{pois}";
+                    $"{L("ui.map.scale")}: {Mathf.RoundToInt(_view.View.BlocksAcross)} m{_infoRest}";
             }
         }
 
         private string WeatherToggleLabel()
             => "☁ " + (MapWeatherLayer.On ? L("ui.map.weather_on") : L("ui.map.weather_off"));
-
-        /// <summary>Asks for the body's planet map (shared with the landing-pad map's bake, off the main thread) — the
-        /// biome and height per region the weather layer projects onto (#2178).</summary>
-        private void RequestBodyMap()
-        {
-            _bodyMap = null;
-            _bodyId = null;
-            var map = Game.StarMap;
-            var env = Game.Environment;
-            if (map?.Systems == null || env == null || Game.Content == null)
-            {
-                return;
-            }
-
-            foreach (var sys in map.Systems)
-            {
-                foreach (var body in sys.Bodies)
-                {
-                    if (body.Id != map.ActiveLocationId)
-                    {
-                        continue;
-                    }
-
-                    var planet = Game.Content.GetPlanet(body.PlanetType ?? string.Empty);
-                    if (planet == null || planet.Void)
-                    {
-                        return; // a station deck or ship cabin has no weather to map
-                    }
-
-                    int circ = BodySize.CircumferenceOf(body); // #2691: the server's size of the body
-                    var request = WorldMinimap.MakeRequest(Game.Content, Game.Atlas, Game.WorldSeed,
-                        PlanetOrbitLook.LocationKeyFor(sys.Name, body.Name), body.PlanetType, circ, 256, 128, body.Id,
-                        Game.Terrain, body.Kind == "Moon" && planet.IsAirless);
-                    string id = body.Id;
-                    _bodyId = id;
-                    WorldMinimap.Request(request, (_, data) =>
-                    {
-                        if (_bodyId != id)
-                        {
-                            return;
-                        }
-
-                        _bodyMap = data;
-                        _weatherSeen = -1;
-                        if (_open)
-                        {
-                            RefreshWeatherLayer();
-                        }
-                    }, priority: 15);
-                    return;
-                }
-            }
-        }
-
-        /// <summary>Paints the weather layer over the shown region: each cell runs the shared per-position formula
-        /// (the world episode + the biome's offset + fronts at their TRUE width + the summit rule) on the body map's
-        /// biome and height — the same weather the server reports there. Front centres crossing the region get a
-        /// drift arrow at the top edge.</summary>
-        private void RefreshWeatherLayer()
-        {
-            if (_weatherRaw == null || Game == null)
-            {
-                return;
-            }
-
-            _weatherSeen = Game.SystemWeather.Version;
-            bool on = MapWeatherLayer.On;
-            foreach (var mark in _frontMarks)
-            {
-                if (mark != null)
-                {
-                    Destroy(mark);
-                }
-            }
-
-            _frontMarks.Clear();
-            var bodyMap = _bodyMap;
-            if (bodyMap == null || !PlanetWeatherVisuals.TryBodyWeather(Game, _bodyId, out var bw))
-            {
-                _weatherRaw.enabled = false;
-                return;
-            }
-
-            var planet = Game.Content?.GetPlanet(Game.Environment?.Biome ?? string.Empty);
-            double now = Time.realtimeSinceStartupAsDouble;
-            var fronts = Game.SystemWeather.Fronts(bw, now, bodyMap.Circumference);
-            var episode = SystemWeatherState.Episode(bw);
-            double days = Game.SystemWeather.SystemTimeDays(now);
-            double cloudLine = BlocksBeyondTheStars.Shared.Weather.WeatherProjection.CloudLineY(planet);
-            bool ladder = BlocksBeyondTheStars.Shared.Weather.WeatherCatalog.Find(episode.State)?.IsLadder ?? true;
-            var atm = OrbitLook.For(planet, Game.WorldSeed, _bodyId, Game.TerrainGeneration); // #2692: the save's generation
-            var noise = PlanetWeatherVisuals.Noise(_bodyId.GetHashCode());
-
-            const int n = WeatherCells;
-            if (_weatherTex == null)
-            {
-                _weatherTex = new Texture2D(n, n, TextureFormat.RGBA32, false)
-                {
-                    filterMode = FilterMode.Bilinear,
-                    wrapMode = TextureWrapMode.Clamp,
-                    name = "WorldMapWeather",
-                };
-                _weatherBuf = new Color32[n * n];
-            }
-
-            int circ = Mathf.Max(1, bodyMap.Circumference), latP = Mathf.Max(1, bodyMap.LatitudePeriod);
-            for (int cy = 0; cy < n; cy++)
-            {
-                float wz = _oz + (cy + 0.5f) / n * _side;
-                float lat = Mathf.Repeat(wz + latP * 0.5f, latP) / latP;
-                int my = Mathf.Clamp((int)(lat * bodyMap.Height), 0, bodyMap.Height - 1);
-                for (int cx = 0; cx < n; cx++)
-                {
-                    float wx = Mathf.Repeat(_ox + (cx + 0.5f) / n * _side, circ);
-                    int mx = Mathf.Clamp((int)(wx / circ * bodyMap.Width), 0, bodyMap.Width - 1);
-                    int mi = my * bodyMap.Width + mx;
-                    int offset = ladder ? BlocksBeyondTheStars.Shared.Weather.WeatherProjection.BiomeOffset(Game.WorldSeed, bodyMap.Biomes[mi], days) : 0;
-                    int boost = ladder ? BlocksBeyondTheStars.Shared.Weather.WeatherProjection.FrontBoost(fronts, wx, circ) : 0;
-                    bool summit = ladder && bodyMap.Heights[mi] + 1 > cloudLine;
-                    var (state, _) = BlocksBeyondTheStars.Shared.Weather.WeatherProjection.At(episode, offset, boost, summit);
-                    var tint = PlanetWeatherVisuals.Rgb32(WeatherLook.OrbitTint(state, bw.Precip, atm.CloudRgb, bodyMap.GroundRgb, bodyMap.FloraRgb));
-                    float nz = noise[(cy % PlanetWeatherVisuals.ShellH) * PlanetWeatherVisuals.ShellW + (cx * 2) % PlanetWeatherVisuals.ShellW];
-                    float a = PlanetWeatherVisuals.MapSeverity(state) * (0.55f + 0.45f * nz) * 0.8f;
-                    tint.a = (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f), 0, 255);
-                    _weatherBuf[cy * n + cx] = tint;
-                }
-            }
-
-            _weatherTex.SetPixels32(_weatherBuf);
-            _weatherTex.Apply(false);
-            _weatherRaw.texture = _weatherTex;
-            _weatherRaw.enabled = on;
-
-            if (!on)
-            {
-                return;
-            }
-
-            string frontWord = L("ui.map.weather_front");
-            foreach (var f in fronts)
-            {
-                float rel = Mathf.Repeat((float)f.CenterX - _ox, circ);
-                if (rel > _side)
-                {
-                    continue; // this front's centre is elsewhere on the planet
-                }
-
-                float x = rel / _side * _mapSize;
-                string text = f.Drift < 0 ? $"◀ {frontWord}" : $"{frontWord} ▶";
-                var t = UiKit.AddText(_weatherRaw.transform, Mathf.Clamp(x - 60f, 0f, _mapSize - 120f), 4f, 120f, 22f, text, 15,
-                    new Color(1f, 1f, 1f, 0.92f), TextAnchor.UpperCenter, FontStyle.Bold);
-                t.raycastTarget = false;
-                _frontMarks.Add(t.gameObject);
-            }
-        }
 
         /// <summary>Ground (XZ) distance from the player, the short way round both wrap seams (torus).</summary>
         private float GroundDistance(float wx, float wz)
@@ -795,6 +551,7 @@ namespace BlocksBeyondTheStars.Client
             BlocksBeyondTheStars.Client.Core.CivilizationText.MapType => CivilizationLook, // #3642: a lost civilization's site — the ruin icon in verdigris
             BlocksBeyondTheStars.Shared.Definitions.GuardianGiantRules.PoiType => GuardianGiantLook, // #3676: a found guardian giant — the danger mark in Guardian red
             BlocksBeyondTheStars.Shared.Definitions.SpsTowerRules.MapType => SpsTowerLook, // #3893: a guide tower — the beacon icon in the sky-lights' blue (WorldMap.SpsTowers.cs)
+            UnknownPoi => UnknownLook,
             "outpost" => ("⌂", OutpostCol, "map_base"), // #2681: a pioneer's outpost ("Mira's outpost") — an NPC's base, in sand
             _ => ("◆", new Color(0.8f, 0.8f, 0.9f), "map_station"),
         };
@@ -849,155 +606,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3097: the camp's marker colour — the Guardian machines' red, shared with its HUD compass blip.</summary>
         public static readonly Color HunterShuttleCol = new Color(1f, 0.3f, 0.25f);
 
-        /// <summary>A map marker: a generated HUD ICON when one exists (uGUI icon pass), else the unicode
-        /// glyph as fallback — both tinted with the marker colour, drawn on a dark backing disc so the
-        /// marker separates from the terrain texture (#592). The icons are pure WHITE ink, so the tint
-        /// renders exactly the marker colour (the old cyan-ink set multiplied red tints into grey).</summary>
-        private Graphic Marker(float wx, float wz, float size, Color color, string glyph, string icon = null)
-        {
-            // Round worlds: map the marker's world X/Z to the scene spot nearest the player (no seam on the map).
-            float u = (Game.SceneX(wx) - _ox) / _side, v = (Game.SceneZ(wz) - _oz) / _side;
-            if (u < 0f || u > 1f || v < 0f || v > 1f)
-            {
-                return null;
-            }
-
-            return MarkerAt(u, v, size, color, glyph, icon);
-        }
-
-        /// <summary>The marker itself, at a spot of the map (0..1 across it).</summary>
-        private Graphic MarkerAt(float u, float v, float size, Color color, string glyph, string icon)
-        {
-            size *= MarkerScale;
-
-            // Anchor object at the map spot; the disc + icon are children so a caller can rotate the
-            // returned graphic (player heading) without the anchor moving.
-            var go = new GameObject("Marker", typeof(RectTransform));
-            go.transform.SetParent(_mapRt, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = new Vector2(u, v);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(size, size);
-
-            float d = size * 1.3f;
-            var disc = UiKit.AddImage(go.transform, -(d - size) / 2f, -(d - size) / 2f, d, d, UiKit.DiscSprite, DiscCol);
-            disc.raycastTarget = false;
-
-            var sprite = icon != null ? UiKit.Icon(icon) : null;
-            if (sprite != null)
-            {
-                // Centre pivot (not UiKit.Place's top-left) so the player-heading rotation spins in place.
-                var igo = new GameObject("Icon", typeof(RectTransform));
-                igo.transform.SetParent(go.transform, false);
-                var irt = igo.GetComponent<RectTransform>();
-                irt.anchorMin = Vector2.zero;
-                irt.anchorMax = Vector2.one;
-                irt.offsetMin = irt.offsetMax = Vector2.zero;
-                var img = igo.AddComponent<Image>();
-                img.sprite = sprite;
-                img.color = color;
-                img.raycastTarget = false;
-                return img;
-            }
-
-            var tgo = new GameObject("Glyph", typeof(RectTransform));
-            tgo.transform.SetParent(go.transform, false);
-            var trt = tgo.GetComponent<RectTransform>();
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = trt.offsetMax = Vector2.zero;
-            var t = tgo.AddComponent<Text>();
-            t.font = UiKit.Font;
-            t.text = glyph;
-            t.fontSize = Mathf.RoundToInt(size);
-            t.color = color;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
-        }
-
-        /// <summary>Draws a small text label centred just below a marker's world position (beacon names).</summary>
-        private void MarkerLabel(float wx, float wz, string text, Color color)
-        {
-            float u = (Game.SceneX(wx) - _ox) / _side, v = (Game.SceneZ(wz) - _oz) / _side;
-            if (u < 0f || u > 1f || v < 0f || v > 1f)
-            {
-                return;
-            }
-
-            var go = new GameObject("MarkerLabel", typeof(RectTransform));
-            go.transform.SetParent(_mapRt, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = new Vector2(u, v);
-            rt.pivot = new Vector2(0.5f, 1f);            // hang the text below the glyph
-            rt.anchoredPosition = new Vector2(0f, -20f * MarkerScale); // clears the bigger #592 markers
-            rt.sizeDelta = new Vector2(140f, 18f);
-            var t = go.AddComponent<Text>();
-            t.font = UiKit.Font;
-            t.text = text;
-            t.fontSize = 14;
-            t.color = color;
-            t.alignment = TextAnchor.UpperCenter;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-        }
-
-        /// <summary>Draws a landing-pad glyph (item 38). In view → at its true spot; out of view → pinned to the
-        /// map border in the pad's direction (smaller + dimmer), so a far pad is still findable on the local map.</summary>
-        private void PadMarker(float wx, float wz, Color color)
-        {
-            float u = (Game.SceneX(wx) - _ox) / _side, v = (Game.SceneZ(wz) - _oz) / _side;
-            bool clamped = MapEdge.Pin(ref u, ref v);
-
-            var go = new GameObject("PadMarker", typeof(RectTransform));
-            go.transform.SetParent(_mapRt, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = new Vector2(u, v);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero;
-            float size = (clamped ? 22f : 32f) * MarkerScale;
-            rt.sizeDelta = new Vector2(size, size);
-            var tint = clamped ? new Color(color.r, color.g, color.b, 0.7f) : color;
-
-            float d = size * 1.3f;
-            var discCol = clamped ? new Color(DiscCol.r, DiscCol.g, DiscCol.b, DiscCol.a * 0.7f) : DiscCol;
-            UiKit.AddImage(go.transform, -(d - size) / 2f, -(d - size) / 2f, d, d, UiKit.DiscSprite, discCol)
-                .raycastTarget = false;
-
-            var sprite = UiKit.Icon("map_pad");
-            if (sprite != null)
-            {
-                var igo = new GameObject("Icon", typeof(RectTransform));
-                igo.transform.SetParent(go.transform, false);
-                var irt = igo.GetComponent<RectTransform>();
-                irt.anchorMin = Vector2.zero;
-                irt.anchorMax = Vector2.one;
-                irt.offsetMin = irt.offsetMax = Vector2.zero;
-                var img = igo.AddComponent<Image>();
-                img.sprite = sprite;
-                img.color = tint;
-                img.raycastTarget = false;
-                return;
-            }
-
-            var tgo = new GameObject("Glyph", typeof(RectTransform));
-            tgo.transform.SetParent(go.transform, false);
-            var trt = tgo.GetComponent<RectTransform>();
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = trt.offsetMax = Vector2.zero;
-            var t = tgo.AddComponent<Text>();
-            t.font = UiKit.Font;
-            t.text = "⊕";
-            t.fontSize = Mathf.RoundToInt(size * 0.9f);
-            t.color = tint;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-        }
-
         public static Color MapColor(string key)
         {
             switch (key)
@@ -1044,7 +652,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Rebuilds the per-marker rows (icon · label · distance · Navigate · Delete for own ones) —
-        /// called from Refresh, so a change the server pushes lands on the next map redraw.</summary>
+        /// when the map opens and when the server sends the markers again; not with every redraw, a pad may stand on a row.</summary>
         private void RefreshMarkerRows()
         {
             if (_markerPanel == null)
@@ -1058,6 +666,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var markers = Game.Markers;
+            _rowsDrawn = markers;
             // Pings and VEGA's story marker (#2570, also flagged Ping) are not listed — with nothing else the hint stays.
             if (markers == null || System.Array.TrueForAll(markers, mk => mk == null || mk.Ping))
             {

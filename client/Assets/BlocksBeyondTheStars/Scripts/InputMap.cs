@@ -100,6 +100,10 @@ namespace BlocksBeyondTheStars.Client
         // playtest task is being worked on: in a world it opens the task's page and leaves it again, in an editor it opens
         // and folds the task's list. Default F4; a pad reaches the page through the pause menu's Test Pilot row.
         TestPilot,
+
+        // #4794: up and down while the ship flies over a planet, appended so no existing value moves. Read in the air only.
+        AirAscend,            // default Space
+        AirDescend,           // default C
     }
 
     /// <summary>
@@ -204,6 +208,7 @@ namespace BlocksBeyondTheStars.Client
             InputAction.FlightAutopilot, InputAction.FlightMap, InputAction.EvaDeployStation,
             InputAction.FlightTargetNext, InputAction.FlightTargetHostile, InputAction.FlightTargetAhead, // #2277
             InputAction.FlightBoost, InputAction.FlightRoll, // #3755
+            InputAction.AirAscend, InputAction.AirDescend, // #4794
         };
 
         /// <summary>Vehicle (speeder) + dock/trade actions exposed as a third rebinding group.</summary>
@@ -288,6 +293,8 @@ namespace BlocksBeyondTheStars.Client
             InputAction.FlightRoll => KeyCode.Space,
             InputAction.EmoteWheel => KeyCode.P,  // free on foot (the autopilot's P is flight only). NEVER Y or Z as a default: keys are read by POSITION, and those two swap on a German keyboard
             InputAction.TestPilot => KeyCode.F4,  // #3847: a free function key (every letter is taken); works on foot, at the helm and in the editors
+            InputAction.AirAscend => KeyCode.Space,  // #4794: the jump and crouch keys — on foot and in the air are never at once
+            InputAction.AirDescend => KeyCode.C,
             _ => KeyCode.None,
         };
 
@@ -439,8 +446,8 @@ namespace BlocksBeyondTheStars.Client
         // the bound key all fire the action. The keyboard resolution is unchanged (DesktopInputSource calls Key).
         // Typing into any text field (#1858) swallows them all except UiCancel / UiMenu — see Passes.
         public static bool Down(InputAction action) => Passes(action) && !(action == InputAction.FlightRoll && MenuPresses.Jump.Owned) // #4564: the A that closed a menu is no roll
-            && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action) || Injected(action));
-        public static bool Held(InputAction action) => Passes(action) && (_desktop.ActionHeld(action) || _pad.ActionHeld(action) || _touch.ActionHeld(action));
+            && ((!AirPressIsMenus(action) && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action))) || Injected(action));
+        public static bool Held(InputAction action) => Passes(action) && !AirPressIsMenus(action) && (_desktop.ActionHeld(action) || _pad.ActionHeld(action) || _touch.ActionHeld(action));
         public static bool Up(InputAction action) => Passes(action) && (_desktop.ActionUp(action) || _pad.ActionUp(action) || _touch.ActionUp(action));
 
         /// <summary>Comfort (settings → Accessibility): the keyboard's run key SWITCHES the run on and off instead of
@@ -620,6 +627,13 @@ namespace BlocksBeyondTheStars.Client
         /// pane with it — unlike <see cref="PadLookY"/> this carries no look rate or sensitivity.</summary>
         public static float PadScrollY() => GamepadInputSource.RawRightStickY();
 
+        /// <summary>Right stick X in the same way, for a pane that also moves sideways.</summary>
+        public static float PadScrollX() => GamepadInputSource.RawRightStickX();
+
+        /// <summary>The triggers inside a menu, while the player has them switched on: RT = +1, LT = −1. Out in the world they mine
+        /// and place, which a press that began in a menu never does (<see cref="PadTriggerMineHeld"/>).</summary>
+        public static float PadMenuTriggers() => (_pad.TriggerMineHeld() ? 1f : 0f) - (_pad.TriggerPlaceHeld() ? 1f : 0f);
+
         /// <summary>Right-stick look from the PAD ALONE (already a per-frame delta). <see cref="LookX"/>
         /// merges the mouse in; an editor viewport wants stick look without the mouse, which moves the
         /// pointer over its panels instead.</summary>
@@ -742,6 +756,8 @@ namespace BlocksBeyondTheStars.Client
             InputAction.FlightBoost => "ui.key.flight_boost",
             InputAction.FlightRoll => "ui.key.flight_roll",
             InputAction.TestPilot => "ui.key.test_pilot",
+            InputAction.AirAscend => "ui.key.air_ascend",
+            InputAction.AirDescend => "ui.key.air_descend",
             _ => string.Empty,
         };
 

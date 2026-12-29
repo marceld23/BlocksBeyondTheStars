@@ -353,6 +353,15 @@ namespace BlocksBeyondTheStars.Client
                 _board.gameObject.SetActive(false);
                 _cargo.gameObject.SetActive(false);
             }
+            else if (Game.Views.Entry is { OwnsFlight: true } dive)
+            {
+                // #4793: the dive flies the ship, so the flight keys and the prompts would lie; the one thing left is turning back.
+                _fade.color = new Color(0f, 0f, 0f, 0f);
+                _hint.text = dive.CanTurnBack ? Loc("ui.air.dive_back", "Fly backwards: back to space") : string.Empty;
+                _hint.gameObject.SetActive(true);
+                _board.gameObject.SetActive(false);
+                _cargo.gameObject.SetActive(false);
+            }
             else if (_eva)
             {
                 // Spacewalk HUD: float controls, a board prompt for the ship/station, and the oxygen lifeline.

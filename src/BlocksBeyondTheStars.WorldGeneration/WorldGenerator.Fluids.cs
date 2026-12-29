@@ -282,41 +282,71 @@ public sealed partial class WorldGenerator
     /// with a sibling in this world mode) — on a start planet that is ~245 000 surface heights, 6–7 s on one thread,
     /// the bulk of a new world's first boot. Null without workers: <see cref="RiverNetwork.Build"/> then samples the
     /// rows itself, as before. Either way the grid holds the same heights, so the network is the same.</summary>
-    private int[]? SampleRiverGrid(PlanetType planet, int latitudePeriod, int cellSize)
+    private int[]? SampleRiverGrid(PlanetType planet, int latitudePeriod)
     {
         if (_buildWorkers <= 0)
         {
             return null;
         }
 
-        var (gridW, gridH) = RiverNetwork.GridSize(_circumference, latitudePeriod, cellSize);
+        var (gridW, gridH) = RiverNetwork.GridSize(_circumference, latitudePeriod, RiverCellSize);
         var heights = new int[gridW * gridH];
-        int circumference = _circumference;
-        ParallelWork.For(gridH, _buildWorkers, this, ModeSibling,
-            (gz, generator) => RiverNetwork.SampleRow(gz, circumference, latitudePeriod, cellSize,
-                (x, z) => generator.NaturalSurfaceHeight(planet, x, z), heights)); // #3556: the natural stage
+        SampleRiverRows(planet, heights, 0, latitudePeriod);
         return heights;
+    }
+
+    /// <summary>The coarse grid the rivers are routed on: one height per this many blocks.</summary>
+    private const int RiverCellSize = 16;
+
+    /// <summary>Samples the river grid from one row to the last on the build workers.</summary>
+    private void SampleRiverRows(PlanetType planet, int[] heights, int firstRow, int latitudePeriod)
+    {
+        int circumference = _circumference;
+        int rows = RiverNetwork.GridSize(circumference, latitudePeriod, RiverCellSize).Height;
+        ParallelWork.For(rows - firstRow, _buildWorkers, this, ModeSibling,
+            (row, generator) => RiverNetwork.SampleRow(firstRow + row, circumference, latitudePeriod, RiverCellSize,
+                (x, z) => generator.NaturalSurfaceHeight(planet, x, z), heights)); // #3556: the natural stage
     }
 
     /// <summary>Test seam (#3068): builds the river field fresh, past the process-wide cache, so a test can compare a
     /// build on several threads with a serial one.</summary>
-    internal RiverField BuildRiverFieldForTest(PlanetType planet) => BuildRiverField(planet);
+    internal RiverField BuildRiverFieldForTest(PlanetType planet) => NaturalOnly(() => BuildRiverField(planet));
 
     /// <summary>Whether this type routes LAVA rivers into its lava sea (#1644: the `volcanic` tag — formerly
     /// the `lava` / `ashen` key check).</summary>
     private static bool LavaRiversFor(PlanetType planet) => planet.HasTag(TerrainTag.Volcanic);
 
-    private RiverField BuildRiverField(PlanetType planet)
+    /// <summary>Whether this world routes rivers, and so needs the river grid: a wet world with a water sea, or lava rivers into a
+    /// lava sea.</summary>
+    private bool NeedsRiverGrid(PlanetType planet) => RoutesWater(planet) || RoutesLava(planet);
+
+    private bool RoutesWater(PlanetType planet)
     {
         var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
+        BlockId waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air;
+        return seaLevel != int.MinValue && seaFluid == waterId && !waterId.IsAir && PondAbundanceOf(planet) >= 0.4;
+    }
+
+    private bool RoutesLava(PlanetType planet)
+    {
+        var (seaLevel, seaFluid) = ResolveSeaFluid(planet);
+        BlockId lavaId = _content.GetBlock("lava")?.NumericId ?? BlockId.Air;
+        return seaLevel != int.MinValue && LavaRiversFor(planet) && seaFluid == lavaId && !lavaId.IsAir;
+    }
+
+    private static double PondAbundanceOf(PlanetType planet) => planet.WaterAbundance
+        ?? (string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase) ? 0.0 : 0.55);
+
+    private RiverField BuildRiverField(PlanetType planet, int[]? sampledHeights = null)
+    {
+        var (seaLevel, _) = ResolveSeaFluid(planet);
         if (seaLevel == int.MinValue)
         {
             return RiverField.Empty(_circumference); // dry world: no sea, nothing to drain into
         }
 
         BlockId waterId = _content.GetBlock("water")?.NumericId ?? BlockId.Air, lavaId = _content.GetBlock("lava")?.NumericId ?? BlockId.Air;
-        double pondAbundance = planet.WaterAbundance
-            ?? (string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase) ? 0.0 : 0.55);
+        double pondAbundance = PondAbundanceOf(planet);
 
         int period = WorldConstants.LatitudePeriodFor(_circumference);
         int Height(int x, int z) => NaturalSurfaceHeight(planet, x, z); // #3556: valleys are cut toward this routing
@@ -327,12 +357,12 @@ public sealed partial class WorldGenerator
         // WATER rivers: the wetter water worlds. Density scales with WaterAbundance + world area (Phase 4).
         // channelFlowThreshold 1 (#474): the headwaters (FlowAccum == 1) are stamped too, so a river has a
         // SOURCE instead of appearing abruptly at the first confluence; density is steered via sourceCount.
-        if (seaFluid == waterId && !waterId.IsAir && pondAbundance >= 0.4)
+        if (RoutesWater(planet))
         {
             double wetness = System.Math.Min(1.0, System.Math.Max(0.0, (pondAbundance - 0.4) / 0.6));
             int sources = System.Math.Max(8, (int)System.Math.Round((40 + 80 * wetness) * areaScale * (WonderFor(planet).Landscape?.RiverSources ?? 1.0)));
-            var net = RiverNetwork.Build(PlanetSeed(planet), _circumference, period, seaLevel, Height, cellSize: 16, sourceCount: sources,
-                sampledHeights: SampleRiverGrid(planet, period, 16)); // #3068
+            var net = RiverNetwork.Build(PlanetSeed(planet), _circumference, period, seaLevel, Height, cellSize: RiverCellSize, sourceCount: sources,
+                sampledHeights: sampledHeights ?? SampleRiverGrid(planet, period)); // #3068
             // Underground reaches (generation 3): on a wet karst world the reaches crossing a soluble-rock belt
             // run under a rock roof. Null on every other world, and then the rasterisation is the classic one.
             var w = WonderFor(planet);
@@ -349,11 +379,11 @@ public sealed partial class WorldGenerator
 
         // LAVA rivers (L2): only the `lava` and `ashen` worlds (user decision). Magma is viscous, so the
         // channels are FEWER, WIDER and SHALLOWER than water brooks — thick flows creeping into the lava sea.
-        if (LavaRiversFor(planet) && seaFluid == lavaId && !lavaId.IsAir)
+        if (RoutesLava(planet))
         {
             int sources = System.Math.Max(6, (int)System.Math.Round(26 * areaScale));
-            var net = RiverNetwork.Build(PlanetSeed(planet), _circumference, period, seaLevel, Height, cellSize: 16, sourceCount: sources,
-                sampledHeights: SampleRiverGrid(planet, period, 16)); // #3068
+            var net = RiverNetwork.Build(PlanetSeed(planet), _circumference, period, seaLevel, Height, cellSize: RiverCellSize, sourceCount: sources,
+                sampledHeights: sampledHeights ?? SampleRiverGrid(planet, period)); // #3068
             // channelFlowThreshold 1: magma flows are sparse, so every routed source path counts as a channel
             // (they rarely merge the way dense water tributaries do). fullWidthAccum 1 (#474): a lava flow
             // reaches full width without needing tributaries — the old absolute divisor kept every lava

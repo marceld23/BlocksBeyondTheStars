@@ -61,11 +61,13 @@ public sealed partial class GameServer
             return;
         }
 
+        var before = rec.Placed ? LandingSpotSystem.BoxOf(rec) : default;
+
         // #1678: the stamp is authoritative about overlap, not just the pad bookkeeping. A pad reservation is
         // derived state (live sessions + the in-memory landed-trader map) and any desync used to put two hulls
         // on one origin — a player walled into someone else's ship with no way out. Re-home to a pad whose
         // FOOTPRINT is actually clear before writing anything.
-        pad = ClearFootprintPadFor(_current, pad, s.Width, s.Length);
+        pad = ClearFootprintPadFor(_current, SettleFreeSpot(_current, pad, s), s.Width, s.Length);
 
         rec.Structure = s;
 
@@ -74,17 +76,17 @@ public sealed partial class GameServer
         // kind of "built over the pad" block PadSurfaceY honours, and reading it first lifted a months-old save's
         // ship onto its own ghost hull for one session.
         rec.Origin = new Vector3i(pad.CenterX - s.Width / 2, PadGroundY(pad.CenterX, pad.CenterZ) + 1, pad.CenterZ - s.Length / 2);
-        if (!pad.BasePad)
+        if (!pad.BasePad && !pad.FreeSpot)
         {
-            CleanLegacyStampResidueOnce(rec, pad); // #3069: never on a base pad — it would wipe what the player built there
+            CleanLegacyStampResidueOnce(rec, pad); // #3069: never on a base pad or a free spot — it would wipe what the player built there
         }
 
-        int y0 = HullSurfaceY(pad.CenterX, pad.CenterZ, s.Width, s.Length); // median, raised only over what was built UNDER the hull (#1318, #3286)
-        // The structure sits ON the levelled pad surface (origin.y = first cell layer above the ground).
-        rec.Origin = new Vector3i(pad.CenterX - s.Width / 2, y0 + 1, pad.CenterZ - s.Length / 2);
+        // On its legs over the pad, or flat on it (origin.y = the first cell layer).
+        rec.Origin = new Vector3i(pad.CenterX - s.Width / 2, HullFloorY(_current, pad.CenterX, pad.CenterZ, s), pad.CenterZ - s.Length / 2);
         DeriveLandedAnchors(rec);
 
         rec.Placed = true;
+        PutOutGear(rec, playerId, before);
         _log.Info($"Ship parked at ({rec.Origin.X}, {rec.Origin.Y}, {rec.Origin.Z}) — {s.Cells.Count} cells, {rec.Stations.Count} stations.");
 
         EvictWildlifeFromShips(); // a creature the ship just parked on/over is pushed back out, not sealed in
@@ -100,7 +102,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// The height a parked hull stands at (#3286): the pad's generated median, raised over whatever the player
+    /// The ground a parked hull stands over (#3286; <see cref="HullFloorY"/> puts it on its legs): the pad's generated median, raised over whatever the player
     /// built since (#1318) — but read only in the columns UNDER the hull's own footprint. The touchdown height
     /// (<see cref="PadSurfaceY"/>) samples the pad centre and its corners at ±4, which lie OUTSIDE the 5×7
     /// starter box: one step of a staircase built beside the ship lifted it on the next join, and it hung five
@@ -112,6 +114,11 @@ public sealed partial class GameServer
         if (BasePadGroundAt(cx, cz) is int baseGround)
         {
             return baseGround; // #3069: the ship stands on the pad block — the square above it is kept clear
+        }
+
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: nothing to look for — the legs carry the ship over its ground
         }
 
         int median = PadGroundY(cx, cz);
@@ -233,6 +240,8 @@ public sealed partial class GameServer
 
                 i++;
             }
+
+            WriteGear(msg, GearToSend(ownerId, rec));
         }
 
         return msg;
@@ -495,7 +504,7 @@ public sealed partial class GameServer
     /// <summary>Test/diagnostic accessor: whether a world cell is protected ship structure/foundation.</summary>
     public bool IsProtectedShipBlock(int x, int y, int z) => IsShipBlock(new Vector3i(x, y, z));
 
-    /// <summary>The ship anchor (floor-centre at pad-ground height) block, or default if no ship is placed.</summary>
+    /// <summary>The ship anchor (the cell right under the middle of the hull's floor), or default if no ship is placed.</summary>
     public Vector3i ShipAnchorBlock => AnchorOf(CurLanded);
 
     /// <summary>A specific player's ship anchor in the active world (test/inspection) — each player has
@@ -618,8 +627,7 @@ public sealed partial class GameServer
             }
 
             _log.Warn($"Pad {pad.Index} on '{_world.LocationId}' already carries another hull — parking '{session.State.Name}' on pad {candidate.Index} instead.");
-            session.AssignedPadIndex = candidate.Index;
-            session.AssignedBasePad = null; // #3069: re-homed off a base pad onto a communal one
+            session.HoldPad(candidate.Index); // #3069: re-homed off a base pad onto a communal one
             return candidate;
         }
 

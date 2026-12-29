@@ -2,10 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 
 namespace BlocksBeyondTheStars.GameServer;
+
+/// <summary>Where a player's ship has its place, as the save writes it: an old pad (<paramref name="Index"/>, else -1), a base pad
+/// (<paramref name="BasePad"/>, else empty) or a free spot (<paramref name="FreeSpot"/>, else empty) — at most one of the
+/// three.</summary>
+public readonly record struct PadClaim(int Index, string BasePad, string FreeSpot);
 
 /// <summary>Per-connection server-side player session bookkeeping.</summary>
 public sealed class PlayerSession
@@ -71,8 +77,35 @@ public sealed class PlayerSession
     public Vector3i? AssignedBasePad
     {
         get => ParseCell(State.LandingBasePad);
-        set => State.LandingBasePad = value is { } c ? System.FormattableString.Invariant($"{c.X},{c.Y},{c.Z}") : string.Empty;
+        set => State.LandingBasePad = value is { } c ? CellText(c) : string.Empty;
     }
+
+    /// <summary>#4795: the free spot this player's ship stands on (or is kept for, while they are up), or null. Mirrors
+    /// <see cref="State"/>.<c>LandingFreeSpot</c>.</summary>
+    public FreeLandingSpot? AssignedFreeSpot => FreeLandingSpot.Parse(State.LandingFreeSpot);
+
+    /// <summary>The place of the ship as one value (#4795): keep it before a try and put it back when the try is refused. The server
+    /// changes the place only through this and the <c>Hold…</c> methods, so the three kinds never stand side by side.</summary>
+    public PadClaim Claim
+    {
+        get => new(State.LandingPadIndex, State.LandingBasePad, State.LandingFreeSpot);
+        set
+        {
+            State.LandingPadIndex = value.Index;
+            State.LandingBasePad = value.BasePad;
+            State.LandingFreeSpot = value.FreeSpot;
+        }
+    }
+
+    public void HoldNoPad() => Claim = new PadClaim(-1, string.Empty, string.Empty);
+
+    public void HoldPad(int index) => Claim = new PadClaim(index, string.Empty, string.Empty);
+
+    public void HoldBasePad(Vector3i cell) => Claim = new PadClaim(-1, CellText(cell), string.Empty);
+
+    public void HoldFreeSpot(FreeLandingSpot spot) => Claim = new PadClaim(-1, string.Empty, spot.ToString());
+
+    private static string CellText(Vector3i c) => System.FormattableString.Invariant($"{c.X},{c.Y},{c.Z}");
 
     private static Vector3i? ParseCell(string? text)
     {
@@ -268,6 +301,10 @@ public sealed class PlayerSession
     /// older build would draw the other side as the real one.</summary>
     public bool SupportsOtherSide => ClientFeatures.Contains(Networking.Messages.ClientFeatures.OtherSide1);
 
+    /// <summary>#4790: the client can fly over a planet (<c>atmosflight1</c>); without it none of the flight's messages is sent to it
+    /// or taken from it.</summary>
+    public bool SupportsAtmosphereFlight => ClientFeatures.Contains(Networking.Messages.ClientFeatures.AtmosphereFlight1);
+
     /// <summary>#3904: true while the player is on the other side — the same world, in a player state. Session state, false
     /// by default. The other-side core (<c>GameServerOtherSide*.cs</c>) owns it and is the only writer; everybody else only
     /// reads it (what a player may do over there, who sees whom, which chunk variant they get).</summary>
@@ -322,6 +359,12 @@ public sealed class PlayerSession
 
     /// <summary>The pending automatic landed-ship transit (#1614).</summary>
     public PlayerSessionTransit Transit { get; } = new();
+
+    /// <summary>The flight over a planet (#4790): dive, pose and landing.</summary>
+    public PlayerSessionFlight Flight { get; }
+
+    /// <summary>What the planet map from the air still owes this client (#4800).</summary>
+    public PlayerSessionAirMap AirMap { get; } = new();
 
     /// <summary>The random mini events (#4152): this player's roll schedule, per-key cooldowns and last story progress.</summary>
     public PlayerSessionIncidents Incidents { get; } = new();
@@ -378,5 +421,6 @@ public sealed class PlayerSession
     {
         ConnectionId = connectionId;
         State = state;
+        Flight = new PlayerSessionFlight(state);
     }
 }

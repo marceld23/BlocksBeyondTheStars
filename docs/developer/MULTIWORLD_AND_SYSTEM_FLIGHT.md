@@ -14,10 +14,12 @@ them**; between systems you hyperjump. This combines two originally separate ide
 - **Many worlds resident at once.** A `WorldManager` holds a `Dictionary<locationId, LoadedWorld>`
   (`_loaded`) plus an `Active` cursor. Each `LoadedWorld` bundles a `ServerWorld` plus its per-world
   runtime systems (creatures, enemies, flora, fluids, containers, structures, weather/time, wreck).
-  Worlds load on demand (`GetOrCreate`) and are dropped from memory (`Unload`) when the last player
-  leaves (the caller checks `OccupiedLocations()` before unloading), so memory scales with *occupied*
-  locations, not the whole universe. The class header still describes the original single-world seam;
-  the multi-world dictionary, tick and unload are now live on top of it.
+  Worlds load on demand, in one of two ways over the same list of steps (`GameServerWorldLoad.cs`): `LoadWorld` builds a
+  world at once, `WorldLoadSystem` builds it a few milliseconds per tick while a pilot dives into it. A world under
+  construction is not resident yet: `CreateLoading` makes it, `Adopt` puts it into the dictionary when its last step is done,
+  `DropLoading` throws it away. A world is dropped (`Unload`) when its last player leaves (the caller checks
+  `OccupiedLocations()` first). Whatever still sits idle, such as a world loaded for a dive that was called off, goes after 300 s, and
+  at most two wait for that. So memory scales with *occupied* locations, not the whole universe.
 - **Weather outlives residency (#2173).** Every body of an occupied system carries an ambient `WeatherSim`
   (`GameServerAmbientWeather`): a loading world ADOPTS its body's sim instead of starting fresh, and an unloading
   world leaves it in the ambient table, where it keeps advancing at 1 Hz. So the weather seen from orbit is the
@@ -36,9 +38,13 @@ them**; between systems you hyperjump. This combines two originally separate ide
   presence all operate on the world resolved for that session (the cursor is pointed at it first).
   `WorldReset` is sent to the moving player only, never broadcast. `SwitchActiveWorld` still exists but
   is now only the startup/default-body helper (sets `_meta.ActiveLocationId` + loads it); per-player
-  travel is handled by `LoadWorld` + `SetCurrent` moving just that one player.
+  travel moves just that one player (`MoveSessionToBody` in `GameServerBodyArrival.cs`).
+- **Three places a pilot can be.** On a body's ground, in a space instance, or in the air over a body: then the player is in the
+  body's world like everybody there, but no ship of theirs is placed. Rules about people on the ground ask `OffGround`, not
+  `InSpace`. See [ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md).
 - **Per-player ship.** Ship state (cargo, modules, hull/shield) is per player. A player's ship is
-  placed into their current world as a structure OBJECT at their own landing pad; each `LoadedWorld`
+  placed into their current world as a structure OBJECT at their own place — a landing pad, a base pad or a free spot on
+  open ground (`PlayerSession.Claim`); each `LoadedWorld`
   keeps a `Dictionary<string, LandedShip> LandedShips` keyed by player id (there is no
   `WorldManager.ShipStamps` / ship cursor). Two players on one planet each get a separate ship at
   distinct start positions. Docking and trading share one range check (`PlayersTogether`, each with its own
@@ -92,8 +98,9 @@ them**; between systems you hyperjump. This combines two originally separate ide
   two anchor bodies × `SystemBodyLayout.FlightViewScale` — lockable and on the radar, never a ship in the
   scene (see SPACE_COMBAT_CONCEPT.md → *Target lock*).
 - **Land anywhere in the system.** Bodies carry seeded positions (added to `CelestialBody` /
-  `NetBody`). In flight the ship detects a body's approach zone, offers "Land on <body>", and leaving
-  space with a destination body id moves just that player to that body — no global reset. Leaving
+  `NetBody`). In flight the ship detects a body's approach zone and offers "Land on <body>": the pilot picks a pad on
+  the landing map, and leaving space with a destination body id moves just that player to that body — no global reset. Or the
+  pilot flies on into the body's sky and lands anywhere ([ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md)). Leaving
   without a destination returns you to where you launched.
 - **Inter-system travel = hyperjump.** The star map + the `jump_generator` ship module drive system
   selection (`HyperjumpSystemIntent`, NetCodec 117 → `HyperjumpToSystem`); the jump moves the player's
@@ -156,9 +163,11 @@ them**; between systems you hyperjump. This combines two originally separate ide
 ## Key files & classes
 
 - `WorldManager` / `LoadedWorld` / `LandedShip` (`src/BlocksBeyondTheStars.GameServer/WorldManager.cs`)
-  — the resident-worlds dictionary + `Active` cursor (`GetOrCreate` / `SetActive` / `Unload`) and the
+  — the resident-worlds dictionary + `Active` cursor (`CreateLoading` / `Adopt` / `SetActive` / `Unload`) and the
   per-player `LandedShips` map.
-- `GameServer.cs` — per-session `CurrentLocationId`, `SwitchActiveWorld` (startup default), `LoadWorld`,
+- `GameServerWorldLoad.cs` (the steps of a world load, `LoadWorld`), `WorldLoadSystem` (the same steps spread over ticks, idle
+  worlds), `GameServerBodyArrival.cs` (entering a body's world, booking the landing).
+- `GameServer.cs` — per-session `CurrentLocationId`, `SwitchActiveWorld` (startup default),
   `SetActiveWorld`, `OccupiedLocations`, and the per-occupied-world `Tick` loop; the systems it runs per world,
   in order, are the `PerWorld` phase of the tick schedule (`GameServerTickSchedule.cs`).
 - The per-world subsystems: `GameServerCreatures / Enemies / Flora / Fluids / Settlements / Weather /
@@ -177,7 +186,7 @@ them**; between systems you hyperjump. This combines two originally separate ide
   behaviour-preserving seam — every `_world` access routed through `WorldFor(...)` while the manager
   still held a single world — so the later multi-world and per-ship changes were incremental and
   low-risk on top of it.
-- **Memory** is bounded by refcount unload + save-on-empty; only occupied locations stay resident.
+- **Memory** is bounded by unload + save when a world is empty; apart from the occupied locations at most two idle ones stay resident.
 - **Save compatibility / determinism:** persistence was already location-scoped
   (`LoadChunkEdits(planet, chunk)`, `landing_zone`, `SetLocationStatus`), so the multi-world model
   needed only additive fields; per-location seeding stays `seed ^ StableHash(locationId)`.

@@ -79,7 +79,7 @@ public sealed partial class GameServer
 
             float r2 = MarketTradeHearRange * MarketTradeHearRange;
             foreach (var s in _sessions.Values.Where(s => s.Joined && s.CurrentLocationId == _world.LocationId
-                                                         && WrapDistSq(s.State.Position, a.Pos) <= r2))
+                                                         && !OffGround(s) && WrapDistSq(s.State.Position, a.Pos) <= r2))
             {
                 Send(s, new ServerMessage { Text = Localize(s.Locale, "srv.market.trade").Replace("{a}", a.Name).Replace("{b}", c.Name) });
             }

@@ -50,20 +50,23 @@ internal sealed partial class StructureRuiner
     internal static int Asked(int revision) => Swap?.Invoke(revision) ?? revision;
 
     /// <summary>What revision 4 runs instead of crumbling, erosion, collapse spots and openings.</summary>
-    private void BreakInPieces()
+    private IEnumerable<int> BreakInPieces() => InOrder(BreakSteps());
+
+    private IEnumerable<IEnumerable<int>> BreakSteps()
     {
         bool lattice = _profile == LandmarkRules.ProfileLattice;
         if (!lattice)
         {
-            Crumble();
+            yield return Slabs(Crumble);
         }
 
-        var worn = WornCells(lattice);
-        CollapseSpots();
-        Bite(worn, lattice);
-        TakeTeeth();
-        Breaks();
-        BreakPanes();
+        var worn = new List<int>();
+        yield return Slabs(x => WornCells(x, lattice, worn));
+        yield return Whole(CollapseSpots);
+        yield return Bite(worn, lattice);
+        yield return TakeTeeth();
+        yield return Whole(Breaks);
+        yield return Parts(_g.Blocks.Length, BreakPanes);
     }
 
     /// <summary>The row of the ground in a column (<see cref="RuinOptions.GroundAt"/>).</summary>
@@ -72,38 +75,36 @@ internal sealed partial class StructureRuiner
     /// <summary>The lowest row the decay takes anything from in a column.</summary>
     private int Lowest(int x, int z) => Ground(x, z) + _t.WholeRows + 1;
 
-    /// <summary>The cells the erosion of revision 1 would take now.</summary>
-    private List<int> WornCells(bool lattice)
+    /// <summary>Adds the cells of a slab the erosion of revision 1 would take now.</summary>
+    private void WornCells(int x, bool lattice, List<int> worn)
     {
-        var worn = new List<int>();
-        for (int x = 0; x < _g.W; x++)
+        for (int y = _floor; y < _g.H; y++)
         {
-            for (int y = _floor; y < _g.H; y++)
+            double frac = (double)(y - _ground) / _above;
+            for (int z = 0; z < _g.L; z++)
             {
-                double frac = (double)(y - _ground) / _above;
-                for (int z = 0; z < _g.L; z++)
+                int i = _g.Index(x, y, z);
+                if (_g.Blocks[i] != 0 && y >= Lowest(x, z) && Erodible(x, y, z, _g.Blocks[i]) && Wears(x, y, z, frac, lattice))
                 {
-                    int i = _g.Index(x, y, z);
-                    if (_g.Blocks[i] != 0 && y >= Lowest(x, z) && Erodible(x, y, z, _g.Blocks[i]) && Wears(x, y, z, frac, lattice))
-                    {
-                        worn.Add(i);
-                    }
+                    worn.Add(i);
                 }
             }
         }
-
-        return worn;
     }
 
     // ---------------------------------------------------------------- bites
 
     /// <summary>One bite after another, each around a worn cell that still stands and lies open, until as much is gone as the worn
     /// cells were.</summary>
-    private void Bite(List<int> worn, bool lattice)
+    private IEnumerable<int> Bite(List<int> all, bool lattice)
     {
-        worn.RemoveAll(i => _g.Blocks[i] == 0);
-        int left = worn.Count, least = _g.Blocks.Length < SmallBox ? SmallBite : MinBite;
-        worn.RemoveAll(i => !LiesOpen(i));
+        int left = 0, least = _g.Blocks.Length < SmallBox ? SmallBite : MinBite;
+        var worn = new List<int>(); // those of them a bite may begin at
+        foreach (int cut in Parts(all.Count, (from, to) => left += OpenCells(from, to, all, worn)))
+        {
+            yield return cut;
+        }
+
         int maxR = lattice ? 2 : System.Math.Clamp(IntCubeRoot((long)_g.W * _g.H * _g.L) / 9, 2, MaxBiteRadius);
         maxR = System.Math.Min(maxR, System.Math.Max(2, _above / 3));
         maxR = _t.MaxSpotRadius > 0 ? System.Math.Min(maxR, _t.MaxSpotRadius) : maxR;
@@ -128,7 +129,28 @@ internal sealed partial class StructureRuiner
                 piece.ForEach(FellCell);
                 left -= piece.Count;
             }
+
+            yield return k;
         }
+    }
+
+    /// <summary>Adds those of a part of <paramref name="all"/> that lie open. Returns how many of the part still stand.</summary>
+    private int OpenCells(int from, int to, List<int> all, List<int> open)
+    {
+        int standing = 0;
+        for (int k = from; k < to; k++)
+        {
+            if (_g.Blocks[all[k]] != 0)
+            {
+                standing++;
+                if (LiesOpen(all[k]))
+                {
+                    open.Add(all[k]);
+                }
+            }
+        }
+
+        return standing;
     }
 
     private void FellCell(int i)
@@ -233,27 +255,37 @@ internal sealed partial class StructureRuiner
     }
 
     /// <summary>A block at the edge of a breach that only one other still holds, with two or more broken away from it, goes too.</summary>
-    private void TakeTeeth()
+    private IEnumerable<int> TakeTeeth()
     {
-        int layer = _g.H * _g.L, from = 0;
+        int from = 0;
         for (int round = 0; round < 3 && from < _lost!.Count; round++)
         {
-            int to = _lost.Count;
+            int first = from, to = _lost.Count;
             var teeth = new List<int>();
-            for (int n = from; n < to; n++)
+            foreach (int cut in Parts(to - first, (a, b) => TeethAround(first + a, first + b, teeth)))
             {
-                int i = _lost[n], x = i / layer, y = (i % layer) / _g.L, z = i % _g.L;
-                foreach (var (dx, dy, dz) in Faces)
-                {
-                    if (_g.Solid(x + dx, y + dy, z + dz) && IsTooth(x + dx, y + dy, z + dz))
-                    {
-                        teeth.Add(_g.Index(x + dx, y + dy, z + dz));
-                    }
-                }
+                yield return cut;
             }
 
             teeth.ForEach(FellCell);
             from = to;
+        }
+    }
+
+    /// <summary>Adds the teeth beside a part of the lost cells.</summary>
+    private void TeethAround(int from, int to, List<int> teeth)
+    {
+        int layer = _g.H * _g.L;
+        for (int n = from; n < to; n++)
+        {
+            int i = _lost![n], x = i / layer, y = (i % layer) / _g.L, z = i % _g.L;
+            foreach (var (dx, dy, dz) in Faces)
+            {
+                if (_g.Solid(x + dx, y + dy, z + dz) && IsTooth(x + dx, y + dy, z + dz))
+                {
+                    teeth.Add(_g.Index(x + dx, y + dy, z + dz));
+                }
+            }
         }
     }
 
@@ -309,9 +341,9 @@ internal sealed partial class StructureRuiner
     }
 
     /// <summary>The openings: as many panes and lights as ever, but the panes break in patches, so a window is broken or whole.</summary>
-    private void BreakPanes()
+    private void BreakPanes(int from, int to)
     {
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        for (int i = from; i < to; i++)
         {
             ushort b = _g.Blocks[i];
             int kind = b == 0 || _g.Keep[i] ? 0 : KindOf(b);

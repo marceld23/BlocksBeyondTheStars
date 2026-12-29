@@ -430,7 +430,24 @@ public sealed class NetCodecTests
         [383] = typeof(EditPinboardIntent),      // #4585: one change to a pinboard's notes
         [384] = typeof(LinkDoorKeyIntent),       // #4620: link the blank key in the hand to the own door
         [385] = typeof(DoorLockNames),           // … and what the locks are called
-
+        [386] = typeof(EnterAtmosphereIntent),   // #4790 flying over a planet: dive into the atmosphere
+        [387] = typeof(CancelEntryIntent),       // … turn back from it
+        [388] = typeof(LiftOffIntent),           // … take off by hand
+        [389] = typeof(FlightPoseIntent),        // … where the ship is
+        [390] = typeof(LandHereIntent),          // … land on open ground
+        [391] = typeof(PadApproachIntent),       // … land on a pad
+        [392] = typeof(ClimbToOrbitIntent),      // … leave for orbit
+        [393] = typeof(AtmosphereEntryState),    // … where a dive stands
+        [394] = typeof(AirborneState),           // … the flight begins, is corrected, ends
+        [395] = typeof(FlyingShips),             // … every ship in the air
+        [396] = typeof(LandingSpotState),        // … the landing ring
+        [397] = typeof(LandingGuide),            // … where to fly for the landing
+        [398] = typeof(PadReservation),          // … a pad held from the air
+        [399] = typeof(SeenFromAirData),         // … the map seen from above
+        [400] = typeof(AtmosphereApproachIntent), // #4789: a body ahead, prepare its world
+        [401] = typeof(BodyLandInfo),            // … its land for the far view
+        [402] = typeof(WorldLoadProgress),       // … how far its world is
+        [403] = typeof(EntryCoverClosedIntent),  // #4790: the clouds are closed, the world may change
     };
 
     // ---- Extended tags (#1951) ----
@@ -529,6 +546,60 @@ public sealed class NetCodecTests
         {
             var back = Assert.IsType<CreatureDefeated>(NetCodec.Decode(payload));
             Assert.Equal(("c42", 10f, 64f, -7.5f), (back.Id, back.X, back.Y, back.Z));
+        }
+    }
+
+    /// <summary>#4789/#4790: the flight messages with content in them — nested land facts, lists, bitmaps — and the defaults that
+    /// are not zero.</summary>
+    [Fact]
+    public void AtmosphereFlightMessages_RoundTripOnBothPaths()
+    {
+        foreach (var encode in new Func<object, byte[]>[] { NetCodec.Encode, NetCodec.EncodeJson })
+        {
+            var ships = Assert.IsType<FlyingShips>(NetCodec.Decode(encode(new FlyingShips
+            {
+                WorldId = 4,
+                Ships = new[] { new NetFlyingShip { PlayerId = "ada", Name = "Ada", X = 1.5f, Y = 120f, Z = -8f, Yaw = 90f, Pitch = 5f, Roll = -3f, Speed = 40f } },
+            })));
+            Assert.Equal(4, ships.WorldId);
+            var ship = Assert.Single(ships.Ships);
+            Assert.Equal(("ada", "Ada", 1.5f, 120f, -8f, 90f, 5f, -3f, 40f), (ship.PlayerId, ship.Name, ship.X, ship.Y, ship.Z, ship.Yaw, ship.Pitch, ship.Roll, ship.Speed));
+
+            var land = Assert.IsType<BodyLandInfo>(NetCodec.Decode(encode(new BodyLandInfo
+            {
+                GroundReady = true,
+                Land = new FarTerrainWorldInfo { LocationId = "sys0-p1", Circumference = 6000, Pads = new[] { 1, 2, 3, 4, 5, 6, 7, 8 } },
+            })));
+            Assert.True(land.GroundReady);
+            Assert.Equal("sys0-p1", land.Land.LocationId);
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, land.Land.Pads);
+
+            var seen = Assert.IsType<SeenFromAirData>(NetCodec.Decode(encode(new SeenFromAirData
+            {
+                BodyId = "sys0-p1",
+                Cols = 47,
+                Rows = 24,
+                Cells = new byte[] { 1, 0, 128 },
+                Added = new[] { 3, 900 },
+            })));
+            Assert.Equal((47, 24), (seen.Cols, seen.Rows));
+            Assert.Equal(new byte[] { 1, 0, 128 }, seen.Cells);
+            Assert.Equal(new[] { 3, 900 }, seen.Added);
+
+            Assert.Equal(1f, Assert.IsType<AirborneState>(NetCodec.Decode(encode(new AirborneState()))).ShipFactor);
+            Assert.Equal(-1, Assert.IsType<PadApproachIntent>(NetCodec.Decode(encode(new PadApproachIntent()))).PadIndex);
+            Assert.Equal(-1, Assert.IsType<LandingGuide>(NetCodec.Decode(encode(new LandingGuide()))).PadIndex);
+            Assert.Equal(-1, Assert.IsType<PadReservation>(NetCodec.Decode(encode(new PadReservation()))).PadIndex);
+
+            var parked = Assert.IsType<LandedShipState>(NetCodec.Decode(encode(new LandedShipState
+            {
+                GearLegs = new[] { 1, 1, -1, 2 },
+                GearCells = new[] { 3, -1, -1, 5, 0 },
+                GearLadder = true,
+            })));
+            Assert.Equal(new[] { 1, 1, -1, 2 }, parked.GearLegs);
+            Assert.Equal(new[] { 3, -1, -1, 5, 0 }, parked.GearCells);
+            Assert.True(parked.GearLadder);
         }
     }
 
@@ -1037,6 +1108,11 @@ public sealed class NetCodecTests
             Assert.Null(exception);
         }
     }
+
+    /// <summary>Messages of their own that another message carries as well: <see cref="BodyLandInfo"/> holds the facts of a body's
+    /// land in the form the current world's come in.</summary>
+    private static readonly HashSet<Type> AlsoCarriedByAnotherMessage = new() { typeof(FarTerrainWorldInfo) };
+
     private static HashSet<Type> GetTopLevelMessageTypes()
     {
         var messageTypes = GetMessageTypes();
@@ -1052,7 +1128,7 @@ public sealed class NetCodecTests
         }
 
         return messageTypes
-            .Where(type => !referencedTypes.Contains(type))
+            .Where(type => !referencedTypes.Contains(type) || AlsoCarriedByAnotherMessage.Contains(type))
             .ToHashSet();
     }
 

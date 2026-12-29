@@ -54,6 +54,7 @@
   { "key": "cruiser_log_machine", "site": "cruiser_bridge", "textKey": "lore.site.cruiser_log_machine", "minKnowledge": 0, "weight": 1 },
 
   { "key": "tower_ships",      "site": "sps_tower",     "textKey": "lore.site.tower_ships",      "minKnowledge": 0, "weight": 1 },
+  { "key": "tower_pads",       "site": "sps_tower",     "textKey": "lore.site.tower_pads",       "minKnowledge": 0, "weight": 1 },
   { "key": "tower_recall",     "site": "sps_tower",     "textKey": "lore.site.tower_recall",     "minKnowledge": 0, "weight": 1 },
   { "key": "tower_red_night",  "site": "sps_tower",     "textKey": "lore.site.tower_red_night",  "minKnowledge": 0, "weight": 1 },
   { "key": "tower_guard_log",  "site": "sps_tower",     "textKey": "lore.site.tower_guard_log",  "minKnowledge": 0, "weight": 1 },

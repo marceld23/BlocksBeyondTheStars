@@ -77,7 +77,7 @@ public sealed partial class GameServer
         _banditTargets.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.State.AboardShip && !InSpace(s.State.PlayerId) && !s.Spectating && !s.OtherSide) // #3905: nor a player over there
+            if (!s.State.AboardShip && !OffGround(s) && !s.Spectating && !s.OtherSide) // #3905: nor a player over there
             {
                 _banditTargets.Add(s);
             }
@@ -418,7 +418,7 @@ public sealed partial class GameServer
                 case BanditPhase.Fighting:
                     {
                         var prey = FindSessionByPlayerId(bandit.BanditTargetId);
-                        if (prey is null || prey.CurrentLocationId != _world.LocationId || InSpace(prey.State.PlayerId)
+                        if (prey is null || prey.CurrentLocationId != _world.LocationId || OffGround(prey)
                             || prey.State.AboardShip || HostilesIgnore(prey.State)) // #3729: the cloak, a stealth preparation, god mode, Sandbox
                         {
                             prey = NearestBanditPrey(bandit, targets);
@@ -699,7 +699,7 @@ public sealed partial class GameServer
            && mark.Joined
            && mark.CurrentLocationId == _world.LocationId
            && !mark.State.AboardShip
-           && !InSpace(mark.State.PlayerId)
+           && !OffGround(mark)
            && !HostilesIgnore(mark.State)
            && !mark.Spectating;
 

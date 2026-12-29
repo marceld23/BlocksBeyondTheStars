@@ -21,7 +21,7 @@ namespace BlocksBeyondTheStars.Client.Admin
         {
             AdminPlayerStates.OnFoot, AdminPlayerStates.Aboard, AdminPlayerStates.InSpace, AdminPlayerStates.Station,
             AdminPlayerStates.Vehicle, AdminPlayerStates.Train, AdminPlayerStates.Eva, AdminPlayerStates.Flying,
-            AdminPlayerStates.Dead, AdminPlayerStates.Observer,
+            AdminPlayerStates.Dead, AdminPlayerStates.Observer, AdminPlayerStates.Airborne,
         };
 
         private static readonly HashSet<string> KnownKinds = new HashSet<string>(StringComparer.Ordinal)

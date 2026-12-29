@@ -394,7 +394,7 @@ public sealed partial class GameServer
         _sleepers[siteId] = new SleeperState(SpawnSleeper(tower, SleeperSpotIn(home), leash: 2.5f), _world.LocationId, atPost: false);
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.Spectating && !InSpace(s.State.PlayerId) && WrapDistSq(s.State.Position, post) <= (double)SleeperWitnessRange * SleeperWitnessRange)
+            if (!s.Spectating && !OffGround(s) && WrapDistSq(s.State.Position, post) <= (double)SleeperWitnessRange * SleeperWitnessRange)
             {
                 Send(s, new ServerMessage
                 {

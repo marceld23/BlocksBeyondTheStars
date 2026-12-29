@@ -41,7 +41,7 @@ public sealed partial class GameServer
         }
 
         var planet = _world.Planet;
-        if (planet is null || planet.Void || planet.IsGasWorld || InSpace(session.State.PlayerId) || session.CurrentLocationId != _world.LocationId)
+        if (planet is null || planet.Void || planet.IsGasWorld || OffGround(session) || session.CurrentLocationId != _world.LocationId)
         {
             Reject(session, "admin", "@srv.giantwreck.not_here");
             return;
@@ -93,14 +93,15 @@ public sealed partial class GameServer
             Index = index,
             Fresh = true,
             Trimmed = template.HullTrim,
+            Atmosphere = !_world.Planet.IsAirless,
         };
-        plan.Layout = BuildGiantWreckLayout(plan, !_world.Planet.IsAirless);
-        var s = plan.Layout.Structure;
+        Finish(BuildGiantWreckLayout(plan, WorldLoadPace.Whole));
+        var s = plan.Layout!.Structure;
         plan.OriginX = at.X - (s.Width / 2);
         plan.OriginZ = at.Z + LandmarkAdminGap;
         plan.GroundY = _generator.SurfaceHeight(_world.Planet, plan.OriginX + (s.Width / 2), plan.OriginZ + (s.Length / 2));
         plan.Seat = "flat";
-        CommitGiantWreck(plan);
+        Finish(CommitGiantWreck(plan, WorldLoadPace.Whole));
         BroadcastLandmarks(); // the silhouette and the emitters, for everyone already here
         return _giantWrecks[^1];
     }

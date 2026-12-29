@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    private const int LandingPadRadius = 8;       // one generous size — a 17×17 square clears every ship (self-built up to 15×15)
+    internal const int LandingPadRadius = 8;      // one generous size — a 17×17 square clears every ship (self-built up to 15×15)
     private const int PadClearanceHeight = 16;    // reserve only the landing volume above the pad, not the whole sky
 
     /// <summary>A fixed landing pad on a body. Deterministic from the body seed; no owner (communal).</summary>
@@ -43,7 +43,7 @@ public sealed partial class GameServer
         public int Depth;
 
         /// <summary>The generator raises an islet under this pad instead of sinking it to the seabed
-        /// (#1453/#1619): every all-water pad in water deeper than <see cref="ShallowSeabedDepth"/>, on any
+        /// (#1453/#1619): every all-water pad in water deeper than <see cref="LandingPadSearch.ShallowSeabedDepth"/>, on any
         /// world with a water sea. Only shallow water still parks the ship on the seabed.</summary>
         public bool Islet;
 
@@ -69,30 +69,16 @@ public sealed partial class GameServer
         /// centre is the pad block's cell and <see cref="CenterY"/> its height (the ship's floor stands one above).</summary>
         public bool BasePad;
 
+        /// <summary>A spot a pilot chose in open land (#4795): <see cref="Index"/> is -1 and <see cref="CenterY"/> the deck
+        /// height, one below the hull — the ship stands on legs there.</summary>
+        public bool FreeSpot;
+
         /// <summary>A field-for-field copy (#4300): the process-wide pad results hand every server pads of its own.</summary>
         public LandingPad Copy() => (LandingPad)MemberwiseClone();
     }
 
-    /// <summary>How far above the sea an islet pad's surface sits (a dry beach, not a tidal flat).</summary>
-    private const int IsletRise = 3;
-
-    /// <summary>The pre-generation-2 islet (#1453): two blocks over the sea, a 1:1 sand slope out to
-    /// <see cref="ClassicIsletRadius"/>. Frozen for the saves created with it (#1665).</summary>
-    private const int ClassicIsletRise = 2;
+    /// <summary>Outer radius of a pre-generation-2 islet (#1453): a 1:1 sand slope, frozen for the saves created with it (#1665).</summary>
     private const int ClassicIsletRadius = LandingPadRadius + 8;
-
-    /// <summary>Whether the active save plans its pads by the ocean-pad rules (#1618–#1622) — only worlds created
-    /// with terrain generation 2 or later (#1665). The generator carries the save's generation from start-up.</summary>
-    private bool OceanPadRules => _generator.TerrainGeneration >= WorldDescription.OceanPadsGeneration;
-
-    /// <summary>Whether the active save plans its pads by the lava-pad rules (terrain generation 8): the full
-    /// dry-footprint test and basalt islets over lava. Older saves keep their pads and only flag lava ones.</summary>
-    private bool LavaPadRules => _generator.TerrainGeneration >= WorldDescription.LavaPadsGeneration;
-
-    /// <summary>Roughly three of five all-water pads on a classic ocean-class world get an islet; the rest keep
-    /// the seabed shaft (#1453, frozen for pre-generation-2 saves by #1665).</summary>
-    private static bool ClassicIsletRoll(string locationId, int padIndex)
-        => (WorldGenerator.StableHash("islet:" + locationId + ":" + padIndex) & 0xFF) < 154;
 
     /// <summary>Radius of the islet's level top (#1620) — wider than the reserved pad, so there is room to
     /// walk, build and dig beside the ship.</summary>
@@ -100,17 +86,6 @@ public sealed partial class GameServer
 
     /// <summary>Outer radius of the islet's beach slope (2:1, one block down per two blocks out).</summary>
     private const int IsletRadius = IsletPlateauRadius + 16;
-
-    /// <summary>The deepest water a pad may still be sunk into as a seabed shaft (#1619): a wade with daylight
-    /// above, never a well. Deeper all-water pads always get an islet, so seabed landings stay possible but
-    /// rare (decision 2026-09-05, after Marie's 88-block shaft on the school playtest).</summary>
-    private const int ShallowSeabedDepth = 8;
-
-    /// <summary>How far the pad nudge searches for dry, flat ground around the planned position (#1618),
-    /// in blocks, in BOTH X and Z. Ocean-class worlds get a larger budget: land is scarce there, and the
-    /// probe (12 seeds) found real land within reach for 92 % of the all-water pads.</summary>
-    private const int PadSearchBudget = 180;
-    private const int PadSearchBudgetOcean = 300;
 
     private List<LandingPad> _landingPads => _worlds.Active.LandingPads;
 
@@ -207,6 +182,7 @@ public sealed partial class GameServer
     {
         var pads = _landingPads;
         pads.Clear();
+        _bodyPrewarmSystem.FinishNow(_world.LocationId); // #4789: a calculation half done is finished, not started again
 
         var body = _galaxy?.FindBody(_world.LocationId);
         var kind = body?.Kind ?? CelestialKind.Planet;
@@ -242,8 +218,7 @@ public sealed partial class GameServer
     /// the in-world placement and the pre-landing pad-chooser map agree exactly. Pads are spread across BOTH
     /// longitude (X) and latitude (Z) — pad 0 is the prime-meridian/equator home touchdown, the rest are
     /// scattered with a golden-ratio latitude sequence + an even longitude spread — each nudged onto dry,
-    /// reasonably flat ground. Deterministic from the body seed. Configures the shared generator for the target
-    /// body (circumference + airless-moon cratering) and restores it afterwards.</summary>
+    /// reasonably flat ground (<see cref="LandingPadSearch"/>). Deterministic from the body seed.</summary>
     private List<LandingPad> ComputeLandingPads(PlanetType planet, CelestialKind kind, string locationId, int circ)
     {
         if (_padCache.TryGetValue(locationId, out var cached))
@@ -333,274 +308,20 @@ public sealed partial class GameServer
         _meta.BodyLandingPads[locationId] = text.ToString();
     }
 
+    /// <summary>The searched pads of a body, worked out here and now with a generator of its own in the target body's mode (#424
+    /// S13, #2235) — without pads: this computes WHERE the pads go, so flattening must not apply. The target's location id rides
+    /// along (#478), so the search sees the target's OWN terrain.</summary>
     private List<LandingPad> ComputeLandingPadsUncached(PlanetType planet, CelestialKind kind, string locationId, int circ)
     {
         bool airlessMoon = kind == CelestialKind.Moon
             && string.Equals(planet.Atmosphere, "none", System.StringComparison.OrdinalIgnoreCase);
-        // A generator of its own in the target body's mode (#424 S13, #2235) — no pads: this computes WHERE the pads
-        // go, so flattening must not apply, and the active world's pads must not leak into the noise queries. The
-        // target's location id rides along (#478) so pad nudging sees the target's OWN terrain.
-        var previousOverride = _bodyGeneratorOverride;
-        _bodyGeneratorOverride = BodyGenerator(circ, airlessMoon, null, locationId);
-
-        try
-        {
-            if (ListedPads(planet, circ) is { } listed)
-            {
-                return listed; // #3981: the place list's pads, never searched
-            }
-
-            int count = PadCountFor(locationId, planet.Key, kind);
-            int latP = WorldConstants.LatitudePeriodFor(circ);
-            // Keep pads inside a navigable mid-latitude band (so they spread well on the map without touching
-            // the latitude wrap), and ensure the footprint fits.
-            int latBand = System.Math.Min((int)(latP * 0.38), latP / 2 - LandingPadRadius - 8);
-            if (latBand < 0)
-            {
-                latBand = 0;
-            }
-
-            // A stable per-body latitude offset so different bodies don't share the same scatter pattern.
-            double latOffset = (WorldGenerator.StableHash("padlat:" + locationId) & 0x3FF) / 1024.0;
-
-            var pads = new List<LandingPad>(count);
-            for (int i = 0; i < count; i++)
-            {
-                int baseX, baseZ;
-                if (i == 0)
-                {
-                    baseX = 0;
-                    baseZ = 0; // home touchdown: prime meridian, equator
-                }
-                else
-                {
-                    baseX = WorldConstants.WrapX((int)((i / (double)count) * circ), circ);
-                    double gz = (i * 0.61803398875 + latOffset) % 1.0; // golden-ratio stratified latitude
-                    baseZ = (int)System.Math.Round((gz - 0.5) * 2.0 * latBand);
-                }
-
-                bool oceanClass = (planet.WaterAbundance ?? 0.0) >= 1.0;
-                if (!OceanPadRules)
-                {
-                    // A save from before the ocean-pad wave (#1665): the longitude-only march and the rolled
-                    // ocean-world islet it was created with, so its pads stay exactly where its ships and bases
-                    // are. Pads are not persisted — the rule that re-derives them is the only thing holding
-                    // them in place.
-                    int classicX = ClassicNudgePadToDryAndFlat(planet, baseX, baseZ);
-                    var classic = DecideClassicPad(planet, locationId, i, classicX, baseZ, oceanClass);
-                    classic.Molten = !classic.Islet && FootprintLava(planet, classic.CenterX, classic.CenterZ, out _);
-                    pads.Add(classic);
-                    continue;
-                }
-
-                // Search around the planned position — longitude AND latitude (#1618) — for the nearest dry
-                // + reasonably flat column, so a ship never lands in water (B36) or perches on a terrain
-                // spike (dramatic-terrain worlds). Ocean-class worlds search further: land is scarce there.
-                var (cx, cz) = NudgePadToDryAndFlat(planet, baseX, baseZ, latBand, oceanClass ? PadSearchBudgetOcean : PadSearchBudget);
-                var decided = DecidePad(planet, i, cx, cz);
-                decided.Molten = !decided.Islet && FootprintLava(planet, cx, cz, out _);
-                pads.Add(decided);
-            }
-
-            return pads;
-        }
-        finally
-        {
-            _bodyGeneratorOverride = previousOverride;
-        }
+        var search = new LandingPadSearch(BodyGenerator(circ, airlessMoon, null, locationId));
+        return ListedPads(planet, circ, search) // #3981: the place list's pads, never searched
+            ?? search.Search(planet, locationId, circ, PadCountFor(locationId, planet.Key, kind));
     }
 
-    /// <summary>What a pad at its final column becomes (#1619): dry ground as it is; an all-water footprint in
-    /// water deeper than <see cref="ShallowSeabedDepth"/> gets an islet raised to sea level + <see cref="IsletRise"/>
-    /// (any world whose sea is water — not lava); shallow water, ponds and lava keep the seabed shaft and are
-    /// flagged <see cref="LandingPad.Wet"/> with their depth so the chooser can say so (#1454/#1622).
-    /// The generator must be configured for the pad's body.</summary>
-    private LandingPad DecidePad(PlanetType planet, int index, int cx, int cz)
-    {
-        int groundY = PadGroundY(planet, cx, cz);
-        if (planet.IsGasWorld && _generator.SeaIsGas(planet))
-        {
-            // #2112: a gas giant has no ground to land on — every pad is a metal deck hanging over the gas, three blocks
-            // above its surface (the gas stands over the whole heightfield, so the pad can never be dry).
-            return new LandingPad
-            {
-                Index = index,
-                CenterX = cx,
-                CenterZ = cz,
-                CenterY = _generator.SeaLevel(planet) + IsletRise,
-                Islet = true,
-                Deck = true,
-            };
-        }
-
-        if (LavaPadRules && FootprintLava(planet, cx, cz, out int lavaTop))
-        {
-            // Generation 8: lava anywhere under the footprint — sea, crater, river, caldera or shield lake — gets a
-            // basalt islet over the melt, whatever its depth. A shaft cut into lava stands as molten walls until the
-            // first mined block wakes them. The plateau never sits below the natural ground median, so a pad on a
-            // shore does not carve the bank away.
-            return new LandingPad
-            {
-                Index = index,
-                CenterX = cx,
-                CenterZ = cz,
-                CenterY = System.Math.Max(lavaTop + IsletRise, groundY),
-                Islet = true,
-                LavaIslet = true,
-            };
-        }
-
-        bool wet = LandingFootprintWet(planet, cx, cz);
-        int seaLevel = PadWaterLevel(planet, cx, cz, out bool water);
-        int seaDepth = wet && seaLevel != int.MinValue ? seaLevel - groundY : 0;
-        bool islet = wet && seaDepth > ShallowSeabedDepth && water;
-        int depth = 0;
-        if (wet && !islet)
-        {
-            // A pond or river pad reports the water standing over its own ground, not the sea's.
-            depth = _generator.TryGetWaterSurface(planet, cx, cz, out int waterTop, out _)
-                ? System.Math.Max(0, waterTop - groundY)
-                : System.Math.Max(0, seaDepth);
-        }
-
-        return new LandingPad
-        {
-            Index = index,
-            CenterX = cx,
-            CenterZ = cz,
-            CenterY = islet ? seaLevel + IsletRise : groundY,
-            Wet = wet && !islet,
-            Depth = depth,
-            Islet = islet,
-        };
-    }
-
-    /// <summary>The level an islet pad at a column rises over, and whether that is water: the sea - or, in the middle of a wide
-    /// crater lake (terrain generation 63, #4672), the LAKE, which is water whatever the world's sea is made of.</summary>
-    private int PadWaterLevel(PlanetType planet, int cx, int cz, out bool water)
-    {
-        if (_generator.TryGetRimLake(planet, cx, cz, out int lakeTop, out _, out bool lavaLake) && !lavaLake)
-        {
-            water = true;
-            return lakeTop;
-        }
-
-        water = _generator.SeaIsWater(planet);
-        return _generator.SeaLevel(planet);
-    }
-
-    /// <summary>What a classic pad (pre-generation-2 save, #1665) becomes — the #1453/#1454 rule, frozen: still
-    /// wet after the march = an all-sea band; an ocean-class world rolls an islet two blocks over the sea for
-    /// roughly three pads in five, everything else keeps the seabed shaft and is flagged wet with its depth so
-    /// the chooser can say so.</summary>
-    private LandingPad DecideClassicPad(PlanetType planet, string locationId, int index, int cx, int cz, bool oceanClass)
-    {
-        bool wet = LandingFootprintWet(planet, cx, cz);
-        int seaLevel = _generator.SeaLevel(planet);
-        bool islet = wet && seaLevel != int.MinValue && oceanClass && ClassicIsletRoll(locationId, index);
-        int groundY = PadGroundY(planet, cx, cz);
-        int depth = 0;
-        if (wet && !islet)
-        {
-            depth = _generator.TryGetWaterSurface(planet, cx, cz, out int waterTop, out _)
-                ? System.Math.Max(0, waterTop - groundY)
-                : System.Math.Max(0, seaLevel != int.MinValue ? seaLevel - groundY : 0);
-        }
-
-        return new LandingPad
-        {
-            Index = index,
-            CenterX = cx,
-            CenterZ = cz,
-            CenterY = islet ? seaLevel + ClassicIsletRise : groundY,
-            Wet = wet && !islet,
-            Depth = depth,
-            Islet = islet,
-            Classic = true,
-        };
-    }
-
-    /// <summary>The pre-#1618 pad nudge, frozen for pre-generation-2 saves (#1665): marches the pad LONGITUDE
-    /// (at a fixed latitude) to the nearest column that is both dry and reasonably flat (footprint spread ≤ 5),
-    /// preferring green ground where the world offers it. Falls back to the flattest dry candidate seen, then to
-    /// the plain dry march. Byte-for-byte the rule those saves' pads were derived with.</summary>
-    private int ClassicNudgePadToDryAndFlat(PlanetType planet, int baseX, int baseZ)
-    {
-        int circ = _generator.Circumference;
-        bool seekEarthy = _generator.HasEarthySurfaceBiome(planet);
-        int bestX = ClassicNudgePadToDry(planet, baseX, baseZ);
-        int bestSpread = int.MaxValue;
-        int earthyX = int.MinValue, earthySpread = int.MaxValue;
-
-        void Consider(int x)
-        {
-            if (LandingFootprintWet(planet, x, baseZ))
-            {
-                return;
-            }
-
-            int spread = PadFootprintSpread(planet, x, baseZ);
-            if (spread < bestSpread)
-            {
-                bestSpread = spread;
-                bestX = x;
-            }
-
-            if (seekEarthy && spread < earthySpread && _generator.IsEarthySurface(planet, x, baseZ))
-            {
-                earthySpread = spread;
-                earthyX = x;
-            }
-        }
-
-        Consider(bestX);
-        if (bestSpread <= 5 && (!seekEarthy || earthyX == bestX))
-        {
-            return bestX;
-        }
-
-        for (int step = 1; step <= 60; step++)
-        {
-            foreach (int x in new[] { WorldConstants.WrapX(baseX + step * 3, circ), WorldConstants.WrapX(baseX - step * 3, circ) })
-            {
-                Consider(x);
-                if (earthySpread <= 5)
-                {
-                    return earthyX;
-                }
-            }
-        }
-
-        return earthyX != int.MinValue && earthySpread <= 10 ? earthyX : bestX;
-    }
-
-    /// <summary>The pre-#1618 dry nudge, frozen for pre-generation-2 saves (#1665): the nearest dry column along
-    /// the latitude, ±120 blocks in steps of 3; the planned column itself on an all-ocean band.</summary>
-    private int ClassicNudgePadToDry(PlanetType planet, int baseX, int baseZ)
-    {
-        int circ = _generator.Circumference;
-        if (!LandingFootprintWet(planet, baseX, baseZ))
-        {
-            return baseX;
-        }
-
-        for (int step = 1; step <= 40; step++)
-        {
-            int xp = WorldConstants.WrapX(baseX + step * 3, circ);
-            if (!LandingFootprintWet(planet, xp, baseZ))
-            {
-                return xp;
-            }
-
-            int xm = WorldConstants.WrapX(baseX - step * 3, circ);
-            if (!LandingFootprintWet(planet, xm, baseZ))
-            {
-                return xm;
-            }
-        }
-
-        return baseX;
-    }
+    /// <summary>The pad questions about the active world, asked of its own generator.</summary>
+    private LandingPadSearch PadSearchHere() => new(_generator);
 
     /// <summary>The pad/ship ground height on the ACTIVE world: the MEDIAN surface height over the landing
     /// footprint (centre + four corners), not the centre column alone — one rocky spike no longer hoists the
@@ -612,6 +333,11 @@ public sealed partial class GameServer
             return baseGround; // #3069: a base pad's ground is the pad block the player set
         }
 
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: a free spot's deck height was settled when the ship was placed
+        }
+
         // An islet pad's ground is the raised mound the generator built, not the noise seabed under it (#1453).
         foreach (var pad in _landingPads)
         {
@@ -621,7 +347,7 @@ public sealed partial class GameServer
             }
         }
 
-        return PadGroundY(_world.Planet, cx, cz);
+        return PadSearchHere().GroundY(_world.Planet, cx, cz);
     }
 
     /// <summary>How far above the generated median the touchdown height looks for player-built ground: a
@@ -640,6 +366,11 @@ public sealed partial class GameServer
         if (BasePadGroundAt(cx, cz) is int baseGround)
         {
             return baseGround; // #3069: the ship stands on the pad block — the square above it is kept clear
+        }
+
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: nothing to look for — the legs carry the ship over its ground
         }
 
         const int r = 4;
@@ -682,244 +413,6 @@ public sealed partial class GameServer
         return (pad.CenterX, pad.CenterY, pad.CenterZ);
     }
 
-    /// <summary>As <see cref="PadGroundY(int,int)"/> but for an explicit planet (the generator must already be
-    /// configured for that body's circumference) — so pads can be computed for any body, loaded or not.</summary>
-    private int PadGroundY(PlanetType planet, int cx, int cz)
-    {
-        const int r = 4;
-        var h = new[]
-        {
-            _generator.SurfaceHeight(planet, cx, cz),
-            _generator.SurfaceHeight(planet, cx - r, cz - r),
-            _generator.SurfaceHeight(planet, cx + r, cz - r),
-            _generator.SurfaceHeight(planet, cx - r, cz + r),
-            _generator.SurfaceHeight(planet, cx + r, cz + r),
-        };
-        System.Array.Sort(h);
-        return h[2];
-    }
-
-    /// <summary>The nine columns a pad's flatness is measured over — a static set, because the ring search
-    /// asks for tens of thousands of candidates and allocating this array per call was pure garbage (#1989).</summary>
-    private static readonly (int Dx, int Dz)[] PadSpreadSamples =
-    {
-        (0, 0), (-4, -4), (4, -4), (-4, 4), (4, 4), (-4, 0), (4, 0), (0, -4), (0, 4),
-    };
-
-    /// <summary>Height spread over the landing footprint — small = flat enough to set a ship down on. A pad search passes
-    /// its column memo (#3068); the answer is the same with or without it.</summary>
-    private int PadFootprintSpread(PlanetType planet, int cx, int cz, int cutoff = int.MaxValue, PadColumnMemo? memo = null)
-    {
-        int min = int.MaxValue, max = int.MinValue;
-        foreach (var (dx, dz) in PadSpreadSamples)
-        {
-            int y = memo?.Height(cx + dx, cz + dz) ?? _generator.SurfaceHeight(planet, cx + dx, cz + dz);
-            min = System.Math.Min(min, y);
-            max = System.Math.Max(max, y);
-
-            // #1989: once this candidate is already rougher than the best one found, the remaining samples
-            // cannot change the outcome — every caller only ever asks "is this spread SMALLER". Stopping here
-            // returns a value that is still ≥ cutoff, so the decision is bit-for-bit the one it was before.
-            if (max - min >= cutoff)
-            {
-                return max - min;
-            }
-        }
-
-        return max - min;
-    }
-
-    /// <summary>Moves a pad from its planned column to the nearest column that is both DRY and reasonably
-    /// FLAT (footprint spread ≤ 5), searching outward in rings over X AND Z (#1618; step 3, up to
-    /// <paramref name="budget"/> blocks, |Z| kept inside <paramref name="latBand"/>). Falls back to the
-    /// flattest dry candidate seen, then to the nearest dry one, then to the planned column itself (an
-    /// all-sea neighbourhood — the caller sinks or islets it). Uses the generator's currently-configured
-    /// circumference for the wrap. Deterministic: fixed ring order, no randomness.</summary>
-    private (int X, int Z) NudgePadToDryAndFlat(PlanetType planet, int baseX, int baseZ, int latBand, int budget)
-    {
-        int circ = _generator.Circumference;
-        // Prefer WELCOMING ground: on worlds that have grass/dirt biomes at all, keep searching for a green
-        // column instead of settling on the first flat one — since the altitude-biome pass, "flat + dry"
-        // is often the mud marsh just above the sea, where a new player's first dig finds no visible
-        // topsoil ore windows (user playtest 2026-07-26). Preference only: a desert world, or a world
-        // whose whole neighbourhood is marsh, still gets the flattest dry spot as before.
-        bool seekEarthy = _generator.HasEarthySurfaceBiome(planet);
-        int bestX = baseX, bestZ = baseZ, bestSpread = int.MaxValue;
-        int earthyX = int.MinValue, earthyZ = 0, earthySpread = int.MaxValue;
-        bool anyDry = false;
-        // #3068: neighbouring candidates share most footprint columns — ask the generator once per column.
-        var memo = new PadColumnMemo(baseX, baseZ, budget + LandingPadRadius, circ, (x, z) => ColumnWetGen8(planet, x, z),
-            (x, z) => _generator.ColumnHasBandAbove(planet, x, z), (x, z) => _generator.SurfaceHeight(planet, x, z));
-
-        void Consider(int x, int z)
-        {
-            if (LandingFootprintWet(planet, x, z, memo) || PadFootprintCovered(planet, x, z, memo))
-            {
-                return;
-            }
-
-            anyDry = true;
-            // #1989: the flatness scan may stop as soon as this candidate is rougher than everything kept so far.
-            int cutoff = seekEarthy ? System.Math.Max(bestSpread, earthySpread) : bestSpread;
-            int spread = PadFootprintSpread(planet, x, z, cutoff, memo);
-            if (spread < bestSpread)
-            {
-                bestSpread = spread;
-                bestX = x;
-                bestZ = z;
-            }
-
-            if (seekEarthy && spread < earthySpread && _generator.IsEarthySurface(planet, x, z))
-            {
-                earthySpread = spread;
-                earthyX = x;
-                earthyZ = z;
-            }
-        }
-
-        Consider(baseX, baseZ);
-        if (anyDry && bestSpread <= 5 && (!seekEarthy || earthyX == bestX))
-        {
-            return (bestX, bestZ); // already flat + dry (+ green where the world offers green)
-        }
-
-        // Rings of step 3 (the old ±180 X march found its green column at 138 on the 2026-07-26 playtest
-        // world; the 2-D probe of 2026-09-05 found land within 30–90 blocks for most all-water pads).
-        // Cells on a ring are visited east/west first, then the rest of the perimeter, so a tie between
-        // equidistant land keeps the pad on its planned latitude where possible.
-        int rings = budget / 3;
-        for (int ring = 1; ring <= rings; ring++)
-        {
-            for (int dz = -ring; dz <= ring; dz++)
-            {
-                int z = baseZ + dz * 3;
-                if (System.Math.Abs(z) > latBand && latBand > 0)
-                {
-                    continue; // keep the pad inside the navigable latitude band (map + wrap safety)
-                }
-
-                if (latBand == 0 && dz != 0)
-                {
-                    continue;
-                }
-
-                if (dz == -ring || dz == ring)
-                {
-                    for (int dx = -ring; dx <= ring; dx++)
-                    {
-                        Consider(WorldConstants.WrapX(baseX + dx * 3, circ), z);
-                    }
-                }
-                else
-                {
-                    Consider(WorldConstants.WrapX(baseX + ring * 3, circ), z);
-                    Consider(WorldConstants.WrapX(baseX - ring * 3, circ), z);
-                }
-
-                if (earthySpread <= 5)
-                {
-                    return (earthyX, earthyZ); // green + flat + dry — done
-                }
-            }
-
-            if (!seekEarthy && bestSpread <= 5)
-            {
-                return (bestX, bestZ); // flat + dry on a world without green — done
-            }
-        }
-
-        // Green ground wins while it is still reasonably level; else the flattest dry spot found; else the
-        // planned column (all sea within the budget).
-        return earthyX != int.MinValue && earthySpread <= 10 ? (earthyX, earthyZ) : (bestX, bestZ);
-    }
-
-    /// <summary>True if the pad (its centre or any radius edge) sits over surface water/lava on the ACTIVE
-    /// world.</summary>
-    private bool LandingFootprintWet(int cx, int cz) => LandingFootprintWet(_world.Planet, cx, cz);
-
-    /// <summary>As above but for an explicit planet (the generator must already be configured for that body's
-    /// circumference) — so a ship never touches down in a sea or pond, on any body (B36/B54). A pad search passes its
-    /// column memo (#3068); the answer is the same with or without it.</summary>
-    private bool LandingFootprintWet(PlanetType planet, int cx, int cz, PadColumnMemo? memo = null)
-    {
-        if (LavaPadRules)
-        {
-            return LandingFootprintWetGen8(planet, cx, cz, memo);
-        }
-
-        int r = LandingPadRadius;
-        bool Wet(int x, int z) => _generator.IsSurfaceWater(planet, x, z) || _generator.IsSurfaceLava(planet, x, z);
-        return Wet(cx, cz) || Wet(cx - r, cz) || Wet(cx + r, cz) || Wet(cx, cz - r) || Wet(cx, cz + r);
-    }
-
-    /// <summary>The footprint samples of the generation-8 pad tests: the centre, the four rim points, four diagonal rim
-    /// points and four points halfway out — a lava river or a small caldera lake passes between the old five.</summary>
-    private static readonly (int Dx, int Dz)[] PadFootprintSamples =
-    {
-        (0, 0),
-        (LandingPadRadius, 0), (-LandingPadRadius, 0), (0, LandingPadRadius), (0, -LandingPadRadius),
-        (6, 6), (-6, 6), (6, -6), (-6, -6),
-        (4, 0), (-4, 0), (0, 4), (0, -4),
-    };
-
-    /// <summary>Generation-8 dry test (2026-09): wet if ANY footprint sample stands in a body of water or lava the
-    /// generator makes — the seas and craters of the old test plus rivers, generation-1 lakes and every lava lake or
-    /// flow (<see cref="WorldGenerator.TryGetLavaSurface"/>). Short-circuits on the first wet sample.</summary>
-    private bool LandingFootprintWetGen8(PlanetType planet, int cx, int cz, PadColumnMemo? memo = null)
-    {
-        int circ = _generator.Circumference;
-        foreach (var (dx, dz) in PadFootprintSamples)
-        {
-            int x = WorldConstants.WrapX(cx + dx, circ);
-            int z = cz + dz;
-            if (memo is null ? ColumnWetGen8(planet, x, z) : memo.IsWet(x, z))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>One footprint column of the generation-8 dry test: a sea, pond, river, generation-1 lake or lava there.</summary>
-    private bool ColumnWetGen8(PlanetType planet, int x, int z)
-        => _generator.IsSurfaceWater(planet, x, z)
-            || _generator.SurfaceGen1WaterDepth(planet, x, z) > 0
-            || _generator.TryGetLavaSurface(planet, x, z, out _, out _);
-
-    /// <summary>#2334: a band over any of the pad's five cardinal samples — an arch bar, a crown, a sky island — makes
-    /// the column no seat for a ship. The generator answers false on every world of a generation before 21, so no
-    /// pinned pad moves; on a new world the nudge walks on to the next dry, flat, uncovered column.</summary>
-    private bool PadFootprintCovered(PlanetType planet, int cx, int cz, PadColumnMemo? memo = null)
-    {
-        int r = LandingPadRadius;
-        int circ = _generator.Circumference;
-        bool Band(int x, int z) => memo?.HasBand(x, z) ?? _generator.ColumnHasBandAbove(planet, x, z); // #3068: a search remembers
-        return Band(cx, cz)
-            || Band(WorldConstants.WrapX(cx - r, circ), cz)
-            || Band(WorldConstants.WrapX(cx + r, circ), cz)
-            || Band(cx, cz - r)
-            || Band(cx, cz + r);
-    }
-
-    /// <summary>True if lava stands anywhere under a pad footprint (every lava body the generator makes), with the
-    /// highest melt surface found. Used on every generation: generation 8 raises a basalt islet to it, older saves
-    /// only flag the pad <see cref="LandingPad.Molten"/>. The generator must be configured for the pad's body.</summary>
-    private bool FootprintLava(PlanetType planet, int cx, int cz, out int lavaTop)
-    {
-        lavaTop = int.MinValue;
-        int circ = _generator.Circumference;
-        foreach (var (dx, dz) in PadFootprintSamples)
-        {
-            if (_generator.TryGetLavaSurface(planet, WorldConstants.WrapX(cx + dx, circ), cz + dz, out int top, out _))
-            {
-                lavaTop = System.Math.Max(lavaTop, top);
-            }
-        }
-
-        return lavaTop != int.MinValue;
-    }
-
     // --- live occupancy (derived from sessions, never persisted) ---
 
     /// <summary>True if another player currently holds this pad on this body. A holder who is merely up in
@@ -951,9 +444,9 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (s.AssignedPadIndex == padIndex && s.CurrentLocationId == locationId)
+            if ((s.AssignedPadIndex == padIndex || s.Flight.Reserves(padIndex, _uptime)) && s.CurrentLocationId == locationId)
             {
-                return true;
+                return true; // #4797: a pilot in the air on the way to it holds it too
             }
         }
 
@@ -1074,7 +567,8 @@ public sealed partial class GameServer
         {
             // A holder up in space still reserves the pad (#957) — the chooser shows it as taken.
             // Observers hold nothing (#487/#996), so their name must never label a pad.
-            if (s.Joined && !s.Spectating && s.AssignedPadIndex == padIndex && s.CurrentLocationId == locationId)
+            if (s.Joined && !s.Spectating && s.CurrentLocationId == locationId
+                && (s.AssignedPadIndex == padIndex || s.Flight.Reserves(padIndex, _uptime)))
             {
                 return s.State.Name;
             }
@@ -1114,37 +608,8 @@ public sealed partial class GameServer
 
         if (requestedIndex >= 0)
         {
-            if (requestedIndex >= total)
-            {
-                reason = "@srv.land.no_pad";
-                return -1;
-            }
-
-            if (PadOccupiedByOther(locationId, requestedIndex, session.State.PlayerId))
-            {
-                reason = "@srv.land.pad_taken";
-                return -1;
-            }
-
-            // A pad standing in lava (old saves) is only taken when nothing better is free.
-            var known = PadsForBody(locationId);
-            if (known.Count == total && CommunalPadClosed(locationId, known[requestedIndex], session.State.PlayerId))
-            {
-                reason = "@srv.land.pad_built_over"; // #3146: somebody built on it — the hull would stand in the building
-                return -1;
-            }
-
-            if (known.Count == total && known[requestedIndex].Molten)
-            {
-                int better = PreferredFreePadIndex(locationId, known, session.State.PlayerId);
-                if (better >= 0 && !known[better].Molten)
-                {
-                    reason = "@srv.land.pad_lava";
-                    return -1;
-                }
-            }
-
-            return requestedIndex;
+            reason = PadProblem(session, locationId, total, requestedIndex) ?? string.Empty;
+            return reason.Length == 0 ? requestedIndex : -1;
         }
 
         // An auto request prefers dry ground over an islet over the seabed (#1621); a body whose pads could
@@ -1162,8 +627,41 @@ public sealed partial class GameServer
         return free;
     }
 
-    /// <summary>The active world's pad for a player (their assigned one; auto-assigns the first free pad as a
-    /// safety net if somehow unassigned, e.g. an initial spawn). Used to stamp the ship + place the player.</summary>
+    /// <summary>Why this player cannot land on a certain old pad of a body, as a locale key; null when they can.</summary>
+    private string? PadProblem(PlayerSession session, string locationId, int total, int padIndex)
+    {
+        if (padIndex < 0 || padIndex >= total)
+        {
+            return "@srv.land.no_pad";
+        }
+
+        if (PadOccupiedByOther(locationId, padIndex, session.State.PlayerId))
+        {
+            return "@srv.land.pad_taken";
+        }
+
+        // A pad standing in lava (old saves) is only taken when nothing better is free.
+        var known = PadsForBody(locationId);
+        if (known.Count == total && CommunalPadClosed(locationId, known[padIndex], session.State.PlayerId))
+        {
+            return "@srv.land.pad_built_over"; // #3146: somebody built on it — the hull would stand in the building
+        }
+
+        if (known.Count == total && known[padIndex].Molten)
+        {
+            int better = PreferredFreePadIndex(locationId, known, session.State.PlayerId);
+            if (better >= 0 && !known[better].Molten)
+            {
+                return PadLavaText;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The active world's place for a player's ship — the base pad, the free spot (#4795) or the old pad they hold;
+    /// auto-assigns the first free pad as a safety net if somehow unassigned, e.g. an initial spawn. Used to stamp the ship +
+    /// place the player.</summary>
     private LandingPad PlayerPad(PlayerSession session)
     {
         if (HeldBasePad(session) is { } basePad)
@@ -1171,15 +669,20 @@ public sealed partial class GameServer
             return basePad; // #3069: the session holds a base pad on this body
         }
 
+        if (HeldFreeSpot(session) is { } spot)
+        {
+            return spot; // #4795: the ship stands on a free spot of this body
+        }
+
         if (_landingPads.Count == 0)
         {
             BuildLandingPads();
         }
 
-        if (session.AssignedBasePad is not null)
+        if (session.AssignedBasePad is not null || KeepsFreeSpotElsewhere(session))
         {
             // #3069: the ship is placed on another world than the pad's body (the interior in orbit) — that world's first
-            // pad carries it there, and the base pad claim on the body stays untouched.
+            // pad carries it there, and the claim on the body (a base pad or a free spot, #4795) stays untouched.
             return _landingPads[0];
         }
 
@@ -1195,7 +698,7 @@ public sealed partial class GameServer
                 idx = 0; // overflow: the body is full but an initial spawn must still place the player
             }
 
-            session.AssignedPadIndex = idx;
+            session.HoldPad(idx);
         }
 
         return _landingPads[idx];
@@ -1252,14 +755,14 @@ public sealed partial class GameServer
             return false;
         }
 
-        session.AssignedPadIndex = chosen;
-        session.AssignedBasePad = null; // a communal pad replaces a base pad held before (#3069)
+        session.HoldPad(chosen); // a communal pad replaces a base pad held before (#3069)
         return true;
     }
 
     /// <summary>Sets a player (and re-stamps their ship) down on the pad they claimed, on the body they're already
-    /// on — used when landing back on the current body (the cross-body case goes through travel).</summary>
-    private void RelocateToAssignedPad(PlayerSession session)
+    /// on — used when landing back on the current body (the cross-body case goes through travel).
+    /// <paramref name="fromAir"/> (#4790): the pilot lands out of this world's sky.</summary>
+    private void RelocateToAssignedPad(PlayerSession session, bool fromAir = false)
     {
         SetActiveWorld(session.CurrentLocationId);
         SetCurrent(session);
@@ -1276,23 +779,12 @@ public sealed partial class GameServer
             PlaceLandedShip();
         }
 
-        var pad = PlayerPad(session);
-        int surfaceY = PadSurfaceY(pad.CenterX, pad.CenterZ); // the ship placement's height: median, raised over player builds (#1318)
-        var spawn = _shipPlaced ? _healTank : new Vector3f(pad.CenterX + 0.5f, surfaceY + 2f, pad.CenterZ + 0.5f);
-        session.State.Position = spawn;
-        if (!session.Spectating)
-        {
-            session.State.RespawnPoint = _shipPlaced ? _healTank : spawn;
-            session.State.AboardShip = true;
-        }
-
-        session.AwaitingSpawnAdopt = true; // #865: the client keeps streaming its pre-launch pose for a beat
-
         // While this player was away (space / a station world), block changes on THIS body were only
         // broadcast to the players present on it — their client's chunk view is stale now (the #957
         // "ghost blocks" / invisible-ship desync). Re-stream everything: chunk delivery is idempotent
-        // client-side, so this self-heals whatever drifted, exactly like the cross-body travel path.
-        session.Streaming.SentChunks.Clear();
+        // client-side, so this self-heals whatever drifted, exactly like the cross-body travel path. A pilot who
+        // flew above this world (#4790) missed nothing and keeps what they have.
+        var spawn = StandAtShip(session, clearSentChunks: !fromAir);
 
         // The touchdown must ride the RespawnNotice snap channel (Died=false → no death feedback): the
         // client DISCARDS a position that arrives on PlayerStateUpdate (same rule as the suit teleporter,
@@ -1314,7 +806,7 @@ public sealed partial class GameServer
         SendDoors(session);
         QueueWorldPosters(session); // #4141: posters hung or taken down while this player was up in space
         SendShipRepairStatus(session); // the repair panel follows the ship, not the last console press (#1561)
-        BroadcastShipTransit(session, session.CurrentLocationId, pad.CenterX + 0.5f, surfaceY, pad.CenterZ + 0.5f, landing: true); // others see the descent
+        ShowTouchdownToOthers(session);
     }
 
     /// <summary>Sends the active body's pads + live occupancy to a player (on world entry) — drives the pad
@@ -1378,15 +870,17 @@ public sealed partial class GameServer
 
     /// <summary>Tells the players already on a body that another player's ship is arriving/departing at a pad, so
     /// they see a landing/launch animation (item 38). Sent only to the others on that body (not the mover, not
-    /// anyone in space). Every landing and launch passes here, so its jets scare the animals off the pad too (#3149).</summary>
-    private void BroadcastShipTransit(PlayerSession mover, string bodyId, float x, float y, float z, bool landing)
+    /// anyone in space). Every landing and launch passes here, so its jets scare the animals off the pad too (#3149).
+    /// <paramref name="onlyWithoutFlight"/> (#4790): whoever knows flying ships sees the ship itself go.</summary>
+    private void BroadcastShipTransit(PlayerSession mover, string bodyId, float x, float y, float z, bool landing, bool onlyWithoutFlight = false)
     {
         ScareAnimalsOffPad(bodyId, new Vector3f(x, y, z));
         ShipTransitFx? msg = null;
         SpaceStructure? design = null;
         foreach (var s in _sessions.Values)
         {
-            if (!s.Joined || s == mover || s.CurrentLocationId != bodyId || InSpace(s.State.PlayerId))
+            if (!s.Joined || s == mover || s.CurrentLocationId != bodyId || InSpace(s.State.PlayerId)
+                || (onlyWithoutFlight && s.SupportsAtmosphereFlight))
             {
                 continue;
             }
@@ -1427,6 +921,24 @@ public sealed partial class GameServer
             return;
         }
 
+        // #4789: the search runs in pieces; the answer goes out by itself when it is done. A held world works on nothing, so it
+        // answers here and now.
+        if (_paused)
+        {
+            _bodyPrewarmSystem.Unpark(session);
+        }
+        else if (_bodyPrewarmSystem.Park(session, requestedId, body.Id))
+        {
+            SendWorldLoadProgress(session, body.Id); // so the pad list can show how far it is
+            return;
+        }
+
+        AnswerLandingPads(session, requestedId, body);
+    }
+
+    /// <summary>Sends a body's pads with everything the pad list shows about them.</summary>
+    private void AnswerLandingPads(PlayerSession session, string requestedId, CelestialBody body)
+    {
         // Compute the body's REAL pads (same source of truth as the in-world placement), so the chooser map
         // shows each pad exactly where the ship will touch down — including its true latitude (Z), not a line.
         var computed = ComputeLandingPadsForBody(body);
@@ -1517,7 +1029,7 @@ public sealed partial class GameServer
     /// <summary>Test hook (#4672): what a pad whose place is decided at a column of the active world becomes.</summary>
     public (int CenterY, bool Islet, bool Wet, bool Molten) DecidePadForTest(int x, int z)
     {
-        var pad = DecidePad(_world.Planet, 0, x, z);
+        var pad = PadSearchHere().DecidePad(_world.Planet, 0, x, z);
         return (pad.CenterY, pad.Islet, pad.Wet, pad.LavaIslet);
     }
 
@@ -1530,8 +1042,9 @@ public sealed partial class GameServer
     {
         int latP = WorldConstants.LatitudePeriodFor(_world.Circumference);
         int latBand = System.Math.Max(0, System.Math.Min((int)(latP * 0.38), latP / 2 - LandingPadRadius - 8));
-        var (x, z) = NudgePadToDryAndFlat(_world.Planet, baseX, baseZ, latBand, budget);
-        return (x, z, !LandingFootprintWet(_world.Planet, x, z));
+        var search = PadSearchHere();
+        var (x, z) = search.NudgeToDryAndFlat(_world.Planet, baseX, baseZ, latBand, budget);
+        return (x, z, !search.FootprintWet(_world.Planet, x, z));
     }
 
     /// <summary>Test hook: the player pad preference (#1621) over synthetic pads (wet, islet) with the given
@@ -1607,7 +1120,7 @@ public sealed partial class GameServer
 
     /// <summary>Test hook: true if the active world's pad at this index sits on dry land (B36).</summary>
     public bool LandingPadIsDry(int index)
-        => index >= 0 && index < _landingPads.Count && !LandingFootprintWet(_landingPads[index].CenterX, _landingPads[index].CenterZ);
+        => index >= 0 && index < _landingPads.Count && !PadSearchHere().FootprintWet(_world.Planet, _landingPads[index].CenterX, _landingPads[index].CenterZ);
 
     /// <summary>Test hook: true if a cell column lies on a reserved pad (checked at the pad's ground level).</summary>
     public bool IsOnLandingPadForTest(int x, int z)
@@ -1639,6 +1152,7 @@ public sealed partial class GameServer
     {
         Serve(session);
         HandleRequestLandingPads(session, new RequestLandingPadsIntent { BodyId = bodyId });
+        _bodyPrewarmSystem.AnswerParkedForTest(); // the tests that read the list do not tick for it
     }
 
     /// <summary>Test hook: lands a pilot back on the body they launched from (the same-body chooser path, #957).</summary>

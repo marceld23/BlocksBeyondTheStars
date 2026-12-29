@@ -26,29 +26,38 @@ internal sealed partial class StructureRuiner
     /// <summary>A way between two walls at most this wide stays clear.</summary>
     private const int NarrowWay = 3;
 
-    private void Heaps()
+    private IEnumerable<int> Heaps() => InOrder(HeapSteps());
+
+    private IEnumerable<IEnumerable<int>> HeapSteps()
     {
         if (_t.HeapRows == 0)
         {
-            return;
+            yield break;
         }
 
-        var blocked = NoHeapHere();
+        var blocked = new bool[_fallen.Length];
         var rows = new int[_fallen.Length];
         var what = new ushort[_fallen.Length];
-        for (int x = 0; x < _g.W; x += HeapStretch)
-        {
-            for (int z = 0; z < _g.L; z += HeapStretch)
-            {
-                PlanHeap(x, z, blocked, rows, what);
-            }
-        }
+        yield return Slabs(x => NoHeapHere(x, blocked));
+        yield return Slabs(x => PlanHeaps(x, blocked, rows, what));
+        yield return Slabs(x => PileUp(x, rows, what));
+    }
 
-        for (int c = 0; c < rows.Length; c++)
+    private void PlanHeaps(int x, bool[] blocked, int[] rows, ushort[] what)
+    {
+        for (int z = 0; x % HeapStretch == 0 && z < _g.L; z += HeapStretch)
         {
-            if (rows[c] > 0)
+            PlanHeap(x, z, blocked, rows, what);
+        }
+    }
+
+    private void PileUp(int x, int[] rows, ushort[] what)
+    {
+        for (int z = 0; z < _g.L; z++)
+        {
+            if (rows[Column(x, z)] > 0)
             {
-                PileUp(c / _g.L, c % _g.L, rows[c], what[c]);
+                PileUp(x, z, rows[Column(x, z)], what[Column(x, z)]);
             }
         }
     }
@@ -152,26 +161,20 @@ internal sealed partial class StructureRuiner
 
     // ---------------------------------------------------------------- where no heap lies
 
-    private bool[] NoHeapHere()
+    private void NoHeapHere(int x, bool[] blocked)
     {
-        var blocked = new bool[_fallen.Length];
-        for (int x = 0; x < _g.W; x++)
+        for (int z = 0; z < _g.L; z++)
         {
-            for (int z = 0; z < _g.L; z++)
+            if (HangsInTheAir(x, z) || (_t.WayAt?.Invoke(x, z) ?? false))
             {
-                if (HangsInTheAir(x, z) || (_t.WayAt?.Invoke(x, z) ?? false))
-                {
-                    blocked[Column(x, z)] = true;
-                }
+                blocked[Column(x, z)] = true;
+            }
 
-                if (IsNarrow(x, z) || HoldsAWay(x, z))
-                {
-                    BlockAround(blocked, x, z);
-                }
+            if (IsNarrow(x, z) || HoldsAWay(x, z))
+            {
+                BlockAround(blocked, x, z);
             }
         }
-
-        return blocked;
     }
 
     private void BlockAround(bool[] blocked, int x, int z)

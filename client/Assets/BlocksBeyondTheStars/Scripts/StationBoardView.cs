@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The departure boards of the intercity stations (#3633): over every stop of a line a public train runs on, a board
     /// hangs under the hall's roof above the track — "Departures" (#3985: "Atlantic Line · Departures" on a named line), the
-    /// stations the next train calls at in order (#3985; each the <c>rail_station</c> point of interest nearest to its stop —
+    /// stations the next train calls at in order (#3985; each the <c>rail_station</c> point of interest at its stop —
     /// on a line of two stations the other one) and the next train: "Next train in 1:20", "Train is
     /// here · departs in 12 s" or "Train arriving". The forecast is <see cref="RailEta"/> (Client.Core) from the train's
     /// replicated state, counted down locally between the server's train lists. World-space text like the nameplates
@@ -341,7 +341,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The other station's map name: the <c>rail_station</c> point of interest nearest to the line's other stop
+        /// <summary>The other station's map name: the <c>rail_station</c> point of interest at the line's other stop
         /// (the stop farthest along the line from this one when it has more than two).</summary>
         private string Destination(RailEta eta, int stop)
         {
@@ -360,12 +360,16 @@ namespace BlocksBeyondTheStars.Client
             return other < 0 ? "—" : StationName(eta, other);
         }
 
-        /// <summary>A stop's station name: the <c>rail_station</c> point of interest nearest to it.</summary>
+        /// <summary>A station's mark stands this close to its stop, in blocks.</summary>
+        private const double StationMarkRange = 64.0;
+
+        /// <summary>A stop's station name: the <c>rail_station</c> point of interest at it. "?" while the player's map does not
+        /// show that station yet (#4800) — the nearest one of all would be the wrong name.</summary>
         private string StationName(RailEta eta, int stop)
         {
             var at = eta.Spline.PointAt(eta.StopArc(stop));
-            string best = "—";
-            double bestSq = double.MaxValue;
+            string best = "?";
+            double bestSq = StationMarkRange * StationMarkRange;
             foreach (var poi in Game.PlanetPois ?? System.Array.Empty<NetPoi>())
             {
                 if (poi == null || poi.Type != "rail_station")

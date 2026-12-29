@@ -40,7 +40,7 @@ public sealed partial class GameServer
     /// to the galaxy when revealed (see <see cref="EnsureGuardianSystemInGalaxy"/>) — before that it exists
     /// nowhere, so it never shows on the map nor affects ordinary generation.</summary>
     public const string GuardianFinaleSystemId = "guardian_finale";
-    public const string GuardianCoreBodyId = "guardian_finale-core";
+    public const string GuardianCoreBodyId = FixedSystemRules.GuardianCoreBodyId;
 
     /// <summary>Per-player return location recorded on hyperjump INTO the finale system, so a death there sends
     /// the clone back to the world it launched from (no boss-arena death-loop). Runtime-only — a restart means
@@ -837,6 +837,7 @@ public sealed partial class GameServer
     {
         EnsureGuardianSystemInGalaxy();
         LoadWorld(GuardianCorePlanetType(), GuardianCoreBodyId);
+        MarkBodyVisited(GuardianCoreBodyId);
         return _worlds.Active.CoreChamberCenter;
     }
 

@@ -371,8 +371,13 @@ public sealed partial class GameServer
         SendVegaJournal(session); // the log follows at once, not at the next join
     }
 
-    /// <summary>After a landing: the world-type flavour hints (the old "land" lesson is a tutorial step now, #2469).</summary>
-    private void ShipAiOnTravelled(PlayerSession session) => ShipAiWorldFlavour(session);
+    /// <summary>After a landing: the world-type flavour hints (the old "land" lesson is a tutorial step now, #2469), else where the
+    /// old landing pads come from (#4801).</summary>
+    private void ShipAiOnTravelled(PlayerSession session)
+    {
+        ShipAiWorldFlavour(session);
+        ShipAiOnOldPad(session);
+    }
 
     // --- Advisor (Phase B): contextual once-per-save hints with a persisted once-flag. The client can
     // additionally mute them (settings) — these are teaching moments, not the HUD's live warnings. ---

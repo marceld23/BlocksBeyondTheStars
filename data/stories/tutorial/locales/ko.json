@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "도면 연구하기",
   "story.tutorial.b5.research.hint": "가장 싼 건 페인트 도구예요: 열매 4개와 철 판 1개. 내 함선의 조종석에서 연구하세요.",
   "story.tutorial.b5.fragments.start": "더 큰 도면에는 데이터 파편도 필요해요. 데이터 캐시, 잔해, 유적에서 찾을 수 있어요.",
-  "story.tutorial.b6.launch.start": "이제 날아갈 시간이에요! 함선 조종석으로 가서 {key:Interact}를 누르고 “발진”을 고르세요.",
+  "story.tutorial.b6.launch.start": "이제 날아갈 시간이에요! 함선 조종석으로 가서 {key:Interact}를 누르고 “궤도로”를 고르세요.",
   "story.tutorial.b6.launch.chip": "우주로 발진하기",
   "story.tutorial.b6.fly.start": "{key:Move}와 {key:Look}로 조종해요. 항성계 지도({key:FlightMap})에서 웨이포인트를 정해요. 조금 날아 보세요.",
   "story.tutorial.b6.fly.chip": "조금 날아 보기",

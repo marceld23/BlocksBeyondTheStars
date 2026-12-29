@@ -88,6 +88,23 @@ internal sealed class VoxelGrid
     /// <summary>#3640: the cavity cells that are AIR POCKETS — they stay air even under water (always cavities too).</summary>
     public BitArray Air { get; }
 
+    /// <summary>How many bits are set, a word at a time: a grid of a big building has millions.</summary>
+    internal static int CountOf(BitArray bits)
+    {
+        var words = new int[(bits.Length + 31) / 32];
+        bits.CopyTo(words, 0);
+        int count = 0;
+        foreach (int word in words)
+        {
+            uint v = (uint)word;
+            v -= (v >> 1) & 0x55555555u;
+            v = (v & 0x33333333u) + ((v >> 2) & 0x33333333u);
+            count += (int)((((v + (v >> 4)) & 0x0F0F0F0Fu) * 0x01010101u) >> 24);
+        }
+
+        return count;
+    }
+
     public int Index(int x, int y, int z) => (((x * H) + y) * L) + z;
 
     public bool In(int x, int y, int z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < L;

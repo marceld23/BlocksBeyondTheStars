@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Pesquise uma planta",
   "story.tutorial.b5.research.hint": "A mais barata é a Ferramenta de Pintura: 4 bagas e 1 placa de ferro. Pesquise-a na sua própria cabine.",
   "story.tutorial.b5.fragments.start": "Plantas maiores também precisam de fragmentos de dados. Você os encontra em caches de dados, destroços e ruínas.",
-  "story.tutorial.b6.launch.start": "Hora de voar! Vá até a cabine da sua nave, pressione {key:Interact} e escolha Decolar.",
+  "story.tutorial.b6.launch.start": "Hora de voar! Vá até a cabine da sua nave, pressione {key:Interact} e escolha “Para a órbita”.",
   "story.tutorial.b6.launch.chip": "Lance-se ao espaço",
   "story.tutorial.b6.fly.start": "Manobre com {key:Move} e {key:Look}. O mapa de voo ({key:FlightMap}) define pontos de rota. Voe um pouco.",
   "story.tutorial.b6.fly.chip": "Voe um pouco",

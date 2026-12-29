@@ -21,20 +21,20 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    private void StampBanditCamps()
+    private IEnumerable<string> StampBanditCamps(WorldLoadPace pace)
     {
         var rules = StructureType(StructureTypeRules.BanditCamp); // #3517: the odds, cap 2 and the camp seat as shipped
         if (!_config.PlaceBanditCamps || !rules.Enabled || Rules.Bandits == AlienActivity.Off)
         {
             // Deliberately NOT marked as stamped: a world first visited with bandits off still gets its
             // camps if the option is turned on later (the placement itself stays seed-deterministic).
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
         if (!StructureConditionsHold(StructureTypeRules.BanditCamp, planet))
         {
-            return; // bandits camp where they can breathe (matches the ruins/settlement logic); nobody lives on a toxic world (#2031)
+            yield break; // bandits camp where they can breathe (matches the ruins/settlement logic); nobody lives on a toxic world (#2031)
         }
 
         long cSeed = _meta.Seed ^ WorldGenerator.StableHash("banditcamp:" + _world.LocationId); // per body (#478)
@@ -73,7 +73,7 @@ public sealed partial class GameServer
         count = PinnedCount("banditcamp", System.Math.Min(rules.Cap, count));
         if (count <= 0)
         {
-            return;
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -102,6 +102,11 @@ public sealed partial class GameServer
         var placed = new List<PlacedSettlement>();
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a camp";
+            }
+
             long instSeed = cSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
             var structure = BanditCampGenerator.Generate(instSeed, surface, _content);
@@ -139,13 +144,22 @@ public sealed partial class GameServer
             }
             else
             {
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
-                        wantIsland: false, SeatPolicyOf(StructureTypeRules.BanditCamp, SeatPolicy.Camp), avoidPlayerEdits: false,
-                        out origin, out groundY, out onIsland, out seat, siteKind: StructureTypeRules.BanditCamp))
+                var find = new SeatSearch(structure, RngFor(instSeed, "search"), reserved, SeatPolicyOf(StructureTypeRules.BanditCamp, SeatPolicy.Camp))
+                {
+                    SiteKind = StructureTypeRules.BanditCamp,
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
                 {
                     RecordPlacementSkip("banditcamp", i);
                     continue;
                 }
+
+                (origin, groundY, onIsland, seat) = find;
 
                 RecordPlacement("banditcamp", i, origin, groundY, onIsland, seat, "bandit_camp_" + i);
                 ReserveSiteGround(StructureTypeRules.BanditCamp, structure.Width, structure.Length, origin, groundY, seat); // #3569
@@ -171,19 +185,17 @@ public sealed partial class GameServer
         ReportStamp("banditcamp", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         // Voxels: one-time only (razed camps must stay razed — the ruins rule).
         if (!blocksAlreadyStamped)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(placed.SelectMany(p => StampSettlementBlocks(p, surface, pace))))
             {
-                foreach (var p in placed)
-                {
-                    StampSettlementBlocks(p, surface);
-                }
-            });
+                yield return cut;
+            }
+
             MarkFeatureStamped("banditcamps");
         }
 

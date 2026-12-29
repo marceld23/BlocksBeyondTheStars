@@ -112,6 +112,7 @@ public sealed partial class GameServer
         }
 
         _meta.GeneratedLoot.Add(key);
+        _unfinishedBodySystem.NoteLoot(_world.LocationId, key);
         if (!MarkerChestExists(lane, cell, settings))
         {
             return;

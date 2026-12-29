@@ -183,6 +183,11 @@ public sealed partial class GameServer
         foreach (var (raw, block) in cells)
         {
             var cell = WorldConstants.CanonicalBlock(raw, _world.Circumference);
+            if (GearKeepsFree(cell))
+            {
+                continue; // its refill stays pending
+            }
+
             NpcRefillRecord? record = null;
             int at = pending?.FindIndex(r => r.X == cell.X && r.Y == cell.Y && r.Z == cell.Z) ?? -1;
             if (at >= 0)
@@ -498,7 +503,7 @@ public sealed partial class GameServer
             }
         }
 
-        return ShipInteriorContains(centre);
+        return ShipInteriorContains(centre) || GearKeepsFree(cell);
     }
 
     /// <summary>Whether a standing body (feet at <paramref name="feet"/>, two blocks tall) fills the cell — compared the

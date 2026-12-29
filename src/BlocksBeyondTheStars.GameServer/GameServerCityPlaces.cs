@@ -34,16 +34,10 @@ public sealed partial class GameServer
     /// <summary>The city world (#1793): instead of the hospitality roll, exactly ONE gigantic walled city composed by
     /// <see cref="CityGenerator"/>, centred on landing pad 0 so the ship comes down on the plaza inside the walls — one city
     /// place (<see cref="GdsCityPlace"/>) stamped through <see cref="StampCityPlaces"/>.</summary>
-    private void StampCityWorld(PlanetType planet, System.Random rng, long sSeed, string surface,
-        IReadOnlyList<StructureTemplate> modules, double moduleChance, IReadOnlyList<StructureTemplate> kitPool)
-    {
-        if (_landingPads.Count == 0)
-        {
-            return;
-        }
-
-        StampCityPlaces(new[] { GdsCityPlace(planet, sSeed) }, rng, surface, modules, moduleChance, kitPool);
-    }
+    private IEnumerable<string> StampCityWorld(PlanetType planet, System.Random rng, long sSeed, string surface,
+        IReadOnlyList<StructureTemplate> modules, double moduleChance, IReadOnlyList<StructureTemplate> kitPool, WorldLoadPace pace)
+        => _landingPads.Count == 0 ? System.Array.Empty<string>()
+            : StampCityPlaces(new[] { GdsCityPlace(planet, sSeed) }, rng, surface, modules, moduleChance, kitPool, pace);
 
     /// <summary>The G.D.S. world's one city place: centred on pad 0 at the pad's level, pinned as settlement 0, its theme the
     /// planet type's <c>cityWorld</c>, its seed the settlement seed. The pad ring (the plaza keeps it clear for the ship) and
@@ -63,8 +57,8 @@ public sealed partial class GameServer
     /// <summary>Stamps every city place of the body: each is designed, seated on its given centre, pinned (a fresh one) and
     /// reserves its graded ground; then all of them are committed together (phases B–D, shared with the roll). A place that
     /// cannot be built is left out; when none can, nothing is committed.</summary>
-    private void StampCityPlaces(IReadOnlyList<CityPlace> places, System.Random rng, string surface,
-        IReadOnlyList<StructureTemplate> modules, double moduleChance, IReadOnlyList<StructureTemplate> kitPool)
+    private IEnumerable<string> StampCityPlaces(IReadOnlyList<CityPlace> places, System.Random rng, string surface,
+        IReadOnlyList<StructureTemplate> modules, double moduleChance, IReadOnlyList<StructureTemplate> kitPool, WorldLoadPace pace)
     {
         var placed = new List<(CityPlace Place, PlacedSettlement City)>();
         foreach (var place in places)
@@ -73,15 +67,24 @@ public sealed partial class GameServer
             {
                 placed.Add((place, city));
             }
+
+            if (pace.Due)
+            {
+                yield return "a city";
+            }
         }
 
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         ReportStamp("settlement", places.Count, placed.Count);
-        CommitSettlements(placed.Select(p => p.City).ToList(), surface, rng);
+        foreach (string cut in CommitSettlements(placed.Select(p => p.City).ToList(), surface, rng, pace))
+        {
+            yield return cut;
+        }
+
         foreach (var (place, city) in placed)
         {
             _log.Info($"Stamped the '{place.Theme}' city '{city.Name}' ({city.Structure.Width}×{city.Structure.Length}, {_npcs.Count} residents) " +

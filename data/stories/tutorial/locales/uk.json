@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Досліди креслення",
   "story.tutorial.b5.research.hint": "Найдешевше — «Пензель»: 4 ягоди і 1 залізна пластина. Досліди його у своїй кабіні.",
   "story.tutorial.b5.fragments.start": "Більші креслення потребують ще й фрагментів даних. Їх можна знайти в кешах даних, уламках і руїнах.",
-  "story.tutorial.b6.launch.start": "Час летіти! Підійди до кабіни корабля, натисни {key:Interact} і вибери «Старт».",
+  "story.tutorial.b6.launch.start": "Час летіти! Підійди до кабіни корабля, натисни {key:Interact} і вибери «На орбіту».",
   "story.tutorial.b6.launch.chip": "Злети в космос",
   "story.tutorial.b6.fly.start": "Керуй за допомогою {key:Move} і {key:Look}. На карті ({key:FlightMap}) ставлять маршрутні точки. Пролети трохи.",
   "story.tutorial.b6.fly.chip": "Пролети трохи",

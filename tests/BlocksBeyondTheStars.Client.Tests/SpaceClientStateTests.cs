@@ -28,7 +28,7 @@ public sealed class SpaceClientStateTests
     public void Entry_TheLaunchFlagIsLatchedOnEntryOnly()
     {
         var space = new SpaceClientState();
-        var first = new SpaceState { SkipLaunch = true };
+        var first = new SpaceState { SkipLaunch = true, FromAir = true };
         Assert.True(space.LatchEntry(first));
         Assert.False(space.InSpace); // not in space until the state is taken
         space.OnSpaceState(first);
@@ -38,6 +38,7 @@ public sealed class SpaceClientStateTests
 
         Assert.False(space.LatchEntry(new SpaceState { SkipLaunch = false })); // a later update re-latches nothing
         Assert.True(space.SpaceSkipLaunch);
+        Assert.True(space.SpaceFromAir);
     }
 
     [Fact]

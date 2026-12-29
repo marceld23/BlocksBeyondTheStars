@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Networking.Messages;
 
 namespace BlocksBeyondTheStars.Client
@@ -23,6 +24,9 @@ namespace BlocksBeyondTheStars.Client
         // OTHER players' voxel ship designs (Kind "ship_remote", Id "ship:<playerId>"), cached per pilot.
         private readonly Dictionary<string, SpaceShipDesign> _remoteShipDesigns = new Dictionary<string, SpaceShipDesign>();
 
+        /// <summary>#4794: the flight over a planet. It is no space flight, but it begins and ends in one, and it lives as long.</summary>
+        public AirborneClientState Air { get; } = new AirborneClientState();
+
         public ShipCombatStatus? ShipCombat { get; private set; }
 
         /// <summary>The current space instance (null when not flying).</summary>
@@ -38,6 +42,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Entered space already airborne (helm) → no take-off animation. Latched on entry only.</summary>
         public bool SpaceSkipLaunch { get; private set; }
+
+        /// <summary>#4798: the ship climbed out of the sky of a planet. Latched on entry only.</summary>
+        public bool SpaceFromAir { get; private set; }
 
         /// <summary>#1614: this flight is an automatic landed-ship transit (not latched — it ends in flight when refused).</summary>
         public bool SpaceAutomaticTransit { get; private set; }
@@ -99,6 +106,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             SpaceSkipLaunch = m.SkipLaunch; // latched on entry only (later updates don't re-trigger Enter)
+            SpaceFromAir = m.FromAir;
             return true;
         }
 

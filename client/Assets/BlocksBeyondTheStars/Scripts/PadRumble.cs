@@ -117,6 +117,25 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>#4804: a rumble that lasts (a dive, a storm in the air): holds the motors at least at these levels until the next
+        /// frame. The holder calls it every frame; everything that forbids a pulse forbids this too.</summary>
+        public static void Hold(float low, float high)
+        {
+            if (_live != null)
+            {
+                Mixer.Hold(low, high);
+            }
+        }
+
+        /// <summary>A bump in the air (<paramref name="size"/> 0..1): one soft, short push.</summary>
+        public static void AirBump(float size)
+        {
+            if (_live != null)
+            {
+                Mixer.Pulse(0.5f * size, 0.25f * size, 0.2f);
+            }
+        }
+
         /// <summary>Stops the motors at once and forgets every pulse (world teardown, death, focus loss, quit).</summary>
         public static void StopAll()
         {

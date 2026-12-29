@@ -81,6 +81,11 @@ public sealed partial class GameServer
         foreach (var st in Intercity.Stations)
         {
             var c = st.Centre;
+            if (!MapShows(session, (int)MathF.Floor(c.X), (int)MathF.Floor(c.Z)))
+            {
+                continue; // #4800: not walked near yet
+            }
+
             if (st.Guardian)
             {
                 pois.Add(new NetPoi { Type = "guardian_station", Name = Localize(session.Locale, "poi.guardian_station"), X = (float)WorldConstants.WrapX((double)c.X, _world.Circumference), Z = c.Z }); // #4505

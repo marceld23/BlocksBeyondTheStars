@@ -146,19 +146,27 @@ public sealed partial class GameServer
 
     /// <summary>Commits the metropolises and the rolled settlements together (the cities first: the primary settlement is a
     /// city), then stamps the fresh cities' landmarks on their squares.</summary>
-    private void CommitMetropolises(List<MetroCity> metros, List<PlacedSettlement> rolled, System.Random rng)
+    private IEnumerable<string> CommitMetropolises(List<MetroCity> metros, List<PlacedSettlement> rolled, System.Random rng, WorldLoadPace pace)
     {
         if (metros.Count == 0 && rolled.Count == 0)
         {
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        CommitSettlements(metros.Select(m => m.City).Concat(rolled).ToList(), surface, rng);
+        foreach (string cut in CommitSettlements(metros.Select(m => m.City).Concat(rolled).ToList(), surface, rng, pace))
+        {
+            yield return cut;
+        }
+
         long commit = clock.ElapsedMilliseconds;
-        StampMetroLandmarks(metros);
+        foreach (string cut in StampMetroLandmarks(metros, pace))
+        {
+            yield return cut;
+        }
+
         _metroStampMillis = (_metroStampMillis.Plan, commit, clock.ElapsedMilliseconds - commit);
         foreach (var m in metros)
         {
@@ -174,16 +182,20 @@ public sealed partial class GameServer
             (city.Structure.Width / 2) + 1, (city.Structure.Length / 2) + 1);
 
     /// <summary>Plans every metropolis of the body (records, compositions, ground) — committed later with the rolled settlements.</summary>
-    private List<MetroCity> PlanMetropolises(System.Random rng, IReadOnlyList<StructureTemplate> kitPool)
+    private IEnumerable<string> PlanMetropolises(List<MetroCity> cities, System.Random rng, IReadOnlyList<StructureTemplate> kitPool, WorldLoadPace pace)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var cities = new List<MetroCity>();
         var places = ListedCityPlaces();
         foreach (var place in places)
         {
             if (PlanMetropolis(place, rng, kitPool) is { } city)
             {
                 cities.Add(city);
+            }
+
+            if (pace.Due)
+            {
+                yield return "a metropolis";
             }
         }
 
@@ -193,7 +205,6 @@ public sealed partial class GameServer
         }
 
         _metroStampMillis = (clock.ElapsedMilliseconds, 0, 0);
-        return cities;
     }
 
     /// <summary>One metropolis: its record (pinned, or laid now), its composition and its claimed ground. Null when it was
@@ -320,7 +331,7 @@ public sealed partial class GameServer
     /// never the districts left to the land — with the city world's grade.</summary>
     private void ReserveMetroGround(SettlementStructure structure, Vector3i origin)
     {
-        if (!_siteGroundOpen || !GeographyWorld || !_worlds.Active.VirginAtLoad)
+        if (!SiteGroundOpen)
         {
             return;
         }
@@ -386,7 +397,7 @@ public sealed partial class GameServer
 
     /// <summary>Stamps the landmarks of the fresh metropolises (after the cities are in the world). A record that exists already
     /// was stamped and is replayed with the given landmarks.</summary>
-    private void StampMetroLandmarks(IEnumerable<MetroCity> cities)
+    private IEnumerable<string> StampMetroLandmarks(List<MetroCity> cities, WorldLoadPace pace)
     {
         foreach (var city in cities)
         {
@@ -397,9 +408,19 @@ public sealed partial class GameServer
                     continue;
                 }
 
-                if (PlanGivenLandmark(place, index) is { } plan)
+                var found = new Outcome<LandmarkPlan>();
+                foreach (string cut in PlanGivenLandmark(place, index, found, pace))
                 {
-                    CommitLandmark(plan);
+                    yield return cut;
+                }
+
+                if (found.Value is { } plan)
+                {
+                    foreach (string cut in CommitLandmark(plan, pace))
+                    {
+                        yield return cut;
+                    }
+
                     continue;
                 }
 
@@ -412,25 +433,38 @@ public sealed partial class GameServer
     /// <summary>Phase B of a settlement stamp for one structure (inside the transaction): its cells as block edits, or — a
     /// metropolis (<see cref="PlacedSettlement.OverlayKey"/>) — collected into its structure overlay and stored; an overlay
     /// that is stored already (a crash before the stamp mark) is not stamped again.</summary>
-    private void StampSettlementCells(PlacedSettlement p, string surface)
+    private IEnumerable<string> StampSettlementCells(PlacedSettlement p, string surface, WorldLoadPace pace)
     {
         if (p.OverlayKey is not { } key)
         {
-            StampSettlementBlocks(p, surface);
-            return;
+            foreach (string cut in StampSettlementBlocks(p, surface, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         if (_world.HasStructureOverlay(key))
         {
-            return;
+            yield break;
         }
 
         var sink = new OverlayCellSink(_world);
         p.Cells = sink;
-        StampSettlementBlocks(p, surface);
+        foreach (string cut in StampSettlementBlocks(p, surface, pace))
+        {
+            yield return cut;
+        }
+
         p.Cells = null;
-        int cells = StoreStructureOverlay(key, sink);
-        _log.Info($"Stored the city '{p.Name}' on '{_world.LocationId}' as the overlay '{key}' ({cells} cells).");
+        var cells = new Outcome<int>();
+        foreach (string cut in StoreStructureOverlay(key, sink, cells, pace))
+        {
+            yield return cut;
+        }
+
+        _log.Info($"Stored the city '{p.Name}' on '{_world.LocationId}' as the overlay '{key}' ({cells.Value} cells).");
     }
 
     /// <summary>Test seam (#3983): every metropolis of the active world — its record index, name, name key, box corner, layout

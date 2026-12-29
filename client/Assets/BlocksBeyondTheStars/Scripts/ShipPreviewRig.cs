@@ -72,6 +72,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _voxelShip = voxel;
                 _voxelHull = hull;
+                ShutDoors();
                 // Frame any ship size: pull the camera back along a fixed 3/4 direction far enough that the
                 // whole hull fits the preview with margin. The old 1.5×extent was too close — big ships spilled
                 // out of the window; at FOV 30 a bounding sphere of ~0.7×extent needs ~2.6×extent of distance.
@@ -115,6 +116,16 @@ namespace BlocksBeyondTheStars.Client
                 Destroy(_voxelShip);
                 _voxelShip = ShipMeshBuilder.BuildVoxelShip(Game, _model, Game?.ShipDesign, out _, hull);
                 _voxelHull = hull;
+                ShutDoors();
+            }
+        }
+
+        /// <summary>The hatch and the built doors, closed: in the design their cells are air, and one looked into the hull.</summary>
+        private void ShutDoors()
+        {
+            if (_voxelShip != null)
+            {
+                ShipHatchDoor.BuildAll(_voxelShip.transform, Game.Content, Game.ShipDesign);
             }
         }
 

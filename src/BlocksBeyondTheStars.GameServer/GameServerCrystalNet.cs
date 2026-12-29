@@ -1900,7 +1900,7 @@ public sealed partial class GameServer
         _crystalPresence.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!InSpace(s.State.PlayerId) && !s.Watching && !s.OtherSide) // #3504: no sensor counts an invisible observer; #3905: nor a player over there
+            if (!OffGround(s) && !s.Watching && !s.OtherSide) // #3504: no sensor counts an invisible observer; #3905: nor a player over there
             {
                 _crystalPresence.Add((s.State.Position, PresenceFilter.Players, s.State.PlayerId));
             }
@@ -2450,7 +2450,7 @@ public sealed partial class GameServer
         var to = BeamArrivalSpot(target.Cell);
         foreach (var s in JoinedInActiveWorld().ToList())
         {
-            if (InSpace(s.State.PlayerId) || WrapDistSq(s.State.Position, top) > 1.2 * 1.2)
+            if (OffGround(s) || WrapDistSq(s.State.Position, top) > 1.2 * 1.2)
             {
                 continue;
             }

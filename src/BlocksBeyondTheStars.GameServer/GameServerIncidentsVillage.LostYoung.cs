@@ -282,7 +282,7 @@ public sealed partial class GameServer
 
     /// <summary>A player on foot at the place who may lead the young one.</summary>
     private bool MayLeadYoung(Incident inc, PlayerSession s)
-        => AtIncidentPlace(s, inc) && !s.State.AboardShip && !s.OtherSide && !InSpace(s.State.PlayerId);
+        => AtIncidentPlace(s, inc) && !s.State.AboardShip && !s.OtherSide && !OffGround(s);
 
     /// <summary>Its player walked off (or left): it waits. Nobody leads it: the nearest player within
     /// <see cref="LostYoungPickUpRange"/> does from now on.</summary>

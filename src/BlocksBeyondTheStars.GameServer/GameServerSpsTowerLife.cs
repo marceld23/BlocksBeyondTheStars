@@ -61,12 +61,13 @@ public sealed partial class GameServer
     /// <summary>How far the lighting of a tower is told (blocks from the console): the line and VEGA's words for bystanders.</summary>
     internal const float SpsTowerWitnessRange = 64f;
 
-    /// <summary>The console's four records, in the order it shows them (lore keys of the site <see cref="SpsTowerLoreSite"/>):
-    /// the colony ships led in, the recall order, the night the lamps turned red, a guard's last entry.</summary>
-    internal static readonly string[] SpsTowerRecordTexts = { "tower_ships", "tower_recall", "tower_red_night", "tower_guard_log" };
+    /// <summary>The console's five records, in the order it shows them (lore keys of the site <see cref="SpsTowerLoreSite"/>):
+    /// the colony ships led in, a landing ground reported clear, the recall order, the night the lamps turned red, a guard's last
+    /// entry.</summary>
+    internal static readonly string[] SpsTowerRecordTexts = { "tower_ships", "tower_pads", "tower_recall", "tower_red_night", "tower_guard_log" };
 
     /// <summary>ECHO's last call in three pieces (lore keys). A tower holds ONE piece for a player — the next one they have
-    /// not heard — and gives it once its four records are read, or as the tower's message when it is lit.</summary>
+    /// not heard — and gives it once its five records are read, or as the tower's message when it is lit.</summary>
     internal static readonly string[] SpsTowerEchoTexts = { "tower_echo_1", "tower_echo_2", "tower_echo_3" };
 
     /// <summary>Lamp changes still to be told to the clients (the blue running up a tower): due uptime, body, cell, block.</summary>
@@ -136,8 +137,8 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Shows the next record of a console the player has not read: the four records in their order, then this tower's
-    /// piece of ECHO's call (once the four are read, or at once at a lit tower). False when the console has nothing new for
+    /// <summary>Shows the next record of a console the player has not read: the five records in their order, then this tower's
+    /// piece of ECHO's call (once the five are read, or at once at a lit tower). False when the console has nothing new for
     /// them — or the world's story holds no tower texts.</summary>
     private bool ReadSpsTowerConsole(PlayerSession s, SpsTowerRecord tower)
     {
@@ -304,8 +305,8 @@ public sealed partial class GameServer
     /// A lit tower shows what it still knows of its world (the active one): every place the Service charted goes on everyone's
     /// map — the landmark, the giant ship wrecks, the sites of the lost civilizations, the world's one-of-a-kind place (the
     /// observatory or the singing shrine), the crashed ship that nobody claimed, and the other guide towers. The settlements
-    /// (lived-in and ruined) are on every map from the start; they are only counted for the line. Never revealed: what came
-    /// after the towers went dark or is somebody's secret — huts and outposts, treasure chests, bandit camps, fragment
+    /// (lived-in and ruined) are on every map of this world while a tower of it is lit (<see cref="MapShowsSettlement"/>).
+    /// Never revealed: what came after the towers went dark or is somebody's secret — huts and outposts, treasure chests, bandit camps, fragment
     /// signals, hunter camps — and the guardian giants, which the players find themselves. Returns the settlements of the world
     /// and how many places were newly put on the map (the lit tower itself goes on the map too, uncounted).
     /// </summary>
@@ -351,9 +352,9 @@ public sealed partial class GameServer
         if (added > 0 || ownAdded)
         {
             _repo.SaveMetadata(_meta);
-            BroadcastPlanetPois();
         }
 
+        BroadcastPlanetPois(); // also with nothing added: the settlements
         return (_settlements.Count, added);
     }
 
@@ -370,7 +371,7 @@ public sealed partial class GameServer
         var list = new List<PlayerSession> { actor };
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!ReferenceEquals(s, actor) && !s.Spectating && !InSpace(s.State.PlayerId) && WrapDistSq(s.State.Position, at) <= (double)range * range)
+            if (!ReferenceEquals(s, actor) && !s.Spectating && !OffGround(s) && WrapDistSq(s.State.Position, at) <= (double)range * range)
             {
                 list.Add(s);
             }

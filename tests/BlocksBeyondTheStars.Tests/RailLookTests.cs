@@ -174,9 +174,13 @@ public sealed class RailLookTests
         {
             int heading = seed % 4;
             LookView Build(int g) => LookView.Of(RailRuinGenerator.Generate(seed * 7919L, heading, surface, Content, g));
-            var (before, after) = (Build(Before), Build(Refined));
-            Assert.Empty(StructureLookProof.Same(Build(0), before));
+            var (old, before, after) = (Build(Before), Torn(() => Build(Before)), Build(Refined));
+            Assert.Empty(StructureLookProof.Same(Build(0), old));
             Assert.Empty(StructureLookProof.Same(after, Build(Refined)));
+            Assert.All(Enumerable.Range(0, old.Grid.Blocks.Length).Where(i => old.Grid.Blocks[i] != before.Grid.Blocks[i]),
+                i => Assert.Equal(RailRuinGenerator.Height - 1, StructureLookProof.CellOf(old.Grid, i).Y)); // the bites take the hall's roof alone
+            Assert.Equal(old.Markers.Select(m => m.LocalPos), after.Markers.Select(m => m.LocalPos));
+            Assert.Equal(Seats(old), Seats(before));
             wrong.AddRange(StructureLookProof.OnlyTheLookDiffers(before, after).Concat(StructureLookProof.NothingHangs(before, after))
                 .Concat(StructureLookProof.WithinLimits(before, after, LookProfiles.RailRuin, 30)).Select(w => $"seed {seed}: {w}"));
             Assert.Equal(Seats(before), Seats(after));
@@ -201,6 +205,20 @@ public sealed class RailLookTests
         cells.Sort();
         _output.WriteLine($"{surface}: {cells[0]} / {cells[cells.Count / 2]} / {cells[^1]} cells");
         Assert.True(wrong.Count == 0, $"{wrong.Count} findings: " + string.Join("\n", wrong.Take(20)));
+    }
+
+    /// <summary>A build whose decay is the one of the refined generation, whatever its own is: what the look is compared with.</summary>
+    private static LookView Torn(Func<LookView> build)
+    {
+        StructureRuiner.Swap = _ => StructureRuiner.BiteRevision;
+        try
+        {
+            return build();
+        }
+        finally
+        {
+            StructureRuiner.Swap = null;
+        }
     }
 
     private static (int U, int V) Hall(int heading, Vector3i p) => heading switch

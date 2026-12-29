@@ -43,6 +43,8 @@ refreshed 2026-10-23.
   entered via real world transitions.
 - [SEAMLESS_TRANSITIONS.md](SEAMLESS_TRANSITIONS.md) — the cinematic, cut-free landing, lift-off and docking: the
   transition cover (clouds, glare, hangar doors) as the seam, the arrival gate, the touchdown and lift-off cinematics.
+- [ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md) — flying over planets: diving in, landing anywhere, climbing out, loading a
+  world in steps, the map from the air, and the rule every feature must know (`OffGround`).
 - [WORLD_WRAP.md](WORLD_WRAP.md) — torus world topology (both axes wrap; periodic noise).
 - [MAP_PLANETS.md](MAP_PLANETS.md) — the terrain base forms (rolled, cratered, map) and terrain from a planet map: the
   `.bbmap` format, the integer sampling, the height curve, the seam blend and the `tools/planet_maps` builder.
@@ -330,3 +332,4 @@ ones are marked, not deleted.
 - [0022 — Credits: one currency as a number on the player, one shared market per world, values from the tech tree](adr/0022-credits-one-currency-shared-market.md)
 - [0023 — Real-time indirect light on desktop High (Unity's Surface Cache GI), and the move to Unity 6.7](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)
 - [0024 — The look package: deep light and shade, own colours per world, and a look slider](adr/0024-look-package-and-look-slider.md)
+- [0025 — Flying over planets happens in the real world, and a ship lands where the pilot wants](adr/0025-flying-over-planets-in-the-real-world.md)

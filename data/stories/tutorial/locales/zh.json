@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "研究一个蓝图",
   "story.tutorial.b5.research.hint": "最便宜的是着色工具：4 颗浆果和 1 块铁板。在你自己的驾驶舱研究它。",
   "story.tutorial.b5.fragments.start": "更大的蓝图还需要数据碎片。你可以在数据缓存、残骸和遗迹中找到它们。",
-  "story.tutorial.b6.launch.start": "该起飞了！去飞船的驾驶舱，按 {key:Interact}，选择“发射”。",
+  "story.tutorial.b6.launch.start": "该起飞了！去飞船的驾驶舱，按 {key:Interact}，选择“进入轨道”。",
   "story.tutorial.b6.launch.chip": "发射进入太空",
   "story.tutorial.b6.fly.start": "用 {key:Move} 和 {key:Look} 操控飞船。星图（{key:FlightMap}）可以设置航点。飞一小段路。",
   "story.tutorial.b6.fly.chip": "飞一小段路",

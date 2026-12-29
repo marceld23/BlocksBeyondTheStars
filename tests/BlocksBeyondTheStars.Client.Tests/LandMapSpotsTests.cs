@@ -111,7 +111,7 @@ public sealed class LandMapSpotsTests
     [Fact]
     public void TheLandingMap_DrawsTheSignalsUnderThePads_WithThePlanetMapsLook_AndFollowsTheAnswer()
     {
-        string map = ClientTestPaths.ScriptPartsText("SpaceView");
+        string map = ClientTestPaths.ScriptPartsText("LandingPadChooser");
         int signals = map.IndexOf("LandMapSignals.Attach(", StringComparison.Ordinal);
         Assert.True(signals > 0 && signals < map.IndexOf("AddPadMarker(panel, p,", StringComparison.Ordinal));
         Assert.True(signals < map.IndexOf("DrawBaseMarkers(panel.transform, pads", StringComparison.Ordinal));

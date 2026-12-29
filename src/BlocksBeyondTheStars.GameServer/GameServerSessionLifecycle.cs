@@ -44,6 +44,7 @@ public sealed partial class GameServer
         new("npc conversation", static (g, s, _) => g.EndNpcConversation(s, tellClient: false)), // #2616: back to its day
         new("fallen", static (g, s, _) => g.FallenOnLeave(s)), // #3765: a watching player is saved at the ship
         new("other side", static (g, s, _) => g.OtherSideOnLeave(s)), // #3904: a player over there is saved at their entry gate, on our side
+        new("atmosphere flight", static (g, s, _) => g.AirFlightOnLeave(s)), // #4790: a pilot in the air is saved on the ground
         new("fleet save", static (g, s, _) => g.SaveLeaverFleet(s)),
         new("player save", static (g, s, _) => g.SaveLeaver(s)),
     };
@@ -126,7 +127,7 @@ public sealed partial class GameServer
     /// <summary>Drops the body the leaver was on from memory when nobody is left there (its edits are persisted).</summary>
     private void UnloadLeftWorld(string loc)
     {
-        if (!string.IsNullOrEmpty(loc) && loc != _meta.ActiveLocationId && !OccupiedLocations().Contains(loc))
+        if (!string.IsNullOrEmpty(loc) && loc != _meta.ActiveLocationId && !OccupiedLocations().Contains(loc) && !_worldLoadSystem.SomebodyComes(loc))
         {
             // Move the cursor off the world we're about to drop, back to the (always-resident) default body. Without this
             // the Unload would target the world the disconnect just made Active and silently no-op, leaking that world
@@ -158,13 +159,15 @@ public sealed partial class GameServer
     }
 
     /// <summary>What the client of a local player (<see cref="AddLocalPlayer"/>) understands: it runs in this build, so it
-    /// knows story packs (<c>packs1</c>, #2466), takes the dialogue panel's close (<c>dialogclose1</c>, #2616) and can show
-    /// the other side (<c>otherside1</c>, #3904). A network client says so itself in its join request.</summary>
+    /// knows story packs (<c>packs1</c>, #2466), takes the dialogue panel's close (<c>dialogclose1</c>, #2616), can show
+    /// the other side (<c>otherside1</c>, #3904) and flies over planets (<c>atmosflight1</c>, #4790). A network client says
+    /// so itself in its join request.</summary>
     private static void AddLocalClientFeatures(PlayerSession session)
     {
         session.ClientFeatures.Add(ClientFeatures.Packs1);
         session.ClientFeatures.Add(ClientFeatures.DialogClose1);
         session.ClientFeatures.Add(ClientFeatures.OtherSide1);
+        session.ClientFeatures.Add(ClientFeatures.AtmosphereFlight1);
     }
 
     /// <summary>The network join's <see cref="LoadJoiningPlayer"/>: false after a corrupted record, which is kept untouched for

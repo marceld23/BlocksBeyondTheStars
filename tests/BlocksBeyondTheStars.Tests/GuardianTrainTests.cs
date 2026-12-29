@@ -123,6 +123,7 @@ public sealed class GuardianTrainTests : IDisposable
                 var wire = server.RailListForTest.Lines;
                 Assert.Single(wire, l => l.Style == GuardianTrainRules.LineStyle);
                 var p = server.AddLocalPlayer("Mapper");
+                server.UncoverMapForTest(p.State.PlayerId);
                 Assert.Equal(2, server.PlanetPoisForTest(p.State.PlayerId).Count(x => x.Type == "guardian_station"));
                 placedOne = true;
             }

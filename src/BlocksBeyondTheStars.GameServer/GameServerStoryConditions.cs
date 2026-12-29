@@ -120,7 +120,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.SettlementNear] = s => s.Vega.VegaTipLive.Contains("settlement_near"),
         [StoryWorldPredicates.HostileNear] = HostileNear,
         [StoryWorldPredicates.BanditHail] = s => s.Bandit.BanditDemandId != 0,
-        [StoryWorldPredicates.Climbing] = s => s.State.Climbing && !InSpace(s.State.PlayerId),
+        [StoryWorldPredicates.Climbing] = s => s.State.Climbing && !OffGround(s),
         [StoryWorldPredicates.TrainHere] = TrainHere,
         [StoryWorldPredicates.Multiplayer] = _ => _config.MaxPlayers > 1,
         [StoryWorldPredicates.RadioWorn] = HasAnyRadio,
@@ -179,7 +179,7 @@ public sealed partial class GameServer
     private bool OnFoot(PlayerSession who)
     {
         var p = who.State;
-        return !InSpace(p.PlayerId) && !InStation(p.PlayerId) && p.InSpeeder.Length == 0 && p.InTrain.Length == 0;
+        return !OffGround(p.PlayerId) && !InStation(p.PlayerId) && p.InSpeeder.Length == 0 && p.InTrain.Length == 0;
     }
 
     /// <summary><c>world:forge_ready</c> (#2479): the player can refine — they crafted a forge before (the achievement
@@ -253,10 +253,15 @@ public sealed partial class GameServer
     /// <summary>Another visible, joined player stands within <see cref="PlayerNearRange"/> on the same body.</summary>
     private bool PlayerNear(PlayerSession who)
     {
+        if (OffGround(who))
+        {
+            return false;
+        }
+
         foreach (var other in _sessions.Values)
         {
             if (!ReferenceEquals(other, who) && other.Joined && !other.Spectating && !HiddenFrom(who, other) // #3905
-                && other.CurrentLocationId == who.CurrentLocationId
+                && other.CurrentLocationId == who.CurrentLocationId && !OffGround(other)
                 && WrapDistSq(other.State.Position, who.State.Position) <= PlayerNearRange * PlayerNearRange)
             {
                 return true;

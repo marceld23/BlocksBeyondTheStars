@@ -34,6 +34,17 @@ namespace BlocksBeyondTheStars.Client
         private TransitionDirector _transitions;
         private LandedShipView _landedShips;
         private FeedbackUi _feedback;
+        private AtmosphereEntry _entry;
+        private FarLandApproach _farLand;
+        private FarSightView _farSight;
+        private AtmosphereFlight _airFlight;
+        private FlyingShipView _flyingShips;
+        private FlightHud _flightHud;
+        private DiveRing _diveRing;
+        private LandingPadChooser _padChooser;
+        private LandingRingView _landingRing;
+        private LandingGearView _landingGear;
+        private AirRumble _airRumble;
 
         /// <summary>Set while a HUD exists so world-side FX (MiningFx) can hand off pickup fly-ins.</summary>
         public HudUi Hud { get => Live(_hud); set => _hud = value; }
@@ -103,6 +114,39 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#4209: the world's feedback form (the F1 / F2 one) — the mayor of a city opens it too.</summary>
         public FeedbackUi Feedback { get => Live(_feedback); set => _feedback = value; }
+
+        /// <summary>#4793: the ways between space, air and ground without a loading screen.</summary>
+        public AtmosphereEntry Entry { get => Live(_entry); set => _entry = value; }
+
+        /// <summary>#4792: the land of the body a ship flies at, built ahead.</summary>
+        public FarLandApproach FarLand { get => Live(_farLand); set => _farLand = value; }
+
+        /// <summary>#4792: how far the player sees, and the horizon from the air.</summary>
+        public FarSightView FarSight { get => Live(_farSight); set => _farSight = value; }
+
+        /// <summary>#4794: the own ship over a planet.</summary>
+        public AtmosphereFlight AirFlight { get => Live(_airFlight); set => _airFlight = value; }
+
+        /// <summary>#4794: the ships over this planet.</summary>
+        public FlyingShipView FlyingShips { get => Live(_flyingShips); set => _flyingShips = value; }
+
+        /// <summary>#4794: what a pilot over a planet reads.</summary>
+        public FlightHud FlightHud { get => Live(_flightHud); set => _flightHud = value; }
+
+        /// <summary>#4797: pushing on against a planet leads into it.</summary>
+        public DiveRing DiveRing { get => Live(_diveRing); set => _diveRing = value; }
+
+        /// <summary>#4797: the map with the landing pads of a body.</summary>
+        public LandingPadChooser PadChooser { get => Live(_padChooser); set => _padChooser = value; }
+
+        /// <summary>#4795: the ring where the ship would land.</summary>
+        public LandingRingView LandingRing { get => Live(_landingRing); set => _landingRing = value; }
+
+        /// <summary>#4796: the struts and ramps of the parked ships.</summary>
+        public LandingGearView LandingGear { get => Live(_landingGear); set => _landingGear = value; }
+
+        /// <summary>The shaking of the ship in a dive and in bad weather (#4804).</summary>
+        public AirRumble AirRumble { get => Live(_airRumble); set => _airRumble = value; }
 
         // UnityEngine.Object's overloaded != reads a destroyed component as null, so a getter hands back null once its
         // component is gone — exactly what the former static Instance did after OnDestroy.

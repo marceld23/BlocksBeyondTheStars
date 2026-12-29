@@ -427,6 +427,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            ShipHatchDoor.BuildAll(voxel.transform, _game.Content, design); // the doorways are air in the design
             float scale = 6f / Mathf.Max(1f, extent);
             holder.transform.localScale = Vector3.one * scale;
             _ship = holder.transform;

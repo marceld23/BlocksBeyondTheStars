@@ -117,7 +117,7 @@ public sealed partial class GameServer
         near.Clear();
         foreach (var session in JoinedInActiveWorld())
         {
-            if (!session.Watching && !session.OtherSide && !session.State.InEva && session.State.Health > 0f) // #3905
+            if (!session.Watching && !session.OtherSide && !session.State.InEva && session.State.Health > 0f && !OffGround(session)) // #3905
             {
                 CollectRessawBlocksNear(session, near);
             }
@@ -387,7 +387,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        return !InShipInterior(cell) && !FluidDoorCells.Contains(WorldConstants.CanonicalBlock(cell, _world.Circumference))
+        return !InShipInterior(cell) && !GearKeepsFree(cell) && !FluidDoorCells.Contains(WorldConstants.CanonicalBlock(cell, _world.Circumference))
             && !CellOccupiedByBody(cell) && !RessawCrackProtected(cell, actor);
     }
 

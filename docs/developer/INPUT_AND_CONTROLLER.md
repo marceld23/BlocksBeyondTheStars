@@ -216,6 +216,25 @@ cluster.
   `FlightTargetHostile` (#2326): the only route to a rock without a mouse, since the cycle skips asteroids outside
   a mining context (#2328). Keyboard T / R are on-foot verbs too (trade, repair/rotate) — `PlayerController`
   is frozen while the flight view is up, so they never fire together. All three sit in `FlightRemappable`.
+- **Flying over a planet (#4794).** Everything a pilot needs all the time sits on its own button; the rest is in the
+  context-actions list. Moving and looking are the same axes as everywhere; `InputMap.Air.cs` adds what needs more than one key.
+
+  | Action | Keyboard | Pad (Xbox names) | Touch |
+  |---|---|---|---|
+  | fly, turn | WASD, mouse | left and right stick | stick, look pad |
+  | up, down — `AirAscend`, `AirDescend` | Space, C (also Ctrl on the desktop) | A, B | UP, DOWN (hold) |
+  | faster — `FlightBoost` | Shift (hold) | left stick click (switch) | BOOST (switch, lit while on) |
+  | land — `Interact` | E | X | LAND |
+  | next pad — `FlightTargetNext` | T | LB | TARGET |
+  | pad list — `FlightPadChooser` | L | actions list | PADS |
+  | view — `ToggleThirdPerson` | V | Y | VIEW |
+  | map — `PlanetMap` | M | actions list | MAP |
+
+  `InputMap.AirRise()` answers up or down for every device: the keys, the pad's triggers while the player has them switched on, and a pick
+  from the actions list, which rises or sinks for one second. Ctrl counts only beside the stock key and never in a browser, where Ctrl+W
+  closes the page. `InputMap.AirBoost()` (`BoostSwitch`) holds on a key and switches on a pad or a finger; it ends when nobody steers any
+  more. B, C or Ctrl that stopped a landing does not sink the ship as well (`TakeDescendPress`), and an A or B that closed a menu is
+  neither up nor down (`MenuPresses`).
 - **Running shares LS (#3376).** `InputAction.Sprint` is held on the keyboard (Left Shift; `InputMap.SprintKeyHeld`)
   but *switched* on the pad and the tablet (`InputMap.SprintToggleDown`): its stock pad button is LS, the same as
   `ContextActions`. `SprintState.PadPressIsSprint` splits the two by context — a pad press of the shared button while
@@ -284,7 +303,8 @@ rumble is three pieces:
 - **`Client.Core/RumbleMixer`** (pure, headless-tested in `RumbleMixerTests`): every effect adds a pulse — a strength
   per motor (low = the heavy left motor, high = the light right one, 0..1) that fades linearly over its time; the
   motors run at the strongest pulse still going (max, never a sum); a frame in which rumble is not allowed returns zero
-  and drops every pulse; trauma under `MinTrauma` (0.05 — the hot hull's per-frame shimmer) never rumbles.
+  and drops every pulse; trauma under `MinTrauma` (0.05 — the hot hull's per-frame shimmer) never rumbles. A rumble that
+  **lasts** is no row of pulses: whoever makes it calls `Hold(low, high)` every frame, and it ends one frame after the last call.
 - **`PadRumble`** (a component on the world root, built by `WorldRig`): steps the mixer once a frame on
   `Time.unscaledDeltaTime` and sends the levels when they change (1/64 steps). It rumbles only while `PadVibration` is
   on, `InputMap.ActiveDevice` is the pad, a pad is connected, the window has the focus, no menu holds the game
@@ -293,8 +313,9 @@ rumble is three pieces:
   Triggers, all the local player's own: the damage pulse (`HudUi`, next to `FxCamera.AddDamageTrauma`), the own shot
   or swing (`FxCamera.Kick`), camera trauma (`FxCamera.AddTrauma` — explosions, ship hits, hyperspace, a giant's stomp;
   the ordinary landing kick passes `rumble: false`), a landing at 60 % of the safe fall speed or more (a heavy thump
-  when it hurts), and the own block breaking (`MiningFx`). It is its own setting, independent of the camera-motion
-  comfort switch.
+  when it hurts), and the own block breaking (`MiningFx`). In a dive through an atmosphere, in the landing film and in bad weather over a
+  planet `AirRumble` holds the motors (`PadRumble.Hold`) and adds a soft push for each bump (`PadRumble.AirBump`, #4804). It is
+  its own setting, independent of the camera-motion comfort switch.
 - **The backend**: XInput's `XInputSetState` via P/Invoke (`xinput1_4.dll`, falling back to `xinput9_1_0.dll`; every
   pad slot; a missing library is remembered and every error swallowed), compiled only under
   `(UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN) && !UNITY_WEBGL`. That covers Windows and the Windows build under
@@ -439,13 +460,14 @@ layer, added to `InputMap`'s combine exactly like the pad — no gameplay change
   EventSystem's job. It is created in `WorldRig` on `root` and builds **lazily on the first Update** (so the
   localizer is up — button labels are DE/EN via `ui.touch.*`). Shared controls: left virtual joystick,
   full-screen right look pad, hotbar ◄►, slot-actions "…" (#940), **ACT** (the context-actions list, #1042),
-  **NEXT ▶** (VEGA continue, shown only while a line is up, #1041), menu (≡). Three per-context **clusters**
+  **NEXT ▶** (VEGA continue, shown only while a line is up, #1041), menu (≡). Four per-context **clusters**
   swap with the control state: **on foot** (JUMP / MINE-hold / PLACE / USE / DOWN / CHAT / VIEW / MAP, plus
   contextual **ROTATE** while a rotatable block is held and **ATTACK** (tap = swing, hold = finale breach)
   while a weapon is held), **flight + EVA** (`Game.SpaceViewActive`: FIRE-hold / USE / VIEW / UP / DOWN,
   and at the helm LAND / SHIP / AUTO / MAP / **TARGET** which swap for **PLACE / DEPLOY** in EVA — `Game.InEva`;
-  TARGET is registered for both the press and the hold, so a tap cycles and a long press clears, #2277) and
-  **speeder** (`Game.DrivenSpeeder != null`: BOOST-hold / JUMP / EXIT / FUEL). Discrete buttons map to
+  TARGET is registered for both the press and the hold, so a tap cycles and a long press clears, #2277),
+  **over a planet** (`Game.Airborne`, `TouchControlsUi.Air.cs`: LAND / PADS / TARGET / VIEW / MAP / UP-hold / DOWN-hold / BOOST as a
+  switch, #4794) and **speeder** (`Game.DrivenSpeeder != null`: BOOST-hold / JUMP / EXIT / FUEL). Discrete buttons map to
   `InputAction`s through a lookup the `TouchInputSource.ActionDown/ActionHeld` methods read, so
   rebind-consuming call sites work unchanged; everything without a button is one tap away behind ACT.
   Contextual buttons hide while their verb does not apply (probes on `PlayerController` / `FinaleView`), so
@@ -464,7 +486,8 @@ layer, added to `InputMap`'s combine exactly like the pad — no gameplay change
   frame and its look pad swallowed the taps meant for the skip/continue buttons, which uGUI now receives directly.
 - **Device glyphs:** `InputDeviceKind.Touch` is tracked; the HUD/flight text hints blank on touch (the
   on-screen buttons are self-labelling). Prompts that name a control read the button's label — USE, MAP, … — and
-  **ACT** for a verb that only lives in the action list (#2502, see "`{key:Action}` tokens" above).
+  **ACT** for a verb that only lives in the action list (#2502, see "`{key:Action}` tokens" above). Over a planet the same control has
+  another name — `Interact` is LAND there, not USE — so a text asks `AirTouchLabels` (Client.Core) while that cluster is up.
 - **Tap-vs-drag:** the shared EventSystem scales its `pixelDragThreshold` to ≈1 mm from `Screen.dpi` on
   touch devices (the 10 px mouse default misreads finger taps as drags in menus).
 - **A finger is no mouse (#4489).** The client runs the legacy Input Manager, where `Input.simulateMouseWithTouches`
@@ -542,6 +565,9 @@ false and nothing is even attached.
 - **Lite graphics default:** on a fresh install on a tablet or the WebGL build, `ClientSettings.Load` starts
   the quality `Preset` at `Low` (the scene is heavy: custom URP, SSAO, SMAA, PBR). Only on a genuine first
   run — a returning player keeps their choice.
+- **Closing the page by mistake (#4794).** Ctrl+W, a swipe back or a slip on the × used to end a game without a word. `PageCloseGuard`
+  tells the page when a player is in a world, and the page (`BbsPageClose.jslib`, `beforeunload`) then lets the browser ask first, in the
+  browser's own words.
 - **Browser gamepad:** the same `GamepadInputSource` runs under WebGL, but the browser Gamepad API's axis /
   button numbering can differ from native XInput; verifying it is a playtest item (issue #203). Players can
   already fix wrong *buttons* themselves via the pad rebinding UI; wrong *axes* need an `InputManager.asset`

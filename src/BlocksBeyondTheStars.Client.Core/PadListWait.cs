@@ -42,4 +42,9 @@ public static class PadListWait
 
         return retried ? PadListWaitStep.GiveUp : PadListWaitStep.Retry;
     }
+
+    /// <summary>#4797: a word about the loading of a world. While the server works on the world of the body the list was asked for,
+    /// every word starts the wait anew; a load that failed, or one of another body, does not.</summary>
+    public static bool StartsAnew(string? loadingBody, bool failed, string? askedBody)
+        => !failed && !string.IsNullOrEmpty(loadingBody) && loadingBody == askedBody;
 }

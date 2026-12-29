@@ -173,8 +173,8 @@ public sealed class RuinBiteTests
     }
 
     private static readonly (int X, int Y, int Z)[] Around =
-        (from x in new[] { -1, 0, 1 } from y in new[] { -1, 0, 1 } from z in new[] { -1, 0, 1 }
-         where Math.Abs(x) + Math.Abs(y) + Math.Abs(z) is 1 or 2 select (x, y, z)).ToArray();
+        Enumerable.Range(0, 27).Select(i => ((i / 9) - 1, (i / 3 % 3) - 1, (i % 3) - 1))
+            .Where(d => Math.Abs(d.Item1) + Math.Abs(d.Item2) + Math.Abs(d.Item3) is 1 or 2).ToArray();
 
     /// <summary>How many faces of what is left lie open to a lost cell: per lost cell many for a sieve, few for one piece.</summary>
     private static double Frayed(VoxelGrid ruin, HashSet<int> lost)

@@ -27,6 +27,35 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🛬 Flying over planets: dive in, fly over the real land, land anywhere (#4789–#4802, #4804) — ✅ 2026-12-29 (client + shaders + Client.Core + Shared + server + data + sounds + tests + docs + tools; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
+
+How it is built: [ATMOSPHERE_FLIGHT.md](docs/developer/ATMOSPHERE_FLIGHT.md), why: [ADR 0025](docs/developer/adr/0025-flying-over-planets-in-the-real-world.md), how to play it: USER_MANUAL "Flying over a planet".
+OPEN for all of it: a look at the legs and the ramp on a landing pad in the game; frame times on every tier, the browser, tablets, Linux, macOS and a small server were never measured.
+
+- ✅ **Worlds are prepared ahead, in slices (#4789).** A body is calculated while the pilot heads for it and built in 43 steps of a few milliseconds per tick, and long steps stop on their way, so nobody
+  else on the server waits. One list of steps serves both ways of loading; both give the same world, bit for bit. A first load that was cut off is taken back at the next start, and never on a body that
+  belongs to a player. Tests: `BodyPrewarmTests`, `GeneratorPrepareTests`, `WorldLoad*Tests`, `UnfinishedBodyTests`.
+- ✅ **The server knows "in the air" (#4790).** A third state between space and ground, one way in and one way out, the question `OffGround` for every rule about people on the ground, and a gate with three
+  lists for what a pilot may send. Leaving, dying, a crash or an admin's jump put the pilot back aboard the parked ship.
+- ✅ **Real ground under a high ship (#4791), the far land with a horizon (#4792).** Chunks are kept by column, not by distance in space; the far view follows the height, and land, water, buildings and signs bend
+  with the horizon.
+- ✅ **Glow and clouds instead of a loading screen (#4793).** Fly at a body until the ring is full, or choose *Fly yourself and land anywhere* in the window with the landing pads. The clouds open when the land
+  below is there; flying backwards calls it off.
+- ✅ **Fly the ship yourself (#4794).** It climbs over mountains by itself, hovers when let go, cannot crash and cannot be hurt; other players see it. Every way is shut tight in the air.
+- ✅ **Land on any suitable spot (#4795), on legs and with a ramp (#4796).** An outline on the ground says good, good with legs, or why not; the same key then leads to the next good place. The ship keeps its place
+  over restarts and moves only when something is built into it.
+- ✅ **Old landing pads in sight (#4797)** are marked in the sky with their state, can be chosen and are flown to by themselves, base pads and known spaceports too. A pad somebody flies to is kept free.
+  A ship on a pad stands on its legs with a ramp of two steps, one block higher than before; it stays flat under a low roof, without a way out and for an older client. Tests: `PadLegsTests`.
+- ✅ **Take off yourself or straight into orbit (#4798)**, and climb into orbit by hand.
+- ✅ **The planet map scrolls and zooms over the whole planet (#4799)**; flying uncovers it (#4800). Places show as question marks until somebody has been there on foot, also on the compass and the station board.
+- ✅ **Old landing pads have a reason (#4801):** a line in the window, VEGA's words and one more tower record (canon C23, needs the owner's eye).
+- ✅ **Rumble and shake (#4804)** by the density of the air, longer and harder the thicker it is, and in storms, dust and embers; lift-off and touchdown tremble. It follows the settings for camera motion, screen
+  shake and vibration. Four new sounds.
+- ✅ **Docs, checks and test tasks (#4802).** OPEN: the browser has no Test Pilot page, so its tasks are switched off.
+- Known: `arena_nigra` has slightly different ground on both sides of the north–south seam (older than this change).
+- ✅ **Workbench:** the shared job queue runs up to three test runs and two builds at once when told to, keeps Unity alone, and a picture run lets an older waiting build go first; picture runs go in the order
+  they came, and `who` shows since when somebody waits (`tools/workbench/README.md`).
+
 ### 🚀 Ships with slopes, vehicles made of blocks, a film before the title, figures with joints and faces, an open jet (#4754–#4786) — ✅ 2026-12-29 (client + Client.Core + Shared + WorldGeneration + server + data + tests + docs + tools; texts in 14 languages; no save, protocol or terrain generation bump)
 
 - ✅ **A monorail train is still there after a restart (#4754, 2026-12-28).** A train was saved with the number of its line, and a load numbers the lines anew and may walk them from the other end, so
