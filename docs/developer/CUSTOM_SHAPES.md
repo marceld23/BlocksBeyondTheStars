@@ -154,6 +154,10 @@ step under a roof.
 
 Building materials have no `slope` entry in `data/blocks.json` on purpose: a roof of bricks or planks keeps its courses.
 
+**Forms the world places.** From terrain generation 64 the structure generators set slopes, corner pieces, slabs and small
+parts on their buildings ([STRUCTURE_LOOK.md](STRUCTURE_LOOK.md)). Mined, such a form gives the plain block; only a cell a
+player has worked on returns the shaped item.
+
 **Hull paint.** A shaped cell of a painted block carries paint mode 2 and the ship's colour like the cube beside it (#4761);
 a dye still wins, and a painted design is its own surface.
 
