@@ -446,8 +446,8 @@ namespace BlocksBeyondTheStars.Client
         // the bound key all fire the action. The keyboard resolution is unchanged (DesktopInputSource calls Key).
         // Typing into any text field (#1858) swallows them all except UiCancel / UiMenu — see Passes.
         public static bool Down(InputAction action) => Passes(action) && !(action == InputAction.FlightRoll && MenuPresses.Jump.Owned) // #4564: the A that closed a menu is no roll
-            && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action) || Injected(action));
-        public static bool Held(InputAction action) => Passes(action) && (_desktop.ActionHeld(action) || _pad.ActionHeld(action) || _touch.ActionHeld(action));
+            && ((!AirPressIsMenus(action) && (_desktop.ActionDown(action) || PadActionDown(action) || _touch.ActionDown(action))) || Injected(action));
+        public static bool Held(InputAction action) => Passes(action) && !AirPressIsMenus(action) && (_desktop.ActionHeld(action) || _pad.ActionHeld(action) || _touch.ActionHeld(action));
         public static bool Up(InputAction action) => Passes(action) && (_desktop.ActionUp(action) || _pad.ActionUp(action) || _touch.ActionUp(action));
 
         /// <summary>Comfort (settings → Accessibility): the keyboard's run key SWITCHES the run on and off instead of

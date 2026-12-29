@@ -222,16 +222,20 @@ public sealed class AtmosphereFlightModel
             return;
         }
 
+        // A curve looks more often than a straight course, but asks no more than that in the same time.
         float elapsed = Math.Min(_sinceLook, 1f);
+        int questions = Math.Max(6, (int)Math.Min(FlightHeights.MaxQuestions, FlightHeights.MaxQuestions * elapsed / FlightHeights.CallSeconds));
         _sinceLook = 0f;
         float enough = Math.Max(AirCorridor.Step, Speed * 1.2f);
         for (int i = 0; i < 8; i++)
         {
-            _ground = heights.Sample(_x, _z, yaw, course.X, course.Z, Speed, halfWidth, halfLength, i == 0 ? elapsed : 0f);
+            _ground = heights.Sample(_x, _z, yaw, course.X, course.Z, Speed, halfWidth, halfLength, i == 0 ? elapsed : 0f, questions);
             if (heights.MeasuredReach >= enough)
             {
                 return; // only the first look of a flight takes more than one
             }
+
+            questions = FlightHeights.MaxQuestions;
         }
     }
 

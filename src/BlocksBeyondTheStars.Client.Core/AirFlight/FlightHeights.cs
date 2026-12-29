@@ -49,7 +49,6 @@ public sealed class FlightHeights
     public const float CallSeconds = 0.1f;
 
     private const float CellReach = CellSize * 0.7072f; // middle to corner
-    private const float NearBlocks = 96f;               // here the chunks are loaded and tell more than the far tiles
     private const double RetrySeconds = 0.5;            // unfinished ground is asked again
     private const double RefreshSeconds = 6;            // finished ground too: somebody may build a tower
     private const double ForgetSeconds = 8;
@@ -77,7 +76,7 @@ public sealed class FlightHeights
     {
         public float Top;
         public bool Finished;
-        public bool Near;     // asked while the ship was close
+        public byte Nearness; // how close the ship was when it was asked
         public double Asked;
         public double Used;
     }
@@ -87,7 +86,7 @@ public sealed class FlightHeights
         public long Key;
         public int X;
         public int Z;
-        public bool Near;
+        public byte Nearness;
         public float Order;
     }
 
@@ -191,14 +190,14 @@ public sealed class FlightHeights
     {
         (cx, cz) = Canonical(cx, cz);
         long key = ((long)cx << 32) | (uint)cz;
-        bool near = along <= NearBlocks;
+        byte nearness = NearnessAt(along);
         if (!_cells.TryGetValue(key, out var cell))
         {
             _corridor.Unmeasured(along - way.Reach);
             _finishedTo = Math.Min(_finishedTo, along - way.Reach);
             if (ask)
             {
-                _questions.Add(new Question { Key = key, X = cx, Z = cz, Near = near, Order = MathF.Sqrt(distanceSq) });
+                _questions.Add(new Question { Key = key, X = cx, Z = cz, Nearness = nearness, Order = MathF.Sqrt(distanceSq) });
             }
 
             return;
@@ -218,13 +217,18 @@ public sealed class FlightHeights
         }
 
         double age = _clock - cell.Asked;
-        bool closer = near && !cell.Near;
+        bool closer = nearness > cell.Nearness;
         if (ask && (closer || age >= (cell.Finished ? RefreshSeconds : RetrySeconds)))
         {
             // Unknown ground goes first, then what lies close, then the rest.
-            _questions.Add(new Question { Key = key, X = cx, Z = cz, Near = near, Order = MathF.Sqrt(distanceSq) + (closer ? 60f : 1000f) });
+            float order = MathF.Sqrt(distanceSq) + (closer ? 60f : 1000f);
+            _questions.Add(new Question { Key = key, X = cx, Z = cz, Nearness = nearness, Order = order });
         }
     }
+
+    // From afar the seed and the far tiles answer; the blocks themselves (the trees too) come with the chunks, on a small
+    // machine only shortly before the ship is there. So a square is asked again whenever the ship has come much closer.
+    private static byte NearnessAt(float along) => along <= 24f ? (byte)3 : along <= 56f ? (byte)2 : along <= 112f ? (byte)1 : (byte)0;
 
     private bool Ask(int most)
     {
@@ -246,7 +250,7 @@ public sealed class FlightHeights
                 top = Math.Max(top, built);
             }
 
-            _cells[q.Key] = new Cell { Top = top, Finished = _ground.Finished(x, z), Near = q.Near, Asked = _clock, Used = _clock };
+            _cells[q.Key] = new Cell { Top = top, Finished = _ground.Finished(x, z), Nearness = q.Nearness, Asked = _clock, Used = _clock };
         }
 
         return count > 0;

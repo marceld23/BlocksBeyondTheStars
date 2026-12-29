@@ -99,7 +99,8 @@ namespace BlocksBeyondTheStars.Client
 
             if (InputMap.ActiveDevice == InputDeviceKind.Touch)
             {
-                string touch = VegaText.TouchControlLabel(action, key => loc != null ? loc.Get(key) : key);
+                string air = TouchControlsUi.InAir ? AirFlight.AirTouchLabels.KeyFor(action) : null; // #4794: other buttons there
+                string touch = air != null ? (loc != null ? loc.Get(air) : air) : VegaText.TouchControlLabel(action, key => loc != null ? loc.Get(key) : key);
                 return touch ?? (loc != null ? loc.Get(VegaText.TouchFallbackKey(prompt)) : action);
             }
 
