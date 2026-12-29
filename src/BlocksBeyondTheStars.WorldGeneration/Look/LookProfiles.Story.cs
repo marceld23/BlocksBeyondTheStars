@@ -6,5 +6,13 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// <summary>The look of vaults, core chambers and the story places.</summary>
 internal static partial class LookProfiles
 {
-    public static LookProfile Story { get; } = new();
+    /// <summary>The rule does the roofs that end in whole courses (Mirun's huts). What is round, broken or inside a room the builders form
+    /// themselves (<see cref="StoryForms"/>); a cell that has a form is left alone here.</summary>
+    public static LookProfile Story { get; } = new()
+    {
+        RoofEdges = true,
+        HouseRuns = true,
+        MaxCells = 300,
+        MaxAdded = 80,
+    };
 }

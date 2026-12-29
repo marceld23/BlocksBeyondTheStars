@@ -16,6 +16,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// fringe grows only on open floor and the Choir Tower's barren ring turns only chime moss into scree. The decorative choices
 /// (broken heights, gaps, the paving) come from a stable hash of the salt, the body's location id and the cell
 /// (<see cref="Hash"/>) — the same body always gets the same ruin. A block missing from the content writes nothing.
+/// <para>With the look (#4817, <see cref="StoryForms"/>) broken walls slant instead of ending in steps, the sound chambers' roofs and the
+/// round tower are cut to slopes. Doorways, seals, runes, pipes and crystals stay whole.</para>
 /// </summary>
 public sealed partial class SoaniriBuilder
 {
@@ -37,6 +39,7 @@ public sealed partial class SoaniriBuilder
     private readonly string _locationId;
     private readonly Func<int, int, int> _ground;
     private readonly Palette _b;
+    private readonly bool _look;
 
     /// <summary>A builder writing into <paramref name="sink"/>: the blocks from <paramref name="content"/>, the decorative
     /// hashes keyed by <paramref name="locationId"/> (the body's id), the natural ground from <paramref name="ground"/>
@@ -48,6 +51,7 @@ public sealed partial class SoaniriBuilder
         _locationId = locationId ?? string.Empty;
         _ground = ground ?? throw new ArgumentNullException(nameof(ground));
         _b = new Palette(content);
+        _look = StoryForms.Wanted(sink);
     }
 
     /// <summary>Builds the site <paramref name="key"/> (<see cref="MirunKey"/>, <see cref="OrnasaKey"/> or
@@ -111,11 +115,14 @@ public sealed partial class SoaniriBuilder
     }
 
     /// <summary>Writes one site cell (a missing block — air id — writes nothing).</summary>
-    private void Set(int x, int y, int z, BlockId id)
+    private void Set(int x, int y, int z, BlockId id) => Set(x, y, z, id, 0);
+
+    /// <summary>The same with a form.</summary>
+    private void Set(int x, int y, int z, BlockId id, int shape)
     {
         if (!id.IsAir)
         {
-            _sink.Put(x, y, z, id);
+            _sink.PutForm(x, y, z, id, shape);
         }
     }
 

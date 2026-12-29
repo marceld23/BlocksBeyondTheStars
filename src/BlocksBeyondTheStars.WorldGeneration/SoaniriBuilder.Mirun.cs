@@ -67,7 +67,8 @@ public sealed partial class SoaniriBuilder
         Column(cx, cz, floorY + 1, floorY + 5, _b.CarvedObsidian);
         foreach (var (ox, oz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
         {
-            Set(cx + ox, floorY + 5, cz + oz, _b.CarvedObsidian); // the arms
+            int fall = ox > 0 ? 2 : ox < 0 ? 3 : oz > 0 ? 4 : 5;
+            Set(cx + ox, floorY + 5, cz + oz, _b.CarvedObsidian, _look ? StoryForms.Slope(fall) : 0); // the arms
             Set(cx + ox, floorY + 4, cz + oz, _b.Chime);          // a bell under each arm
         }
 

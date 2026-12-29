@@ -13,6 +13,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// between four metal pillars and glass windows — and Route A, a 3×3 aperture shaft from the surface down into the chamber,
 /// offset toward +Z (<see cref="ShaftOffsetZ"/>) so you drop onto open floor, ringed at its mouth by two-high plating that
 /// stands on the ground of each column. The core's cell is a <see cref="CoreMarker"/> spot.
+/// <para>With the look (#4817, <see cref="StoryForms"/>) the walls meet the ceiling in a cove, a low slope leads up to the pedestal on each
+/// side and the plating at the mouth falls away outward. The shaft and the guards' corners stay free.</para>
 /// </summary>
 public static class GuardianCoreBuilder
 {
@@ -40,6 +42,11 @@ public static class GuardianCoreBuilder
         var shell = Shell(content);
         BuildChamber(sink, content, ax, az, floorY, shell);
         BuildAperture(sink, ax, az, floorY, surfaceY, shell, ground);
+        if (StoryForms.Wanted(sink))
+        {
+            BuildEdges(sink, content, ax, az, floorY, shell);
+        }
+
         sink.Mark(CoreMarker, ax, floorY + 1, az);
     }
 
@@ -104,11 +111,38 @@ public static class GuardianCoreBuilder
         }
     }
 
+    /// <summary>The cove under the ceiling, open where the shaft comes in, and the four low slopes round the pedestal.</summary>
+    private static void BuildEdges(IStructureCellSink sink, GameContent content, int ax, int az, int floorY, BlockId shell)
+    {
+        static bool Room(int dx, int dz) => Math.Abs(dx) <= 4 && Math.Abs(dz) <= 4;
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++)
+            {
+                bool shaft = Math.Abs(dx) <= 1 && Math.Abs(dz - ShaftOffsetZ) <= 1;
+                if (!shaft && StoryForms.Cove(Room, dx, dz) is var cove && cove != 0)
+                {
+                    sink.PutForm(ax + dx, floorY + 5, az + dz, shell, cove);
+                }
+            }
+
+        var frame = content.GetBlock("metal_panel")?.NumericId ?? shell;
+        for (int side = 2; side < 6; side++)
+        {
+            var d = HullEdgeForms.Sides[side];
+            for (int along = -1; along <= 1; along++)
+            {
+                sink.PutForm(ax + (d.X * 2) + (d.Z * along), floorY, az + (d.Z * 2) + (d.X * along), frame, StoryForms.LowRamp(side));
+            }
+        }
+    }
+
     /// <summary>Route A — the aperture: the 3×3 open shaft from the surface down into the chamber and the low ring of plating
     /// around its mouth, so the opening reads as the core's maw from the surface.</summary>
     private static void BuildAperture(IStructureCellSink sink, int ax, int az, int floorY, int surfaceY, BlockId shell, Func<int, int, int> ground)
     {
         int shaftZ = az + ShaftOffsetZ;
+        bool look = StoryForms.Wanted(sink);
+        static bool Plating(int dx, int dz) => Math.Abs(dx) <= 2 && Math.Abs(dz) <= 2;
         for (int dy = floorY + 6; dy <= surfaceY + 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++)
@@ -126,7 +160,7 @@ public static class GuardianCoreBuilder
 
                 int ry = ground(ax + dx, shaftZ + dz);
                 sink.Put(ax + dx, ry + 1, shaftZ + dz, shell);
-                sink.Put(ax + dx, ry + 2, shaftZ + dz, shell);
+                sink.PutForm(ax + dx, ry + 2, shaftZ + dz, shell, look ? StoryForms.Edge(Plating, dx, dz) : 0);
             }
     }
 }

@@ -224,6 +224,40 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             return new SceneBuild { Blocks = From(tower.Structure, tower.GroundRow, tower.IsCavity) };
         }
 
+        /// <summary>The hall of a big city: one platform, the track in the street before it.</summary>
+        public SceneBuild StreetHall()
+            => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(RailStationGenerator), "Generate", 0, _content, RailHallPlatforms.High, true), 0, null) };
+
+        /// <summary>A station as the server composes it: its kit's purpose and a colour of its own.</summary>
+        public SceneBuild Station(string kit, string purpose, int colour)
+        {
+            var s = StationKitComposer.Compose(_content.KitByKey(kit), key => _content.TemplateByKey(StructureKit.KindStation, key), Seed, _content, out _, out string failure,
+                purpose, colour, _generation) ?? throw new InvalidOperationException(kit + ": " + failure);
+            return new SceneBuild { Blocks = From(s) };
+        }
+
+        /// <summary>A station drawn as a whole.</summary>
+        public SceneBuild WholeStation(string key)
+            => new SceneBuild { Blocks = From(Make<StationStructure>(typeof(StationGenerator), "FromTemplate", _content.StationTemplateByKey(key), _content)) };
+
+        private static BuiltStructure From(StationStructure s)
+        {
+            var b = new BuiltStructure("preview", s.Width, s.Height, s.Length);
+            for (int x = 0; x < b.Width; x++)
+            {
+                for (int y = 0; y < b.Height; y++)
+                {
+                    for (int z = 0; z < b.Length; z++)
+                    {
+                        var (tint, glow) = s.GetModifier(x, y, z);
+                        b.Set(x, y, z, s.Get(x, y, z), tint, glow, s.GetShape(x, y, z));
+                    }
+                }
+            }
+
+            return b;
+        }
+
         /// <summary>A labyrinth as it stands in a world: fallen.</summary>
         public SceneBuild FallenMaze(string key)
         {
@@ -339,6 +373,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Districts(all);
             Stations(all);
             Sites(all);
+            StoryPlaces(all);
             foreach (var t in content.Landmarks.Where(t => !t.IsSource).OrderBy(t => t.Key, StringComparer.Ordinal))
             {
                 string key = t.Key;
@@ -424,6 +459,14 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             {
                 Add(all, "station_" + size, SceneGround.Bare, f => f.Source("station_kit", SceneGround.Bare, $"kit=station_{size}_1"));
             }
+
+            foreach (string purpose in new[] { "trade", "mining", "research" })
+            {
+                Add(all, "station_large_" + purpose, SceneGround.Bare, f => f.Station($"station_large_{purpose}_1", purpose, 0x2FA48E));
+            }
+
+            Add(all, "station_code", SceneGround.Bare, f => f.Source("station", SceneGround.Bare, "tier=large"));
+            Add(all, "station_whole", SceneGround.Bare, f => f.WholeStation("twin_dock_bazaar"));
         }
 
         private static void Sites(List<BuildingScene> all)
@@ -440,6 +483,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Add(all, "factory", grass, f => f.Source("factory", grass, "machines=4"));
             Add(all, "sps_lab", grass, f => f.Source("sps_lab", grass), doors);
             Add(all, "rail_station", grass, f => f.Source("rail_station", grass, "heading=0"));
+            Add(all, "rail_hall_street", grass, f => f.StreetHall());
             Add(all, "guardian_station", grass, f => f.GuardianStation());
             foreach (string monument in new[] { "gate", "ziggurat", "watchtower" })
             {
@@ -468,6 +512,30 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             {
                 Add(all, "guide_tower_" + tower, grass, f => f.GuideTower("sps_tower_" + tower));
             }
+        }
+
+        /// <summary>The places of the stories. What lies under the ground is shown twice: its mouth on the ground, and a visitor's view of the
+        /// chamber with nothing round it.</summary>
+        private static void StoryPlaces(List<BuildingScene> all)
+        {
+            const SceneGround grass = SceneGround.Grass, bare = SceneGround.Bare;
+            Add(all, "story_vault_mouth", grass, f => f.Source("vault", grass));
+            Add(all, "story_vault_well", grass, f => f.Source("vault", grass, "wellhead=true"));
+            Add(all, "story_core_mouth", grass, f => f.Source("guardian_core", grass));
+            foreach (var (key, source, settings, inside) in new[]
+            {
+                ("story_vault_chamber", "vault", string.Empty, (1, 1, 2)), ("story_vault_crystal", "vault", "crystal=true", (4, 1, 1)),
+                ("story_core_chamber", "guardian_core", string.Empty, (1, 1, 2)),
+            })
+            {
+                all.Add(new BuildingScene { Key = key, Ground = bare, Inside = inside, Build = f => f.Source(source, bare, settings) });
+            }
+
+            Add(all, "story_shrine", grass, f => f.Source("singing_shrine", grass));
+            Add(all, "story_observatory", grass, f => f.Source("sealed_observatory", grass), side: 1); // its doorway is on +Z
+            Add(all, "story_mirun", grass, f => f.Source("mirun", grass));
+            Add(all, "story_ornasa", grass, f => f.Source("ornasa", grass));
+            Add(all, "story_choir_tower", grass, f => f.Source("choir_tower", grass));
         }
     }
 }

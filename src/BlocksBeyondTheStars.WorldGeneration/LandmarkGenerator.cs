@@ -133,7 +133,7 @@ public static class LandmarkGenerator
         var markers = ReadMarkers(t, turns, grid, content);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, h - 1);
         return Finish(t, grid, markers, groundRow, ruin ?? LandmarkRules.IsRuin(t), seed, content, surfaceBlock, revision, turns, options, dress,
-            look ? LookProfiles.Landmark : null);
+            look ? LookProfiles.OfLandmark(t) : null);
     }
 
     /// <summary>
@@ -146,10 +146,7 @@ public static class LandmarkGenerator
         long seed, GameContent content, string surfaceBlock, int revision, int turns, RuinOptions? options = null,
         LayoutDress? dress = null, LookProfile? look = null)
     {
-        var ground = LookGround.Row(groundRow);
-        var mask = look is null ? null : LookMask.For(t, turns, content);
-        var trim = look is null ? null
-            : StructureLook.Plan(grid, markers, content, LookProfiles.Of(mask, look, ruined), ground, seed, mask);
+        var trim = LandmarkLook.Plan(t, turns, grid, markers, groundRow, ruined, seed, content, look);
         if (ruined && t.RuinZones is { Count: > 0 })
         {
             // The school club's ruin zones (generation 39 content): a template that names none never comes here, so its
@@ -175,14 +172,7 @@ public static class LandmarkGenerator
             RuinMarkerRules.Seat(grid, markers, groundRow);
         }
 
-        if (ruined)
-        {
-            trim?.LayRuin(grid, markers, ground, dress);
-        }
-        else
-        {
-            trim?.Lay(grid);
-        }
+        LandmarkLook.Lay(trim, grid, markers, groundRow, ruined, dress);
 
         dress?.Apply(grid, markers); // #3641: after the pass, on what is left
         int cavities = 0;

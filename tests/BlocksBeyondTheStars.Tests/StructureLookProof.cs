@@ -27,6 +27,23 @@ internal sealed record LookView(VoxelGrid Grid, IReadOnlyList<SettlementMarker> 
     public static LookView Of(BuiltStructure b, LookGround ground)
         => new(VoxelGrid.CopyOf(b.Width, b.Height, b.Length, b.Blocks, b.Mods, b.Shapes),
             b.Markers.Select(m => new SettlementMarker(m.Type, new Vector3i(m.X, m.Y, m.Z), m.DoorAxis, m.Data)).ToList(), ground);
+
+    /// <summary>The same building in a higher box, for one whose look needs the room.</summary>
+    public LookView Raised(int height)
+    {
+        var to = new VoxelGrid(Grid.W, height, Grid.L);
+        for (int i = 0; i < Grid.Blocks.Length; i++)
+        {
+            var p = StructureLookProof.CellOf(Grid, i);
+            if (Grid.Blocks[i] != 0 && p.Y < height)
+            {
+                var (tint, glow) = Grid.Mods.TryGetValue(i, out var m) ? m : (0, 0);
+                to.Set(p.X, p.Y, p.Z, Grid.Blocks[i], tint, glow, StructureLookProof.ShapeOf(Grid, i));
+            }
+        }
+
+        return this with { Grid = to };
+    }
 }
 
 /// <summary>
@@ -304,12 +321,14 @@ internal static class StructureLookProof
 
     // ---------------------------------------------------------------- 6: nothing hangs free
 
-    /// <summary>Every added cell touches what stands, in eighths; every ladder, slim lamp and sign keeps the full cube behind it.</summary>
+    /// <summary>Every added cell touches what stands or lies on the ground, in eighths; every ladder, slim lamp and sign keeps the full cube behind it.</summary>
     public static List<string> NothingHangs(LookView before, LookView after)
     {
         var (a, b) = (before.Grid, after.Grid);
         var changed = Changed(before, after);
-        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0));
+        bool OnGround(int i) => CellOf(b, i) is var p && after.Ground.Grounded && p.Y == after.Ground.FloorAt(p.X, p.Z) + 1
+            && StructureLookForms.Contact(ShapeOf(b, i), 0, 0, -1, 0) > 0; // the ground itself is not always part of a building
+        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0 && !OnGround(i)));
         for (bool found = true; found;)
         {
             var held = loose.Where(i => HullEdgeForms.Sides.Any(d => Next(b, i, d) is { } at && b.Blocks[at] != 0 && !loose.Contains(at)
