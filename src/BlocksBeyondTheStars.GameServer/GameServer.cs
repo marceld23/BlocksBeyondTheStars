@@ -1135,36 +1135,15 @@ public sealed partial class GameServer
 
         // Per-player travel: only THIS player moves. Other players stay on their own worlds.
         string oldLoc = session.CurrentLocationId;
-
-        // #3139: build the destination FIRST, then close the flight. SpaceClosed goes out at once, the WorldReset only after
-        // this; a cold world takes seconds to build, and with the flight closed first the client finished its landing
-        // descent and stood on the OLD world's still-loaded chunks for those seconds. Leaving the flight can send a docked
-        // visitor home (another world load), so the destination is made the active world again afterwards.
-        LoadWorld(body.PlanetType!, body.Id); // loads/initialises the destination + sets the Active cursor
-        LeaveSpace(session.State.PlayerId);
-        SetActiveWorld(body.Id);
-        session.CurrentLocationId = body.Id;
-        OnMarkerOwnerLeftWorld(session, oldLoc, disconnected: false); // the players left behind lose this player's pings (#1293)
+        MoveSessionToBody(session, body);
 
         // #2493: a fleet admin's /goto is a teleport, not a voyage — booked like an observer's arrival: no jump achievement,
         // no story milestone, no frontier growth, no explorer credit. (The admin's finale shortcut, which drives the arc on
         // purpose, keeps the full arrival.)
-        bool silentArrival = session.Spectating || adminTeleport;
-        if (hyperjump && !silentArrival)
-        {
-            OnAchievementHyperjump(session);        // "Jump Pilot" (#1102)
-            RecordStoryMilestone("hyperjump:first"); // the save's first jump between stars advances the arc (#1105)
-            RaiseGameEvent(session, GameEventKeys.HyperjumpAny, body.SystemId); // #2465
-        }
-
-        MarkArrivedOnBody(session, body.Id, silent: silentArrival); // landed here → a quick-travel target + its system now known
+        BookHyperjumpAndVisit(session, body, hyperjump, silent: session.Spectating || adminTeleport);
 
         // Park this player's own ship object on the destination world before placing them.
         SetCurrent(session);
-        if (_ship is not null)
-        {
-            _ship.CurrentLocationId = body.Id; // keep the ship's body in sync so a later launch rises off THIS body (B48)
-        }
 
         // An observer arrives with no ship and no announcement (issue #487).
         if (_config.PlaceStarterShip && !session.Spectating)
@@ -1173,82 +1152,15 @@ public sealed partial class GameServer
         }
 
         var (systemName, planetName) = ActiveLocationNames();
+        BookLanding(session, body, LandingContext(quickTravel, adminBypass));
+        var feet = StandAtShip(session, clearSentChunks: true);
         if (!session.Spectating)
         {
-            OnPlayerTravelled(session, body.Id, body.Name); // complete any "travel to a place" mission objective (item 31) — #3502: not by watching
-
-            if (IsGuardianSystemLocation(body.Id))
-            {
-                TryStartStoryTrack(session); // #2470: never leave a player in the finale without its story
-            }
-
-            ShipAiOnTravelled(session); // VEGA onboarding: a landing after the first launch + world-type flavour
-            RaiseGameEvent(session, GameEventKeys.TravelLanded, LandingContext(quickTravel, adminBypass)); // #2465
-        }
-
-        var pad = PlayerPad(session); // the pad claimed above (item 38)
-        int surfaceY = PadSurfaceY(pad.CenterX, pad.CenterZ); // the ship placement's height: median, raised over player builds (#1318)
-        var spawn = _shipPlaced ? _healTank : new Vector3f(pad.CenterX + 0.5f, surfaceY + 2f, pad.CenterZ + 0.5f);
-        session.State.Position = spawn;
-        session.AwaitingSpawnAdopt = true; // #865: the client still streams its pre-landing pose for a beat
-        session.Streaming.SentChunks.Clear();
-        if (!session.Spectating)
-        {
-            session.State.RespawnPoint = _shipPlaced ? _healTank : spawn;
-            session.State.AboardShip = true;
-            BroadcastShipTransit(session, body.Id, pad.CenterX + 0.5f, surfaceY, pad.CenterZ + 0.5f, landing: true); // others see the descent (item 38)
+            ShowTouchdownToOthers(session);
         }
 
         Send(session, new WorldReset { PlanetType = body.PlanetType!, PlanetName = planetName, SystemName = systemName, Hyperjump = hyperjump, LocationId = session.CurrentLocationId });
-        // The parked ship objects and the ground go out BEFORE the position (#1450): the client settles the
-        // moment it knows where it is, and the deck it is meant to stand on has to exist by then — with the
-        // ship arriving after the snap, the terrain under the pad answered the ground check and the player
-        // sank through the deck. The RespawnNotice puts the landing on the strict "feet on a floor" settle
-        // (the same channel the touchdown from flight uses, #971) instead of the loose world-spawn one.
-        SendLandedShips(session); // every parked ship object on this world (incl. the player's own)
-        StreamFootingNow(session, spawn);
-        SendPlayerState(session);
-        Send(session, new RespawnNotice { X = spawn.X, Y = spawn.Y, Z = spawn.Z, Reason = "@srv.land.touchdown" });
-        SendShipCombatStatus(session);
-        SendShipPlacement(session);
-        SendShipStations(session);
-        SendStationsInReach(session); // #1070: the Tab-menu gates start from the server truth, not a guess
-        SendPlanetPois(session);
-        SendEnvironment(session);
-        if (!session.Spectating)
-        {
-            // Observers watch the world as it is: they neither seed fauna around themselves nor bring pets
-            // along, both of which would be visible changes made by an invisible person (issue #487).
-            QueueFaunaSeed(session); // arrive to a living world, once its ground has streamed in (#2960)
-            SpawnCompanionsForSession(session); // re-materialise the player's pets if this is their companions' home world
-        }
-
-        SendCreatures(session);
-        SendCompanions(session); // the player's full companion roster (for the Companions menu tab)
-        SendDoors(session);
-        SendDataCubes(session); // minigame download cubes on this body
-        SendNetFragments(session); // story net fragments on this body (P2)
-        SendVegaObjective(session); // the story objective is per body — "a fragment is HERE" (#1110)
-        SendFactories(session); // factories on this body (animated machines + production terminals)
-        SendLandmarks(session); // #3494/#3497: the landmark's far silhouette and its sound emitters
-        SendBeacons(session);
-        SendMarkers(session); // the new body's markers (#1217) — the old world's set is stale now
-        SendBeams(session); // placed beam blocks (teleporter pads) on this body
-        SendCrystalNet(session); // #2046: the Crystal Net lists of this world
-        SendRails(session);      // #2113: the rail lines and trains of this world
-        SendBases(session); // player-founded bases on this body (Grundstein markers)
-        MigrateSettlementMemory(session); // #2598: this body's old shared villager entries become people (once)
-        BroadcastLandingPads(session); // the arrival claimed a pad — everyone's map must show it (#1020)
-        SendContainers(session);
-        SendStarMap(session);
-        SendSystemWeather(session); // #2173: the live weather of the system's bodies (sky bodies, maps)
-        SendShipRepairStatus(session); // the repair panel follows the ship, not the last console press (#1561)
-        SyncAppearance(session); // faces + body paintings both ways — appearance is per-world state (#982)
-        if (body.Id == GuardianCoreBodyId)
-        {
-            SendDuelNodeTo(session); // #2478: a duel running at the core shows its current node to whoever lands there
-        }
-
+        SendWorldSnapshot(session, feet, airborne: false);
         Send(session, new ServerMessage
         {
             Text = hyperjump

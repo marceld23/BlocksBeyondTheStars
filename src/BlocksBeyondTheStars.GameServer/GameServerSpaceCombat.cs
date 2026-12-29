@@ -3268,6 +3268,7 @@ public sealed partial class GameServer
         // stamping the first landing on a pad the pilot never claimed — including one a trader was parked on.
         // A pilot arriving in flight holds no pad; they claim one when they land, like every other arrival.
         session.HoldNoPad(); // #3069: a base pad claim stays behind with the body too
+        session.Flight.BodyNotBooked = false; // #4790: …and so does a body the pilot only flew over
         SetCurrent(session);
         if (_ship is not null)
         {
@@ -3386,9 +3387,7 @@ public sealed partial class GameServer
 
             LeaveSpace(session.State.PlayerId);
             RelocateToAssignedPad(session); // set the player + their ship down on the claimed pad
-            // #2465: setting down on the body you launched from is a landing too (VEGA's old "land" lesson only
-            // counted a landing elsewhere; the tutorial's "any landing after a launch" includes this one).
-            RaiseGameEvent(session, GameEventKeys.TravelLanded, LandingContext(quickTravel: false, adminBypass: false));
+            BookTouchdown(session);
             CheckpointSave("landed (returned to surface)"); // auto-save on landing
             return;
         }

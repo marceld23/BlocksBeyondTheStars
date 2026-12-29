@@ -284,6 +284,7 @@ public sealed partial class GameServer
         }
 
         session.CurrentLocationId = p.CustomSpawnBodyId;
+        session.Flight.BodyNotBooked = false; // #4790: a body the pilot only flew over stays behind
         MarkArrivedOnBody(session, p.CustomSpawnBodyId);
         p.Position = p.CustomSpawnPoint;
         p.RespawnPoint = _shipPlaced ? _healTank : p.RespawnPoint;
