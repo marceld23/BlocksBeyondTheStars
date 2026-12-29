@@ -36,8 +36,9 @@ internal sealed class RailHallLook
     /// <summary>Whether the list applies: a profile that stands in for the halls' own one in a test brings none.</summary>
     private static bool Applies => LookProfiles.Swap is null;
 
-    /// <summary>The working hall and what is left of the abandoned one: the roof slopes off all round, and braces hold it at the posts of
-    /// the outer rows <paramref name="v0"/> and <paramref name="v1"/>.</summary>
+    /// <summary>The working hall and what is left of the abandoned one, from row <paramref name="v0"/> to row <paramref name="v1"/>: the
+    /// roof slopes off at both ends and over the rows of posts, and braces hold it at the posts. A hall with one platform ends in glass
+    /// over the track; that side keeps its upright panes.</summary>
     public void DressHall(int v0, int v1)
     {
         if (!Applies)
@@ -46,7 +47,7 @@ internal sealed class RailHallLook
         }
 
         int length = RailStationGenerator.Length, roof = RailStationGenerator.Height - 1;
-        CutRoof(roof, length, v0, v1);
+        CutRoof(roof, length, v0, v1, RailStationGenerator.Width - 1);
         foreach (int u in RailStationGenerator.PostsU)
         {
             foreach (var (row, inward) in new[] { (0, 1), (RailStationGenerator.Width - 1, -1) })
@@ -59,7 +60,7 @@ internal sealed class RailHallLook
     }
 
     /// <summary>The Guardian hall: heavy eaves. The roof slopes off all round; below it a lintel as deep as a block runs from post to
-    /// post, sloped inside, and thickens to a haunch at every post.</summary>
+    /// post, with braces under it.</summary>
     public void DressGuardianHall()
     {
         if (!Applies)
@@ -68,16 +69,13 @@ internal sealed class RailHallLook
         }
 
         int length = GuardianStationGenerator.Length, last = GuardianStationGenerator.Width - 1, roof = GuardianStationGenerator.Height - 1;
-        foreach (var (row, inward) in new[] { (0, 1), (last, -1) })
+        foreach (int row in new[] { 0, last })
         {
-            for (int u = 1; u < length - 1; u++)
+            for (int u = 0; u < length; u++)
             {
-                ushort block = At(u, roof, row);
-                bool post = Solid(u, roof - 2, row);
-                bool haunch = Solid(u - 1, roof - 2, row) || Solid(u + 1, roof - 2, row);
-                if (!post && block != 0)
+                if (!Solid(u, roof - 1, row))
                 {
-                    Put(u, roof - 1, row, block, haunch ? 0 : Slope(Down, Across(inward)));
+                    Put(u, roof - 1, row, At(u, roof, row), 0);
                 }
             }
 
@@ -91,7 +89,7 @@ internal sealed class RailHallLook
             }
         }
 
-        CutRoof(roof, length, 0, last);
+        CutRoof(roof, length, 0, last, last);
     }
 
     /// <summary>The roof of the wagon that sank onto the bed of the abandoned hall falls to both sides.</summary>
@@ -109,18 +107,19 @@ internal sealed class RailHallLook
     private static readonly Vector3i Up = new(0, 1, 0);
     private static readonly Vector3i Down = new(0, -1, 0);
 
-    private void CutRoof(int y, int length, int v0, int v1)
+    private void CutRoof(int y, int length, int v0, int v1, int lastPosts)
     {
         for (int u = 0; u < length; u++)
         {
             for (int v = v0; v <= v1; v++)
             {
-                Cut(u, y, v, u == 0 ? -1 : u == length - 1 ? 1 : 0, v == v0 ? -1 : v == v1 ? 1 : 0);
+                Cut(u, y, v, u == 0 ? -1 : u == length - 1 ? 1 : 0, v == 0 ? -1 : v == lastPosts ? 1 : 0);
             }
         }
     }
 
-    /// <summary>Slopes a block of a roof's edge off toward the open side or sides, while the roof behind it still stands.</summary>
+    /// <summary>Slopes a block of a roof's edge off toward the open side or sides. What holds the slope is the roof behind it or, where that
+    /// fell, the edge it is a piece of; a corner of which one edge fell slopes like the edge that is left.</summary>
     private void Cut(int u, int y, int v, int lowU, int lowV)
     {
         if ((lowU == 0 && lowV == 0) || !TakesForm(u, y, v))
@@ -128,14 +127,18 @@ internal sealed class RailHallLook
             return;
         }
 
-        bool held = (lowU == 0 || Solid(u - lowU, y, v)) && (lowV == 0 || Solid(u, y, v - lowV));
-        if (held)
+        bool alongU = lowU == 0 ? Solid(u - 1, y, v) || Solid(u + 1, y, v) : Solid(u - lowU, y, v);
+        bool alongV = lowV == 0 ? Solid(u, y, v - 1) || Solid(u, y, v + 1) : Solid(u, y, v - lowV);
+        if (lowU != 0 && lowV != 0 && alongU && alongV)
         {
-            Put(u, y, v, At(u, y, v), lowU == 0 ? Slope(Up, Across(lowV)) : lowV == 0 ? Slope(Up, Along(lowU))
-                : HullEdgeForms.OuterCorner(Up, Along(lowU), Across(lowV)));
+            Put(u, y, v, At(u, y, v), HullEdgeForms.OuterCorner(Up, Along(lowU), Across(lowV)));
+        }
+        else if (alongU || alongV)
+        {
+            bool across = lowU == 0 || (lowV != 0 && alongU);
+            Put(u, y, v, At(u, y, v), Slope(Up, across ? Across(lowV) : Along(lowU)));
         }
     }
-
     /// <summary>A brace in the corner between a post and what lies on it, falling away from the post toward (towardU, towardV).</summary>
     private void Brace(int postU, int y, int postV, int towardU, int towardV)
     {

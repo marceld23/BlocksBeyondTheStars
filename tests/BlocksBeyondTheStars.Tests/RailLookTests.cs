@@ -86,7 +86,7 @@ public sealed class RailLookTests
         var (before, after) = (LookView.Of(old), LookView.Of(refined));
         Assert.Empty(StructureLookProof.Same(LookView.Of(Build(0)), before));
         Assert.Empty(StructureLookProof.Same(after, LookView.Of(Build(Refined))));
-        Assert.Empty(Wrong(before, after, LookProfiles.Rail, minimum: 50));
+        Assert.Empty(Wrong(before, after, LookProfiles.Rail, minimum: 40));
 
         int v0 = RailStationGenerator.FirstV(platforms);
         for (int u = 0; u < RailStationGenerator.Length; u++)

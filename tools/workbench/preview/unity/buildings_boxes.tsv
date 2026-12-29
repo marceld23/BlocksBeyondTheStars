@@ -111,6 +111,7 @@ monument_gate	-6	0	-2	7	13	3
 monument_watchtower	-2	0	-2	2	13	2
 monument_ziggurat	-6	0	-6	7	6	7
 pioneer_outpost	-6	0	-8	3	4	9
+rail_hall_street	-10	0	-3	10	6	4
 rail_station	-10	0	-5	10	6	6
 ruin_maze	-60	0	-60	60	25	60
 ruin_rail	-16	0	-5	16	6	6
