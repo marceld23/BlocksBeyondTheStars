@@ -46,10 +46,11 @@ public static class StationKitExterior
     /// every station composed before has, unchanged.</param>
     /// <param name="purpose">#3871: the station's purpose ("" = none); a station with one gets its purpose's own hull parts
     /// after every other piece (<see cref="StationKitPurposeParts"/>).</param>
+    /// <param name="trim">Takes the forms the pieces get in a world with refined structures; null = plain blocks (#4811).</param>
     /// <returns>How many purpose parts found room (0 without a purpose).</returns>
     public static int Apply(Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set, int w, int h, int l,
         IReadOnlyList<(Vector3i Min, Vector3i Max)> modules, int solarWings, int antennas, int domes, GameContent content, Random rng,
-        bool clearOfWindows = false, string purpose = "")
+        bool clearOfWindows = false, string purpose = "", StationTrim? trim = null)
     {
         ushort hull = content.GetBlock("iron_wall")?.NumericId.Value ?? 0;
         if (hull == 0 || modules.Count == 0)
@@ -164,7 +165,7 @@ public static class StationKitExterior
                 break;
             }
 
-            if (TryDome(modules[i], solid: i == 0, Free, get, set, hull, glass, light))
+            if (TryDome(modules[i], solid: i == 0, Free, get, set, hull, glass, light, trim))
             {
                 usedRoofs.Add(i);
                 placedDomes++;
@@ -194,7 +195,7 @@ public static class StationKitExterior
                     break;
                 }
 
-                if (TryAntenna(modules[i], rng, Free, get, set, dark, light))
+                if (TryAntenna(modules[i], rng, Free, get, set, dark, light, trim))
                 {
                     placedAntennas++;
                     progress = true;
@@ -203,7 +204,7 @@ public static class StationKitExterior
         }
 
         // Last: no draw of the older pieces moves, and a station without a purpose draws nothing more.
-        return purpose.Length > 0 ? StationKitPurposeParts.Place(purpose, modules, Free, Opaque, get, set, content, rng) : 0;
+        return purpose.Length > 0 ? StationKitPurposeParts.Place(purpose, modules, Free, Opaque, get, set, content, rng, trim) : 0;
     }
 
     /// <summary>The space in front of every force-field wall patch that opens to the outside (a hangar mouth — the ship's
@@ -305,7 +306,7 @@ public static class StationKitExterior
     /// <summary>A stepped dome on a module's roof: three rings, each a block narrower, capped flat with a light in the
     /// middle. The start module gets a solid hull cupola, every other module a glass observation dome.</summary>
     private static bool TryDome((Vector3i Min, Vector3i Max) box, bool solid, Func<int, int, int, bool> free,
-        Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort glass, ushort light)
+        Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort glass, ushort light, StationTrim? trim)
     {
         var (min, max) = box;
         int x0 = min.X + 1, x1 = max.X - 1, z0 = min.Z + 1, z1 = max.Z - 1;
@@ -337,6 +338,7 @@ public static class StationKitExterior
             int rx0 = x0 + r, rx1 = x1 - r, rz0 = z0 + r, rz1 = z1 - r;
             int y = max.Y + 1 + r;
             bool cap = r == MarginTop - 1;
+            trim?.Ring(rx0, rx1, rz0, rz1, y, solid ? hull : glass);
             for (int x = rx0; x <= rx1; x++)
                 for (int z = rz0; z <= rz1; z++)
                 {
@@ -358,7 +360,7 @@ public static class StationKitExterior
 
     /// <summary>An antenna mast on a free corner of a module's roof: two carbon segments and a light on top.</summary>
     private static bool TryAntenna((Vector3i Min, Vector3i Max) box, Random rng, Func<int, int, int, bool> free,
-        Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set, ushort dark, ushort light)
+        Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set, ushort dark, ushort light, StationTrim? trim)
     {
         var (min, max) = box;
         var corners = new List<(int X, int Z)>
@@ -389,6 +391,7 @@ public static class StationKitExterior
                 set(x, max.Y + 1 + r, z, r == MarginTop - 1 ? light : dark, 0, 0, 0);
             }
 
+            trim?.Mast(x, z, max.Y + 1, max.Y + MarginTop - 1, dark);
             return true;
         }
 
