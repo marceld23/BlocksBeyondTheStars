@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "Handelaar {name} is in de buurt geland — kom handelen!",
   "srv.trader.approaching_far": "Een handelsschip komt binnen om te landen ongeveer {0} m naar het {1} — kijk die kant op!",
   "srv.trader.landed_far": "Handelaar {name} is geland op ongeveer {0} m naar het {1} — kom handelen!",
-  "srv.trader.descending": "Handelaar {name} landt op {0} — kijk hoe het schip naar beneden duikt!",
+  "srv.trader.descending": "Handelaar {name} landt op {0} — kijk hoe het schip naar beneden vliegt!",
   "srv.companion.fed": "{name} knabbelt blij. Jullie band groeit.",
   "srv.companion.bond_full": "{name} kan niet meer van je houden.",
   "srv.companion.fed_recently": "{name} is nog aan het kauwen — geef het even.",

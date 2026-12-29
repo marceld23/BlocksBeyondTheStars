@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "Le marchand {name} a atterri à proximité — viens commercer !",
   "srv.trader.approaching_far": "Un vaisseau marchand arrive pour atterrir à environ {0} m vers le {1} — regarde par là !",
   "srv.trader.landed_far": "Le marchand {name} a atterri à environ {0} m vers le {1} — viens commercer !",
-  "srv.trader.descending": "Le commerçant {name} atterrit sur {0} — regarde le vaisseau plonger !",
+  "srv.trader.descending": "Le commerçant {name} atterrit sur {0} — regarde le vaisseau descendre !",
   "srv.companion.fed": "{name} grignote joyeusement. Votre lien augmente.",
   "srv.companion.bond_full": "{name} ne pourrait pas t'aimer plus.",
   "srv.companion.fed_recently": "{name} est encore en train de mâcher — donne-lui une minute.",

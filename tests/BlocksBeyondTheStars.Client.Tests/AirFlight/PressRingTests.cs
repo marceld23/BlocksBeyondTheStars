@@ -9,22 +9,56 @@ namespace BlocksBeyondTheStars.Client.Tests.AirFlight;
 /// <summary>#4793: the ring that fills while the pilot keeps pushing.</summary>
 public sealed class PressRingTests
 {
-    [Fact]
-    public void ThePushThatBroughtTheShipHere_FillsNothing_UntilItWasLetGo()
+    /// <summary>Whoever flies at a planet and just goes on dives in too: a second later than with a new push, and only once.</summary>
+    [Theory]
+    [InlineData(10)]
+    [InlineData(60)]
+    [InlineData(240)]
+    public void ThePushThatBroughtTheShipHere_CountsASecondLater(int fps)
     {
         var ring = new PressRing();
-        for (int i = 0; i < 300; i++)
+        for (int i = 0; i < fps * 0.9f; i++)
         {
-            Assert.False(ring.Step(true, true, 1f / 60f));
+            Assert.False(ring.Step(true, true, 1f / fps));
         }
 
         Assert.Equal(0f, ring.Fill);
         Assert.False(ring.Armed);
 
+        int frames = 0, full = 0;
+        for (int i = 0; i < fps * 8; i++)
+        {
+            frames += full == 0 ? 1 : 0;
+            full += ring.Step(true, true, 1f / fps) ? 1 : 0;
+        }
+
+        Assert.InRange((0.9f * fps + frames) / fps, 2.9f, 3.2f);
+        Assert.Equal(1, full);
+    }
+
+    [Fact]
+    public void ANewPush_CountsAtOnce()
+    {
+        var ring = new PressRing();
+        ring.Step(true, true, 0.1f);
         ring.Step(true, false, 1f / 60f);
         Assert.True(ring.Armed);
         ring.Step(true, true, 0.1f);
         Assert.True(ring.Fill > 0f);
+    }
+
+    /// <summary>Along the planet instead of at it: that push never begins to count.</summary>
+    [Fact]
+    public void AnOldPushTheWrongWay_NeverCounts()
+    {
+        var ring = new PressRing();
+        for (int i = 0; i < 600; i++)
+        {
+            Assert.False(ring.Step(true, true, 1f / 60f, counts: false));
+        }
+
+        Assert.False(ring.Armed);
+        Assert.Equal(0f, ring.Fill);
     }
 
     /// <summary>Two seconds, whether the machine draws 10 or 240 pictures a second.</summary>
@@ -64,7 +98,7 @@ public sealed class PressRingTests
     [Fact]
     public void WhereItGoesOn_ThePushCountsAtOnce_AndOnlyOnce()
     {
-        var ring = new PressRing(goesOn: true);
+        var ring = new PressRing(patience: 0f);
         ring.Step(false, true, 1f / 60f);
         int full = 0;
         for (int i = 0; i < 600; i++)

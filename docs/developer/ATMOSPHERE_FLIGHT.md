@@ -165,8 +165,8 @@ of a batch in one frame and the rest later.
 
 1. `FarLandApproach` sees a body ahead of the nose (`AheadUnits` 400, `AheadDegrees` 40) and sends `AtmosphereApproachIntent`,
    again every 5 s. The server begins to calculate the body; the client begins to build its land.
-2. The pilot flies at the body, lets the forward control go once and pushes on: `PressRing` fills in 2 s. The nose may be up to
-   40° off (`DiveRing.MaxNoseAngle`). The push that brought the ship here never counts. The ring is off during the landing steps of
+2. The pilot flies at the body and pushes on: the ring is there at once, and `PressRing` fills in 2 s. The push that brought the ship
+   here counts after one second more, a new one at once. The nose may be up to 40° off (`DiveRing.MaxNoseAngle`). The ring is off during the landing steps of
    the tutorial. The window with the landing pads offers the same way down as a button (`DiveRing.WayDown`,
    `LandingPadChooser.FlyDown.cs`), by the same rules but without the push. Only a body with air says "dive in"
    (`AirRumble.ThicknessOf`).

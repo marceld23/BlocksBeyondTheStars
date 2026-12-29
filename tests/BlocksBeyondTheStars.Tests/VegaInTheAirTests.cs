@@ -88,6 +88,43 @@ public sealed class VegaInTheAirTests : IDisposable
         Assert.Equal(1, Said().Count(k => k == Puzzled));
     }
 
+    /// <summary>"One key takes you there" is only said about a pad the player may use.</summary>
+    [Fact]
+    public void APadSomebodyElseStandsOn_IsNoPadToLandOn()
+    {
+        TrainingDone();
+        var (x, z) = APad();
+        var at = new Vector3f(x, 0f, z);
+        int circumference = _arena.Server.World.Circumference;
+        foreach (var pad in _arena.Server.LandingPadsOfForTest(_ada).Where(p => WorldConstants.WrapDistanceSquared(
+                     at, new Vector3f(p.CenterX, 0f, p.CenterZ), circumference) <= 600f * 600f).ToList())
+        {
+            var guest = _arena.Join("Guest" + pad.Index);
+            guest.AssignedPadIndex = pad.Index;
+            Assert.Equal(_ada.CurrentLocationId, guest.CurrentLocationId);
+        }
+
+        _arena.LiftOff(_ada);
+        StayOver((x, z));
+        Wait(60);
+        Wait(60);
+        Assert.DoesNotContain(Pads, Said());
+        Assert.Contains(Puzzled, Said()); // old it is all the same
+    }
+
+    [Fact]
+    public void TheBasicTraining_GoesFirst_InTheAirToo()
+    {
+        TrainingAt("b6.1");
+        FlyLongOverAPad();
+        Assert.DoesNotContain(SvGameServer.OldPadsPuzzledKey, _ada.State.Milestones);
+
+        TrainingDone(); // time goes by in there, and she may say it at once
+        Wait(30);
+        Wait(60);
+        Assert.Contains(SvGameServer.OldPadsPuzzledKey, _ada.State.Milestones);
+    }
+
     [Fact]
     public void WhoeverKnowsTheService_HearsWhoBuiltThePads_AndNotTheRiddleAnyMore()
     {

@@ -24,10 +24,8 @@ public sealed partial class GameServer
     /// <summary>Seconds after the start of a flight, and after VEGA's last line, before she says more about flying.</summary>
     internal const double AirTalkPauseSeconds = 25.0;
 
-    /// <summary>How far away a landing pad counts as nearby: the client marks pads up to here.</summary>
-    internal const float AirPadsNearbyRange = 1200f;
-
-    /// <summary>How far away an old pad is in sight from the air: inside the drawn land on every graphics level.</summary>
+    /// <summary>How far away a pad is in sight from the air: inside the drawn land on every graphics level, so the client marks it too.
+    /// </summary>
     internal const float OldPadsInSightRange = 500f;
 
     /// <summary>The per-player key of "VEGA wondered who levelled the pads".</summary>
@@ -61,12 +59,13 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!session.State.Milestones.Contains("vega:hint:air_pads") && PadWithin(session, AirPadsNearbyRange))
+        if (!session.State.Milestones.Contains("vega:hint:air_pads") && PadWithin(session, toLandOn: true))
         {
             ShipAiHintOnce(session, "air_pads");
         }
 
-        if (!VegaJustSpoke(session) && NextOldPadsLine(session) is { } line && OldPadsHere(session) && PadWithin(session, OldPadsInSightRange))
+        if (!VegaJustSpoke(session) && NextOldPadsLine(session) is { } line && OldPadsHere(session) && !TutorialPackRunning(session)
+            && PadWithin(session, toLandOn: false))
         {
             TellOfOldPads(session, line);
         }
@@ -81,8 +80,8 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>After a landing on an old pad, for whoever never saw one from the air. The basic training goes first: its own lines
-    /// come with the same landing.</summary>
+    /// <summary>After a landing on an old pad, for whoever never saw one from the air. The basic training goes first, here as in the
+    /// air: its own lines come with the same landing.</summary>
     private void ShipAiOnOldPad(PlayerSession session)
     {
         if (NextOldPadsLine(session) is { } line && OldPadsHere(session) && !TutorialPackRunning(session)
@@ -105,15 +104,18 @@ public sealed partial class GameServer
         => _world.Planet is { Void: false, IsGasWorld: false, CityWorld.Length: 0 }
            && _galaxy?.FindBody(session.CurrentLocationId) is { Kind: CelestialKind.Planet };
 
-    /// <summary>Whether a landing pad of the active world lies within a distance of the player, height left aside. A pad under water
-    /// or in lava cannot be seen and does not count.</summary>
-    private bool PadWithin(PlayerSession session, float range)
+    /// <summary>Whether the player has a landing pad of the active world in sight, height left aside. A pad under water or in lava
+    /// cannot be seen and does not count; <paramref name="toLandOn"/> leaves out those somebody else stands on or keeps closed.</summary>
+    private bool PadWithin(PlayerSession session, bool toLandOn)
     {
         var at = session.State.Position;
         foreach (var pad in _landingPads)
         {
             var centre = new Vector3f(pad.CenterX + 0.5f, at.Y, pad.CenterZ + 0.5f);
-            if (!pad.Wet && !pad.Molten && WorldConstants.WrapDistanceSquared(at, centre, _world.Circumference) <= range * range)
+            if (!pad.Wet && !pad.Molten
+                && WorldConstants.WrapDistanceSquared(at, centre, _world.Circumference) <= OldPadsInSightRange * OldPadsInSightRange
+                && !(toLandOn && (PadOccupiedByOther(_world.LocationId, pad.Index, session.State.PlayerId)
+                    || CommunalPadClosed(_world.LocationId, pad, session.State.PlayerId))))
             {
                 return true;
             }

@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "Tüccar {name} yakında indi — gel ve ticaret yap!",
   "srv.trader.approaching_far": "Bir tüccar gemisi yaklaşık {0} m {1} yönüne iniş yapıyor — o yöne bak!",
   "srv.trader.landed_far": "{name} adlı tüccar yaklaşık {0} m {1} yönüne indi — gel ve ticaret yap!",
-  "srv.trader.descending": "Tüccar {name} {0} üzerine iniş yapıyor — geminin dalışını izle!",
+  "srv.trader.descending": "Tüccar {name} {0} üzerine iniş yapıyor — geminin aşağı inişini izle!",
   "srv.companion.fed": "{name} memnuniyetle çiğniyor. Bağınız artıyor.",
   "srv.companion.bond_full": "{name} sana daha fazla sevgi besleyemezdi.",
   "srv.companion.fed_recently": "{name} hâlâ çiğniyor — bir dakika ver.",

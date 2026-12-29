@@ -70,6 +70,18 @@ public sealed class AirTextTests
         Assert.Empty(Missing(Story(code), StoryKeys));
     }
 
+    /// <summary>The first lesson about flying names a button of the cockpit; it must be called that in every language.</summary>
+    [Fact]
+    public void TheFirstLaunch_NamesTheButtonThatIsThere()
+    {
+        foreach (string file in Directory.GetFiles(Path.Combine(ClientTestPaths.DataDir(), "locales"), "*.json"))
+        {
+            string code = Path.GetFileNameWithoutExtension(file);
+            string button = Placeholder.Replace(Core(code)["ui.launch.orbit"], string.Empty).Trim(' ', '(', ')', '\uFF08', '\uFF09');
+            Assert.Contains(button, Table("stories", "tutorial", "locales", code + ".json")["story.tutorial.b6.launch.start"]);
+        }
+    }
+
     [Fact]
     public void EnglishAndGerman_HaveTheSamePlaceholders()
     {

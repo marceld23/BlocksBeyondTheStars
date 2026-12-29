@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "Kupiec {name} wylądował w pobliżu — chodź handlować!",
   "srv.trader.approaching_far": "Statek kupca nadlatuje, by wylądować około {0} m na {1} — spójrz tam!",
   "srv.trader.landed_far": "Kupiec {name} wylądował około {0} m na {1} — chodź i handluj!",
-  "srv.trader.descending": "Kupiec {name} ląduje na {0} — patrz, jak statek nurkuje!",
+  "srv.trader.descending": "Kupiec {name} ląduje na {0} — patrz, jak statek leci w dół!",
   "srv.companion.fed": "{name} chętnie przeżuwa. Twoja więź rośnie.",
   "srv.companion.bond_full": "{name} nie mogłoby być do ciebie bardziej przywiązane.",
   "srv.companion.fed_recently": "{name} wciąż żuje — odczekaj chwilę.",

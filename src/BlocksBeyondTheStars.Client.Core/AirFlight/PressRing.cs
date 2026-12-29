@@ -14,15 +14,16 @@ public sealed class PressRing
     /// <summary>The longest step that counts, so that a hitch cannot fill the ring.</summary>
     private const float MaxStep = 0.25f;
 
-    private readonly bool _goesOn;
-    private bool _spent; // this push has filled the ring already
+    private readonly float _patience;
+    private float _pushed; // how long the push that brought the ship here has gone on
+    private bool _spent;   // this push has filled the ring already
 
     /// <param name="seconds">How long a push takes to fill the ring.</param>
-    /// <param name="goesOn">The push that brought the ship here counts.</param>
-    public PressRing(float seconds = 2f, bool goesOn = false)
+    /// <param name="patience">How long the push that brought the ship here must go on before it counts as well.</param>
+    public PressRing(float seconds = 2f, float patience = 1f)
     {
         Seconds = seconds;
-        _goesOn = goesOn;
+        _patience = patience;
     }
 
     /// <summary>How long a push takes to fill the ring.</summary>
@@ -31,7 +32,7 @@ public sealed class PressRing
     /// <summary>0 to 1.</summary>
     public float Fill { get; private set; }
 
-    /// <summary>The push was let go once while the ring was offered, so the next push counts.</summary>
+    /// <summary>The push counts: it is a new one, or the old one has gone on for long enough.</summary>
     public bool Armed { get; private set; }
 
     /// <summary>One frame; true once, when the ring is full. <paramref name="counts"/> false = the pilot pushes, but not the right
@@ -51,10 +52,13 @@ public sealed class PressRing
             return false; // a held clock neither fills nor empties
         }
 
-        if (!pressing || (_goesOn && !_spent))
+        if (!Armed && pressing && counts && !_spent)
         {
-            Armed = true;
+            Armed = _pushed >= _patience;
+            _pushed += step;
         }
+
+        Armed |= !pressing;
 
         if (!pressing || !Armed || !counts)
         {
@@ -70,6 +74,7 @@ public sealed class PressRing
 
         Fill = 1f;
         Armed = false;
+        _pushed = 0f;
         _spent = true;
         return true;
     }
@@ -77,6 +82,7 @@ public sealed class PressRing
     public void Reset()
     {
         Fill = 0f;
+        _pushed = 0f;
         Armed = false;
     }
 }

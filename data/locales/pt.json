@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "O comerciante {name} pousou perto — venha negociar!",
   "srv.trader.approaching_far": "Uma nave comerciante está vindo pousar a cerca de {0} m para o {1} — olhe naquela direção!",
   "srv.trader.landed_far": "O comerciante {name} pousou a cerca de {0} m para o {1} — venha negociar!",
-  "srv.trader.descending": "O comerciante {name} está pousando em {0} — fique de olho enquanto a nave mergulha!",
+  "srv.trader.descending": "O comerciante {name} está pousando em {0} — veja a nave descer!",
   "srv.companion.fed": "{name} mastiga feliz. Seu vínculo aumenta.",
   "srv.companion.bond_full": "{name} não poderia gostar mais de você.",
   "srv.companion.fed_recently": "{name} ainda está mastigando — espere um minuto.",

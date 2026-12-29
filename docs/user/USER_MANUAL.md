@@ -590,8 +590,7 @@ There are two ways. The easy one: fly close to a planet, a moon or an asteroid, 
 anywhere** in the window with the landing pads. The other one needs no window:
 
 1. Fly at it until a **ring** appears: *"Keep going: dive in"* — or, where there is no air, *"Keep going: fly down to the surface"*.
-2. Let go of **W** for a moment, then push it again and keep it pushed for two seconds. The ring fills up. (Only want to look
-   closer? Then simply do not keep pushing.)
+2. Keep **W** pushed for about three seconds. The ring fills up. (Only want to look closer? Then let go: the ring runs empty again.)
 
 The air begins to glow, then clouds close around your ship (dust, where there is no air). When they open, the land lies below you — the
 real land, with its weather, its towns and the other players.

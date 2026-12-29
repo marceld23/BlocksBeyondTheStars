@@ -6916,7 +6916,7 @@
   "srv.trader.landed": "商人{name}已在附近降落——来交易吧！",
   "srv.trader.approaching_far": "一艘商人飞船正要在大约{0} 米{1}方向降落——朝那边看！",
   "srv.trader.landed_far": "商人 {name} 已在大约{0} 米{1}方向着陆——快去交易！",
-  "srv.trader.descending": "商人 {name} 正在降落在 {0} — 看着飞船俯冲进来！",
+  "srv.trader.descending": "商人 {name} 正在降落在 {0} — 看着飞船飞下来！",
   "srv.companion.fed": "{name}开心地啃着。你们的亲密度上升了。",
   "srv.companion.bond_full": "{name}再也不会更依恋你了。",
   "srv.companion.fed_recently": "{name}还在嚼——等一下再喂。",

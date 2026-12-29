@@ -134,8 +134,8 @@ namespace BlocksBeyondTheStars.Client
             // Open the window with Enter — or, on a pad, with d-pad up: the chat box was the last thing on the HUD a
             // controller could not reach at all (#1211/#1220). KeypadEnter stays a raw second key rather than a binding:
             // it is the SAME key to a player, not a second one to configure. Never in the frame the window closed: the
-            // Enter that sent a line must not open it again.
-            if (!WindowOpen && Time.frameCount != _closedFrame
+            // Enter that sent a line must not open it again. Nor may the Enter that pressed a button of a question.
+            if (!WindowOpen && Time.frameCount != _closedFrame && !Game.MenuInputHandledThisFrame
                 && (InputMap.Down(InputAction.OpenChat) || Input.GetKeyDown(KeyCode.KeypadEnter)))
             {
                 OpenInput();
