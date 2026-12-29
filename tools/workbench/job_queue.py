@@ -6,6 +6,7 @@
   uv run --no-project python tools/workbench/job_queue.py calc     <who> -- <command ...>   long calculations on one core
   uv run --no-project python tools/workbench/job_queue.py who                               who holds a lane, who waits
   uv run --no-project python tools/workbench/job_queue.py tests <1|2>                       how many plain test runs may run at once
+  uv run --no-project python tools/workbench/job_queue.py builds <1|2>                      how many plain builds may run at once
 
 Each lane runs one job at a time, first come, first served; the four lanes run beside each other. So there is one test run at a time,
 but a picture run may go on beside it. Two jobs that start Unity never run at once, whatever their lane. Heavy jobs and picture runs
@@ -13,6 +14,9 @@ also wait while somebody else has Unity or the game open: people come before the
 
 With "tests 2" (for the whole machine, until "tests 1") a second plain test run may go on beside the first, while enough memory is
 free. Unity, a player build and the game still have the heavy lane for themselves.
+
+"builds 2" opens a second place of the light lane in the same way, for "dotnet build" and the client compile check only. Two jobs that
+work in the same checkout never run at once, and the second place stays closed while Unity, a player build or the game has the heavy lane.
 
 All worktrees of the machine share the queue: its files are in %LOCALAPPDATA%/bbts-workbench/queue (BBTS_QUEUE_DIR overrides it).
 The locks are Windows file locks and end with the process that holds them, so a crash never blocks anybody.
@@ -30,11 +34,17 @@ import time
 LANES = ("heavy", "pictures", "light", "calc")
 SECOND = "heavy2"  # the second place of the heavy lane, for plain test runs only
 SECOND_NEEDS_GB = 10  # free memory; a test run with many servers takes several GB
+SECOND_BUILD = "light2"  # the second place of the light lane, for plain builds only
+SECOND_BUILD_NEEDS_GB = 6
+PLACES = {"heavy": SECOND, "light": SECOND_BUILD}
 WINDOWS = ("unity.exe", "blocksbeyondthestars.exe")
 HOME = pathlib.Path(os.environ.get("BBTS_QUEUE_DIR") or pathlib.Path(os.environ.get("LOCALAPPDATA", pathlib.Path.home())) / "bbts-workbench" / "queue")
 GIT_BASH = pathlib.Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git" / "usr" / "bin" / "bash.exe"
 
 PLAIN_TEST = re.compile(r"\bdotnet(\.exe)?\s+test\b", re.IGNORECASE)
+PLAIN_BUILD = re.compile(r"\bdotnet(\.exe)?\s+build\b|client_compile_check", re.IGNORECASE)
+BORROWED = re.compile(r"--reference[\s=]+\S+", re.IGNORECASE)  # a checkout a job only reads
+ABSOLUTE = re.compile(r"[A-Za-z]:[\\/][^\s\"';|&]+")
 UNITY = re.compile(r"unity\.exe|build-client|preview\.ps1|unity_edit_tests|UnityEdit|UnityPlay", re.IGNORECASE)
 GAME = re.compile(r"blocksbeyondthestars\.exe|-perfProbe", re.IGNORECASE)
 PICTURES = re.compile(r"preview\.ps1", re.IGNORECASE)
@@ -68,6 +78,26 @@ def lane_of(asked, command):
 def is_plain_test(command):
     text = full_text(command)
     return bool(PLAIN_TEST.search(text)) and not UNITY.search(text) and not GAME.search(text)
+
+
+def is_plain_build(command):
+    text = full_text(command)
+    return bool(PLAIN_BUILD.search(text)) and not any(other.search(text) for other in (PLAIN_TEST, UNITY, GAME))
+
+
+def checkout(path):
+    """The checkout a path belongs to, or None."""
+    path = pathlib.Path(os.path.abspath(path))
+    return next((folder for folder in (path, *path.parents) if (folder / ".git").exists()), None)
+
+
+def folders_of(command):
+    """The checkouts a job works in. Two builds in the same one would break each other's files. The main checkout only counts when no
+    worktree is named: workers start their jobs from there."""
+    named = ABSOLUTE.findall(BORROWED.sub(" ", full_text(command)))
+    found = {folder for folder in map(checkout, [os.getcwd(), *named]) if folder}
+    worktrees = {folder for folder in found if (folder / ".git").is_file()}
+    return {os.path.normcase(folder) for folder in worktrees or found}
 
 
 def try_lock(file):
@@ -110,8 +140,30 @@ def ahead(ticket):
     return [other for other in waiting(ticket.name.split("_")[0]) if other.name < ticket.name]
 
 
+def held(name):
+    """Whether somebody holds this lock right now."""
+    with open(HOME / f"{name}.lock", "a+") as file:
+        if not try_lock(file):
+            return True
+        unlock(file)
+        return False
+
+
+def second_line(file):
+    """The checkouts a ticket or a running job names; empty when it names none (or has just ended)."""
+    try:
+        lines = file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return set()
+    return set(lines[1].split("|")) if len(lines) > 1 else set()
+
+
 def two_tests():
     return (HOME / "two_tests").exists()
+
+
+def two_builds():
+    return (HOME / "two_builds").exists()
 
 
 def free_memory_gb():
@@ -128,11 +180,41 @@ def take_place(lane, ticket, plain_test, files):
     """The place a job may start in now, or None. A plain test may take the second place of the heavy lane as soon as no job of this
     kind of ticket is ahead of it (the tickets of an older copy of this script carry no mark: they only know the first place)."""
     before = ahead(ticket)
+    if lane == "heavy" and held("unity"):  # who needs Unity waits for it without keeping the tests from running
+        if ticket.name.endswith("_unity"):
+            return None
+        before = [other for other in before if not other.name.endswith("_unity")]
     if not before and try_lock(files[lane]):
         return lane
-    may_share = plain_test and two_tests() and not any(other.name.endswith(("_test", "_alone")) for other in before)
+    may_share = plain_test and two_tests() and not any(other.name.endswith(("_test", "_alone", "_unity")) for other in before)
     if may_share and free_memory_gb() >= SECOND_NEEDS_GB and try_lock(files[SECOND]):
         return SECOND
+    return None
+
+
+def heavy_lane_belongs_to_one():
+    """Unity, a player build or the game: such a job holds both places of the heavy lane."""
+    return held(SECOND) and holder(SECOND) == "free"
+
+
+def take_build_place(ticket, plain_build, folders, files):
+    """The same for the light lane. Never two jobs in one checkout; a job that waits for its own checkout holds nobody up. A job of an
+    older copy of this script does not say where it works: nothing starts beside it."""
+    before, busy = ahead(ticket), set()
+    for place in ("light", SECOND_BUILD):
+        if held(place):
+            works_in = second_line(HOME / f"{place}.txt")
+            if not works_in:
+                return None
+            busy |= works_in
+    if folders & busy or any(folders & second_line(other) for other in before):
+        return None
+    before = [other for other in before if not second_line(other) & busy]
+    if not before and try_lock(files["light"]):
+        return "light"
+    may_share = plain_build and folders and two_builds() and not any(other.name.endswith("_build") for other in before)
+    if may_share and not heavy_lane_belongs_to_one() and free_memory_gb() >= SECOND_BUILD_NEEDS_GB and try_lock(files[SECOND_BUILD]):
+        return SECOND_BUILD
     return None
 
 
@@ -143,11 +225,7 @@ def open_windows():
 
 
 def unity_belongs_to_the_queue():
-    with open(HOME / "unity.lock", "a+") as file:
-        if not try_lock(file):
-            return True
-        unlock(file)
-        return False
+    return held("unity")
 
 
 class Reminder:
@@ -196,7 +274,8 @@ def wait_for_people(who, starts_unity, remind):
 
 def holder(lane):
     file = HOME / f"{lane}.txt"
-    return file.read_text(encoding="utf-8") if file.exists() else "free"
+    lines = file.read_text(encoding="utf-8").splitlines() if file.exists() else []
+    return lines[0] if lines else "free"
 
 
 def show():
@@ -204,8 +283,10 @@ def show():
         print(f"{lane:9} {holder(lane)}")
         if lane == "heavy" and (two_tests() or holder(SECOND) != "free"):
             print(f"{'':9} {holder(SECOND)}  (second test run)")
+        if lane == "light" and (two_builds() or holder(SECOND_BUILD) != "free"):
+            print(f"{'':9} {holder(SECOND_BUILD)}  (second build)")
         for ticket in waiting(lane):
-            print(f"{'':9}   waits: {ticket.read_text(encoding='utf-8')}")
+            print(f"{'':9}   waits: {ticket.read_text(encoding='utf-8').splitlines()[0]}")
     print("open windows:", ", ".join(open_windows()) or "none")
     return 0
 
@@ -219,47 +300,55 @@ def run(asked, who, command):
     starts_unity = lane in ("heavy", "pictures") and bool(UNITY.search(full_text(command)))
     plain_test = lane == "heavy" and is_plain_test(command)
     remind, start = Reminder(), time.time()
+    folders = folders_of(command) if lane == "light" else set()
+    mark = "unity" if lane == "heavy" and starts_unity else "test" if plain_test else "build" if lane == "light" and is_plain_build(command) else "alone"
     (HOME / "tickets").mkdir(parents=True, exist_ok=True)
-    ticket = HOME / "tickets" / f"{lane}_{int(start * 1000)}_{os.getpid()}_{'test' if plain_test else 'alone'}"
-    ticket.write_text(who, encoding="utf-8")
-    with open(HOME / f"{lane}.lock", "a+") as first, open(HOME / f"{SECOND}.lock", "a+") as second:
-        files = {lane: first, SECOND: second}
-        held = []
+    ticket = HOME / "tickets" / f"{lane}_{int(start * 1000)}_{os.getpid()}_{mark}"
+    where = "\n" + "|".join(sorted(folders)) if folders else ""
+    ticket.write_text(who + where, encoding="utf-8")
+    names = [lane, *([PLACES[lane]] if lane in PLACES else [])]
+    with contextlib.ExitStack() as opened:
+        files = {name: opened.enter_context(open(HOME / f"{name}.lock", "a+")) for name in names}
+        held_here = []
+
+        def take():
+            return take_build_place(ticket, mark == "build", folders, files) if lane == "light" else take_place(lane, ticket, plain_test, files)
+
         try:
-            while not (place := take_place(lane, ticket, plain_test, files)):
+            while not (place := take()):
                 remind(f"{who} waits for: {holder(lane)}")
                 time.sleep(1.5)
-            held.append(place)
-            while lane == "heavy" and not plain_test and SECOND not in held:  # Unity, a build or the game: nothing beside it
-                if try_lock(second):
-                    held.append(SECOND)
-                else:
-                    remind(f"{who} waits for: {holder(SECOND)}")
-                    time.sleep(1.5)
+            held_here.append(place)
             with one_unity(who, starts_unity, remind):
+                while lane == "heavy" and not plain_test and SECOND not in held_here:  # Unity, a build or the game: nothing beside it
+                    if try_lock(files[SECOND]):
+                        held_here.append(SECOND)
+                    else:
+                        remind(f"{who} waits for: {holder(SECOND)}")
+                        time.sleep(1.5)
                 if lane in ("heavy", "pictures"):
                     wait_for_people(who, starts_unity, remind)
-                ticket.unlink(missing_ok=True)
-                (HOME / f"{place}.txt").write_text(f"{who} since {time.strftime('%H:%M:%S')}: {' '.join(command)[:140]}", encoding="utf-8")
+                (HOME / f"{place}.txt").write_text(f"{who} since {time.strftime('%H:%M:%S')}: {' '.join(command)[:140]}".replace("\n", " ") + where, encoding="utf-8")
+                ticket.unlink(missing_ok=True)  # only now: whoever looks finds the job either in the row or at its place
                 say(f"{who} runs (waited {int(time.time() - start)} s)")
                 return subprocess.run(command, check=False).returncode
         finally:
             ticket.unlink(missing_ok=True)
-            for name in held:
+            for name in held_here:
                 (HOME / f"{name}.txt").write_text("free", encoding="utf-8")
                 unlock(files[name])
-
 
 def main(arguments):
     HOME.mkdir(parents=True, exist_ok=True)
     if arguments == ["who"]:
         return show()
-    if len(arguments) == 2 and arguments[0] == "tests" and arguments[1] in ("1", "2"):
+    if len(arguments) == 2 and arguments[0] in ("tests", "builds") and arguments[1] in ("1", "2"):
+        switch = HOME / f"two_{arguments[0]}"
         if arguments[1] == "2":
-            (HOME / "two_tests").touch()
+            switch.touch()
         else:
-            (HOME / "two_tests").unlink(missing_ok=True)
-        print(f"plain test runs at once: {arguments[1]}")
+            switch.unlink(missing_ok=True)
+        print(f"plain {'test runs' if arguments[0] == 'tests' else 'builds'} at once: {arguments[1]}")
         return 0
     if len(arguments) < 4 or arguments[0] not in LANES or arguments[2] != "--":
         print(__doc__)

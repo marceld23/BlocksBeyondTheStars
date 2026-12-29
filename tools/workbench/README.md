@@ -25,6 +25,7 @@ uv run --no-project python tools/workbench/job_queue.py light <who> -- dotnet bu
 uv run --no-project python tools/workbench/job_queue.py heavy <who> -- dotnet test tests/BlocksBeyondTheStars.Tests -c Release --no-build --filter "FullyQualifiedName~ShipTrim"
 uv run --no-project python tools/workbench/job_queue.py who
 uv run --no-project python tools/workbench/job_queue.py tests 2     # two plain test runs at once, until "tests 1"
+uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain builds at once, until "builds 1"
 ```
 
 | Lane | For | Waits for an open Unity or game window |
@@ -42,8 +43,15 @@ uv run --no-project python tools/workbench/job_queue.py tests 2     # two plain 
   with `tests 1` at the end). It pays because one run of the server suite uses four threads at most (`xunit.runner.json`); on 2026-12-29 a run held
   up twelve others while using less than one core. The second place stays closed while less than 10 GB of memory are free. Unity, the player build
   and the game still get the lane alone. A test with a time limit that fails beside another run is run alone once before anybody looks for a bug.
-- Workers with older branches start the lead's copy of `job_queue.py` by its full path. All copies share the queue, but an older one does not know
-  the second place.
+- **Then compiling becomes the next bottleneck, and `builds 2` opens a second place in `light`** (ask the owner first here too, and end with
+  `builds 1`). Measured on 2026-12-29 with eleven workers: a build took one minute and waited five to ten for its turn, while the machine used 8
+  of its 16 cores. Only `dotnet build` and the client compile check take the second place. Two jobs that work in the same checkout never run at
+  once; the queue reads the checkout from the folder a job starts in and from the full paths in its command, so start a job in the worktree it
+  is about. The second place stays closed while Unity, a player build or the game has the heavy lane, and below 6 GB of free memory.
+- A job that needs Unity waits in the queue until no other Unity runs, and tests pass it meanwhile. Before, it took the heavy lane first and
+  held up every test while it waited for the pictures.
+- Workers with older branches start the lead's copy of `job_queue.py` by its full path, for every lane. All copies share the queue, but an older
+  one does not know the second places, and nothing is built beside a job of an older copy because it does not say where it works.
 - One job per worker in the heavy lane. Do not rebuild a test project while an own run of it waits: the run would test something else, and a build
   during a run fails on locked files.
 - One run, one filter with all your test classes, at most about five minutes. Write the output to a log file and read the log; never run

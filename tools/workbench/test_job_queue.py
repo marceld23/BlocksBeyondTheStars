@@ -99,6 +99,103 @@ class SecondTestRun(unittest.TestCase):
         self.assertEqual("heavy", old())
 
 
+    def test_who_waits_for_unity_does_not_keep_the_tests_from_running(self):
+        with open(job_queue.HOME / "unity.lock", "a+") as pictures:
+            self.assertTrue(job_queue.try_lock(pictures))
+            unity, late = self.comes("_unity"), self.comes("_test")
+            self.assertEqual([None, "heavy"], [unity(), late()])
+            job_queue.unlock(pictures)
+        job_queue.main(["tests", "2"])
+        later = self.comes("_test")
+        self.assertEqual([None, None], [unity(), later()])  # its turn comes when the running test ends; nobody overtakes it any more
+
+
+class SecondBuild(unittest.TestCase):
+    """Who may compile while another job compiles; nothing is started here."""
+
+    def setUp(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(unittest.mock.patch.object(job_queue, "HOME", pathlib.Path(folder)))
+        self.enterContext(unittest.mock.patch.object(job_queue, "free_memory_gb", lambda: 32))
+        (job_queue.HOME / "tickets").mkdir()
+        job_queue.main(["builds", "2"])
+        self.count = 0
+
+    def comes(self, folder, mark="_build"):
+        self.count += 1
+        ticket = job_queue.HOME / "tickets" / f"light_{self.count}_{os.getpid()}{mark}"
+        ticket.write_text(f"job{self.count}" + (f"\n{folder}" if folder else ""), encoding="utf-8")
+        files = {name: self.enterContext(open(job_queue.HOME / f"{name}.lock", "a+")) for name in ("light", job_queue.SECOND_BUILD)}
+
+        def ask():
+            place = job_queue.take_build_place(ticket, mark == "_build", {folder} if folder else set(), files)
+            if place:
+                (job_queue.HOME / f"{place}.txt").write_text(ticket.read_text(encoding="utf-8"), encoding="utf-8")
+                ticket.unlink()
+            return place
+        return ask
+
+    def test_two_when_allowed_and_never_three(self):
+        builds = [self.comes(folder) for folder in "abc"]
+        self.assertEqual(["light", job_queue.SECOND_BUILD, None], [ask() for ask in builds])
+
+    def test_one_is_the_rule(self):
+        job_queue.main(["builds", "1"])
+        first, second = self.comes("a"), self.comes("b")
+        self.assertEqual(["light", None], [first(), second()])
+
+    def test_never_two_in_one_checkout_and_the_waiting_one_holds_nobody_up(self):
+        first, same, other = self.comes("a"), self.comes("a"), self.comes("b")
+        self.assertEqual(["light", None, job_queue.SECOND_BUILD], [first(), same(), other()])
+
+    def test_two_of_one_checkout_start_in_the_order_they_came(self):
+        first, same = self.comes("a"), self.comes("a")
+        self.assertIsNone(same())
+        self.assertEqual("light", first())
+
+    def test_only_builds_take_the_second_place(self):
+        first, style, build = self.comes("a"), self.comes("b", "_alone"), self.comes("c")
+        self.assertEqual(["light", None, job_queue.SECOND_BUILD], [first(), style(), build()])
+
+    def test_nothing_starts_beside_a_job_that_does_not_say_where_it_works(self):
+        old, new = self.comes("", ""), self.comes("a")
+        self.assertEqual(["light", None], [old(), new()])
+
+    def test_not_beside_unity_or_the_game_and_not_without_memory(self):
+        first, second = self.comes("a"), self.comes("b")
+        self.assertEqual("light", first())
+        with open(job_queue.HOME / f"{job_queue.SECOND}.lock", "a+") as player:
+            self.assertTrue(job_queue.try_lock(player))
+            self.assertIsNone(second())
+            job_queue.unlock(player)
+        with unittest.mock.patch.object(job_queue, "free_memory_gb", lambda: job_queue.SECOND_BUILD_NEEDS_GB - 1):
+            self.assertIsNone(second())
+        self.assertEqual(job_queue.SECOND_BUILD, second())
+
+    def test_a_build_is_told_from_other_light_jobs(self):
+        self.assertTrue(job_queue.is_plain_build(["dotnet", "build", "tests/x"]))
+        self.assertTrue(job_queue.is_plain_build(["uv", "run", "python", "tools/workbench/client_compile_check.py", "--reference", "C:/x"]))
+        self.assertFalse(job_queue.is_plain_build(["dotnet", "format", "x.slnf"]))
+        self.assertFalse(job_queue.is_plain_build(["pwsh", "-Command", "dotnet build x; dotnet test x"]))
+
+    def test_the_checkout_comes_from_the_folder_and_the_paths_but_not_from_a_borrowed_one(self):
+        root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        for name in ("main", "one", "two"):
+            (root / name / "tests").mkdir(parents=True)
+        (root / "main" / ".git").mkdir()
+        (root / "one" / ".git").touch()
+        (root / "two" / ".git").touch()
+
+        def works_in(start, *command):
+            with unittest.mock.patch.object(job_queue.os, "getcwd", lambda: str(root / start)):
+                return {pathlib.Path(folder).name for folder in job_queue.folders_of(list(command))}
+        self.assertEqual({"one"}, works_in("one/tests", "dotnet", "build", "tests/x"))
+        self.assertEqual({"two"}, works_in("main", "dotnet", "build", f"{root / 'two'}/tests/x"))
+        self.assertEqual({"one"}, works_in("one", "python", "check.py", "--reference", str(root / "two")))
+        self.assertEqual({"one", "two"}, works_in("one", "pwsh", "-Command", f"cd '{root / 'two'}'; dotnet build x"))
+        self.assertEqual({"main"}, works_in("main", "dotnet", "build", "x"))
+
+
 class Order(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
