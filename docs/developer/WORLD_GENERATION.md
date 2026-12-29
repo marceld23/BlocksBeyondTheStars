@@ -1876,7 +1876,7 @@ lava *sea*; lava rivers, caldera / shield lakes and gen-3 flows counted as dry. 
 walls until the first mined block wakes it. A probe over twelve `ashen_ocean` seeds found 1–10 of 12–16 pads per world in
 lava.
 
-- **Dry test (`LandingFootprintWetGen8`).** Thirteen samples (centre, 4 rim, 4 diagonal rim, 4 half-way) against water
+- **Dry test (`LandingPadSearch.FootprintWetGen8`).** Thirteen samples (centre, 4 rim, 4 diagonal rim, 4 half-way) against water
   (`IsSurfaceWater`, `SurfaceGen1WaterDepth`) and every lava body (`TryGetLavaSurface`).
 - **Decision (`DecidePad`).** A pad still over lava after the nudge (`FootprintLava`: any sample, highest melt top)
   becomes a **lava islet** at `max(lavaTop + IsletRise, ground median)`, whatever the depth — never a shaft.
@@ -1999,9 +1999,9 @@ its animals. Justus' text was cut at 1500 characters; this is the known part (th
 
 ## 22. Pinned landing pads (#1989, 2026-09-23)
 
-Finding a body's landing pads is a search, not a formula: `ComputeLandingPadsUncached` walks rings of
+Finding a body's landing pads is a search, not a formula: `LandingPadSearch` walks rings of
 candidate columns around each planned pad (up to `PadSearchBudget` / `PadSearchBudgetOcean` blocks out,
-step 3) and asks two questions per candidate — `LandingFootprintWet` (13 samples) and `PadFootprintSpread`
+step 3) and asks two questions per candidate — `FootprintWet` (13 samples) and `FootprintSpread`
 (9 columns). A planet plans 8–16 pads, so a body costs tens of thousands of terrain-column queries. Measured
 on the boot timings (§ `[boot]` lines, #1988): **2.7 s on a meadow world, 7.9 s on a dune world**, paid on
 *every* load, because the result only ever lived in `_padCache` (memory, cleared with the galaxy).
@@ -2049,6 +2049,10 @@ burst (the parallel river grid) lowers the clock for the single-threaded work th
 after it took 6.8 s, after a 10 s pause 4.1 s, with the same 583 000 uncached height evaluations. Compare runs with the
 same burst before them, or pause between the phases. The net result on that laptop: 14.8 s → ~10 s; a cooled server keeps
 the whole 5–6 s of the river grid.
+
+**Ahead of time (#4789).** The search is a class of its own, `LandingPadSearch`: it reads a generator and writes nothing, so any thread may run
+it, one slice at a time. While a pilot heads for a body, `BodyPreparation` runs calibration, rivers and this search in the background; the
+pads are the same as from a search in one go (`LandingPadSearchTests`). See [ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#loading-a-world-while-the-pilot-is-on-the-way).
 
 **One search per process (#4300, 2026-12).** The pins and `_padCache` only help the same save and the same server; a test
 process starts hundreds of servers on fresh saves, many on the same seed and start planet, and each one searched the same
@@ -2810,7 +2814,7 @@ pure function of the cell hash, memoised in a `CellCache<T>` (the #712 lesson of
   Tests: `FarTerrainFloatTests`.
 - **Pads and structures read bands and voids (#2334).** `WorldGenerator.Placement.cs`: `ColumnHasBandAbove`,
   `ColumnHasVoidBelow` (mega-caverns, tunnels, daylight halls within a depth), `FootprintClear` (centre + corners).
-  The pad nudge (`NudgePadToDryAndFlat`) skips covered columns (`PadFootprintCovered`); `TryPlaceStructureGuaranteed`
+  The pad search (`LandingPadSearch`) skips covered columns (`FootprintCovered`); `TryPlaceStructureGuaranteed`
   rejects a footprint under a band or over a void shallower than `StructureFoundationDepth` (10) in every ring. Both
   probes answer nothing below generation 21, so pinned pads and frozen placements never move — and the last resort
   stays what it was: `FlattenLandingPads` shears everything above a pad. This closes the 09-09 audit's open item

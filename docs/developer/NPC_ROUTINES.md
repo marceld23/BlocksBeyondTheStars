@@ -261,7 +261,7 @@ One assignment for every NPC with a routine (Marcel 2026-10, epic #2649):
 - **Keep what you have.** `ServerNpc.Bed` / `Seat` are the claims; they stay while the block stands. A bed built
   elsewhere never moves anybody. All writes go through `SetNpcBed` / `SetNpcSeat`.
 - **Event-driven.** `OnFurnitureCellSet` is a `ServerWorld.BlockSet` subscriber (registered beside the other per-world
-  caches in `LoadWorld`). Per world (`FurnitureLedger`, by location id) it keeps a claims map (canonical cell → NPC,
+  caches in `WireWorldEvents`). Per world (`FurnitureLedger`, by location id) it keeps a claims map (canonical cell → NPC,
   rebuilt from the NPCs every routine pass and kept current by the setters) and a furniture *generation*. A claimed bed or
   seat that is gone is released at once (`ReleaseNpcBed`: bedless from now — `BedlessSince = uptime` — `FurnitureGen = 0`,
   and the phase is re-thought, so a sleeper gets up out of a broken bed); a bed head or seat that appears bumps the
