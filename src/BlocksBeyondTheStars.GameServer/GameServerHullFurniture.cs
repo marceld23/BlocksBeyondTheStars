@@ -106,6 +106,23 @@ public sealed partial class GameServer
         return 0;
     }
 
+    /// <summary>
+    /// The form a broken block of the world takes into its item, 0 = none. Every way a block is mined comes through here: by hand, the
+    /// area drills, the auto-drill, the mining laser, the gadgets, the people who live by it.
+    /// <list type="bullet">
+    /// <item>A prop's server-stamped form is not player data — dropping it plain keeps the mined item stacking with crafted ones (a
+    /// "bed#s01" would never merge with a "bed"). Asking the shared helper rather than comparing against the ONE default matters for
+    /// the ladder (#909), which is stamped as a wall plate OR a free-standing pole.</item>
+    /// <item>#4819: a form the world placed — the slope of a roof, a pillar in a ruin — gives the plain block, which counts and stacks
+    /// as material. Only a cell a player has worked on keeps its form; the stamps carry no owner.</item>
+    /// </list>
+    /// </summary>
+    private int DroppedForm(BlockDefinition def, Vector3i pos, int descriptor)
+    {
+        int form = ShapeCode.ShapeOf(descriptor);
+        return form == 0 || PropShapes.IsStampedForm(def.Key, form) || !NpcCellPlayerEdited(pos) ? 0 : form;
+    }
+
     /// <summary>#4343: what a hull cell gives back when it is mined — the block's drops, and a crafted form comes back as
     /// the shaped item it was built from (as on the ground), so a chair taken out of the cabin is still a chair. A prop's
     /// server-stamped form (a bed, a ladder, a lamp's mount) is no player data and drops plain. #4344: the dye and glow

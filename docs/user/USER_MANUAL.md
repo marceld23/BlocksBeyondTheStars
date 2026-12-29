@@ -6884,8 +6884,9 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   **light strip**. Vent, antenna, pipe and light strip sit on the side you aimed at; a barrel points away from the wall you
   put it on, and a muzzle in front of it carries the barrel on. They are shapes only: a cannon barrel does not shoot, and a
   light strip glows a little but lights up nothing around it. Every shape still places, mines and
-  stacks like a block (form and dye colour combine freely). Shaped forms are **player-craft only**: world-gen,
-  settlements and stations stay plain cubes.
+  stacks like a block (form and dye colour combine freely). **Shaped blocks the world put there** — a slope on a
+  roof, a pillar in a ruin — give the **normal block** when you mine them, so they count as material and lie in one
+  stack with the rest. A block **you** shaped keeps its form.
 - **Every cube material takes a form** (#3287): stone and soil, every log, the **wooden planks** (a plank staircase
   looks like sawn boards — a log staircase keeps its bark), the **metal blocks** (iron, copper, gold, lead,
   aluminium, …), concrete and hull walls, scrap, ice, obsidian — and **glass**, which stays see-through as a stair or a
@@ -6928,8 +6929,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   target cell showing exactly how it will land — this works for the built-in shapes, **your own designed
   forms**, and furniture alike. **Furniture** (bed, campfire, rug, flower pot) rotates too, but only around
   the vertical axis — it always stays upright so beds and campfires keep working. Symmetric forms (sphere,
-  dome, cylinder, …) ignore orientation. Mining returns the shaped item; orientation is re-derived each
-  time you place it again.
+  dome, cylinder, …) ignore orientation. Mining a block you shaped returns the shaped item; orientation is
+  re-derived each time you place it again.
 - **Blocks that face you:** machines, counters, screens and Crystal Net devices have a **front, sides and a top of
   their own** (a forge shows its fire on the front and bricks on the sides, a crate its lid on top, a workbench its
   tools on top and drawers on the sides). When you place one, its **front turns toward you** — a watcher and a Device
