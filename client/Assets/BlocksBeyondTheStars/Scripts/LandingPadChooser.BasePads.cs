@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client
     /// their numbered markers (and the number keys) — a base pad never becomes "Pad 0". #4191: a city's spaceport the
     /// player has been to is drawn the same way — one marker in the city, its six landing fields listed when it is picked.
     /// </summary>
-    public sealed partial class SpaceView
+    public sealed partial class LandingPadChooser
     {
         private const float BaseMarkerSize = LandMapSpots.PadSize;
         private const float BasePadRowH = 60f;
@@ -172,18 +172,8 @@ namespace BlocksBeyondTheStars.Client
             group.interactable = on;
         }
 
-        /// <summary>Touches down on a base pad and tears the chooser down — <see cref="LandOnPad"/> for a pad addressed by
-        /// its cell. The descent flies at the body, as for a communal pad; the server parks the ship on the pad.</summary>
+        /// <summary>The choice of a base pad, addressed by its cell; the server parks the ship on the pad.</summary>
         private void LandOnBasePad(NetLandingPad pad)
-        {
-            // As in LandOnPad: remember the destination before _choosePadBody is cleared — the descent reads it a frame later.
-            _landDestBody = _choosePadBody;
-            NoteDescentPad(pad.X); // #3635
-            Game.Network?.SendLeaveSpaceToBasePad(_choosePadBody, pad.CellX, pad.CellY, pad.CellZ);
-            _confirmLand = false;
-            _choosePadBody = null;
-            HideLandMap();
-            BeginEarlyDescent(); // #3152: the descent starts now, while the server builds the destination
-        }
+            => Pick(new PadPick { BodyId = _choosePadBody, IsBase = true, PadIndex = pad.Index, CellX = pad.CellX, CellY = pad.CellY, CellZ = pad.CellZ, X = pad.X });
     }
 }

@@ -99,7 +99,7 @@ ever sees it — but every landing path does, because they all ask the same few 
   "other", access "everyone". An older client shows a stranger's open base pad and lands there just the same.
 
 The client groups the fields like a base's pads and words them as a spaceport: `BasePadView.Group.City`,
-`BasePadText` (`ui.cityport.title`, `ui.cityport.field`), `SpaceView.BasePads` (`ui.cityport.list_hint`). The world map
+`BasePadText` (`ui.cityport.title`, `ui.cityport.field`), `LandingPadChooser.BasePads` (`ui.cityport.list_hint`). The world map
 and the pad panel treat them as base pads.
 
 ## 5. The supermarket module

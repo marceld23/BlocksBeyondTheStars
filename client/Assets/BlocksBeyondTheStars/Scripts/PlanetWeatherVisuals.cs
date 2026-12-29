@@ -192,8 +192,27 @@ namespace BlocksBeyondTheStars.Client
         /// direction from its middle.</summary>
         public static void MapPoint(Transform sphere, Vector3 worldDirection, out float u, out float v)
         {
-            u = 0f;
-            v = 0.5f;
+            MeasureMapping();
+            var local = sphere != null ? sphere.InverseTransformDirection(worldDirection) : worldDirection;
+            PlanetSpin.MapPointOf(local.x, local.y, local.z, _seamDeg, _uvDirection, out double mapU, out double mapV);
+            u = (float)mapU;
+            v = (float)mapV;
+            if (u >= 1f)
+            {
+                u = 0f; // the double just below the seam rounds up to it
+            }
+        }
+
+        /// <summary>Which way on the map (degrees, 0 = north = +Z) <paramref name="worldLook"/> runs over the point of a turned
+        /// globe that lies in <paramref name="worldDirection"/> from its middle; false when it points straight down or up there.</summary>
+        public static bool TryMapHeading(Transform sphere, Vector3 worldDirection, Vector3 worldLook, out float heading)
+        {
+            MeasureMapping();
+            var at = sphere != null ? sphere.InverseTransformDirection(worldDirection) : worldDirection;
+            var look = sphere != null ? sphere.InverseTransformDirection(worldLook) : worldLook;
+            bool found = PlanetSpin.TryMapHeading(at.x, at.y, at.z, look.x, look.y, look.z, _uvDirection, out double degrees);
+            heading = (float)degrees;
+            return found;
         }
 
         /// <summary>Measures once where the globe mesh every body wears (<see cref="FxKit.GlobeMesh"/>, #3127) puts
