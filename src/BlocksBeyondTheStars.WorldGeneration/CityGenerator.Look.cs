@@ -60,7 +60,7 @@ public static partial class CityGenerator
         {
             var (x0, z0, x1, z1) = boxes[n];
             long own = unchecked((long)StableHashing.Mixed($"look:house:{x0}:{z0}", seed));
-            var profile = LookProfiles.DistrictHouse(n, boxes.Count, RowsOf(grid, x0, z0, x1, z1), own);
+            var profile = LookProfiles.DistrictHouse(n, boxes.Count, own);
             regions.Add(new LookRegion(x0, 0, z0, x1, grid.H - 1, z1, LookProfiles.Of(mask, profile), own,
                 new LookMask().Merge(mask, x - x0, 0, z - z0, module.Width, module.Height, module.Length)));
         }
@@ -135,20 +135,5 @@ public static partial class CityGenerator
         }
 
         boxes.Add(box);
-    }
-
-    private static int RowsOf(VoxelGrid grid, int x0, int z0, int x1, int z1)
-    {
-        for (int y = grid.H - 1; y > 0; y--)
-            for (int x = x0; x <= x1; x++)
-                for (int z = z0; z <= z1; z++)
-                {
-                    if (grid.Solid(x, y, z))
-                    {
-                        return y;
-                    }
-                }
-
-        return 0;
     }
 }

@@ -12,10 +12,7 @@ internal static partial class LookProfiles
     /// <summary>The dye of a city house's lowest course where it is iron or steel.</summary>
     private const int CityBase = 0x5A5F66;
 
-    /// <summary>A house of this many rows is a high one: no sill under its many windows.</summary>
-    private const int HighHouse = 16;
-
-    /// <summary>A house on a street of a city.</summary>
+    /// <summary>A house on a street of a city. No sills: under the many windows of a city house every one would stand out as a shelf.</summary>
     public static LookProfile City { get; } = new()
     {
         RoofEdges = true,
@@ -26,7 +23,6 @@ internal static partial class LookProfiles
         HouseRuns = true,
         Awnings = true,
         Battlements = true,
-        Sills = true,
         Bands = true,
         Canopies = true,
         BaseDye = CityBase,
@@ -53,19 +49,13 @@ internal static partial class LookProfiles
     public static LookProfile CityHouse(long seed) => City with { Parts = CityRoofs[StableHashing.Index("look:roof", seed, CityRoofs.Length)] };
 
     /// <summary>
-    /// The look of house <paramref name="n"/> of the <paramref name="houses"/> in a metropolis district, <paramref name="rows"/> high;
-    /// together they keep to what a district may have. Where many stand close, none gets a band of plates, and only every fourth a line
-    /// of sills round its roof.
+    /// The look of house <paramref name="n"/> of the <paramref name="houses"/> in a metropolis district; together they keep to what a
+    /// district may have. Where many stand close, only every fifth gets a band of plates.
     /// </summary>
-    public static LookProfile DistrictHouse(int n, int houses, int rows, long seed)
+    public static LookProfile DistrictHouse(int n, int houses, long seed)
     {
         const int MostCells = 300, MostAdded = 150;
-        if (houses < 4)
-        {
-            return CityHouse(seed) with { Sills = rows < HighHouse, MaxCells = MostCells / houses, MaxAdded = MostAdded / houses };
-        }
-
-        bool lined = n % 4 == 0;
-        return CityHouse(seed) with { Bands = false, Sills = lined, MinCells = 0, MaxCells = MostCells / houses, MaxAdded = lined ? 32 : 16 };
+        return houses < 4 ? CityHouse(seed) with { MaxCells = MostCells / houses, MaxAdded = MostAdded / houses }
+            : CityHouse(seed) with { Bands = n % 5 == 0, MinCells = 0, MaxCells = MostCells / houses, MaxAdded = 16 };
     }
 }

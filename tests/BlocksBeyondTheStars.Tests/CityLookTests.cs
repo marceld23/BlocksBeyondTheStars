@@ -26,6 +26,9 @@ public sealed class CityLookTests
     /// <summary>What a district may have, and what one that is built on must show: at least as much as one house.</summary>
     private const int DistrictCells = 300, DistrictAdded = 150, DistrictMinimum = 30;
 
+    /// <summary>What a house must show at least; the slim clock tower and the tall house between four corner posts have no more.</summary>
+    private const int HouseMinimum = 28;
+
     /// <summary>The cut top of the wall round a city of one district.</summary>
     private const int WallCells = 120;
 
@@ -103,7 +106,7 @@ public sealed class CityLookTests
             {
                 LookView Build(bool look) => LookView.Of(CityScenes.Lot(t.Key, surface, seed + (n * 31), look, mirrored: n % 2 == 1, turn: n));
                 var (before, after) = (Build(false), Build(true));
-                wrong.AddRange(StructureLookProof.All(before, after, LimitsOf(t), OpenGround(t) ? 0 : LookProfiles.City.MinCells).Select(w => $"{t.Key} turned {n}: {w}"));
+                wrong.AddRange(StructureLookProof.All(before, after, LimitsOf(t), OpenGround(t) ? 0 : HouseMinimum).Select(w => $"{t.Key} turned {n}: {w}"));
                 counts.Add(CountOf($"{t.Key}/{n}", before, after));
             }
         }
