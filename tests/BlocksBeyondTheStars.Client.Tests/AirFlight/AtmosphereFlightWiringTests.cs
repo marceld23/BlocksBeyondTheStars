@@ -81,7 +81,7 @@ public sealed class AtmosphereFlightWiringTests
     [Fact]
     public void AfterTheFlight_TheFrameIsKept_UntilTheRuleLetsGo()
     {
-        InOrder(Method("private bool HoldAfterTheFlight()"), "FlightReleaseRule.Decide(Game.SpaceViewActive, Player.AwaitsGround, Game.InSpace, _held)",
+        InOrder(Method("private bool HoldAfterTheFlight(float dt)"), "FlightReleaseRule.Decide(Game.SpaceViewActive, Player.AwaitsGround, Game.InSpace, _held)",
             "if (next == FlightRelease.Keep)", "PlacePlayer();", "return true;", "Leave(next == FlightRelease.ToSpace);", "return false;");
         InOrder(Method("private void Leave("), "Player.LeaveShip(toSpace);", "GiveCameraBackAt(", "DropShip();", "return;", "_hull?.SetDrawn(true);",
             "_lingers = true;");

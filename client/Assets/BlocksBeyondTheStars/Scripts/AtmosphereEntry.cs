@@ -350,7 +350,7 @@ namespace BlocksBeyondTheStars.Client
         {
             if (Route == AirRoute.AirToGround && !Game.Airborne && Game.Views.AirFlight is { HoldsCamera: true } flight)
             {
-                flight.RunFrame();
+                flight.LetGoIfReady();
             }
         }
 

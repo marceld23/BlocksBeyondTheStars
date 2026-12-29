@@ -75,6 +75,7 @@ namespace BlocksBeyondTheStars.Client
                 Follow(_landing.OnReservation(reservation));
             }
 
+            _landing.HearPause(Game.WorldPaused);
             Follow(_landing.Tick(dt, _approach.Step == ApproachStep.Travel));
             if (_landing.Phase is LandingPhase.None or LandingPhase.Asking)
             {

@@ -80,6 +80,7 @@ public sealed class LandingRun
     private readonly NetworkClient _network;
     private float _sinceRenewed;
     private int _tries;
+    private bool _paused; // since this phase began
 
     public LandingRun(NetworkClient network) => _network = network;
 
@@ -132,6 +133,23 @@ public sealed class LandingRun
         }
 
         Enter(LandingPhase.Asked);
+        SendTouchDown();
+    }
+
+    /// <summary>Every frame: whether the world stands still. A server in a pause drops what it hears, and it may be in one a moment
+    /// before the client knows; so the wish to be put down is said once more after a pause. The server may hear it twice.</summary>
+    public void HearPause(bool paused)
+    {
+        if (_paused && !paused && Phase == LandingPhase.Asked)
+        {
+            SendTouchDown();
+        }
+
+        _paused = paused;
+    }
+
+    private void SendTouchDown()
+    {
         if (Pad != null)
         {
             SendPad(PadApproachKinds.TouchDown);
@@ -283,6 +301,7 @@ public sealed class LandingRun
     {
         Phase = phase;
         Waited = 0f;
+        _paused = false;
     }
 
     private void SendPad(byte kind)

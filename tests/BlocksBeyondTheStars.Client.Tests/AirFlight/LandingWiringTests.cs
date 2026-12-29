@@ -31,7 +31,7 @@ public sealed class LandingWiringTests
     [Fact]
     public void AnAnswer_IsTakenEveryFrame_BeforeAnythingElse()
         => InOrder(Method("private bool DriveLanding("), "Game.Air.TakeGuide()", "Game.Air.TakeReservation()", "if (!Landing)", "_landing.OnGuide(guide)",
-            "_landing.OnReservation(reservation)", "_landing.Tick(dt, _approach.Step == ApproachStep.Travel)", "SteeredAway(input, dt)", "FlyThere(dt);");
+            "_landing.OnReservation(reservation)", "_landing.HearPause(Game.WorldPaused);", "_landing.Tick(dt, _approach.Step == ApproachStep.Travel)", "SteeredAway(input, dt)", "FlyThere(dt);");
 
     /// <summary>The server's yes may be read in the next frame, and the film must know of it by then.</summary>
     [Fact]
@@ -85,12 +85,29 @@ public sealed class LandingWiringTests
     [Fact]
     public void TheShipInTheAir_WaitsForTheParkedOne()
     {
-        InOrder(Method("private bool HoldAfterTheFlight()"), "FlightRelease.ToGround && AwaitsParkedShip()", "Player.RideShip();",
+        InOrder(Method("private bool HoldAfterTheFlight(float dt)"), "FlightRelease.ToGround && AwaitsParkedShip()", "Player.RideShip();",
             "Game.PlayerPosition = Player.transform.position;", "return true;", "Leave(");
         Assert.Contains("AirTouchdownReady: false", Flight);
         InOrder(LandingPadChooserWiringTests.Method(Entry, "private void StepRoute("), "LetGoOfFlight();", "_run.Tick(", "HoldsCamera: true", "BeginAirTouchdown(");
         Assert.Contains("if (!_lingers)", Method("private void LateUpdate()"));
     }
+
+    /// <summary>The entry looks a second time in the same frame; time counted twice would hold the picture for half as long.</summary>
+    [Fact]
+    public void TheHold_CountsEveryFrameOnce()
+    {
+        Assert.DoesNotContain("WorldDeltaTime", Method("private bool HoldAfterTheFlight(float dt)"));
+        Assert.Contains("return HoldAfterTheFlight(Game.WorldDeltaTime);", Method("internal bool RunFrame()"));
+        Assert.Contains("void LetGoIfReady() => HoldAfterTheFlight(0f);", Flight);
+        string letGo = LandingPadChooserWiringTests.Method(Entry, "private void LetGoOfFlight()");
+        Assert.Contains("flight.LetGoIfReady();", letGo);
+        Assert.DoesNotContain("RunFrame", letGo);
+    }
+
+    /// <summary>A ship that hangs over a lost place while the server looks for another one says so.</summary>
+    [Fact]
+    public void TheWait_IsNamed_InBothPhases()
+        => InOrder(Method("private void ShowRunningLanding()"), "LandingPhase.Flying", "else if (_landing.Waited >= LandingRun.SearchingAfter)", "ui.air.searching");
 
     [Fact]
     public void ThePlace_IsReachedOnTheCanonicalMap()

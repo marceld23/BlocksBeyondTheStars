@@ -42,6 +42,7 @@ public sealed class LandingApproach
     public const float MostDrop = AtmosphereFlightRules.TouchdownHeight - 10f;
 
     private const float DescendFrom = 14f;    // blocks from the place
+    private const float CalmSpeed = 12f;      // and not faster than this: before that the flight model brakes
     private const float FarAway = 250f;       // a way this long is worth the height for the fast speed
     private const float BoostFrom = 150f;
     private const float SlowDown = 0.55f;     // blocks per second for every block that is left
@@ -194,9 +195,9 @@ public sealed class LandingApproach
         var before = _pose;
         _pose = _model.Step(distance > DescendFrom ? Steer(distance, dt) : default, heights, halfWidth, halfLength, ceiling, finishedRadius, dt, lookSeconds);
         Ground = _model.Ground;
-        if (distance > DescendFrom)
+        if (distance > DescendFrom || _pose.Speed > CalmSpeed)
         {
-            return;
+            return; // who asks in fast flight has passed the place when the answer comes: the ship brakes, turns and comes back
         }
 
         var (wayX, wayZ) = (_pose.X - before.X, _pose.Z - before.Z);
