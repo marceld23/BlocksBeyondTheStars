@@ -36,6 +36,8 @@ uv run --no-project python tools/workbench/job_queue.py who
 - Never two test runs at once, and never two jobs that start Unity, whatever their lane.
 - The locks end with their process. A crash or a killed job never blocks the queue.
 - The queue looks into the scripts it starts: a script that calls `filmset` and `dotnet build` is a heavy job.
+- `preview.ps1` (and so `trial.py`) starts the `job_queue.py` of its own worktree. When all workers shall use one newer copy, name it for the
+  session: `$env:BBTS_QUEUE = '<worktree>/tools/workbench/job_queue.py'`.
 
 ## Preview pictures
 
