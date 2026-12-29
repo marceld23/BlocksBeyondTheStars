@@ -33,7 +33,7 @@ public static class StationKitPurposeParts
     /// <summary>Places the parts of <paramref name="purpose"/>; returns how many found room.</summary>
     public static int Place(string purpose, IReadOnlyList<(Vector3i Min, Vector3i Max)> modules, Func<int, int, int, bool> free,
         Func<int, int, int, bool> opaque, Func<int, int, int, ushort> get, Action<int, int, int, ushort, int, int, int> set,
-        GameContent content, Random rng)
+        GameContent content, Random rng, StationTrim? trim = null)
     {
         ushort hull = content.GetBlock("iron_wall")?.NumericId.Value ?? 0;
         ushort dark = content.GetBlock("carbon")?.NumericId.Value ?? hull;
@@ -63,8 +63,8 @@ public static class StationKitPurposeParts
             bool done = purpose switch
             {
                 StationPurposes.Trade => TryRack(modules[i], rng, free, opaque, set, crate, light),
-                StationPurposes.Mining => TryHopper(modules[i], free, get, set, hull, ore, dark),
-                _ => TryDish(modules[i], free, get, set, hull, dark, light),
+                StationPurposes.Mining => TryHopper(modules[i], free, get, set, hull, ore, dark, trim),
+                _ => TryDish(modules[i], free, get, set, hull, dark, light, trim),
             };
             placed += done ? 1 : 0;
         }
@@ -123,7 +123,7 @@ public static class StationKitPurposeParts
     /// <summary>An ore hopper in the middle of a module's roof: a dark spout, then two rings of hull plates three wide
     /// with ore heaped inside.</summary>
     private static bool TryHopper((Vector3i Min, Vector3i Max) box, Func<int, int, int, bool> free, Func<int, int, int, ushort> get,
-        Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort ore, ushort dark)
+        Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort ore, ushort dark, StationTrim? trim)
     {
         var (min, max) = box;
         int cx = (min.X + max.X) / 2, cz = (min.Z + max.Z) / 2, y = max.Y + 1;
@@ -144,13 +144,14 @@ public static class StationKitPurposeParts
             }
         }
 
+        trim?.Hopper(cx, cz, y, hull);
         return true;
     }
 
     /// <summary>A radio dish in the middle of a module's roof: a dark post, a plate three wide, a rim five wide (its
     /// corners left out, so it reads round) and a light at the feed in the middle.</summary>
     private static bool TryDish((Vector3i Min, Vector3i Max) box, Func<int, int, int, bool> free, Func<int, int, int, ushort> get,
-        Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort dark, ushort light)
+        Action<int, int, int, ushort, int, int, int> set, ushort hull, ushort dark, ushort light, StationTrim? trim)
     {
         var (min, max) = box;
         int cx = (min.X + max.X) / 2, cz = (min.Z + max.Z) / 2, y = max.Y + 1;
@@ -182,6 +183,7 @@ public static class StationKitPurposeParts
         }
 
         set(cx, y + 2, cz, light, 0, 0, 0);
+        trim?.Dish(cx, cz, y, dark, hull);
         return true;
     }
 
