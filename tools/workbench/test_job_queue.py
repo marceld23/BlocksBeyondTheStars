@@ -244,6 +244,16 @@ class Order(unittest.TestCase):
         self.assertIn("next out", self.lines())
         time.sleep(3)  # the killed job's own child ends by itself; the folder can be deleted after that
 
+    def test_the_line_of_a_killed_job_is_not_shown_as_running(self):
+        lost = self.start("light", "lost", 2)
+        self.wait_for("lost in")
+        shown = [sys.executable, str(HERE / "job_queue.py"), "who"]
+        self.assertIn("lost since", subprocess.run(shown, env=self.environment, capture_output=True, text=True, check=True).stdout)
+        lost.kill()
+        lost.wait()
+        self.assertNotIn("lost since", subprocess.run(shown, env=self.environment, capture_output=True, text=True, check=True).stdout)
+        time.sleep(2)
+
 
 if __name__ == "__main__":
     unittest.main()

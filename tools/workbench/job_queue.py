@@ -278,13 +278,18 @@ def holder(lane):
     return lines[0] if lines else "free"
 
 
+def runs_now(place):
+    """A job that was killed leaves its line behind; the lock tells whether somebody is really there."""
+    return holder(place) if held(place) else "free"
+
+
 def show():
     for lane in LANES:
-        print(f"{lane:9} {holder(lane)}")
-        if lane == "heavy" and (two_tests() or holder(SECOND) != "free"):
-            print(f"{'':9} {holder(SECOND)}  (second test run)")
-        if lane == "light" and (two_builds() or holder(SECOND_BUILD) != "free"):
-            print(f"{'':9} {holder(SECOND_BUILD)}  (second build)")
+        print(f"{lane:9} {runs_now(lane)}")
+        if lane == "heavy" and (two_tests() or runs_now(SECOND) != "free"):
+            print(f"{'':9} {runs_now(SECOND)}  (second test run)")
+        if lane == "light" and (two_builds() or runs_now(SECOND_BUILD) != "free"):
+            print(f"{'':9} {runs_now(SECOND_BUILD)}  (second build)")
         for ticket in waiting(lane):
             print(f"{'':9}   waits: {ticket.read_text(encoding='utf-8').splitlines()[0]}")
     print("open windows:", ", ".join(open_windows()) or "none")
@@ -323,6 +328,7 @@ def run(asked, who, command):
                 while lane == "heavy" and not plain_test and SECOND not in held_here:  # Unity, a build or the game: nothing beside it
                     if try_lock(files[SECOND]):
                         held_here.append(SECOND)
+                        (HOME / f"{SECOND}.txt").write_text("free", encoding="utf-8")  # not the line of a killed job: heavy_lane_belongs_to_one reads it
                     else:
                         remind(f"{who} waits for: {holder(SECOND)}")
                         time.sleep(1.5)
