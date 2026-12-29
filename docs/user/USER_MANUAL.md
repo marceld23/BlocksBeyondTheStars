@@ -9,7 +9,7 @@ chat/admin commands. This is a living document.
 > localized — English, German, French and Spanish are complete, further community translations such as
 > Italian are in progress.)
 
-Last updated: 2026-11-22.
+Last updated: 2026-12-29.
 
 > **Parents and teachers:** what the game contains, who your child can meet online and which switches you
 > hold are summarised on the [parents page](PARENTS.md) ([Deutsch](PARENTS.de.md)).
@@ -303,7 +303,7 @@ Last updated: 2026-11-22.
 | **I** | Toggle **thermal vision** while looking through the thermal binoculars (see §5 → Binoculars) |
 | **N** | Advance the current **VEGA** dialogue line (also fast-completes the typewriter; also opens the folded VEGA tab) — rebindable; gamepad **View** (Back), touch **NEXT ▶** |
 | **Tab** | Open / close the on-board console (Inventory, Crafting, Blueprints, Ship, Map, Logbook, Knowledge, Me); also closes full-screen menu screens such as the Codex |
-| **M** | Toggle the world map (top-down planet view; click to set a waypoint) — rebindable; touch **MAP** |
+| **M** | Toggle the world map (top-down planet view: drag to move it, turn the wheel to zoom, click to set a waypoint) — rebindable; touch **MAP** |
 | **Enter** | Open the chat — it opens at the bottom left, where its lines show, above VEGA (Enter sends, Esc closes; after a `/` command it stays open — see §7 → Chat) |
 | **J** | Hide / show the chat scrollback for this session (rebindable; see also Settings → Display & HUD → Chat display) |
 | **Caps Lock** (hold) | Push-to-talk voice (if the server enabled voice; needs a **worn** radio; key is configurable — see §7 → Voice chat) |
@@ -366,7 +366,8 @@ editors. The button that closes a window does nothing else: you neither jump nor
 let go) and **R3** locks the **nearest enemy** (again = the next nearest); *Target ahead* — lock the rock on
 your nose — is in the **L3 Actions** list. See §3 → *Target lock*. At the helm **(A)** is the **barrel roll** and
 **L3** — clicked while the left stick is pushed — the **boost** (with the stick at rest L3 opens the Actions list, the
-same split as running on foot). Direct
+same split as running on foot). Over a planet **(A)** and **(B)** are up and down and **LB** picks the next landing pad — see §3 →
+*Flying over a planet*. Direct
 hotbar number-key picks remain keyboard-only. Verbs without a
 face button — everything in the **L3 Actions** list — can also be given their own button in Settings.
 
@@ -415,7 +416,8 @@ LB/RB: the **right** trigger mines, the **left** one places — switch it off ag
 some pads do because they report their triggers differently), the **button names** shown in hints (Xbox, PlayStation or Nintendo — the
 buttons themselves do not change, only what we call them), and a **vibration** switch: with it on, the controller
 rumbles when you are hit, fire your own weapon or swing, something explodes nearby, your ship is hit or jumps through
-hyperspace, you land hard, and a block you mine breaks. It only rumbles while you are playing on the controller and the
+hyperspace, you land hard, and a block you mine breaks — and as long as your ship dives through an atmosphere or flies through bad
+weather over a planet. It only rumbles while you are playing on the controller and the
 game window has the focus, never in a menu, and it stops at once when you die or leave the world. It is separate from the
 camera-motion comfort switch. Vibration works on Windows (also in the Windows build on Linux via Proton) with Xbox-style
 controllers; in the browser and in the native Linux build it is not available, and the row says so. The controls lines at the bottom of the HUD — on foot, in flight and
@@ -460,7 +462,8 @@ cutscene they step aside — tap its **Skip** button to leave it, or the **Conti
 | *On foot:* **JUMP · MINE (hold) · PLACE · USE · DOWN · CHAT · VIEW · MAP** | Jump (at a wall, with the stick pushed towards it: hold JUMP to hold on and climb, let go of it to slide down) · mine · place · use/board · descend (on a wall: drop off) · open chat · camera · planet map |
 | *On foot:* **RUN** (above the stick) | Tap it while you move to **run**; it stays on (lit) until you stop, the stamina runs out or you tap it again (see §5 → Running and stamina) |
 | *On foot, when it applies:* **ROTATE · ATTACK · FEED** | Rotate the held block's placement (appears while a rotatable block is selected) · swing / fire the held weapon (hold on the Guardian core to breach it) · throw one piece of the held food to a begging herd (appears while you hold food and an animal begs nearby) |
-| *Flying:* **FIRE (hold) · LAND · SHIP · AUTO · TARGET · MAP · VIEW · USE · BOOST · ROLL** | Fire · landing pads · walk the ship · autopilot · target lock (tap = next target, long press = let go; "nearest enemy" and "target ahead" are in **ACT**) · system chart · camera · dock/board · boost (tap = on, it glows; it ends when the charge is empty, you stop or you tap again) · barrel roll |
+| *Flying in space:* **FIRE (hold) · LAND · SHIP · AUTO · TARGET · MAP · VIEW · USE · BOOST · ROLL** | Fire · land back on the world you started from · walk the ship · autopilot · target lock (tap = next target, long press = let go; "nearest enemy" and "target ahead" are in **ACT**) · system chart · camera · dock / land on the planet in front of you · boost (tap = on, it glows; it ends when the charge is empty, you stop or you tap again) · barrel roll |
+| *Flying over a planet:* **LAND · PADS · TARGET · UP (hold) · DOWN (hold) · BOOST · VIEW · MAP** | Land here · list of the landing pads · next landing pad · rise · sink · faster (tap = on, it glows; tap again = off) · camera · planet map |
 | *EVA (spacewalk):* **FIRE (hold) · PLACE · DEPLOY · VIEW · USE · UP · DOWN** | Mine · place the selected block · deploy a station core · camera · board · float up/down |
 | *Speeder:* **BOOST (hold) · JUMP · EXIT · FUEL** | Boost · hop · dismount · refuel |
 
@@ -478,8 +481,14 @@ nothing changes — controls stay keyboard + mouse (or a gamepad).
 ## 3. Space-flight controls
 
 Enter space by launching the ship; on foot you board/leave via the cockpit. On a landed ship, **E at the
-cockpit asks "Launch into space?"** — confirm with the button, **E** or **Enter**; "Not yet" opens the map instead
-(the Map tab keeps its own **Launch into space** button).
+cockpit asks "Where do you want to fly?"**:
+
+- **Into orbit** (**E** or **Enter**) launches into space.
+- **Fly yourself** takes off and stays over the planet: you steer (see *Flying over a planet* below).
+- **Not yet — map** opens the map.
+
+In a world where flying over planets is not possible the question is "Launch into space?" with **Launch** and
+**Not yet — map**. The Map tab has its own **Launch into space** button.
 
 **How the ship flies.** The ship has a little weight: it takes a moment to reach full speed and coasts to a stop when
 you let go, it leans into a turn, and the outside camera follows it softly instead of being bolted to it. It is still
@@ -505,8 +514,9 @@ ready and name their control for the device in your hands — "BOOST  Shift", "R
 - **Lift-off:** the camera steps out of the cockpit and watches your ship fire its engines, kick up dust in the colour of
   the ground, rise, lift its nose and climb away with a boom into the clouds. Above them the sky fades from the
   planet's colour to black and the stars come out, then you have the controls.
-- **Landing:** the camera flies with your ship as it turns belly-first and dives at the planet. In an atmosphere a
-  glowing shock front builds in front of the hull, plasma streams off it like a comet's tail and the view shakes; then
+- **Landing on a pad from space:** the camera flies with your ship as it turns belly-first and dives at the planet. In an
+  atmosphere a glowing shock front builds in front of the hull, plasma streams off it like a comet's tail and the view shakes.
+  The thicker the air, the longer the dive and the harder it shakes; a moon without air is quick and calm. Then
   the ship punches into the cloud layer (on an airless moon or asteroid: the glare of the braking engines). The clouds
   stay closed exactly as long as the new world needs to load and show its name — then they part over your ship
   sinking onto its pad on its engine fire, a thump and a cloud of dust, and the camera glides back into your eyes.
@@ -540,8 +550,8 @@ While flying:
 | **V** | Toggle cockpit / third-person camera (see *The view from the cockpit* below) |
 | **Caps Lock** (hold) | Push-to-talk voice, as on foot (needs a **worn** radio; see §7 → Voice chat) |
 | **W/A/S/D** | Fly through the **system** — every planet/moon is out there at its real position |
-| **L** | Land — on the body you've flown up to (the HUD shows "land on <name>") or, if none is near, back where you launched. Opens the **landing map**: the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off** (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g. "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Once your story has started, it also shows the **signals of net fragments** you have not read yet. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it to pick one of its pads (see *Landing pads at your base*); **Esc** cancels |
-| **E** | Board a nearby space station (within range of its hull; the ship flies round to the station's hangar mouth and docks there before you board) — or, next to a **wormhole**, fly through it (see *Wormholes* below). **Docked with a friend** whose ship floats parked within 64 m (they walk inside it, or are out on a spacewalk): **go over** into their ship as a guest — "E: go over to Lena's ship" (whichever is nearest — the friend's ship, a station or a planet — takes **E**). While the friend sits at the helm the line reads "Lena is flying"; **E** then asks them to step inside, and they get a message saying so |
+| **L** | Back to where you came from: opens the **landing map** of the world you launched from, wherever you are (touch **LAND**; on a pad in the **Actions** list). To land on the planet in front of you press **E** |
+| **E** | **Land on the planet, moon or asteroid you have flown up to** — the line on screen reads "Press E to land on <name>" — which opens its **landing map** (see *The landing map* below). Or board a nearby space station (within range of its hull; the ship flies round to the station's hangar mouth and docks there before you board) — or, next to a **wormhole**, fly through it (see *Wormholes* below). **Docked with a friend** whose ship floats parked within 64 m (they walk inside it, or are out on a spacewalk): **go over** into their ship as a guest — "E: go over to Lena's ship" (whichever is nearest — the friend's ship, a station or a planet — takes **E**). While the friend sits at the helm the line reads "Lena is flying"; **E** then asks them to step inside, and they get a message saying so |
 | **K** / **U** | **Dock** with the nearest other pilot within 64 m (never an NPC trader; they answer the usual docking request) / **undock**. Docked, the line under the crosshair reads "Docked with Lena · U: undock". Pad and touch: both are in the **Actions** list (L3 / ACT), together with *Go over to the docked ship* |
 | **Last hotbar slot → hold fire** | The **ship scanner** (every ship has one): point the nose at a planet, moon, asteroid, station, wreck, life pod, anomaly, wormhole or machine and **hold fire** until the ring fills. See *Ship scanner* in §5 |
 | **T** | **Target lock — next target** (pad **LB**, touch **TARGET**): attacking enemies first, then other enemies, then stations / wrecks / debris fields / life pods / anomalies / wormholes, then other pilots and traders. With a **mining laser** selected and nobody attacking, the three nearest asteroids or wreckage fragments in its reach come right after the enemies. **Hold T** (~½ s) to let the lock go. See *Target lock* below |
@@ -559,6 +569,94 @@ before it your ship slows down by itself and then slides round it. A spacewalk w
 round it on its own. When you take off from the planet nearest to its star, the sun fills about a third of your view from top
 to bottom; from planets farther out it is smaller. Only from a rare moon right beside its star does it stay a bright disc in
 the sky.
+
+**The landing map** shows the planet's real terrain, the day/night band and — switchable with **☁ Weather: on/off**
+(remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g.
+"⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Once your story has started, it also shows the **signals of net fragments** you
+have not read yet. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it
+to pick one of its pads (see *Landing pads at your base*); **Esc** cancels. The landing pads are very old: long ago, somebody
+made the ground flat here for big ships.
+
+### Flying over a planet
+
+You can fly your ship right down into a planet, over its land, and set it down almost anywhere. There is no loading screen. **Your ship
+cannot crash, and nothing can hurt you up there:** no enemies, no cold, no hunger, and the air does not run out. If you let go of everything,
+the ship just hovers.
+
+**Down from space**
+
+1. Fly at a planet, a moon or an asteroid until a **ring** appears: *"Keep going: dive in"*.
+2. Let go of **W** for a moment, then push it again and keep it pushed for two seconds. The ring fills up. (Only want to look
+   closer? Then simply do not keep pushing.)
+3. The air begins to glow, then clouds close around your ship. When they open, the land lies below you — the real land, with its
+   weather, its towns and the other players.
+
+Changed your mind? **Fly backwards** (**S**) while the glow is on and you are back in space. A world nobody has visited yet can take a
+moment longer; VEGA then looks for a way through the clouds. If it does not work at all, you are simply back in orbit and
+can try again.
+
+**Flying**
+
+| | Keyboard | Controller | Touch |
+|---|---|---|---|
+| Fly | **W A S D** | left stick | left stick |
+| Steer | mouse | right stick | drag on the right |
+| Up / down | **Space** / **C** | **(A)** / **(B)** (hold) | **UP** / **DOWN** (hold) |
+| Faster | **Left Shift** (hold) | click the left stick (on / off) | **BOOST** (on / off) |
+| Land | **E** | **(X)** | **LAND** |
+| Next landing pad | **T** | **LB** | **TARGET** |
+| List of the landing pads | **L** | Actions list | **PADS** |
+| Outside view / cockpit | **V** | **(Y)** | **VIEW** |
+| Planet map | **M** | Actions list | **MAP** |
+
+The ship climbs over mountains by itself. Low above the ground it flies slowly, high up it is fast. Over small moons it always
+flies slowly. In the browser and on a tablet it flies lower and slower, so that the land can keep up. At night and in fog a light shines on
+the ground below you. You see the ships of the other players with their names, and they see yours.
+
+**Landing where you like**
+
+Fly low and slowly. A **ring** on the ground shows where your ship would stand, and a line says what happens:
+
+| You see | It means |
+|---|---|
+| *land here* | good ground |
+| *land here – the legs level it out* | a little uneven; your ship puts out **legs** of different length |
+| a reason, such as *There is water here* | not here. Press the same key anyway: the ship flies to the next good spot by itself |
+
+Press **E** and lean back: your ship lands by itself. To stop it, just steer. You cannot land on water, lava, trees, rocks or
+buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
+**old landing pads**. On a gas planet you always land on the landing decks.
+
+On open ground your ship stands on its **legs** and lets down a **ramp** or a ladder, so you can always get out and back in. Your ship is still there
+when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
+or to a landing pad, and the game tells you.
+
+**Landing on a pad:** signs in the sky show the landing pads near you. **T** picks one, **E** flies you there. Your base pads and
+the spaceports you have found are in the list (**L**) too. A pad you fly to is kept free for you on the way.
+
+**Up again**
+
+- From the ground: **E** at the cockpit, then **Fly yourself**. After a few seconds you have the controls.
+- Into space: keep climbing. High up the ring comes back — *"Keep climbing: into orbit"* — and works like the one for the dive.
+- **Travel** and **Hyperjump** on the star map work from the air too.
+
+**How it feels.** Thick air glows for longer and shakes more, thin air is over quickly, and a moon without air is calm. In a storm
+your ship rattles, sways a little and gets a bump now and then. That is only a feeling: it never pushes your ship off its way. If it is too
+much for you, turn it down in the settings: **Camera motion** off, **Screen shake** lower, **Reduce flashes** on
+(Settings → Accessibility), **Vibration** off (Settings → Controller).
+
+**If something interrupts your flight**
+
+- **You die** (an admin command, for example): your ship stands at its last place on this world, or on a landing pad if it has none, and you wake up
+  aboard. A salvage capsule waits there too, not up in the sky.
+- **You leave the game or lose the connection:** next time you wake up aboard your ship, on the ground.
+- **The game is paused** (alone in your world): your ship stands still in the air and waits.
+- **In the browser** the page asks before it closes while you are in a world, so a slip of the hand does not end your flight.
+
+**Places on the map.** What you fly over appears on your planet map (**M**), and buildings appear as **question marks**. What they are you find
+out on foot — see *World map* in §4.
+
+On an older server, or on one that has switched space flight off, the ring does not appear and you land on the pads.
 
 ### The view from the cockpit
 
@@ -792,7 +890,8 @@ separate unlock; admins can still disable it through server world rules.
   pause menu. Defaults: **1024** on the desktop client, **512** in the browser and on tablets. The **2048** step is
   offered on the desktop client with the **High** preset; on a lower preset it shows 1024 but keeps your choice for the
   next switch to High. Smaller worlds cap it at what fits around them, and on an older server builds show only out to
-  about 1 km.
+  about 1 km. While you fly over a planet you always see at least **512** blocks far, whatever is set here, and the land sinks
+  behind a horizon as if the world were round.
 - With the far view on, the haze reaches farther: worlds with thin air show a long, clear horizon, airless moons are
   sharp almost to the edge, dense atmospheres still close in — and fog, sandstorms and ash storms still pull the view in hard.
 
@@ -844,14 +943,15 @@ separate unlock; admins can still disable it through server world rules.
   - A damaged ship smokes, and destroyed enemies and asteroids burst apart.
   - Space dust streaks past with your speed.
   - The hyperjump is a tunnel of light.
-  - Landing builds a glow of heat around the ship.
+  - Landing and diving into a planet build a glow of heat around the ship; bad weather shakes a ship that flies over a planet.
 - **Other players** see your shots, swings, drilling and scans, and you see theirs. Their arm really swings (a
   blade's chop, a punch, both arms for the shock gloves) and you hear the swing where they stand. Gadgets (medkit,
   stasis, blaster, terrain scanner) only show their effect once the game has accepted the use.
 - **Accessibility settings:**
-  - **Settings → Accessibility → Screen shake** (0–100 %) sets how hard hits, weapon kicks and explosions rattle the view.
+  - **Settings → Accessibility → Screen shake** (0–100 %) sets how hard hits, weapon kicks, explosions, a dive through an atmosphere and a storm rattle the view.
     **Settings → Accessibility → Camera motion** off still stops all of it.
-  - **Settings → Accessibility → Reduce flashes** turns big full-screen flashes into a soft wash, for light-sensitive eyes.
+  - **Settings → Accessibility → Reduce flashes** turns big full-screen flashes into a soft wash, for light-sensitive eyes; the glow
+    of a dive then stays weak and even.
     That includes lightning in a storm (the screen and the landscape only brighten softly), and flickering lamps —
     the red emergency light of a badly damaged ship, engine and wormhole light — glow steadily instead. A star shows no
     eruptions.
@@ -1196,9 +1296,19 @@ round.
   waiting for. While not aboard,
   the Map's travel buttons are also disabled (the world is shown but you can't quick-travel from on foot), and
   the Inventory's **Cargo Hold** transfer controls are hidden (the hold is only reachable from aboard the ship).
-- **World map (M)** — top-down view of explored terrain (fog-of-war), with player/ship/station markers and
-  click-to-set waypoints. The map **remembers where you have been**: ground you explored earlier — even in a
-  previous session — stays lifted in a lighter tone, while live terrain around you draws in full colour. The info box
+- **World map (M)** — the planet from above, with you, your ship and stations on it. **Drag** to move the map, turn the **mouse wheel**
+  (touch: pinch) to zoom, **click** to set a waypoint; on a controller the right stick moves the map and **(X)** sets a waypoint at the
+  cross in the middle. The buttons **To me**, **To my ship** and **Whole planet** bring you back quickly.
+  - **Dark** means: not seen yet. **Bright**: you have seen it from the air. **Sharp**: you were there on foot. The map remembers
+    all of it, also for the next time you play.
+  - A **question mark** is a building you have only seen from the air: *"Unknown place – go there on foot"*. Once you have been there it
+    has its name.
+  - **Towns, factories, vaults and train stations you have not been to are not on the map**, not on the compass, not in the thermal
+    view and not on the boards of a station — also those you once saw there without a visit. Go there once and they are back. Two
+    exceptions: a **guide tower** whose light burns shows everybody the towns of its world, and the places of the Sounders are
+    always shown.
+
+  The info box
   names where you stand in the world's own block coordinates (**X · Y · Z**, the numbers the Quantum Teleporter takes,
   #2993); **Settings → Display & HUD → Show coordinates** (off by default) adds the same line right under your health, oxygen,
   energy and food bars (#3033), and typing
@@ -1914,7 +2024,8 @@ players.
   created before that change keep their pads: a pad there that lies in lava is drawn **orange-red** ("lava!"), you can
   only land on it when every other pad is taken, and a ship that was parked on one is moved to a free pad the next time
   the world loads — you wake up aboard.
-- **Your ship is a real parked object** on its landing pad (pads are naturally flat). You can
+- **Your ship is a real parked object** on its landing pad (pads are naturally flat) — or, if you landed it yourself from the
+  air, on its legs on open ground (see §3 → *Flying over a planet*). You can
   **furnish the interior**: place blocks in free cabin space (and mine those again) — they stay with
   the ship across launches, landings and the walk-in interior. The hull is dented only out in space (combat,
   asteroid rams — see *Repairing your own ship* below) and ship modules (medbay, cockpit, …) cannot be removed.
@@ -2451,7 +2562,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   are. The hiding places stay hidden: vaults, chests, DataQubes, the Guardian core, hunter camps and the places of the
   story are never listed. A world only has structures once somebody has **been there**, so for a planet nobody has
   visited the block says *Nobody has been here yet — there is nothing to count.* With the Guardian scanner aboard, the
-  **landing map** of a visited planet in your own star system also shows its **settlements and cities** with their
+  **landing map** of a visited planet in your own star system also shows the **settlements and cities** you have been to, with their
   names (gold for a city) — markers to steer by, not landing pads.
 - **Reactor fuel** (uranium + lead at the refinery) is a **one-time build cost** of the big things: the three
   capital ships (Thunderbolt 2, Hammerhead 3, Deathblock 4), the heavy laser cannon, the missile launcher, the
@@ -2514,8 +2625,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Shot down (with "Keep ship on death" on — the default):** your ship is rescued to its planet. Nothing is lost
   and you can launch again at once, but it comes home with only **half its hull** (the shield is back) — being
   shot down is no free repair. The panel shows what the rest costs; repair it at the cockpit before the next fight.
-- **Lost ships (if "Keep ship on death" is off):** a destroyed ship becomes a **downed wreck on your landing
-  pad**. Repair it through this same flow — restore the hull and refill every missing cell and it can fly again.
+- **Lost ships (if "Keep ship on death" is off):** a destroyed ship becomes a **downed wreck where it last stood on the
+  ground**. Repair it through this same flow — restore the hull and refill every missing cell and it can fly again.
 
 ### VEGA — the ship AI
 - **Basic training (new players):** VEGA walks you through six short parts — every lesson is *explain → try it →
@@ -3148,8 +3259,8 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   (17 × 17 each, like every pad), lanterns round the rim and green lights at the gate, joined to the streets by a
   lane.
   - **Walk into the city once.** A message tells you that you found the spaceport; from then on the land chooser
-    shows it as **"Spaceport of <city>"** with its fields *Landing field 1 … 6*, and you can land on any free one.
-    Before that the fields are not on your list — each player finds a spaceport for themselves.
+    shows it as **"Spaceport of <city>"** with its fields *Landing field 1 … 6*, and you can land on any free one, from
+    space or from the air. Before that the fields are not on your list — each player finds a spaceport for themselves.
   - A field is **open to everyone** who knows the port. Your landed ship holds its field like any pad; a taken field
     shows who stands there.
   - **Nobody builds on a field** (17 × 17, 16 blocks up) and nobody digs its floor away — so a field can never be
@@ -3442,9 +3553,10 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 - Press **E** on the pad to **name** it and choose **who may land**: **Only me**, **Me + allies** (the default; crew
   mates count as allies) or **Everyone**. Anyone else pressing E reads the name, the owner and whether they may land.
   Changing the setting never sends a parked ship away — it counts from the next landing.
-- **From space** (key **L**, the landing map) every base with pads shows **one marker at its core** (your own teal, an
+- **From space** (press **E** at the planet: the landing map opens) every base with pads shows **one marker at its core** (your own teal, an
   ally's green, a found stranger's amber) with the pads you may land on now. Click it for the list of its pads and
-  **Land here**. A pad you may not use shows **locked** — and a stranger's pad only once you have found their base.
+  **Land here**. A pad you may not use shows **locked** — and a stranger's pad only once you have found their base. When you
+  **fly over the planet** yourself, the same pads are signs in the sky and in the pad list (**L**).
 - **Coming home:** a landing you do not pick by hand — **Travel** on the star map, or a landing back on the body you
   launched from without choosing a pad — sets you down on **your own free landing pad** of that world, if you have one.
   With several, the most private comes first: a pad set to **Only me**, then **Me + allies**, then **Everyone** (#3554) —
@@ -4295,7 +4407,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   leaning or fallen, with small red lamps still burning. The settlers call these towers **the sky-lights**: long ago
   their light led the ships in. They are rare, but the first inhabited world of a new save always has one. The whole
   ruin is protected (nothing can be mined), its chests can be looted, and a ladder or stairs lead to the highest platform
-  that is left. The map marks a tower once you come near; a world option (*Guide towers*) sets how often they stand.
+  that is left. The map marks a tower once you come near on foot, and while its light burns
+  the map shows everybody the towns of that world; a world option (*Guide towers*) sets how often they stand.
 - **The relay console** stands in the room at the tower's foot. Press *Interact* on it: each time it shows another of
   its old records.
 - **The hacking chip** talks to the old machines. Hunters carry one now and then, and the workshop builds one from
@@ -5697,7 +5810,7 @@ controls line at the bottom leaves out the quick-bar keys.
   shapes and dye do (custom forms fall back to plain cubes in a world that doesn't know them).
 
 ### Map markers & ping (planet map)
-- On the **planet map** (key **M**), click to set a waypoint, then **"Save marker at waypoint"** turns it into a
+- On the **planet map** (key **M**, see §4 → *World map* for moving and zooming it), click to set a waypoint, then **"Save marker at waypoint"** turns it into a
   **named marker**: label (up to 24 characters, screened), one of **8 icons** (flag, home, ore, danger, water,
   star, heart, question) and one of **6 colours**. **8 markers per world**; each row in the map's marker list
   offers **Navigate** (sets the compass waypoint) and **Delete**.
@@ -5743,7 +5856,7 @@ controls line at the bottom leaves out the quick-bar keys.
 - **Quick-travel** ("Travel" / "Hyperjump" on a world) is gated by the **Instant Travel** world option
   (Character tab, world admin):
   - **Off (default):** you can only quick-travel to worlds you've already **landed on manually**. To reach a
-    new world, **launch into space and fly there**, then land (pick a pad). A never-visited star system shows
+    new world, **launch into space and fly there**, then land (pick a pad, or fly down yourself). A never-visited star system shows
     only as a single **"Hyperjump to this system"** entry — jumping there drops you into its flight space, and
     you fly to its worlds and land. Once you've been somewhere, quick-travel to it works from then on. Every
     other system keeps its **"Hyperjump to this system"** entry above its worlds, so a system you have jumped
@@ -5893,7 +6006,7 @@ controls line at the bottom leaves out the quick-bar keys.
   dark; an ion storm makes the atmosphere's rim shimmer. The lit side of a planet is its real day side. And it is
   the **same weather you land in**: every planet keeps its weather running while you fly, it does not start fresh
   when you arrive.
-- **Weather on the maps** — the **landing map** shows it per pad (see *Space-flight controls*, **L**), the
+- **Weather on the maps** — the **landing map** shows it per pad (see §3 → *The landing map*), the
   **system chart** (M in flight) and the travel screen's system view show a glyph per planet, and the **planet map**
   (M on foot) has a **weather layer** (☁ button, remembered) with the fronts crossing your area, plus the weather
   where you stand.
@@ -7020,6 +7133,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
 - At 0 health you respawn at the ship's **Medbay heal-tank** (vitals restored); a salvage capsule may drop
   at the death site to recover cargo, per the active rules. Your **credits** are never lost on death: they are not
   an item, so they stay with you (in Hard Survival too).
+- Did it happen while you flew over a planet? Then your ship stands at its last place on that world, or on a landing pad, and the capsule
+  waits there.
 - Alive but stuck? You never have to wait to suffocate — see *Back to my ship (stuck on foot)* above.
 
 #### Hard Survival: falling and being brought back (an idea of Justus)
@@ -7634,7 +7749,7 @@ in the chat (`/tp`, `/landmark` …) are not affected. A world you host for frie
 
 | Tab | What you see | What you can do |
 |---|---|---|
-| **Players** | everyone online, grouped by planet: role, position, health, what they are doing (on foot, aboard, in space, dead …) | **Jump** to them, **Follow** them, **Chat**, **Silence**, **Kick** (click twice) |
+| **Players** | everyone online, grouped by planet: role, position, health, what they are doing (on foot, aboard, flying over the planet, in space, dead …) | **Jump** to them, **Follow** them, **Chat**, **Silence**, **Kick** (click twice) |
 | **Log** | the newest events: who defeated whom in PvP, deaths and their cause, joins and leaves, reports, moderation, admin actions | filter by category, **Jump** to where it happened |
 | **Chat** | your direct conversations, one per player | write to a player |
 | **Reports** | every report of this world — players, paint, forms, textures, F1 feedback (its title only) and "Call an admin" | **Done**, **Jump** to the player or the place, **Chat** with the reporter |

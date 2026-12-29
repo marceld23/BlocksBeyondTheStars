@@ -4,6 +4,10 @@ How the client turns the switch between a surface (or a station) and the flight 
 scene (#3139–#3142). Purely presentation — the server moves the player exactly as before; the client only decides what
 is on screen while it happens.
 
+Flying down into a planet, landing out of its sky, taking off by hand and climbing back into orbit have a cover of their own (clouds
+around the ship instead of a picture over the screen): see *Flying over a planet* below and
+[ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md).
+
 ## The problem it solves
 
 The flight view (`SpaceView`) is its own scene at `SceneOrigin` (y 6000) with the player camera re-parented under it;
@@ -31,7 +35,8 @@ the surface is the chunk world around the player. Before #3140 every switch was 
 
 ## The flows
 
-**Landing.** `SpaceView` starts `BeginDescent()` when the flight closes. At 70 % of the 3.9 s descent it calls
+**Landing.** `SpaceView` starts `BeginDescent()` when the flight closes. The descent lasts 3.2 s in the thinnest air and 5.5 s
+in the thickest (`AirFeel.FilmSeconds`, `DescentAir`); at 70 % of it the flight view calls
 `TransitionDirector.CoverLanding()`; the descent ends (`Exit()`) only once the cover is shut. The gate then waits for the
 touchdown snap and a settled player — however long the server takes to build the world. `WorldLoadingOverlay` sees
 `OwnsArrival` and raises no veil. When the gate opens, the director hides the real parked hull (its colliders stay where
@@ -57,14 +62,14 @@ and keeps `Exit()` back until the flight has closed (the `!InSpace` branch clear
 cover, the ship goes back to the pose of the pick, cruise resumes; a timeout keeps the destination. `CoverLanding` notes only live signals while the flight is still open — its counters would still hold the previous close. No flight pose is sent meanwhile (`SendShipMove` is a
 cruise-only payload), so the server's ship never moved.
 
-**Pad chooser (#3151).** `ShowPadLoading` puts the chooser's panel (title, spinner, the first-visit note, Cancel) up the
-moment the request goes out; the map replaces it. The re-request comes after 8 s and the give-up after 30 s in all — a
-first pad search on a slow machine takes ~10 s (#3068).
+**Pad chooser (#3151).** `LandingPadChooser.ShowPadLoading` puts the chooser's panel (title, spinner, the first-visit note, Cancel)
+up the moment the request goes out; the map replaces it. The re-request comes after 8 s and the give-up after 30 s in all — a
+first pad search on a slow machine takes ~10 s (#3068). Every `WorldLoadProgress` for that body starts the wait anew (`PadListWait`).
 
 **What steps aside.** The flight view's target HUD (`HideTargetHud`, also the scanner's lock frame since #3153) outside
 cruise; the suit lamp (shader light + cone on the player camera) while `CinematicCameraActive` (#3154) — dark, not
 switched off; and the flight view's old black landing fade (it still timed the 2.2 s fly-away and went black 1.2 s into
-the 3.9 s dive) — with a director the cover is the only seam. The descent looks the launch body up under "" (the id
+the dive) — with a director the cover is the only seam. The descent looks the launch body up under "" (the id
 `SpaceView.Scene` lists it with), not under the id the chooser resolved it to — it used to dive at the body ahead of the nose.
 
 **Lift-off.** When the server opens the flight, `SpaceView` asks `TransitionDirector.ClaimDeparture()` every frame
@@ -90,8 +95,22 @@ from the station when the pilot takes over).
 **Hyperjumps.** A jump that lands on a new world (`WorldReset.Hyperjump`) holds `HyperspaceWarp` in its tunnel — before
 the punch-through flash — until `WorldReady`, and turns its overlay opaque when the flight view ended under it.
 
-**Server side (#3139).** `HandleTravel` builds the destination world before `LeaveSpace`, then re-asserts the active
-world (leaving the flight can send a docked visitor home). `LandingWorldOrderTests` pins it with a spy transport.
+**Server side (#3139).** `MoveSessionToBody` (`GameServerBodyArrival.cs`) builds the destination world before `LeaveSpace`, then
+re-asserts the active world (leaving the flight can send a docked visitor home). Travel and the dive both go through it.
+`LandingWorldOrderTests` pins it with a spy transport.
+
+**Flying over a planet (#4793, #4795, #4798).** Four more ways run without a loading screen; `AtmosphereEntry` owns them and `AirRouteRun`
+(Client.Core) is their clock:
+
+| Way | What the player sees | Who takes over |
+|---|---|---|
+| Space → air | glow and clouds around the ship in the space scene, then the land opens below | `AtmosphereFlight`, once the land is finished far enough |
+| Air → space | clouds close, the space scene opens over the same place | `SpaceView`, without its launch climb (`SpaceState.FromAir`) |
+| Parked → air | the ship lifts off while the pilot watches from behind it | `AtmosphereFlight`, steering from 2.8 s on |
+| Air → ground | the ship settles on its place | `TransitionDirector`: the flight claims the touchdown film (`ClaimAirTouchdown`) and starts it with the server's answer (`BeginAirTouchdown`) |
+
+While `AtmosphereEntry.OwnsWorldChange` is true, neither `WorldLoadingOverlay` nor the director's cover comes up. Landing by the pad list from
+space and launching into orbit keep the flows above.
 
 ## The shot plan and the cockpit camera (#3258)
 

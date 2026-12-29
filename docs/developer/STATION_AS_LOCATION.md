@@ -24,7 +24,7 @@ path and is cleanly isolated from any planet.
   fallback, `Sky.cs` *also* still treats a non-empty `Game.StationName` as "boarded" → space sky, no
   day/night and lit interior (so a boarded station looks right even before its env arrives); the env
   path and this `StationName` check coexist.
-- **`LoadWorld` skips planet content** for void worlds: no settlement/wreck stamping, no
+- **The world load skips planet content** for void worlds (`WorldLoadSteps` in `GameServerWorldLoad.cs`): no settlement/wreck stamping, no
   flora/fluids/creatures/landing-zone init; it sets the fixed station env instead.
 - **Boarding = per-player travel into the station world.** `BoardStation` mirrors `HandleTravel`:
   range/validation checks → leave the space instance → remember the return location →
@@ -176,7 +176,7 @@ Two EVA ↔ station rules are derelict-only (#2636, `GameServerDerelictSpacewalk
   station NPC spawning, multi-station iteration per system.
 - `WorldGenerator.Generate` — early-out for `Void` worlds.
 - `PlanetType` (`Void` flag) + the `orbital_station` definition.
-- `LoadWorld` (`GameServer.cs`) — void-world content skip (`if (!planet.Void)`), per-world NPC scoping.
+- `WorldLoadSteps` (`GameServerWorldLoad.cs`) — void-world content skip (`!planet.Void`), per-world NPC scoping.
 - Client `Sky.cs` + `OnWorldReset` — env-driven space sky / lit interior (with a `StationName` fallback),
   clean reposition.
 - Tests: `BoardStation_PutsPlayerInOwnVoidWorld_OnSolidGround_WithLifeSupport`,
