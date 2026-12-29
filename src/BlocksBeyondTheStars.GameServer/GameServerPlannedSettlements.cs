@@ -49,25 +49,32 @@ public sealed partial class GameServer
         return pool;
     }
 
-    /// <summary>The planned settlement of one instance (fresh or pinned), or null when it has no spot (recorded) or its plan
+    /// <summary>The planned settlement of one instance (fresh or pinned), or none when it has no spot (recorded) or its plan
     /// cannot be read (warned; the stamped blocks stay).</summary>
-    private PlacedSettlement? StampPlannedInstance(PlannedInstance pi, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
-        HashSet<string> usedNames, IReadOnlyList<StructureTemplate> kitPool)
+    private IEnumerable<string> StampPlannedInstance(PlannedInstance pi, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
+        HashSet<string> usedNames, IReadOnlyList<StructureTemplate> kitPool, Outcome<PlacedSettlement> placed, WorldLoadPace pace)
     {
         var planet = _world.Planet;
         bool rolledRuined = pi.Stream.NextDouble() < RuinChance(pi.Hospitability) || planet.RuinedSettlementsOnly;
         bool ruined = pi.Record?.Ruined ?? rolledRuined;
         bool islandRoll = pi.Stream.NextDouble() < 0.5; // drawn on every world, as for every settlement
         bool wantIsland = planet.FloatingIslands && (islandRoll || planet.IsGasWorld);
-        var placed = pi.Record is { Placed: true } rec
-            ? ReplayPlanned(pi, rec, ruined, kitPool, usedNames)
-            : FreshPlanned(pi, ruined, wantIsland, reserved, usedNames, kitPool);
-        if (placed is not null)
+        if (pi.Record is { Placed: true } rec)
+        {
+            placed.Value = ReplayPlanned(pi, rec, ruined, kitPool, usedNames);
+        }
+        else
+        {
+            foreach (string cut in FreshPlanned(pi, ruined, wantIsland, reserved, usedNames, kitPool, placed, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (placed.Value is not null)
         {
             PinSettlementTraits(FindPlacementRecord("settlement", pi.Index), pi.RolledTier, ruined);
         }
-
-        return placed;
     }
 
     private PlacedSettlement? ReplayPlanned(PlannedInstance pi, StructurePlacementRecord rec, bool ruined,
@@ -85,19 +92,34 @@ public sealed partial class GameServer
         return NewPlanned(structure, new Vector3i(rec.X, rec.GroundY, rec.Z), rec.GroundY, tier, ruined, rec.OnIsland, rec.Name, pi.Stream, rec.Seat);
     }
 
-    private PlacedSettlement? FreshPlanned(PlannedInstance pi, bool ruined, bool wantIsland, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
-        HashSet<string> usedNames, IReadOnlyList<StructureTemplate> kitPool)
+    private IEnumerable<string> FreshPlanned(PlannedInstance pi, bool ruined, bool wantIsland, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
+        HashSet<string> usedNames, IReadOnlyList<StructureTemplate> kitPool, Outcome<PlacedSettlement> placed, WorldLoadPace pace)
     {
         var kit = pi.Kit!;
         int extent = SettlementPlanner.ExtentFor(kit, pi.Tier);
         var probe = SettlementStructure.Empty(extent, 24, extent, pi.Tier);
         string kind = ruined ? StructureTypeRules.Ruin : StructureTypeRules.Settlement;
-        if (!TryPlaceStructureGuaranteed(probe, RngFor(pi.InstSeed, "search"), reserved, wantIsland,
-                ruined ? SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin) : SeatPolicyOf(StructureTypeRules.Settlement, SeatPolicy.Inhabited),
-                avoidPlayerEdits: false, out var origin, out int groundY, out bool onIsland, out string seat, siteKind: kind))
+        var search = new SeatSearch(probe, RngFor(pi.InstSeed, "search"), reserved,
+            ruined ? SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin) : SeatPolicyOf(StructureTypeRules.Settlement, SeatPolicy.Inhabited))
+        {
+            WantIsland = wantIsland,
+            SiteKind = kind,
+        };
+        foreach (string cut in SeekSeat(search, pace))
+        {
+            yield return cut;
+        }
+
+        if (!search.Found)
         {
             RecordPlacementSkip("settlement", pi.Index);
-            return null;
+            yield break;
+        }
+
+        var (origin, groundY, onIsland, seat) = (search.Origin, search.GroundY, search.OnIsland, search.Seat);
+        if (pace.Due)
+        {
+            yield return "the plan of a settlement";
         }
 
         var plan = SettlementPlanner.Plan(new SettlementPlanRequest
@@ -116,13 +138,18 @@ public sealed partial class GameServer
         });
         groundY = plan.GroundBase ?? groundY;
         origin = new Vector3i(origin.X, groundY, origin.Z);
+        if (pace.Due)
+        {
+            yield return "the houses of a plan";
+        }
+
         var structure = SettlementPlanBaker.Bake(plan, pi.Tier, ruined, pi.InstSeed, pi.Surface, _content, PlannedPool(kitPool), _log.Warn);
         string name = UniqueName(CoinSettlementName(pi.Tier, ruined, RngFor(pi.InstSeed, "name"), plan.Form, LandmarkOf(plan)), usedNames);
         RecordPlacement("settlement", pi.Index, origin, groundY, onIsland, seat, name, FreshProceduralTemplate(kit),
             modules: 2, kit: kit.Key, hashRevision: StructurePlacementRecord.MixedHashRevision);
         FindPlacementRecord("settlement", pi.Index)!.Plan = plan.Serialize();
         ReservePlanGround(kind, plan, origin, groundY, seat);
-        return NewPlanned(structure, origin, groundY, pi.Tier, ruined, onIsland, name, pi.Stream, seat);
+        placed.Value = NewPlanned(structure, origin, groundY, pi.Tier, ruined, onIsland, name, pi.Stream, seat);
     }
 
     /// <summary>The function of a plan's landmark lot (<c>landmark_*</c>, the lively places), or "".</summary>

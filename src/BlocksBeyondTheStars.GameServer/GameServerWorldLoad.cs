@@ -16,6 +16,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <para>What a step must keep to: the active cursor stands on the loading world while it runs and nowhere else, so whatever has to
 /// live from one step to the next belongs into <see cref="LoadedWorld"/>, never into a field of the server — other worlds tick, and
 /// may even be loaded, between two steps. Nobody else sees the world before its last step (<see cref="WorldManager.Adopt"/>).</para>
+/// <para>A step that may take longer than a tick stops on its way and goes on in a later one; the same rules hold wherever it
+/// stops (GameServerWorldLoadSlices.cs).</para>
 /// </summary>
 public sealed partial class GameServer
 {
@@ -43,6 +45,7 @@ public sealed partial class GameServer
     private LoadedWorld FinishWorldLoad(WorldLoadRun run, PlanetType planet)
     {
         var previous = _worlds.Active;
+        run.Pace.RunThrough();
         try
         {
             if (run.World is null)
@@ -229,6 +232,7 @@ public sealed partial class GameServer
             InitFire();
             LoadFireState(); // #784: restore burn timers so a restart doesn't strand permanent, inert flames
         })));
+        steps.Add(new("depth of the sea", false, SurveyDeepSea)); // the creatures ask for it
         steps.Add(new("creatures", false, () => BootStage("creatures", InitCreatures)));
     }
 
@@ -292,11 +296,17 @@ public sealed partial class GameServer
 
     private static WorldLoadStep Stamp(string name, Action run) => new(name, true, run);
 
+    /// <summary>A stamper that can stop on its way, with its condition.</summary>
+    private static WorldLoadStep Stamp(string name, Func<bool> when, Func<WorldLoadPace, IEnumerable<string>> run)
+        => new(name, true, pace => when() ? run(pace) : null);
+
+    private static WorldLoadStep Stamp(string name, Func<WorldLoadPace, IEnumerable<string>> run) => new(name, true, run);
+
     /// <summary>The ground that is spoken for, the places at given seats, and where people live.</summary>
     private void AddSettledSteps(List<WorldLoadStep> steps, StampPermits permits)
     {
         steps.Add(Stamp("footprints", RegisterBootFootprints)); // #3514: the pads and the planned crash site, before any stamper
-        steps.Add(Stamp("given places", () => BootDetail("given places", StampGivenPlaces))); // #3980: structures at given seats — before every rolled kind, which keeps clear of them
+        steps.Add(Stamp("given places", pace => BootDetail("given places", StampGivenPlaces(pace)))); // #3980: structures at given seats — before every rolled kind, which keeps clear of them
 
         // #3310 (generation 33): a type's stone text tablets (KuBa-W) — first, in front of their pads, on every
         // world of the type whatever the structure options say (self-skips on every other type).
@@ -304,33 +314,33 @@ public sealed partial class GameServer
 
         // #3358 (the Sounders pack): Soaniri's village Mirun, the ruin city Ornasa and the Choir Tower — on the
         // sounder_world type only, right after the tablets and before the monuments (they reserve around them).
-        steps.Add(Stamp("sounder world", () => BootDetail("sounder world", StampSounderWorld)));
-        steps.Add(Stamp("civilizations", () => BootDetail("civilizations", StampCivilizations))); // #3639 (generation 43): a lost civilization on its home body — before the settlements, which keep clear of it
-        steps.Add(Stamp("settlements", () => permits.Settles, () => BootDetail("settlements", StampSettlement)));
+        steps.Add(Stamp("sounder world", pace => BootDetail("sounder world", StampSounderWorld(pace))));
+        steps.Add(Stamp("civilizations", pace => BootDetail("civilizations", StampCivilizations(pace)))); // #3639 (generation 43): a lost civilization on its home body — before the settlements, which keep clear of it
+        steps.Add(Stamp("settlements", () => permits.Settles, pace => BootDetail("settlements", StampSettlement(pace))));
 
         // #2125 (generation 19): right after the towns, before anything else reserves ground — the rolled line only
         // where the towns were stamped; #3985: a place list's lines on its cities' records whatever the options say.
-        steps.Add(Stamp("intercity rail", () => BootDetail("intercity rail", () => StampIntercityRail(rolled: permits.Settles))));
+        steps.Add(Stamp("intercity rail", pace => BootDetail("intercity rail", StampIntercityRail(rolled: permits.Settles, pace))));
     }
 
     /// <summary>The structures that stand alone in the land, in the order in which they keep clear of each other.</summary>
     private void AddLoneStructureSteps(List<WorldLoadStep> steps, StampPermits permits)
     {
         steps.Add(Stamp("ruins", () => _config.PlaceRuins && permits.Stamps(StructureTypeRules.Ruin),
-            () => BootDetail("ruins", StampRuins))); // standalone fallen-city ruins (unprotected) — after settlements so they avoid them
+            pace => BootDetail("ruins", StampRuins(pace)))); // standalone fallen-city ruins (unprotected) — after settlements so they avoid them
         steps.Add(Stamp("rail ruins", () => permits.Allows(StructureTypeRules.RailRuin),
-            () => BootDetail("rail ruins", StampRailRuins))); // #2166 (generation 20): an abandoned monorail station on some worlds — after the ruins, before every later structure
+            pace => BootDetail("rail ruins", StampRailRuins(pace)))); // #2166 (generation 20): an abandoned monorail station on some worlds — after the ruins, before every later structure
         steps.Add(Stamp("bandit camps", () => permits.Allows(StructureTypeRules.BanditCamp),
-            () => BootDetail("bandit camps", StampBanditCamps))); // small hostile outposts (unprotected; self-skips per config + Bandits rule)
+            pace => BootDetail("bandit camps", StampBanditCamps(pace)))); // small hostile outposts (unprotected; self-skips per config + Bandits rule)
         steps.Add(Stamp("lodges", () => permits.Allows(StructureTypeRules.Lodge),
-            () => BootDetail("lodges", StampLodges))); // #2640: wilderness huts and their residents (generation 25+; after the camps so it avoids them)
+            pace => BootDetail("lodges", StampLodges(pace)))); // #2640: wilderness huts and their residents (generation 25+; after the camps so it avoids them)
         steps.Add(Stamp("pioneer outposts", () => permits.Allows(StructureTypeRules.Outpost),
-            () => BootDetail("pioneer outposts", StampPioneerOutposts))); // #2681: the lodge variant a pioneer lives in (after the huts so it avoids them)
-        steps.Add(Stamp("sps labs", () => BootDetail("sps labs", StampSpsLabs))); // 2026-09: abandoned SPS research stations — only on a type that allows them (Titas)
+            pace => BootDetail("pioneer outposts", StampPioneerOutposts(pace)))); // #2681: the lodge variant a pioneer lives in (after the huts so it avoids them)
+        steps.Add(Stamp("sps labs", pace => BootDetail("sps labs", StampSpsLabs(pace)))); // 2026-09: abandoned SPS research stations — only on a type that allows them (Titas)
         steps.Add(Stamp("monuments", () => _config.PlaceMonuments && permits.Stamps(StructureTypeRules.Monument), // #3358: a restricted type may keep its rune relics (Soaniri)
-            () => BootDetail("monuments", StampMonuments))); // eroded rune relics (unprotected) — the only surface feature airless bodies get
+            pace => BootDetail("monuments", StampMonuments(pace)))); // eroded rune relics (unprotected) — the only surface feature airless bodies get
         steps.Add(Stamp("factories", () => _config.PlaceFactories && permits.Stamps(StructureTypeRules.Factory),
-            () => BootDetail("factories", StampFactories))); // rare industrial factories (protected until claimed) — avoid settlements
+            pace => BootDetail("factories", StampFactories(pace)))); // rare industrial factories (protected until claimed) — avoid settlements
         steps.Add(Stamp("wreck", () => _config.PlaceWrecks && permits.Stamps(StructureTypeRules.Wreck),
             () => BootDetail("wreck", StampWreck)));
     }
@@ -339,11 +349,11 @@ public sealed partial class GameServer
     private void AddRareStructureSteps(List<WorldLoadStep> steps, StampPermits permits)
     {
         bool restricted = permits.Restricted;
-        steps.Add(Stamp("landmarks", () => BootDetail("landmarks", () => StampLandmarks(restricted)))); // #3486 (generation 37): one giant authored building — after everything that stands on the ground, before what is buried
-        steps.Add(Stamp("giant wrecks", () => BootDetail("giant wrecks", () => StampGiantWrecks(restricted)))); // #3610 (generation 42): a giant ship wreck — right after the landmark, which it keeps clear of
-        steps.Add(Stamp("guardian giants", () => BootDetail("guardian giants", () => StampGuardianGiants(restricted)))); // #3680 (generation 44): fallen guardian giants — after every surface structure, which they keep clear of
-        steps.Add(Stamp("sps towers", () => BootDetail("sps towers", () => StampSpsTowers(restricted)))); // #3893 (generation 47): the ruin of a guide tower where people live — after every surface structure, which it keeps clear of
-        steps.Add(Stamp("ancient ruins", () => BootDetail("ancient ruins", () => StampAncientRuins(restricted)))); // #3334 (generation 35): the buried G.D.S. ruin — before the vaults, which keep clear of it
+        steps.Add(Stamp("landmarks", pace => BootDetail("landmarks", StampLandmarks(restricted, pace)))); // #3486 (generation 37): one giant authored building — after everything that stands on the ground, before what is buried
+        steps.Add(Stamp("giant wrecks", pace => BootDetail("giant wrecks", StampGiantWrecks(restricted, pace)))); // #3610 (generation 42): a giant ship wreck — right after the landmark, which it keeps clear of
+        steps.Add(Stamp("guardian giants", pace => BootDetail("guardian giants", StampGuardianGiants(restricted, pace)))); // #3680 (generation 44): fallen guardian giants — after every surface structure, which they keep clear of
+        steps.Add(Stamp("sps towers", pace => BootDetail("sps towers", StampSpsTowers(restricted, pace)))); // #3893 (generation 47): the ruin of a guide tower where people live — after every surface structure, which it keeps clear of
+        steps.Add(Stamp("ancient ruins", pace => BootDetail("ancient ruins", StampAncientRuins(restricted, pace)))); // #3334 (generation 35): the buried G.D.S. ruin — before the vaults, which keep clear of it
     }
 
     /// <summary>What is hidden or lies about.</summary>

@@ -67,12 +67,12 @@ public sealed partial class GameServer
     // =====================================================================================================
 
     /// <summary>The fresh decision: at least two eligible towns, the chance on the line's own lane, then the closest pair
-    /// whose route fits under the rolled limits. Null when there is no line.</summary>
-    private IntercityPlan? DecideIntercityRail(PlanetType planet)
+    /// whose route fits under the rolled limits. Nothing decided when there is no line.</summary>
+    private IEnumerable<string> DecideIntercityRail(PlanetType planet, Outcome<IntercityPlan> decided, WorldLoadPace pace)
     {
         if (!StructureConditionsHold(StructureTypeRules.Intercity, planet) || planet.RestrictStructures)
         {
-            return null; // islands only / one composed city (the kind's shipped conditions, #3517) / a structure whitelist
+            yield break; // islands only / one composed city (the kind's shipped conditions, #3517) / a structure whitelist
         }
 
         var eligible = new List<SettlementInstance>();
@@ -86,12 +86,12 @@ public sealed partial class GameServer
 
         if (eligible.Count < 2)
         {
-            return null;
+            yield break;
         }
 
         if (IntercityRoll(_meta.Seed, _world.LocationId) >= StructureChance(StructureTypeRules.Intercity, _config.IntercityRailChance))
         {
-            return null;
+            yield break;
         }
 
         int circ = _world.Circumference;
@@ -111,15 +111,19 @@ public sealed partial class GameServer
         var limits = IntercityLimits.Rolled(_generator.TerrainGeneration);
         foreach (var (_, i, j) in pairs.Take(IntercityPairTries))
         {
+            if (pace.Due)
+            {
+                yield return "planning an intercity line";
+            }
+
             if (TryPlanIntercity(planet, eligible[i], eligible[j], limits, out var plan, out string why))
             {
-                return plan;
+                decided.Value = plan;
+                yield break;
             }
 
             _log.Info($"Intercity line on '{_world.LocationId}': {eligible[i].Name} ↔ {eligible[j].Name} does not fit ({why}).");
         }
-
-        return null;
     }
 
     private static (double X, double Z) CentreOf(SettlementInstance s) => ((s.Min.X + s.Max.X) * 0.5, (s.Min.Z + s.Max.Z) * 0.5);

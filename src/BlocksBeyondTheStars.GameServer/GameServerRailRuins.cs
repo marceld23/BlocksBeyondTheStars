@@ -47,13 +47,13 @@ public sealed partial class GameServer
         => StructureConditionsHold(StructureTypeRules.RailRuin, planet) && !planet.RestrictStructures;
 
     /// <summary>Decides (once, pinned), stamps (once) and re-derives this world's abandoned station. Runs right after the ruins.</summary>
-    private void StampRailRuins()
+    private IEnumerable<string> StampRailRuins(WorldLoadPace pace)
     {
         _railRuins.Clear();
         var planet = _world.Planet;
         if (planet is null || planet.Void)
         {
-            return;
+            yield break;
         }
 
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -69,7 +69,7 @@ public sealed partial class GameServer
             var rules = StructureType(StructureTypeRules.RailRuin); // #3517: generation 20, chance 0.35, the factory seat as shipped
             if (!_config.PlaceRailRuins || !rules.Enabled || _generator.TerrainGeneration < rules.MinGeneration || !RailRuinEligible(planet))
             {
-                return; // an older world never grows one; a server that switched the feature off decides nothing
+                yield break; // an older world never grows one; a server that switched the feature off decides nothing
             }
 
             double factor = _meta.Description.Settlements.StructureFactor();
@@ -78,22 +78,32 @@ public sealed partial class GameServer
             {
                 RecordPlacementSkip(RailRuinKind, 0);
                 SavePlacementRecords();
-                return;
+                yield break;
             }
 
             heading = RngFor(instSeed, "heading").Next(4);
             var fresh = RailRuinGenerator.Generate(instSeed, heading, surface, _content);
-            if (!TryPlaceStructureGuaranteed(fresh, RngFor(instSeed, "search"),
-                    KeepClearFor(StructureTypeRules.RailRuin, RailRuinReservedFootprints()), wantIsland: false, // #3514: generation 38: the registry
-                    SeatPolicyOf(StructureTypeRules.RailRuin, SeatPolicy.Factory), avoidPlayerEdits: !_worlds.Active.VirginAtLoad,
-                    out origin, out groundY, out bool onIsland, out seat, siteKind: StructureTypeRules.RailRuin))
+            var find = new SeatSearch(fresh, RngFor(instSeed, "search"),
+                KeepClearFor(StructureTypeRules.RailRuin, RailRuinReservedFootprints()), // #3514: generation 38: the registry
+                SeatPolicyOf(StructureTypeRules.RailRuin, SeatPolicy.Factory))
+            {
+                AvoidPlayerEdits = !_worlds.Active.VirginAtLoad,
+                SiteKind = StructureTypeRules.RailRuin,
+            };
+            foreach (string cut in SeekSeat(find, pace))
+            {
+                yield return cut;
+            }
+
+            if (!find.Found)
             {
                 RecordPlacementSkip(RailRuinKind, 0);
                 SavePlacementRecords();
                 ReportStamp(RailRuinKind, 1, 0);
-                return;
+                yield break;
             }
 
+            (origin, groundY, bool onIsland, seat) = find;
             RecordPlacement(RailRuinKind, 0, origin, groundY, onIsland, seat, RailRuinKind,
                 template: "heading=" + heading.ToString(CultureInfo.InvariantCulture));
             ReserveSiteGround(StructureTypeRules.RailRuin, fresh.Width, fresh.Length, origin, groundY, seat); // #3569
@@ -101,14 +111,14 @@ public sealed partial class GameServer
         }
         else if (!rec.Placed)
         {
-            return;
+            yield break;
         }
         else if (!rec.Template.StartsWith("heading=", StringComparison.Ordinal)
                  || !int.TryParse(rec.Template.Substring("heading=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out heading)
                  || heading is < 0 or > 3)
         {
             _log.Warn($"The abandoned-station record of '{_world.LocationId}' could not be replayed — it stays off this load.");
-            return;
+            yield break;
         }
         else
         {
@@ -143,7 +153,11 @@ public sealed partial class GameServer
                 Rng = RngFor(instSeed, "stamp"),
                 Seat = seat,
             };
-            _repo.RunInTransaction(() => StampSettlementBlocks(placed, surface));
+            foreach (string cut in InTransactions(StampSettlementBlocks(placed, surface, pace)))
+            {
+                yield return cut;
+            }
+
             MarkFeatureStamped(RailRuinFeature); // after the transaction: a crash mid-stamp re-stamps, never half-marks
         }
 

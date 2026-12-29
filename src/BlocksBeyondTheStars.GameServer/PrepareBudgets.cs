@@ -12,6 +12,9 @@ internal static class PrepareBudgets
     /// <summary>Load steps where background threads did the calculation.</summary>
     internal const double StepsWithWorkers = 10.0;
 
+    /// <summary>What a load step gets at least when hardly anything is left of the tick, so that it is worth taking up.</summary>
+    internal const double ShortestSlice = 1.0;
+
     /// <summary>Nobody waits: the game must not feel it.</summary>
     internal static double Quiet(ServerConfig config) => config.ChunkStreamBudgetMs > 0 ? config.ChunkStreamBudgetMs : 6.0;
 

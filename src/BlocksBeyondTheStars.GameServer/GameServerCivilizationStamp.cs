@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
@@ -56,11 +57,16 @@ public sealed partial class GameServer
 
     /// <summary>Seats a site of the civilization: the sea floor for an underwater one, else the guaranteed search with the
     /// footprint registry (like a landmark; one with an underground part needs dry, even ground).</summary>
-    private bool TrySeatCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan)
+    private IEnumerable<string> SeatCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan, WorldLoadPace pace)
     {
         if (civ.Scope.Underwater)
         {
-            return TrySeatSeabed(plan);
+            foreach (string cut in SeatOnSeabed(plan, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         var layout = plan.Layout!;
@@ -69,20 +75,21 @@ public sealed partial class GameServer
         // Only a graded seat: on stilts (over water) the site grade levels nothing, and the writer clears a column only up to
         // its top block — a maze's passages (their top is the paving) would stay full of the land under them.
         var seats = SeatStyles.Flat | SeatStyles.Slope | (buried ? SeatStyles.None : SeatStyles.Shelf);
-        if (!TryPlaceStructureGuaranteed(layout.Structure, RngFor(plan.Seed, "search"),
-                KeepClearFor(StructureTypeRules.Civilization, LandmarkReserved()), wantIsland: false, policy,
-                avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
-                siteKind: StructureTypeRules.Civilization, allowedSeats: seats))
+        var find = new SeatSearch(layout.Structure, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.Civilization, LandmarkReserved()), policy)
         {
-            return false;
+            SiteKind = StructureTypeRules.Civilization,
+            AllowedSeats = seats,
+        };
+        foreach (string cut in SeekSeat(find, pace))
+        {
+            yield return cut;
         }
 
-        (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (origin.X, origin.Z, groundY, seatStyle);
-        return true;
+        TakeSeat(plan, find);
     }
 
-    /// <summary>The sea-floor seat (see the class summary). False when no draw lies fully under water.</summary>
-    private bool TrySeatSeabed(LandmarkPlan plan)
+    /// <summary>The sea-floor seat (see the class summary). None when no draw lies fully under water.</summary>
+    private IEnumerable<string> SeatOnSeabed(LandmarkPlan plan, WorldLoadPace pace)
     {
         var s = plan.Layout!.Structure;
         int w = s.Width, l = s.Length, above = s.Height - plan.Layout.GroundRow;
@@ -93,6 +100,11 @@ public sealed partial class GameServer
         (int Score, int Ox, int Oz, int Top, int Bed, int BedMax)? best = null;
         for (int draw = 0; draw < SunkenSeatDraws; draw++)
         {
+            if (pace.Due)
+            {
+                yield return "a seat on the seabed";
+            }
+
             int cx = rng.Next(0, _world.Circumference), cz = rng.Next(-latBand, latBand + 1);
             if (OverlapsFootprint(cx, cz, (w / 2) + 1, (l / 2) + 1, reserved, SettlementCollisionMargin))
             {
@@ -118,13 +130,13 @@ public sealed partial class GameServer
 
         if (best is not { } pick)
         {
-            return false;
+            yield break;
         }
 
         int groundY = SunkenGround(pick.Top, pick.Bed, above);
         (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat, plan.WaterTop) = (pick.Ox, pick.Oz, groundY, LandmarkRules.SeatSeabed, pick.Top);
         plan.SunkenRim = SunkenRimFor(pick.BedMax, groundY);
-        return true;
+        plan.Seated = true;
     }
 
     /// <summary>The ground row's world Y on a footprint with the water top <paramref name="top"/> and the deepest floor
@@ -169,20 +181,28 @@ public sealed partial class GameServer
         return top != int.MaxValue && top > bedMax;
     }
 
-    /// <summary>Writes a sunken site in the water mode (see the class summary). Returns the cells written.</summary>
-    private int WriteSunkenLandmark(IStructureCellSink sink, LandmarkInstance lm, int waterTop)
+    /// <summary>Writes a sunken site in the water mode (see the class summary). Counts the cells written.</summary>
+    private IEnumerable<string> WriteSunkenLandmark(IStructureCellSink sink, LandmarkInstance lm, int waterTop, Outcome<int> cells, WorldLoadPace pace)
     {
         var water = _content.GetBlock("water")?.NumericId ?? new BlockId(0);
-        int n = 0;
         for (int x = 0; x < lm.Structure.Width; x++)
         {
             for (int z = 0; z < lm.Structure.Length; z++)
             {
-                n += WriteSunkenColumn(sink, lm, x, z, waterTop, water);
+                if (pace.Due)
+                {
+                    yield return "a sunken site's columns";
+                }
+
+                cells.Value += WriteSunkenColumn(sink, lm, x, z, waterTop, water);
             }
         }
 
-        return n + WriteSunkenUnderground(sink, lm, water) + WriteSunkenRim(sink, lm, waterTop, water);
+        cells.Value += WriteSunkenUnderground(sink, lm, water);
+        foreach (string cut in WriteSunkenRim(sink, lm, waterTop, water, cells, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>One column from the ground row up to the higher of its top and the natural sea floor (the basin), then the

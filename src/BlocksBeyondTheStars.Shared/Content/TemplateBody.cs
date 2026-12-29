@@ -73,28 +73,20 @@ public static class TemplateBody
     /// plain cells of <see cref="StructureTemplate.Cells"/>. A malformed row or run is skipped.</summary>
     public static void ForEachPlain(StructureTemplate t, Action<Plain> visit)
     {
-        var palette = t.Palette;
-        foreach (string row in t.Rows)
+        foreach (int _ in PlainInSlices(t, visit))
         {
-            if (!TryParseRowHead(row, out int y, out int z, out int at))
-            {
-                continue;
-            }
+        }
+    }
 
-            while (TryParseRun(row, ref at, out int x, out int count, out int p))
+    /// <summary><see cref="ForEachPlain"/> with a stop after every few rows of the compact body.</summary>
+    public static IEnumerable<int> PlainInSlices(StructureTemplate t, Action<Plain> visit)
+    {
+        for (int r = 0; r < t.Rows.Count; r++)
+        {
+            VisitRow(t.Rows[r], t.Palette, visit);
+            if ((r & 31) == 31)
             {
-                if (p < 0 || p >= palette.Count || count <= 0)
-                {
-                    continue;
-                }
-
-                var e = palette[p];
-                bool air = e.Kind == CivilizationRules.AirKind;
-                bool cavity = air || e.Kind == LandmarkRules.CavityKind;
-                for (int i = 0; i < count; i++)
-                {
-                    visit(new Plain(x + i, y, z, cavity, e.Id, e.Tint, e.Glow, e.Shape, e.Keep, air));
-                }
+                yield return r;
             }
         }
 
@@ -104,6 +96,30 @@ public static class TemplateBody
             if (c.Kind == "block" || c.Kind == LandmarkRules.CavityKind || air)
             {
                 visit(new Plain(c.X, c.Y, c.Z, air || c.Kind == LandmarkRules.CavityKind, c.Id, c.Tint, c.Glow, c.Shape, c.Keep, air));
+            }
+        }
+    }
+
+    private static void VisitRow(string row, List<TemplatePaletteEntry> palette, Action<Plain> visit)
+    {
+        if (!TryParseRowHead(row, out int y, out int z, out int at))
+        {
+            return;
+        }
+
+        while (TryParseRun(row, ref at, out int x, out int count, out int p))
+        {
+            if (p < 0 || p >= palette.Count || count <= 0)
+            {
+                continue;
+            }
+
+            var e = palette[p];
+            bool air = e.Kind == CivilizationRules.AirKind;
+            bool cavity = air || e.Kind == LandmarkRules.CavityKind;
+            for (int i = 0; i < count; i++)
+            {
+                visit(new Plain(x + i, y, z, cavity, e.Id, e.Tint, e.Glow, e.Shape, e.Keep, air));
             }
         }
     }

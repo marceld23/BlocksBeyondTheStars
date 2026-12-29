@@ -8,7 +8,7 @@ using BlocksBeyondTheStars.Shared.World;
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
-/// #4299: the wider rings of the guaranteed placement search (<see cref="TryPlaceStructureGuaranteed"/>) without the work that
+/// #4299: the wider rings of the guaranteed placement search (<see cref="SeekSeat"/>) without the work that
 /// cannot change their answer. Creating a world on a wet start planet spent most of its "settlements" step there: the first
 /// ring failed its wet test, and every candidate of the wider rings was measured in full — up to 100 sample columns, each with
 /// a lava, an ice and a water test, and a water test on a sealed pond is a flood fill over up to 4,096 columns. Most of those

@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
@@ -10,7 +11,7 @@ using BlocksBeyondTheStars.WorldGeneration;
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
-/// Writing a landmark into the world (#3486, #3490) — see GameServerLandmarks.cs. One repo transaction, once:
+/// Writing a landmark into the world (#3486, #3490) — see GameServerLandmarks.cs. Once, a transaction per slice:
 /// <list type="bullet">
 /// <item><b>Above the ground row</b> the monument rule, not the settlement's: NO foundation plate. Only the columns that
 /// carry something are touched — cleared from the ground row to their top (so an arch is open and a hall is hollow even
@@ -41,35 +42,50 @@ public sealed partial class GameServer
         (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1),
     };
 
-    /// <summary>Writes the whole landmark (inside the caller's transaction). Returns the cells written.</summary>
-    private int WriteLandmark(LandmarkInstance lm, string seat)
-    {
-        if (LandmarkOverlayKey(lm) is { } key)
-        {
-            return StampLandmarkOverlay(lm, seat, key); // generation 39: one blob, no block edit per cell
-        }
-
-        return WriteLandmarkCells(new WorldCellSink(_world, canonical: true), lm, seat);
-    }
+    /// <summary>Writes the whole landmark (inside the caller's transactions) and counts the cells written.</summary>
+    private IEnumerable<string> WriteLandmark(LandmarkInstance lm, string seat, Outcome<int> cells, WorldLoadPace pace)
+        => LandmarkOverlayKey(lm) is { } key
+            ? StampLandmarkOverlay(lm, seat, key, cells, pace) // generation 39: one blob, no block edit per cell
+            : WriteLandmarkCells(new WorldCellSink(_world, canonical: true), lm, seat, cells, pace);
 
     /// <summary>Every cell of the landmark, in the stamp's order: the rows from the ground row up, the rows under it, the
-    /// chests. Returns the cells written.</summary>
-    private int WriteLandmarkCells(IStructureCellSink sink, LandmarkInstance lm, string seat)
+    /// chests. Counts the cells written.</summary>
+    private IEnumerable<string> WriteLandmarkCells(IStructureCellSink sink, LandmarkInstance lm, string seat, Outcome<int> cells, WorldLoadPace pace)
     {
         if (lm.WaterTop is int waterTop)
         {
-            return WriteSunkenLandmark(sink, lm, waterTop) + WriteLandmarkChests(sink, lm); // #3640: a sunken civilization site
+            foreach (string cut in WriteSunkenLandmark(sink, lm, waterTop, cells, pace)) // #3640: a sunken civilization site
+            {
+                yield return cut;
+            }
+
+            cells.Value += WriteLandmarkChests(sink, lm);
+            yield break;
         }
 
         bool span = seat == LandmarkRules.SeatSpan; // generation 39: a bridge (GameServerLandmarkSeats.cs)
-        int cells = WriteLandmarkAboveGround(sink, lm, seat == "stilts", span);
-        if (lm.Layout.GroundRow > 0)
+        foreach (string cut in WriteLandmarkAboveGround(sink, lm, seat == "stilts", span, cells, pace))
         {
-            cells += WriteLandmarkUnderground(sink, lm);
-            cells += span ? WriteLandmarkSpanPiles(sink, lm) : 0;
+            yield return cut;
         }
 
-        return cells + WriteLandmarkChests(sink, lm) + WriteLandmarkGiants(sink, lm); // #3986: a template's fallen giants last
+        if (lm.Layout.GroundRow > 0)
+        {
+            foreach (string cut in WriteLandmarkUnderground(sink, lm, cells, pace))
+            {
+                yield return cut;
+            }
+
+            cells.Value += span ? WriteLandmarkSpanPiles(sink, lm) : 0;
+        }
+
+        cells.Value += WriteLandmarkChests(sink, lm);
+        if (pace.Due)
+        {
+            yield return "a landmark's giants";
+        }
+
+        cells.Value += WriteLandmarkGiants(sink, lm); // #3986: a template's fallen giants last
     }
 
     private static void SetLandmarkCell(IStructureCellSink sink, LandmarkInstance lm, int x, int y, int z)
@@ -83,15 +99,21 @@ public sealed partial class GameServer
     /// <summary>The rows from the ground row up: per column, everything from the ground row to the column's top (its
     /// highest block or cavity), air included, then the plinth under its foot — on a <paramref name="span"/> only where its
     /// foot rests on a bank, never down into the gap it spans.</summary>
-    private int WriteLandmarkAboveGround(IStructureCellSink sink, LandmarkInstance lm, bool onWater, bool span = false)
+    private IEnumerable<string> WriteLandmarkAboveGround(IStructureCellSink sink, LandmarkInstance lm, bool onWater, bool span, Outcome<int> cells,
+        WorldLoadPace pace)
     {
         var s = lm.Structure;
         var layout = lm.Layout;
-        int g = layout.GroundRow, n = 0;
+        int g = layout.GroundRow;
         for (int x = 0; x < s.Width; x++)
         {
             for (int z = 0; z < s.Length; z++)
             {
+                if (pace.Due)
+                {
+                    yield return "a landmark's columns";
+                }
+
                 int top = -1;
                 for (int y = s.Height - 1; y >= g && top < 0; y--)
                 {
@@ -111,15 +133,13 @@ public sealed partial class GameServer
                     SetLandmarkCell(sink, lm, x, y, z);
                 }
 
-                n += top - g + 1;
+                cells.Value += top - g + 1;
                 if (s.Get(x, g, z) != 0 && (!onWater || ((x & 3) == 0 && (z & 3) == 0)) && !(span && SpanGapUnder(lm, x, z)))
                 {
-                    n += WriteLandmarkPlinth(sink, lm, x, z, onWater ? LandmarkPileDepth : LandmarkPlinthDepth);
+                    cells.Value += WriteLandmarkPlinth(sink, lm, x, z, onWater ? LandmarkPileDepth : LandmarkPlinthDepth);
                 }
             }
         }
-
-        return n;
     }
 
     /// <summary>The foot block of a column carried down to the natural ground, so nothing hangs in the air on a slope.</summary>
@@ -140,16 +160,20 @@ public sealed partial class GameServer
 
     /// <summary>The rows under the ground row: the template's blocks, its cavities carved to air, and a stone seal beside
     /// every cavity cell that touches something which is neither part of the landmark nor solid rock.</summary>
-    private int WriteLandmarkUnderground(IStructureCellSink sink, LandmarkInstance lm)
+    private IEnumerable<string> WriteLandmarkUnderground(IStructureCellSink sink, LandmarkInstance lm, Outcome<int> cells, WorldLoadPace pace)
     {
         var s = lm.Structure;
         var layout = lm.Layout;
         var shell = AncientRuinBlock("deepslate");
-        int n = 0;
         for (int x = 0; x < s.Width; x++)
         {
             for (int y = 0; y < layout.GroundRow; y++)
             {
+                if (pace.Due)
+                {
+                    yield return "a landmark's cellars";
+                }
+
                 for (int z = 0; z < s.Length; z++)
                 {
                     bool cavity = layout.IsCavity(x, y, z);
@@ -159,16 +183,14 @@ public sealed partial class GameServer
                     }
 
                     SetLandmarkCell(sink, lm, x, y, z);
-                    n++;
+                    cells.Value++;
                     if (cavity)
                     {
-                        n += SealLandmarkCavity(sink, lm, x, y, z, shell);
+                        cells.Value += SealLandmarkCavity(sink, lm, x, y, z, shell);
                     }
                 }
             }
         }
-
-        return n;
     }
 
     private int SealLandmarkCavity(IStructureCellSink sink, LandmarkInstance lm, int x, int y, int z, BlockId shell)

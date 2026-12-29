@@ -251,7 +251,7 @@ public sealed partial class GameServer
     /// world's — the very <see cref="ServerWorld.SetBlock"/> / <see cref="ServerWorld.GetBlock"/> the stamp called before.</summary>
     private IStructureCellSink CellsOf(PlacedSettlement p) => p.Cells ?? new WorldCellSink(_world);
 
-    private void StampSettlement()
+    private IEnumerable<string> StampSettlement(WorldLoadPace pace)
     {
         var planet = _world.Planet;
 
@@ -277,18 +277,36 @@ public sealed partial class GameServer
         if (factor > 0 && planet.CityWorld.Length > 0)
         {
             // #1793: a city world gets its one composed city instead of the roll — no hospitality, no ruins.
-            StampCityWorld(planet, rng, sSeed, planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock, modules, moduleChance, kitPool);
-            return;
+            foreach (string cut in StampCityWorld(planet, rng, sSeed, planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock,
+                         modules, moduleChance, kitPool, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         // #3983: the metropolises of the body's place list first (GameServerMetropolis.cs) — the roll keeps clear of them and
         // both are committed together. No place list, no metropolis: nothing is drawn, the roll below is unchanged.
-        var metros = factor > 0 ? PlanMetropolises(rng, kitPool) : new List<MetroCity>();
+        var metros = new List<MetroCity>();
+        if (factor > 0)
+        {
+            foreach (string cut in PlanMetropolises(metros, rng, kitPool, pace))
+            {
+                yield return cut;
+            }
+        }
+
         double h = Hospitability(planet);
         if (factor <= 0 || h <= 0 || !StructureConditionsHold(StructureTypeRules.Settlement, planet))
         {
-            CommitMetropolises(metros, new List<PlacedSettlement>(), rng); // airless / no atmosphere, or settlements switched off ⇒ no roll
-            return;
+            // airless / no atmosphere, or settlements switched off ⇒ no roll
+            foreach (string cut in CommitMetropolises(metros, new List<PlacedSettlement>(), rng, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         // Count = hospitability × world size × base density × frequency × a per-world "character" multiplier
@@ -304,8 +322,12 @@ public sealed partial class GameServer
         int requested = PinnedCount("settlement", DrawCount(rng, lambda, rules.Cap));
         if (requested <= 0)
         {
-            CommitMetropolises(metros, new List<PlacedSettlement>(), rng);
-            return;
+            foreach (string cut in CommitMetropolises(metros, new List<PlacedSettlement>(), rng, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -329,6 +351,11 @@ public sealed partial class GameServer
         var usedNames = new HashSet<string>(metros.Select(m => m.City.Name), System.StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < requested; i++)
         {
+            if (pace.Due)
+            {
+                yield return "a settlement's design";
+            }
+
             long instSeed = sSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
 
@@ -442,7 +469,14 @@ public sealed partial class GameServer
             // #3584/#3589: a planned kit (grid or grown) is seated first and planned into its site, a pinned plan baked again.
             if ((pinRec is { Placed: true } && pinRec.Plan.Length > 0) || (fresh && kit is { IsPlanned: true }))
             {
-                if (StampPlannedInstance(new PlannedInstance(i, instSeed, ir, pinRec, kit, tier, rolledTier, h, surface, centre), reserved, usedNames, kitPool) is { } planned)
+                var plannedOne = new Outcome<PlacedSettlement>();
+                foreach (string cut in StampPlannedInstance(new PlannedInstance(i, instSeed, ir, pinRec, kit, tier, rolledTier, h, surface, centre),
+                             reserved, usedNames, kitPool, plannedOne, pace))
+                {
+                    yield return cut;
+                }
+
+                if (plannedOne.Value is { } planned)
                 {
                     placed.Add(planned);
                     reserved.Add((planned.Origin.X + planned.Structure.Width / 2, planned.Origin.Z + planned.Structure.Length / 2,
@@ -547,14 +581,24 @@ public sealed partial class GameServer
                 // Fresh world: the escalating search guarantees a spot (terrain adapts via the seat style).
                 // It draws from its own rng lane so the shared per-instance stream stays search-independent;
                 // the name comes from a dedicated lane for the same reason.
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved, wantIsland,
-                        ruined ? SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin) : SeatPolicyOf(StructureTypeRules.Settlement, SeatPolicy.Inhabited),
-                        avoidPlayerEdits: false,
-                        out origin, out groundY, out onIsland, out seat, siteKind: ruined ? StructureTypeRules.Ruin : StructureTypeRules.Settlement))
+                var search = new SeatSearch(structure, RngFor(instSeed, "search"), reserved,
+                    ruined ? SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin) : SeatPolicyOf(StructureTypeRules.Settlement, SeatPolicy.Inhabited))
                 {
-                    RecordPlacementSkip("settlement", i); // all-lava carve-out — see TryPlaceStructureGuaranteed
+                    WantIsland = wantIsland,
+                    SiteKind = ruined ? StructureTypeRules.Ruin : StructureTypeRules.Settlement,
+                };
+                foreach (string cut in SeekSeat(search, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!search.Found)
+                {
+                    RecordPlacementSkip("settlement", i); // all-lava carve-out — see SeekSeat
                     continue;
                 }
+
+                (origin, groundY, onIsland, seat) = (search.Origin, search.GroundY, search.OnIsland, search.Seat);
 
                 name = UniqueName(CoinSettlementName(tier, ruined, RngFor(instSeed, "name")), usedNames);
                 RecordPlacement("settlement", i, origin, groundY, onIsland, seat, name, RecordedSettlementTemplate(template, source, kit),
@@ -588,17 +632,18 @@ public sealed partial class GameServer
         ReportStamp("settlement", requested, placed.Count);
         if (placed.Count == 0)
         {
-            CommitMetropolises(metros, placed, rng);
-            return;
+            foreach (string cut in CommitMetropolises(metros, placed, rng, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
-        if (metros.Count > 0)
+        // #3983: the cities first, then the rolled settlements, in one commit
+        foreach (string cut in metros.Count > 0 ? CommitMetropolises(metros, placed, rng, pace) : CommitSettlements(placed, surface, rng, pace))
         {
-            CommitMetropolises(metros, placed, rng); // #3983: the cities first, then the rolled settlements, in one commit
-        }
-        else
-        {
-            CommitSettlements(placed, surface, rng);
+            yield return cut;
         }
 
         int ruins = _settlements.Count(s => s.Ruined);
@@ -608,25 +653,22 @@ public sealed partial class GameServer
 
     /// <summary>Phases B–D of a settlement stamp, shared by the hospitality roll and the city composer (#1793):
     /// voxels in one transaction, then instances + markers + boards + loot, then residents and doors.</summary>
-    private void CommitSettlements(List<PlacedSettlement> placed, string surface, System.Random rng)
+    private IEnumerable<string> CommitSettlements(List<PlacedSettlement> placed, string surface, System.Random rng, WorldLoadPace pace)
     {
-        // Phase B — stamp every settlement's voxels in ONE transaction (hundreds–thousands of cells each),
+        // Phase B — stamp every settlement's voxels in ONE transaction per slice (hundreds–thousands of cells each),
         // and only the FIRST time (#1990): a settlement that is already in the world is left exactly as the
         // players left it. See StructureBlocksFeature.
         var fresh = placed.FindAll(p => !StructureBlocksStamped(p));
         if (fresh.Count > 0)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(fresh.SelectMany(p => StampSettlementCells(p, surface, pace))))
             {
-                foreach (var p in fresh)
-                {
-                    StampSettlementCells(p, surface);
-                }
-            });
+                yield return cut;
+            }
 
             foreach (var p in fresh)
             {
-                MarkStructureBlocksStamped(p); // after the transaction: a crash mid-stamp re-stamps, never half-marks
+                MarkStructureBlocksStamped(p); // after the transactions: a crash mid-stamp re-stamps, never half-marks
             }
         }
 
@@ -654,6 +696,11 @@ public sealed partial class GameServer
 
             foreach (var m in p.Structure.Markers)
             {
+                if (pace.Due)
+                {
+                    yield return "the markers of a settlement";
+                }
+
                 var pos = new Vector3f(p.Origin.X + m.LocalPos.X + 0.5f, p.GroundY + m.LocalPos.Y + 0.5f, p.Origin.Z + m.LocalPos.Z + 0.5f);
                 inst.Markers.Add((m.Type, pos));
                 _settlementMarkers.Add((m.Type, pos));
@@ -715,7 +762,16 @@ public sealed partial class GameServer
         RegisterCityPads(); // #4191: the landing fields of the cities' spaceports
 
         // Phase D — populate inhabited settlements with NPCs and hang real doors in the doorways.
-        BootDetail("  npcs", () => SpawnSettlementNpcs(rng));
+        foreach (string cut in BootDetail("  npcs", SpawnSettlementNpcs(rng, pace)))
+        {
+            yield return cut;
+        }
+
+        if (pace.Due)
+        {
+            yield return "the doors";
+        }
+
         BootDetail("  doors", RegisterDoors);
     }
 
@@ -744,10 +800,10 @@ public sealed partial class GameServer
     /// The seat style (#586) picks how the foundation couples to the terrain: legacy/flat/slope keep the classic
     /// foundation + stepped skirt, shelf cuts into rugged relief and fills with stone, stilts raise a platform
     /// over water on pile columns, lava raises a basalt plinth above a lava sheet, island keeps the floating
-    /// deck. Must run inside a repo transaction (called once per settlement from the batched stamp).
+    /// deck. Must run inside repo transactions (<see cref="InTransactions"/>; called once per settlement from the batched stamp).
     /// <paramref name="crownRing"/> false keeps the vegetation carve inside the footprint (#2125: a station stamped beside
     /// a town must not reach into the town's own timber).</summary>
-    private void StampSettlementBlocks(PlacedSettlement p, string surface, bool crownRing = true)
+    private IEnumerable<string> StampSettlementBlocks(PlacedSettlement p, string surface, WorldLoadPace pace, bool crownRing = true)
     {
         if (p.Ruined && AbandonedBeds.Applies(_generator.TerrainGeneration))
         {
@@ -756,8 +812,13 @@ public sealed partial class GameServer
 
         if (p.Structure.HasColumnMap && p.Seat is "flat" or "slope" or "shelf")
         {
-            StampPlannedBlocks(p, surface, crownRing); // #3588: a planned settlement claims its columns, not its box
-            return;
+            // #3588: a planned settlement claims its columns, not its box
+            foreach (string cut in StampPlannedBlocks(p, surface, crownRing, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         var s = p.Structure;
@@ -788,10 +849,17 @@ public sealed partial class GameServer
         //    buildings (the structure's own air cells are otherwise left as whatever was there).
         for (int x = 0; x < s.Width; x++)
             for (int z = 0; z < s.Length; z++)
+            {
                 for (int y = 1; y < clearH; y++)
                 {
                     cells.Put(origin.X + x, gy + y, origin.Z + z, BlockId.Air);
                 }
+
+                if (pace.Due)
+                {
+                    yield return "clearing the ground";
+                }
+            }
 
         // 1b) Vegetation carve (#1659). The terrain carve above is only as deep as the ground rises — on flat
         //    ground two rows — but a tree stands up to MaxStampRise cells over the surface and the tree
@@ -809,6 +877,11 @@ public sealed partial class GameServer
         for (int x = -crown; x < s.Width + crown; x++)
             for (int z = -crown; z < s.Length + crown; z++)
             {
+                if (pace.Due)
+                {
+                    yield return "the trees";
+                }
+
                 bool inside = x >= 0 && x < s.Width && z >= 0 && z < s.Length;
                 if (!inside && ringIsSomeonesBuild)
                 {
@@ -847,6 +920,11 @@ public sealed partial class GameServer
             for (int x = 0; x < s.Width; x++)
                 for (int z = 0; z < s.Length; z++)
                 {
+                    if (pace.Due)
+                    {
+                        yield return "the foundation";
+                    }
+
                     int wx = origin.X + x, wz = origin.Z + z;
                     cells.Put(wx, gy, wz, floorId); // flat floor row
 
@@ -901,13 +979,17 @@ public sealed partial class GameServer
             // ground (#586) — one terrace ring per step, only where the plinth actually stands proud.
             if (p.Seat is "slope" or "shelf" && !SiteGraded(origin)) // #3569: reserved ground needs no apron
             {
-                StampFoundationApron(p, skirtId);
+                foreach (string cut in StampFoundationApron(p, skirtId, pace))
+                {
+                    yield return cut;
+                }
             }
         }
 
         // 3) Stamp the structure above the foundation (y=0 of the structure is the foundation row).
         for (int x = 0; x < s.Width; x++)
             for (int y = 0; y < s.Height; y++)
+            {
                 for (int z = 0; z < s.Length; z++)
                 {
                     ushort b = s.Get(x, y, z);
@@ -917,6 +999,12 @@ public sealed partial class GameServer
                         cells.Set(origin.X + x, gy + y, origin.Z + z, new BlockId(b), tint, glow, s.GetShape(x, y, z));
                     }
                 }
+
+                if (pace.Due)
+                {
+                    yield return "the building";
+                }
+            }
     }
 
     // --- placement allocator -------------------------------------------------------------------------------
@@ -1207,28 +1295,22 @@ public sealed partial class GameServer
     /// candidate (dry lowest-spread first, then water for stilt-capable kinds, lava last for lava-capable
     /// kinds), then a terminal pass with the collision margin relaxed 6 → 2, and finally a deterministic
     /// longitude sweep. The chosen spot is classified into a seat style; the stamper adapts the terrain to
-    /// it. Returns false only when policy forbids every reachable column (in practice: an all-lava ring for
-    /// a kind that may not stand in lava) or the caller's <paramref name="seatOk"/> refuses every seat — the
+    /// it. Finds none only when policy forbids every reachable column (in practice: an all-lava ring for
+    /// a kind that may not stand in lava) or the caller's <see cref="SeatSearch.SeatOk"/> refuses every seat — the
     /// documented carve-outs from the guarantee. Player-edit
     /// avoidance and pad/settlement reservations are never relaxed beyond margin 2.
-    /// <para><paramref name="seatOk"/> (#2696) is a caller's last word on a classified seat — the footprint origin at its
+    /// <para><see cref="SeatSearch.SeatOk"/> (#2696) is a caller's last word on a classified seat — the footprint origin at its
     /// ground level and the seat style: a candidate it refuses is never chosen and the search walks on, so a kind whose
-    /// test no reachable spot passes gets no spot (false) rather than a bad one. The SPS labs use it to keep their pads
+    /// test no reachable spot passes gets no spot rather than a bad one. The SPS labs use it to keep their pads
     /// under the open sky. Without it the search is unchanged.</para>
-    /// <para><paramref name="allowedSeats"/> (#4307) are the only seat styles the kind accepts; a seat of any other style is
-    /// refused before <paramref name="seatOk"/> is asked (so the test may assume an accepted style), and a candidate whose
+    /// <para><see cref="SeatSearch.AllowedSeats"/> (#4307) are the only seat styles the kind accepts; a seat of any other style is
+    /// refused before <see cref="SeatSearch.SeatOk"/> is asked (so the test may assume an accepted style), and a candidate whose
     /// style is already out stops being measured. A kind with a style rule states it here, not only in its seat test —
     /// there the search cannot see it and measures every refused candidate in full.</para></summary>
-    private bool TryPlaceStructureGuaranteed(SettlementStructure s, System.Random rng,
-        List<(int Cx, int Cz, int Hw, int Hl)> reserved, bool wantIsland, SeatPolicy policy,
-        bool avoidPlayerEdits, out Vector3i origin, out int groundY, out bool onIsland, out string seat,
-        int nearDistance = 0, System.Func<Vector3i, string, bool>? seatOk = null, string? siteKind = null,
-        SeatStyles allowedSeats = SeatStyles.Any)
+    private IEnumerable<string> SeekSeat(SeatSearch find, WorldLoadPace pace)
     {
-        origin = default;
-        groundY = 0;
-        onIsland = false;
-        seat = "flat";
+        var (s, rng, reserved, policy) = (find.Structure, find.Rng, find.Reserved, find.Policy);
+        var (seatOk, allowedSeats, nearDistance) = (find.SeatOk, find.AllowedSeats, find.NearDistance);
 
         var planet = _world.Planet;
         int circ = _world.Circumference;
@@ -1240,20 +1322,19 @@ public sealed partial class GameServer
         int pad0Z = _landingPads.Count > 0 ? _landingPads[0].CenterZ : 0;
         int baseDist = System.Math.Max(80, (int)(circ * 0.4));
         int maxSpread = System.Math.Clamp(System.Math.Max(w, l) / 8, 8, 24);
-        bool canIsland = wantIsland && System.Math.Max(w, l) <= 40;
+        bool canIsland = find.WantIsland && System.Math.Max(w, l) <= 40;
 
         if (planet.IsGasWorld)
         {
             // #2112: on a gas giant the islands are the only ground — a build too big for one has no spot, and nothing
             // ever seats on the gas. The first-fit island search is the whole search here.
-            if (!canIsland || !TryPlaceSettlement(s, rng, reserved, wantIsland: true, out origin, out groundY, out onIsland)
-                || !SeatAccepted(origin, "island"))
+            if (canIsland && TryPlaceSettlement(s, rng, reserved, wantIsland: true, out var island, out int deckY, out _)
+                && SeatAccepted(island, "island"))
             {
-                return false;
+                find.Take(island, deckY, "island");
             }
 
-            seat = "island";
-            return true;
+            yield break;
         }
 
         bool Blocked(int cx, int cz, int margin)
@@ -1264,7 +1345,7 @@ public sealed partial class GameServer
             => AllowsSeat(allowedSeats, style) && (seatOk is null || seatOk(at, style));
 
         bool EditGate(int ox, int oz, int gy)
-            => avoidPlayerEdits && FootprintHasPlayerEdits(ox, oz, gy, w, s.Height, l);
+            => find.AvoidPlayerEdits && FootprintHasPlayerEdits(ox, oz, gy, w, s.Height, l);
 
         // Ring 1 — the classic gates, first-fit. Where they succeed nothing changes visually. #2070: a caller may ask for
         // the near ring only (Toxica-Maxima's first factory stands in sight of the pad); the widening rings below still
@@ -1283,14 +1364,22 @@ public sealed partial class GameServer
                 System.Math.Clamp(pad0Z + (int)System.Math.Round(System.Math.Sin(ang) * dist), -latBand, latBand));
         }
 
-        var siteRule = SiteRuleFor(siteKind);
+        var siteRule = SiteRuleFor(find.SiteKind);
         if (siteRule is not null)
         {
-            RankBySite(ring1Spots, siteRule);
+            foreach (string cut in RankBySite(ring1Spots, siteRule, pace))
+            {
+                yield return cut;
+            }
         }
 
         for (int attempt = 0; attempt < attempts; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "a seat nearby";
+            }
+
             var (cx, cz) = ring1Spots[attempt];
             if (siteRule is not null)
             {
@@ -1308,11 +1397,8 @@ public sealed partial class GameServer
                 if (TryIslandFootprint(planet, ox, oz, w, l, out int itop) && !EditGate(ox, oz, itop)
                     && SeatAccepted(new Vector3i(ox, itop, oz), "island"))
                 {
-                    origin = new Vector3i(ox, itop, oz);
-                    groundY = itop;
-                    onIsland = true;
-                    seat = "island";
-                    return true;
+                    find.Take(new Vector3i(ox, itop, oz), itop, "island");
+                    yield break;
                 }
 
                 continue;
@@ -1339,10 +1425,8 @@ public sealed partial class GameServer
                 continue; // #2696: the caller refuses this seat (e.g. a lab's pad under a frozen sea)
             }
 
-            origin = new Vector3i(ox, gy, oz);
-            groundY = gy;
-            seat = ring1Seat;
-            return true;
+            find.Take(new Vector3i(ox, gy, oz), gy, ring1Seat);
+            yield break;
         }
 
         if (siteRule is not null)
@@ -1429,6 +1513,11 @@ public sealed partial class GameServer
             int maxDist = System.Math.Min(circ / 2, (int)(baseDist * scale));
             for (int attempt = 0; attempt < tries; attempt++)
             {
+                if (pace.Due)
+                {
+                    yield return "a seat further out";
+                }
+
                 double ang = rng.NextDouble() * System.Math.PI * 2.0;
                 int dist = 40 + rng.Next(0, maxDist);
                 int cx = pad0X + (int)System.Math.Round(System.Math.Cos(ang) * dist);
@@ -1471,6 +1560,11 @@ public sealed partial class GameServer
             {
                 for (int cx = pad0X + 40; cx < pad0X + circ - 40 && best is null; cx += 16)
                 {
+                    if (pace.Due)
+                    {
+                        yield return "a seat anywhere";
+                    }
+
                     int wxc = WorldConstants.WrapX(cx, circ);
                     if (Blocked(wxc, cz, 2) || !_generator.FootprintClear(planet, wxc - w / 2, cz - l / 2, w, l, StructureFoundationDepth))
                     {
@@ -1496,14 +1590,13 @@ public sealed partial class GameServer
 
         if (best is null)
         {
-            return false; // the documented carve-out (e.g. an all-lava surface for a no-lava kind)
+            yield break; // the documented carve-out (e.g. an all-lava surface for a no-lava kind)
         }
 
         // Classify the winning footprint into a seat style + its ground level.
         var bc = best;
-        (groundY, seat) = Classify(bc);
-        origin = new Vector3i(bc.Cx - w / 2, groundY, bc.Cz - l / 2);
-        return true;
+        var (groundY, seat) = Classify(bc);
+        find.Take(new Vector3i(bc.Cx - w / 2, groundY, bc.Cz - l / 2), groundY, seat);
     }
 
     /// <summary>Gathers footprint statistics (spread/median over ground heights, wet/lava sample counts,
@@ -1533,11 +1626,11 @@ public sealed partial class GameServer
     /// <summary>Stamps a stepped apron around a slope/shelf plinth (#586): terrace rings just outside the
     /// footprint, one step lower per ring, filled a few blocks down to the natural ground — so the foundation
     /// meets the terrain as steps instead of a sheer wall.</summary>
-    private void StampFoundationApron(PlacedSettlement p, BlockId fill)
+    private IEnumerable<string> StampFoundationApron(PlacedSettlement p, BlockId fill, WorldLoadPace pace)
     {
         if (fill.IsAir)
         {
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
@@ -1556,6 +1649,11 @@ public sealed partial class GameServer
                     if (x != x0 && x != x1 && z != z0 && z != z1)
                     {
                         continue; // ring perimeter only
+                    }
+
+                    if (pace.Due)
+                    {
+                        yield return "the terraces";
                     }
 
                     int colSurf = _generator.SurfaceHeight(planet, x, z);
@@ -2241,7 +2339,7 @@ public sealed partial class GameServer
             Seat = "flat",
             Protection = ProtectionOnThisWorld(template), // generation 39: the template's protection
         };
-        CommitSettlements(new List<PlacedSettlement> { placed }, surface, new System.Random(11));
+        Finish(CommitSettlements(new List<PlacedSettlement> { placed }, surface, new System.Random(11), WorldLoadPace.Whole));
     }
 
     /// <summary>Per-settlement full 3-D box + foundation row — test seam for the vegetation carve (#1659).</summary>

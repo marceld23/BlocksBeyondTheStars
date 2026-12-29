@@ -134,6 +134,31 @@ public sealed class BodyPrewarmTests : IDisposable
         Assert.Equal(PadsAtOnce(seed, body), pinned);
     }
 
+    /// <summary>Who waits for a pad list sees how far it is: at once, then growing, and to the end of the calculation.</summary>
+    [Fact]
+    public void ParkedPadRequest_IsToldHowFarItIs()
+    {
+        var (server, transport) = Start(47893006);
+        var pilot = server.AddLocalPlayer("Pilot");
+        string body = Bodies(server)[0];
+        Ask(server, pilot, body);
+        var first = Assert.Single(transport.To<WorldLoadProgress>(pilot));
+        Assert.Equal((body, false), (first.BodyId, first.Failed));
+        Assert.InRange(first.Step, 0, WorldLoadRun.PrepareParts - 1);
+
+        TickUntil(server, () => Lists(transport, pilot, body).Count > 0);
+        for (int i = 0; i < 10; i++)
+        {
+            server.TickForTest(0.05);
+        }
+
+        var said = transport.To<WorldLoadProgress>(pilot).Select(p => p.Step).ToList();
+        Assert.True(said.Count > 3, $"only {said.Count} messages");
+        Assert.Equal(said.Order(), said);
+        Assert.Equal(WorldLoadRun.PrepareParts, said[^1]); // the world itself is not loaded
+        Assert.False(server.HasWorldLoadedForTest(body));
+    }
+
     [Fact]
     public void WithThread_SamePadsAsWithout()
     {

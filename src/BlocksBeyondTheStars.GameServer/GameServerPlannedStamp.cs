@@ -23,7 +23,7 @@ public sealed partial class GameServer
     /// <summary>The deepest plinth under a planned column (the classic stamp's cap).</summary>
     private const int PlannedSkirtDepth = 48;
 
-    private void StampPlannedBlocks(PlacedSettlement p, string surface, bool crownRing)
+    private IEnumerable<string> StampPlannedBlocks(PlacedSettlement p, string surface, bool crownRing, WorldLoadPace pace)
     {
         var s = p.Structure;
         var (top, sub) = FoundationGround(p.Origin, s.Width, s.Length, surface);
@@ -38,12 +38,21 @@ public sealed partial class GameServer
                 {
                     StampPlannedGround(p, x, z, f, floorId, skirtId);
                 }
+
+                if (pace.Due)
+                {
+                    yield return "the ground of a planned place";
+                }
             }
         }
 
         // The trees go BEFORE the structure is written (as in the classic stamper): the carve removes every wood_log, and the
         // village modules' roofs, ridges, posts and fences are wood_log (#3605).
-        CarvePlannedVegetation(p, crownRing);
+        foreach (string cut in CarvePlannedVegetation(p, crownRing, pace))
+        {
+            yield return cut;
+        }
+
         for (int x = 0; x < s.Width; x++)
         {
             for (int z = 0; z < s.Length; z++)
@@ -51,6 +60,11 @@ public sealed partial class GameServer
                 if (s.FloorAt(x, z) >= 0)
                 {
                     StampPlannedCells(p, x, z);
+                }
+
+                if (pace.Due)
+                {
+                    yield return "the houses of a planned place";
                 }
             }
         }
@@ -104,11 +118,11 @@ public sealed partial class GameServer
 
     /// <summary>The vegetation carve of a planned settlement (#1659 by column): tree blocks out of every claimed column up to
     /// tree height and out of the crown margin round the claimed columns — left alone where a player has built.</summary>
-    private void CarvePlannedVegetation(PlacedSettlement p, bool crownRing)
+    private IEnumerable<string> CarvePlannedVegetation(PlacedSettlement p, bool crownRing, WorldLoadPace pace)
     {
         if (p.OverlayKey is not null)
         {
-            return; // #3983: a metropolis's ground already cleared its columns to tree height (StampPlannedGround)
+            yield break; // #3983: a metropolis's ground already cleared its columns to tree height (StampPlannedGround)
         }
 
         var s = p.Structure;
@@ -121,6 +135,11 @@ public sealed partial class GameServer
         {
             for (int z = -margin; z < s.Length + margin; z++)
             {
+                if (pace.Due)
+                {
+                    yield return "the trees of a planned place";
+                }
+
                 int f = s.FloorAt(x, z);
                 if (f < 0 && (someonesBuild || !NearClaimed(s, x, z, margin)))
                 {
