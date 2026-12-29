@@ -270,7 +270,9 @@ is the export bundle as a JSON document `{ formatVersion, kind, key, files: { "<
   `submission.json` with author, report id, `basedOn` and the **unknown block keys** checked against
   `data/blocks.json`; a ship whose layout is cell for cell a shipped one — or a station / town module that is cell for cell a
   template of `data/station_templates.json` / `settlement_templates.json`, device settings included — is flagged
-  `IDENTICAL TO SHIPPED <key>` and gets `identicalTo` there — nothing to adopt, answer the player kindly, #4065, #4067), then `tools/merge_ship.py` / `tools/merge_structure.py <dir>` (the latter also folds a
+  `IDENTICAL TO SHIPPED <key>` and gets `identicalTo` there — nothing to adopt, answer the player kindly, #4065, #4067; a finished
+  building copied out of a new world is brought back to its plain plan first, #4820,
+  [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) §7.1), then `tools/merge_ship.py` / `tools/merge_structure.py <dir>` (the latter also folds a
   `kit.json`) or `tools/gen_pioneer_skins.py --from-skin <dir>/skin.json --key … --author <nickname>` (a pioneer's look) — or, for a
   skin that should be a **template every player can pick** (#3770),
   `tools/gen_festive_skins.py --from-skin <dir>/skin.json --key …` (kept 1:1 with its face in `data/skins.json`; add

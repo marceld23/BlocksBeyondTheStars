@@ -565,8 +565,10 @@ entry's pool) drives all of it.
   settlement template, a landmark or a station module (`TemplateTransform.RotateY`; four turns bring it back).
   **Materials** shows every material token as the block this target resolves it to. **Ruin** — a landmark or a whole
   settlement template — runs the server's own pass with the preview seed (`LandmarkGenerator.Build(…, ruin: true)`, or
-  `SettlementGenerator.FromTemplate` with a ruined `TemplateStamp`: masonry, keep cells standing). Previews are read-only:
-  placing, removing and saving are refused until *Back to the design*.
+  `SettlementGenerator.FromTemplate` with a ruined `TemplateStamp`: masonry, keep cells standing). **As in a new world** (#4820, a
+  switch in the plain view under *Show as a ruin*) shows the design, its ruin or an entry's build with the look new worlds lay
+  over it, see [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) §7.1. Previews are read-only: placing, removing and saving are refused
+  until *Back to the design* (or until the switch is off).
 - **Honest tools** (`StructureStampRules` in Client.Core). The palette shows only what the target reads: the keep tool where a
   ruin pass runs (a whole settlement, a settlement module, a landmark), the cavity tool in a landmark only, marker settings,
   sound and den markers where generation 38 honours them, material tokens where a resolver runs, docking ports in a station
@@ -587,6 +589,8 @@ entry's pool) drives all of it.
   `data/landmarks/<key>.json` — replaced in place by key, else appended, the editor's defaults stripped (`pack: default`,
   `weight: 1`, empty planet types and parameters; a landmark entry drops tier and kind). Fields the editor does not write
   (`pinOnly`, a landmark's `requires`) survive a re-merge; cells and module fields never do (the loader would drop the entry).
+  What the merge does with a building that wears the look of new worlds and with a template's hand list:
+  [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) §7.1.
 
 ## 3f. Giant ships — a fourth use (#3616, 2026-11-14)
 

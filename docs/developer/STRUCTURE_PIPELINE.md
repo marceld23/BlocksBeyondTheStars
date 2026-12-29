@@ -313,6 +313,48 @@ unknown or does not fit its pool is flagged and not saved until a source is pick
 design is stamped; quarter-turn and ruin previews run the server's own code. See
 [STATION_SETTLEMENT_EDITOR.md](STATION_SETTLEMENT_EDITOR.md).
 
+### 7.1 The plan and its look (#4820)
+
+From terrain generation 64 on (`WorldDescription.RefinedStructuresGeneration`) a world lays a look over its buildings when it
+builds them: cut edges, slopes, sills, small parts (`WorldGeneration/Look`). A template never holds that look. **What is loaded,
+saved, exported and submitted is the plain plan**; the look is laid on it anew in every world.
+
+- **Loading and Generate are plain.** A shipped template opens with its own cells (one block per place: where a file lists a wall
+  and then the window in it, the last one counts, as in the world; `ShippedTemplateMatch.Placed`), and *Generate* bakes a source
+  without the look (`StructureBuildRequest.Look` stays off).
+- **The switch "As in a new world"** (`StructureEditor.NewWorld.cs`) is one more read-only preview beside *Show as a ruin*: the
+  design intact, its ruin, or a generator entry's build, each with the look. It is off by default and runs only when it is pressed. The
+  design is kept aside like under every preview, so nothing of it can be saved or sent; a tester's report takes the plan along
+  too. `NewWorldLook.Cells` (Client.Core) makes the cells, `TemplateLook.Cells` (WorldGeneration) the look: the template built the way
+  its pool builds it, without and with the look, and the difference. The design wears the hand list of the template it
+  started from (`NewWorldLook.KeyOf`).
+- **What the switch cannot show:** a module stands alone in the editor. In a real station or town its neighbours, the seed of the
+  place and the common limits leave out or add a few parts. A whole village of logs shows none: logs take no form. Underground
+  structures and giant ships have no switch.
+
+**A building that already wears the look** (somebody rebuilt or copied one out of a world) must not become a template: the look would
+be laid on itself. The look of every shipped template is known cell by cell, so `WornLook` (Client.Core) finds it in a build and takes it out
+again: a cell that is exactly the look's goes back to the plan's, every other cell is the author's and stays. Three of
+four look cells make it *worn*, a smaller part (at least three cells and a tenth) *unclear*, which a person has to decide.
+
+| Where | Worn, nothing else changed | Worn, with own changes | Unclear |
+|---|---|---|---|
+| Editor, *Submit* | refused like an unchanged shipped template | sent | sent |
+| `tools/pull_submissions.py --fetch` | flagged `IDENTICAL TO SHIPPED <key>` | `layout.json` becomes the plain building, the one that was sent stays as `layout_as_submitted.json` | left as it is, reported |
+| `tools/merge_structure.py` | refused: nothing to merge | merged plain | refused |
+
+The tools ask `BlocksBeyondTheStars.Tools plain-structure <bundle dir>` (they need the .NET SDK for it; `tools/structure_plan.py`), and
+only for a building that has a shaped block at all. `submission.json` records the answer under `look`. When the check cannot run,
+the pull says so with the command to run by hand, and the merge stops. `merge_structure.py --as-is` merges the cells as they are,
+for a building whose author formed the same edges himself.
+
+**The hand list on a merge.** `data/structure_trims/<key>.json` names cells of a template by place. When `merge_structure.py` replaces a
+template that has a list, it holds the list against the new cells first. A listed cell fits when it still holds the block of the
+old template, or the one it expects. If all fit, the list stays. If not, the tool prints each cell that does not fit and what stands
+there now, plus boxes that reach past the building, and writes nothing. `--list clean` then takes those entries out,
+`--list keep` leaves the list alone (an entry whose block is missing does nothing in the world). A copy under a new key starts without a list;
+the tool says so. Tests: `uv run --no-project python tools/test_structure_plan.py`.
+
 ## 8. Adding a kind
 
 1. Write the generator / builder in WorldGeneration (netstandard2.1, no `UnityEngine`), deterministic from seed + params.
@@ -326,6 +368,7 @@ design is stamped; quarter-turn and ruin previews run the server's own code. See
 | Area | Files |
 |---|---|
 | Sources | `WorldGeneration/Sources/*`, `StructureCellSink.cs`, `*Builder*.cs` |
+| The plan and its look | `WorldGeneration/TemplateLook.cs`, `Client.Core/NewWorldLook.cs`, `Client.Core/Feedback/WornLook.cs`, `StructureEditor.NewWorld.cs`, `Tools/PlainStructureTool.cs`, `tools/structure_plan.py`; tests `TemplateLookTests`, `StructureSourceLookTests`, Client.Tests `NewWorldLookTests`, `WornLookTests`, `tools/test_structure_plan.py` |
 | Ruin pass | `StructureRuiner*.cs`, `VoxelGrid.cs`, `RuinMarkers.cs`, `StructureDecay.cs`, `*Generator.Ruin.cs` |
 | Templates | `Shared/Definitions/StructureTemplate.cs`, `Shared/Content/StructureCatalog*.cs`, `Sources/SourceTemplates.cs`, `SettlementGenerator.Templates.cs`, `GameServerSourceEntries.cs`, `GameServerStructureMarkerLife.cs` |
 | Placement | `data/structure_types.json`, `Shared/Definitions/StructureTypeRules*.cs`, `GameServer/StructureFootprints.cs`, `GameServerStructureFootprints.cs`, `GameServerStructureRecords.cs`; the given seat: `Shared/Definitions/GivenSeat.cs`, `GameServerGivenPlaces.cs`; city places: `WorldGeneration/CityPlace.cs`, `GameServerCityPlaces.cs` |
