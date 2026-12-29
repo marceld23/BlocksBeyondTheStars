@@ -204,6 +204,27 @@ public sealed class FactoryStructureTests : IDisposable
         }
     }
 
+    /// <summary>The whole footprint is protected: the wall in the last row of an even footprint was not (#4819).</summary>
+    [Fact]
+    public void Factory_IsProtected_UpToEveryCorner_AndNoFurther()
+    {
+        var server = FindFactory(out var repo, out var fac);
+        using (repo)
+        {
+            int y = fac.Min.Y;
+            foreach (int x in new[] { fac.Min.X, fac.Max.X })
+                foreach (int z in new[] { fac.Min.Z, fac.Max.Z })
+                {
+                    Assert.True(server.IsFactoryBlock(new Vector3i(x, y, z)), $"{x},{z}");
+                }
+
+            Assert.False(server.IsFactoryBlock(new Vector3i(fac.Min.X - 1, y, fac.Min.Z)));
+            Assert.False(server.IsFactoryBlock(new Vector3i(fac.Max.X + 1, y, fac.Max.Z)));
+            Assert.False(server.IsFactoryBlock(new Vector3i(fac.Min.X, y, fac.Min.Z - 1)));
+            Assert.False(server.IsFactoryBlock(new Vector3i(fac.Max.X, y, fac.Max.Z + 1)));
+        }
+    }
+
     public void Dispose()
     {
         try

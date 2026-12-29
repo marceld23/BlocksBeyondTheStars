@@ -379,26 +379,7 @@ public sealed partial class GameServer
 
     /// <summary>True when a cell lies inside any stamped factory's footprint — used by the mine/place guards to
     /// keep factories read-only until they are claimed.</summary>
-    public bool IsFactoryBlock(Vector3i pos)
-    {
-        int circ = _world.Circumference;
-        foreach (var f in _factories)
-        {
-            if (pos.Y < f.Min.Y || pos.Y > f.Max.Y)
-            {
-                continue;
-            }
-
-            int dx = System.Math.Abs(WorldConstants.WrapDeltaX(pos.X - (f.Min.X + f.Max.X) / 2, circ));
-            int dz = System.Math.Abs(pos.Z - (f.Min.Z + f.Max.Z) / 2);
-            if (dx <= (f.Max.X - f.Min.X) / 2 && dz <= (f.Max.Z - f.Min.Z) / 2)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public bool IsFactoryBlock(Vector3i pos) => FactoryAt(pos) is not null;
 
     /// <summary>Whether a cell is a protected (non-editable) factory block for this actor. Admins always edit.
     /// A claimed factory defers to its owner/ally access (see the claiming feature); an unclaimed factory is
@@ -434,14 +415,8 @@ public sealed partial class GameServer
         int circ = _world.Circumference;
         foreach (var f in _factories)
         {
-            if (pos.Y < f.Min.Y || pos.Y > f.Max.Y)
-            {
-                continue;
-            }
-
-            int dx = System.Math.Abs(WorldConstants.WrapDeltaX(pos.X - (f.Min.X + f.Max.X) / 2, circ));
-            int dz = System.Math.Abs(pos.Z - (f.Min.Z + f.Max.Z) / 2);
-            if (dx <= (f.Max.X - f.Min.X) / 2 && dz <= (f.Max.Z - f.Min.Z) / 2)
+            int dx = WorldConstants.WrapDeltaX(pos.X - f.Min.X, circ); // from the corner: half of an even footprint would lose its last row
+            if (pos.Y >= f.Min.Y && pos.Y <= f.Max.Y && dx >= 0 && dx <= f.Max.X - f.Min.X && pos.Z >= f.Min.Z && pos.Z <= f.Max.Z)
             {
                 return f;
             }
