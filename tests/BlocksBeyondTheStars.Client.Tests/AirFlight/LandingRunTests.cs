@@ -24,7 +24,11 @@ public sealed class LandingRunTests : IDisposable
         _run = new LandingRun(_client);
     }
 
-    public void Dispose() => _client.Dispose();
+    public void Dispose()
+    {
+        _client.Dispose();
+        _wire.Dispose();
+    }
 
     private static LandingGuide Spot(float x, float z, string reason = "")
         => new() { Kind = LandingGuideKinds.Spot, X = x, Y = 30f, Z = z, Reason = reason };
