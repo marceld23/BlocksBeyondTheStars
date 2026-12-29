@@ -210,6 +210,7 @@ public sealed class StructureLookHookTests
         var (build, ruin, bare) = Cases[name];
         var before = build(Before);
         var after = With(_ => Loud, () => build(Refined));
+        before = after.Grid.H > before.Grid.H ? before.Raised(after.Grid.H) : before; // an outpost's look needs two rows more
         Assert.Equal(bare, StructureLookProof.Changed(before, after).Count == 0);
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(before, after));
         if (!ruin)

@@ -45,7 +45,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var plan = StationLifePlan.Build(vs.Cells);
+            var plan = StationLifePlan.Build(vs.Cells, vs.Shapes);
             if (plan.NavLights.Count == 0 && plan.DishCell == null)
             {
                 return;
@@ -58,8 +58,8 @@ namespace BlocksBeyondTheStars.Client
             var lights = new GameObject[plan.NavLights.Count];
             for (int i = 0; i < lights.Length; i++)
             {
-                var (cell, side) = plan.NavLights[i];
-                lights[i] = ModelKit.Cube("NavLight", holder.transform, Local(cell) + new Vector3(0f, 0.72f, 0f), Vector3.one * 0.42f,
+                var (cell, side, sloped) = plan.NavLights[i];
+                lights[i] = ModelKit.Cube("NavLight", holder.transform, Local(cell) + new Vector3(0f, sloped ? 0.22f : 0.72f, 0f), Vector3.one * 0.42f,
                     FxKit.Unlit(NavLightColors[side]));
                 lights[i].SetActive(false);
             }

@@ -266,7 +266,9 @@ public static class LodgeGenerator
 
         var structure = new SettlementStructure(w, h, l, "lodge", ruined: false, inhabitant: alien ? "alien" : "human",
             blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
-        return StructureLook.Dress(structure, StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed);
+        ushort slope = alien ? roof : B("wood_planks", roof); // a trunk would show its rings on a slope
+        return StructureLook.Dress(structure, StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed,
+            WildLooks.On(terrainGeneration) ? WildLooks.Lodge(yard, roof, slope, log, stone) : null);
 
         // A small fenced crop plot: berries and grain on tilled soil, the gate toward the house.
         void StampPlot()
