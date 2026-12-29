@@ -219,8 +219,19 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
         public SceneBuild GuideTower(string key)
         {
             var template = _content.SpsTowers.First(t => t.Key == key);
-            var tower = Make<LandmarkLayout>(typeof(SpsTowerGenerator), "Build", template, Seed, 0, _content, "grass", true, false); // in air, without a guard post
+            var tower = Make<LandmarkLayout>(typeof(SpsTowerGenerator), "Build", template, Seed, 0, _content, "grass", true, false, // in air, without a guard post
+                SpsTowerGenerator.RuinRevisionFor(_generation));
             return new SceneBuild { Blocks = From(tower.Structure, tower.GroundRow, tower.IsCavity) };
+        }
+
+        /// <summary>A labyrinth as it stands in a world: fallen.</summary>
+        public SceneBuild FallenMaze(string key)
+        {
+            var site = _content.CivilizationTemplates.First(t => t.Key == key);
+            var built = SourceTemplates.Build(site, _content, Seed, "grass", null, _generation, out string failure) ?? throw new InvalidOperationException(failure);
+            var maze = BuiltConverters.ToLandmarkLayout(built, site, Seed, _content, "grass", LandmarkGenerator.RuinRevisionFor(_generation),
+                new RuinOptions { Overgrowth = false }, look: _generation >= RefinedGeneration);
+            return new SceneBuild { Blocks = From(maze.Structure, maze.GroundRow, maze.IsCavity) };
         }
 
         public SceneBuild GuardianStation() => new SceneBuild { Blocks = From(Make<SettlementStructure>(typeof(GuardianStationGenerator), "Generate", 0, _content), 0, null) };
@@ -438,6 +449,20 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             Add(all, "ruin_town", grass, f => f.Source("fallen_ruin", grass, "tier=town"));
             Add(all, "ruin_maze", grass, f => f.Source("maze_ruin", grass));
             Add(all, "ruin_rail", grass, f => f.Source("rail_ruin", grass, "heading=0"));
+            foreach (string monument in new[] { "arcade", "aqueduct", "fossil_sauropod" })
+            {
+                Add(all, "monument_" + monument, grass, f => f.Source("monument", grass, "archetype=" + monument));
+            }
+
+            Add(all, "ruin_village", grass, f => f.Source("settlement", grass, "tier=village;ruined=true"));
+            Add(all, "ruin_city", grass, f => f.Source("fallen_ruin", grass, "tier=city"));
+            Add(all, "ruin_ancient", SceneGround.Bare, f => f.Source("ancient_ruin", SceneGround.Bare));
+            Add(all, "fallen_maze", grass, f => f.FallenMaze("lb_maze_s"));
+            foreach (string landmark in new[] { "porta_nigra", "soaniri_castle", "leaning_tower", "golden_bird_gate", "earth_pyramid_third", "earth_sps_hq_hangar", "suspension_bridge" })
+            {
+                Add(all, "fallen_" + landmark, grass, f => f.Source("landmark", grass, "ruin=yes;template=" + landmark), LandmarkSides.TryGetValue(landmark, out int side) ? side : 0);
+            }
+
             Add(all, "text_tablet", grass, f => f.Source("text_tablet", grass, "lines=KuBa/West/Trier"));
             foreach (string tower in new[] { "broken", "leaning", "stump" })
             {
