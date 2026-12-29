@@ -737,11 +737,11 @@ launcher parses `k/n` off stdout (`LoadingHandoffPolicy.TryParseBootStage`) and
 instrumented this way. The passes of a world are one list of steps, `WorldLoadSteps` in `GameServerWorldLoad.cs`: the boot and
 a landing by the list run it in one go, a dive into a planet runs it a few milliseconds per tick (`WorldLoadSystem`). **A new pass is a
 new step in that list**; what it keeps between two steps belongs into `LoadedWorld` (see
-[ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#loading-a-world-while-the-pilot-is-on-the-way)). A load in steps logs its slow steps (above
-100 ms) and its end:
+[ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#loading-a-world-while-the-pilot-is-on-the-way)). A load in steps logs every piece
+of a step above 100 ms, with the place where it stopped, and its end:
 
 ```
-[world] 'sys1-p2' step 'settlements' 1400 ms
+[world] 'sys1-p2' step 'settlements' 140 ms, until 'the seat of a bridge'
 [world] 'sys1-p2' ready after 5.1 s.
 ```
 

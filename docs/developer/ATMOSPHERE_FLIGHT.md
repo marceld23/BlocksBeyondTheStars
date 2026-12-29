@@ -325,7 +325,9 @@ for bit.
 **2. Building the world** (`GameServerWorldLoad.cs`): there is **one list of steps**, `WorldLoadSteps`, and two drivers. `LoadWorld`
 runs the whole list at once (server start, landing by the list, join, respawn). `WorldLoadSystem` runs it a few milliseconds per tick
 while everybody else plays on: 10 ms with worker threads, without them 6 ms, or 30 ms when somebody waits, or a share of
-`ServerConfig.ChunkStreamBudgetMs` where that is set. At least one step runs per tick, however long it takes.
+`ServerConfig.ChunkStreamBudgetMs` where that is set. A long step gives the tick back on its way: it gets a `WorldLoadPace`, yields
+wherever it can stop, and goes on from there in a later tick. No piece should take longer than about 100 ms; the first design of a
+city after a server start is the known exception (up to half a second).
 
 Rules for a step:
 
@@ -333,7 +335,8 @@ Rules for a step:
 - Whatever must live from one step to the next belongs into `LoadedWorld`, never into a field of the server: other worlds tick
   between two steps.
 - Nobody sees the world before its last step (`WorldManager.Adopt`). When a step throws, the half world is dropped.
-- **A new pass of world loading is a new step in the list**, never a call beside it.
+- **A new pass of world loading is a new step in the list**, never a call beside it. A pass that can take long stops on its way; the
+  rules for that are in [WORLD_GENERATION.md](WORLD_GENERATION.md), "A stamper stops on its way".
 
 One load runs at a time. A second dive waits and is told so (`srv.flight.busy`).
 
@@ -344,7 +347,8 @@ One load runs at a time. A second dive waits and is told so (`srv.flight.busy`).
 (`WorldMetadata.UnfinishedBodies`) until the load is through. A record found at the next start means the load was cut off, and
 `UnfinishedBodySystem` takes back what it had written: the body is built from the beginning, as if nobody had come near.
 
-The log names every load: `[world] '…' step '…' … ms` for a step above 100 ms (`SlowStepMs`) and `[world] '…' ready after … s`.
+The log names every load: `[world] '…' step '…' … ms, until '…'` for a piece above 100 ms (`SlowStepMs`; the last name is where it
+stopped) and `[world] '…' ready after … s`.
 
 ## The land under the ship
 
