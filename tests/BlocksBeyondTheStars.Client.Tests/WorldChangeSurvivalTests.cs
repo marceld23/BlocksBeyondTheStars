@@ -133,6 +133,27 @@ public sealed class WorldChangeSurvivalTests
         Assert.False(air.AwaitsFlight);
     }
 
+    /// <summary>The server falls silent while it moves the player: the client gives up, and from then on nothing keeps the usual
+    /// loading screen away. A flight that begins all the same is one.</summary>
+    [Theory]
+    [InlineData(EntryPhases.Loading)]
+    [InlineData(EntryPhases.Switching)]
+    public void AfterGivingUp_NoChangeOfWorldIsClaimed(byte phase)
+    {
+        var air = new AirborneClientState();
+        air.OnJoin(new JoinAccepted { AtmosphereFlightSupported = true });
+        air.BeginEntry("moon-1");
+        air.OnEntry(new AtmosphereEntryState { BodyId = "moon-1", Phase = phase });
+        air.GiveUpEntry();
+        Assert.Equal(AirborneClientState.NoEntryWord, air.EntryPhase);
+        Assert.False(air.AwaitsFlight);
+        Assert.True(air.CanFlyOver);
+        air.OnState(new AirborneState { Active = true, BodyId = "moon-1", Source = AirborneSources.Dive });
+        Assert.True(air.Airborne);
+        air.GiveUpEntry(); // too late: he flies
+        Assert.True(air.Airborne);
+    }
+
     /// <summary>Map travel, a jump, a death in the air: the usual loading screen comes, so nothing may claim the change.</summary>
     [Fact]
     public void AChangeOfWorldOnFoot_EndsTheFlightAndTheDive()
