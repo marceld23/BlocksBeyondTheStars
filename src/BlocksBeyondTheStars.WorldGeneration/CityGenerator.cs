@@ -239,6 +239,7 @@ public static partial class CityGenerator
         var markers = new List<SettlementMarker>();
         int buildings = 0;
         var looks = StructureLook.For(look, terrainGeneration) ? new List<LookRegion>() : null;
+        var districts = new List<(StructureTemplate Module, int X, int Z)>(); // the authored ones, for the look
         int tint = 0; // the tint the Set closure applies to wall/accent cells while a building is stamped
 
         // Interiors (#1828): town-style furniture; the houses light their rooms from the deck (#1808), so no
@@ -402,7 +403,7 @@ public static partial class CityGenerator
                 if (authored != null)
                 {
                     var moduleMarkers = new List<SettlementMarker>();
-                    looks?.Add(LookOf(authored, mx + (size - authored.Width) / 2, mz + (size - authored.Length) / 2, h, seed, content));
+                    districts.Add((authored, mx + (size - authored.Width) / 2, mz + (size - authored.Length) / 2));
                     SettlementGenerator.StampModule(authored, mx + (size - authored.Width) / 2, 0, mz + (size - authored.Length) / 2,
                         content, Get, SetCell, moduleMarkers, furniture, WorldGenerator.StableHash($"furnish:city:{seed}:{gx}:{gz}"), materials,
                         markerSettings: StructureDecay.Applies(terrainGeneration)); // #3519
@@ -462,7 +463,7 @@ public static partial class CityGenerator
         var floors = spec.Metro ? MetropolisPlanner.ColumnFloors(spec) : null; // #3983: the districts left to the land stay unclaimed
         if (looks is not null)
         {
-            LayLook(VoxelGrid.Over(w, h, l, blocks, mods, shapes), looks, markers, floors is null ? LookGround.Row(0) : LookGround.Columns(floors, w, l), openZones, seed, content);
+            LayLook(VoxelGrid.Over(w, h, l, blocks, mods, shapes), looks, districts, markers, floors is null ? LookGround.Row(0) : LookGround.Columns(floors, w, l), openZones, seed, content);
         }
 
         return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: "human", blocks, markers, System.Math.Max(1, buildings), mods, shapes)
