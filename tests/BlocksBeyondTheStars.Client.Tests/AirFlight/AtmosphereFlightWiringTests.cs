@@ -84,7 +84,7 @@ public sealed class AtmosphereFlightWiringTests
         InOrder(Method("private bool HoldAfterTheFlight()"), "FlightReleaseRule.Decide(Game.SpaceViewActive, Player.AwaitsGround, Game.InSpace, _held)",
             "if (next == FlightRelease.Keep)", "PlacePlayer();", "return true;", "Leave(next == FlightRelease.ToSpace);", "return false;");
         InOrder(Method("private void Leave("), "Player.LeaveShip(toSpace);", "GiveCameraBackAt(", "DropShip();", "return;", "_hull?.SetDrawn(true);",
-            "_lingerUntil = Time.time + FlightReleaseRule.LongestHold;");
+            "_lingers = true;");
         Assert.Contains("Game.Views.Transitions is { Busy: true }", Method("private void LateUpdate()"));
     }
 

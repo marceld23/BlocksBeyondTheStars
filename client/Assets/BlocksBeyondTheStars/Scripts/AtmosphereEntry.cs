@@ -309,6 +309,7 @@ namespace BlocksBeyondTheStars.Client
         private void StepRoute(float dt)
         {
             var director = Game.Views.Transitions;
+            LetGoOfFlight();
             _run.Tick(dt, new AirRouteInput
             {
                 Airborne = Game.Air.Airborne,
@@ -316,7 +317,7 @@ namespace BlocksBeyondTheStars.Client
                 WorldChanges = OwnsWorldChange,
                 BankDensity = _ready.Density,
                 Refused = _refused,
-                SetDown = _setDown && !Game.RespawnTarget.HasValue, // the body stands there: the flight has let go of the camera
+                SetDown = _setDown && !Game.RespawnTarget.HasValue && Game.Views.AirFlight is not { HoldsCamera: true }, // the body stands there
                 FilmRuns = director != null && director.Busy,
             });
             _refused = false;
@@ -340,6 +341,16 @@ namespace BlocksBeyondTheStars.Client
             if (_run.WantsFilm && director != null && director.BeginAirTouchdown(_drop))
             {
                 _run.FilmBegan();
+            }
+        }
+
+        /// <summary>The flight holds its picture until the parked ship stands in the scene, and that may have happened after the player's
+        /// frame: it lets go in this one, so nobody sees two ships.</summary>
+        private void LetGoOfFlight()
+        {
+            if (Route == AirRoute.AirToGround && !Game.Airborne && Game.Views.AirFlight is { HoldsCamera: true } flight)
+            {
+                flight.RunFrame();
             }
         }
 

@@ -195,7 +195,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A straight line between two points of a sign, y down.</summary>
-        private static void Stroke(Transform parent, float x1, float y1, float x2, float y2, float thick, Color color)
+        internal static void Stroke(Transform parent, float x1, float y1, float x2, float y2, float thick, Color color)
         {
             float dx = x2 - x1, dy = y2 - y1;
             var rt = UiKit.AddImage(parent, 0f, 0f, Mathf.Sqrt(dx * dx + dy * dy) + thick * 0.5f, thick, UiKit.SolidSprite, color).rectTransform;
