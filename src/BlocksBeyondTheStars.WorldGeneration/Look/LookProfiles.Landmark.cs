@@ -42,6 +42,10 @@ internal static partial class LookProfiles
         },
     };
 
+    /// <summary>A round giant that always lies in ruins, thousands of broken edges on it: most of them stay whole, and its cornices come
+    /// from a hand list. A hand list asks for it by name.</summary>
+    public static LookProfile FallenGiant { get; } = new() { RuinEdges = 0.36, Rubble = 0.5, MaxCells = 6000, MaxPerChunk = 200 };
+
     /// <summary>A guide tower: its lattice of single blocks becomes beams and posts.</summary>
     public static LookProfile GuideTower { get; } = Landmark with { StrutsAsBeams = true };
 
