@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 internal static partial class LookProfiles
 {
     /// <summary>The families a hand list or a builder outside this assembly names.</summary>
-    public static readonly string[] Names = { "village", "city", "station", "wild", "industry", "rail", "ruin", "monument", "landmark", "story", "maze" };
+    public static readonly string[] Names = { "village", "city", "station", "wild", "industry", "rail", "ruin", "monument", "landmark", "works", "story", "maze" };
 
     /// <summary>For tests on the current thread: stands in for every profile a generator picks, so a test can prove that the hook of a
     /// generator works while its own profile is still empty, or empty all of them.</summary>
@@ -29,6 +29,7 @@ internal static partial class LookProfiles
         "ruin" => Ruin,
         "monument" => Monument,
         "landmark" => Landmark,
+        "works" => Works,
         "story" => Story,
         "maze" => Maze,
         _ => null,

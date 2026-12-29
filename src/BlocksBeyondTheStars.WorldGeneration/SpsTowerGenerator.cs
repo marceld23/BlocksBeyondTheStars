@@ -72,7 +72,7 @@ public static class SpsTowerGenerator
         var options = new RuinOptions { Overgrowth = atmosphere, RubblePalette = Rubble };
         long ruinSeed = unchecked((long)StableHashing.Mixed("ruin:spstower:" + t.Key, seed));
         return LandmarkGenerator.Finish(t, grid, markers, groundRow, ruined: true, ruinSeed, content, surfaceBlock, revision, turns,
-            options, new TowerDress(content), look ? LookProfiles.Landmark : null);
+            options, new TowerDress(content), look ? LookProfiles.GuideTower : null);
     }
 
     /// <summary>Drops the guard post's marker — and, unless the post is kept, every cell and marker of its box.</summary>
