@@ -35,6 +35,38 @@ public sealed class MazeClimbTests
     public void FallenLabyrinth_HasNoNewWayUp(string key, long seed)
         => NoNewWay(StructureLookRuinTests.Maze(key, seed, false), StructureLookRuinTests.Maze(key, seed, true));
 
+    [Theory]
+    [InlineData("lb_maze_s", 1)]
+    [InlineData("lb_maze_s", 2)]
+    [InlineData("lb_maze_s", 3)]
+    [InlineData("lb_maze_m", 1)]
+    public void FallenLabyrinth_IsHarderToClimbThanBefore(string key, long seed)
+    {
+        LookView Fallen(int revision)
+        {
+            StructureRuiner.Swap = _ => revision;
+            try
+            {
+                return StructureLookRuinTests.Maze(key, seed, false);
+            }
+            finally
+            {
+                StructureRuiner.Swap = null;
+            }
+        }
+
+        var (whole, before, now) = (Fallen(0), Fallen(2), Fallen(StructureRuiner.BiteRevision));
+        int wall = WallTop(whole);
+        foreach (double jump in Jumps)
+        {
+            HashSet<int> High(LookView v) => Reached(v, jump, wall).Where(i => StructureLookProof.CellOf(v.Grid, i).Y > MazeRuinGenerator.KeepRows).ToHashSet();
+            var (first, was, after) = (High(whole), High(before), High(now));
+            after.ExceptWith(first);
+            _output.WriteLine($"{key} {seed} jump {jump}: {was.Except(first).Count()} high places more before, {after.Count} now");
+            Assert.True(after.Count <= was.Except(first).Count() && (jump > 1.7 || after.Count == 0), $"jump {jump}: {after.Count} new high places");
+        }
+    }
+
     [Fact]
     public void StandingLabyrinth_HasNoWayUpAtAll()
     {
@@ -75,7 +107,7 @@ public sealed class MazeClimbTests
         int wall = WallTop(before);
         foreach (double jump in Jumps)
         {
-            var (was, now) = (Reached(before, jump, wall), Reached(after, jump, wall));
+            var (was, now) = (Reached(before, jump, wall + 1), Reached(after, jump, wall)); // a perch the look lowers may have been over the walls
             int top = was.Max(i => StructureLookProof.CellOf(before.Grid, i).Y);
             _output.WriteLine($"jump {jump}: {was.Count} tops before, {now.Count} after, the highest in row {top}");
             now.ExceptWith(was);

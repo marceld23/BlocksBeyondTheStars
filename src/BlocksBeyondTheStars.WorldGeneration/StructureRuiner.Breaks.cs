@@ -112,7 +112,9 @@ internal sealed partial class StructureRuiner
     /// <summary>Takes the cell when the decay may, with the fray's chance <paramref name="d"/> cells off the plane (0 = in it).</summary>
     private void BreakCell(int x, int y, int z, int d)
     {
-        if (_g.Solid(x, y, z) && Takeable(x, y, z) && (d == 0 || (d <= FrayChance.Length && U(LaneBreakFray, x, y, z) < FrayChance[d - 1])))
+        bool frays = _bites ? d <= (int)(Noise.Value3D(_seed + LaneBreakFray, x / 2.5, y / 2.5, z / 2.5) * 3.2) // in waves, no lone struts
+            : d <= FrayChance.Length && d > 0 && U(LaneBreakFray, x, y, z) < FrayChance[d - 1];
+        if (_g.Solid(x, y, z) && Takeable(x, y, z) && (d == 0 || frays))
         {
             Fell(x, y, z);
         }

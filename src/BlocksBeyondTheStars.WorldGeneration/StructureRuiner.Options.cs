@@ -184,6 +184,10 @@ internal sealed partial class StructureRuiner
         public Func<int, int, double>? StrengthAt;
         public int ProtectRows = -1;
         public int MaxSpotRadius; // 0 = no cap
+        public int HeapRows;
+        public int WholeRows;
+        public Func<int, int, bool>? WayAt;
+        public Func<int, int, int>? GroundAt;
         public bool ErodeShaped;
         public ushort Flora;
         public ushort LightOff;
@@ -203,6 +207,10 @@ internal sealed partial class StructureRuiner
                 StrengthAt = o.StrengthAt,
                 ProtectRows = System.Math.Max(-1, o.ProtectRowsUpTo),
                 MaxSpotRadius = System.Math.Max(0, o.MaxSpotRadius),
+                HeapRows = System.Math.Max(0, o.MaxHeapRows),
+                WholeRows = System.Math.Max(1, o.WholeRows),
+                WayAt = o.WayAt,
+                GroundAt = o.GroundAt,
                 ErodeShaped = o.ErodeShaped,
                 LightOff = B(o.LightOffBlock),
                 FailingShare = System.Math.Clamp(o.FailingLampShare, 0.0, 1.0),

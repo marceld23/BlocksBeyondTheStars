@@ -45,6 +45,21 @@ public sealed class RuinOptions
     /// three would take everything it has above the ground. Draws nothing: the spot's radius is drawn as ever, then capped.</summary>
     public int MaxSpotRadius { get; set; }
 
+    /// <summary>Revision 4: the most rows a heap of rubble rises over the ground row (at most 3, the default); 0 = no heaps.</summary>
+    public int MaxHeapRows { get; set; } = 3;
+
+    /// <summary>Revision 4: how many rows over the ground row stand whole whatever happens above them (at least the first course, the
+    /// default). A labyrinth asks for more than anybody can jump.</summary>
+    public int WholeRows { get; set; } = 1;
+
+    /// <summary>Revision 4: the row of the ground in a column (x, z), for a structure that stands on terraces: nothing is broken out of
+    /// it nor of the course on it, and heaps lie on it. Null (default) = the ground row everywhere.</summary>
+    public Func<int, int, int>? GroundAt { get; set; }
+
+    /// <summary>Revision 4: the columns (x, z) of the ways no heap may lie on, a settlement's roads. Null (default) = the pass keeps
+    /// only doorways and narrow passages clear.</summary>
+    public Func<int, int, bool>? WayAt { get; set; }
+
     /// <summary>What a dead light becomes. Null (default) = its switched-off twin <c>&lt;key&gt;_off</c> where the
     /// content has one, else air.</summary>
     public string? LightOffBlock { get; set; }

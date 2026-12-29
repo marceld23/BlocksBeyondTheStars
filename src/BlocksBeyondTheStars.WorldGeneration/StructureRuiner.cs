@@ -43,7 +43,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// already stands. Revision 2 (the school club's landmarks, terrain generation 39) adds the lattice breaks and lets a
 /// lattice's rubble lie only on something; every other profile builds exactly what revision 1 builds. Revision 3 (the giant
 /// wrecks, #3609, StructureRuiner.Giant.cs) changes only the profiles <i>hull</i> and <i>crash</i>: the landmark profiles
-/// build exactly what revision 2 builds.
+/// build exactly what revision 2 builds. Revision 4 (terrain generation 64, StructureRuiner.Bites.cs) breaks whole pieces out of
+/// masonry, underground and lattice instead of single stones; a wreck builds what revision 3 builds.
 /// <see cref="RuinOptions"/> (#3515) change what a caller builds; a fresh set of options is the revision's own output.</para>
 /// </summary>
 internal sealed partial class StructureRuiner
@@ -51,7 +52,8 @@ internal sealed partial class StructureRuiner
     /// <summary>The newest revision a LANDMARK is stamped with. Pinned with a placement (#3486): a stamped ruin is re-derived
     /// with the revision it was stamped with, so a later change here never moves a marker of a landmark that already stands.
     /// Revision 2 adds the lattice breaks (StructureRuiner.Breaks.cs). The giant wrecks' revision is
-    /// <see cref="GiantRevision"/>, the newest the pass knows — a landmark profile builds the same at both.</summary>
+    /// <see cref="GiantRevision"/> — a landmark profile builds the same at both. A world of terrain generation 64 takes
+    /// <see cref="BiteRevision"/>.</summary>
     public const int Revision = 2;
 
     private const long LaneCrumble = 0x11, LaneJitter = 0x12, LaneBite = 0x13, LaneSpeckle = 0x14, LaneSpot = 0x15,
@@ -77,7 +79,7 @@ internal sealed partial class StructureRuiner
     private readonly int _above;  // rows above the ground row
     private readonly int _floor;  // the lowest row erosion and collapse balls reach
     private readonly Tuning _t;
-    private readonly int _revision; // 1, 2 or 3 (any newer revision runs the newest one this build knows)
+    private readonly int _revision; // 1 to 4 (any newer revision runs the newest one this build knows)
     private readonly BitArray _markerCell;
     private readonly BitArray? _breach;     // cells the decay took out — tracked for scorch marks and a giant's glass
     private readonly int[] _fallen;         // per column: cells that came down
@@ -89,7 +91,7 @@ internal sealed partial class StructureRuiner
     private StructureRuiner(VoxelGrid grid, GameContent content, long seed, string profile, double strength, int groundRow,
         IReadOnlyList<Vector3i> markerCells, string surfaceBlock, RuinOptions options, int revision)
     {
-        _revision = revision <= 1 ? 1 : revision == 2 ? 2 : GiantRevision;
+        _revision = System.Math.Clamp(revision, 1, BiteRevision);
         _g = grid;
         _content = content;
         _seed = seed;
@@ -106,7 +108,9 @@ internal sealed partial class StructureRuiner
         _fallenBlock = new ushort[grid.W * grid.L];
         _rock = content.GetBlock("stone")?.NumericId.Value ?? 0;
         _t = Tuning.From(options, content, surfaceBlock);
-        _breach = _t.Scorch is null && !_giant ? null : new BitArray(grid.W * grid.H * grid.L);
+        _bites = _revision >= BiteRevision && !_hull && !_crash;
+        _lost = _bites ? new List<int>() : null;
+        _breach = _t.Scorch is null && !_giant && !_bites ? null : new BitArray(grid.W * grid.H * grid.L);
         ProtectMarkers(markerCells);
     }
 
@@ -141,8 +145,19 @@ internal sealed partial class StructureRuiner
     public static void Run(VoxelGrid grid, GameContent content, long seed, string profile, double strength, int groundRow,
         IReadOnlyList<Vector3i> markerCells, string surfaceBlock, int revision, RuinOptions? options)
     {
+        revision = Asked(revision);
+        if (revision == 0)
+        {
+            return;
+        }
+
         var r = new StructureRuiner(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock,
             options ?? new RuinOptions(), revision);
+        if (r._bites)
+        {
+            r.SpareWays(markerCells); // revision 4 (StructureRuiner.Ways.cs)
+        }
+
         r.Decay();
         r.Finish();
     }
@@ -153,15 +168,23 @@ internal sealed partial class StructureRuiner
     /// water (an option).</summary>
     private void Decay()
     {
-        if (!_hull && !_crash && _profile != LandmarkRules.ProfileLattice)
+        if (_bites)
         {
-            Crumble();
+            BreakInPieces(); // revision 4 (StructureRuiner.Bites.cs)
+        }
+        else
+        {
+            if (!_hull && !_crash && _profile != LandmarkRules.ProfileLattice)
+            {
+                Crumble();
+            }
+
+            Erode();
+            CollapseSpots();
+            Breaks();
+            Openings();
         }
 
-        Erode();
-        CollapseSpots();
-        Breaks();
-        Openings();
         Weather();
         ScorchMarks();
         Freeze();
@@ -175,7 +198,15 @@ internal sealed partial class StructureRuiner
         Settle();
         if (!_hull && _ground >= 0)
         {
-            Rubble();
+            if (_bites)
+            {
+                Heaps(); // revision 4 (StructureRuiner.Heaps.cs)
+            }
+            else
+            {
+                Rubble();
+            }
+
             Overgrowth();
         }
     }
@@ -248,7 +279,8 @@ internal sealed partial class StructureRuiner
 
     /// <summary>Whether the decay may take the cell at all: never a kept cell, never anything at or below the ground row
     /// or in a protected row.</summary>
-    private bool Takeable(int x, int y, int z) => y > _ground && !Protected(y) && !_g.Keep[_g.Index(x, y, z)];
+    private bool Takeable(int x, int y, int z)
+        => y > _ground && !Protected(y) && !_g.Keep[_g.Index(x, y, z)] && !(_spared?[_g.Index(x, y, z)] ?? false);
 
     /// <summary>Whether erosion may bite the cell: takeable, and neither a ladder nor (unless the options say so) a
     /// shaped piece.</summary>
@@ -276,6 +308,7 @@ internal sealed partial class StructureRuiner
             _breach[_g.Index(x, y, z)] = true;
         }
 
+        _lost?.Add(_g.Index(x, y, z));
         _g.Clear(x, y, z);
     }
 
@@ -299,9 +332,10 @@ internal sealed partial class StructureRuiner
                 }
 
                 double depth = System.Math.Min(1.0, (n - threshold) / (1.0 - threshold) * (0.9 + (1.2 * s)));
-                int jitter = (int)(U(LaneJitter, x, 0, z) * 3) - 1;
+                double roll = _bites ? Noise.Value2D(_seed + LaneJitter, x / 3.0, z / 3.0) : U(LaneJitter, x, 0, z);
+                int jitter = (int)(roll * 3) - 1;
                 int cut = _ground + 2 + (int)(_above * System.Math.Clamp(1.0 - depth, 0.12, 1.0)) + jitter;
-                for (int y = System.Math.Max(cut, _ground + 2); y < _g.H; y++)
+                for (int y = System.Math.Max(cut, _bites ? Lowest(x, z) : _ground + 2); y < _g.H; y++)
                 {
                     if (_g.Solid(x, y, z) && Takeable(x, y, z))
                     {
@@ -339,16 +373,22 @@ internal sealed partial class StructureRuiner
                         continue;
                     }
 
-                    double s = S(x, z);
-                    double biteAt = lattice ? 2.0 : 0.86 - (s * (0.10 + (0.22 * frac)));
-                    double speckle = s * (lattice ? 0.03 : 0.04) * (0.3 + frac);
-                    if (Noise.Value3D(_seed + LaneBite, x / 4.0, y / 4.0, z / 4.0) > biteAt || U(LaneSpeckle, x, y, z) < speckle)
+                    if (Wears(x, y, z, frac, lattice))
                     {
                         Fell(x, y, z);
                     }
                 }
             }
         }
+    }
+
+    /// <summary>Whether a cell at the height fraction <paramref name="frac"/> wears away.</summary>
+    private bool Wears(int x, int y, int z, double frac, bool lattice)
+    {
+        double s = S(x, z);
+        double biteAt = lattice ? 2.0 : 0.86 - (s * (0.10 + (0.22 * frac)));
+        double speckle = s * (lattice ? 0.03 : 0.04) * (0.3 + frac);
+        return Noise.Value3D(_seed + LaneBite, x / 4.0, y / 4.0, z / 4.0) > biteAt || U(LaneSpeckle, x, y, z) < speckle;
     }
 
     // ---------------------------------------------------------------- 3. collapse spots
@@ -384,6 +424,10 @@ internal sealed partial class StructureRuiner
             if (lattice)
             {
                 Ball(cx, y0, cz, r + 1);
+            }
+            else if (_bites)
+            {
+                CleanShaft(cx, y0, cz, r, i);
             }
             else
             {

@@ -28,7 +28,8 @@ public static partial class MonumentGenerator
     /// fell, the biome's flora on the ground — none on an airless body. The rows the archetype protects stay as built and a
     /// gate's doorway with its jambs and lintel is kept, so the opening stays walkable. The runes and the relic cache follow.
     /// </summary>
-    private static void RuinPass(Canvas c, string archetype, long seed, string surfaceBlock, bool airless, GameContent content)
+    private static void RuinPass(Canvas c, string archetype, long seed, string surfaceBlock, bool airless, GameContent content,
+        int terrainGeneration)
     {
         var (topP, protectY, door) = c.Erosion ?? (0.0, 0, null);
         var grid = c.Grid();
@@ -45,6 +46,7 @@ public static partial class MonumentGenerator
             ProtectRowsUpTo = protectY,
         };
         StructureRuiner.Run(grid, content, StructureDecay.Seed("monument:" + archetype, seed), LandmarkRules.ProfileMasonry,
-            RuinStrength(topP), groundRow: 0, Array.Empty<Vector3i>(), surfaceBlock, StructureDecay.Revision, options);
+            RuinStrength(topP), groundRow: 0, Array.Empty<Vector3i>(), surfaceBlock,
+            StructureDecay.RevisionFor(terrainGeneration), options);
     }
 }

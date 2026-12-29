@@ -182,16 +182,17 @@ public sealed class StructureLookHookTests
             terrainGeneration: generation, suburbPlans: new List<string>());
     }
 
-    private static T With<T>(Func<LookProfile, LookProfile>? swap, Func<T> build)
+    private static T With<T>(Func<LookProfile, LookProfile>? swap, Func<T> build, bool oldDecay = false)
     {
         LookProfiles.Swap = swap;
+        StructureRuiner.Swap = oldDecay ? r => Math.Min(r, StructureRuiner.Revision) : null; // #4822: a ruin falls another way from 64 on
         try
         {
             return build();
         }
         finally
         {
-            LookProfiles.Swap = null;
+            (LookProfiles.Swap, StructureRuiner.Swap) = (null, null);
         }
     }
 
@@ -200,7 +201,7 @@ public sealed class StructureLookHookTests
     public void EmptyProfiles_BuildWhatTheGenerationBeforeBuilds(string name)
     {
         var build = Cases[name].Build;
-        Assert.Empty(StructureLookProof.Same(build(Before), With(_ => new LookProfile(), () => build(Refined))));
+        Assert.Empty(StructureLookProof.Same(build(Before), With(_ => new LookProfile(), () => build(Refined), oldDecay: true)));
     }
 
     [Theory]
@@ -208,7 +209,7 @@ public sealed class StructureLookHookTests
     public void LoudProfile_ShowsInTheGenerator_AndPassesTheProofs(string name)
     {
         var (build, ruin) = Cases[name];
-        var before = build(Before);
+        var before = With(_ => new LookProfile(), () => build(Refined));
         var after = With(_ => Loud, () => build(Refined));
         before = after.Grid.H > before.Grid.H ? before.Raised(after.Grid.H) : before; // an outpost's look needs two rows more
         Assert.NotEmpty(StructureLookProof.Changed(before, after));
@@ -228,7 +229,8 @@ public sealed class StructureLookHookTests
     {
         foreach (var source in StructureSources.All)
         {
-            ulong Hash(int generation) => source.Build(new StructureBuildRequest(Content, 3) { Surface = "grass", Generation = generation }).ContentHash();
+            ulong Hash(int generation) => With(null, () => source.Build(new StructureBuildRequest(Content, 3) { Surface = "grass", Generation = generation }), oldDecay: true)
+                .ContentHash();
             Assert.True(Hash(Before) == Hash(Refined), $"'{source.Key}' has a look nobody asked for");
         }
     }

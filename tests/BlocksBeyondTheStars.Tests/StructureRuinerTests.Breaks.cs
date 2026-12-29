@@ -181,7 +181,8 @@ public sealed class StructureRuinerBreakTests
         Assert.NotEqual(a, RuinerTestGrids.Hash(Content, Run(Bridge(out _), 5, ground, revision: 1)));
 
         // A newer revision this build does not know runs the newest it knows.
-        Assert.Equal(a, RuinerTestGrids.Hash(Content, Run(Bridge(out _), 5, ground, revision: 99)));
+        Assert.Equal(RuinerTestGrids.Hash(Content, Run(Bridge(out _), 5, ground, revision: StructureRuiner.BiteRevision)),
+            RuinerTestGrids.Hash(Content, Run(Bridge(out _), 5, ground, revision: 99)));
     }
 
     /// <summary>Only a lattice breaks: masonry, underground and hull build at revision 2 exactly what they built at revision 1,

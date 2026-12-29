@@ -222,7 +222,7 @@ public static class AncientRuinGenerator
         var trim = StructureLook.For(look, terrainGeneration) ? ruin.PlanLook(city.Markers, seed) : null;
         if (StructureDecay.Applies(terrainGeneration))
         {
-            crates = ruin.RuinPass(city.Markers);
+            crates = ruin.RuinPass(city.Markers, terrainGeneration);
             ruin.Collapse(sinkholesOnly: true);
         }
         else

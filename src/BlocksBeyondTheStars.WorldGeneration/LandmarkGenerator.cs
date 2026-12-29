@@ -83,15 +83,16 @@ public static class LandmarkGenerator
     /// <summary>The tier name a landmark's structure carries.</summary>
     public const string Tier = "landmark";
 
-    /// <summary>The newest revision of the ruin pass (pinned in a placement record as <c>rev</c>; a record replays through
-    /// the revision it pins, #3515). A fresh landmark takes <see cref="RuinRevisionFor"/> its world's generation.</summary>
+    /// <summary>The revision of the ruin pass before generation 64 (pinned in a placement record as <c>rev</c>; a record replays
+    /// through the revision it pins, #3515). A fresh landmark takes <see cref="RuinRevisionFor"/> its world's generation.</summary>
     public const int RuinRevision = StructureRuiner.Revision;
 
     /// <summary>The ruin revision a FRESH landmark of a world of terrain generation <paramref name="terrainGeneration"/> is
-    /// stamped with: the newest (2, the lattice breaks) from the school club's generation 39 on, revision 1 before — an older
-    /// world's new landmarks and their records stay exactly as that world's build stamped them.</summary>
+    /// stamped with: 4 (whole pieces break out) from generation 64 on, 2 (the lattice breaks) from the school club's generation 39
+    /// on, revision 1 before — an older world's new landmarks and their records stay exactly as that world's build stamped them.</summary>
     public static int RuinRevisionFor(int terrainGeneration)
-        => terrainGeneration >= Shared.World.WorldDescription.SchoolClubLandmarksGeneration ? RuinRevision : 1;
+        => StructureLook.For(terrainGeneration) ? StructureRuiner.BiteRevision
+            : terrainGeneration >= Shared.World.WorldDescription.SchoolClubLandmarksGeneration ? RuinRevision : 1;
 
     /// <summary>The marker types a RUIN keeps (<see cref="RuinMarkerRules.Kept"/>, the same array).</summary>
     public static readonly string[] RuinMarkers = RuinMarkerRules.Kept;

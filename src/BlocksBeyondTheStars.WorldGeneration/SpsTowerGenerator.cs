@@ -29,8 +29,12 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// </summary>
 public static class SpsTowerGenerator
 {
-    /// <summary>The ruin revision a fresh tower is built with (pinned with the record).</summary>
+    /// <summary>The ruin revision a tower was built with before generation 64 (pinned with the record).</summary>
     public const int RuinRevision = LandmarkGenerator.RuinRevision;
+
+    /// <summary>The ruin revision a fresh tower of a world of <paramref name="terrainGeneration"/> is built with.</summary>
+    public static int RuinRevisionFor(int terrainGeneration)
+        => StructureLook.For(terrainGeneration) ? LandmarkGenerator.RuinRevisionFor(terrainGeneration) : RuinRevision;
 
     /// <summary>The rubble of a fallen tower: scrap, rusted panels, a little iron.</summary>
     private static readonly RuinWeightedBlock[] Rubble =

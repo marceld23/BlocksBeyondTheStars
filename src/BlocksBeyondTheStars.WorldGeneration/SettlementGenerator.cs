@@ -639,7 +639,8 @@ public static partial class SettlementGenerator
             var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
             keepCells.ForEach(i => grid.Keep[i] = true); // #3519: the modules' keep cells stand
             var plan = PlanLook(grid, looks, markers, tier, biomeSurfaceBlock, ruined, content);
-            RuinPass(grid, markers, spared, tier, seed, biomeSurfaceBlock, content);
+            RuinPass(grid, markers, spared, tier, seed, biomeSurfaceBlock, content, StructureDecay.RevisionFor(terrainGeneration),
+                (x, z) => path != 0 && blocks[((x * h) * l) + z] == path);
             plan?.LayRuin(grid, markers, LookGround.Row(0));
         }
         else if (ruined)

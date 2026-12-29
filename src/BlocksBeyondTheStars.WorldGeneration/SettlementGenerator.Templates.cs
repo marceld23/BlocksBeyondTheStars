@@ -81,7 +81,8 @@ public static partial class SettlementGenerator
             var look = StructureLook.For(stamp.TerrainGeneration) ? PlanLook(grid, authored, stamp.Turns, ruined: true, markers, content) : null;
             string profile = LandmarkRules.ProfileOf(authored);
             double strength = authored.RuinStrength > 0 ? System.Math.Min(1.0, authored.RuinStrength) : StructureRuiner.DefaultStrength(profile);
-            var fallen = Fall(grid, markers, t.Tier, "template:" + authored.Key, stamp.Seed, stamp.Surface, profile, strength, content);
+            var fallen = Fall(grid, markers, t.Tier, "template:" + authored.Key, stamp.Seed, stamp.Surface, profile, strength, content,
+                StructureDecay.RevisionFor(stamp.TerrainGeneration));
             look?.LayRuin(grid, markers, LookGround.Row(0));
             return fallen;
         }
@@ -98,14 +99,14 @@ public static partial class SettlementGenerator
     /// <summary>
     /// A structure brought down by the shared ruin pass (#3519) in place — a fallen whole template or a fallen generator
     /// entry: profile and strength as given, ground row 0, the grid's keep cells standing, the instance seed on the lane
-    /// <c>ruin:&lt;lane&gt;</c> with the generation-38 revision. Only the markers a ruin keeps are left
+    /// <c>ruin:&lt;lane&gt;</c>. Only the markers a ruin keeps are left
     /// (<see cref="RuinMarkerRules.KeepOnly"/>), each seated on what is left.
     /// </summary>
     internal static SettlementStructure Fall(VoxelGrid grid, List<SettlementMarker> markers, string tier, string lane, long seed,
-        string surface, string profile, double strength, GameContent content)
+        string surface, string profile, double strength, GameContent content, int revision = StructureDecay.Revision)
     {
         StructureRuiner.Run(grid, content, StructureDecay.Seed(lane, seed), profile, strength, groundRow: 0, markers, surface,
-            StructureDecay.Revision, options: null);
+            revision, options: null);
         RuinMarkerRules.KeepOnly(markers);
         RuinMarkerRules.Seat(grid, markers, groundRow: 0);
         return new SettlementStructure(grid.W, grid.H, grid.L, tier, ruined: true, inhabitant: string.Empty, grid.Blocks, markers,
