@@ -439,6 +439,30 @@ public sealed class StructureLookTests
     }
 
     [Fact]
+    public void NamedBlock_ClosesASideLikeAWall_AndSoDoesAnOre()
+    {
+        var carved = new Site(9, 8, 9).Box(1, 1, 1, 7, 5, 7, "carved_obsidian");
+        Assert.Empty(Forms(carved, Refined(carved, Edges)));
+        Assert.Equal(24, Forms(carved, Refined(carved, Edges with { ExtraBlocks = new[] { "carved_obsidian" } })).Values.Sum());
+        var onOre = new Site(9, 8, 9).Box(1, 1, 1, 7, 4, 7, "carbon").Box(1, 5, 1, 7, 5, 7);
+        Assert.Equal(24, Forms(onOre, Refined(onOre, Edges)).Values.Sum());
+    }
+
+    [Fact]
+    public void RoundPlatform_HasNoSlopeAlone()
+    {
+        var site = new Site(17, 16, 17).Box(7, 1, 7, 9, 9, 9);
+        for (int x = 1; x <= 15; x++)
+            for (int z = 1; z <= 15; z++)
+            {
+                int d = ((x - 8) * (x - 8)) + ((z - 8) * (z - 8));
+                site.Box(x, 10, z, x, d is > 31 and <= 37 ? 11 : 10, z, d <= 37 ? "bricks" : "air");
+            }
+
+        Assert.NotEmpty(Forms(site, Refined(site, Edges with { UnderSides = true, UprightEdges = true })));
+    }
+
+    [Fact]
     public void EaveOfLogs_TakesTheRoofAboveIt()
     {
         var site = new Site(9, 9, 9).Box(1, 1, 1, 7, 4, 7, "wood_log").Box(2, 5, 1, 6, 5, 7, "wood_planks").Box(3, 6, 1, 5, 6, 7, "wood_planks");
