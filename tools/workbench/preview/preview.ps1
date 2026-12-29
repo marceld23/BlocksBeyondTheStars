@@ -6,7 +6,8 @@
   Copies unity/ into <Repo>/client/Assets/ZzPreviewTool, runs Unity in batch mode with a graphics device, and ALWAYS takes the folder
   and everything Unity changed in tracked project files out again. A run that was killed from outside cannot do that itself: the next
   run, or -Clean, does it (running.json in %LOCALAPPDATA%/bbts-workbench says where). The player's data is never touched: -dataDir points to a fresh
-  folder that is deleted at the end. Every Unity run (and the library sync) goes through the shared queue (../job_queue.py) by itself.
+  folder that is deleted at the end. Every Unity run (and the library sync) goes through the shared queue (../job_queue.py) by itself;
+  BBTS_QUEUE names another copy of that script.
   Normally you call trial.py beside this script: it takes the pictures in a worktree of their own, so nobody is disturbed.
 
 .EXAMPLE
@@ -34,7 +35,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $lab = $PSScriptRoot
-$queue = "$lab/../job_queue.py"
+$queue = if ($env:BBTS_QUEUE) { $env:BBTS_QUEUE } else { "$lab/../job_queue.py" }
 $state = "$env:LOCALAPPDATA/bbts-workbench"
 New-Item -ItemType Directory -Force $state | Out-Null
 $running = "$state/running.json"
@@ -69,6 +70,7 @@ $Repo = (Resolve-Path $Repo).Path.Replace('\', '/')
 $Out = [IO.Path]::GetFullPath($Out).Replace('\', '/')
 
 if (-not $Queued) {
+    if (-not (Test-Path $queue -PathType Leaf)) { throw "no queue script at $queue (BBTS_QUEUE)" }
     $again = @('-NoProfile', '-File', $PSCommandPath, '-Repo', $Repo, '-Out', $Out, '-What', $What, '-Aspects', $Aspects, '-Ending', $Ending,
         '-Quality', $Quality, '-Lang', $Lang, '-Generation', $Generation, '-Timeout', $Timeout, '-Queued')
     if ($Only.Count) { $again += @('-Only', ($Only -join ',')) }

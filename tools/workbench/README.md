@@ -36,6 +36,8 @@ uv run --no-project python tools/workbench/job_queue.py who
 - Never two test runs at once, and never two jobs that start Unity, whatever their lane.
 - The locks end with their process. A crash or a killed job never blocks the queue.
 - The queue looks into the scripts it starts: a script that calls `filmset` and `dotnet build` is a heavy job.
+- `preview.ps1` (and so `trial.py`) starts the `job_queue.py` of its own worktree. When all workers shall use one newer copy, name it for the
+  session: `$env:BBTS_QUEUE = '<worktree>/tools/workbench/job_queue.py'`.
 
 ## Preview pictures
 
@@ -74,6 +76,26 @@ by side. `-Only town_row,station_*` picks some, `-Only level=Low` takes the pict
 buildings of an older terrain generation. Every run also writes `counts.tsv`: vertices, triangles and collider triangles of each building on High,
 Medium, Low and Potato, without the ground it stands on. The camera goes by the boxes in `buildings_boxes.tsv`, not by today's building; a new
 scene takes its line from the `boxes.tsv` of its first run. All scenes: add `-Timeout 5400`.
+
+Only your own buildings, plain and refined, from the worktree you work in (committed or not, that does not matter):
+
+```powershell
+uv run --no-project python tools/workbench/preview/trial.py my-before -What buildings -Only "lodge_*,factory" -Generation 63
+uv run --no-project python tools/workbench/preview/trial.py my-after -What buildings -Only "lodge_*,factory" -Generation 64
+uv run --no-project --with pillow python tools/workbench/preview/compare.py ../SpaceCraft/artifacts/previews/my-before ../SpaceCraft/artifacts/previews/my-after
+```
+
+`compare.py` puts both runs into one sheet (`compare*.jpg` in the second folder), a row before and a row after, and prints how the mesh counts
+changed; scene names behind the two folders pick some. The preview worktree is shared: `trial.py` waits for the trial of another worker and then
+brings the worktree to your commit by itself. Change the building, take only the second run again, compare again.
+
+| Run | Time (with other work on the machine) |
+|---|---|
+| start of Unity, once per run | 1 to 2 minutes |
+| the first run on another commit (libraries and import) | up to 10 minutes more |
+| a scene with `level=High` in `-Only` | 6 to 40 seconds, 14 on average |
+| a scene with the counts of all four levels | 26 seconds on average |
+| all scenes, all levels | 55 minutes |
 
 A new group is a `Preview<Name>.cs` beside the others plus a line in `PreviewEntry.cs` and in the `-What` list.
 

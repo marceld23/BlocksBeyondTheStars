@@ -19,6 +19,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
         Sand,
         Snow,
         Alien,
+        Stone,
         Bare,
     }
 
@@ -81,7 +82,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             SceneGround.Sand => "sand",
             SceneGround.Snow => "snow",
             SceneGround.Alien => "alien_grass",
-            SceneGround.Bare => "stone",
+            SceneGround.Stone or SceneGround.Bare => "stone",
             _ => "grass",
         };
 
@@ -137,11 +138,12 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             }
         }
 
-        private StructureBuildRequest Request(SceneGround ground, long seed, Dictionary<string, string> values)
-            => Hand(new StructureBuildRequest(_content, seed) { Params = values, Surface = SurfaceOf(ground), PlanetType = PlanetOf(ground), AsInWorld = true });
+        private StructureBuildRequest Request(SceneGround ground, Dictionary<string, string> values)
+            => Hand(new StructureBuildRequest(_content, Seed) { Params = values, Surface = SurfaceOf(ground), PlanetType = PlanetOf(ground), AsInWorld = true });
 
-        /// <summary>A building of one of the registered sources; <paramref name="settings"/> as "name=value;name=value".</summary>
-        public SceneBuild Source(string key, SceneGround ground, string settings = "", long seed = Seed)
+        /// <summary>A building of one of the registered sources; <paramref name="settings"/> as "name=value;name=value".
+        /// <paramref name="fromCode"/>: a settlement without any drawn houses, all of them the generator's own.</summary>
+        public SceneBuild Source(string key, SceneGround ground, string settings = "", bool fromCode = false)
         {
             var values = settings.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split(new[] { '=' }, 2)).ToDictionary(p => p[0], p => p[1]);
             var source = StructureSources.Get(key) ?? throw new ArgumentException("no structure source " + key);
@@ -155,7 +157,9 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
                 }
             }
 
-            return new SceneBuild { Blocks = source.Build(Request(ground, seed, values)) };
+            var request = Request(ground, values);
+            request.AsEntry = fromCode;
+            return new SceneBuild { Blocks = source.Build(request) };
         }
 
         /// <summary>A single house of a village, town or city on its lot, its door to the street in front of it.</summary>
@@ -359,6 +363,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
             }
 
             Add(all, "house_alien", SceneGround.Alien, f => f.House("lively_village_house_1_alien", "village", SceneGround.Alien));
+            Add(all, "hamlet_code_stone", SceneGround.Stone, f => f.Source("settlement", SceneGround.Stone, "tier=hamlet", fromCode: true));
             Add(all, "town_row", SceneGround.Grass, f => f.Street("town", SceneGround.Grass, 2,
                 new[] { "lively_town_house_1", "lively_town_shop_1", "lively_town_tavern_1", "lively_town_house_2", "lively_town_workshop_1" }));
             Add(all, "city_block", SceneGround.Grass, f => f.Street("city", SceneGround.Grass, 1,

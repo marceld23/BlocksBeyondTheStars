@@ -198,7 +198,7 @@ public sealed class SlopeFormsTests
         Assert.Contains("cell.FloraTinted ? 1f : painted ? 2f : 0f;", cell, StringComparison.Ordinal);
         string mesher = Script("ChunkMesher.cs");
         Assert.Contains("tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag, paint);", mesher, StringComparison.Ordinal);
-        Assert.Contains("build.HullForms = paintTint != null;", mesher, StringComparison.Ordinal); // planets keep the bevel beside a slope
+        Assert.Contains("!build.FormSeals(nx, ny, nz, f)", mesher, StringComparison.Ordinal);
     }
 
     [Fact]

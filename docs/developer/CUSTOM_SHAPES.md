@@ -138,11 +138,21 @@ turn all three alike, so the joint holds in all 24 orientations, upside down inc
 calculation from the source). `TemplateTransform.MirrorShape` swaps their yaws in pairs (0 and 1, 2 and 3).
 `BlockShapeFacts`: both can enclose a player like the ramp. No form but the cube seals air.
 
-**Beside a cube on a hull.** A cube cuts its edges with a bevel of 6 cm toward every formed neighbour. A formed cell always
-draws all its faces, so there is never a hole, but a flat hull that runs on into a ramp showed a groove along the ridge. In
-a build with a hull paint resolver (ships and vehicles) a cube treats the full side of a slope
-(`BlockShapeFacts.SlopeFillsSide`) as closed: no face, no bevel along it, no cap (`ChunkMesher.HullForms.cs`). The slope
-keeps drawing its side. Planets and bases are unchanged.
+**Beside a cube and beside each other.** A cube cuts its edges with a bevel of 6 cm toward a formed neighbour. The full
+side of a slab, a panel, a ramp, a low ramp or a corner ramp counts as closed, on planets, stations and ships: no face,
+no bevel along it, no groove. Such a form leaves out its own full side toward a cube that fills its cell, and every side
+that lies completely behind the side of the next form. A smaller side toward a cube is still drawn, because one would
+look into the form past the cube's cut edge; only the collision mesh leaves it out. Glass, water, doors, painted forms,
+formed devices and chunks that are not loaded close nothing: in doubt a face is drawn that nobody sees, never a hole.
+Equal collision faces in a row become one inside a chunk. What each side of a turned form covers is in `FormSides`, the
+joined collision faces in `FormColliderRuns` (both Shared); the mesher's part is `ChunkMesher.FormSides.cs`.
+
+**Light on a form.** Under a closed cell each face of a form takes the light of the open neighbours it looks toward, so
+the lamps of a room do not show on the outside of a wall one form thick; a face that looks at none takes the brightest.
+A face that looks up borrows no more daylight than shade has (`SkylightRules.ShadeFloor`), so rain and snow stay off a
+step under a roof.
+
+Building materials have no `slope` entry in `data/blocks.json` on purpose: a roof of bricks or planks keeps its courses.
 
 **Hull paint.** A shaped cell of a painted block carries paint mode 2 and the ship's colour like the cube beside it (#4761);
 a dye still wins, and a painted design is its own surface.
