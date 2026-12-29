@@ -4,7 +4,8 @@
 namespace BlocksBeyondTheStars.Client.AirFlight;
 
 /// <summary>The ring that fills while the pilot keeps pushing, for the dive and for the climb (#4793). The push that brought the
-/// ship here does not count: it must be let go once while the ring is offered.</summary>
+/// ship here does not count: it must be let go once while the ring is offered. Where the push means "go on" (#4798) it counts at
+/// once, but fills the ring only one time.</summary>
 public sealed class PressRing
 {
     /// <summary>How long a full ring takes to run empty.</summary>
@@ -13,9 +14,15 @@ public sealed class PressRing
     /// <summary>The longest step that counts, so that a hitch cannot fill the ring.</summary>
     private const float MaxStep = 0.25f;
 
-    public PressRing(float seconds = 2f)
+    private readonly bool _goesOn;
+    private bool _spent; // this push has filled the ring already
+
+    /// <param name="seconds">How long a push takes to fill the ring.</param>
+    /// <param name="goesOn">The push that brought the ship here counts.</param>
+    public PressRing(float seconds = 2f, bool goesOn = false)
     {
         Seconds = seconds;
+        _goesOn = goesOn;
     }
 
     /// <summary>How long a push takes to fill the ring.</summary>
@@ -31,6 +38,7 @@ public sealed class PressRing
     /// way: the ring runs empty and the push stays good.</summary>
     public bool Step(bool offered, bool pressing, float dt, bool counts = true)
     {
+        _spent &= pressing;
         if (!offered)
         {
             Reset();
@@ -43,7 +51,7 @@ public sealed class PressRing
             return false; // a held clock neither fills nor empties
         }
 
-        if (!pressing)
+        if (!pressing || (_goesOn && !_spent))
         {
             Armed = true;
         }
@@ -62,6 +70,7 @@ public sealed class PressRing
 
         Fill = 1f;
         Armed = false;
+        _spent = true;
         return true;
     }
 

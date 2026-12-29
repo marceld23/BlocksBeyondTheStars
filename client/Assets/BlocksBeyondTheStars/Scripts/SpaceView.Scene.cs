@@ -52,9 +52,7 @@ namespace BlocksBeyondTheStars.Client
             // star renders at -currentSystemPos·scale. Bodies are sun-lit from here (true per-body phase), and
             // the visible sun billboard is aimed this way too. Without a star map we keep the stylised fixed sun.
             _hasStar = current != null;
-            _starLocal = _hasStar
-                ? new Vector3(-current.SystemX * SystemViewScale, 0f, -current.SystemZ * SystemViewScale)
-                : Vector3.zero;
+            _starLocal = _hasStar ? StarOf(current) : Vector3.zero;
 
             // The planet you launched from: a real body, rendered "below" you (you rose off its surface),
             // landable (E returns home). Always present, even without a star map, so there is always a real
@@ -84,6 +82,15 @@ namespace BlocksBeyondTheStars.Client
             maxDist = PlaceSystemBodies(current, system, homeType, homePos, homeDiameter, homeCirc, maxDist);
             _bounds = Mathf.Max(Bounds, maxDist + 140f); // keep the whole system reachable
         }
+
+        /// <summary>The place of the star in the scene of a flight that launched from <paramref name="home"/>.</summary>
+        private static Vector3 StarOf(BlocksBeyondTheStars.Networking.Messages.NetBody home)
+            => new Vector3(-home.SystemX * SystemViewScale, 0f, -home.SystemZ * SystemViewScale);
+
+        /// <summary>#4798: the way from the middle of <paramref name="home"/> to its star, as the scene of a flight around it will have it:
+        /// where a climb comes out has to be known before that scene is built.</summary>
+        internal static Vector3 HomeToStar(BlocksBeyondTheStars.Networking.Messages.NetBody home)
+            => StarOf(home) - new Vector3(SystemBodyLayout.HomeX, SystemBodyLayout.HomeY, SystemBodyLayout.HomeZ);
 
         /// <summary>The body the flight launched from (the star map's active location) and its star system — both null
         /// without a star map.</summary>

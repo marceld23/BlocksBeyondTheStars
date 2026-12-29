@@ -59,6 +59,26 @@ public sealed class PressRingTests
         Assert.Equal(1, full);
     }
 
+    /// <summary>"Keep climbing" (#4798): the push that brought the ship to the top counts, but only once — a no of the server does not
+    /// ask again by itself while the key is still down.</summary>
+    [Fact]
+    public void WhereItGoesOn_ThePushCountsAtOnce_AndOnlyOnce()
+    {
+        var ring = new PressRing(goesOn: true);
+        ring.Step(false, true, 1f / 60f);
+        int full = 0;
+        for (int i = 0; i < 600; i++)
+        {
+            bool offered = i is < 200 or > 260; // the clouds of the climb come and go
+            full += ring.Step(offered, true, 1f / 60f) ? 1 : 0;
+        }
+
+        Assert.Equal(1, full);
+        ring.Step(false, false, 0f); // let go behind the clouds
+        ring.Step(true, true, 0.1f);
+        Assert.True(ring.Fill > 0f);
+    }
+
     [Fact]
     public void LetGo_ItRunsEmptyInASecond_AndStaysArmed()
     {
