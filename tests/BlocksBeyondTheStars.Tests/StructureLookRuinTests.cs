@@ -18,7 +18,6 @@ namespace BlocksBeyondTheStars.Tests;
 /// <summary>#4813: how a ruin breaks (<see cref="RuinCutter"/>), first on small walls, then on the shipped ruins and monuments.</summary>
 public sealed class StructureLookRuinTests
 {
-    private const int Before = WorldDescription.RefinedStructuresGeneration - 1;
     private const int Refined = WorldDescription.RefinedStructuresGeneration;
 
     private static readonly GameContent Content = TestContent.Shared;
@@ -164,11 +163,25 @@ public sealed class StructureLookRuinTests
 
     // ---------------------------------------------------------------- the shipped ruins
 
-    private static LookView FromSource(string key, string settings, long seed, int generation, string surface)
+    /// <summary>The same ruin without a look: every profile emptied, the decay as it is.</summary>
+    internal static LookView Plain(Func<LookView> build)
+    {
+        LookProfiles.Swap = _ => new LookProfile();
+        try
+        {
+            return build();
+        }
+        finally
+        {
+            LookProfiles.Swap = null;
+        }
+    }
+
+    private static LookView FromSource(string key, string settings, long seed, string surface)
     {
         var source = StructureSources.Get(key)!;
         Assert.True(StructureSources.TryParseParams(source, Content, settings, out var values, out string error), error);
-        var b = source.Build(new StructureBuildRequest(Content, seed) { Params = values, Surface = surface, Generation = generation, Look = true });
+        var b = source.Build(new StructureBuildRequest(Content, seed) { Params = values, Surface = surface, Generation = Refined, Look = true });
         return LookView.Of(b, LookGround.Row(b.GroundRow));
     }
 
@@ -215,8 +228,8 @@ public sealed class StructureLookRuinTests
         for (int seed = 1; seed <= 24; seed++)
         {
             string surface = seed % 3 == 0 ? "sand" : seed % 3 == 1 ? "stone" : "grass";
-            LookView Build(int g) => LookView.Of(MonumentGenerator.Generate(archetype, seed, surface, Content, withCache: true, terrainGeneration: g));
-            var (before, after) = (Build(Before), Build(Refined));
+            LookView Build() => LookView.Of(MonumentGenerator.Generate(archetype, seed, surface, Content, withCache: true, terrainGeneration: Refined));
+            var (before, after) = (Plain(Build), Build());
             Assert.Empty(Wrong(before, after, MonumentGenerator.IsFossil(archetype) ? LookProfiles.Fossil : LookProfiles.Monument));
             var changed = StructureLookProof.Changed(before, after);
             Assert.DoesNotContain(changed, i => StructureLookProof.CellOf(before.Grid, i).Y == 0);
@@ -240,7 +253,8 @@ public sealed class StructureLookRuinTests
         var (counts, added) = (new List<int>(), new List<int>());
         for (int seed = 1; seed <= seeds; seed++)
         {
-            var (before, after) = (FromSource(source, settings, seed, Before, "grass"), FromSource(source, settings, seed, Refined, "grass"));
+            LookView Build() => FromSource(source, settings, seed, "grass");
+            var (before, after) = (Plain(Build), Build());
             Assert.Empty(Wrong(before, after, new LookProfile()));
             var changed = StructureLookProof.Changed(before, after);
             counts.Add(changed.Count);
@@ -257,7 +271,7 @@ public sealed class StructureLookRuinTests
         var site = Content.CivilizationTemplates.First(t => t.Key == key);
         var civ = Content.Civilizations.First(c => c.Key == site.Civilization);
         var built = SourceTemplates.Build(site, Content, seed, "grass", null, Refined, out string failure) ?? throw new InvalidOperationException(failure);
-        var l = BuiltConverters.ToLandmarkLayout(built, site, seed, Content, "grass", LandmarkGenerator.RuinRevision,
+        var l = BuiltConverters.ToLandmarkLayout(built, site, seed, Content, "grass", LandmarkGenerator.RuinRevisionFor(Refined),
             CivilizationLayouts.RuinOptionsOf(civ, airless: false, underwater: false),
             new CivilizationPropDress(civ, seed, Content, CivilizationLayouts.MaterialsOf(civ, "grass", Content)), look);
         return LookView.Of(l.Structure, LookGround.Row(l.GroundRow));
