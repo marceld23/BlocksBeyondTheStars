@@ -11,6 +11,80 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.30] — 2026-12-30
+
+**The huge update of the year: fly freely over the planets, and everything looks much better.** Dive into a planet's **atmosphere**, fly
+over the real land and set your ship down **almost anywhere**. We reworked **all ships, all buildings, all ruins and giant buildings and all
+figures**: slopes and fine edges everywhere, and people with **faces** that smile, frown and yawn. A **short film** opens the game. It holds
+the collected ideas of our whole family, built with the best AI model we have had so far.
+
+ℹ️ **Compatibility:** nothing in your saves is converted. The **save version stays at 31** and the **network protocol at 15**.
+**World generation is 64:** new worlds get
+the finer buildings and ruins, existing worlds keep theirs block for block; flying, ships and faces are there in every world. An older game
+on a newer server still plays, but it draws the eight new shapes as plain cubes, and on an older server you land on the pads as before. All new texts are there in all 14 languages.
+
+### 🛬 Fly over the planets (#4789–#4802, #4804)
+
+- **Dive in:** fly at a planet until the ring is full, or press **E** and choose *Fly yourself and land anywhere*. The air glows, clouds
+  close around you, and when they open, the land lies below: no loading screen.
+- **Your ship cannot crash up there** and nothing can hurt you. It climbs over mountains by itself and hovers when you let go. You see the
+  other players' ships, and they see yours.
+- **Land almost anywhere.** An outline on the ground shows whether your ship can stand there. On uneven ground it puts out legs of
+  different length and lets down a ramp. If the place is bad, the same key brings you to the next good one.
+- **The landing pads are still there**: old pads from a time long before you. The ones in sight are marked in the sky, and your ship lands on
+  them by itself.
+- **Take off** straight into orbit as before, or fly yourself and climb into space by hand.
+- **The planet map (M) scrolls and zooms** over the whole planet, and flying uncovers it. Buildings show as question marks until you have
+  been there on foot. Towns nobody has visited yet are hidden on the compass and at the train stations too.
+- **It rumbles and shakes** when you dive in and in storms: long and hard in thick air, short in thin air, and not at all without air. You
+  can turn that down in the settings.
+
+### 🏠 All buildings (#4805–#4822)
+
+- **Every building of a new world has slopes and fine edges:** houses, villages, cities, space stations, camps, factories, laboratories,
+  railway stations, monuments and the places of the story. Roofs are smooth, doors have canopies, and small parts stand on the roofs.
+- **Giant buildings too**, such as the opera house, the pyramids, the leaning tower and the big gates.
+- **Ruins look like ruins:** a whole piece of the wall or the roof is missing, and the rubble lies in front of it. Before, single blocks were
+  missing everywhere.
+- **A sloped stone you break out of a building gives the normal block now**, in every world, so it counts for crafting. What you shaped
+  yourself keeps its shape.
+- **The building editor** has a switch **As in a new world** that shows your building with the new look. Ten ready-made buildings open with
+  their windows again instead of walls.
+- The abandoned space stations stay as plain as they were, on purpose.
+
+### 🚀 Ships and vehicles (#4757, #4761–#4767, #4771, #4782–#4786)
+
+- **All ready-made ships have slopes**, raised hull plates, a coloured stripe, small parts such as antennas, pipes and vents, and round
+  engine bells. The ship you already fly gets them too. Raiders, traders, drones, UFOs, giant ships and new wrecks look the same way.
+- **The Star Dart** is a small jet with an open cockpit: you sit outside in your space suit. It is cheap to build and turns better than any
+  other ship you can build, but its hull is weak.
+- **Speeder, boat and Guardian speeder** are made of game blocks and shapes. The speeder unfolds 3 blocks in front of you now.
+- **Six new shapes** for your own ships: hull vent, cannon barrel, cannon muzzle, antenna, pipe and light strip.
+- **Planets stand farther from their star**, in your old worlds too, so the sun no longer fills half the sky on the first one.
+
+### 🙂 People (#4756, #4758, #4759, #4773–#4781)
+
+- **Faces with twelve moods:** people smile when they greet you, look worried, get angry, laugh and yawn, and their mouths move while they
+  talk.
+- **They look around** instead of staring at you all the time. Eyes go first, then the head, then the body.
+- **Real elbows, knees and shoulders**, and hair, skin and clothes in the colours you chose. They were much too dark before.
+- **People carry real tools**: hammer, hoe, broom, basket, book, microphone, and the night watch a lantern that really shines.
+
+### 🎬 A film before the title (#4768–#4770)
+
+- When you start the game for the first time, a **short film** takes you from the stars down to a shore at sunrise. You can skip it at any
+  time. In the browser it is shorter.
+
+### 🔧 Fixed
+
+- **Your monorail train is still there** after a restart and stays where it is when you change its line (#4754, #4755).
+- **No second figure** stands around after a train ride (#4756).
+- **The play time** in the display no longer counts while the game is paused (#4760).
+- **The whole wall of a factory is protected** now. One row of it could be mined before (#4819).
+- **112 better Turkish texts.** Thank you, **sekkarous**! (#4787, #4803, #4823)
+
+Thank you to everybody who sends in reports from the game!
+
 ## [2026.12.29] — 2026-12-28
 
 **A sun to fly to, a cruiser made of blocks and keys for every door.** The **star** of every system is a real place now: a glowing ball
@@ -14741,7 +14815,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.29...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.30...HEAD
+[2026.12.30]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.29...v2026.12.30
 [2026.12.29]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...v2026.12.29
 [2026.12.28]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...v2026.12.28
 [2026.12.27]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.26...v2026.12.27

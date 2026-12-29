@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🏠 Finer buildings: houses, ruins and giants wear slopes, bands and small parts like the ships (#4805–#4822) — ✅ 2026-12-29 (WorldGeneration + Shared + server + client + Client.Core + data + tests + docs + tools; texts in 14 languages; **terrain generation 64**, settlement plan revision 5; no save or protocol bump)
+### 🏠 Finer buildings: houses, ruins and giants wear slopes, bands and small parts like the ships (#4805–#4822) — ✅ 2026-12-29 (PR #4824, `841b86479`), released in v2026.12.30 (WorldGeneration + Shared + server + client + Client.Core + data + tests + docs + tools; texts in 14 languages; **terrain generation 64**, settlement plan revision 5; no save or protocol bump)
 
 - ✅ **The look (#4806).** A layer over the finished building: sloped roof edges, smooth stepped roofs, corner pieces, bands of plates, canopies, small roof parts. The plan, rooms, ways, doors, beds, loot,
   markers, air and random draws stay; `StructureLookProof` proves it for every template and generator. Rules per family in `LookProfiles`, hand lists and masks in `data/structure_trims/`. See
@@ -45,7 +45,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ⬜ **Open:** frame times with the finer buildings were never measured on any graphics level, nor in the browser, on tablets, Linux or macOS. Derelict stations and The Long Quiet stay plain on purpose.
 - ⬜ **Open:** older find, not from this package: in `lively_village_library_1`, `_2` and `lively_village_newsroom_1` the marker of a resident stands on the roof.
 
-### 🛬 Flying over planets: dive in, fly over the real land, land anywhere (#4789–#4802, #4804) — ✅ 2026-12-29 (client + shaders + Client.Core + Shared + server + data + sounds + tests + docs + tools; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
+### 🛬 Flying over planets: dive in, fly over the real land, land anywhere (#4789–#4802, #4804) — ✅ 2026-12-29 (PR #4824, `841b86479`), released in v2026.12.30 (client + shaders + Client.Core + Shared + server + data + sounds + tests + docs + tools; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 How it is built: [ATMOSPHERE_FLIGHT.md](docs/developer/ATMOSPHERE_FLIGHT.md), why: [ADR 0025](docs/developer/adr/0025-flying-over-planets-in-the-real-world.md), how to play it: USER_MANUAL "Flying over a planet".
 OPEN for all of it: a look at the legs and the ramp on a landing pad in the game; frame times on every tier, the browser, tablets, Linux, macOS and a small server were never measured.
@@ -74,7 +74,7 @@ OPEN for all of it: a look at the legs and the ramp on a landing pad in the game
 - ✅ **Workbench:** the shared job queue runs up to three test runs and two builds at once when told to, keeps Unity alone, and a picture run lets an older waiting build go first; picture runs go in the order
   they came, and `who` shows since when somebody waits (`tools/workbench/README.md`).
 
-### 🚀 Ships with slopes, vehicles made of blocks, a film before the title, figures with joints and faces, an open jet (#4754–#4786) — ✅ 2026-12-29 (client + Client.Core + Shared + WorldGeneration + server + data + tests + docs + tools; texts in 14 languages; no save, protocol or terrain generation bump)
+### 🚀 Ships with slopes, vehicles made of blocks, a film before the title, figures with joints and faces, an open jet (#4754–#4786) — ✅ 2026-12-29 (PR #4788, `e82a10da2`), released in v2026.12.30 (client + Client.Core + Shared + WorldGeneration + server + data + tests + docs + tools; texts in 14 languages; no save, protocol or terrain generation bump)
 
 - ✅ **A monorail train is still there after a restart (#4754, 2026-12-28).** A train was saved with the number of its line, and a load numbers the lines anew and may walk them from the other end, so
   trains vanished, jumped or swapped lines. A train is now tied to the pylons it stands on: the save record names the first two pylons of its line (appended field, no save version, no protocol
@@ -192,7 +192,7 @@ OPEN for all of it: a look at the legs and the ramp on a landing pad in the game
   faces and looks in a full village, the film in motion and its sound level); frame times, collider build times, Linux, macOS, browser and multiplayer are not checked; the speeder's item icon still
   shows a rounded blue pod.
 
-### 🌍 Turkish texts corrected by a contributor (#1417) — ✅ 2026-12-29, PR #4787 (locale texts, README and credits only)
+### 🌍 Turkish texts corrected by a contributor (#1417) — ✅ 2026-12-29, PR #4787 and #4823, released in v2026.12.30 (locale texts, README and credits only)
 
 - ✅ **34 texts in `tr.json`** corrected by @sekkarous (#4787): wrong names ("mortar vine" for the harp vine, "potted plant" for the pitcher plant), words that do
   not exist, "alien" written as "foreign", one formal address. Keys and placeholders are unchanged.
