@@ -74,6 +74,8 @@ software checked every program start one after the other, about four per second 
 
 - So count program starts, not processor time. On such a machine use PowerShell 7 and its own commands (`Get-Content`, `Select-String`) or the
   file tools of the agent, not Git Bash, `grep`, `sed` or `.sh` scripts. One call that does five things beats five calls.
+- Not every program is slow for the same reason: with 627 processes and Unity compiling shaders, `tasklist` took 125 s while an empty `cmd` took
+  0.4 s. The queue asked it twice before every test run; it now asks Windows directly (2 s in all). In scripts use `Get-Process` instead.
 - Hooks that start a program at every tool call of an agent cost the same again, for every worker. Switch off those nobody needs.
 - If everything is slow, measure before blaming the load: time one empty start of each shell and look at the processor beside it.
 - PowerShell cuts an unquoted `-name:value` in two. Quote such switches (`'-nodeReuse:false'`, `'-p:X=Y'`).

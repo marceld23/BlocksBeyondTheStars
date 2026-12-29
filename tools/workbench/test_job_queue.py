@@ -46,6 +46,15 @@ class Lanes(unittest.TestCase):
             self.assertEqual("calc", job_queue.lane_of("heavy", ["bash", str(script)]))
 
 
+class Programs(unittest.TestCase):
+    def test_windows_names_the_running_programs_at_once(self):
+        start = time.time()
+        running = job_queue.running_programs()
+        self.assertIn(pathlib.Path(sys.executable).name.lower(), running)
+        self.assertGreater(len(running), 10)
+        self.assertLess(time.time() - start, 2)
+
+
 class SecondTestRun(unittest.TestCase):
     """Who may start in the heavy lane while others hold it; nothing is started here."""
 

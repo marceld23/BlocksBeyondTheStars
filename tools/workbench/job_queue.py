@@ -218,10 +218,35 @@ def take_build_place(ticket, plain_build, folders, files):
     return None
 
 
+def running_programs():
+    """The names of all running programs, asked from Windows directly: on a busy machine the program tasklist took two minutes."""
+    class Entry(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_ulong), ("usage", ctypes.c_ulong), ("pid", ctypes.c_ulong), ("heap", ctypes.c_size_t), ("module", ctypes.c_ulong),
+                    ("threads", ctypes.c_ulong), ("parent", ctypes.c_ulong), ("priority", ctypes.c_long), ("flags", ctypes.c_ulong), ("name", ctypes.c_wchar * 260)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    for function in (kernel.Process32FirstW, kernel.Process32NextW):
+        function.argtypes = [ctypes.c_void_p, ctypes.POINTER(Entry)]
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    snapshot = kernel.CreateToolhelp32Snapshot(2, 0)  # TH32CS_SNAPPROCESS
+    if snapshot in (None, ctypes.c_void_p(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    entry, names = Entry(size=ctypes.sizeof(Entry)), set()
+    try:
+        more = kernel.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            names.add(entry.name.lower())
+            more = kernel.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel.CloseHandle(snapshot)
+    return names
+
+
 def open_windows():
     """Unity or the game, whoever started it."""
-    out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace", check=False).stdout.lower()
-    return [name for name in WINDOWS if f'"{name}"' in out]
+    running = running_programs()
+    return [name for name in WINDOWS if name in running]
 
 
 def unity_belongs_to_the_queue():
