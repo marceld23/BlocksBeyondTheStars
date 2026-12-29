@@ -294,7 +294,9 @@ the map marks `unknown` and `place` in `NetPoi.Type`, the admin state `AdminPlay
 the word `ClientFeatures.AtmosphereFlight1` (`atmosflight1`). `JoinAccepted.AtmosphereFlightSupported` is true when the server knows
 the messages **and** the world's rule `FreeSpaceFlight` is on. The client asks `Game.CanFlyOverPlanets` before it offers anything. The
 server ignores the flight intents of a client without the word (`OnFlight<T>`), sends it none of the messages 393 to 402, and shows it
-another pilot's start and landing the way it knows them. Without the rule there is no dive ring and the cockpit offers orbit
+another pilot's start and landing the way it knows them. Its own ship stands flat on a pad; other players' ships stand higher there and it
+draws neither their legs nor their ramp, so it gets into them only with a jetpack until it is updated. Without the rule there
+is no dive ring and the cockpit offers orbit
 and the map only.
 
 ## Numbers

@@ -913,8 +913,9 @@ public sealed partial class GameServer
             return null;
         }
 
+        // Feet and head: under a ship on its legs the feet cell is free and the head would be in the hull.
         var feet = new Vector3f(x + 0.5f, y, z + 0.5f);
-        return ShipInteriorContains(new Vector3f(feet.X, y + 0.5f, feet.Z)) ? null : feet;
+        return ShipInteriorContains(new Vector3f(feet.X, y + 0.5f, feet.Z)) || ShipInteriorContains(new Vector3f(feet.X, y + 1.5f, feet.Z)) ? null : feet;
     }
 
     /// <summary>
