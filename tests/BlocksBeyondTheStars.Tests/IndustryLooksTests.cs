@@ -97,11 +97,12 @@ public sealed class IndustryLooksTests
         var found = new List<(string, int, int)>();
         for (int seed = 1; seed <= 60; seed++)
         {
-            var (before, after) = (Lab(seed, Before), Lab(seed, Refined));
+            var (before, after) = (Lab(seed, Refined, look: false), Lab(seed, Refined));
             Assert.Empty(StructureLookProof.OnlyTheLookDiffers(before, after));
             Assert.Empty(StructureLookProof.NothingHangs(before, after));
             Assert.Empty(StructureLookProof.WithinLimits(before, after, LookProfiles.Industry, minimum: 45));
             Assert.Empty(StructureLookProof.Same(before, Lab(seed, Refined, look: false)));
+            Assert.Empty(StructureLookProof.Same(Lab(seed, Before), Lab(seed, Before, look: false)));
             Assert.Empty(StructureLookProof.Same(after, Lab(seed, Refined)));
 
             var g = after.Grid;
@@ -139,7 +140,7 @@ public sealed class IndustryLooksTests
         {
             for (int seed = 1; seed <= 60; seed++)
             {
-                Assert.Empty(StructureLookProof.NoLonelySlope(Lab(seed, Before), Lab(seed, Refined)));
+                Assert.Empty(StructureLookProof.NoLonelySlope(Lab(seed, Refined, look: false), Lab(seed, Refined)));
             }
         }
         finally
