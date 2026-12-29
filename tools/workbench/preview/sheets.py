@@ -65,6 +65,7 @@ def sheet(folder):
         print(target)
 
 
-for root in sys.argv[1:]:
-    for index in sorted(pathlib.Path(root).rglob("index.tsv")):
-        sheet(index.parent)
+if __name__ == "__main__":
+    for root in sys.argv[1:]:
+        for index in sorted(pathlib.Path(root).rglob("index.tsv")):
+            sheet(index.parent)
