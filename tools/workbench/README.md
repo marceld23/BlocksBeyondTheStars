@@ -197,6 +197,11 @@ Their switches and shot manifests are described in [docs/screenshots/README.md](
    A test run of dozens of classes holds up everybody; several runs of a few minutes do not.
 10. **Rules that turn out wrong are changed in the rules file at once,** and running builders are told. Seven people repeating a slow habit
     cost more than any single mistake.
+11. **A new world generation is switched on last, and then everything runs once:** the whole server suite in a few filters side by side, and the
+    tests marked `Slow`, which no pull request runs. The switch to refined structures turned twelve tests red. Ten compared a new building
+    with an old one; two let the trains of Earth ride every line and found a true fault, a canopy that hung into their street.
+12. **Time a slow step before speeding it up, and compare a fingerprint of the result.** 575 of 650 ms sat in one search over an empty floor. It
+    takes 32 ms now, and the fingerprint proves that the ruin is the same.
 
 ### The brief
 
