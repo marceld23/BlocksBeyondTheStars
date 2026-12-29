@@ -70,6 +70,7 @@ public sealed partial class GameServer
             ChoiceMelodies = replies.Any(c => !string.IsNullOrWhiteSpace(c.Melody))
                 ? replies.Select(c => (c.Melody ?? string.Empty).Trim().ToUpperInvariant()).ToArray()
                 : Array.Empty<string>(),
+            Face = FaceOfSaid(session, text),
             End = shown.Length == 0,
         };
     }

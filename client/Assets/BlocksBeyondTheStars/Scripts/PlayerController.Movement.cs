@@ -717,6 +717,12 @@ namespace BlocksBeyondTheStars.Client
         private void UpdateFlight(bool grounded, bool inWater, bool onLadder, bool atSurface)
         {
             bool allowed = Game != null && Game.CanFly;
+            if (_capture != null && _capture.Hovering)
+            {
+                _flying = true; // a capture's view from above; the component only exists in a capture run
+                return;
+            }
+
             _waterTakeoff = WaterTakeoff.Tick(_waterTakeoff, Time.deltaTime);
             if (!allowed || onLadder || (_flying && WaterTakeoff.WaterEndsFlight(inWater, _waterTakeoff)))
             {

@@ -150,7 +150,7 @@ public sealed class RigCanvasCleanupGuardTests
             }
         }
 
-        Visit(File.ReadAllText(Path.Combine(ScriptsDir(), "WorldRig.cs")));
+        Visit(ClientTestPaths.ScriptPartsText("WorldRig"));
         Assert.True(rig.Count > 40, $"expected WorldRig.Build to add the whole rig, found {rig.Count} script components");
         while (queue.Count > 0)
         {

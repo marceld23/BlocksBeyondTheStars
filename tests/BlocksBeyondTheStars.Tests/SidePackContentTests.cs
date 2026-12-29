@@ -14,6 +14,7 @@ using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -280,7 +281,10 @@ public sealed class SidePackContentTests : IDisposable
         server.EnsurePackSystemsForTest();
         var back = server.Galaxy.Systems.Single(s => s.Id == "sx_home");
         Assert.Equal((x, y), (back.MapX, back.MapY));
-        Assert.Equal(StoryPackSystem.BodyIdOf("sx_home"), Assert.Single(back.Bodies).Id);
+        var world = Assert.Single(back.Bodies);
+        Assert.Equal(StoryPackSystem.BodyIdOf("sx_home"), world.Id);
+        Assert.Equal(1190f, MathF.Sqrt((world.SystemX * world.SystemX) + (world.SystemZ * world.SystemZ)), 0.1f); // a second orbit (#4757)
+        Assert.Equal(1.04f, SunDistance.DayLevelOf(world, _ => null, null), 0.001f); // as bright as it was at 940
     }
 
     // ---------------- Marker providers and predicates (#3349) ----------------

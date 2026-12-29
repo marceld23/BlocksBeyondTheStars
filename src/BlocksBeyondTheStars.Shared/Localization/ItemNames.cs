@@ -141,6 +141,8 @@ public static class ItemNames
         BlockShape.Dome => "ui.shape.dome",
         BlockShape.Sphere => "ui.shape.sphere",
         BlockShape.Ramp => "ui.shape.ramp",
+        BlockShape.CornerRamp => "ui.shape.cornerramp",
+        BlockShape.InnerCornerRamp => "ui.shape.innercornerramp",
         BlockShape.Stairs => "ui.shape.stairs",
         BlockShape.Cone => "ui.shape.cone",
         BlockShape.Cylinder => "ui.shape.cylinder",
@@ -157,6 +159,6 @@ public static class ItemNames
         BlockShape.Bench => "ui.shape.bench",
         BlockShape.BedHead => "ui.shape.bedhead",
         BlockShape.BedFoot => "ui.shape.bedfoot",
-        _ => BuiltInBitmapForms.Of(shape)?.LocKey, // the bitmap furniture (#4336) names itself in its table
+        _ => BuiltInBitmapForms.Of(shape)?.LocKey, // the bitmap forms (#4336, #4765) name themselves in their table
     };
 }

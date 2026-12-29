@@ -86,10 +86,11 @@ namespace BlocksBeyondTheStars.Client
 
                     // Upgrade the generic hull to the pilot's REAL voxel ship once its design arrived
                     // (the server cross-sends every instance member's design as "ship_remote"), and re-mesh
-                    // it when the pilot repaints the hull mid-flight (the paint lives in the mesh, item 32).
+                    // it when the pilot repaints the hull mid-flight (the paint lives in the mesh, item 32) or its design
+                    // changed (#4785: another ship, a block built on a spacewalk).
                     int hullRgb = rp.Hull != 0 ? rp.Hull : 0xD1D6E0;
-                    if ((!av.Voxel || av.HullRgb != hullRgb)
-                        && Game.RemoteShipDesignFor(rp.PlayerId) is { } rd && ShipMeshBuilder.HasDesign(rd))
+                    if (Game.RemoteShipDesignFor(rp.PlayerId) is { } rd && (!av.Voxel || av.HullRgb != hullRgb || !ReferenceEquals(av.Design, rd))
+                        && ShipMeshBuilder.HasDesign(rd))
                     {
                         var vox = ShipMeshBuilder.BuildVoxelShip(Game, av.Root.transform, rd, out _, Rgb(hullRgb));
                         if (vox != null)
@@ -108,7 +109,9 @@ namespace BlocksBeyondTheStars.Client
                                     av.Plume = exPlume;
                                 }
                             }
-                            ShipNavLights.Attach(vox.transform, CellsFromDesign(rd, out var pivot), pivot, Game.Content);
+                            ShipNavLights.Attach(vox.transform, CellsFromDesign(rd, out var pivot), ShipMeshBuilder.ShapesOf(rd), pivot, Game.Content);
+                            OpenCockpitPilot.Attach(vox, Game.Content, rd); // #4785: its pilot, where the cockpit is open
+                            av.Design = rd;
                             av.HullMat = null; // a voxel ship carries its real block textures — paint is meshed in
                             av.Voxel = true;
                             av.HullRgb = hullRgb;
@@ -122,6 +125,7 @@ namespace BlocksBeyondTheStars.Client
                     PlaceRemoteShip(av, rp, shipOut);
                     av.Ship.SetActive(!rp.Eva || shipOut);
                     SyncRemoteSuit(av, rp);
+                    OpenCockpitPilot.On(av.Ship)?.Other(rp.PlayerId, rp.Skin, rp.Torso, rp.Arms, rp.Legs).Show(OpenPilotRules.OtherShown(rp.Eva, rp.Parked));
                     if (av.HullMat != null)
                     {
                         av.HullMat.color = ShaderColor.Srgb(Rgb(hullRgb)); // their chosen hull colour (item 32)

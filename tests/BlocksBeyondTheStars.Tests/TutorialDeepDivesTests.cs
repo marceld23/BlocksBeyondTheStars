@@ -656,6 +656,24 @@ public sealed class TutorialDeepDivesTests : IDisposable
     }
 
     [Fact]
+    public void ThePilotCourse_CountsStandingUpInAnOpenCockpit_AsTheStepInside()
+    {
+        var (server, _) = World("c3_open", c => c.Rules.AsteroidDestruction = AsteroidDestructionMode.Off);
+        var p = LocalPastTraining(server, "Pilot");
+        string id = p.State.PlayerId;
+        StarDart.Fly(server, p); // #4784
+        Start(server, p, "c3");
+        Walk(server, p, step => step != "c3.4");
+        Assert.False(Done(p, "c3.4"));
+
+        server.EnterSpace(id);
+        server.EnterShipInterior(id);
+        Assert.True(Done(p, "c3.4"));
+        server.StartEvaFromShip(id);
+        Assert.True(Done(p, "c3.5"));
+    }
+
+    [Fact]
     public void ThePilotCourse_SkipsTheAsteroid_WhereAsteroidsCannotBeBroken_AndExplainsTargetLock_WhereEnemiesFly()
     {
         var (server, transport) = World("c3_rules", c =>

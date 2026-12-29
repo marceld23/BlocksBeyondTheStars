@@ -533,6 +533,7 @@ public sealed partial class GameServer
             SpaceSky = _spaceSky,
             Biome = _biome,
             GravityFactor = _gravityFactor,
+            PlaytimeSeconds = _meta.CumulativePlaytimeSeconds, // #4760
         };
     }
 

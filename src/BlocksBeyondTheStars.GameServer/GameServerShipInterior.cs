@@ -59,7 +59,7 @@ public sealed partial class GameServer
 
         ParkShipForWalkabout(session, instanceId, instance);
 
-        Send(session, new SpaceClosed { Reason = "@srv.misc.stepped_inside", ShipDisabled = false });
+        Send(session, new SpaceClosed { Reason = SteppedInsideLine(session), ShipDisabled = false });
         LoadShipInteriorFor(session);
         RaiseGameEvent(session, Shared.Story.GameEventKeys.InteriorEntered); // #2479: the pilot course's walk-inside lesson
         _log.Info($"Player '{session.State.Name}' stepped inside their ship (world 'shipint:{playerId}').");
@@ -67,6 +67,10 @@ public sealed partial class GameServer
 
     /// <summary>The void world that holds a player's own ship interior.</summary>
     private static string ShipInteriorLoc(string playerId) => "shipint:" + playerId;
+
+    /// <summary>True for the interior world of any player's ship, the own one or a friend's.</summary>
+    private static bool IsShipInteriorLoc(string? locationId)
+        => locationId is not null && locationId.StartsWith("shipint:", System.StringComparison.Ordinal);
 
     /// <summary>Takes a pilot (at the helm or on a spacewalk) out of the flight instance while the ship stays where it
     /// floats: the way back is recorded in <see cref="_inShipInterior"/>, and the parked hull keeps showing to the other
@@ -157,7 +161,7 @@ public sealed partial class GameServer
         SendLandedShips(session); // the ship object itself — the world is void apart from it — BEFORE the position (#1450)
         QueueWorldPosters(session); // #4141: this path does not run SendWorldScopedLists — the (empty) world frame
         SendPlayerState(session);
-        Send(session, new RespawnNotice { X = session.State.Position.X, Y = session.State.Position.Y, Z = session.State.Position.Z, Reason = "@srv.misc.stepped_inside" });
+        Send(session, new RespawnNotice { X = session.State.Position.X, Y = session.State.Position.Y, Z = session.State.Position.Z, Reason = SteppedInsideLine(session) });
         SendEnvironment(session);
         SendInventory(session);
         SendShipStations(session);

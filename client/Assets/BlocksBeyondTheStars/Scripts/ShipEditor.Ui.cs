@@ -47,7 +47,6 @@ namespace BlocksBeyondTheStars.Client
         private Text _partName;
         private RawImage _formIcon;
         private Text _formLabel;
-        private Text _orientValue;
         private InputField _keyInput;
         private EditorFormPicker _formPicker;
 
@@ -163,7 +162,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The selected part (the mock's last section): its icon and name, the form it is placed in, its turn (R /
-        /// pad Y), and how many cells the ship has.</summary>
+        /// pad Y), the side it stands on (T), and how many cells the ship has.</summary>
         private void BuildSelectedPart()
         {
             FormHeader(L("ui.ship.selected_part"));
@@ -173,8 +172,10 @@ namespace BlocksBeyondTheStars.Client
             _partName = UiKit.AddText(row, 50f, 2f, RowW - 46f, PaletteListUi.TileTallH - 4f, entry.Label ?? string.Empty, FormTextMax, UiKit.TextCol);
             UiKit.FitLabelLines(_partName, FormTextMax, FormText, FormText, 3);
             FormRow();
-            _orientValue = Stepper(L("ui.ship.turn_r"), () => _brushOrient, v => SetOrient(Mathf.RoundToInt(v)), 0f, 3f, 1f, "0",
-                v => (Mathf.RoundToInt(v) * 90) + "°");
+            _turn.TurnValue = Stepper(L("ui.ship.turn_r"), () => _turn.Turn, v => _turn.SetTurn(Mathf.RoundToInt(v)), 0f, 3f, 1f, "0",
+                EditorFormTurn.TurnText);
+            _turn.TipValue = Stepper(L("ui.ship.tip_t"), () => _turn.Tip, v => _turn.SetTip(Mathf.RoundToInt(v)), 0f, 5f, 1f, "0",
+                EditorFormTurn.TipText);
             _lastPlaced = _design.Count;
             _placedLabel = FormLabel(string.Format(L("ui.ed.placed"), _design.Count));
         }
@@ -286,16 +287,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             EditorFormPicker.PaintIcon(_formIcon, _atlas, BrushTile(), _brushShape);
-        }
-
-        /// <summary>Turns the brush (R, pad Y, the stepper) and shows the new turn in the stepper.</summary>
-        private void SetOrient(int orient)
-        {
-            _brushOrient = orient & 3;
-            if (_orientValue != null)
-            {
-                _orientValue.text = (_brushOrient * 90) + "°";
-            }
         }
 
         private void RefreshPlacedCount()

@@ -334,6 +334,9 @@ public static partial class DerelictGenerator
             return h.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        /// <summary>#4766: lays a giant ship's trim over the finished wreck (no running lights: the ship has no power).</summary>
+        public void LayTrim(GiantShipTrim trim) => trim.Lay(_b, _mods, _shapes, lights: false);
+
         private static List<KeyValuePair<int, T>> Sorted<T>(Dictionary<int, T> d)
         {
             var list = new List<KeyValuePair<int, T>>(d);

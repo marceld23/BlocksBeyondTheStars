@@ -80,7 +80,8 @@ namespace BlocksBeyondTheStars.Client
 
         // Brush: dye/glow colour + shape + orientation applied to newly placed BLOCK cells (elements +
         // stations ignore them), mirroring the in-game dye + shape + place-orientation. 0 = none / cube.
-        private int _brushTint, _brushGlow, _brushOrient;
+        private int _brushTint, _brushGlow;
+        private readonly EditorFormTurn _turn = new EditorFormTurn(); // the form's quarter turn and the side it stands on (#4761)
         private int _brushShape = EditorPlacementRules.AutoForm; // -1 = the block's own form (#1975); 0 = a cube on purpose
         private string _search = string.Empty;
 
@@ -298,8 +299,8 @@ namespace BlocksBeyondTheStars.Client
         {
             if (free)
             {
-                if (!EditorPlacementRules.TryPlaceBlock(pal.Id, _brushShape, _brushOrient, cell.X, cell.Y, cell.Z, hitFace,
-                        Occupied, InBounds, IsSolidCell, out var writes, out string refusal))
+                if (!EditorPlacementRules.TryPlaceBlock(pal.Id, _brushShape, _turn.Turn, cell.X, cell.Y, cell.Z, hitFace,
+                        Occupied, InBounds, IsSolidCell, out var writes, out string refusal, upFace: _turn.Tip))
                 {
                     _ghost?.Update(true, cell, false);
                     Hint(refusal);
@@ -368,8 +369,8 @@ namespace BlocksBeyondTheStars.Client
 
             // The server's own placement rules (#1975): the block's default form unless the brush chose one, a
             // bed as head + foot (refused where the foot would not fit), the ladder against its wall.
-            if (!EditorPlacementRules.TryPlaceBlock(pal.Id, _brushShape, _brushOrient, cell.X, cell.Y, cell.Z, hitFace,
-                    Occupied, InBounds, IsSolidCell, out var writes, out string refusal))
+            if (!EditorPlacementRules.TryPlaceBlock(pal.Id, _brushShape, _turn.Turn, cell.X, cell.Y, cell.Z, hitFace,
+                    Occupied, InBounds, IsSolidCell, out var writes, out string refusal, upFace: _turn.Tip))
             {
                 Status(L(refusal), EditorStatusSeverity.Warning);
                 return false;
@@ -421,16 +422,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void PlaceCell(Vector3i cell, EditorPaletteKit.Entry pal)
         {
-            var data = new CellData { Id = pal.Id, Kind = pal.Kind };
-            if (pal.Kind == "block")
-            {
-                // Only real blocks carry dye/glow/shape (elements + stations are special-rendered anchors).
-                data.Tint = _brushTint;
-                data.Glow = _brushGlow;
-                data.Shape = _brushShape != 0 ? ShapeCode.Pack(_brushShape, _brushOrient) : 0;
-            }
-
-            PlaceCellData(cell, pal, data);
+            PlaceCellData(cell, pal, new CellData { Id = pal.Id, Kind = pal.Kind });
         }
 
         private void PlaceCellData(Vector3i cell, EditorPaletteKit.Entry pal, CellData data)
@@ -456,6 +448,7 @@ namespace BlocksBeyondTheStars.Client
                 Textured = textured,
                 Uv = tile,
                 BlockId = blockId, // #2744: each face its own tile, a front facing the open side
+                HullBlock = EditorHullDetails.BlockOf(_atlas?.Content, pal.Kind, pal.Id), // #4763: its bells and plates
             });
 
             if (door)

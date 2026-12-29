@@ -729,6 +729,7 @@ public static partial class RoomFurnisher
     public static bool WalkableAtFoot(int descriptor) => ShapeCode.ShapeOf(descriptor) switch
     {
         (int)BlockShape.Stairs or (int)BlockShape.Ramp or (int)BlockShape.LowRamp => true,
+        (int)BlockShape.CornerRamp or (int)BlockShape.InnerCornerRamp => true,
         (int)BlockShape.Sheet or (int)BlockShape.Panel => true,
         _ => false,
     };

@@ -47,6 +47,19 @@ public enum BlockShape : byte
     BedHead = 62, // head half of the two-cell bed: mattress + pillow + headboard at local −Z; the foot lies at +Z
     Bench = 63,   // full-width seat + low full-width backrest toward +Z (yaw-oriented like Chair); benches join
 
+    // Small ship parts drawn from 8³ bitmaps (#4765, BuiltInBitmapForms). Vent, antenna, pipe and light rest on a face.
+    RunningLight = 239, // a flat dark housing with a glowing strip between two end caps
+    PipeRun = 240,      // a round pipe along X on two feet, open to both cell sides, so pipes in a row are one pipe
+    Antenna = 241,      // a foot, a short mast and a fork of two thin rods
+    GunMuzzle = 242,    // the end of a barrel: the tube, then a square muzzle with a dark bore toward local +Z
+    GunBarrel = 243,    // a dark collar at local −Z and a round barrel along Z over the whole cell
+    HullVent = 244,     // a full plate with a rim and dark slits between three slats
+
+    // The two corners of a ring of ramps (#4762), smooth like the ramp and yaw-oriented like it. They join a Ramp edge to
+    // edge: every side of the cell they touch is a full square, a ramp's side triangle or open.
+    InnerCornerRamp = 245, // low only over the (−X,−Z) corner: height = max(x, z); two full walls toward +X and +Z
+    CornerRamp = 246,      // high only over the (+X,+Z) corner: height = min(x, z)
+
     // Furniture drawn from 8³ bitmaps (#4336, BuiltInBitmapForms), from the built-in reserve, handed out from 255 downward.
     // Backrest, back panel or wall side toward +Z like the chair; all yaw-oriented.
     WindowFrame = 247, // a frame around an open middle in the plane across the cell, with a sill
@@ -439,15 +452,25 @@ public static class ShapeCode
     /// <summary>First index of the RESERVE for future built-in forms (#4334): 150..255, handed out from
     /// <see cref="MaxShapeIndex"/> downward. A reserved index counts as built-in only once it is listed in
     /// <see cref="DefinedReservedForms"/>; until then a descriptor naming it is a plain cube everywhere.</summary>
+    /// <remarks>The client's vehicles number a few forms of their own from this end (<c>VehicleForms</c>, #4771). They never leave the
+    /// client; a new form of the game keeps taking the highest free index.</remarks>
     public const int FirstReservedBuiltIn = 150;
 
     /// <summary>Last index of the reserve for future built-in forms.</summary>
     public const int LastReservedBuiltIn = MaxShapeIndex;
 
     /// <summary>The reserved indices (<see cref="FirstReservedBuiltIn"/>..<see cref="LastReservedBuiltIn"/>) that name a
-    /// built-in form in this build, highest first: the bitmap forms of <see cref="BuiltInBitmapForms"/> (#4336). An index
+    /// built-in form in this build, highest first: the bitmap forms of <see cref="BuiltInBitmapForms"/> (#4336, #4765) and
+    /// the smooth <see cref="BlockShape.CornerRamp"/> and <see cref="BlockShape.InnerCornerRamp"/> (#4762). An index
     /// not listed here is neither built-in nor a player form, so every reader treats it as an unknown form (a plain cube).</summary>
-    private static readonly int[] DefinedReservedForms = BuiltInBitmapForms.Indices();
+    private static readonly int[] DefinedReservedForms = ReservedForms();
+
+    private static int[] ReservedForms()
+    {
+        var forms = new List<int>(BuiltInBitmapForms.Indices()) { (int)BlockShape.CornerRamp, (int)BlockShape.InnerCornerRamp };
+        forms.Sort((a, b) => b.CompareTo(a));
+        return forms.ToArray();
+    }
 
     /// <summary>True when <paramref name="shapeIndex"/> lies in the reserve for future built-in forms — defined or not.</summary>
     public static bool IsReservedIndex(int shapeIndex)
@@ -563,7 +586,8 @@ public static class ShapeCode
     // The form field was 6 bits (0..63) until #4334 and is 8 bits (0..255) since. The values split into:
     //   0..18    built-in forms (frozen)          19..60   player forms (the original slots, ids stay valid)
     //   61..63   built-in: bed foot, bed head, bench   64..149  player forms (#4334)
-    //   150..255 reserve for built-in forms, handed out from 255 downward (247..255: the bitmap furniture of #4336)
+    //   150..255 reserve for built-in forms, handed out from 255 downward (247..255: the bitmap furniture of #4336,
+    //            245 and 246: the corner ramps of #4762, 239..244: the small ship parts of #4765)
     // A custom form rides through crafting, the item key, placing, persistence and mining with no format change
     // whatsoever: it is just another shape index registered per save (see CustomShape + the server registry).
 

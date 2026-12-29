@@ -48,6 +48,14 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Detail switches: the shell backdrop drops the rim on Potato/Low (#3705); the flight view draws all.</summary>
         public bool Clouds = true;
         public bool Limb = true;
+
+        /// <summary>The highest the air may reach over the ground, in units (<see cref="OrbitBodyBuilder.AirCeiling"/>). A globe no ship
+        /// lands on may lift it: the start film's big world would have an air as thin as paper.</summary>
+        public float AirCeiling = OrbitBodyBuilder.AirCeiling;
+
+        /// <summary>How far the night side's ground goes from its own colours toward a cool grey, 0 to 1 (a picture that is mostly
+        /// night). The flight view keeps 0.</summary>
+        public float NightGrey;
     }
 
     /// <summary>
@@ -68,7 +76,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>How far the air reaches: a share of the planet's radius, but never higher than <see cref="AirCeiling"/> — a
         /// ship keeps ten blocks from the ground, and an eye inside the shell would see no rim at all.</summary>
-        private const float AirShell = 1.07f, AirCeiling = 8f;
+        private const float AirShell = 1.07f;
+
+        /// <inheritdoc cref="AirShell"/>
+        internal const float AirCeiling = 8f;
 
         /// <summary>The clouds lie right above the ground (a share of the radius, but at least <see cref="CloudGap"/> units so that
         /// a small far globe does not flicker): past the edge of the disc a higher shell is seen edge-on, as a plain brown band
@@ -88,6 +99,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int CloudSunDirId = Shader.PropertyToID("_CloudSunDir");
         private static readonly int SunShadeId = Shader.PropertyToID("_SunShade");
         private static readonly int GlobeSunId = Shader.PropertyToID("_PhaseSunDir");
+        private static readonly int NightGreyId = Shader.PropertyToID("_NightGrey");
         private static readonly int BulgeId = Shader.PropertyToID("_Bulge");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
 
@@ -145,7 +157,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (spec.Limb && body.Atmosphere.HasAir)
             {
-                AddLimb(body, spec.SunHue, sunDir, Mathf.Min(AirShell, 1f + (AirCeiling / Mathf.Max(diameter * 0.5f, 1e-3f))), owned);
+                AddLimb(body, spec.SunHue, sunDir, Mathf.Min(AirShell, 1f + (spec.AirCeiling / Mathf.Max(diameter * 0.5f, 1e-3f))), owned);
             }
 
             // Planetary rings (#596): a seeded, tilted band disc, drawn after the cloud shell and the haze and before everything
@@ -353,6 +365,7 @@ namespace BlocksBeyondTheStars.Client
             Color bodyTint = Color.Lerp(look.Tint, look.Tint * spec.SunHue, 0.35f);
             var flatTex = LoadTex(look.Tex);
             var mat = LitPhase(bodyTint, sunDir, flatTex, new Vector2(3f, 2f));
+            mat.SetFloat(NightGreyId, spec.NightGrey);
             owned?.Add(mat);
             if (flatTex != null)
             {

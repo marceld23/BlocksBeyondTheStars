@@ -98,7 +98,7 @@ namespace BlocksBeyondTheStars.Client
             Subscribe();
             PushCabin();
             bool want = HighDetails.RoomReflections && Game != null && Game.World != null && !Game.SpaceViewActive
-                        && (Game.Aboard || Game.AtHome || !Game.ExposedToSky);
+                        && (Game.InCabin || Game.AtHome || !Game.ExposedToSky);
             _scanTimer -= Time.unscaledDeltaTime;
             if (!want)
             {
@@ -137,7 +137,7 @@ namespace BlocksBeyondTheStars.Client
             int x = Mathf.FloorToInt(p.x), y = Mathf.FloorToInt(p.y), z = Mathf.FloorToInt(p.z);
             bool found = RoomBounds.TryFind(x, y, z, CellAt, out var box)
                          || RoomBounds.TryFind(x, y - 1, z, CellAt, out box) // the eye can sit in a half-height cell
-                         || (Game.Aboard && ShipBox(x, y, z, out box)) // a cabin with its hatch open: the ship's own box
+                         || (Game.InCabin && ShipBox(x, y, z, out box)) // a cabin with its hatch open: the ship's own box
                          || (Game.AtHome && RoomBounds.TryFindNear(x, y, z, NearRadius, CellAt, out box)); // a door left open
             if (!found && !_loggedNoRoom)
             {

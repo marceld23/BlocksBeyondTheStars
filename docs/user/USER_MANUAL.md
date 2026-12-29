@@ -170,8 +170,11 @@ Last updated: 2026-11-22.
   it reports only how long it was open — no name, no id. In the browser it also reports while you play and when you
   leave the tab (a later report replaces the earlier one), and a break of more than 30 minutes in the background ends
   the session. Switched off, nothing is kept or sent.
-- On the **very first start** a short (~28 s) **intro cinematic** plays between the title splash and the
-  menu — any key, pad button or tap skips it, and the Credits screen's **"Watch intro"** button replays it any time.
+- On the **very first start** a short **film** (about 47 s) plays after the studio logo, then the title and the menu:
+  a ship crosses space, comes down through the clouds and lands at a shore, and a small town lights its lamps. On the
+  **Potato** preset, in the browser (where the title comes first) and on a computer that is not ready with the landscape in time
+  it ends in orbit after about 24 s. Any key, pad button or tap skips it, and the Credits screen's **"Watch intro"**
+  button replays it any time. With **Camera motion** off the camera stands still in every shot.
 - On a **new world**, the ship AI **VEGA** boots up and walks you through the **basic training** (six short parts,
   see §5 → VEGA; right after the welcome card she asks whether you want it — **I know the game — skip** if you do,
   and on a world set to *Short courses only* or *Off* there is no training at the start) — her opening narration is staged like a scene (letterbox, an orbit shot of your landed ship, scaled
@@ -553,7 +556,9 @@ While flying:
 ball. Come closer and you see its gas boil, bands that turn at different speeds, dark spots and big **gas storms** that
 slowly spin. Every star has its own storms and its own colour. You cannot fly into it and it does not hurt you: shortly
 before it your ship slows down by itself and then slides round it. A spacewalk works the same way, and the autopilot flies
-round it on its own. Seen from a few moons that circle very close to their star, the sun stays a bright disc in the sky.
+round it on its own. When you take off from the planet nearest to its star, the sun fills about a third of your view from top
+to bottom; from planets farther out it is smaller. Only from a rare moon right beside its star does it stay a bright disc in
+the sky.
 
 ### The view from the cockpit
 
@@ -572,6 +577,9 @@ ship). The middle of the view stays free for aiming.
   their distance and how much hull they have left. Traders and your friends' ships get brackets too, with the distance
   only. Enemies are brighter. This display belongs to the HUD, so **F10**
   hides it.
+- **In a jet with an open cockpit** (the Star Dart) you sit in the open: no window frame and no small displays, but the panel,
+  the low windscreen and the nose of your own ship before you. Speed, hull and shield stand in the HUD as always. In third
+  person, and for everyone else, your figure sits there in the space suit, with your colours, your face and your gear.
 - On a spacewalk, while landing, taking off or docking, and in third person there is neither.
 - You want nothing round your view? *Settings → Accessibility →* **Cockpit in first person** off.
 
@@ -625,8 +633,8 @@ your **nav waypoint** from the chart (**M**) gets an **amber arrow** with its di
   is always scanned first.
 - The lock lets go when you land, dock, step inside your ship, start a spacewalk or jump.
 
-Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast and agile,
-the hauler slow and heavy. Hull + shield are shown on the HUD; shields recharge, hull does not.
+Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast, the Star Dart the most
+agile ship you can build, the hauler slow and heavy. Hull + shield are shown on the HUD; shields recharge, hull does not.
 Hosted/default servers allow free manual space flight so players can fly through a system without needing a
 separate unlock; admins can still disable it through server world rules.
 
@@ -1056,7 +1064,7 @@ frame rate and never changes a world's own colours or how the game plays.
 - **On Low:** tree crowns, giant flowers and mushroom caps are closed blocks with a painted cube pattern, a star has a
   simpler surface with fewer storms, conifers and palms keep a simple form of their
   outline, small plants are pictures — on the desktop with the outline of their bodies — and animals keep their plain
-  boxes. Players, NPCs and held tools have rounded edges; barrels and handles are flattened, drill bits are cones.
+  boxes. Players and NPCs have narrow bevelled edges, held tools rounded ones; barrels and handles are flattened, drill bits are cones.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
@@ -1922,7 +1930,14 @@ players.
   hinge and wooden doors show their closed panels. Your ship's **rear hatch** is a **closed door** in the flight view
   and in the lift-off and landing scenes (#3159) — shut, as on the ground, exactly on the hatch whatever leaves or
   blocks you build around the stern (in the lift-off and landing scenes your ship flies with all its own doors); on a
-  spacewalk it stands open and a cyan light marks it.
+  spacewalk it stands open and a cyan light marks it. A ship with an open cockpit has no hatch: there the light floats over
+  the empty seat.
+- **Sloped edges** (#4762): the ready-made ships have sloped roof and belly edges, thin wings, a coloured stripe and a few
+  small parts such as vents and an antenna. Ships you already own get them too; everything you built, painted or hung up stays
+  as it is. Build a block against a sloped edge and that edge becomes a full block, so nothing stands over a gap; a small
+  part beside your block, or inside a room you build onto the hull, disappears. You can also take a small part out by hand or
+  build in its place. Take your block away again and the slope is back after the next landing or start. The air in
+  your cabin does not change. New **wrecks** look like that too, wrecks that already stand in your world stay as they are.
 - **The ship's own door follows your hull** (#4669). Cut the blocks beside the hatch out and it grows with the opening
   (up to three blocks to each side); wall a part of the opening up and it gets narrower or moves into the part that is
   still open. Close the opening completely, or take the whole wall around it away, and the hatch is gone — a message says
@@ -2342,10 +2357,28 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   workshop — and gives back **50 %** of its parts (per part, rounded down). A cargo expansion only comes out
   while the remaining hold still fits everything stored in it. Moving a module to another ship means removing
   it here and building it there.
-- **More ships** are crafted from their **ship blueprint** (hauler, scout, corvette, courier, thunderbolt, deathblock,
-  hammerhead). The **starter ship** has no blueprint: it is the ship everyone starts with and can never be crafted again
+- **More ships** are crafted from their **ship blueprint** (hauler, scout, Star Dart, corvette, courier, thunderbolt,
+  deathblock, hammerhead). The **starter ship** has no blueprint: it is the ship everyone starts with and can never be crafted again
   (the build menu never offered it, and the game refuses it). The **giant ships** you find as wrecks can never be built
   at all (see *Giant ship wrecks*).
+- **The Star Dart, a jet with an open cockpit.** It has no cabin: its pilot sits outside in the space suit, behind a low
+  windscreen. It is the cheapest ship to build (34 parts) and can be your first ship of your own: its blueprint follows the
+  **Docking Module** and costs 35 knowledge points.
+  - **Good at:** turning (handling 1.9, the best of all ships you can build), speed 1.4, a boost of 1.8 × for 3.5 s.
+  - **Weak at:** hull 50 and shield 20, a hold of 12 slots, one laser cannon. There is **no bed, no workshop and no
+    medbay**, so your first ship stays your home. Ship modules are built at a workshop aboard, and the jet has none: they
+    go in at a **tuning garage** only.
+  - **Getting in:** walk up the steps on either side and over the low rim. No jump is needed. The panel in front of the
+    seat is the cockpit: press **E** on it to fly.
+  - **In space:** the jet gives your suit air, just like a cabin. **F** makes you stand up in the cockpit, and a step off the
+    hull starts a spacewalk. On the wings you breathe the air in your suit. After a landing or a respawn you stand between
+    the seat and the panel. On a spacewalk a cyan light over the empty seat shows the way back in.
+  - **No roof:** in the parked jet you sit under the open sky. You see and hear the weather like next to the ship, and on a world
+    without air it is quiet.
+  - **Only one seat:** a docked friend cannot come over into the jet (you can go over into a friend's ship with a cabin).
+  - **Colour:** the front hull and the two fins wear your ship colour. The white nose, the wings with their yellow stripe
+    and the dark middle stay as they are.
+  - The ship pane says it before you pay: *Open cockpit: one seat, no cabin, no bed, no workshop.*
 - **Guardian ships** (an idea of Justus) are never built either: you find a **Guardian drone** or a **Guardian UFO**
   as a wreck, repair it and claim it (see *Wrecks: repair & claim*). A **Sandbox** world hands you both, whole and ready
   to fly, whatever its enemy and UFO settings; the **Creative** head start does not — there you find them like everyone.
@@ -2685,6 +2718,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   a ship that is shot down is rescued with half its hull.
 - **Drones and UFOs are built from blocks.** A hostile Guardian drone or UFO in space is the same hull you can find
   as a wreck and fly yourself — the same size and the same shape, down to the engine pods.
+- **Every ship has sloped edges** (#4766): Guardian drones and their commander, UFOs (their rim is rounder now), traders, raiders,
+  the hunters' shuttle and the big cruiser look like your own ships, with vents, pipes, plates and engine nozzles. They fly,
+  fight and take hits exactly as before. The **giant ship wrecks** and hunter camps you find from now on look like that too; the ones
+  that already stand in your world stay as they are.
 - **Rocks are solid.** You cannot fly into or through an asteroid, a piece of wreckage or the wreck: the ship stops
   softly at the rock and slides along it, like at a station hull. A gentle touch, resting against a rock or sliding
   along it does no harm — only **flying into an asteroid fast** dents the shield (then the hull), more the faster
@@ -2732,7 +2769,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
   | Class | Ships | In a fight |
   |---|---|---|
-  | Light | Scout, Courier | roll about every 2 s, boost for 4.5–5 s; little hull. The Scout starts with an **ion pulse** |
+  | Light | Star Dart, Scout, Courier | roll about every 2 s, boost for 4.5–5 s (Star Dart 3.5 s); little hull, the Star Dart the least. The Scout starts with an **ion pulse** |
   | Balanced | Starter, Corvette | roll every ~4 s, boost 3 s. The Corvette deals **+15 %** weapon damage and starts with a cannon |
   | Strike | Thunderbolt | **+25 %** weapon damage, a short hard boost, starts with a cannon and a **missile launcher** |
   | Heavy | Hauler, Hammerhead, Deathblock | the most hull, a roll only every 5–8 s, a weak boost. Hammerhead and Deathblock start with a **scatter cannon**, Hauler and Deathblock with a **point-defence turret** |
@@ -3021,7 +3058,8 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
 - **What the people do (every world, old or new).** By day the people without a post go on **errands**: to the stall, the
   notice board, the well, a bench, the edge of a field — the small line under a name says what somebody is doing. They
   nod to each other, some **sweep** in front of their house in the morning, the gardener carries the harvest to the
-  market, the craftsman's hammer throws sparks, and where a place has a pen the **animal keeper** walks over to the
+  market, the craftsman's hammer throws sparks (what people carry at work, from the gardener's hoe to the night watch's
+  lantern, looks like a real tool; on the Potato preset it stays a simple shape), and where a place has a pen the **animal keeper** walks over to the
   fence now and then to watch the animals (it stays at its stall while you stand there). In rain or a storm everybody
   goes home. The **evening is longer**: people
   sit together from late afternoon and go to bed one by one — in a new village, when the tavern is full, some spend a
@@ -3032,7 +3070,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   evening and dances. **Children** play tag on the plaza, wave when you walk by and answer when you talk to them; they
   have no wishes and nothing to trade. Where there is a **school**, they sit in class in the morning. Now and then somebody
   without a post, or a child, **is ill**: just a cold. They stay at home that day, on a chair or in bed, and are well again the
-  next morning. You need not do anything, but they are happy about a visit. One or two households keep a **small tame animal** that walks along with its
+  next morning. Somebody ill in bed is awake: the eyes are half open and the head turns to you. You need not do anything, but they are happy about a visit. One or two households keep a **small tame animal** that walks along with its
   person.
 - **Entering a place.** When you walk into a village, a town or aboard a station, a small banner names it: what kind of
   place it is, its name and what it offers. You hear the place too — a quiet murmur on the plaza by day, the tavern in
@@ -5798,7 +5836,8 @@ controls line at the bottom leaves out the quick-bar keys.
   lasting **5 days of that planet** (about 40–75 minutes). Each planet is at its own point of the year, so the next world
   may be in a different season. The clock panel names the season beside the day bar (and the weather scanner's reading);
   the weather and a running festival get a row of their own under the bar, and the optional playtime shows the session
-  and the world's total on two lines below the panel.
+  and the world's total on two lines below the panel. Both follow the world's own count: time with the world paused does
+  not add to them, and after a restart the total goes on where it stood.
   - **Warmth:** summer is up to **8 °C warmer**, winter up to **8 °C colder** (it changes slowly; spring and autumn lie in
     between) — on a cold world a winter can bring snow and frost on the tops.
   - **Plants:** in **spring** picked plants grow back faster and the **blossoms open** (flowers glow brighter); in
@@ -6508,7 +6547,9 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
 - **Deploy** it from its hotbar slot (**right-click**), then **board** with **E**. While driving: **W/A/S/D** to
   steer (arcade hover handling), the camera follows in a chase view, **R** refuels it from an `energy_cell_1`,
   and **F** dismounts. Press **X** near a parked speeder you own to **pack it back up** into the item.
-- The speeder has its **own energy tank** (driving drains it) and a **voxel hull** that takes collision damage —
+- It is a **low open sled** built from blocks: a wedge for a nose, a lamp on each front corner, a low windscreen, a steering bar, a
+  seat, and an engine on each rear corner. Its body wears your ship's hull colour, with an orange stripe.
+- The speeder has its **own energy tank** (driving drains it) and a **hull** that takes collision damage —
   hard impacts dent it and enough damage destroys it (not in Sandbox: there a speeder or boat takes no damage). It
   persists with you across reloads (like a companion).
 - It **hovers over water** too: drive off the shore and it keeps its hover height above the surface, across lakes and
@@ -6543,7 +6584,7 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   light_blue ×2.
 - It drives like the hover speeder (deploy, **E** board, **F** dismount, **R** refuel, **X** pack up, hovers over water),
   but it is **faster** (15 m/s, **Shift** 23) and **tougher** (hull 180 instead of 120). It is **black**, with **blue
-  headlights** and a blue light in the backrest. The vehicle workshop's designs do not change it — it keeps its look.
+  headlights and a blue tail light**, blue engines and the laser on its bow. The vehicle workshop's designs do not change it — it keeps its look.
 - **The laser.** While you drive, hold the **left mouse button** (pad: the mine button, touch: **FIRE**) to shoot a
   **blue laser** straight ahead: up to **28 blocks**, two shots a second, **30 damage** each. It only aims at what is
   right in front of the nose — hostile machines, robbers who are fighting, and animals that attack you. It never hits
@@ -6557,6 +6598,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   blueprint**: **by hand, anywhere**, from logs ×10 (any kind) + plant_fiber ×6 (#2536 — listed as **Wooden boat**,
   #2544), or at the workshop from logs ×8, iron_plate ×2, cable ×1 (listed as **Boat**). Both make the same
   boat. On an **ocean** world you start with one.
+- It is an open **wooden boat** built from blocks: slanted sides, a closed foredeck, a bench, a steering bar, an outboard motor and a
+  small lantern on each stern corner. The motor's hood wears your ship's hull colour.
 - Stand at the shore (or swim) and **use** it from the hotbar: it needs **open water in front of you** (2–5
   blocks ahead, a little to either side) and is set onto the **waterline**; on dry land you get "you need open
   water" and keep the item. **E** boards it from the bank or while swimming, **F** gets off, **X** packs it up.
@@ -6640,6 +6683,11 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   next one instead. Driving by hand (autopilot off, you in the cab) it speeds up to the top speed and never stops at a
   stop, but it still brakes before the end of the line. **Halt** stops it on the spot. A train longer than its line
   cannot move at all — the panel says **Halted**; build the line longer, or pack the train up and couple fewer wagons.
+  **Changing the line** never costs you the train: put pylons on either end, take some away, cut the line in two or close it to
+  a loop, and the train stays where it stands, with everybody aboard. If the piece it stands on goes, it moves up to the
+  nearest end that is left. Only when nothing is left of its line, or only pieces shorter than a wagon, does the train come
+  back into your pack, and the game tells you which it was. If that happens while you are away (a friend took the line down),
+  the game keeps the train and hands you the cab and every wagon as soon as you are on that world again.
   Allies may ride your train. The owner **packs it up** from the cab panel or with the stow key beside it: the cab
   and every wagon come back as items. A fall taken aboard is never a fall.
 - **Animals on the track.** A train never runs through an animal. When one stands on the track ahead, the train brakes
@@ -6694,7 +6742,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
 
 ### Craftable block shapes
 - Any held **building material** can be re-formed into a non-cube **shape** — **slab, pyramid, dome (half-sphere),
-  sphere, ramp, stairs, cone, cylinder, panel** (thin plate), **post** (slim pillar), **beam** (horizontal bar),
+  sphere, ramp, stairs, cone, cylinder, panel** (thin plate), the two **ramp corners** (outer and inner: they close the
+  corners when you run ramps around a roof, a hill or a ship, the right way up or upside down), **post** (slim pillar), **beam** (horizontal bar),
   **low ramp** (gentle half-height wedge), **quarter cube** (small corner block), plus the **furniture forms**:
   **table, chair, bench, fence** (posts + rails that connect across cells; benches join up too), **sheet** (an
   ultra-thin 1/16 plate for veneers) and **pot** (a small planter) — so a *wooden* table and an *iron* table are the same form on
@@ -6705,9 +6754,13 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   counters and planter boxes in a row join up the same way. Made from **cushion**, an armchair or a sofa is soft and can
   be dyed like any cushion. These forms always stand upright: put against the side of a block, they turn their back to
   it — the wall shelf hangs on the wall you aimed at, a bookcase or a sofa stands with its back to it; put on a floor,
-  they face the way you look, like a chair. **R** still turns and tips them any way you like. Every shape still places, mines and
+  they face the way you look, like a chair. **R** still turns and tips them any way you like. For ships and machines there
+  are six small **parts**: a **hull vent**, a **cannon barrel** and a **cannon muzzle**, an **antenna**, a **pipe** and a
+  **light strip**. Vent, antenna, pipe and light strip sit on the side you aimed at; a barrel points away from the wall you
+  put it on, and a muzzle in front of it carries the barrel on. They are shapes only: a cannon barrel does not shoot, and a
+  light strip glows a little but lights up nothing around it. Every shape still places, mines and
   stacks like a block (form and dye colour combine freely). Shaped forms are **player-craft only**: world-gen,
-  settlements, stations and ships stay plain cubes.
+  settlements and stations stay plain cubes.
 - **Every cube material takes a form** (#3287): stone and soil, every log, the **wooden planks** (a plank staircase
   looks like sawn boards — a log staircase keeps its bark), the **metal blocks** (iron, copper, gold, lead,
   aluminium, …), concrete and hull walls, scrap, ice, obsidian — and **glass**, which stays see-through as a stair or a
@@ -6840,7 +6893,11 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   The **Figure** tab holds the body colours (← and → step through them), the gear preview and, in the menu, your
   figure's name and the export.
 - **The figure as the world shows it** — the turning figure stands in the same light as in a world and has the same
-  rounded edges, so a colour looks the same in the main menu and on a planet. **As in the world / Pixels only** switches
+  edges, so a colour looks the same in the main menu and on a planet. The colours show as you picked them, on the
+  figure and on your own hands. Once anything is painted on the body, the parts you left plain turn darker: that is the tone
+  every painted skin was made beside, so no skin changes its look. A painted face alone changes nothing.
+  Clothes without a painting show a few seams in their own colour, a grey band at the elbows and boots darker than the trousers;
+  on a painted body none of that is drawn. **As in the world / Pixels only** switches
   to the flat studio view (the same switch as in the texture and form editors; it holds until you close the game).
 - **Voice** (an idea of Justus) — on the **Figure** tab, beside the colours: how your figure sounds when it breathes
   out after a run, strains on a wall, puffs on a jump, grunts at a hit or falls. Two sliders in steps of ten:
@@ -6952,7 +7009,10 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   so it reads over any wall or floor. The message line at the top of the screen sits on a plate too.
 - Figures show more of what happens to them: a player who is hurt **flinches**, one who is defeated **sinks down**,
   one in water **swims**, and everybody gives a little in the knees on landing. Faces **blink**, and a mouth moves
-  while its owner speaks. (A pixel face you drew yourself stays exactly as you drew it.)
+  while its owner speaks. **Villagers show how they feel**: two brows, eyelids and a mouth that smiles, laughs or sinks.
+  They look at you for a moment when you come near and then go on with their day; two who chat look at each other, and in
+  a conversation the head goes with the words: a nod, a tilt for a question, a slow shake for a no.
+  (A pixel face you drew yourself stays exactly as you drew it.)
 - Where the sun's shadows do not reach — under a roof, underground, aboard, at night, and on the *Potato* preset —
   figures and walking animals stand on a small **soft shadow**, so they no longer seem to float.
 
@@ -7113,7 +7173,7 @@ All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints
 between the canvas and the buttons, **(B)** steps back.
 
 **Load — start from an existing design.** The **Load** button in the Ship, Station and Village editors opens a
-sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, corvette, courier,
+sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, Star Dart, corvette, courier,
 hauler, thunderbolt, deathblock, hammerhead and the two Guardian hulls; the starter is a code-built box and is not listed) or
 **Built-in templates** (the shipped stations / settlements), **Your templates** (what you already saved to the
 user-content folder) and **Your designs** (your export bundles). Loading fills the build room *and* the side
@@ -7121,6 +7181,16 @@ panel (name, stats, craft cost, tier, pack …) and frames the camera on it; if 
 editor asks before replacing it. A built-in template is loaded as a **copy** (key `<name>_2`) — the original
 stays in the game, your copy is added next to it. Cells the palette does not know are counted and named in the
 status line instead of vanishing.
+
+**Ship editor — turning a form.** Pick a form for your block, then **R** turns it and **T** tips it over onto any of its six
+sides (or use *Turn* and *Tip over* in the side panel). The see-through preview shows how it will stand.
+
+**Ship editor — engines and hull plates.** Engine blocks that touch each other become **one** big nozzle, and the flame comes out
+of its middle. Leave the blocks right behind them empty: only an engine that is open towards the stern gets a nozzle. An engine
+block in the shape of a cannon barrel or a cannon muzzle is a gun and has no flame. The game also lays raised **plates** with
+grooves and vents over plain metal on the outside of your ship. They are only drawn, you cannot bump into them, and they leave
+room for windows, doors, posters and everything you build there. Metal hull you dye looks like painted hull with the same plates.
+The editor shows both while you build. On the Potato preset the hull stays flat and the nozzle is a simple ring.
 
 **Ship editor — interior frame.** A translucent cyan box marks the **cabin**: the volume the game walks,
 floors and roofs. Set its width / length / height with the *Interior* steppers; wings, engines, nav lights

@@ -749,7 +749,114 @@ skips a card is marked handled before the pause menu sees it), with `CutsceneScr
 - ~~The VEGA prologue still runs on `VegaPanel` + `PrologueCinematic`~~ — #2470 bound it as VEGA's `introCutscene`; the
   old path is kept for older servers only.
 
+## The first-start film (#4769, #4770)
+
+The film before the first menu is not a scene of a pack: there is no world and no server yet. It shares the frame
+(`CinematicFrame`), the skip rules and the cutscene state with them, nothing else.
+
+**Data.** `Client.Core/Film` holds it, without Unity. A `FilmShot` has its own coordinates (1 unit = 1 block, y up), a length, the
+camera's track and the way it looks (`FilmPath`: a smooth way through three or four points in time), a lens, the ship's course, what
+else is in the picture (star with its angular size, ringed world, rock), captions and sounds. `FilmTimeline` puts shots one after
+the other with hard cuts and brings captions and sounds onto one clock, so a shot can get longer and everything behind it moves.
+`IntroFilm` is the film itself:
+
+| Shot | Seconds | Lens | What it shows |
+|---|---|---|---|
+| `light` | 0 to 5.5 | 38° | A moving light among the stars, there from the first picture; it comes nearer and is a ship. Caption 1 |
+| `flyby` | 5.5 to 8.5 | 63° | The ship goes past a turning rock and close by the camera, at its nearest over half the picture's width, then it speeds up and away |
+| `star` | 8.5 to 12.5 | 44° | The ship, 14 % of the height, crosses the star; its disc fills 70 %, so `StarSight` shows gas, storms and arcs in full |
+| `sunrise` | 12.5 to 18 | 50° | On the night side of the ringed world the camera rises from under the ring to above it, and the star comes up at the rim after the ring is crossed. The ship flies ahead and is in the world's shadow until the star reaches it. Caption 2 |
+| `descent` | 18 to 21.2 | 50° | Down out of a cloud over a lagoon with green islets; the ship ahead drops out of it with a cone of vapour |
+| `shore` | 21.2 to 27.5 | 45° | Sunrise. The camera rises from behind the leaves of a bush: beach, sea, trees, a hill, the ship as a spark with a trail |
+| `meadow` | 27.5 to 32.5 | 38° | A shy grass eater lifts its head and looks after the ship |
+| `landing` | 32.5 to 37.7 | 42° | The ship sets down on the beach at 36.1 s, in dust and steam before the low sun |
+| `town` | 37.7 to 47.3 | 45° | Blue hour. A small town lights its lamps in eight steps from 38.2 to 41.4 s, the water before it; the camera turns up to the stars. Caption 3, then black and the title |
+| `rest` | 18 to 24 | 50° | Only in the short film: the same camera goes on without a cut. Caption 3, then black |
+
+**Two endings.** The head is the same in both films. In shot 4, 0.8 s before its end (`IntroFilm.Decision`), `IntroCinematic` asks its
+`IFilmStage`, the set of the second half (shots 5 to 9, `GroundShots`), whether it is ready. If so the film goes down to the ground (47 s); if
+not, or where there is no stage (the browser, Potato), it rests in orbit and ends (24 s). Nothing waits and nothing is cut off.
+
+**The seam.** From the decision on a cloud closes over space (0.8 s), stays shut over the cut for 0.2 s and clears over the land in 1.1 s
+(`IntroFilm.Cloud`). It rises and falls once and softly, so it is no flash; with "reduce flashes" the same fade is a calm grey. The short
+film has no cloud, which is why the choice falls before its first trace. `FilmCloud` draws it under the bars and the captions, in the look of
+the game's smoke: tufts come towards the camera and past it (`IntroFilm.CloudShare`), and only the middle of it is one even white. If the
+landscape needs longer than the white lasts, the film's clock stands still behind it, for one second at most.
+
+**A stage** (`IFilmStage`, Client.Core) gets a slice of every frame from the film's first picture on (`Prepare`, with the frame's own
+seconds), and during a surface shot the shot, its time and its frame (`Draw`). The space set is hidden then and its light is off, so the
+stage brings its own, and hands the effect lights on (`FxLights.Upload`) if it wants the engines to shine. `FilmStages.Create` is the one
+place that picks it. The film only holds it in a `SafeFilmStage`: an error in a stage goes to the log once, the stage says `Failed`,
+and the film ends in orbit, or with the title if it was on the ground already. An error in the film itself ends the film; the menu always
+comes.
+
+**The ground stage** (`FilmGroundStage`) is made while the space shots run, one piece per frame: the landscape
+([INTRO_FILM_SET.md](INTRO_FILM_SET.md)), the effects' host, the animal, the trail, the landing's effects, then every sound of the
+shots on a worker. It is ready only when all of that is in memory, so no shot reads from the disk. When things happen is data
+(`GroundShots`, `FilmAnimal`); the parts only draw it:
+
+- `FilmMeadowAnimal`: the animal comes from `CreatureBuilder` and is moved by `CreatureAnimator`, it is not acted. It wakes 4.5 s before its
+  shot and from 1.3 s on has the ship as what it sees (`SetGazeTarget`). That it lifts its head and looks after it is what a shy animal
+  does. Its id decides what it does when, so another id needs another look at the test that plays it through.
+- `FilmShipTrail`: a line along the course already flown, laid from the shot's data each frame: the same at every frame rate.
+- `FilmTouchdown`: vapour, fire, dust in the colour of the sand, steam (`ShipCinematicFx`, as at every landing in the game) and the
+  ship's shadow. The ship gives way in its legs for half a second (`GroundShots.Sunk`). `ShowcaseScene.Engines` lets the engines go out
+  after the ship stands.
+- A shot may name one soft light of its own (`FilmLamp`, an effect light): the shore's leaves and the meadow's animal stand against the
+  sun and would be black without it.
+- The town's lamps go on by `GroundShots.LampsLit`. Their mirror is the water's own: Medium and High draw it, Low has a plain sheen.
+
+The stage may have to leave at any moment, also half made: every part can still be missing then. The film's effects host takes all effect
+lights with it, so `ShowcaseScene` hangs the engine light of the menu's ship on again (`FxLights.Has`).
+
+**Space set.** `IntroFilmSet` is built from the flight view's parts: `ShowcaseScene` (thunderbolt, world, ring), `StarBall`, `FilmRock`
+(a lump of stone, basalt and iron ore, 18 blocks across), `ShellLight` (LOOK.md §24). The star stands in one direction in every shot, 6000 units
+from the eye; its size comes from the shot. A ship farther than 260 blocks is more and more the light of its engines
+(`FilmLight.Beacon`), so it never vanishes. `StarBall` asks the preset itself for its finest look and frees its materials only when
+told to (`Dispose`): the film may be watched again and again. The night side of the film's world is a dark grey-blue and not black
+(`_NightGrey` of `SkyBodyPhase`, 0 everywhere else).
+
+**Framing is calculated.** `IntroFilmTests` puts the eight corners of the ship, the outline of the rock and the disc of the star into the
+picture every quarter second, for the moving and the held camera: all of it stays in the middle 4:3 and between the black bars. It
+also checks the ship's size per shot, the distance to everything solid, that camera and ship cross the ring's plane outside the
+ring, that no camera turns faster than 30° a second, and that every caption stands for at least 4 s. A wider screen sees more at the
+sides; a narrower one takes a wider lens (`FilmLens.Vertical`). The world of shot 4 is a horizon and is meant to run out of the
+picture.
+
+`IntroFilmGroundTests` does the same for the ground every half second, at 4:3, 16:10 and 21:9, with the moving and the held camera, in
+the full and in the small set, by rays through the baked blocks: the set's edge never shows, the camera never stands in a block or in
+water, no crown or dune hides the ship when it matters, it never stands before the sun of the meadow, it touches nothing before it lands, the animal stands whole in the picture at 35 to
+50 % of its height, the horizon is level. It also plays the animal's rules through at 20, 30, 60 and 144 frames a second. After a change of a
+camera bake the set again: it is cut to these cameras.
+
+**Comfort.** "Camera motion" off holds every shot's camera at its own place (`FilmShot.Still`) while the ship flies. There is no flash
+anywhere; the only white is a cloud, and grey with "reduce flashes". A long frame moves the film on by at
+most a tenth of a second.
+
+**Order** (`StartOrder`). On a computer: studio logo, film, title, menu. The title opens out of the film's black and takes the sting that
+otherwise plays on the menu's first reveal. In the browser: studio logo, title, film, menu, because the title covers the time in which
+the game's data arrives; if it is still not there, the film shows the stars and its clock waits. "Watch intro" in the credits runs it
+the same way. `ClientMusic` plays one piece from the film's first picture through the title into the menu (context `film`): the menu's
+theme first, then the menu's pool as ever.
+
+**Skipping** (`StartOrder.FilmSkipped`). Esc, the pad's cancel button and the button on the screen skip at once, any other key, button or
+tap after 0.7 s, so that the key that started the game does not end the film. The hint comes
+up with it.
+
+**Automatic preset.** The film is not measured, it only counts as warm-up (`ShellSampleClock`), because its pictures cost more or less
+than the menu's backdrop. The verdict is applied in the main menu and in the two screens over the same backdrop (save select,
+multiplayer). A player who leaves the first menu within about ten seconds gets
+it at the next start.
+
+**Not checked.** The framing is proved by numbers and the shots were looked at in still pictures (16:9, High and Medium, and the short film). The
+film in motion, its sound level, its cost per picture and whether the ground is ready in time on a slow machine were not.
+
 ## Tests
+
+- #4769: Client.Tests `IntroFilmTests` (the framing, the order, the clock of the automatic preset, the rock), `IntroFilmWiringTests` (one
+  light for menu and film, the fork, the order, music without a gap).
+- #4770: Client.Tests `IntroFilmGroundTests` (the framing on the ground, ship, animal, lamps, cloud, sounds), `FilmSetTests`, `FilmFramingTests`,
+  `FilmLandscapeWiringTests`; `IntroFilmWiringTests` also holds the clean-up on a skip.
 
 - `CutsceneContentTests` — loader and defaults, the object and array form, every validator rule, the official ids, the
   ledger keys, the codec round trips of tags 295/296 and `StoryPackIntent.CutsceneId`.

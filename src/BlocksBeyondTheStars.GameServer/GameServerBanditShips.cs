@@ -265,7 +265,7 @@ public sealed partial class GameServer
                 ApplyRaiderLivery(hull);
                 hull.Position = pos;
                 var tier = _content.Enemy(EnemyCatalog.BanditShip).Tier(EnemyTiers.Normal);
-                raider.Hull = raider.HullMax = System.Math.Clamp(40f + hull.Cells.Count / 6f, tier.Hull, System.Math.Max(tier.Hull, tier.HullMax));
+                raider.Hull = raider.HullMax = System.Math.Clamp(40f + hull.HullCellCount / 6f, tier.Hull, System.Math.Max(tier.Hull, tier.HullMax));
             }
             else
             {
@@ -439,11 +439,11 @@ public sealed partial class GameServer
 
     /// <summary>The raider candidates: the shipped designs with a layout but the starter (key order), then the user ships with
     /// the <c>npc</c> use (#3520) — appended, so a server without user ships draws exactly as before. A wreck-only ship
-    /// (#4433: the Guardian drone, the Guardian UFO) is never a raider's.</summary>
+    /// (#4433: the Guardian drone, the Guardian UFO) is never a raider's, nor is one with an open cockpit (#4784).</summary>
     private List<ShipDefinition> RaiderDesignPool()
     {
         var pool = _content.Ships.Values
-            .Where(s => s.Key != "starter" && !s.WreckOnly && _content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
+            .Where(s => s.Key != "starter" && s.InSharedPools && _content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
             .OrderBy(s => s.Key, System.StringComparer.Ordinal)
             .ToList();
         pool.AddRange(NpcUserShipDesigns(landing: false));
@@ -465,6 +465,11 @@ public sealed partial class GameServer
         var rows = new Dictionary<(int Y, int Z), (int MinX, int MaxX)>();
         foreach (var c in hull.Cells.Keys)
         {
+            if (hull.Trim?.IsPart(c) == true)
+            {
+                continue; // #4762: the outline is the hull's, not that of a pipe on it
+            }
+
             rows[(c.Y, c.Z)] = rows.TryGetValue((c.Y, c.Z), out var r)
                 ? (System.Math.Min(r.MinX, c.X), System.Math.Max(r.MaxX, c.X))
                 : (c.X, c.X);
@@ -477,7 +482,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            var row = rows[(kv.Key.Y, kv.Key.Z)];
+            var row = rows.TryGetValue((kv.Key.Y, kv.Key.Z), out var span) ? span : (MinX: int.MinValue, MaxX: int.MinValue);
             bool trim = kv.Key.Y >= bandFrom && (kv.Key.X == row.MinX || kv.Key.X == row.MaxX);
             int glow = hull.Mods.TryGetValue(kv.Key, out var m) ? m.Glow : 0;
             hull.Mods[kv.Key] = (trim ? RaiderTrimDye : RaiderHullDye, glow);

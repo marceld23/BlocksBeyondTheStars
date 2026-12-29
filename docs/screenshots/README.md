@@ -48,10 +48,11 @@ skylands and toxica maxima worlds.
 
 - **Builds.** The main menu, the cockpit, the console, space flight and the editors come from the installed release
   (`-captureShots`, `-captureEditors`). The world stills, the per-planet HUD shots, the on-foot, VEGA and boss pictures and
-  the menus come from a local build of the same commit with capture tooling that is not merged.
+  the menus come from a local build of the same commit with the tools described below, which were merged later.
 - **Seeds.** Terrain generation 63 gives other worlds than the round before, so the views were searched again on several seeds and
-  chosen by eye. The `pick` values in `scripts/shot-manifests/marketing.json` still belong to an older round: `-Publish`
-  does not reproduce this set.
+  chosen by eye. The two manifests `scripts/shot-manifests/marketing.json` (`world/`) and `hud.json` (`en/`, `de/`) hold what this
+  round was made with: planet, place, camera, seed and the chosen view. After a change of the terrain generation the seeds
+  have to be searched again.
 - **Guardian giants.** Only about one in four can wake up (`GuardianGiantSites.CanWake`), so the boss picture and the
   waking giant need a seed whose giant can.
 
@@ -75,7 +76,7 @@ all world stills. Two world stills are new: `world/creature_savanna.jpg` and `wo
   reached with the in-game `/tp` (`giantwreck1`, `giant1`, `landmark1`, `civ1`, …).
 - **Local tooling.** Besides the menu walk and the VEGA line (see below), the hovering HUD views
   (`surface_desert.png`, `surface_lava.png`, `vega_*.png`) and the views turned toward a site's buildings
-  (`life_village*.jpg`) use capture tooling that is not merged either.
+  (`life_village*.jpg`) used tools that were merged later (`hoverHeight`, `camera: "site"`).
 
 ## The 2026-11 additions (v2026.11.19)
 
@@ -90,8 +91,7 @@ The README's first gallery was refreshed on 2026-11-16 from a v2026.11.19 build 
 | `en/editor_*.png` | Ship, village, station, avatar and texture editor | `-captureEditors -lang en` |
 | `world/world_giantwreck_*.jpg`, `world/world_guardian_giant_awake.jpg`, `world/world_soaniri_*.jpg`, `world/world_landmark_*.jpg` | Giant wrecks, a guardian giant, Soaniri, six of the school club's giant buildings | clip stills with a `poi` jump (`/tp giantwreck`, `giant`, `landmark`) on seeds found by a seed search |
 
-The VEGA line, the planet-enemies switch and the menu walk are capture tooling that is not merged yet (see TODO.md);
-the stills and the editor shots use the tooling described below.
+All of them can be taken again with the tools described below.
 
 ## The world set
 
@@ -162,12 +162,15 @@ sheet per entry, and the chosen seed goes into the entry's `pick`.
 ./scripts/capture-stills.ps1                                    # every entry × every seed (~1 min each) + contact sheets
 ./scripts/capture-stills.ps1 -Shots world_lava,creature_savanna # only these entries
 ./scripts/capture-stills.ps1 -Shots world_lava -Seeds 2468      # one entry, one seed
+./scripts/capture-stills.ps1 -LiveView                          # the picture a player gets (see "The game's own picture")
 # look at marketing/stills/_sheets/<name>.jpg, write the chosen seed into the entry's "pick", then:
 ./scripts/capture-stills.ps1 -Publish                           # picks → docs/screenshots/world/<name>.jpg
 ```
 
 Frames land in the git-ignored `marketing/stills/<name>/<name>__<seed>.png`, next to that run's
-`Player.log` (`<name>__<seed>.log` — grep `[Capture]` and `[Clip]` when a frame looks wrong). The
+`Player.log` (`<name>__<seed>.log` — grep `[Capture]` and `[Clip]` when a frame looks wrong). An entry that takes
+several views in one run (see below) gives `<name>__<seed>v1.png`, `v2`, …; its `pick` then names the view, e.g.
+`"424242v2"`. The set of 2026-12-27 was taken with `-LiveView`. The
 contact sheets order the variants by a rough score (colour, contrast, detail; a nearly black or
 single-colour frame scores low) — the pick is made by eye. Do **not** capture while a Unity build or a
 test run loads the machine: the client then lifts its spawn freeze before the chunks are in, and the
@@ -189,7 +192,43 @@ What makes a still (fields of the clip spec, `ClipManifest.cs`):
 | `adminCommands` | Admin intents sent once the pose is reached, `"<command> [argument]"` — e.g. `summon_giant colossus` |
 | `settleSeconds` | An extra wait before the frame (the spawn ring filling, a giant walking up) |
 | `timeOfDay`, `weather` | Pinned on the client **and** sent to the server as `/settime` / `/setweather`, so the animals that are awake and the server's weather match the sky (which species sleep follows the server clock) |
-| `seeds`, `pick` | Read by the runner only: the seeds to try, and the chosen one (0 = not picked yet) |
+| `seeds`, `pick` | Read by the runner only: the seeds to try, and the chosen one, with `v<n>` for a view (0 = not picked yet) |
+| `giantWrecks` | How often giant ship wrecks lie on planets at creation (0 Off … 4 Frequent); -1 = the world default |
+| `planetEnemies` | The planet enemies at creation (0 Off … 3 Frequent); -1 = off, as for every capture. A guardian giant only wakes where they are on: ask for 2 and send `godmode` |
+| `lamp: true` | The headlamp is lit, without a lamp in the inventory |
+
+### Several views in one run
+
+Starting a world takes most of a run, so a clip can take several stills of it. The number of views decides the number of
+frames, not `lengthSeconds`; before each one the game runs on for a few seconds until the ground, the chunks and the traced
+light have settled (`ClipDirector.Views.cs`). The log names every view with its position and heading.
+
+| Field | Meaning |
+|-------|---------|
+| `vistaViews` (with `pose: "vista"`) | The n best views of the vista search that differ clearly: another heading by 60° or a spot 24 blocks away |
+| `camera: "site"` + `siteYaws` | One frame per heading (degrees), each with the whole site in the picture. `camPitch` looks down on it, steeper in steps while terrain or trees stand in the way |
+| `siteBox` | The site as `[x, y, z, width, height, length]`: the middle of its box measured from the player, then its size. Take it from the server log line that names the stamped site |
+| `siteRadius` | Without a `siteBox`: the box round the built blocks within that many blocks of the player (0 = 48) |
+| `siteOf: "giant"` | The site is the awake guardian giant nearest to the player; the camera follows it |
+| `siteFill` | How much of the picture the site may fill (0 = 0.72) |
+
+### Pictures with the HUD — `hud.json`
+
+`scripts/shot-manifests/hud.json` holds the on-foot pictures with the HUD: `planet_surface`, `on_foot`, the `surface_*` set and
+the VEGA and boss pictures.
+
+```powershell
+./scripts/capture-stills.ps1 -Manifest scripts/shot-manifests/hud.json -OutRoot marketing/hud            # English HUD
+./scripts/capture-stills.ps1 -Manifest scripts/shot-manifests/hud.json -OutRoot marketing/hud -Lang de   # <name>__<seed>_dev1.png
+```
+
+Copy the chosen ones to `en/` and `de/` by hand: they stay PNG, `-Publish` is for `world/`.
+
+| Field | Meaning |
+|-------|---------|
+| `hud: true` | The whole screen. There is no recording camera then, so with `camera: "site"` the player hovers at the camera's place |
+| `hoverHeight` | The player hovers that many blocks over the pose (lower under a ceiling) and looks `camPitch` degrees down |
+| `vegaLine` + `vegaSeconds` | VEGA says this line (a locale key without a `{0}` slot) through her own panel, that many seconds before the frame |
 
 ## How to regenerate the HUD set
 
@@ -247,6 +286,12 @@ The stills (#2765) add a few more, all inert in normal play:
 - `PlayerCapture.SetCaptureThirdPerson(bool)` and `CaptureEyePosition` — the astronaut in frame, the rig camera's origin.
 - `CreatureView.TryBounds` / `TryFacing` — where a creature is drawn and which way it faces.
 - `ClipFrameWriter.FieldOfView` — the still's own lens.
+- `PlayerCapture.LampLit` / `Hovering` — the lit headlamp and the hovering player. They live in the capture component, so they
+  cannot be on in normal play.
+- `PlayerCapture.UseVistaView` / `CaptureBuiltBounds` — the further views of a vista search and the box of a site.
+- `GameBootstrap.CaptureSetBlock` — a block of the water stage, in this client's own world only.
+- `SpaceView.CaptureAtStar` — the ship at a distance from the star.
+- `UiSettings.CaptureSelectCategory` — a category of the Settings screen, as its button would show it.
 
 **Determinism:** a fixed world (`MarketingShots`) + a fixed seed (`-seed`, default `424242`) make
 every run reproducible, so the set can be regenerated after any game change.
@@ -323,6 +368,29 @@ How it works (`ScreenshotDirector.Editors.cs`):
 - Not shot: the views that need a click on placed content (marker and device windows, the module function picker) and the
   submit dialog. Timings: `EditorSettle` / `ViewSettle` at the top of the file; a watchdog quits after
   `EditorCaptureTimeout`. Desktop only — the switch is inert in the browser build, which has no editors in its menu.
+
+## Menu screenshots (`-captureMenus`)
+
+The console, the pause menu and the menu screens around one played world, one run per language, a few minutes long (it gives
+up after seven; `ScreenshotDirector.Menus.cs`):
+
+```powershell
+BlocksBeyondTheStars.exe -captureMenus -lang en -dataDir <scratch folder> -shotOut <dir> -planet flower_fields -seed 777001 -menuWorld "Blossom Valley" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0
+```
+
+It writes `<dir>/menus/<name>.png` and quits. Without `-menuWorld` the world is called "Silver Valley".
+
+| File | What it shows |
+|------|---------------|
+| `console_1_inventory` … `console_8_me` | The console's eight main tabs, aboard the ship |
+| `ingame_hud`, `pause_menu` | The HUD at the best view near the ship; the pause menu over it |
+| `my_worlds` | My worlds with the played world and its "last played" picture |
+| `multiplayer_0`, `multiplayer_1`, `multiplayer_2` | The three Multiplayer tabs. The Host tab shows a sample address, never the computer's own |
+| `settings_graphics`, `settings_audio`, `settings_controls`, `settings_accessibility` | Four Settings categories |
+| `editors_menu` | The editors menu |
+
+The run deletes and creates its world, so it refuses to start without a data folder of its own (`-dataDir`). That also
+keeps the worlds, recent servers and portal login of a real install out of the pictures.
 
 ## Test Pilot screenshots (`-captureTestPilot`)
 
@@ -416,10 +484,20 @@ msaa=…, hdr=…` proves which picture was taken.
 | `-clipLivePair` | The same, and the clone camera's picture of the same frame lands in `frames_clone/` beside it |
 | `-lookOff a,b` | Switches parts of the look off for the run (tokens in `LookProbe.SwitchOff`, e.g. `bevel,figurelight,shallows,animals`): the same place with and without a part, from one build |
 
-Three more manifest fields make sheets instead of single views:
+More manifest fields make sheets instead of single views (and see [Several views in one run](#several-views-in-one-run)):
 
 | Field | Meaning |
 |-------|---------|
 | `heldItems` | Item keys shown in the first-person hand, one per frame |
 | `eachSpecies` | With `camera: "subject"`: every frame frames another wild species of the world |
+| `starDistances` (scene `space`) | One frame per entry (`lengthSeconds` × `fps` = their number): the ship that far from the star's middle and facing it, `starSide` degrees round the star from the launch point, `starLook` degrees off its middle |
 | `parade` | A fixed row of animals, one per frame, alone on flat ground (`SpeciesParade`): `["all"]` or single keys; add `"twice"` to show each with the old and then the new body |
+
+A stage for the water: `waterStage: true` builds a stream in four steps, a pool under a ceiling and a fall right before the
+player (scene `surface`, only in the recording client's world). By day, and at night with `lamp: true`, it shows every open
+side of water in one picture, which no natural place does.
+
+The fields of a film, for completeness: `name` (folder and file), `scene`, `planet`, `lengthSeconds` × `fps`; `yawStart` / `yawEnd`,
+`pitchStart` / `pitchEnd`, `orbitRadius`, `orbitHeight`, `dollyDistance` for the camera moves; `shipThrottle`, `shipPitch` in space;
+`walkForward`, `walkStrafe`, `lookYawStart` / `lookYawEnd`, `lookPitch` on foot; `openMenu` + `menuTabs` in the cockpit; `cutscene`
+plays a story scene; `fxCue` at `cueSeconds` fires an effect. `ClipManifest.cs` says what each one takes.

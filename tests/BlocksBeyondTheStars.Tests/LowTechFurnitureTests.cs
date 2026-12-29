@@ -231,6 +231,9 @@ public sealed class LowTechFurnitureTests : IDisposable
                      // #4336: the bitmap furniture from the built-in reserve — forms of 128 or more make the descriptor negative
                      BlockShape.Armchair, BlockShape.SofaLeft, BlockShape.SofaRight, BlockShape.Stool, BlockShape.Shelf, BlockShape.Bookcase,
                      BlockShape.Counter, BlockShape.Trough, BlockShape.WindowFrame,
+                     // #4762, #4765: the corner ramps and the ship parts from the same reserve
+                     BlockShape.CornerRamp, BlockShape.InnerCornerRamp, BlockShape.HullVent, BlockShape.GunBarrel, BlockShape.GunMuzzle,
+                     BlockShape.Antenna, BlockShape.PipeRun, BlockShape.RunningLight,
                  })
         {
             int packed = ShapeCode.Pack(shape, 3, 4);

@@ -107,6 +107,11 @@ namespace BlocksBeyondTheStars.Client
         {
             int nx = wx + (axisC == 0 ? sc : 0), ny = wy + (axisC == 1 ? sc : 0), nz = wz + (axisC == 2 ? sc : 0);
 
+            if (build.HullSlopeSeals(nx, ny, nz, FaceIndexFor(axisC, sc)))
+            {
+                return false; // a hull slope draws its own side (ChunkMesher.HullForms.cs): a cap would lie in it
+            }
+
             // One of the edge's two faces is covered on the neighbour: no convex edge there, so no chamfer — the ground
             // or the wall runs on beside the cap.
             if (!BevelFaceOpen(build, nx, ny, nz, axisA, sa) || !BevelFaceOpen(build, nx, ny, nz, axisB, sb))
@@ -159,11 +164,14 @@ namespace BlocksBeyondTheStars.Client
         /// the rule of the build loop's open mask.</summary>
         private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z, int axis, int sign)
         {
-            return BevelFaceOpen(build, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0));
+            return BevelFaceOpen(build, x + (axis == 0 ? sign : 0), y + (axis == 1 ? sign : 0), z + (axis == 2 ? sign : 0),
+                FaceIndexFor(axis, sign));
         }
 
-        /// <summary>Whether the cell a cube's face looks into leaves the face open.</summary>
-        private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z)
-            => build.Traits.ExposesOpaqueFace(build.World(x, y, z)) || build.ShapedNeighbourOpens(x, y, z);
+        /// <summary>Whether the cell a cube's face (<paramref name="face"/>, an index of <see cref="Faces"/>) looks into leaves
+        /// the face open.</summary>
+        private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z, int face)
+            => build.Traits.ExposesOpaqueFace(build.World(x, y, z))
+               || (build.ShapedNeighbourOpens(x, y, z) && !build.HullSlopeSeals(x, y, z, face));
     }
 }

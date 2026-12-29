@@ -4346,7 +4346,7 @@ public sealed partial class GameServer
         state.LastSeenUtc = WallUtcNowIso(); // "last seen" for the admin player list (issue #488)
         MigrateSettlementMemory(session); // #2598: the join world's old shared villager entries become people (once)
         SetupPlayerShip(session); // give the player their own ship, stamped into their world
-        EnsureSafeSpawn(session); // self-heal a position persisted mid-fall (don't load them into the void)
+        EnsureSafeSpawn(session, savedLocation); // self-heal a position persisted mid-fall (don't load them into the void)
         session.AwaitingSpawnAdopt = true; // #865: drop pre-snap position reports until the client is here
         ApplyCreativeGrants(session); // singleplayer "Creative" world: unlock-all / all-ships / starter kit
         GrantStarterTeleporter(session); // StarterTeleporter world rule (#1056): hand out the device on join
@@ -4748,7 +4748,7 @@ public sealed partial class GameServer
         state.LastSeenUtc = WallUtcNowIso();
         MigrateSettlementMemory(session); // #2598: like the network join
         SetupPlayerShip(session); // local/test players get their own ship too
-        EnsureSafeSpawn(session); // self-heal a position persisted mid-fall (don't load them into the void)
+        EnsureSafeSpawn(session, savedLocation); // self-heal a position persisted mid-fall (don't load them into the void)
         session.AwaitingSpawnAdopt = true; // #865: drop pre-snap position reports until the client is here
         ApplyCreativeGrants(session); // singleplayer "Creative" world: unlock-all / all-ships / starter kit
         GrantStarterTeleporter(session); // StarterTeleporter world rule (#1056): hand out the device on join

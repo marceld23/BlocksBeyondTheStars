@@ -31,16 +31,18 @@ namespace BlocksBeyondTheStars.Client
         /// the logo — at full detail whatever the preset.</summary>
         public static bool PosterFraming { get; set; }
 
-        // --- The composition (art-tunable). The camera sits at the origin looking along +z (60° vertical field of view). ---
+        // --- The composition (art-tunable). The camera sits at the origin looking along +z (60° vertical field of view). One unit is
+        // one block (#4768): the thunderbolt is 14 long, and the flight view's shadow reach, engine light and calmed hulls fit it. ---
 
         /// <summary>Toward the star: from the right and a little behind the camera — the planet's day side faces the viewer.</summary>
         private static readonly Vector3 SunDir = new Vector3(0.82f, 0.32f, -0.48f).normalized;
 
-        private static readonly Vector3 PlanetPos = new Vector3(10f, 0.5f, 48f); // right of centre, clear of the button column
-        private const float PlanetDiameter = 32f;
-        private static readonly Vector3 ShipPos = new Vector3(0.4f, -1.5f, 11f); // in front of the planet's night side
+        private static readonly Vector3 PlanetPos = new Vector3(25f, 1.25f, 120f); // right of centre, clear of the button column
+        private const float PlanetDiameter = 80f;
+        private static readonly Vector3 ShipPos = new Vector3(1f, -3.75f, 27.5f); // in front of the planet's night side
         private static readonly Vector3 ShipAngles = new Vector3(-4f, 62f, -6f); // nose toward the planet, the windowed flank to the camera
-        private const float ShipLength = 5.6f;
+        private const float ShipBob = 0.75f, FarPlane = 1500f;
+        private static readonly Color StarColor = new Color(1f, 0.96f, 0.88f);
 
         /// <summary>Where the moon starts (and where the poster holds it): behind the planet, up to its right, clear of the
         /// ship and the logo.</summary>
@@ -66,13 +68,14 @@ namespace BlocksBeyondTheStars.Client
             _cam = camGo.AddComponent<Camera>();
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.backgroundColor = new Color(0.015f, 0.025f, 0.06f);
-            _cam.farClipPlane = 600f;
+            _cam.farClipPlane = FarPlane;
             _cam.transform.localPosition = Vector3.zero;
             _cam.transform.localRotation = PosterFraming ? Quaternion.Euler(PosterCameraAngles) : Quaternion.identity;
 
-            // Space-sky shader globals so the voxel ship (block atlas) reads lit from the scene's star even though no live
-            // Sky runs in the shell; mirrors what Sky does while the space view owns the camera.
+            // The plain globals for whatever else is drawn in the shell without a light of its own; what this camera draws has the
+            // flight view's whole light, with hull shadows (ShellLight).
             ApplySpaceLighting(SunDir);
+            var light = ShellLight.On(_cam, transform, SunDir, StarColor);
 
             // Real twinkling starfield + per-system nebula dome (menu mode: fixed brightness, no live game).
             var stars = gameObject.AddComponent<Starfield>();
@@ -90,7 +93,7 @@ namespace BlocksBeyondTheStars.Client
             _scene.BuildPlanet(PlanetPos, PlanetDiameter, SunDir);
             _scene.MoonPhase = MoonStartPhase;
             _scene.BuildMoon(SunDir);
-            _scene.BuildShip(ShipLength, default); // the thunderbolt as shipped: one motif for everyone, no player paint
+            light.Ship = _scene.BuildShip(default); // the thunderbolt as shipped: one motif for everyone, no player paint
             PoseShip(0f);
             AddPost(settings, preset);
         }
@@ -112,7 +115,7 @@ namespace BlocksBeyondTheStars.Client
             Active = this;
             if (_cam != null)
             {
-                ApplySpaceLighting(SunDir); // the intro film lit the blocks from its own star while this was parked
+                ApplySpaceLighting(SunDir);
             }
         }
 
@@ -139,8 +142,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Sets the space-sky shader globals so the block-atlas voxel ship is full-bright and lit from
         /// <paramref name="sunDir"/> (toward the scene's star) in the shell — no live <see cref="Sky"/> runs here; mirrors
-        /// Sky's space-view branch. Headlamps off. Internal: the intro cinematic (#759) renders the same kind of shell scene.</summary>
-        internal static void ApplySpaceLighting(Vector3 sunDir)
+        /// Sky's space-view branch. Headlamps off.</summary>
+        private static void ApplySpaceLighting(Vector3 sunDir)
         {
             Shader.SetGlobalColor("_Sc_Light", Color.white);
             Shader.SetGlobalVector("_Sc_SunDir", sunDir.normalized);
@@ -160,7 +163,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float k = _scene.Calm ? 0f : 1f;
-            ship.localPosition = ShipPos + new Vector3(0f, Mathf.Sin(t * 0.6f) * 0.3f * k, 0f);
+            ship.localPosition = ShipPos + new Vector3(0f, Mathf.Sin(t * 0.6f) * ShipBob * k, 0f);
             ship.localRotation = Quaternion.Euler(
                 ShipAngles.x + Mathf.Sin(t * 0.5f) * 1.5f * k,
                 ShipAngles.y + Mathf.Sin(t * 0.3f) * 2.5f * k,

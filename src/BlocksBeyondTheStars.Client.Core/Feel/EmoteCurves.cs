@@ -87,14 +87,5 @@ namespace BlocksBeyondTheStars.Client.Feel
             h ^= h >> 13;
             return 3f + ((h & 0xFFFF) / 65535f * 3.5f);
         }
-
-        /// <summary>How open a talking mouth is (0…1) at <paramref name="time"/> seconds: an uneven chatter, not a metronome.</summary>
-        public static float MouthOpen(float time)
-        {
-            double a = Math.Sin(time * 17.0);
-            double b = Math.Sin((time * 11.3) + 1.7);
-            double v = 0.5 + (0.3 * a) + (0.2 * b);
-            return v < 0.0 ? 0f : v > 1.0 ? 1f : (float)v;
-        }
     }
 }

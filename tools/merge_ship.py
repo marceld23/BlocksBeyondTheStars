@@ -10,6 +10,8 @@ the server stamps with its true shape:
   - data/ships.json              -> the ShipDefinition entry (with a "layout" reference + derived modules)
   - data/ship_layouts/<key>.json -> the voxel layout
   - data/locales/{en,de}.json    -> placeholder ship.<key>.name / .desc (only if missing)
+  - data/ship_trims/<key>.json   -> removed: it belongs to the replaced layout, and the editor saves a shipped ship with
+                                    its trim already in the cells (docs/developer/SHIP_TRIMS.md)
 
 Plain stdlib JSON (no deps). The dev reviews the resulting diff and commits it.
 
@@ -87,6 +89,12 @@ def main():
         ],
     }
     _dump(DATA / "ship_layouts" / f"{key}.json", norm)
+
+    trim = DATA / "ship_trims" / f"{key}.json"
+    if trim.exists():
+        trim.unlink()
+        print(f"Removed {trim.relative_to(REPO).as_posix()} (and its line in StreamingAssetsCache.cs must go): it was made for "
+              "the replaced layout. For a plain hull, write a new one with tools/ships/gen_ship_trims.py.")
 
     # 3. locale placeholders (only if absent, so existing translations are kept).
     for loc in ("en", "de"):

@@ -24,7 +24,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A painted mesh under construction: the box it is projected over and its vertex streams.</summary>
         private sealed class PaintMeshBuild
         {
-            public Vector3 Center, Size, BbMin, BbMax, Ext;
+            public Vector3 Center, Size, BbMin, BbMax;
             public int Part;
             public int[] Chunks;
             public readonly List<Vector3> Verts = new List<Vector3>(40);
@@ -34,32 +34,6 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary>A unit-cube point's rest-pose position in the part frame.</summary>
             public Vector3 At(Vector3 unit) => Center + Vector3.Scale(unit, Size);
-        }
-
-        /// <summary>Which atlas chunk each cube-face direction samples (index: +x, −x, +y, −y, +z, −z; −1 = no chunk: a
-        /// top or bottom of the torso or a limb continues its side faces' edge rows (#3178), the helmet's open front is its
-        /// lip or the solid pad). Chunk indices are canvas-global (right limb = row 1 → +4). The figure faces +z, so its
-        /// own left is −x.</summary>
-        private static int[] FaceChunks(int part, int row)
-        {
-            if (part == BodyPaint.Helmet)
-            {
-                // Strip: left | back | right | chin | top — walking round the head as you see it (#2750). No front —
-                // the helmet is open there.
-                return new[] { 2, 0, 4, 3, -1, 1 };
-            }
-
-            int b = row * 4; // arms/legs: right limb chunks live in canvas row 1
-            if (part == BodyPaint.Torso || row == 0)
-            {
-                // Front | Left(−x) | Back | Right(+x): standing in front of the figure, the strip's right edge runs on
-                // round its left side, then the back, then its right side (#2750) — edge-continuous as you look at it.
-                // The left limb's "outer" side is −x, matching.
-                return new[] { b + 3, b + 1, -1, -1, b + 0, b + 2 };
-            }
-
-            // Right limb: outer is +x, inner −x — the same labels on the mirrored sides.
-            return new[] { b + 1, b + 3, -1, -1, b + 0, b + 2 };
         }
 
         // Per cube face (order +x, −x, +y, −y, +z, −z): outward normal, the direction canvas-u grows in
@@ -86,12 +60,12 @@ namespace BlocksBeyondTheStars.Client
         /// chunk is a cap continuing its sides (#3178); the helmet's open front is its lip (#1776) or the solid pad. Faces
         /// are laid out in face order — a side is one quad (4 vertices), a cap four triangles (12 vertices).</summary>
         private static Mesh BuildPaintedMesh(Vector3 center, Vector3 size, Vector3 bbMin, Vector3 bbMax, int part, int row,
-            int frontChunk = -1, int lip = LipNone, bool sharp = false)
+            int frontChunk = -1, PaintLip lip = PaintLip.None, bool sharp = false)
         {
             var m = new PaintMeshBuild
             {
-                Center = center, Size = size, BbMin = bbMin, BbMax = bbMax, Ext = bbMax - bbMin, Part = part,
-                Chunks = FaceChunks(part, row),
+                Center = center, Size = size, BbMin = bbMin, BbMax = bbMax, Part = part,
+                Chunks = AvatarPaintMap.ChunksOf(part, row),
             };
 
             // 0 = the flat faces below; "sharp" asks for them outright (the far stage's twin, RoundLod).
@@ -110,8 +84,8 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                bool lipFace = f == 4 && chunk < 0 && frontChunk >= 0 && lip != LipNone; // #1776: a helmet bar's front lip
-                AddPaintedQuad(m, f, lipFace ? frontChunk : chunk, lipFace ? lip : LipNone);
+                bool lipFace = f == 4 && chunk < 0 && frontChunk >= 0 && lip != PaintLip.None; // #1776: a helmet bar's front lip
+                AddPaintedQuad(m, f, lipFace ? frontChunk : chunk, lipFace ? lip : PaintLip.None);
             }
 
             var mesh = new Mesh
@@ -125,8 +99,27 @@ namespace BlocksBeyondTheStars.Client
             return mesh;
         }
 
+        /// <summary>The mesh of a cube that shows the piece <paramref name="map"/> of its part's painting (#4774): the cube may sit
+        /// and measure what it likes, the painting stays laid over the box it was painted on.</summary>
+        private static Mesh BuildPaintedMesh(Vector3 center, Vector3 size, PaintedBox map, bool sharp = false)
+        {
+            PaintBounds(map, out var min, out var max);
+            return BuildPaintedMesh(center, size, min, max, map.Part, map.Row, map.LipChunk, map.Lip, sharp);
+        }
+
+        private static void PaintBounds(PaintedBox map, out Vector3 min, out Vector3 max)
+        {
+            var bounds = AvatarPaintMap.BoundsOf(map.Part, map.Row);
+            min = ToUnity(bounds.Min);
+            max = ToUnity(bounds.Max);
+        }
+
+        private static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+
+        private static System.Numerics.Vector3 ToMap(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+
         /// <summary>One face as a quad: its chunk projected planar, the lip band past its strip's edge, or the solid pad.</summary>
-        private static void AddPaintedQuad(PaintMeshBuild m, int f, int chunk, int lip)
+        private static void AddPaintedQuad(PaintMeshBuild m, int f, int chunk, PaintLip lip)
         {
             Vector3 n = FaceN[f], r = FaceR[f], w = FaceW[f];
             Vector3 c = n * 0.5f;
@@ -161,50 +154,19 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The atlas UV of a painted quad's corner at <paramref name="p"/> (rest pose, part frame).</summary>
-        private static Vector2 QuadUv(PaintMeshBuild m, int f, Rect rect, Vector3 p, int lip)
+        private static Vector2 QuadUv(PaintMeshBuild m, int f, Rect rect, Vector3 p, PaintLip lip)
         {
-            float u, vv;
-            if (lip != LipNone)
-            {
-                // The lip re-samples a band past its strip's front edge: the outer corner sits ON the edge,
-                // the inner edge (against the face) LipBand further in — so the painting wraps round.
-                float xf = m.Size.x > 0f ? (p.x - (m.Center.x - m.Size.x * 0.5f)) / m.Size.x : 0.5f; // 0 = −x side
-                float yf = m.Size.y > 0f ? (p.y - (m.Center.y - m.Size.y * 0.5f)) / m.Size.y : 0.5f; // 0 = bottom
-                switch (lip)
-                {
-                    case LipOuterRight: u = 1f - (1f - xf) * LipBand; vv = YFrac(p, m.BbMin, m.Ext); break;   // right bar: outer = +x
-                    case LipOuterLeft: u = xf * LipBand; vv = YFrac(p, m.BbMin, m.Ext); break;                // left bar: outer = −x
-                    case LipOuterTop: u = 1f - XFrac(p, m.BbMin, m.Ext); vv = 1f - yf * LipBand; break;       // chin: outer = bottom
-                    default: u = 1f - XFrac(p, m.BbMin, m.Ext); vv = (1f - yf) * LipBand; break;              // top: outer = top
-                }
-            }
-            else
-            {
-                // Planar projection: the corner's rest-pose position in the part frame, normalised within the row's
-                // bounding box along the two axes this face spreads over.
-                u = FaceU(m, f, p);
-                vv = FaceV(m, f, p);
-            }
-
-            return new Vector2(rect.xMin + Mathf.Clamp01(u) * rect.width, rect.yMin + Mathf.Clamp01(vv) * rect.height);
+            var (u, v) = lip != PaintLip.None
+                ? AvatarPaintMap.OnLip(lip, ToMap(p), ToMap(m.Center), ToMap(m.Size), ToMap(m.BbMin), ToMap(m.BbMax))
+                : (FaceU(m, f, p), FaceV(m, f, p));
+            return RectUv(rect, u, v);
         }
 
         /// <summary>Canvas u of face <paramref name="f"/> at <paramref name="p"/>: along FaceR, to the observer's right (#2750).</summary>
-        private static float FaceU(PaintMeshBuild m, int f, Vector3 p) => f switch
-        {
-            0 => Mathf.InverseLerp(m.BbMin.z, m.BbMax.z, p.z), // +x: u → +z
-            1 => Mathf.InverseLerp(m.BbMax.z, m.BbMin.z, p.z), // −x: u → −z
-            5 => XFrac(p, m.BbMin, m.Ext),                     // −z: u → +x
-            _ => 1f - XFrac(p, m.BbMin, m.Ext),                // ±y and +z: u → −x
-        };
+        private static float FaceU(PaintMeshBuild m, int f, Vector3 p) => AvatarPaintMap.Across(f, ToMap(p), ToMap(m.BbMin), ToMap(m.BbMax));
 
         /// <summary>Canvas v of face <paramref name="f"/> at <paramref name="p"/>: along FaceW, up as the observer sees it.</summary>
-        private static float FaceV(PaintMeshBuild m, int f, Vector3 p) => f switch
-        {
-            2 => Mathf.InverseLerp(m.BbMax.z, m.BbMin.z, p.z), // +y: v → −z (the far edge up, seen from in front)
-            3 => Mathf.InverseLerp(m.BbMin.z, m.BbMax.z, p.z), // −y: v → +z (the front up, seen from below)
-            _ => YFrac(p, m.BbMin, m.Ext),
-        };
+        private static float FaceV(PaintMeshBuild m, int f, Vector3 p) => AvatarPaintMap.Up(f, ToMap(p), ToMap(m.BbMin), ToMap(m.BbMax));
 
         /// <summary>
         /// #3178: a top (<paramref name="f"/> = 2) or bottom (3) without a chunk — four triangles from the cap's centre,
@@ -218,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3 n = FaceN[f];
             float y = n.y * 0.5f;
             var centre = new Vector3(0f, y, 0f);
-            float edgeV = YFrac(m.At(centre), m.BbMin, m.Ext);
+            float edgeV = FaceV(m, 0, m.At(centre));
             int texel = BodyPaintEdges.EdgeTexel(edgeV, f == 2, BodyPaintKit.Face); // a top shows the row below its edge
             float rowV = BodyPaintEdges.TexelCentre(texel, BodyPaintKit.Face);
             float centreV = rowV + 0.25f / BodyPaintKit.Face; // still that row — keeps the triangle non-degenerate in UV
@@ -248,8 +210,6 @@ namespace BlocksBeyondTheStars.Client
             m.Uvs.Add(new Vector2(rect.xMin + Mathf.Clamp01(u) * rect.width, rect.yMin + Mathf.Clamp01(v) * rect.height));
         }
 
-        private static readonly int[][] ArmChunks = { FaceChunks(BodyPaint.Arms, 0), FaceChunks(BodyPaint.Arms, 1) };
-
         /// <summary>
         /// Where the arms' atlas is read for a point on the avatar's hand (<paramref name="hand"/>) or forearm: the first-person
         /// glove and sleeve (<see cref="HeldHandLook"/>) wear the same painting on many small pieces. <paramref name="share"/>
@@ -261,26 +221,17 @@ namespace BlocksBeyondTheStars.Client
         public static Vector2 PaintedArmUv(int row, bool hand, int side, Vector3 share)
         {
             const float border = 0.25f / BodyPaintKit.Face;
-            PaintedArmBox(out var min, out var max);
-            var p = (hand ? ArmHandCenter : ArmLowerCenter) + Vector3.Scale(share, hand ? ArmHandSize : ArmLowerSize);
-            if (ArmChunks[row][side] < 0)
+            var box = PaintedArm(row, hand);
+            var (min, max) = AvatarPaintMap.BoundsOf(box.Part, row);
+            var chunks = AvatarPaintMap.ChunksOf(box.Part, row);
+            var p = box.Center + (ToMap(share) * box.Size);
+            if (chunks[side] < 0)
             {
                 side = row == 0 ? 1 : 0; // the outer side: −x on the left arm, +x on the right
             }
 
-            float across = side switch
-            {
-                0 => Mathf.InverseLerp(min.z, max.z, p.z),
-                1 => Mathf.InverseLerp(max.z, min.z, p.z),
-                5 => Mathf.InverseLerp(min.x, max.x, p.x),
-                _ => Mathf.InverseLerp(max.x, min.x, p.x),
-            };
-            return RectUv(BodyPaintKit.ChunkRect(BodyPaint.Arms, ArmChunks[row][side]), Mathf.Clamp(across, border, 1f - border),
-                Mathf.Clamp(Mathf.InverseLerp(min.y, max.y, p.y), border, 1f - border));
+            return RectUv(BodyPaintKit.ChunkRect(BodyPaint.Arms, chunks[side]), Mathf.Clamp(AvatarPaintMap.Across(side, p, min, max), border, 1f - border),
+                Mathf.Clamp(AvatarPaintMap.Up(side, p, min, max), border, 1f - border));
         }
-
-        private static float XFrac(Vector3 p, Vector3 bbMin, Vector3 ext) => ext.x > 0f ? (p.x - bbMin.x) / ext.x : 0.5f;
-
-        private static float YFrac(Vector3 p, Vector3 bbMin, Vector3 ext) => ext.y > 0f ? (p.y - bbMin.y) / ext.y : 0.5f;
     }
 }

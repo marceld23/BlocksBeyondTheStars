@@ -157,6 +157,7 @@ public sealed class WhatsNewSourceTests : IDisposable
     [InlineData("-captureClip")]
     [InlineData("-capturePoster")]
     [InlineData("-captureEditors")]
+    [InlineData("-captureMenus")]
     [InlineData("-captureTestPilot")]
     [InlineData("-perfProbe")]
     [InlineData("-PERFPROBE")]
@@ -177,7 +178,7 @@ public sealed class WhatsNewSourceTests : IDisposable
     public void EveryUnattendedFlag_IsListed()
     {
         Assert.Equal(
-            new[] { "-captureShots", "-captureClip", "-capturePoster", "-captureEditors", "-captureTestPilot", "-perfProbe" },
+            new[] { "-captureShots", "-captureClip", "-capturePoster", "-captureEditors", "-captureMenus", "-captureTestPilot", "-perfProbe" },
             WhatsNewSource.UnattendedRunFlags);
     }
 

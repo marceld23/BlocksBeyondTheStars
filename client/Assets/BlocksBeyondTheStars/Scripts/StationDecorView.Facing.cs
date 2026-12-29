@@ -110,7 +110,7 @@ namespace BlocksBeyondTheStars.Client
             var engines = new List<(int X, int Y, int Z)>();
             foreach (var kv in ship.Cells)
             {
-                if (ShipExhausts.IsEngineBlock(Game.Content.BlockById(kv.Value)?.Key))
+                if (HullDetails.IsEngine(Game.Content, kv.Value, kv.Key, ship.Shapes))
                 {
                     engines.Add((kv.Key.X, kv.Key.Y, kv.Key.Z));
                 }

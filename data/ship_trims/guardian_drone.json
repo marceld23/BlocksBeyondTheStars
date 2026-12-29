@@ -1,0 +1,29 @@
+{
+  "cells": [
+    {"x": 0, "y": 0, "z": 2, "form": 5, "yaw": 3, "up": 1},
+    {"x": 2, "y": 0, "z": 2, "form": 5, "yaw": 1, "up": 1},
+    {"x": 0, "y": 0, "z": 3, "form": 5, "yaw": 3, "up": 1},
+    {"x": 2, "y": 0, "z": 3, "form": 5, "yaw": 1, "up": 1},
+    {"x": 0, "y": 0, "z": 4, "form": 246, "up": 1},
+    {"x": 1, "y": 0, "z": 4, "form": 5, "up": 1},
+    {"x": 2, "y": 0, "z": 4, "form": 246, "yaw": 1, "up": 1},
+    {"x": 0, "y": 4, "z": 0, "form": 246},
+    {"x": 1, "y": 4, "z": 0, "form": 5},
+    {"x": 2, "y": 4, "z": 0, "form": 246, "yaw": 1},
+    {"x": 0, "y": 4, "z": 1, "form": 5, "yaw": 3},
+    {"x": 2, "y": 4, "z": 1, "form": 5, "yaw": 1},
+    {"x": 0, "y": 4, "z": 2, "form": 5, "yaw": 3},
+    {"x": 2, "y": 4, "z": 2, "form": 5, "yaw": 1},
+    {"x": 0, "y": 4, "z": 3, "form": 5, "yaw": 3},
+    {"x": 2, "y": 4, "z": 3, "form": 5, "yaw": 1},
+    {"x": 0, "y": 4, "z": 4, "form": 246, "yaw": 3},
+    {"x": 1, "y": 4, "z": 4, "form": 5, "yaw": 2},
+    {"x": 2, "y": 4, "z": 4, "form": 246, "yaw": 2},
+    {"x": -1, "y": 1, "z": 4, "form": 239, "yaw": 1, "up": 3, "block": "light_red", "part": true},
+    {"x": 3, "y": 1, "z": 4, "form": 239, "yaw": 1, "up": 2, "block": "light_red", "part": true},
+    {"x": -1, "y": 2, "z": 1, "form": 240, "yaw": 1, "up": 3, "block": "iron_wall", "tint": 4869976, "part": true},
+    {"x": 3, "y": 2, "z": 1, "form": 240, "yaw": 1, "up": 2, "block": "iron_wall", "tint": 4869976, "part": true},
+    {"x": -1, "y": 3, "z": 0, "form": 244, "up": 3, "block": "iron_wall", "tint": 4869976, "part": true},
+    {"x": 3, "y": 3, "z": 0, "form": 244, "up": 2, "block": "iron_wall", "tint": 4869976, "part": true}
+  ]
+}

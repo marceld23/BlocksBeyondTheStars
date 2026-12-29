@@ -108,7 +108,8 @@ namespace BlocksBeyondTheStars.Client
                 default: // twin_pulse — short glowing pulses, alternating between the wings
                 {
                     float side = (_alternate++ & 1) == 0 ? -1f : 1f;
-                    var wing = ship.TransformPoint(new Vector3(
+                    var open = ship.GetComponentInChildren<OpenCockpitPilot>(); // #4785: a hull its pilot looks at shoots from its wing tips
+                    var wing = open != null ? open.WingMuzzle(side) : ship.TransformPoint(new Vector3(
                         shipLocal.center.x + side * shipLocal.extents.x * 0.7f, shipLocal.center.y, shipLocal.max.z - shipLocal.extents.z * 0.3f));
                     FxKit.Flash(wing, core, 0.9f, 0.08f);
                     float speed = look.Speed > 0f ? look.Speed : 190f;

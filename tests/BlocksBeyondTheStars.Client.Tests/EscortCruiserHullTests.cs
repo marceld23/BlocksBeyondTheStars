@@ -42,7 +42,7 @@ public sealed class EscortCruiserHullTests
     [Fact]
     public void TheOutside_IsMadeOfTheShipsOwnBlocks_AndTheInsideStaysClosed()
     {
-        var ship = GiantShipGenerator.BuildIntact(Content.GetGiantShip(CruiserWreckRules.TemplateKey)!, Content);
+        var ship = GiantShipGenerator.BuildIntact(Content.GetGiantShip(CruiserWreckRules.TemplateKey)!, Content).WithTrim(lights: true); // #4766
         ushort glass = Id("glass"), clear = Id("glass_clear");
         int doors = 0;
         foreach (var (x, y, z) in SeenCells())
@@ -142,6 +142,40 @@ public sealed class EscortCruiserHullTests
         }
 
         Assert.Equal(6, Hull.Skin.Select(f => (f.Axis, f.Positive)).Distinct().Count());
+    }
+
+    /// <summary>#4766: the near picture has its slopes, small parts and red lights; the far skin, the count of open faces and what a
+    /// shot meets are those of the plain ship.</summary>
+    [Fact]
+    public void TheTrim_IsInTheNearPictureOnly()
+    {
+        var content = TestContent.Fresh();
+        content.GetGiantShip(CruiserWreckRules.TemplateKey)!.HullTrim = false;
+        var plain = EscortCruiserHull.Build(content)!;
+        int slopes = 0, lights = 0, parts = 0;
+        for (int x = 0; x < Hull.Width; x++)
+            for (int y = 0; y < Hull.Height; y++)
+                for (int z = 0; z < Hull.Length; z++)
+                {
+                    slopes += Hull.ShapeAt(x, y, z) != plain.ShapeAt(x, y, z) && plain.BlockAt(x, y, z) != 0 ? 1 : 0;
+                    bool part = Hull.BlockAt(x, y, z) != 0 && plain.BlockAt(x, y, z) == 0;
+                    parts += part ? 1 : 0;
+                    lights += part && Hull.BlockAt(x, y, z) == Id("light_red") ? 1 : 0;
+                    Assert.True(plain.BlockAt(x, y, z) == 0 || Hull.BlockAt(x, y, z) != 0, $"no hole at {x},{y},{z}");
+                }
+
+        _output.WriteLine($"{slopes} formed cells, {parts} parts, {lights} of them red lights, {Hull.Chunks.Count} chunks (plain {plain.Chunks.Count})");
+        Assert.InRange(slopes, 700, 1600);
+        Assert.InRange(parts, 20, 300);
+        Assert.InRange(lights, 2, 60);
+        Assert.Equal(plain.OpenFaces, Hull.OpenFaces);
+        Assert.Equal(plain.Skin.Sum(Area), Hull.Skin.Sum(Area));
+        Assert.Equal(plain.Skin.Count, Hull.Skin.Count);
+        for (float y = -Half.Y; y <= Half.Y; y += 0.5f)
+            for (float z = -Half.Z; z <= Half.Z; z += 0.5f)
+            {
+                Assert.Equal(plain.DistanceToHull(new Vector3f(-40f, y, z), new Vector3f(1f, 0f, 0f)), Hull.DistanceToHull(new Vector3f(-40f, y, z), new Vector3f(1f, 0f, 0f)));
+            }
     }
 
     [Fact]

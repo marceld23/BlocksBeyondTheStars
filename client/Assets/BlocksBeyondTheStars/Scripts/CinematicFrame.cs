@@ -398,6 +398,28 @@ namespace BlocksBeyondTheStars.Client
             return img;
         }
 
+        /// <summary>The film is over: the frame stays behind as a black cover that opens over what comes next, then it is gone. Nobody
+        /// else touches it from here on.</summary>
+        public void OpenAndLeave(float seconds)
+        {
+            SetCaption(string.Empty, 0f);
+            SetHint(string.Empty, 0f);
+            SetFlash(0f);
+            SetLetterbox(0f);
+            StartCoroutine(Open(seconds));
+        }
+
+        private System.Collections.IEnumerator Open(float seconds)
+        {
+            for (float left = seconds; left > 0f; left -= Mathf.Min(Time.unscaledDeltaTime, 0.05f)) // the first frame of a screen is a long one
+            {
+                SetFade(CinematicTimeline.EaseInOut(left / seconds));
+                yield return null;
+            }
+
+            Destroy(gameObject);
+        }
+
         private void OnDestroy()
         {
             // The canvas is a root-level sibling (CreateCanvas) — take it down with the frame.

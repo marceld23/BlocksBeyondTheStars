@@ -77,6 +77,17 @@
     "startModules": [ "cockpit", "reactor", "life_support", "workshop", "medbay", "quarters", "cargo_hold_basic", "ship_cannon_1", "scatter_cannon" ]
   },
   {
+    "key": "star_dart", "nameKey": "ship.star_dart.name", "descriptionKey": "ship.star_dart.desc",
+    "baseHull": 50, "baseShield": 20,
+    "flightSpeed": 1.4, "handling": 1.9, "boostPower": 1.8, "boostSeconds": 3.5,
+    "interiorWidth": 3, "interiorLength": 15, "height": 4,
+    "layout": "ship_star_dart",
+    "openCockpit": true,
+    "requiredBlueprint": "ship_star_dart",
+    "craftCost": [ { "item": "titanium_plate", "count": 14 }, { "item": "cable", "count": 8 }, { "item": "energy_cell_1", "count": 3 }, { "item": "glass", "count": 3 }, { "item": "light_alloy", "count": 4 }, { "item": "circuit_board", "count": 2 } ],
+    "startModules": [ "cockpit", "reactor", "life_support", "cargo_hold_small", "ship_laser_basic" ]
+  },
+  {
     "key": "guardian_drone", "nameKey": "ship.guardian_drone.name", "descriptionKey": "ship.guardian_drone.desc",
     "baseHull": 60, "baseShield": 40,
     "flightSpeed": 1.9, "handling": 1.9, "weaponDamage": 1.3, "boostPower": 2.0, "boostSeconds": 5.0,

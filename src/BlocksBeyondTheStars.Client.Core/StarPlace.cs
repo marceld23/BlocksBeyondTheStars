@@ -8,14 +8,18 @@ namespace BlocksBeyondTheStars.Client;
 
 /// <summary>
 /// How much of a place the system's star is in one flight scene (#4725): the radius of its ball and the limit no ship and no suit
-/// gets behind. The star is as big as there is room for. The launch column and the stations never give way to it, a planet hardly does
-/// (<see cref="PlanetGive"/>); moons and asteroids do. Where even a small ball has no room (a moon right beside the star, the
+/// gets behind. The star is as big as there is room for, and no bigger than <see cref="LaunchShare"/> allows. The launch column and
+/// the stations never give way to it, a planet hardly does (<see cref="PlanetGive"/>); moons and asteroids do. Where even a small ball has no room (a moon right beside the star, the
 /// Guardian finale on it) there is neither ball nor limit, and the star stays the picture in the sky.
 /// </summary>
 public readonly struct StarPlace
 {
     /// <summary>The largest and the smallest ball. Planets are drawn with a radius of 23 to 31; a sun should not look smaller.</summary>
     public const float MaxBall = 48f, MinBall = 12f;
+
+    /// <summary>The ball's radius is at most this share of the star's distance from the launch point (#4757): from there the star fills
+    /// 29 degrees of the view at most, also from the first orbit and from a moon on the star's side of its planet.</summary>
+    public const float LaunchShare = 0.25f;
 
     /// <summary>The limit lies this far outside the ball, as a planet's shell does.</summary>
     public const float LimitMargin = SystemBodyLayout.KeepOutMargin;
@@ -79,7 +83,8 @@ public readonly struct StarPlace
     public static StarPlace Settle(float starX, float starZ, Span<float> x, Span<float> z, ReadOnlySpan<float> radius,
         ReadOnlySpan<bool> planet, float homeRadius, ReadOnlySpan<int> homeMoons, float otherRoom = float.MaxValue)
     {
-        float firm = Math.Min(otherRoom, RoomBesideHome(starX, starZ, homeRadius));
+        float launch = MathF.Sqrt((starX * starX) + (starZ * starZ));
+        float firm = Math.Min(Math.Min(otherRoom, (launch * LaunchShare) + LimitMargin), RoomBesideHome(starX, starZ, homeRadius));
         var place = Within(Math.Min(firm, RoomBesideBodies(starX, starZ, x, z, radius, homeMoons, planet)));
         float[] fromX = x.ToArray(), fromZ = z.ToArray();
         Separate(x, z, radius, homeRadius, homeMoons, 0f, 0f, 0f);

@@ -31,10 +31,18 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2255: cells changed since the view last meshed this ship — only their chunks are re-meshed.</summary>
         public readonly HashSet<Vector3i> DirtyCells = new();
 
+        private bool? _openCockpit;
+
+        /// <summary>Whether this ship has an open cockpit instead of a cabin (<see cref="OpenSeat"/>), read once from the blocks and
+        /// again after one of them changed.</summary>
+        public bool OpenCockpit(BlocksBeyondTheStars.Shared.Content.GameContent content)
+            => _openCockpit ??= OpenSeat.TryFind(Cells, Shapes, content, out _);
+
         public BlockId Get(Vector3i local) => Cells.TryGetValue(local, out var b) ? b : BlockId.Air;
 
         public void Set(Vector3i local, BlockId block)
         {
+            _openCockpit = null;
             if (block.IsAir)
             {
                 Cells.Remove(local);
@@ -63,6 +71,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<string, LandedShipModel> _built = new();                         // the model each root was meshed from
         private readonly Dictionary<string, Dictionary<ChunkCoord, GameObject>> _chunks = new();     // #2255: each ship's chunk objects
         private ShipTransitView _shipTransit;                                                        // #3177: other ships' lift-offs
+        private LandedHullDetails _details;                                                          // #4763, #4764: bells and raised plates
         private bool _subscribed;
         private bool _dirty;
 
@@ -76,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
             if (!_subscribed)
             {
                 Game.LandedShipsChanged += () => _dirty = true;
+                _details = new LandedHullDetails(Game);
                 _subscribed = true;
                 _dirty = true;
             }
@@ -85,6 +95,8 @@ namespace BlocksBeyondTheStars.Client
                 _dirty = false;
                 Reconcile();
             }
+
+            RenewDetailsOfPosters();
 
             // Round worlds: keep each parked ship drawn at the copy nearest the player (same seam handling
             // as the world chunks; cheap — a handful of objects).
@@ -129,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
                 _roots.Remove(id);
                 _built.Remove(id);
                 _chunks.Remove(id);
+                _details.Forget(id);
             }
 
             foreach (var m in Game.LandedShips.Values)
@@ -145,15 +158,35 @@ namespace BlocksBeyondTheStars.Client
                 {
                     _built[m.StructureId] = m;
                     m.DirtyCells.Clear();
+                    _details.Renew(m);
                     BuildShip(m, root, null);
                 }
                 else if (m.DirtyCells.Count > 0)
                 {
-                    BuildShip(m, root, AffectedChunks(m.DirtyCells));
+                    var chunks = _details.Renew(m); // the plates and bells the change took or gave
+                    chunks?.UnionWith(AffectedChunks(m.DirtyCells));
+                    BuildShip(m, root, chunks);
                     m.DirtyCells.Clear();
                 }
             }
         }
+
+        /// <summary>#4764: a poster on the outside of a parked ship takes the raised plates off its place, and gives them back when it
+        /// comes down.</summary>
+        private void RenewDetailsOfPosters()
+        {
+            string id = _details?.TakePosterChange();
+            if (id != null && _built.TryGetValue(id, out var ship) && _roots.TryGetValue(id, out var root) && root != null)
+            {
+                var chunks = _details.Renew(ship);
+                if (chunks == null || chunks.Count > 0)
+                {
+                    BuildShip(ship, root, chunks);
+                }
+            }
+        }
+
+        private void OnDestroy() => _details?.Release();
 
         /// <summary>The scene object of a parked ship (null when it is not built) — #3140: the own touchdown hides it while a
         /// render-only stand-in sinks onto the pad.</summary>
@@ -325,7 +358,8 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                var (mesh, collider) = ChunkMesher.Build(chunk, Game.Content, CellAt, Game.Atlas, paintTint: paint, lights: lights, worldShape: WorldShape);
+                var (mesh, collider) = ChunkMesher.Build(chunk, Game.Content, CellAt, Game.Atlas, paintTint: paint, lights: lights, worldShape: WorldShape,
+                    hull: _details.Of(m.StructureId));
                 if (mesh.vertexCount == 0)
                 {
                     continue;

@@ -13,10 +13,10 @@ rig in [CREATURE_RIG.md](CREATURE_RIG.md).
 root (feet on the ground, the caller's position, yaw and scale)
 └─ Hips            origin pivot — turns about the hip joints (0, 0.92, 0), dips and sways
    ├─ Pelvis, waist battery …
-   ├─ LegLeft / LegRight (hip pivots) → Upper, Knee → Lower, KneeJoint, Ankle → Foot
+   ├─ LegLeft / LegRight (hip pivots) → Upper, Knee → Lower, KneeJoint (machines), Ankle → Foot
    └─ UpperBody    origin pivot — turns about the waist (0, 1.06, 0): lean, counter-rotation, bow
-      ├─ Abdomen, Chest, Shoulders, Neck, Head (face, hair, helmet), suit pack and panel, chest plates …
-      └─ ArmLeft / ArmRight (shoulder pivots) → Upper, Elbow → Lower, ElbowJoint, Hand
+      ├─ Abdomen, Chest, Neck, Head (face, hair, helmet), suit pack and panel, chest plates, ShoulderL/R (under a chest piece) …
+      └─ ArmLeft / ArmRight (shoulder pivots) → Upper, ShoulderCap, Elbow → Lower, ElbowJoint, Hand
 ```
 
 **Origin pivots.** `Hips`, `UpperBody` and the two `Ankle`s sit at their parent's origin and turn about a point by moving
@@ -53,7 +53,9 @@ leg furthest forward), 0.5 its toe-off (furthest back).
 
 **Standing** (`StandBody`): the weight rests on one leg for a while and moves over to the other (`HumanGait.IdleShift`, a
 clamped slow sine): the hips over the standing foot, the free hip a little lower, the free knee eased 9° and its foot a
-little forward; a breath in the upper body. Arms and head keep their old idle sway and look-around.
+little forward; a breath in the upper body. Arms and head keep their old idle sway and look-around. Both knees rest a little bent
+(`People/RestPose.cs`: thigh −9°, knee 18°, a machine half of it), so a leg shows its knee while it stands. The foot stays under the
+hip and its sole rises one centimetre; the sole is four deep in the ground.
 
 **Poses with their own body** — asleep, seated, climbing, crouched, gliding, swimming, airborne, the sit emote, defeated —
 ease the body motion out over a fraction of a second (`_walkBody`, `_idleBody`), so they look exactly as before.
@@ -65,14 +67,56 @@ asymmetry, a rest bend of the elbows, a bounce (× 0.7–1.35), a lean, how far 
 speed and phase. The seed is the look seed `Build(…, variantSeed)` already gets — the face seed — so a villager walks the
 same way on every client and every visit. Seed 0 (players, previews, androids) walks `GaitStyle.Neutral`.
 
-## 4. Joints (#3885)
+## 4. Joints (#3885, #4775)
 
-A joint block at each knee and elbow (`AvatarArmourFit.KneeJoint` 0.23 × 0.13 × 0.21, `ElbowJoint` 0.17 × 0.12 × 0.17),
-centred on the pivot and turning with the lower limb: it fills the wedge a bend opens and stands half a centimetre proud
-of the limb at its sides (and of the shin in front). Its material is the limb's colour × 0.78 (`JointTone`); a machine's
-is dark servo metal (`ServoTone`). Painted limbs paint the joint too (it is registered with the limb's body paint, inside
-the limb's paint box, so a painting maps as before). `AvatarArmourFitTests` holds it clear of every plate, pad and limb
-face (no flicker) and inside the plates and pads that cover it.
+All boxes are in `AvatarArmourFit`, in the frame of the pivot they hang on. The pivots, the hands, the feet and every height are the
+old ones; only the ends at the joints grew.
+
+- **Elbow and knee.** The two boxes of a limb run past the joint into each other: the upper arm 5 cm, the forearm 6.5 cm, the thigh
+  5 cm, the shin 8 cm. Bent up to about 90° the outside of the joint stays closed and shows a corner. The thigh is wider than the shin
+  (0.22 to 0.20), so its end is an edge over the shin; that edge is the knee.
+- **Elbow band** (`ElbowJoint` 0.17 × 0.09 × 0.17): turns with the forearm and lies over the outer corner. On clothes it is dark grey
+  (`BandTone`), on a machine servo metal (`ServoTone`). On a figure with a body painting it carries the painting, as the old block did,
+  or the sleeve's colour × 0.78 (`JointTone`). Bent beyond about 85° the corner of the sleeve looks out of the band by a finger's width.
+- **Knee block** (`KneeJoint` 0.23 × 0.13 × 0.21): only on a machine.
+- **Shoulder.** Without a chest piece a cap (`ShoulderCap`) hangs on the arm and turns with it, up to 90°: an arm that goes on up
+  leaves it level (`PlaceShoulderCaps`). Its outer side is a centimetre inside the sleeve, where the block's was, so the upper end of a
+  painted arm shows beside the shoulder as it always did. With a chest piece the old block on
+  the body is drawn, because every chest and shoulder plate is fitted to it. The cap shows the painting of the block
+  (`AvatarPaintMap.Of`), so a painted shoulder keeps its picture.
+- **Neck** (`Neck`): a box from the chest into the head, in the skin or in the suit's colour.
+
+`ApplyJointsVisible` picks the parts. `FigureJointsTests` calculates the corner of a bent limb for every pose, the seat of a chair and
+of an open cockpit (thigh −85°, knee 80°) among them. `AvatarArmourFitTests` holds the parts clear of every plate, pad and limb face
+(no flicker) and inside the plates and pads that cover them.
+
+### The head and its limits (#4776)
+
+The head turns about the neck (`People/HeadLimits.cs`: 1.66 up, 3 cm back), not about its own middle, so it nods and tilts instead of
+rolling on the collar. `AvatarHead.Pose` adds the look, the gestures and the idle sway and then clamps the **sum** once: down 40°, up
+45°, tilt 10°, sideways 60° bare, 45° in a helmet, 30° in a collar, a hood or over a chest plate. Looking far down or up leaves less
+room sideways, so a chin does not go through a shoulder. Swimming may look up 55°; a defeated figure hangs its head by 42°. The upper
+body turns by up to 20°, in a chest piece 8°. `HeadLimitsTests` has the numbers. The control panel on a suit's chest is drawn back into
+the chest between 12° and 20° down (`HeadLimits.PanelIn`): a helmet's chin bar goes over that place, and the panel would stand in the
+opening before the mouth. The hand that shades the eyes (`LookUp`) is fitted to
+this neck.
+
+### Edges (#4777)
+
+`BevelBuild` cuts a flat bevel of 45° along every edge: 6 % of a part's thinnest side (`GameLook.AvatarRound`), on a painted part at
+most one dot of the painting. The strips read the painting at the sharp box, so no dot moves. Potato and the far stage draw the plain
+boxes. Animals and tools keep their round edges.
+
+### Clothes (#4777)
+
+`People/FigureClothes.cs` decides who wears sewn clothes: every figure **without** a painting on its body that is not a machine, a
+visitor from another world or a DISTRU worker (a closed suit). Such a figure gets the cloth, the grey elbow bands and boots at 78 % of the trousers' colour.
+A figure with a painting keeps every colour and every dot. The cloth is two grey tiles of 64 × 64,
+`Resources/textures/avatar_cloth_body.bytes` and `avatar_cloth_arm.bytes`: a few long seams and a soft hem, multiplied with the chosen
+colour. `tools/ai-assets/draw_avatar_cloth.py` draws them (`--check` compares). The helmet, the collar and a suited neck are a material
+of their own and keep the suit's weave (`_shell`); under the hood of a closed suit they take that suit's tone, so no strip of the own
+colour shows between hood and jacket (`TintShell`). A texture pack that brings its own `avatar_suit` is shown everywhere, without the
+seams. The switch between the two looks is in `AvatarColours`.
 
 ## 5. Machines (#3886)
 
@@ -91,9 +135,36 @@ cap is deliberate: the route stepping and its world sweep are tuned to 0.9, and 
 at the foot of a one-wide staircase until the fallback had to set it down (`BaseResidentsUpstairsTests`). The client gets
 no new field: the figure's walk follows the speed it measures. See [NPC_ROUTINES.md](NPC_ROUTINES.md) §8.
 
-## 7. Cost
+## 7. Colours, paintings and the head's own classes (#4773, #4774, #4778, #4779)
 
-Per figure: four joint cubes and four origin pivots more, two materials; per frame a dozen trigonometric calls and four
+- **The colours are the chosen ones** (`AvatarColours`). Skin, hair, face, clothes, boots and the suit go to the shader as they
+  are; Unity converts a material's colour itself. `PlayerAvatar.BodyLit` makes such a material. Until #4773 the figures converted
+  them once more, so jeans were black and brown skin was red. **A figure with a painting on its body keeps the old, darker tones**
+  on its plain parts, because its skin was painted beside them.
+  The first-person hand always showed the chosen colour: `HeldItem.HandMaterial` stores it in linear and `Viewmodel.ShowSuitColour`
+  puts it right when the hand is shown. Correct it in one place only, or the hand turns pastel.
+  `AvatarPaintMap.IsPainted` decides: one painting of torso, arms, legs or helmet is enough, a drawn face does not count.
+  Gear, tools and the lamps of a uniform take `OwnLit` and look as before, and so does the DISTRU worker, who is nothing but a
+  closed suit a player can wear.
+- **Where a painting lies** is `Client.Core/AvatarPaintMap.cs`, a table of numbers fixed for good: the boxes the skins were painted
+  on. It is not taken from the cubes. A cube that gets another size or place is registered with the place it has now
+  (`RegisterPaint(go, center)`) and shows what lies there in the old box, so no dot moves. `AvatarPaintMapTests` holds a literal
+  copy and compares every dot of every template and pioneer skin.
+- **The head** (`AvatarHead`): the look (`SetLookYaw`, `SetLookPitch`), the tilt (`SetHeadTilt`), the upper body's turn
+  (`SetUpperBodyTurn`, the look keeps its direction) and the gestures nod, shake and look up. The gestures come **on top of** the
+  look (`Feel/HeadGestures.cs`), so a villager shakes its head at the one it looks at. They play standing, on a chair and in a
+  train, and stop asleep, on a ladder and when defeated.
+- **The face** (`AvatarFace`, `PlayerAvatar.Face`) owns the cubes of the stock face and is the only one that shows or hides them. The
+  brow is two halves that read as one bar at rest on a player; villagers have two separate brows. The moods, lids and the talking
+  mouth are in [GAME_FEEL.md](GAME_FEEL.md) §5.
+- **Awake in bed** (`SetAwakeInBed`): somebody ill lies down with the eyes half open and turns the head a little on the pillow to a
+  visitor (`HeadGestures.OnPillow`); there is no "z z z" over them.
+
+## 8. Cost
+
+Per figure: two joint cubes and four origin pivots more, four materials. A bald villager is 28 parts: 2688 vertices and 1232
+triangles near by, 672 and 336 far away and on Potato (`AvatarJointsEditModeTests`); a bevelled box has 96 vertices and 44 triangles
+(a round-edged one had 216 and 300), a plain one 24 and 12; per frame a dozen trigonometric calls and eight
 transform writes. The curves are evaluated for every figure every frame as before (there is no humanoid LOD).
 
 ## Tests
@@ -101,6 +172,9 @@ transform writes. The curves are evaluated for every figure every frame as befor
 - `tests/BlocksBeyondTheStars.Client.Tests/HumanGaitTests.cs` — the curves: knee timing and depth, elbow, foot roll, body
   dip, sway and turn, the phase against the rig's swing, the styles, the idle shift, machines' liveliness.
 - `tests/BlocksBeyondTheStars.Client.Tests/AvatarArmourFitTests.cs` — the joint blocks against limbs, plates and pads.
+- `tests/BlocksBeyondTheStars.Client.Tests/FigureJointsTests.cs`, `HeadLimitsTests.cs`, `FigureClothesTests.cs` — section 4.
 - `tests/BlocksBeyondTheStars.Tests/SettlementNpcTests.cs` `EveryVillager_WalksAtItsOwnPace_MachinesAtTheSharedOne`.
-- Unity EditMode: `AvatarBodyMotionEditModeTests` (the parts on their pivots, the walking body and level stance foot, a
-  still seated body, a stiffer machine) and `AvatarKneeBendEditModeTests` (no knee ever folds forward).
+- `tests/BlocksBeyondTheStars.Client.Tests/AvatarPaintMapTests.cs`, `HeadGesturesTests.cs`, `Feel/FaceExpressionsTests.cs`, `Feel/FaceMotionTests.cs` — section 7.
+- Unity EditMode: `AvatarFaceEditModeTests` (section 7 on the real rig), `AvatarBodyMotionEditModeTests` (the parts on their pivots, the walking body and level stance foot, a
+  still seated body, a stiffer machine), `AvatarKneeBendEditModeTests` (no knee ever folds forward) and `AvatarJointsEditModeTests` (which
+  joints are drawn, the head about the neck, the knee at rest and on a seat, what a villager costs).

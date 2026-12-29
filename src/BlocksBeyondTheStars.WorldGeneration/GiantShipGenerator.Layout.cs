@@ -18,8 +18,10 @@ public sealed class GiantSpaceLayout
     private readonly Dictionary<int, (int Tint, int Glow)> _mods;
     private readonly Dictionary<int, int> _shapes;
 
-    internal GiantSpaceLayout(string key, VoxelGrid grid, IReadOnlyList<SettlementMarker> markers, Vector3i entrance, int intactCells)
+    internal GiantSpaceLayout(string key, VoxelGrid grid, IReadOnlyList<SettlementMarker> markers, Vector3i entrance, int intactCells,
+        GiantShipTrim? trim = null)
     {
+        Trim = trim;
         Key = key;
         Width = grid.W;
         Height = grid.H;
@@ -34,6 +36,17 @@ public sealed class GiantSpaceLayout
         {
             SolidCells += b != 0 ? 1 : 0;
         }
+    }
+
+    /// <summary>#4766: the ship's trim, not laid yet: whoever finishes the ship lays it as the last step (the decay of a wreck,
+    /// the flying cruiser). Null for a ship without one, and for a wreck that is built plain.</summary>
+    public GiantShipTrim? Trim { get; }
+
+    /// <summary>Lays <see cref="Trim"/> over this layout itself, for a preview or a dump that shows the wreck without its decay.</summary>
+    public GiantSpaceLayout WithTrim(bool lights = false)
+    {
+        Trim?.Lay(Blocks, _mods, _shapes, lights);
+        return this;
     }
 
     /// <summary>The giant ship's template key.</summary>

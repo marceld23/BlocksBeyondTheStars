@@ -25,6 +25,20 @@ public sealed class BuiltInBitmapFormsClientTests
         }
     }
 
+    /// <summary>#4765: a ship carries a couple of dozen of these, so each one stays a handful of boxes.</summary>
+    [Theory]
+    [InlineData(BlockShape.HullVent, 8)]
+    [InlineData(BlockShape.GunBarrel, 5)]
+    [InlineData(BlockShape.GunMuzzle, 8)]
+    [InlineData(BlockShape.Antenna, 7)]
+    [InlineData(BlockShape.PipeRun, 5)]
+    [InlineData(BlockShape.RunningLight, 4)]
+    public void TheShipParts_AreAHandfulOfBoxes(BlockShape shape, int most)
+    {
+        int boxes = ShapeColourSlots.VisibleBoxes(BuiltInBitmapForms.Of((int)shape)!.Voxels, true).Count;
+        Assert.True(boxes <= most, $"{shape}: {boxes} boxes");
+    }
+
     [Fact]
     public void TheFormBook_NeverTakesABuiltInBitmapIndex()
     {

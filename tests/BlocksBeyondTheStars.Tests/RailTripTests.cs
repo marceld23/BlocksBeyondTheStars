@@ -258,7 +258,7 @@ public sealed class RailTripTests
         a.W.TickAt(0.4, 240, until: () => Trip(a, v) is null);
         AllHome(a, npcs);
 
-        // The line changed under the platform (its first pylon mined: the train goes back to the pack): home again.
+        // The line changed under the platform (its first pylon mined: the stop is off the line now): home again.
         a.PlaceTrain(NpcLifeWorld.Cx - 10, "wagon_seats");
         Assert.Equal(v, a.Server.StartRailTripForTest("Westdorf"));
         a.W.TickAt(0.4, 30, until: () => Trip(a, v)?.Phase == "Waiting");
@@ -267,6 +267,33 @@ public sealed class RailTripTests
         a.Home();
         a.W.TickAt(0.4, 240, until: () => Trip(a, v) is null);
         AllHome(a, npcs);
+    }
+
+    [Fact]
+    public void ATrip_FollowsItsLine_WhenANewFirstPylonGivesItAnotherNumber()
+    {
+        // #4755: once with the villager waiting on the platform, once with it aboard.
+        using var a = new RailTravelArena(Content.Value, "rail_trip_renumbered");
+        a.Server.PauseRailTripPlannerForTest();
+        int v = a.Town("Westdorf", RailTravelArena.StopWestX)[0];
+        a.Town("Ostdorf", RailTravelArena.StopEastX);
+        a.PlaceTrain(NpcLifeWorld.Cx - 10, "wagon_seats");
+        int first = Assert.Single(a.Server.RailLinesForTest()).Id;
+        Assert.Equal(v, a.Server.StartRailTripForTest("Westdorf"));
+        a.W.TickAt(0.4, 30, until: () => Trip(a, v)?.Phase == "Waiting");
+        a.Pylon(RailTravelArena.WestX - 4, RailTravelArena.LineZ);
+        a.Home();
+        int second = Assert.Single(a.Server.RailLinesForTest()).Id;
+        Assert.NotEqual(first, second);
+        a.W.TickAt(0.4, 300, until: () => Trip(a, v)?.Phase == "Riding");
+        Assert.Equal(a.TrainId, a.Server.NpcRideForTest(v).TrainId);
+
+        a.Pylon(RailTravelArena.WestX - 7, RailTravelArena.LineZ);
+        a.Home();
+        Assert.NotEqual(second, Assert.Single(a.Server.RailLinesForTest()).Id);
+        Assert.Equal(a.TrainId, a.Server.NpcRideForTest(v).TrainId); // still aboard
+        a.W.TickAt(0.4, 300, until: () => Trip(a, v)?.Phase is not "Riding");
+        Assert.True(Trip(a, v)?.Phase is "ToSight" or "Visiting", $"the trip did not arrive: {Trip(a, v)?.Phase}");
     }
 
     [Fact]
@@ -399,12 +426,13 @@ public sealed class RailTripTests
         Assert.False(Assert.Single(a.Server.NetTrainsForTest()).TakesPassengers);
         Assert.Null(a.Server.StartRailTripForTest());
 
-        // Saved with the train (an appended field) and read back; a record from before the switch takes villagers.
+        // Saved with the train (an appended field, the tenth; the line's pylons follow, #4754) and read back; a record from
+        // before the switch takes villagers.
         string record = a.Server.TrainSaveRecordForTest();
-        Assert.EndsWith(",0", record);
+        Assert.Equal("0", record.Split(',')[9]);
         a.Server.LoadTrainRecordForTest(record);
         Assert.False(a.Server.TrainTakesPassengersForTest(a.TrainId));
-        a.Server.LoadTrainRecordForTest(record.Substring(0, record.LastIndexOf(',')));
+        a.Server.LoadTrainRecordForTest(string.Join(",", record.Split(',').Take(9)));
         Assert.True(a.Server.TrainTakesPassengersForTest(a.TrainId));
         Assert.NotNull(a.Server.StartRailTripForTest());
     }

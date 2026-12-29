@@ -72,7 +72,7 @@ namespace BlocksBeyondTheStars.Client
                 clip = SampleKit.Variant(clip, null, VoiceOp.Dull, 0, tail: 0);
                 level *= VacuumAudio.ContactLevel;
             }
-            else if (Game != null && Game.Aboard)
+            else if (Game != null && Game.InCabin)
             {
                 clip = VoiceTimbre(clip, voice, tail: 1); // the cabin's small metal room (and the voice's age)
             }
@@ -215,7 +215,7 @@ namespace BlocksBeyondTheStars.Client
             return Game != null ? Game.PlayerPosition : Vector3.zero;
         }
 
-        private bool ListenerRoofed() => Game != null && (Game.Aboard || !Game.ExposedToSky);
+        private bool ListenerRoofed() => Game != null && (Game.InCabin || !Game.ExposedToSky);
 
         /// <summary>A solid cell — the world's or a parked ship's — within <see cref="RoofScanCells"/> above the source.</summary>
         private bool SourceRoofed(Vector3 pos)
@@ -276,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
             bool onStation = Game != null && !string.IsNullOrEmpty(Game.StationName);
             bool flying = Game != null && Game.SpaceViewActive && !Game.InEva;
             InVacuum = Game != null && !flying
-                && VacuumAudio.InVacuum(Game.InEva, Game.OnFootInSpace, WorldAirless && !Game.InSpace, Game.Aboard, onStation);
+                && VacuumAudio.InVacuum(Game.InEva, Game.OnFootInSpace, WorldAirless && !Game.InSpace, Game.InCabin, onStation);
 
             _suitTone = _suitTone != null ? _suitTone : LoopSource("suit_room_tone");
             FadeLoop(_suitTone, InVacuum ? bed * VacuumAudio.SuitToneLevel : 0f, 0.5f);
@@ -300,7 +300,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private bool HullRainPlays(string weatherBedId)
-            => Game != null && Game.Aboard && OnPlanet() && weatherBedId is "rain_loop" or "storm_loop" or "drizzle_loop" or "toxic_storm_loop";
+            => Game != null && Game.InCabin && OnPlanet() && weatherBedId is "rain_loop" or "storm_loop" or "drizzle_loop" or "toxic_storm_loop";
 
         private bool ComputeAirless()
         {

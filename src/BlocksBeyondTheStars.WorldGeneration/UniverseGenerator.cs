@@ -23,8 +23,13 @@ public sealed partial class UniverseGenerator
     // System-space flight layout (the star at the origin). Planar disc; tuned so adjacent planets are a
     // short minute-or-so cruise apart at the ship's flight speed. Used by the system-scale flight layer.
     private const float Tau = 6.2831853f;
-    private const float BaseOrbit = 420f;   // first planet's orbit radius
-    private const float OrbitStep = 520f;   // extra radius per planet outward
+
+    /// <summary>The first planet's orbit radius, and the extra radius per planet outward. Everything that hangs in a system is
+    /// placed from them at every start, so a change moves the bodies of existing worlds too; the day level by distance
+    /// (<see cref="SunDistance"/>) and <c>data/systems</c> have to move along. 420 until 2026-12: with the star as a ball one can
+    /// fly to (#4725), it filled more than half of the view from a first orbit (#4757).</summary>
+    public const float BaseOrbit = 670f, OrbitStep = 520f;
+
     private const float OrbitJitter = 140f; // random radial wobble so orbits aren't perfectly spaced
     private const float MoonOrbit = 90f;    // first moon's radius around its planet
     private const float MoonStep = 55f;     // extra radius per moon

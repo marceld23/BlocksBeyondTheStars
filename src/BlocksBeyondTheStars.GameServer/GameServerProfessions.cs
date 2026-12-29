@@ -368,7 +368,7 @@ public sealed partial class GameServer
 
         if (string.IsNullOrEmpty(text))
         {
-            Send(session, new NpcDialogState { NpcId = npc.Id, Name = npc.Name, Text = Localize(session.Locale, "dlg.reporter.r_refused"), End = true });
+            Send(session, new NpcDialogState { NpcId = npc.Id, Name = npc.Name, Text = Localize(session.Locale, "dlg.reporter.r_refused"), Face = FaceOfLine("dlg.reporter.r_refused"), End = true });
             return;
         }
 

@@ -14,8 +14,8 @@ namespace BlocksBeyondTheStars.Client
     /// too"): the real look of the thing, scaled down into the hand, for the first-person <see cref="Viewmodel"/> and every
     /// avatar's hand alike (both go through <see cref="HeldItem.Build"/>).
     /// <list type="bullet">
-    /// <item><b>Vehicles</b> — the speeder / boat hull from the very voxel design the parked vehicle uses
-    /// (<see cref="SpeederView.HullCells"/>), chunk-meshed with the world's block atlas and chunk materials.</item>
+    /// <item><b>Vehicles</b> — the very blocks the parked vehicle is made of (<see cref="VehicleVoxels"/>, #4771), with the world's block
+    /// atlas and chunk materials, in the default hull colour.</item>
     /// <item><b>Plants and slim props</b> — the placed block meshed exactly as the world meshes it (a plant's crossed
     /// cut-out cards, a torch, a crown's leaf shell), in the chunk material that already clips the cut-outs. The wind sway
     /// is switched off (it is in metres, and would whip a 25 cm plant around).</item>
@@ -98,46 +98,35 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool boat = kind == VehicleVoxels.BoatKind;
-            bool own = VehicleVoxels.HasOwnLook(kind); // #4504: the Guardian speeder's own look, with its own dyes
-            var mesh = GetOrBuild("v:" + kind, () =>
-            {
-                if (own)
-                {
-                    BlockId? Block(string key) => content.GetBlock(key) is { } def ? def.NumericId : (BlockId?)null;
-                    var ownCells = VehicleVoxels.GuardianSpeederCells(Block, out var dyes);
-                    return MeshCells(ownCells, content, atlas, null, still: false, dyes: dyes);
-                }
-
-                var cells = SpeederView.HullCells(content, boat);
-                int hull = SpeederView.DefaultHullColor(boat);
-                var paint = ShipMeshBuilder.HullPaint(content,
-                    new Color(((hull >> 16) & 0xFF) / 255f, ((hull >> 8) & 0xFF) / 255f, (hull & 0xFF) / 255f));
-                return MeshCells(cells, content, atlas, paint, still: false);
-            });
+            string cacheKey = "v:" + kind + ":" + HullDetails.LevelNow; // another preset draws more or fewer details
+            var mesh = GetOrBuild(cacheKey, () => VehicleMesh(kind, boat, content, atlas));
             if (mesh == null)
             {
                 return false;
             }
 
             var node = NewNode(holder, transparent != null ? new[] { opaque, transparent } : new[] { opaque });
-            Lease(node, "v:" + kind);
+            Lease(node, cacheKey);
             node.GetComponent<MeshFilter>().sharedMesh = mesh;
             Place(node.transform, mesh, VehicleSize, VehicleAnchor, VehicleTurn, root: false);
             if (!boat)
             {
-                // The two engine glows at the stern, in the hull's own (design) frame — the node carries the scale.
-                foreach (var glow in SpeederView.EngineGlows)
+                // The two engine glows in the bells, in the hull's own (design) frame — the node carries the scale.
+                var light = VehicleVoxels.HasOwnLook(kind) ? GuardianSpeederLook.Blue : EngineGlow;
+                foreach (var glow in SpeederView.BellGlows)
                 {
-                    HeldItem.GlowPart(node.transform, glow - SpeederView.SpeederMeshOffset, Vector3.one * 0.18f, EngineGlow);
+                    HeldItem.GlowPart(node.transform, glow - SpeederView.SpeederMeshOffset, Vector3.one * 0.18f, light);
                 }
             }
 
-            if (own)
-            {
-                GuardianSpeederLook.AttachParts(node.transform, -SpeederView.SpeederMeshOffset); // #4504: barrel + blue lights
-            }
-
             return true;
+        }
+
+        private static Mesh VehicleMesh(string kind, bool boat, BlocksBeyondTheStars.Shared.Content.GameContent content, BlockTextureAtlas atlas)
+        {
+            var vehicle = VehicleVoxels.Cells(kind, key => content.GetBlock(key) is { } def ? def.NumericId : (BlockId?)null);
+            return vehicle.Blocks.Count == 0 ? null
+                : ShipMeshBuilder.BuildVehicle(content, atlas, kind, vehicle, SpeederView.DefaultHullColor(boat), collider: false).Render;
         }
 
         /// <summary>Puts the held plant / slim prop <paramref name="blockKey"/> under <paramref name="holder"/>; false when
@@ -501,8 +490,7 @@ namespace BlocksBeyondTheStars.Client
         /// shader never moves.</summary>
         private static Mesh MeshCells(Dictionary<Vector3i, BlockId> cells,
             BlocksBeyondTheStars.Shared.Content.GameContent content, BlockTextureAtlas atlas, System.Func<BlockId, Color> paint, bool still,
-            Dictionary<Vector3i, int> shapes = null, int tint = 0, int glow = 0, System.Func<int, Rect?> designUv = null,
-            Dictionary<Vector3i, (int Tint, int Glow)> dyes = null)
+            Dictionary<Vector3i, int> shapes = null, int tint = 0, int glow = 0, System.Func<int, Rect?> designUv = null)
         {
             if (cells == null || cells.Count == 0)
             {
@@ -519,11 +507,7 @@ namespace BlocksBeyondTheStars.Client
                     chunk.SetShape(kv.Key.X, kv.Key.Y, kv.Key.Z, descriptor);
                 }
 
-                if (dyes != null && dyes.TryGetValue(kv.Key, out var dye))
-                {
-                    chunk.SetModifier(kv.Key.X, kv.Key.Y, kv.Key.Z, dye.Tint, dye.Glow); // #4504: a vehicle's own per-cell dyes
-                }
-                else if (tint != 0 || glow != 0)
+                if (tint != 0 || glow != 0)
                 {
                     chunk.SetModifier(kv.Key.X, kv.Key.Y, kv.Key.Z, tint, glow);
                 }

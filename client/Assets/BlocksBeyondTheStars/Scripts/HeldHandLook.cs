@@ -198,7 +198,7 @@ namespace BlocksBeyondTheStars.Client
             return new[] { -half, -bend, -flat, flat, bend, half };
         }
 
-        // The grid's own order faces out of a + side (RoundedCube, PlayerAvatar.RoundBuild); a − side and a mirrored hand turn it.
+        // The grid's own order faces out of a + side (RoundedCube); a − side and a mirrored hand turn it.
         private static void AddGrid(int first, int across, int up, bool turned)
         {
             for (int v = 0; v + 1 < up; v++)

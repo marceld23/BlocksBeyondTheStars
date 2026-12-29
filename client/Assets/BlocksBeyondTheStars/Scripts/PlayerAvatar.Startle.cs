@@ -28,6 +28,7 @@ namespace BlocksBeyondTheStars.Client
             _armsUpSeconds = AvatarGestures.HandsUpSeconds;
             _cheerTimer = _armsUpSeconds;
             _waveTimer = 0f;
+            _face.Gasp(_armsUpSeconds);
         }
 
         /// <summary>The arms-up gesture this frame: how far it is blended in, the cheer's bob (none while startled) and how
@@ -47,18 +48,6 @@ namespace BlocksBeyondTheStars.Client
 
             var (blend, bob) = AvatarGestures.Cheer(c);
             return (blend, bob, 150f);
-        }
-
-        /// <summary>The mouth's height factor from the startle (1 = at rest).</summary>
-        private float GaspFactor()
-        {
-            if (!_startled || _cheerTimer <= 0f)
-            {
-                return 1f;
-            }
-
-            float gasp = AvatarGestures.HandsUp(1f - Mathf.Clamp01(_cheerTimer / _armsUpSeconds)).Gasp;
-            return 1f + ((AvatarGestures.GaspMouth - 1f) * gasp);
         }
     }
 }

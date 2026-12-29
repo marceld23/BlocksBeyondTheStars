@@ -96,14 +96,15 @@ public sealed partial class GameServer
     }
 
     /// <summary>A launch from the active world (the body the player rises from, still active in <c>EnterSpace</c>): when it
-    /// is a real planet or moon with an eligible species, that body, the time and one such species are remembered.</summary>
+    /// is a real planet or moon with an eligible species and the ship has a cabin, that body, the time and one such species are remembered.</summary>
     private void NoteStowawayLaunch(PlayerSession s)
     {
         string pid = s.State.PlayerId;
         _stowawayLaunches.Remove(pid);
         string body = s.CurrentLocationId ?? string.Empty;
         if (!string.Equals(_worlds.Active?.LocationId, body, StringComparison.Ordinal) || _world.Planet is null || _world.Planet.Void
-            || ResolveLocationBody(body) is not { Kind: CelestialKind.Planet or CelestialKind.Moon })
+            || ResolveLocationBody(body) is not { Kind: CelestialKind.Planet or CelestialKind.Moon }
+            || HasOpenCockpit(ShipOf(s))) // #4784: no cabin to hide in
         {
             return;
         }
@@ -121,7 +122,7 @@ public sealed partial class GameServer
     {
         string pid = lead.State.PlayerId;
         if (!_stowawayLaunches.TryGetValue(pid, out var launch) || !ReferenceEquals(launch.Session, lead)
-            || _uptime - launch.At >= StowawayLaunchWindow)
+            || _uptime - launch.At >= StowawayLaunchWindow || HasOpenCockpit(ShipOf(lead))) // #4784: or swapped since
         {
             return false;
         }

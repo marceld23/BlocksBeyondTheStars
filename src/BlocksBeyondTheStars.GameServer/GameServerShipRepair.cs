@@ -265,6 +265,7 @@ public sealed partial class GameServer
             cellsRepaired++;
         }
 
+        PutShipPartsBack(live, instance); // #4762
         float hullGained = _ship.Hull - hullBefore;
         if (hullGained <= 0f && cellsRepaired == 0)
         {
@@ -338,6 +339,7 @@ public sealed partial class GameServer
         }
 
         CommitShipRepairCell(session, live, instance, cell, def.NumericId, design);
+        PutShipPartsBack(live, instance); // #4762
         SendInventory(session);
         SendShipRepairStatus(session);
         RaiseGameEvent(session, GameEventKeys.ShipRepaired, GameEventKeys.ShipRepairCell); // #2480
@@ -353,7 +355,9 @@ public sealed partial class GameServer
         var look = HullCellLook.Of(design, cell);
         live.Set(cell, block, look.Tint, look.Glow, look.Shape);
         live.OwnerRemoved.Remove(cell); // asked for back on purpose — part of the ship again
-        _repo.SetStructureBlock(StructureEditStoreId(live), cell, block.Value, look.Shape, look.Tint, look.Glow); // of THIS ship, not of the first one
+        // Of THIS ship, not of the first one; #4762: a trimmed cell is stored as the plain hull has it, the trim is no edit.
+        var stored = live.Trim?.StoredLook(cell, live.LookAt(cell)) ?? live.LookAt(cell);
+        _repo.SetStructureBlock(StructureEditStoreId(live), cell, stored.Block, stored.Shape, stored.Tint, stored.Glow);
 
         var msg = new StructureBlockChanged
         {

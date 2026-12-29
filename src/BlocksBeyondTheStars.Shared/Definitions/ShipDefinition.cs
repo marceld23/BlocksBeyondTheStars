@@ -67,6 +67,11 @@ public sealed class ShipDefinition
     /// <summary>#4434: this ship has no boost — the boost key does nothing and the boost bar is not shown.</summary>
     public bool NoBoost { get; set; }
 
+    /// <summary>#4784: this ship has no cabin: its pilot sits in an open seat (JSON <c>openCockpit</c>). Its layout needs a
+    /// helm, a seat with free sky above it and a place to stand (<see cref="OpenCockpitRules"/>). No raider or trader flies
+    /// it, no wreck is made of it, nobody visits it and nobody hides in it.</summary>
+    public bool OpenCockpit { get; set; }
+
     /// <summary>#4433: how this ship appears as a wreck. Null = the rules every ship has: it joins every pool that draws
     /// from the ship list, its wreck is human or alien by the draw, and claiming it costs nothing beyond the repair.</summary>
     public ShipWreckRules? Wreck { get; set; }
@@ -75,6 +80,11 @@ public sealed class ShipDefinition
     /// a trader (<see cref="ShipWreckRules.Only"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool WreckOnly => Wreck is { Only: true };
+
+    /// <summary>#4784: whether this ship is in the pools the world draws from by chance (raiders, traders, the box wrecks). A
+    /// wreck-only ship and one with an open cockpit are left out BEFORE the draw, so adding one changes no existing world.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool InSharedPools => !WreckOnly && !OpenCockpit;
 
     /// <summary>#3520: the literal name of a user ship (<see cref="UserShip"/>), which has no locale entry — null for every
     /// shipped ship, whose name is <see cref="NameKey"/>. Never read from <c>data/ships.json</c>.</summary>

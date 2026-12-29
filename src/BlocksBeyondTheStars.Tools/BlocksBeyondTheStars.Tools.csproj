@@ -4,6 +4,7 @@
     <ProjectReference Include="..\BlocksBeyondTheStars.Shared\BlocksBeyondTheStars.Shared.csproj" />
     <ProjectReference Include="..\BlocksBeyondTheStars.Persistence\BlocksBeyondTheStars.Persistence.csproj" />
     <ProjectReference Include="..\BlocksBeyondTheStars.WorldGeneration\BlocksBeyondTheStars.WorldGeneration.csproj" />
+    <ProjectReference Include="..\BlocksBeyondTheStars.Client.Core\BlocksBeyondTheStars.Client.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

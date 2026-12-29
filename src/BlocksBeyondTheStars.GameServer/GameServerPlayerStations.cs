@@ -427,6 +427,7 @@ public sealed partial class GameServer
                 Position = new Vector3f(row.PosX, row.PosY, row.PosZ),
             };
             DeserializeCells(row.Blocks, s);
+            KeepStationOutOfPlanets(row, s); // #4757: a planet that moved may stand on it now
             ApplyPersistedStationDoors(s); // #2607: the door records (a door block in the cells stays a block)
             _playerStationCells[row.Id] = s;
             _stationsById[row.Id] = new BoardableStation

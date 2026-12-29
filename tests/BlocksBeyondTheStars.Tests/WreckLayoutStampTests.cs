@@ -151,7 +151,7 @@ public sealed class WreckLayoutStampTests : IDisposable
         var server = Boot("flight", 1, Gen38, out var repo);
         using (repo)
         {
-            foreach (var design in Content.Ships.Values.Where(s => Content.GetShipLayout(s.Layout) is not null))
+            foreach (var design in Content.Ships.Values.Where(s => !s.OpenCockpit && Content.GetShipLayout(s.Layout) is not null))
             {
                 var layout = Content.GetShipLayout(design.Layout)!;
                 var flight = server.BuildNpcShipStructureForTest(design.Key);

@@ -83,11 +83,24 @@ namespace BlocksBeyondTheStars.Client
 
         public static readonly AvatarBox Chest = new AvatarBox(0f, 1.45f, 0f, 0.58f, 0.40f, 0.34f);
 
-        /// <summary>The right shoulder block; the left one mirrors it.</summary>
+        /// <summary>The right shoulder block; the left one mirrors it. Drawn only under a chest piece (#4775): the plates are fitted
+        /// to it. Without one the figure shows a <see cref="ShoulderCap"/> on each arm.</summary>
         public static readonly AvatarBox Shoulder = new AvatarBox(0.30f, 1.55f, 0f, 0.18f, 0.18f, 0.30f);
 
-        /// <summary>The upper leg, in its hip's frame.</summary>
-        public static readonly AvatarBox UpperLeg = new AvatarBox(0f, -0.23f, 0f, 0.22f, 0.46f, 0.22f);
+        /// <summary>The upper leg, in its hip's frame. It runs 5 cm past the knee, over the shin (#4775): bent, its end shows as an
+        /// edge, and no wedge opens in front of the knee.</summary>
+        public static readonly AvatarBox UpperLeg = new AvatarBox(0f, -0.255f, 0f, 0.22f, 0.51f, 0.22f);
+
+        /// <summary>The neck, in the root frame: from under the collar into the head, so that no gap opens when the head tips
+        /// (<see cref="People.HeadLimits"/>).</summary>
+        public static readonly AvatarBox Neck = new AvatarBox(0f, 1.715f, 0f, 0.18f, 0.19f, 0.18f);
+
+        /// <summary>The control panel on a suit's chest, in the root frame: hidden under a chest piece, and drawn back into the chest while
+        /// the chin comes down over it (<see cref="People.HeadLimits.PanelIn"/>).</summary>
+        public static readonly AvatarBox ChestPanel = new AvatarBox(0f, 1.50f, 0.185f, 0.22f, 0.14f, 0.04f);
+
+        /// <summary>The green light on the panel.</summary>
+        public static readonly AvatarBox StatusLight = new AvatarBox(0.075f, 1.50f, 0.205f, 0.045f, 0.045f, 0.02f);
 
         // --- The plates. ---
 
@@ -99,8 +112,9 @@ namespace BlocksBeyondTheStars.Client
         /// still half a centimetre behind the front of a knee pad.</summary>
         public static readonly AvatarBox LegPlate = new AvatarBox(0f, -0.22f, 0f, 0.28f, 0.46f, 0.29f);
 
-        /// <summary>A set's knee pad, in its knee's frame.</summary>
-        public static readonly AvatarBox KneePad = new AvatarBox(0f, -0.02f, 0.12f, 0.22f, 0.16f, 0.06f);
+        /// <summary>A set's knee pad, in its knee's frame: a centimetre wider at each side than the thigh whose end it covers
+        /// (#4775).</summary>
+        public static readonly AvatarBox KneePad = new AvatarBox(0f, -0.02f, 0.12f, 0.24f, 0.16f, 0.06f);
 
         // --- #3861 (Justus, 2026-11-20: "an armour covers only 2/4 of the body instead of 3/4"): the chest piece also covers
         // the arms and the waist down to the hips, the leg piece the shins. ---
@@ -114,14 +128,23 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The elbow pivot's height in the shoulder frame.</summary>
         public const float ElbowDrop = -0.42f;
 
-        /// <summary>The upper arm, in its shoulder's frame.</summary>
-        public static readonly AvatarBox UpperArm = new AvatarBox(0f, -0.21f, 0f, 0.16f, 0.42f, 0.16f);
+        /// <summary>The upper arm, in its shoulder's frame. Like the forearm it runs a few centimetres past the elbow (#4775).</summary>
+        public static readonly AvatarBox UpperArm = new AvatarBox(0f, -0.235f, 0f, 0.16f, 0.47f, 0.16f);
 
         /// <summary>The forearm, in its elbow's frame.</summary>
-        public static readonly AvatarBox LowerArm = new AvatarBox(0f, -0.21f, 0f, 0.15f, 0.42f, 0.15f);
+        public static readonly AvatarBox LowerArm = new AvatarBox(0f, -0.1775f, 0f, 0.15f, 0.485f, 0.15f);
 
-        /// <summary>The lower leg, in its knee's frame.</summary>
-        public static readonly AvatarBox LowerLeg = new AvatarBox(0f, -0.21f, 0f, 0.20f, 0.42f, 0.20f);
+        /// <summary>The lower leg, in its knee's frame. Its upper end lies inside the thigh.</summary>
+        public static readonly AvatarBox LowerLeg = new AvatarBox(0f, -0.17f, 0f, 0.20f, 0.50f, 0.20f);
+
+        /// <summary>The cap on top of the right arm, in its shoulder's frame (#4775); the left one mirrors it. It turns with the arm, so
+        /// the shoulder follows a reach instead of staying behind as a block on the chest. Its outer side is where the block's was, a
+        /// centimetre inside the sleeve: the upper end of a painted arm shows beside the shoulder as it always did.</summary>
+        public static readonly AvatarBox ShoulderCap = new AvatarBox(-0.0125f, 0.05f, 0f, 0.165f, 0.18f, 0.17f);
+
+        /// <summary>The cap follows the arm this far (degrees). An arm that goes on up leaves it level: turned over with the arm it would
+        /// hang beside the chest as a stump.</summary>
+        public const float ShoulderCapTurn = 90f;
 
         /// <summary>The plate over the upper arm, in its shoulder's frame: from just under the shoulder block to above the
         /// elbow, two centimetres clear of the arm all round.</summary>
@@ -137,16 +160,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The plate over the shin, in its knee's frame (the Ressaw suit's shin since #3337, now every set's).</summary>
         public static readonly AvatarBox ShinPlate = new AvatarBox(0f, -0.20f, 0f, 0.25f, 0.36f, 0.25f);
 
-        // --- #3885 ("NPCs have no elbows and no knees, do they?" — they had, but the joints did not read): a joint block at each
-        // knee and elbow, centred on the pivot and turning with the lower limb. Half a centimetre proud of the limb boxes at
-        // its sides (and of the shin in front), so it reads as a joint and fills the notch a bend opens; inside every plate
-        // and pad, and within the limb's paint box, so a painting runs on over it unchanged. ---
+        // --- The joints (#3885, #4775). They turn with the lower limb and stay inside every plate, pad and cyborg part, and within
+        // the limb's paint box, so a painting runs on over them unchanged. ---
 
-        /// <summary>The knee's joint block, in its knee's frame.</summary>
+        /// <summary>The knee's joint block, in its knee's frame: a machine's servo. A person's knee is the thigh's end over the
+        /// shin, without a block.</summary>
         public static readonly AvatarBox KneeJoint = new AvatarBox(0f, 0f, 0f, 0.23f, 0.13f, 0.21f);
 
-        /// <summary>The elbow's joint block, in its elbow's frame.</summary>
-        public static readonly AvatarBox ElbowJoint = new AvatarBox(0f, 0f, 0f, 0.17f, 0.12f, 0.17f);
+        /// <summary>The band round the elbow, in its elbow's frame: half a centimetre proud of the sleeve. It lies over the elbow's
+        /// outer corner and hides where the two arm boxes meet.</summary>
+        public static readonly AvatarBox ElbowJoint = new AvatarBox(0f, 0.025f, 0f, 0.17f, 0.09f, 0.17f);
 
         /// <summary>Whether a face of <paramref name="a"/> and a face of <paramref name="b"/> (both in one frame, unturned)
         /// lie in one plane — closer than <paramref name="clearance"/> — facing the same way, and overlap there: the two

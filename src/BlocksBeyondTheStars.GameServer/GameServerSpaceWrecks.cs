@@ -57,9 +57,9 @@ public sealed partial class GameServer
             // so a planet's stamped crash site is byte-identical to before this feature.
             long seed = _meta.Seed ^ WorldGenerator.StableHash("spacewreck:" + body.Id);
             var rng = new Random(unchecked((int)(seed ^ (seed >> 32))));
-            // #4433: without the wreck-only ships (they join through the layout pool, by their world rule), so this draw —
+            // #4433: without the wreck-only ships and the open ones, #4784 (the first join through the layout pool, by their world rule), so this draw —
             // and the height and the salvage that follow it in the stream — is what it was.
-            var designs = _content.Ships.Values.Where(d => !d.WreckOnly).OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
+            var designs = _content.Ships.Values.Where(d => d.InSharedPools).OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
             if (designs.Count == 0)
             {
                 return;
@@ -112,9 +112,9 @@ public sealed partial class GameServer
                 AsteroidTier = 0, // carves + depletes like a voxel asteroid, never splits
                 Position = pos,
             };
-            foreach (var drop in SpaceWreckSalvage(hull.Origin, original, rng))
+            foreach (var drop in SpaceWreckSalvage(hull.Origin, original - hull.SmallParts, rng))
             {
-                entity.Loot.Add(drop); // the payout follows the whole hull, not what is left of it
+                entity.Loot.Add(drop); // the payout follows the whole hull, not what is left of it (#4767: nor the trim's small parts)
             }
 
             entity.HullMax = Math.Max(8, original); // hull == blocks → carve maps to damage
@@ -200,6 +200,11 @@ public sealed partial class GameServer
             key = pick.Value.Design.Key;
             _meta.SpaceWreckDesigns[bodyId] = key;
             _meta.SpaceWreckLayouts[bodyId] = WreckGenerator.LayoutFingerprint(pick.Value.Layout);
+            if (_content.GetShipTrim(key) is not null)
+            {
+                _meta.SpaceWreckTrims.Add(bodyId); // #4767: this wreck is new, it shows its ship's trim
+            }
+
             _repo.SaveMetadata(_meta); // once per wreck, ever
         }
 
@@ -219,7 +224,8 @@ public sealed partial class GameServer
             }
 
             return WreckGenerator.GenerateFromLayout(design, layout, seed, _content, groundRow: -1,
-                wreckSigns: WreckSigns.Applies(_meta.Description.TerrainGeneration)); // #4444: failing lamps from generation 56
+                wreckSigns: WreckSigns.Applies(_meta.Description.TerrainGeneration), // #4444: failing lamps from generation 56
+                trim: _meta.SpaceWreckTrims.Contains(bodyId) ? _content.GetShipTrim(key) : null);
         }
 
         WarnSpaceWreckOnce(bodyId, $"The space wreck '{bodyId}' was a '{key}', whose ship or layout is gone — it drifts as the box of a '{drawn.Key}'.");

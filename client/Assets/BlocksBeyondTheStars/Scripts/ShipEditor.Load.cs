@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.WorldGeneration;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -212,8 +213,10 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var cells = new List<ExportCellJson>(layout.Cells.Count);
-            foreach (var c in layout.Cells)
+            // #4762: as the ship flies, with its trim; the layout file alone is the plain hull.
+            var shipped = ShipTrims.TrimmedCells(layout, Shell.Content.GetShipTrim(def.Key));
+            var cells = new List<ExportCellJson>(shipped.Count);
+            foreach (var c in shipped)
             {
                 cells.Add(new ExportCellJson { x = c.X, y = c.Y, z = c.Z, kind = c.Kind, id = c.Id, tint = c.Tint, glow = c.Glow, shape = c.Shape });
             }

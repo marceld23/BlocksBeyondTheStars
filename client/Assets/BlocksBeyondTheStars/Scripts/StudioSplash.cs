@@ -81,7 +81,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_elapsed >= Duration || (_elapsed > 0.7f && Input.anyKeyDown))
             {
-                _shell.GoTo(ShellPhase.Splash);
+                _shell.OnStudioSplashDone(); // the first launch goes on with the film (#4769), every other one with the title
             }
         }
 

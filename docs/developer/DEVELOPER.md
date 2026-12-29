@@ -326,6 +326,12 @@ early:
    `BlocksBeyondTheStars.Client.dll` timestamp (see [Verifying a build is actually fresh](#verifying-a-build-is-actually-fresh)).
    Pure server/shared/docs changes don't need this step.
 
+## Working on a larger change: queue, preview pictures, quick checks
+
+[tools/workbench](../../tools/workbench/README.md) holds what helps when a change is large or several workers share one machine: a queue so
+that test runs and Unity runs never pile up, preview pictures of ships, vehicles and the intro film without opening a window, a compile check
+of the client scripts and shaders without Unity, and a runner for single Unity EditMode tests. Its README also describes the way of working.
+
 ## Building the Windows client
 
 One command produces a fully self-contained singleplayer/multiplayer client:
@@ -346,7 +352,8 @@ It runs these steps:
    into `client/Assets/StreamingAssets/music/` (kept outside `Assets/` and streamed on demand by
    `ClientMusic`, so the WebGL player data file no longer carries 164 MB of songs — #1167). The surface forms
    `client/SurfaceForms/*.bytes` go to `client/Assets/StreamingAssets/surface_forms/` the same way; `BuildScript` takes that
-   folder out of a WebGL build again.
+   folder out of a WebGL build again. The landscape of the start film, `client/FilmSet/*.bytes`, goes to
+   `client/Assets/StreamingAssets/film_set/` in the same way ([INTRO_FILM_SET.md](INTRO_FILM_SET.md)).
 2. **Bundle the singleplayer server** (`scripts/publish-local-server.ps1`) — publishes a
    self-contained, single-file `BlocksBeyondTheStars.GameServer` into
    `client/Assets/StreamingAssets/server/`. "Singleplayer" in the game launches this
@@ -512,6 +519,7 @@ client/Build/Windows/
         ├── data/                             ← JSON content + locales
         ├── music/                            ← Suno track library (from client/Music, streamed on demand)
         ├── surface_forms/                    ← height pictures of the near relief (from client/SurfaceForms, desktop only)
+        ├── film_set/                         ← landscape of the start film (from client/FilmSet, desktop only)
         └── server/                           ← bundled singleplayer server
 ```
 

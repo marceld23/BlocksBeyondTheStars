@@ -126,7 +126,7 @@ namespace BlocksBeyondTheStars.Client
             // #3405: the robot is no NPC — it speaks in the panel only (no person to show a bubble over).
             if (!string.IsNullOrEmpty(m.Text) && Game?.Views.Npcs != null && !RobotTalkPanel.IsRobot(m.NpcId))
             {
-                Game.Views.Npcs.DialogLine(m.NpcId, m.Text, opening);
+                Game.Views.Npcs.DialogLine(m.NpcId, m.Text, opening, m.Face);
             }
 
             // 2026-09 professions: the streamer's photo and the reporter's interview follow the closing line.
@@ -248,6 +248,7 @@ namespace BlocksBeyondTheStars.Client
             _missionsOnClose = false;
             _tradeOnClose = 0;
             _panel?.SetActive(false);
+            Game?.Views.Npcs?.DialogOver(); // #4780: the one we talked to looks about again
         }
 
         private void Refresh()

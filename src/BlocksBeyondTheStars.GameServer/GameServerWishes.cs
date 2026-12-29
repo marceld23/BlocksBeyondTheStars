@@ -615,7 +615,7 @@ public sealed partial class GameServer
         string locale = session.Locale;
         if (!pool.CanFit(plan.Def!.Rewards))
         {
-            Send(session, new NpcDialogState { NpcId = npc.Id, Name = npc.Name, Text = Localize(locale, "dlg.wish.full"), End = true });
+            Send(session, new NpcDialogState { NpcId = npc.Id, Name = npc.Name, Text = Localize(locale, "dlg.wish.full"), Face = FaceOfLine("dlg.wish.full"), End = true });
             return true;
         }
 

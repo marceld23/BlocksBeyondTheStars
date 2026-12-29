@@ -51,6 +51,7 @@ public sealed class TextureTilesTests
     [InlineData("creature_fur", TextureAlphaMode.Free)]
     [InlineData("microfauna_moth", TextureAlphaMode.Free)]
     [InlineData("avatar_suit", TextureAlphaMode.Free)]
+    [InlineData("avatar_cloth_body", TextureAlphaMode.Free)]        // #4777: the seams of the figures' clothes
     public void AlphaMode_FollowsWhatTheShadersReadFromTheTile(string key, TextureAlphaMode expected)
         => Assert.Equal(expected, TextureTiles.AlphaModeOf(key));
 

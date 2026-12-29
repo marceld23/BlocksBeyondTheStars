@@ -114,6 +114,11 @@ share one source of truth.
   the place path), but client-only (no server).
 - **Palette UI:** a side panel (uGUI, per the sci-fi theme) with the grouped palette + current
   selection; scroll/click to pick; hotbar-style quick slots.
+- **Turning a form (#4761):** a cell stores the whole shape descriptor: form, quarter turn and up-face. The selected part has
+  two steppers, *Turn* (**R**, the four quarter turns) and *Tip over* (**T**, which of the six sides the form's top points
+  to). The ghost and the placed cell show both. The brush tips only a form chosen by hand; a bed, a seat and a block's own
+  automatic form stand upright (`EditorPlacementRules.TryPlaceBlock`, `upFace`). The forms for hulls, the corner ramps and the
+  small ship parts, are described in [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md).
 - **Metadata panel:** name (bilingual handled by the dev later), description, and editable stats:
   base hull, base shield, flight speed, handling, cargo slots; **blueprint cost** (required blueprint +
   unlock cost) and **craft cost** (item + count rows, add/remove). Live "ship card" preview of the
@@ -178,7 +183,9 @@ A tool `tools/merge_ship.py` (uv) folds an export bundle into the game:
 2. Appends/updates the `ShipDefinition` entry in `data/ships.json`.
 3. Copies `layout.json` to `data/ship_layouts/<key>.json`.
 4. Adds placeholder en/de locale strings (`ship.<key>.name/.desc`) if missing.
-5. Prints a summary; the next server build/run picks up the new craftable ship type.
+5. Deletes `data/ship_trims/<key>.json` when there is one ([SHIP_TRIMS.md](SHIP_TRIMS.md)): LOAD puts a shipped ship on the
+   grid with its slopes, stripe and small parts already in the cells, so an edited layout brings its own look.
+6. Prints a summary; the next server build/run picks up the new craftable ship type.
 
 (Consistent with the planned content-editor + merge-script workflow; later this can extend to a unified
 merge for ships + items + recipes.)

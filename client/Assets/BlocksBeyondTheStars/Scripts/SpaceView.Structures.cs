@@ -160,7 +160,7 @@ namespace BlocksBeyondTheStars.Client
 
                 SetCellLook(ref _shipMods, ref _shipShapes, key, m.Block == 0 ? 0 : m.Tint, m.Block == 0 ? 0 : m.Glow, m.Block == 0 ? 0 : m.Shape);
                 RebuildShipVoxels(); // the own ship is small: one rebuild
-                ShipNavLights.Attach(_ship != null ? _ship.transform : null, _shipCells, _shipCentre, Game?.Content); // its outermost blocks may be others now
+                ShipNavLights.Attach(_ship != null ? _ship.transform : null, _shipCells, _shipShapes, _shipCentre, Game?.Content); // its outermost blocks may be others now
                 return;
             }
 
@@ -564,7 +564,7 @@ namespace BlocksBeyondTheStars.Client
         /// so an edit rebuilds it whole). #3615: every other structure meshes chunk by chunk (SpaceView.StructureMesh.cs).</summary>
         private void BuildVoxChunks(Transform parent, Dictionary<Vector3i, BlockId> cells, Vector3 centre,
             System.Func<BlockId, Color> paint = null,
-            Dictionary<Vector3i, (int Tint, int Glow)> mods = null, Dictionary<Vector3i, int> shapes = null)
+            Dictionary<Vector3i, (int Tint, int Glow)> mods = null, Dictionary<Vector3i, int> shapes = null, HullDetailPlan details = null)
         {
             for (int i = parent.childCount - 1; i >= 0; i--)
             {
@@ -618,7 +618,8 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                var (mesh, collider) = ChunkMesher.Build(chunk, Game.Content, WorldBlock, Game.Atlas, paintTint: paint, lights: lights, worldShape: WorldShape);
+                var (mesh, collider) = ChunkMesher.Build(chunk, Game.Content, WorldBlock, Game.Atlas, paintTint: paint, lights: lights, worldShape: WorldShape,
+                    hull: details);
                 if (mesh.vertexCount == 0)
                 {
                     Destroy(mesh); // an empty chunk keeps no meshes
@@ -661,7 +662,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Builds a cell dict + its centre from a structure design message (shared by ship + asteroid).</summary>
-        private static Dictionary<Vector3i, BlockId> CellsFromDesign(BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign d, out Vector3 centre)
+        internal static Dictionary<Vector3i, BlockId> CellsFromDesign(BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign d, out Vector3 centre)
         {
             var cells = new Dictionary<Vector3i, BlockId>(d.Block.Length);
             int minX = int.MaxValue, minY = int.MaxValue, minZ = int.MaxValue;

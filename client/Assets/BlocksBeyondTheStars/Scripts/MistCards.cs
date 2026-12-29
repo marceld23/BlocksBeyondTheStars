@@ -182,7 +182,7 @@ namespace BlocksBeyondTheStars.Client
         private float OpenSkyGate(Vector3 cam)
         {
             var env = Game.Environment;
-            if (env == null || env.SpaceSky || Game.SpaceViewActive || Game.Aboard || Game.InEva || Game.OnFootInSpace
+            if (env == null || env.SpaceSky || Game.SpaceViewActive || Game.InCabin || Game.InEva || Game.OnFootInSpace
                 || !string.IsNullOrEmpty(Game.StationName) || Game.World == null || Probe == null || Game.IsWaterAt(cam))
             {
                 return 0f;

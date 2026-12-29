@@ -101,8 +101,8 @@ public sealed partial class GameServer
     // Appending — through the fixed-system mechanism (GameServerFixedSystems.cs, #3969).
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>The orbit radius of a pack system's body — a calm second orbit (the generator's planets sit 420 + n·520 out).</summary>
-    private const float PackBodyOrbitRadius = 940f;
+    /// <summary>The orbit radius of a pack system's body: the second orbit of a rolled system.</summary>
+    private const float PackBodyOrbitRadius = BlocksBeyondTheStars.WorldGeneration.UniverseGenerator.BaseOrbit + BlocksBeyondTheStars.WorldGeneration.UniverseGenerator.OrbitStep;
 
     /// <summary>At start (after the galaxy is built): re-appends every pack system the save recorded, at its pinned spot.</summary>
     private void EnsurePackSystemsInGalaxy()

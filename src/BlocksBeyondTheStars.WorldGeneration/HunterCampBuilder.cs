@@ -56,7 +56,7 @@ public static class HunterCampBuilder
         {
             if (HunterShuttleHull.BlockOf(content, part) is { } def)
             {
-                cells[cell] = (def, def.Tintable ? HunterShuttleHull.DyeOf(part) : 0, 0);
+                cells[cell] = (def, def.Tintable ? HunterShuttleHull.DyeOf(part) : 0, HunterShuttleHull.ShapeAt(cell));
             }
         }
 

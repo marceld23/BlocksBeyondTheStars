@@ -120,9 +120,14 @@ namespace BlocksBeyondTheStars.Client
             var engines = new List<(int X, int Y, int Z)>();
             Vector3i? helm = model != null ? HelmCell(model, engines) : null;
             var eye = _eye - _restPos;
+            var pilot = model != null ? OpenCockpitPilot.Attach(_stand, Game.Content, model.Cells, model.Shapes, Vector3.zero)?.Own(Game) : null;
             System.Func<int, int, int, bool> occupied = (x, y, z) => model != null && model.Cells.ContainsKey(new Vector3i(x, y, z));
             CockpitPose pose;
-            if (helm is { } h)
+            if (pilot != null)
+            {
+                pose = TransitionCockpit.AtSeat(pilot.Seat); // #4786: an open cockpit is seen from the pilot's seat
+            }
+            else if (helm is { } h)
             {
                 pose = TransitionCockpit.AtHelm(h.X, h.Y, h.Z, TransitionCockpit.Nose(engines, h.X + 0.5f, h.Z + 0.5f), occupied);
             }
@@ -138,6 +143,10 @@ namespace BlocksBeyondTheStars.Client
             _cabinGlide = TransitionCockpit.CabinPathClear(occupied, pose.X, pose.Y, pose.Z, eye.x, eye.y, eye.z);
         }
 
+        /// <summary>#4785: the own pilot sits in an open cockpit while the camera watches from outside.</summary>
+        private void ShowPilot()
+            => OpenCockpitPilot.On(_stand)?.Show(OpenPilotRules.TransitionShown(_mode == ShotMode.Outside, _toEye, _blend));
+
         /// <summary>The helm's cell in the ship's frame (the stock ships' cockpit console is a station, a self-built ship's a
         /// <c>ship_helm</c> block); collects the engine cells on the way.</summary>
         private Vector3i? HelmCell(LandedShipModel model, List<(int X, int Y, int Z)> engines)
@@ -147,7 +156,7 @@ namespace BlocksBeyondTheStars.Client
             foreach (var kv in model.Cells)
             {
                 string key = content?.BlockById(kv.Value)?.Key;
-                if (ShipExhausts.IsEngineBlock(key))
+                if (content != null && HullDetails.IsEngine(content, kv.Value, kv.Key, model.Shapes))
                 {
                     engines.Add((kv.Key.X, kv.Key.Y, kv.Key.Z));
                 }

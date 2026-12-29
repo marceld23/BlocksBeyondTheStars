@@ -298,7 +298,8 @@ re-meshes only the 16³ chunks it reaches and leaves the extras alone):
 - **Grime** — the hull's iron plating meshed a little darker and warmer through the mesher's hull-paint stream
   (`ShipMeshBuilder.HullPaint`, the ship-colour path): baked into the vertex data, so there is no material instance and
   no `MaterialPropertyBlock` on the chunk renderers (the SRP batcher keeps batching them). The paint path also gives the
-  iron faces the ship hull's sparse greeble panels.
+  iron faces the ship hull's sparse panels on Potato; from Low up the hull carries raised plates and engine bells
+  (`StructureHullDetails`, [LOOK.md](LOOK.md) § 28).
 - **The plan** (`Client.Core/DerelictDecorPlan`, Unity-free, tested headless): from the hull cells the client already
   has (no protocol change) — the **beacon** cell (the highest `light_white_off` in the upper half: a beta wreck's dead
   beacon on its snapped mast; else the highest cell within 4.5 blocks of the box's centre column — an old derelict's

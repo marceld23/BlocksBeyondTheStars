@@ -13,7 +13,7 @@ public sealed class ClosedSuitTests
 {
     private static readonly string[] Upper =
     {
-        "ShoulderL", "ShoulderR", "ArmLeftUpper", "ArmLeftElbowJoint", "ArmLeftLower", "ArmRightUpper", "ArmRightElbowJoint", "ArmRightLower",
+        "ShoulderL", "ShoulderR", "ShoulderCapL", "ShoulderCapR", "ArmLeftUpper", "ArmLeftElbowJoint", "ArmLeftLower", "ArmRightUpper", "ArmRightElbowJoint", "ArmRightLower",
     };
 
     private static readonly string[] Hands = { "ArmLeftHandMesh", "ArmRightHandMesh" };
@@ -90,6 +90,25 @@ public sealed class ClosedSuitTests
         Assert.Equal(GearLook.StyleDistru, ClosedSuit.ChestStyle(asleep));
     }
 
+    /// <summary>Only a hood over the jacket of the same suit hides the own helmet: then the strip between the two wears the suit's tone.</summary>
+    [Fact]
+    public void HoodAndJacketTogether_CloseTheCollar()
+    {
+        foreach (int style in new[] { GearLook.StyleDistru, GearLook.StyleRessaw })
+        {
+            int hood = GearLook.Helmet | (style << GearLook.HeadStyleShift);
+            Assert.Equal(style, ClosedSuit.HoodedStyle(hood | ChestOf(style)));
+            Assert.Equal(0, ClosedSuit.HoodedStyle(hood));
+            Assert.Equal(0, ClosedSuit.HoodedStyle(ChestOf(style)));
+            Assert.Equal(0, ClosedSuit.HoodedStyle(GearLook.Helmet | ChestOf(style)));
+        }
+
+        Assert.Equal(0, ClosedSuit.HoodedStyle(-1));
+        Assert.Equal(0, ClosedSuit.HoodedStyle(GearLook.Helmet | GearLook.Chest));
+        Assert.Contains("_colours.Set(_shell, _torsoColor, suit == 0 ? (Color?)null", Script("PlayerAvatar.Clothes.cs")); // null and a painted figure: the own colour
+        Assert.Contains("TintShell(); // the collar under a hood", Script("PlayerAvatar.ClosedSuit.cs"));
+    }
+
     [Fact]
     public void TheRealItems_CarryTheClosedStyles()
     {
@@ -107,6 +126,7 @@ public sealed class ClosedSuitTests
             Assert.Contains("AddCube(" + cube, avatar); // the names the rule goes by
         }
 
+        Assert.Contains("AddCube(x < 0f ? \"ShoulderCapL\" : \"ShoulderCapR\"", avatar);
         Assert.Contains("AddArm(\"ArmLeft\"", avatar);
         Assert.Contains("AddLeg(\"LegRight\"", avatar);
 

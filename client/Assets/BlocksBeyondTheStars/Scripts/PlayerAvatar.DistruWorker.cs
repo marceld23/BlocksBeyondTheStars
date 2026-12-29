@@ -25,14 +25,8 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            foreach (var feature in _faceFeatures)
-            {
-                if (feature != null)
-                {
-                    feature.SetActive(false); // under the mask — a renderer toggle would come back with SetVisible
-                }
-            }
-
+            _face.CoverAll(); // under the mask
+            _colours.KeepGearTones(); // #4773: all of it is the closed suit a player can wear, in the same tones
             var materials = new Dictionary<int, Material>();
             foreach (var p in DistruWorkerLook.Parts)
             {

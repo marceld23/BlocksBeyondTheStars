@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (!materials.TryGetValue(p.Rgb, out var material))
                 {
-                    material = OwnLit(RgbColour(p.Rgb), null);
+                    material = BodyLit(RgbColour(p.Rgb), null); // #4773: clothes
                     materials[p.Rgb] = material;
                 }
 

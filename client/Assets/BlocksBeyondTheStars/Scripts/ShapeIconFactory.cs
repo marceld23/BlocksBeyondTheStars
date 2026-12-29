@@ -74,7 +74,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var tex = custom || builtInBitmap
-                ? BuildFromVoxels(atlas.Texture, tileId, voxels, shadeDarkSlot: builtInBitmap)
+                ? BuildFromVoxels(atlas.Texture, tileId, builtInBitmap ? SeenForIcon((BlockShape)shape, voxels) : voxels, shadeDarkSlot: builtInBitmap)
                 : Build(atlas.Texture, tileId, (BlockShape)shape);
             _cache[cacheKey] = tex; // cache null too, so a non-readable atlas isn't probed every frame
             return tex;
@@ -123,6 +123,31 @@ namespace BlocksBeyondTheStars.Client
             }, darken);
         }
 
+        /// <summary>A built-in bitmap form as its icon looks at it (#4765): the flat hull parts (vent, pipe, light) from above and
+        /// the guns from the side, turned so that view is the front; everything else as it is.</summary>
+        internal static string SeenForIcon(BlockShape shape, string voxels)
+        {
+            bool above = shape is BlockShape.HullVent or BlockShape.PipeRun or BlockShape.RunningLight;
+            bool side = shape is BlockShape.GunBarrel or BlockShape.GunMuzzle;
+            int g = CustomShape.GridOf(voxels);
+            if ((!above && !side) || g == 0)
+            {
+                return voxels;
+            }
+
+            var seen = new char[voxels.Length];
+            for (int y = 0; y < g; y++)
+            for (int z = 0; z < g; z++)
+            for (int x = 0; x < g; x++)
+            {
+                seen[CustomShape.IndexOf(x, y, z, g)] = voxels[above
+                    ? CustomShape.IndexOf(x, g - 1 - z, y, g)
+                    : CustomShape.IndexOf(g - 1 - z, y, x, g)];
+            }
+
+            return new string(seen);
+        }
+
         /// <summary>Per (x, y) column of a one-block 8³ bitmap: whether the first filled cell seen from the front (smallest z)
         /// is of the dark colour slot. Null for anything else (a form over several blocks keeps the plain silhouette).</summary>
         private static bool[] FrontDarkCells(string voxels, int columns, int rows)
@@ -154,7 +179,12 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private static Texture2D Build(Texture2D atlasTex, ushort tileId, BlockShape shape)
-            => BuildMasked(atlasTex, tileId, (u, v) => Inside(shape, u, v));
+            => BuildMasked(atlasTex, tileId, (u, v) => Inside(shape, u, v), shape switch
+            {
+                BlockShape.CornerRamp => (u, _) => u > 0.5f, // one of the two slopes in shade: the ridge between them shows
+                BlockShape.InnerCornerRamp => (u, _) => u < 0.5f,
+                _ => null,
+            });
 
         /// <summary>Masks a block's atlas tile with a silhouette test — shared by the built-in forms (analytic
         /// curves) and the bitmap ones (their own voxel projection). <paramref name="darken"/>, when given, marks the
@@ -268,6 +298,10 @@ namespace BlocksBeyondTheStars.Client
                 }
                 case BlockShape.Ramp: // right triangle: floor on the bottom, hypotenuse rising to the right
                     return v <= u;
+                case BlockShape.CornerRamp: // seen from its low corner: two slopes that meet in a ridge (#4762)
+                    return v <= 1f - 0.75f * Mathf.Abs(2f * u - 1f);
+                case BlockShape.InnerCornerRamp: // seen from its low corner: two slopes that meet in a valley
+                    return v <= 0.25f + 0.75f * Mathf.Abs(2f * u - 1f);
                 case BlockShape.Stairs: // two-step staircase rising to the right
                     return u < 0.5f ? v <= 0.5f : v <= 1f;
                 case BlockShape.Cylinder: // upright column narrower than a full cube

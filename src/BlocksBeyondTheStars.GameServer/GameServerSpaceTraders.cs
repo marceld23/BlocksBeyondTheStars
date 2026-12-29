@@ -408,13 +408,13 @@ public sealed partial class GameServer
 
     /// <summary>The trader ship candidates: every shipped type but the starter (only the starter when that is all there is),
     /// then the user ships with the <c>npc</c> use (#3520) — appended, so a server without user ships draws exactly as before.
-    /// A wreck-only ship (#4433: the Guardian drone, the Guardian UFO) is never a trader's.</summary>
+    /// A wreck-only ship (#4433: the Guardian drone, the Guardian UFO) is never a trader's, nor is one with an open cockpit (#4784).</summary>
     private List<ShipDefinition> TraderShipPool(bool landing)
     {
-        var pool = _content.Ships.Values.Where(s => s.Key != "starter" && !s.WreckOnly).ToList();
+        var pool = _content.Ships.Values.Where(s => s.Key != "starter" && s.InSharedPools).ToList();
         if (pool.Count == 0)
         {
-            pool = _content.Ships.Values.Where(s => !s.WreckOnly).ToList();
+            pool = _content.Ships.Values.Where(s => s.InSharedPools).ToList();
         }
 
         pool.AddRange(NpcUserShipDesigns(landing));

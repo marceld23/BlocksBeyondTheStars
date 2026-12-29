@@ -42,6 +42,7 @@ idle pair; underground only the idle pair (no sky).
 | Context | Detection | Own tracks | Fillers |
 |---|---|---|---|
 | Main menu | shell `MainMenu`/`Settings`/`Credits`/editors | `music_main_menu`, `music_main_menu_2`, `music_main_menu_3` | — |
+| First-start film | shell `Intro`, and the title behind it | the main menu's, always opening with `music_main_menu` | — |
 | Loading screen | shell `Loading` | `music_loading`, `music_loading_2`, `music_loading_3` | — |
 | Splash | shell `Splash`/`Studio` | *(silent — splash stings play instead)* | — |
 | Ship interior | in-game, `Aboard`, not flying | `music_ship_interior`, `music_crafting_workshop`, `music_research_blueprints` | — |

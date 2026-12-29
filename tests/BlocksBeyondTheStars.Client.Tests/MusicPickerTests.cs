@@ -192,6 +192,27 @@ public sealed class MusicPickerTests
     }
 
     [Fact]
+    public void TheFilm_OpensWithTheTheme_EveryTime_ThenTheMenusPoolGoesOn()
+    {
+        for (int seed = 0; seed < 8; seed++)
+        {
+            var picker = new MusicPicker(new Random(seed));
+            var pool = MusicLibrary.PrimaryTracks(MusicLibrary.Film);
+            string? Next(string? playing) => picker.Next(MusicLibrary.Film, pool, None, 0.0, playing, MusicLibrary.Opening(MusicLibrary.Film));
+            Assert.Equal("music_main_menu", Next(null));
+            string second = Next("music_main_menu")!, third = Next(second)!;
+            Assert.Equal(pool.OrderBy(n => n), new[] { "music_main_menu", second, third }.OrderBy(n => n));
+            Assert.Equal("music_main_menu", Next(null)); // a replay from the credits
+        }
+
+        Assert.Equal(MusicLibrary.PrimaryTracks(MusicLibrary.Menu), MusicLibrary.PrimaryTracks(MusicLibrary.Film));
+        Assert.Null(MusicLibrary.Opening(MusicLibrary.Menu));
+
+        // A theme whose file is missing is not waited for.
+        Assert.Equal("b", new MusicPicker(new Random(1)).Next("x", new[] { "b" }, None, 0.0, null, "a"));
+    }
+
+    [Fact]
     public void Constructor_NullRng_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => new MusicPicker(null!));

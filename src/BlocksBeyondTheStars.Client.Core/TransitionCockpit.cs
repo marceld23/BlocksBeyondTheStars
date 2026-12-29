@@ -124,6 +124,14 @@ namespace BlocksBeyondTheStars.Client
             return new CockpitPose(bx + 0.5f, floorTop + EyeHeight, bz + 0.5f, dir.X, dir.Y, dir.Z, true);
         }
 
+        /// <summary>#4786: the camera of a ship with an open cockpit: in the pilot's seat, looking over the windscreen and a little down.</summary>
+        public static CockpitPose AtSeat(OpenSeat seat)
+        {
+            var eye = seat.Eye;
+            var dir = Look((seat.Ahead.X, seat.Ahead.Z));
+            return new CockpitPose(eye.X, eye.Y, eye.Z, dir.X, dir.Y, dir.Z, true);
+        }
+
         /// <summary>The fallback for a ship without a helm cell: the player's own eyes, turned toward the nose.</summary>
         public static CockpitPose AtEye(float x, float y, float z, (float X, float Z) nose)
         {

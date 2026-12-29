@@ -99,7 +99,7 @@ public sealed class ShipHatchOutsideTests
         int ships = 0;
         foreach (var ship in Content.Ships.Values)
         {
-            if (Content.GetShipLayout(ship.Layout) is not { } layout)
+            if (ship.OpenCockpit || Content.GetShipLayout(ship.Layout) is not { } layout) // #4784: an open ship has no door
             {
                 continue;
             }

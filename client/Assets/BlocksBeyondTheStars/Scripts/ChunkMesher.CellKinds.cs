@@ -301,17 +301,19 @@ namespace BlocksBeyondTheStars.Client
         /// A custom building SHAPE (sphere/dome/pyramid/ramp/…) stamped on a placed block: its own geometry (+ a matching
         /// collider) instead of the cube faces, carrying the dye colour through; it bows out of the neighbours' face culling,
         /// so a cube beside it still draws the face between them. A painted design (#819) is its surface, in the paint
-        /// submesh. A flower pot (#809) also gets its flower.
+        /// submesh. A flower pot (#809) also gets its flower. <paramref name="paint"/> = the hull paint of a ship's block
+        /// (black = none, #4761).
         /// </summary>
         private static void AddShapedCell(ChunkMeshData data, MeshBuild ctx, in MeshCell cell, uint tf, int shapeDesc, int designId,
-            Rect designRect, bool isWood, bool transparent, float leafFlag)
+            Rect designRect, bool isWood, bool transparent, float leafFlag, Color paint)
         {
             int wx = cell.Wx, wy = cell.Wy, wz = cell.Wz;
             float shSky = ctx.Light.Skylight(wx, wy + 1, wz);          // open sky above the shaped block
             Vector3 shBl = ctx.Light.BlockLightAt(wx, wy + 1, wz);     // coloured block-light reaching it
             Vector3 shBlDir = ctx.Light.BlockLightDirAt(wx, wy + 1, wz);
-            Color shTint = designId != 0 ? Color.black : cell.Dyed ? cell.Dye : (isWood || cell.FloraTinted) ? cell.SpeciesTint : Color.black;
-            float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : 0f; // 3 dye, 4 bark, 1 flora (matches cubes)
+            Color shTint = designId != 0 ? Color.black : cell.Dyed ? cell.Dye : (isWood || cell.FloraTinted) ? cell.SpeciesTint : paint;
+            bool painted = paint.r + paint.g + paint.b > 0.001f; // #4761: the ship's hull paint, as on the cube beside it
+            float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : painted ? 2f : 0f; // matches the cubes
             // #3287: a shaped see-through block (a glass stair or sphere) goes to the transparent submesh like a glass cube
             // does, and clear glass keeps its clear-pane code — otherwise it would be drawn opaque.
             int firstPane = data.TransparentTris.Count, firstVert = data.Verts.Count;

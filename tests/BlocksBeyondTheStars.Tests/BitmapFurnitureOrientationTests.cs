@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
@@ -20,12 +21,16 @@ public sealed class BitmapFurnitureOrientationTests
 {
     private static readonly int[] SideFaces = { 2, 3, 4, 5 };
 
+    /// <summary>The furniture among the bitmap forms; the ship parts (#4765) stand by rules of their own, below.</summary>
+    private static readonly BuiltInBitmapForms.Form[] Furniture =
+        BuiltInBitmapForms.All.Where(f => f.Stand == BuiltInBitmapForms.AutoStand.BackToWall).ToArray();
+
     private readonly GameContent _content = TestContent.Shared;
 
     public static TheoryData<int> FormIndices()
     {
         var data = new TheoryData<int>();
-        foreach (var f in BuiltInBitmapForms.All)
+        foreach (var f in Furniture)
         {
             data.Add(f.Index);
         }
@@ -69,7 +74,36 @@ public sealed class BitmapFurnitureOrientationTests
         }
     }
 
+    /// <summary>#4765: a gun put on the side of a hull points away from it; on a floor its mouth points where the player looks.</summary>
     [Theory]
+    [InlineData(BlockShape.GunBarrel)]
+    [InlineData(BlockShape.GunMuzzle)]
+    public void AGun_StandsUpright_WithItsMouthAwayFromTheHull_OrWhereThePlayerLooks(BlockShape gun)
+    {
+        foreach (int face in SideFaces)
+        {
+            Assert.True(BuiltInBitmapForms.TryAutoOrientation((int)gun, face, 1, out int yaw, out int up));
+            var (wx, wz) = TowardTheWall(face);
+            Assert.Equal((-wx, -wz), ShapeCode.YawDirection(yaw));
+            Assert.Equal(ShapeCode.UpPlusY, up);
+        }
+
+        var looks = new[] { (0, 1), (1, 0), (0, -1), (-1, 0) }; // heading 0..3: +Z, +X, −Z, −X
+        for (int heading = 0; heading < 4; heading++)
+        {
+            Assert.True(BuiltInBitmapForms.TryAutoOrientation((int)gun, 0, heading, out int yaw, out int up));
+            Assert.Equal(looks[heading], ShapeCode.YawDirection(yaw));
+            Assert.Equal(ShapeCode.UpPlusY, up);
+        }
+    }
+
+    [Theory]
+    [InlineData((int)BlockShape.HullVent)] // #4765: they lie on the clicked face, like a plate
+    [InlineData((int)BlockShape.Antenna)]
+    [InlineData((int)BlockShape.PipeRun)]
+    [InlineData((int)BlockShape.RunningLight)]
+    [InlineData((int)BlockShape.CornerRamp)]
+    [InlineData((int)BlockShape.InnerCornerRamp)]
     [InlineData((int)BlockShape.Chair)]
     [InlineData((int)BlockShape.Bench)]
     [InlineData((int)BlockShape.Table)]
@@ -95,7 +129,7 @@ public sealed class BitmapFurnitureOrientationTests
             spots[i] = spot;
         }
 
-        foreach (var f in BuiltInBitmapForms.All)
+        foreach (var f in Furniture)
         {
             w.Player.State.Inventory.Add(ItemKey.Compose("mud", 0, 0, f.Index), 20, 999);
         }
@@ -124,7 +158,7 @@ public sealed class BitmapFurnitureOrientationTests
         var (w, spots) = WallSpots(_content, "bitmap_auto_walls");
         using (w)
         {
-            foreach (var f in BuiltInBitmapForms.All)
+            foreach (var f in Furniture)
             {
                 for (int i = 0; i < SideFaces.Length; i++)
                 {
@@ -159,7 +193,7 @@ public sealed class BitmapFurnitureOrientationTests
         using var w = new NpcLifeWorld(_content, "bitmap_auto_floor");
         var spot = new Vector3i(NpcLifeWorld.Cx + 4, w.Feet, NpcLifeWorld.Cz + 4);
         w.Set(spot.X - 1, spot.Y, spot.Z, "stone"); // a wall beside it: the floor still wins, as for every form
-        foreach (var f in BuiltInBitmapForms.All)
+        foreach (var f in Furniture)
         {
             w.Player.State.Inventory.Add(ItemKey.Compose("mud", 0, 0, f.Index), 4, 999);
             for (int heading = 0; heading < 4; heading++)
@@ -176,7 +210,7 @@ public sealed class BitmapFurnitureOrientationTests
         var (w, spots) = WallSpots(_content, "bitmap_auto_manual");
         using (w)
         {
-            foreach (var f in BuiltInBitmapForms.All)
+            foreach (var f in Furniture)
             {
                 // The rotate key may still tip a form onto any face…
                 Assert.Equal(ShapeCode.Pack(f.Index, 1, 2), PlaceAndRead(w, spots[0], f.Index, 0f, upFace: 2, yaw: 1));

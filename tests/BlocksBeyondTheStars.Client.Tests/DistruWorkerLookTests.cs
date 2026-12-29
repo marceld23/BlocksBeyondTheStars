@@ -78,7 +78,8 @@ public sealed class DistruWorkerLookTests
 
         string avatar = Script("PlayerAvatar.DistruWorker.cs");
         Assert.Contains("DistruWorkerLook.Parts", avatar, StringComparison.Ordinal);
-        Assert.Contains("feature.SetActive(false)", avatar, StringComparison.Ordinal); // the stock face hides under the mask
+        Assert.Contains("_face.CoverAll();", avatar, StringComparison.Ordinal); // the stock face hides under the mask
+        Assert.Contains("part.Go.SetActive(false);", Script("AvatarFace.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("Light", avatar.Replace("OwnLit", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.DoesNotContain("RenderTexture", avatar, StringComparison.Ordinal);
     }

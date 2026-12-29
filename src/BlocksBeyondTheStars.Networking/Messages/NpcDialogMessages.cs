@@ -32,6 +32,10 @@ public sealed class NpcDialogState
     /// alphabet), or empty for a spoken reply. Empty array = no reply is sung (and from an older server). Additive.</summary>
     public string[] ChoiceMelodies { get; set; } = System.Array.Empty<string>();
 
+    /// <summary>#4781: the face the answer (the first paragraph of <see cref="Text"/>) is said with (<c>LineFaces</c>); 0 = the
+    /// client reads the punctuation. Additive contractless field.</summary>
+    public byte Face { get; set; }
+
     /// <summary>True when this is the dialogue's last line — the panel closes after showing it.</summary>
     public bool End { get; set; }
 

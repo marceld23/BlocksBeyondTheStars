@@ -230,10 +230,15 @@ namespace BlocksBeyondTheStars.Client
         /// bow. A bow is not one of the kinds the tool-look editor offers (<see cref="IsShapedKind"/>), so
         /// <see cref="Parts"/> never builds it.</summary>
         public static List<Part> BowParts(Rgb tint, IReadOnlyList<HeldModelPart>? model)
+            => OwnParts(BowKind, tint, model) ?? NpcToolParts(BowKind, tint)!;
+
+        /// <summary>The parts of a <paramref name="model"/> with the automatic forms of every official model; null when no
+        /// part of it can be drawn.</summary>
+        internal static List<Part>? OwnParts(string kind, Rgb tint, IReadOnlyList<HeldModelPart>? model)
         {
             var decided = new List<bool>();
             var own = FromModel(model, tint, decided);
-            return own.Count > 0 ? HeldPartForms.Automatic(BowKind, own, decided) : NpcToolParts(BowKind, tint)!;
+            return own.Count > 0 ? HeldPartForms.Automatic(kind, own, decided) : null;
         }
 
         private static float Lighter(float c) => c + ((1f - c) * 0.45f);

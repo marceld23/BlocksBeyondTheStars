@@ -89,8 +89,9 @@ public sealed partial class GameServer
 
         // Pick a ship design to have crashed (any in content; weighted to the smaller hulls). #4433: a wreck-only ship (the
         // Guardian drone, the Guardian UFO) is not in this draw — it joins through the layout pool (PlanWreck), by its world
-        // rule — so the draw, and with it every name and loot roll of an existing world, is what it was.
-        var designs = _content.Ships.Values.Where(s => !s.WreckOnly).ToList();
+        // rule — so the draw, and with it every name and loot roll of an existing world, is what it was. #4784: nor is a ship
+        // with an open cockpit, which is never a wreck at all.
+        var designs = _content.Ships.Values.Where(s => s.InSharedPools).ToList();
         if (designs.Count == 0)
         {
             return;

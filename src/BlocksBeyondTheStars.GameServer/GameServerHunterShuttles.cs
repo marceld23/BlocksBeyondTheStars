@@ -424,7 +424,7 @@ public sealed partial class GameServer
         {
             if (HunterShuttleBlock(part) is { } def)
             {
-                s.Set(cell, def.NumericId, def.Tintable ? HunterShuttleHull.DyeOf(part) : 0, 0, 0);
+                s.Set(cell, def.NumericId, def.Tintable ? HunterShuttleHull.DyeOf(part) : 0, 0, HunterShuttleHull.ShapeAt(cell));
             }
         }
 

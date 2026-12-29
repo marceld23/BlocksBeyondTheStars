@@ -48,6 +48,20 @@ namespace BlocksBeyondTheStars.Client
             return autopilot ? LegacySpeedTable[Math.Clamp(setting, 1, LegacySpeedTable.Length) - 1] : 0f;
         }
 
+        /// <summary>How far (blocks) a drawn arc may move in the world when its line is built anew and still be eased.</summary>
+        public const float SamePlaceReach = 0.75f;
+
+        /// <summary>#4755: whether an arc still means the same place after its line was built anew. The server keeps a train
+        /// where it is when a pylon comes or goes, but counts its arc from another pylon then: the old drawn arc is worth
+        /// nothing on the new line, and easing it would slide the train and everybody aboard along the line.</summary>
+        public static bool SamePlace(RailSpline before, RailSpline now, float arc)
+        {
+            var a = before.PointAt(before.NormalizeArc(arc));
+            var b = now.PointAt(now.NormalizeArc(arc));
+            float dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
+            return (dx * dx) + (dy * dy) + (dz * dz) <= SamePlaceReach * SamePlaceReach;
+        }
+
         /// <summary>One frame: the new drawn arc and direction. <paramref name="hasArc"/> false (the train's first frame)
         /// takes the server's predicted arc as it is. <paramref name="speed"/> is 0 for a halted train.
         /// <paramref name="span"/> is <see cref="RailRules.TrainSpan"/> of the train's wagons.</summary>

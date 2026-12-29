@@ -60,6 +60,52 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.That(HeldItem.For(null, "").tint, Is.EqualTo(arm));
         }
 
+        /// <summary>#4773: the whole way of the own hand's colour, built and then shown by the first-person view: a plain suit's sleeve and
+        /// glove end at exactly the colour the player chose, the cuff at its darker shade. One correction too many made them pastel.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ThePlainHand_ShowsTheChosenColour(bool shaped)
+        {
+            var show = typeof(Viewmodel).GetMethod("ShowSuitColour", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.That(show, Is.Not.Null);
+            HeldHandLook.Off = !shaped;
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // Object.Destroy logs outside play mode
+            var root = new GameObject("HandColourTestRoot");
+            HeldItem.ReleaseHandAtlas();
+            try
+            {
+                foreach (var chosen in new[] { new Color(0.20f, 0.45f, 0.80f), new Color(0.80f, 0.20f, 0.20f), new Color(0.25f, 0.25f, 0.32f) })
+                {
+                    HeldItem.HandTintResolver = () => chosen;
+                    for (int again = 0; again < 2; again++) // the materials are shared: the next hand finds them put right
+                    {
+                        var arm = HeldItem.BuildCarryArm(root.transform, chosen, left: again == 1);
+                        show.Invoke(null, new object[] { arm });
+                        int own = 0, cuffs = 0;
+                        foreach (var part in arm.GetComponentsInChildren<MeshRenderer>(true))
+                        {
+                            var shown = part.sharedMaterial.color;
+                            own += Near(shown, chosen) ? 1 : 0;
+                            cuffs += Near(shown, chosen * 0.7f) ? 1 : 0;
+                            Assert.That(Near(shown, chosen) || Near(shown, chosen * 0.7f), $"{part.name}: chosen {chosen}, shown {shown}");
+                        }
+
+                        Assert.That(own >= 2 && cuffs == 1, $"{own} parts in the chosen colour, {cuffs} cuffs");
+                    }
+                }
+            }
+            finally
+            {
+                HeldHandLook.Off = false;
+                Object.DestroyImmediate(root);
+                HeldItem.ReleasePartMaterials();
+                HeldItem.ReleaseHandAtlas();
+                UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+            }
+        }
+
+        private static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;
+
         /// <summary>#2777: a held tool comes with the suit hand in the shared hand materials — from Medium up on a desktop as
         /// one mesh each for sleeve, cuff and glove, elsewhere as the boxes of forearm, cuff, fist and thumb; the bare hand and
         /// the gloves bring their own and get none. The muzzle stays the tool's tip, not the hand's.</summary>

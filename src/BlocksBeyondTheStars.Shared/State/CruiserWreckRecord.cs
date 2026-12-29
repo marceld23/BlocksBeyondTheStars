@@ -49,6 +49,10 @@ public sealed class CruiserWreckRecord
     /// the save holds the players' changes keeps the wreck away instead of laying old changes over a new hull).</summary>
     public string BaseHash { get; set; } = string.Empty;
 
+    /// <summary>#4766: built with the ship's trim (its slopes and small parts). False in a record from before, which keeps the
+    /// plain hull its changes were made on.</summary>
+    public bool Trimmed { get; set; }
+
     /// <summary>The story's cruiser: VEGA's sister core ECHO waits on its bridge (canon C22).</summary>
     public bool CarriesEcho { get; set; }
 

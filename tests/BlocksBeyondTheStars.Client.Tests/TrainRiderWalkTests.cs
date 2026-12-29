@@ -39,9 +39,36 @@ public sealed class TrainRiderWalkTests
         Assert.Contains("_hasLast = false;", probe.Substring(set, step - set), StringComparison.Ordinal);
     }
 
+    /// <summary>#4756: after a ride the body went to the scene root, survived the way back to the menu and stood in the next
+    /// world as a second figure. It goes back to the rig, and the teardown takes it wherever it hangs. (The PlayMode twin
+    /// <c>PlayerBodyTeardownPlayModeTests</c> runs it; that suite is opt-in, this guard runs in every PR.)</summary>
+    [Fact]
+    public void AfterARide_TheBodyGoesBackToItsRig_AndLeavesWithTheWorld()
+    {
+        string rider = Script("PlayerTrainRider.cs");
+        Assert.Contains("private void Awake() => _home = transform.parent;", rider, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetParent(null", rider, StringComparison.Ordinal);
+
+        // The rig gives the body its parent before the controller (and with it the rider) exists.
+        string rig = Script("WorldRig.cs");
+        int parent = rig.IndexOf("player.transform.SetParent(root.transform", StringComparison.Ordinal);
+        int controller = rig.IndexOf("player.AddComponent<PlayerController>()", StringComparison.Ordinal);
+        Assert.True(parent >= 0 && controller > parent, "the body is parented to the rig before its controller is added");
+
+        int down = rig.IndexOf("public static void TearDown(GameObject root)", StringComparison.Ordinal);
+        Assert.True(down >= 0, "WorldRig.TearDown takes the world down");
+        string body = rig.Substring(down, 420);
+        Assert.Contains("FindObjectsByType<PlayerController>(FindObjectsInactive.Include)", body, StringComparison.Ordinal);
+        Assert.Contains("Object.Destroy(root);", body, StringComparison.Ordinal);
+
+        string shell = Script("AppShell.cs");
+        Assert.Contains("WorldRig.TearDown(_gameRoot);", shell, StringComparison.Ordinal);
+        Assert.DoesNotContain("Object.Destroy(_gameRoot)", shell, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("PlayerTrainRider.cs", "transform.SetParent(wagon, true);", "Player.Avatar?.RideIn(wagon);")]
-    [InlineData("PlayerTrainRider.cs", "transform.SetParent(null, true);", "Player.Avatar?.RideIn(null);")]
+    [InlineData("PlayerTrainRider.cs", "transform.SetParent(_home, true);", "Player.Avatar?.RideIn(null);")]
     [InlineData("RemotePlayers.cs", "var aboard = wagon.TransformPoint(r.Local);", "r.Avatar.RideIn(wagon);")]
     [InlineData("RemotePlayers.cs", "var scene = Game != null ? Game.ScenePos(pos.X, pos.Y, pos.Z)", "r.Avatar.RideIn(null);")]
     [InlineData("NpcView.Train.cs", "!Trains.TryGetWagon(n.Frame, out var wagon))", "n.Avatar?.RideIn(null);")]

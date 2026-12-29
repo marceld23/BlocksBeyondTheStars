@@ -27,6 +27,124 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🚀 Ships with slopes, vehicles made of blocks, a film before the title, figures with joints and faces, an open jet (#4754–#4786) — ✅ 2026-12-29 (client + Client.Core + Shared + WorldGeneration + server + data + tests + docs + tools; texts in 14 languages; no save, protocol or terrain generation bump)
+
+- ✅ **A monorail train is still there after a restart (#4754, 2026-12-28).** A train was saved with the number of its line, and a load numbers the lines anew and may walk them from the other end, so
+  trains vanished, jumped or swapped lines. A train is now tied to the pylons it stands on: the save record names the first two pylons of its line (appended field, no save version, no protocol
+  change), and a load converts its place, direction and facing. A player's train without a line is never destroyed: it waits in the save, never takes a stranger's line, and goes to its owner as soon
+  as they are on that world. Every generated line has exactly one public train. Old records keep their line where it can be the right one, else they get the longest player line. Tests:
+  `RailTrainLineTests`. OPEN: a look in the game; two old records with swapped numbers cannot be told apart.
+- ✅ **A train stays where it is when its line is changed (#4755, 2026-12-28).** Pylons added, removed or raised anywhere, also right under the cab, a line cut in two, two lines joined, a loop opened
+  or closed: the train keeps its place in the world with everybody aboard. If the piece it stands on goes, it moves up to the nearest piece left of its line. It comes back into the pack only when
+  nothing is left of its line or only pieces shorter than a wagon, and the message says which it was (new key `srv.rail.line_short`, 14 languages). Villagers aboard get off only when their stop is no
+  longer on the line. The server sends the lines before the trains, and the client keeps the train drawn until the new train list is there instead of hiding it or sliding it along. OPEN: a look in the
+  game while riding.
+- ✅ **No second figure after a train ride (#4756):** the player's body goes back to its own place in the world after every ride, and going back to the menu removes it wherever it hangs. Source guard
+  in every PR, PlayMode test `PlayerBodyTeardownPlayModeTests` (compiles, not yet run).
+- ✅ **People hold real tools (#4758):** guards and the arms dealer carry the machete, doctors the field medkit, miners the wooden pickaxe, the streamer the camera, each with the item's own model. One
+  table (`PeopleTools`) knows every hint the server sends; a test fails when one is missing. Potato keeps the simple shapes.
+- ✅ **Eight new tool models for people (#4759):** hammer, hoe, broom, basket, book, leash, microphone and lantern in `data/people_tools.json`, 11 to 14 parts each, no player items. The night watch's
+  light now shines from the lantern's glass. A test calculates that no carried tool sticks in the leg, the body or the ground. Open: a look at them in the game.
+- ✅ **Play time follows the world's own count (#4760):** time with the world paused no longer adds to the session or the total in the HUD, and after a restart the total goes on where it stood. The
+  server sends its count along (`WorldEnvironment.PlaytimeSeconds`, optional), so browser tabs and hosted worlds stay right too.
+- ✅ **Planets farther from their star (#4757)**: the first orbit starts at 670 instead of 420 system units, in existing worlds too; the distance between orbits stays. This replaces the rule of
+  2026-09-05 not to touch the generator's orbit constants (owner's decision, 2026-12-28). Sol's bodies, the orbit of story pack systems and the day level by distance (`SunDistance`) moved by the same
+  250 units, so no day got brighter or darker. The star's ball is at most a quarter of its distance from the launch point (`StarPlace.LaunchShare`), so it fills 29 degrees at most (57 in the middle
+  and up to 70 before, from a first planet). The flight camera sees 3200 units instead of 3000, so Neptune is still drawn from Uranus. Checked over 60 universes: ids, types, sizes, names, rings and
+  wormhole links are the same, only positions moved; no save, protocol or terrain generation bump. New sweeps over many seeds check the angle and the gap from every launch body. Accepted: a station
+  built beside another planet than the launch planet no longer stands beside it, flights between neighbours take about 15 % longer, and neighbouring planets look slightly smaller in the sky. A station
+  that a planet would now stand on is moved out of the planet's keep-out shell once, when it is loaded (`StationShell`); moons are not checked. Open: nobody has looked at it in the game yet.
+- ✅ **Hull paint on formed cells, tipped forms in the ship editor (#4761, 2026-12-28)**: a slope or any other formed hull cell takes the ship's paint like the cube beside it, and slopes show a calm
+  piece of plate instead of a cut picture (11 hull materials). The build editors draw a form turned and tipped, and the ship editor's brush tips it (T). Planet meshes are unchanged; the four
+  `features, ship` geometry sums of `ChunkMesherTierGoldenEditModeTests` were re-pinned. Known: an iron wall a player dyed on a ship looks about as bright as before but more saturated.
+- ✅ **Slopes for all ready-made ships (#4762, 2026-12-28)**: outer and inner corner ramp (forms 246, 245) join the ramp edge to edge in all 24 orientations. One trim file per hull (`data/ship_trims/`)
+  is laid over the unchanged layout: sloped roof and belly edges with corners, thin wings, sloped lookouts; the Deathblock keeps its square roof edge. Existing ships get it at the next build and
+  nothing is written to the save. A slope beside the owner's block or door, or behind a poster, gives way; repairs and damage do not switch it off; cabin air, doors and extent are unchanged. Position
+  lights follow the slopes. Generator `tools/ships/gen_ship_trims.py`, docs `docs/developer/SHIP_TRIMS.md`.
+- ✅ **One engine bell per engine (#4763, 2026-12-28)**: touching engine blocks share one round bell with mount, rim and glowing throat, the plume in its middle, on every ship a player flies or meets,
+  on stations and in the ship editor. Engine blocks shaped as cannon parts are guns and have no flame. Giant ships and the escort cruiser keep the bells they are built with. Low and browser: hard
+  edges; Potato: a plain ring.
+- ✅ **Raised hull plates and a second colour (#4764, 2026-12-28)**: plates of up to 3 × 2 blocks with sides, grooves and vents on faces that look outside, never under posters, on glass or beside
+  doors; a dark belly line and one accent stripe per ship as dye. From below a ship shows hull metal instead of its room floors. Low and browser show half of the plates, Potato keeps the flat panels.
+  Drawn only, colliders unchanged; every flyable ship is under 25,000 vertices on High (hammerhead 23,050).
+- ✅ **Small ship parts (#4765, 2026-12-28)**: hull vent, cannon barrel, cannon muzzle, antenna, pipe and light strip (forms 244 to 239), named in 14 languages, 7 to 24 of them per ship; gun cells are
+  barrels with a muzzle. Parts are decoration: they go with their plate, never stand in a room the owner built onto the hull, can be taken out or built over, and come back with a repair. An older
+  client on a newer server draws the eight new forms as cubes (release note).
+- ✅ **Ships one cannot fly get the same rework (#4766, 2026-12-28)**: Guardian drone, commander drone and UFO have hull trims of their own (`tools/ships/gen_guardian_trims.py`), the hunters' shuttle
+  has slopes and parts in flight and at new camps, the five giant ships and the escort cruiser get them on the outer hull by rule (`GiantShipTrim`, `hullTrim`), traders and raiders show the trims of
+  the players' ships. Fight values, sizes, rooms and ways are unchanged; giant wrecks, cruiser wrecks and hunter camps that already stand stay plain. Counted for every level in LOOK.md §28 and
+  GIANT_SHIPS.md §4.1.
+- ✅ **New wrecks show their ship's look (#4767, 2026-12-28)**: the trim is a last layer over the finished wreck, so holes, loot and the repair list do not change, and small parts pay nothing. Marked
+  by `trim=1` in the wreck's record and `WorldMetadata.SpaceWreckTrims` in space; wrecks that already stand stay exactly as they are.
+- ✅ **Speeder, boat and Guardian speeder made of blocks and forms (#4771, 2026-12-29)**: every visible part is one game block in one cell of the 3 × 2 × 5 box, with its own texture, an optional dye
+  and one form; only the ships' engine bells and raised plates, the glows and the light beam come on top. 23 bitmap forms for the parts no built-in form shows (steering bar, windscreen, seat, lamps,
+  gunwales, pointed bow, bench, motor, laser) live in one Unity-free table (`VehicleForms`) and are no forms of the game. One source (`VehicleVoxels.Cells`) for the vehicle in the world, its collider
+  and the miniature in the hand. The hull sits centred over the vehicle's root, workshop designs included, so the driver stands in the middle of the seat cell; a speeder therefore unfolds 3 blocks
+  ahead instead of 2.5. A vehicle that is parked on a player turns solid only once they are clear of it (`VehicleHull.IsSolidFor`), and the mesh of a vehicle's collider is freed with it. About 3,400
+  to 4,000 vertices on High. No save or protocol change.
+- ✅ **One light for menu, title and first-start film (#4768, 2026-12-29).** `ShellLight` owns the shell's light; the menu's space look and effect lights attach again after the film, and a planet's
+  night side stays readable.
+- ✅ **First-start film: the space shots (#4769, 2026-12-29).** A light among the stars, a fly-by past a turning rock, the star with its storms, the sunrise over a ringed planet, three captions, skip
+  at any time, the menu's theme from the first picture into the menu. The browser and Potato end in orbit after about 24 s. Open: film in motion, sound level and cost on weak hardware not checked.
+- ✅ **First-start film: down to the ground (#4770, 2026-12-29).** Descent through the clouds, shore at sunrise, an animal lifting its head, touchdown with dust and steam, a town whose lamps and
+  windows come on house by house and mirror in the water; 47 s on High, Medium and Low. The landscape is baked by the `filmset` tool into `client/FilmSet/shore.bytes` (324 KB, desktop only). See
+  `docs/developer/INTRO_FILM_SET.md`. Open: final window colour and the Low preset not looked at.
+- ✅ **Figures: true colours (#4773)** (2026-12-29). Skin, hair and clothes of figures without a body painting show the colours that were chosen; they were converted twice and came out far too dark. A
+  figure with a painting on its body keeps its tones. The own hands in first person keep showing the chosen colour; an EditMode test follows the whole way from the hand's material to the screen. Under
+  the hood of a closed suit the collar takes the suit's tone.
+- ✅ **Figures: painted skins pinned (#4774)** (2026-12-29). Where every dot of a painting lies is a fixed table (`AvatarPaintMap`), and `AvatarPaintMapTests` compares every template and pioneer skin.
+  The stock face is a class of its own (`AvatarFace`).
+- ✅ **Figures: elbows, knees and shoulders that read as joints (#4775)** (2026-12-29). The limb boxes run past the joint, a band turns with the forearm, the thigh ends as an edge over the shin, and a
+  cap turns with the arm up to 90 degrees. The upper end of a painted arm shows beside the shoulder as before.
+- ✅ **Figures: the head turns about the neck and stops in time (#4776)** (2026-12-29). One limit for the sum of all head movements, by outfit; a standing figure bends its knees a little. Looking far
+  down, the panel on the suit's chest goes back into the chest and no longer stands inside the helmet.
+- ✅ **Figures: seams, elbow bands, darker boots and flat edges (#4777)** (2026-12-29). Only on figures without a body painting; machines, visitors and DISTRU workers keep their cloth. Docs for all
+  five: AVATAR_RIG.md. Open: acceptance by eye in the game; browser, Linux and the lower levels not looked at.
+- ✅ **Faces with twelve moods** (#4778): the stock face has two brows, upper and lower lids, pupils that look aside and a mouth that smiles, sinks or opens, with teeth when laughing. Twelve moods,
+  five mouth shapes while talking, blink, sleep and startle work together with beards, glasses, an android's grille, a robber's mask, a cyborg's robot eye and a suit's visor. Villagers get lips, brows
+  and an inside of the mouth that stand out from their skin; a player's colours and resting face, drawn faces and closed helmets are unchanged. Small faces far away rest. Pictures: `preview.ps1 -What
+  faces`.
+- ✅ **Four head repairs** (#4779): a head shake shows on top of a look, somebody ill in bed is awake and not drawn asleep, whoever looks up at the sky does not follow a player at the same time, and
+  nod, shake and look up also play on a chair and in a train.
+- ✅ **People look around instead of staring** (#4780): short looks with breaks, about three people at a time, measured on the real gaze of head and eyes (`VillageLooksTests`); between two looks they
+  look past the player. Eyes first, then the head, then the upper body, the feet last with small steps. Two who chat look at each other (`NpcGreeting.To`), also side by side on a bench; somebody on a
+  chair looks over the shoulder in a talk. Bodies turn late and calmly after a passer-by and at once in a talk, a greeting or behind the counter.
+- ✅ **The right face at the right moment** (#4781): greetings, welcomes, shots, fireworks, trades and questions have a face and a head movement; what somebody does gives the face that lasts, and a
+  test names every activity without one. The dialogue window nods, tilts or shakes with the words, 51 lines carry a mark in `data/village_life.json`, robbers frown while fighting, players smile while
+  waving and beam while dancing. At most three reactions start in a second.
+- ⬜ **Look at faces and looks in the running game** (#4778 to #4781): the movement itself, a full village, the browser, Linux and the lower presets have not been seen yet. In multiplayer a startled
+  person on a chair looks at the local player, not at whoever fired.
+- ✅ **A ship without a medbay puts its pilot where one can stand (#4782, 2026-12-29)**: beside the helm, or the nearest free deck cell, when the middle of the hull is solid. This holds for landings,
+  respawns, changing ships and stepping inside in space. All ships from before keep their place to the cell. A lost ship keeps that place, its floor and the pilot's seat.
+- ✅ **The Star Dart, a jet with an open cockpit (#4783, 2026-12-29)**: a new small ship made only of existing blocks and forms (`tools/ships/star_dart.py` writes
+  `data/ship_layouts/ship_star_dart.json`). Its pilot sits outside in the space suit, and steps on both sides lead in without a jump. It is the cheapest ship to build (34 parts), its blueprint follows
+  the Docking Module, and it turns better than any other ship that can be built; in return it has the weakest hull and no bed, workshop or medbay. Front hull and fins wear the ship colour. Texts in 14
+  languages, encyclopedia and manual are done. The white stern light of a ship with a pair of fins now sits on the middle line. Seen in rendered pictures on all four quality levels (6,862 vertices on
+  High). The wing lamps stay white blocks: red and green ones were tried and their light stained the wings, so Low and Potato show no red and green. Open: a look in the running game.
+- ✅ **Rules for ships with an open cockpit (#4784, 2026-12-29)**: new ship field `openCockpit` with a content check. No raider or trader flies such a ship and no wreck is made of it, so existing
+  worlds stay as they are. The ship feeds the suit, but it has no roof: in the parked jet light, weather and sound are those of the open sky, and an airless world is silent. Standing up counts as the
+  step inside of the pilot course, a step off the hull starts a spacewalk, and the marker for the way back stands over the empty seat. A docked friend cannot come aboard and is no longer offered it;
+  no animal hides in it. The pilot course and the F label ("Stand up") have words that fit both kinds of ship, in 14 languages. How it works: docs/developer/OPEN_COCKPIT_SHIPS.md. Open: a look in the
+  running game.
+- ✅ **Quitting while standing up inside a ship in space (#4784, 2026-12-29)**: the save held the coordinates of the ship's own interior world, and the next join used them on the planet, so the player
+  woke up beside the parked ship. They now stand in their parked ship. This holds for every ship (`OpenCockpitReloadTests`, `ShipInteriorTests`).
+- ✅ **The pilot sits in the open cockpit (#4785, 2026-12-29)**: the Star Dart shows its pilot in the space suit, your own figure with your colours, face, paintings and gear, another player's with
+  theirs. The seat is read from the blocks of the hull (`OpenSeat`); it is empty on a spacewalk and while the ship is parked, and taken in flight, in the outside shots of a landing or lift-off and in
+  cutscenes. Far away the figure gets simpler and then goes, sooner on weak devices and in the browser. Another player's ship is now also built again when its design changes. Open: look at it in a
+  real flight, a landing and with two players.
+- ✅ **First person from the open seat (#4786, 2026-12-29)**: in a ship with an open cockpit the first-person camera sits in the pilot's seat: no window frame, the ship's own nose, windscreen and panel
+  in view, the hull leaning with the view, the star's flare hidden behind the ship. The shots of a small laser leave the hull at the two wing tips. HUD, keys and touch buttons work as before, and the
+  setting "Cockpit in first person" still brings the bare view back. Open: look at the HUD over the panel in a real flight, on a tablet and in the browser.
+- ✅ **Workbench: a queue, preview pictures without a window and quick checks (#4772, 2026-12-29)**: `tools/workbench/` holds the tools large changes are made with: one queue per machine for tests,
+  Unity runs and pictures, preview pictures of ships, giants, vehicles, figures, faces and the intro drawn by the game's own classes, and compile checks for scripts and shaders without starting Unity.
+  How to use them and the way of working: `tools/workbench/README.md`.
+- ✅ **The capture tool of the README and store pictures is in the project (#4772, 2026-12-29)**: several views per run (`vistaViews`, `siteYaws`), pictures with the HUD from above (`hoverHeight`), a
+  VEGA line, a waking guardian giant, the water stage, the approach to the star and the menu walk (`-captureMenus`, only with its own `-dataDir`). `scripts/shot-manifests/marketing.json` and the new
+  `hud.json` hold the seeds and views of the set of 2026-12-27. 📋 Open: one real run of the merged tool; the headless seed search for places is not in the project.
+- 📋 **Open for this package**: nobody has seen any of it in the running game yet (trains while riding, tools in people's hands, ships, giants, vehicles, the open jet in flight and with two players,
+  faces and looks in a full village, the film in motion and its sound level); frame times, collider build times, Linux, macOS, browser and multiplayer are not checked; the speeder's item icon still
+  shows a rounded blue pod.
+
 ### 🚀 Evening reports: a cruiser made of blocks, a harder Guardian giant, police at night, keys for every door, an own bed, own worlds online, giant trees and water from the side (#4728, #4729, #4731–#4750) — ✅ 2026-12-28 (PR #4751, `23aca5267`), released in v2026.12.29 (client + shaders + Client.Core + Shared + server + WorldHost + data + tests + docs; new and changed texts in 14 languages; optional save and message fields only, no block, terrain, save-version or protocol change, works in existing worlds)
 
 - ✅ **The open side of water is closed over its whole depth (#4728, 2026-12-28)**: where water ends at air, a dry plant or a dry form, every layer has its side now, also with sea grass, kelp, a lily
@@ -156,7 +274,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ All 79 pictures under `docs/screenshots` re-shot on v2026.12.28 (High preset) and reviewed by Marcel picture by picture; no
   file added or removed. Fresh seeds for terrain generation 63. Details: docs/screenshots/README.md § "The current set".
 - ✅ 22 of them taken again on the build with the reworked falls, water and crowns (#4715, #4718, #4724), accepted by Marcel.
-- 📋 The capture tooling (menu walk, VEGA line, views turned toward a site) is still not merged. Only on request.
+- ✅ The capture tooling (menu walk, VEGA line, views turned toward a site) is in the project since 2026-12-29 (#4772).
 - ✅ Seen on the way: vertical water faces (waterfalls of the skylands, the edge of an ice hole) showed coarse horizontal
   zigzag lines (#4715, above).
 
@@ -3904,7 +4022,7 @@ Two code reads done with the symbol package ("does everything the lab shows real
   re-taken after review are from v2026.11.28 (terrain micro-cube forms #3964, island fix #3963). Fresh seeds for terrain
   generation 48; the discovery sites found by a headless seed search and reached with `/tp`. The start screen keeps the
   dev build's version label (Marcel: leave it). Details: docs/screenshots/README.md § "The new look".
-- 📋 The capture tooling grew in the local worktree (still not merged): hovering HUD views (`hoverHeight`/`hoverPitch`,
+- ✅ The capture tooling grew (in the project since 2026-12-29, #4772): hovering HUD views (`hoverHeight`/`hoverPitch`,
   capped below the first solid block), poses `lava_shore` and `site` (heading toward the most built blocks), a subject
   still skips land animals standing in water, `capture-stills.ps1 -Lang`. Only on request.
 
@@ -3918,7 +4036,7 @@ Two code reads done with the symbol package ("does everything the lab shows real
 - ✅ glitch.fun store refreshed (2026-11-16, English): main image = the poster, banner = the carrier wreck, gallery =
   trailer + 20 new shots + 6 older world stills; store copy (`tools/glitch-media/deep_dive.json`, `instructions.md`) brought
   up to v2026.11.19 — giant wrecks, lost civilizations, guardian giants, Soaniri, the editors, Shift sprint, T target.
-- 📋 Capture tooling still on the local branch `chore/screenshots-2026-11` (worktree `../SpaceCraft-shots`, not merged):
+- ✅ Capture tooling, in the project since 2026-12-29 (#4772); it was on a local branch before:
   `-captureMenus` (menu walk), clip fields `vegaLine` / `vegaSeconds` / `planetEnemies`, two shot manifests — needs tests,
   the code-health ratchet (ClipDirector.cs > 1000 lines) and a mask for the LAN address on the host tab before a PR.
 - 📋 Not reached: the Grand Technicians' sunken giant without HUD (water too murky), the Sounders' melody bar (needs a running

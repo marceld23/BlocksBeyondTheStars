@@ -93,8 +93,8 @@ public sealed class TownLifeLookTests
 
     private static AvatarBox[] BodyUnder(TownLifeAnchor anchor) => anchor switch
     {
-        TownLifeAnchor.ElbowLeft or TownLifeAnchor.ElbowRight => new[] { AvatarArmourFit.LowerArm, AvatarArmourFit.ElbowJoint },
-        TownLifeAnchor.KneeLeft or TownLifeAnchor.KneeRight => new[] { AvatarArmourFit.LowerLeg, AvatarArmourFit.KneeJoint },
+        TownLifeAnchor.ElbowLeft or TownLifeAnchor.ElbowRight => new[] { AvatarArmourFit.LowerArm, AvatarArmourFit.ElbowJoint, AvatarArmourFit.UpperArm.From(0f, -AvatarArmourFit.ElbowDrop) },
+        TownLifeAnchor.KneeLeft or TownLifeAnchor.KneeRight => new[] { AvatarArmourFit.LowerLeg, AvatarArmourFit.KneeJoint, AvatarArmourFit.UpperLeg.From(0f, -AvatarArmourFit.KneeDrop) },
         TownLifeAnchor.Head => new[]
         {
             new AvatarBox(0f, 0f, 0f, 1f, 1f, 1f), // the head, and the hair a person may wear (PlayerAvatar.Build)

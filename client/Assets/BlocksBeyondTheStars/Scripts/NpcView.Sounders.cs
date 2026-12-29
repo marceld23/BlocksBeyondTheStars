@@ -33,6 +33,7 @@ namespace BlocksBeyondTheStars.Client
             bool echo = SounderRules.IsEcho(nd.Look);
             n.LivesOverThere = OtherSideView.NpcLivesOverThere(nd.Look); // #4024: an Echo sees a player over there
             n.Avatar.SetVisible(false);
+            n.Acting = null; // nobody sees that face: it takes no place to look at the player and no turn to react from the others
             n.Go.transform.localScale = Vector3.one; // the rig is built at the Sounder's own height
             var bodyRoot = new GameObject(echo ? "EchoBody" : "SounderBody");
             bodyRoot.transform.SetParent(n.Go.transform, false);

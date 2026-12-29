@@ -596,7 +596,8 @@ public sealed partial class GameServer
                 lead.Feasible = StoryMachinesActive; // only where the rules field machines (N14)
                 break;
             case StoryLeadTypes.HealTank:
-                if (world is not null && world.LandedShips.TryGetValue(p.PlayerId, out var ship) && ship.Placed)
+                if (world is not null && world.LandedShips.TryGetValue(p.PlayerId, out var ship) && ship.Placed
+                    && !HasOpenCockpit(ShipOf(s))) // #4784: an open ship has no heal tank
                 {
                     lead.Feasible = true;
                     lead.GroundTarget = ship.HealTank;

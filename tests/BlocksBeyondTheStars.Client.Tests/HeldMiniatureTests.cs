@@ -79,18 +79,18 @@ public sealed class HeldMiniatureTests
     {
         var speeder = VehicleVoxels.Cells("speeder", Resolve);
         var boat = VehicleVoxels.Cells(VehicleVoxels.BoatKind, Resolve);
-        Assert.Equal(27, speeder.Count); // floor 15 + rails 6 + backrest 3 + windscreen 3
-        Assert.Equal(23, boat.Count);    // floor 12 + bow 1 + gunwales 6 + bow post 1 + transom 3
-        foreach (var p in speeder.Keys.Concat(boat.Keys))
+        Assert.Equal(27, speeder.Blocks.Count); // the lower row 15 + the upper row 12: all but the driver's place and the two bow corners
+        Assert.Equal(25, boat.Blocks.Count);    // the same, less the two bow corners of the lower row
+        foreach (var p in speeder.Blocks.Keys.Concat(boat.Blocks.Keys))
         {
             Assert.InRange(p.X, 0, (int)VehicleHull.Width - 1);
             Assert.InRange(p.Y, 0, (int)VehicleHull.Height - 1);
             Assert.InRange(p.Z, 0, (int)VehicleHull.Length - 1);
         }
 
-        Assert.Equal(Resolve("glass"), speeder[new Vector3i(1, 1, 4)]); // the windscreen
-        Assert.Equal(Resolve("iron_wall"), boat[new Vector3i(1, 1, 0)]); // the outboard motor
-        Assert.Equal(Resolve("wood_log"), boat[new Vector3i(1, 0, 4)]);  // the bow tip
+        Assert.Equal(Resolve("glass"), speeder.Blocks[new Vector3i(1, 1, 4)]); // the windscreen
+        Assert.Equal(Resolve("iron_wall"), boat.Blocks[new Vector3i(1, 1, 0)]); // the outboard motor
+        Assert.Equal(Resolve("wood_planks"), boat.Blocks[new Vector3i(1, 0, 4)]);  // the bow tip
     }
 
     [Fact]
@@ -98,11 +98,12 @@ public sealed class HeldMiniatureTests
     {
         var stone = new BlockId(7);
         var speeder = VehicleVoxels.SpeederCells(k => k == "stone" ? stone : null);
-        Assert.Equal(27, speeder.Count);
-        Assert.All(speeder.Values, v => Assert.Equal(stone, v)); // no glass → the windscreen is hull
+        Assert.Equal(26, speeder.Blocks.Count); // no glass, no windscreen
+        Assert.All(speeder.Blocks.Values, v => Assert.Equal(stone, v));
 
-        Assert.Empty(VehicleVoxels.SpeederCells(_ => null));
-        Assert.Empty(VehicleVoxels.BoatCells(_ => null));
+        Assert.Empty(VehicleVoxels.SpeederCells(_ => null).Blocks);
+        Assert.Empty(VehicleVoxels.BoatCells(_ => null).Blocks);
+        Assert.Empty(VehicleVoxels.GuardianSpeederCells(_ => null).Blocks);
     }
 
     // ---- icon → voxels ----

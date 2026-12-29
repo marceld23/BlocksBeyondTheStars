@@ -90,13 +90,73 @@ save version **26**. The protocol version is unchanged — the join compares the
 - **Drawing the vehicle** — `SpeederView.BuildMesh`: `VehicleVoxels.TryDesignCells` turns the code into cells and
   dyes; a design is meshed without the hull paint (the blocks keep their own look), dyed cells get their modifier, and
   the engine glows are placed only where the stern corners are filled. The "player enclosed" test uses the built
-  hull's height (`VehicleHull.DesignHeight`). The held miniature keeps the standard look.
+  hull's height (`VehicleHull.DesignHeight`). The held miniature keeps the standard look. A vehicle without a design has its
+  standard blocks: see the next section.
 - **The box frame** — `VehicleWorkshopFrameView`: twelve unlit bars for the box (the bow end in a second colour) and a
   small frame for the seat, drawn for the workshop block the player last aimed at while it stands and the player is
   within 24 blocks. Render-only: no collider, no light source.
 - **The window** — `VehicleWorkshopUI` (opened by `InteractKind.VehicleWorkshop`, E at the block): one row per kind
   with its status, *Build from the box* and *Reset*. A click sends the intent and closes the window, so the answer and
   the box are in view. It does not pause a singleplayer world (an in-world panel, like the tuning garage's).
+
+## The standard vehicles (#4771)
+
+The speeder, the boat and the Guardian speeder are built like the reworked ships: from the game's blocks and forms. Every part one
+sees is **one block in one cell** of the 3 × 2 × 5 hull box, with that block's texture, an optional dye and one form that is turned
+in quarter turns. There are no other parts but the engine bells and raised plates the ships get on such cells, the glows and the
+light beam. The server knows nothing of it.
+
+- **The cells** — `VehicleVoxels.Cells(kind, block)` (Client.Core) returns `VehicleCells`: blocks, dyes and forms by cell. It is the
+  only source, for the vehicle in the world, its collider and the miniature in the hand. `VehicleCells.Turned` and `Corner` name a
+  form's direction by where its top and its high side point ("upside down, high toward the bow") instead of by yaw and up-face.
+- **The forms** — wherever a form of the game shows the part, it is used: ramps and corner ramps for the nose, the undercut stern,
+  the fairings and the boat's slanted sides and shoulders, a hull vent on each side deck, a running light as tail light. For what none
+  shows (steering bar, windscreen, seat, headlamp, the boat's thin sides, pointed bow, bench, helm, motor, the laser) `VehicleForms` has 8³
+  bitmaps in the player forms' format, within the form editor's box budget, with colour slots. They are **not** forms of the game:
+  no `BlockShape`, no name, no icon, nothing to craft, and no save or message holds their numbers. The numbers (from
+  `ShapeCode.FirstReservedBuiltIn` upward) only exist inside a vehicle's own grid; `BlockShapeGeometry` looks them up beside the
+  built-in and the player forms. A form handed out to the game takes the highest free number (from 255 downward), so the two ranges
+  are far apart.
+- **The mesh** — `ShipMeshBuilder.BuildVehicle`: the ships' hull paint, `HullDetails` plan and `worldShape` delegate, so a cube
+  beside a cell with a form keeps the faces one can see. There is no mesher of its own. `BuildGrid` below it also meshes a workshop
+  design, without paint and details.
+- **Dyes** — the lamps, the tail light, the stripe and all of the Guardian speeder are dyed `iron_wall`: on a hull with a plan that
+  block takes a dye as a coat of paint, while any other block keeps the brightness of its own picture and only changes its hue.
+- **Paint** — the owner's hull colour is on the undyed `iron_wall` cells, with a form or without: the speeder's body and the hood of
+  the boat's motor.
+- **The place** — the box's middle is over the vehicle's root (`VehicleHull.OffsetX`/`OffsetZ` = −1.5/−2.5), for workshop designs too,
+  so the driver stands in the middle of the seat's cell (1, _, 2). It was −1/−2 before, half a block off to the side and ahead. The
+  server does not know the offset: getting on and off, the seat rule and the muzzle all count from the root. Two of its distances
+  still depend on the hull's half width and half length: the cells it puts a driver on who gets off (two or three to the side, clear
+  of the hull) and `SpeederDeployDistance` (3, the half length and half a block of room, so a speeder unfolds just ahead of the
+  player and not around them).
+- **When it turns solid** — `VehicleHull.IsSolidFor`: a hull the player's capsule still touches at that moment (its driver just got off, or it
+  unfolded on somebody who had moved on) lets the player step out and becomes solid once they are clear of the box or stand on a deck. From then on
+  it stays solid until somebody is really inside.
+- **Standing on it** — the decks are lower than the box, so `VehicleHull.Encloses` alone would take somebody on the nose for somebody
+  inside and switch the parked vehicle's collider off. `VehicleHull.StandsOn` asks `VehicleSolids` for the surface under the feet.
+- **The driver.** The figure stands and its walk goes on while the vehicle moves. `VehicleDriverTests` moves the figure's boxes
+  through a whole stride at four speeds with the same curves (`HumanGait`): no part may be inside a block, the steering bar must be
+  in reach and the view ahead free. That leaves the seat five micro cells of its cell, the dashboard a room for the shins, and puts
+  the bar at the front half of cell (1, 1, 3). Run it after every change of a cell.
+- **The boat's floor** is at 0.75 in the frame of the box, the drawn water at 0.24 to 0.36. The floor is solid down to the keel, so
+  no water shows in the boat.
+- **Quality levels** — those of the ships: bells and plates by `HullDetails.LevelNow`, soft edges of the bitmaps on Medium and High
+  only. Another preset builds the vehicle again.
+- **The engine glows** of a standard speeder sit in the bells (`SpeederView.BellGlows`), those of a built one at the stern corners
+  (`EngineGlows`).
+
+**What they cost.** Vertices / triangles of the whole vehicle in the world, engine glows included, and the triangles of the parked
+vehicle's collider:
+
+| | High | Medium | Low | Potato | Collider |
+|---|---|---|---|---|---|
+| Speeder | 3,600 / 1,718 | 3,568 / 1,702 | 2,348 / 1,148 | 2,104 / 1,026 | 540 |
+| Boat | 3,364 / 1,594 | 3,364 / 1,594 | 1,684 / 828 | 1,684 / 828 | 816 |
+| Guardian speeder | 3,984 / 1,902 | 3,952 / 1,886 | 2,492 / 1,220 | 2,248 / 1,098 | 612 |
+
+Before #4771 they had 686, 580 and 1,648 vertices on every level. Keep a standard vehicle under 4,000 vertices on High: the number
+of boxes in the bitmaps decides, because on High and Medium each box also gets soft edges.
 
 ## Vehicle kinds of their own — the Guardian speeder (#4504)
 
@@ -112,10 +172,11 @@ and the content check refuses a new kind that is not its key (`GameContent.Vehic
   `#3d8cff`). Null on every other vehicle.
 
 **No workshop design** applies to it: `VehicleDesign.Designable(kind)` is false, so `DeployVehicle` and `ApplyDesign`
-never copy a design onto it, and the client draws its authored cells (`VehicleVoxels.GuardianSpeederCells`, Client.Core:
-the speeder's 27-cell chassis in near-black `#16181C`, blue glowing headlights on the bow corners and a blue tail light,
-a gunmetal laser mount between the headlights; `HasOwnLook(kind)`). `GuardianSpeederLook` (Unity) adds the barrel, the
-glows and a blue spot light; the held miniature draws the same cells.
+never copy a design onto it, and the client draws the speeder's cells in near-black `#16181C` with blue lights (`HasOwnLook(kind)`,
+`VehicleVoxels.GuardianSpeederCells`), never in the owner's hull colour. In the place of the windscreen it has a gun: a shield, the
+breech, and a barrel of two half forms in the cells (1, 0, 5) and (1, 1, 5), one cell ahead of the box, because the beam's line
+(`VehicleWeaponRules.MuzzleUp`/`MuzzleAhead`) lies on the border between the two rows. `GuardianSpeederLook` (Unity) adds the blue
+spot light and names the muzzle.
 
 **The laser.** `VehicleFireIntent { SpeederId }` (codec tag **379**, client → server; refused on the Other Side). The
 client's `VehicleLaserControl` sends it while the primary button is held and the weapon's cooldown has passed (touch:
@@ -163,8 +224,12 @@ plain speeder.
 
 - `GuardianSpeederTests`, `VehicleLaserTests`, `GuardianSpeederPlanTests`, `SpsGarageLandmarkTests` — the Guardian
   speeder's data, deploy and pack-up, the laser's targets, cone, cooldown (with its slack) and cost, the free beam
-  with its end point, the plan, and the garage's gate;
-  `GuardianSpeederLookTests` (Client.Tests) pins its cells and dyes.
+  with its end point, the plan, and the garage's gate.
+- `VehicleBlocksTests` (Client.Tests) — the standard vehicles: every cell in the box, left like right, the vehicles' own forms valid,
+  within the budget and unknown to the game, no open side, the bells on the engines, the barrel at the muzzle, the paint, the
+  Guardian speeder's dyes, the boat's floor above the water.
+- `VehicleDriverTests` (Client.Tests) — the driver, standing, running, in the air or carrying something, is inside no block, reaches the bar and sees ahead.
+- `VehicleHullTests` (Client.Tests) — the place of the box, and who counts as inside it, and when a new hull turns solid.
 - `VehicleDesignTests` — the box for all four fronts, the seat, the code round trip and every malformed code.
 - `VehicleWorkshopTests` — build, rebuild, reset, per-kind designs, dyes, restart, every refusal, protection, spill.
 - `VehicleDesignClientTests` (Client.Tests) — code → cells, unknown blocks, hull height, the interact kind.

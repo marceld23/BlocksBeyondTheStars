@@ -127,7 +127,7 @@ namespace BlocksBeyondTheStars.Client
         private static List<Face> BuildUncached(int shapeIndex, int orientation, int upFace, int cell, bool soft)
         {
             var faces = new List<Face>();
-            if (ShapeCode.IsBitmapForm(shapeIndex))
+            if (IsBitmapForm(shapeIndex))
             {
                 // A form drawn from a bitmap: a player-designed form (#844) — merged boxes from the registry snapshot — or
                 // a built-in bitmap form (#4336) from its built-in table. A player-form id this client has not received
@@ -164,6 +164,8 @@ namespace BlocksBeyondTheStars.Client
                 case BlockShape.Panel: Box(faces, 0f, 0f, 0f, 1f, 0.25f, 1f); break;             // thin floor/ceiling plate
                 case BlockShape.Post: Box(faces, 0.3f, 0f, 0.3f, 0.7f, 1f, 0.7f); break;          // slim square column
                 case BlockShape.Beam: Box(faces, 0f, 0.35f, 0.35f, 1f, 0.65f, 0.65f); break;      // bar along X (yaw → Z)
+                case BlockShape.CornerRamp: CornerRamp(faces); break;                              // outer corner of a ring of ramps (#4762)
+                case BlockShape.InnerCornerRamp: InnerCornerRamp(faces); break;                    // inner corner of it (#4762)
                 case BlockShape.LowRamp: LowRamp(faces); break;                                    // half-height incline
                 case BlockShape.QuarterCube: Box(faces, 0f, 0f, 0f, 0.5f, 0.5f, 0.5f); break;       // 0.5³ corner micro-cube
                 case BlockShape.Table: Table(faces); break;                                        // top plate on corner legs
@@ -408,7 +410,12 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="BuiltInBitmapForms"/> — never from the world's registry, which holds player forms only — else a player
         /// form from the published snapshot.</summary>
         private static bool TryGetFormVoxels(int shapeIndex, out string voxels)
-            => BuiltInBitmapForms.TryGetVoxels(shapeIndex, out voxels) || _customVoxels.TryGetValue(shapeIndex, out voxels);
+            => BuiltInBitmapForms.TryGetVoxels(shapeIndex, out voxels) || VehicleForms.TryGetVoxels(shapeIndex, out voxels)
+               || _customVoxels.TryGetValue(shapeIndex, out voxels);
+
+        /// <summary>Whether a form is drawn from a bitmap here: a player form, a built-in one, or one only the standard vehicles have
+        /// (#4771, <see cref="VehicleForms"/>; never in a world's own chunks).</summary>
+        private static bool IsBitmapForm(int shapeIndex) => ShapeCode.IsBitmapForm(shapeIndex) || VehicleForms.IsDefined(shapeIndex);
 
         /// <summary>Drops every cached face list (session teardown — the next world may register different
         /// forms under the same indices).</summary>
@@ -494,9 +501,31 @@ namespace BlocksBeyondTheStars.Client
             // Wedge rising toward +Z: full floor, a vertical back wall at z=1, the sloped top, two side triangles.
             f.Add(new Face(new(0, 0, 1), new(0, 0, 0), new(1, 0, 0), new(1, 0, 1))); // -Y floor
             f.Add(new Face(new(1, 0, 1), new(1, 1, 1), new(0, 1, 1), new(0, 0, 1))); // +Z back wall
-            f.Add(new Face(new(0, 0, 0), new(0, 1, 1), new(1, 1, 1), new(1, 0, 0))); // slope (up + toward -Z)
-            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(0, 1, 1)));               // -X side triangle
-            f.Add(new Face(new(1, 0, 0), new(1, 1, 1), new(1, 0, 1)));               // +X side triangle
+            f.Add(new Face(new(0, 0, 0), new(0, 1, 1), new(1, 1, 1), new(1, 0, 0)).Finish(ShapePart.Slope)); // slope (up + toward -Z)
+            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(0, 1, 1)).Finish(ShapePart.Slope)); // -X side triangle
+            f.Add(new Face(new(1, 0, 0), new(1, 1, 1), new(1, 0, 1)).Finish(ShapePart.Slope)); // +X side triangle
+        }
+
+        // #4762: the corners of a ring of ramps. A ramp's height is z; the outer corner has min(x, z), the inner one max(x, z),
+        // so on every shared cell side both carry the ramp's own edge, in all 24 orientations (one rotation turns both).
+        private static void CornerRamp(List<Face> f)
+        {
+            f.Add(new Face(new(0, 0, 1), new(0, 0, 0), new(1, 0, 0), new(1, 0, 1))); // -Y floor
+            f.Add(new Face(new(1, 0, 0), new(1, 1, 1), new(1, 0, 1)).Finish(ShapePart.Slope)); // +X side triangle (the ramp's)
+            f.Add(new Face(new(0, 0, 1), new(1, 0, 1), new(1, 1, 1)).Finish(ShapePart.Slope)); // +Z side triangle
+            f.Add(new Face(new(0, 0, 0), new(1, 1, 1), new(1, 0, 0)).Finish(ShapePart.Slope)); // slope toward -Z
+            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(1, 1, 1)).Finish(ShapePart.Slope)); // slope toward -X
+        }
+
+        private static void InnerCornerRamp(List<Face> f)
+        {
+            f.Add(new Face(new(0, 0, 1), new(0, 0, 0), new(1, 0, 0), new(1, 0, 1))); // -Y floor
+            f.Add(new Face(new(1, 0, 1), new(1, 1, 1), new(0, 1, 1), new(0, 0, 1))); // +Z back wall
+            f.Add(new Face(new(1, 0, 0), new(1, 1, 0), new(1, 1, 1), new(1, 0, 1))); // +X back wall
+            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(0, 1, 1)).Finish(ShapePart.Slope)); // -X side triangle (the ramp's)
+            f.Add(new Face(new(0, 0, 0), new(1, 1, 0), new(1, 0, 0)).Finish(ShapePart.Slope)); // -Z side triangle
+            f.Add(new Face(new(0, 0, 0), new(0, 1, 1), new(1, 1, 1)).Finish(ShapePart.Slope)); // slope toward -Z
+            f.Add(new Face(new(0, 0, 0), new(1, 1, 1), new(1, 1, 0)).Finish(ShapePart.Slope)); // slope toward -X
         }
 
         private static void LowRamp(List<Face> f)
@@ -504,9 +533,9 @@ namespace BlocksBeyondTheStars.Client
             // Like Ramp but only half height — a gentle incline rising toward +Z (yaw rotates it).
             f.Add(new Face(new(0, 0, 1), new(0, 0, 0), new(1, 0, 0), new(1, 0, 1)));       // -Y floor
             f.Add(new Face(new(1, 0, 1), new(1, 0.5f, 1), new(0, 0.5f, 1), new(0, 0, 1))); // +Z back wall (half height)
-            f.Add(new Face(new(0, 0, 0), new(0, 0.5f, 1), new(1, 0.5f, 1), new(1, 0, 0))); // slope
-            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(0, 0.5f, 1)));                   // -X side triangle
-            f.Add(new Face(new(1, 0, 0), new(1, 0.5f, 1), new(1, 0, 1)));                   // +X side triangle
+            f.Add(new Face(new(0, 0, 0), new(0, 0.5f, 1), new(1, 0.5f, 1), new(1, 0, 0)).Finish(ShapePart.Slope)); // slope
+            f.Add(new Face(new(0, 0, 0), new(0, 0, 1), new(0, 0.5f, 1)).Finish(ShapePart.Slope)); // -X side triangle
+            f.Add(new Face(new(1, 0, 0), new(1, 0.5f, 1), new(1, 0, 1)).Finish(ShapePart.Slope)); // +X side triangle
         }
 
         private static void Stairs(List<Face> f)

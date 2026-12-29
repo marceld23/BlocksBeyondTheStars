@@ -45,7 +45,8 @@ public sealed partial class StructureSourceTests
     public void Wreck_OfGeneration38_IsTheLayoutWreck_AndItsRepairMaskWhenIntact()
     {
         var design = Content.Ships.Values.OrderBy(s => s.Key, StringComparer.Ordinal).Last();
-        var hull = WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!, SeedA, Content);
+        var hull = WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!, SeedA, Content,
+            trim: Content.GetShipTrim(design.Key)); // #4767: a new wreck shows its ship's trim
         var markers = hull.Markers.Select(m => new BuiltMarker(m.Type, m.LocalPos.X, m.LocalPos.Y, m.LocalPos.Z)).ToList();
 
         var inWorld = Build("wreck", SeedA, ("ship", design.Key));

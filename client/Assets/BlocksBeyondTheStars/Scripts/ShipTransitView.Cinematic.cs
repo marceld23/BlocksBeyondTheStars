@@ -151,18 +151,24 @@ namespace BlocksBeyondTheStars.Client
                 Stand = root,
                 Box = ShipCinematicFx.RenderBounds(root),
                 Rest = root.transform.position,
-                Exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero),
+                Exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero, model.Shapes),
                 Dust = GroundUnder(fx),
             };
 
             // #3159: the doors are entities of their own — the hull lifts off with copies of them (or its hatch shut by the plan).
             DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(f), root.transform, model);
 
+            SeatPilot(root, model);
             f.Light = FxLights.Attach(root.transform, f.Box.center - f.Rest + Vector3.down * (f.Box.extents.y + 1.5f), EngineGlowColor, 0f, 18f, flicker: true);
             _flights.Add(f);
             ClientAudio.Instance?.At("engine_thrust", f.Box.center, 1f, 0.6f);
             return true;
         }
+
+        /// <summary>#4785: the pilot sits in the open cockpit of the hull that flies, and leaves with it: down on the pad the player's own
+        /// standing figure takes over.</summary>
+        private void SeatPilot(GameObject hull, LandedShipModel model)
+            => OpenCockpitPilot.Attach(hull, Game.Content, model.Cells, model.Shapes, Vector3.zero)?.OtherOnTheGround(model.OwnerId).Show(true);
 
         /// <summary>Hides the built parked hull and sends its render-only stand-in down from high above. False while the hull is
         /// not built yet.</summary>
@@ -188,7 +194,7 @@ namespace BlocksBeyondTheStars.Client
                 Box = box,
                 Rest = root.transform.position,
                 Drop = 56f + box.size.y * 2.5f,
-                Exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero),
+                Exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero, model.Shapes),
                 Dust = GroundUnder(fx),
             };
             f.Stand = ShipCinematicFx.CloneRenderers(root, "RemoteTouchdownShip");
@@ -197,6 +203,7 @@ namespace BlocksBeyondTheStars.Client
             ShipCinematicFx.SetRenderersEnabled(root, false);
             Game.Views.Doors?.SetDoorsHiddenWithin(DoorBox(f), true);
             f.Stand.transform.position = f.Rest + Vector3.up * f.Drop;
+            SeatPilot(f.Stand, model);
             f.Light = FxLights.Attach(f.Stand.transform, f.Box.center - f.Rest + Vector3.down * (f.Box.extents.y + 1.5f), EngineGlowColor, 0f, 18f, flicker: true);
             _flights.Add(f);
             ClientAudio.Instance?.At("engine_thrust", f.Stand.transform.position, 1f, 0.7f);

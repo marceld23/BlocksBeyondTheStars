@@ -344,7 +344,7 @@ public sealed class VehicleRecoveryTests : IDisposable
             p.State.Position = Stand;
             server.RecallVehicleForTest("Pilot", id);
             Assert.Contains("@srv.station.too_far", RejectionsTo(t, p));
-            Assert.Equal(Stand.Z + 2.5f, rec.Z, 1);
+            Assert.Equal(Stand.Z + 3f, rec.Z, 1); // half the hull (2.5) and room for the player
             Assert.Equal(0, p.State.Inventory.CountOf("speeder"));
 
             // Driven: refused.

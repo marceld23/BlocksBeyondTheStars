@@ -46,9 +46,10 @@ public sealed partial class GameServer
         if (pinned is not { Placed: true } && _generator.TerrainGeneration >= WorldDescription.StructurePipelineGeneration
             && LayoutWreckPick() is { } pick)
         {
+            var trim = _content.GetShipTrim(pick.Design.Key); // #4767
             var built = WreckGenerator.GenerateFromLayout(pick.Design, pick.Layout, seed, _content,
-                wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration)); // #4444: failing lamps from generation 56
-            return new WreckPlan(pick.Design, built, built.Origin, pick.Design.Key, WreckLayoutPin(pick.Layout));
+                wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: trim); // #4444: failing lamps from generation 56
+            return new WreckPlan(pick.Design, built, built.Origin, pick.Design.Key, WreckLayoutPin(pick.Layout, trim is not null));
         }
 
         var design = PinnedWreckDesign(pinned, drawn);
@@ -80,13 +81,16 @@ public sealed partial class GameServer
         _ => false,
     };
 
-    /// <summary>The kit-layout line a layout wreck is recorded with: source, revision and the layout's fingerprint.</summary>
-    private static string WreckLayoutPin(ShipLayout layout)
-        => new MarkerSettings()
+    /// <summary>The kit-layout line a layout wreck is recorded with: source, revision, the layout's fingerprint and — #4767 —
+    /// that it was stamped with its ship's trim. A wreck recorded without that mark stays the plain hull its blocks are.</summary>
+    private static string WreckLayoutPin(ShipLayout layout, bool trimmed)
+    {
+        var pin = new MarkerSettings()
             .Set("src", WreckLayoutSource)
             .Set("rev", WreckGenerator.LayoutRevision)
-            .Set("fp", WreckGenerator.LayoutFingerprint(layout))
-            .ToString();
+            .Set("fp", WreckGenerator.LayoutFingerprint(layout));
+        return (trimmed ? pin.Set(WreckGenerator.TrimPin, 1) : pin).ToString();
+    }
 
     /// <summary>A recorded layout wreck, rebuilt from its layout — or, when the ship or its layout is gone, the layout
     /// changed (another fingerprint) or the record comes from a newer revision, without a structure: the blocks stay, the
@@ -110,7 +114,8 @@ public sealed partial class GameServer
         }
 
         var built = WreckGenerator.GenerateFromLayout(design!, layout!, seed, _content,
-            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration)); // the generation never changes: the stamped wreck again
+            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), // the generation never changes: the stamped wreck again
+            trim: pin.GetInt(WreckGenerator.TrimPin, 0) != 0 ? _content.GetShipTrim(design!.Key) : null);
         return new WreckPlan(design, built, built.Origin, rec.Template, rec.KitLayout);
     }
 

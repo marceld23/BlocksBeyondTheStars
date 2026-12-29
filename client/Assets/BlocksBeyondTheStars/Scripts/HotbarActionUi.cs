@@ -526,19 +526,20 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The built-in forms as silhouette icons of the ACTUAL held material (the icon previews
         /// the result), plus the player's saved forms behind the shape-tool gate — the same gate the server
-        /// enforces, so the panel never offers a form the craft would refuse. Eight columns of the old cell size, so the
-        /// 29 forms (with the #4336 furniture) take four rows and the panel stays inside the screen.</summary>
+        /// enforces, so the panel never offers a form the craft would refuse. Ten columns of the old cell size, so the
+        /// 37 forms (with the #4336 furniture and the ship forms #4762, #4765) take four rows and the panel stays inside the
+        /// screen.</summary>
         private void BuildForm()
         {
-            const float panelW = 1048f, panelH = 880f;
-            var panel = AddModal(436f, 100f, panelW, panelH);
+            const float panelW = 1296f, panelH = 880f;
+            var panel = AddModal(312f, 100f, panelW, panelH);
             Header(panel, string.Format(L("ui.hotbar_action.form_title"), ItemName(_item), Game.CountInSlot(_slot)));
 
             int stack = Game.CountInSlot(_slot);
             int current = ItemKey.Shape(_item);
             ushort tileId = HeldBlockTile();
 
-            const int cols = 8;
+            const int cols = 10;
             const float cell = 116f, pitch = 124f, x0 = 32f, y0 = 96f;
             for (int i = 0; i < BuiltInForms.Options.Count; i++)
             {
@@ -553,7 +554,8 @@ namespace BlocksBeyondTheStars.Client
                     Close();
                 });
                 AddShapeIcon(b.transform, tileId, shape, cell);
-                var cap = UiKit.AddText(b.transform, 2f, cell - 22f, cell - 4f, 20f, L(loc), 12, UiKit.TextCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var cap = UiKit.AddText(b.transform, 2f, cell - 34f, cell - 4f, 32f, L(loc), 12, UiKit.TextCol, TextAnchor.LowerCenter, FontStyle.Bold);
+                cap.horizontalOverflow = HorizontalWrapMode.Wrap; // "Ramp corner, outer" takes two lines
                 UiKit.AddOutline(cap);
                 if (shape == current)
                 {

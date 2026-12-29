@@ -31,7 +31,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>Pinned, stamped once.</b> One placement record (<see cref="GiantShipRules.RecordKind"/>, index 0; an admin's
 /// hand stamp takes the next index) with the template key, the seat and, in its layout field, <c>turns</c>, <c>rev</c>
 /// (ruin revision 3), <c>seed</c>, <c>air</c>, <c>fp</c> (<see cref="GiantShipGenerator.Fingerprint"/>) and
-/// <c>storage=overlay</c>. The cells (<see cref="GiantShipGenerator.BuildPlanet"/>, profile <c>crash</c>) go once through the
+/// <c>storage=overlay</c>, and <c>trim=1</c> where it was built with its ship's trim (#4766; a record without it is a wreck from
+/// before and is re-derived plain). The cells (<see cref="GiantShipGenerator.BuildPlanet"/>, profile <c>crash</c>) go once through the
 /// landmark's cell writer into ONE structure overlay (key <see cref="GiantShipRules.FeatureKey"/>) — never a block edit per
 /// cell, whatever the world's generation. A body that says no records a skip.</item>
 /// <item><b>Every later load</b> re-derives the layout from the record for its markers (the chests, once ever: the landmark
@@ -172,6 +173,7 @@ public sealed partial class GameServer
                 Turns = StableHashing.Index("giantwreck:turn:" + body, _meta.Seed, 4),
                 Revision = GiantShipGenerator.RuinRevision,
                 Fresh = true,
+                Trimmed = template.HullTrim,
             };
             plan.Layout = BuildGiantWreckLayout(plan, !planet.IsAirless);
             if (TrySeatGiantWreck(plan))
@@ -193,7 +195,7 @@ public sealed partial class GameServer
     private LandmarkLayout BuildGiantWreckLayout(LandmarkPlan plan, bool atmosphere)
         => GiantShipGenerator.BuildPlanet(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), atmosphere,
             abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration),
-            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration));
+            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: plan.Trimmed);
 
     /// <summary>Seats the planned wreck with the guaranteed search (#586) and the footprint registry: dry ground of any
     /// relief the site grade can level, or partly in shallow water; never lava.</summary>
@@ -234,14 +236,16 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------- the record
 
     private string GiantWreckPin(LandmarkPlan plan, bool atmosphere)
-        => new MarkerSettings()
+    {
+        var pin = new MarkerSettings()
             .Set("turns", plan.Turns)
             .Set("rev", plan.Revision)
             .Set("seed", plan.Seed.ToString(CultureInfo.InvariantCulture))
             .Set(GiantWreckAirPin, atmosphere ? 1 : 0)
             .Set(GiantWreckFingerprintPin, GiantShipGenerator.Fingerprint(plan.Template))
-            .Set(LandmarkStoragePin, LandmarkOverlayStorage)
-            .ToString();
+            .Set(LandmarkStoragePin, LandmarkOverlayStorage);
+        return (plan.Trimmed ? pin.Set(WreckGenerator.TrimPin, 1) : pin).ToString();
+    }
 
     /// <summary>The plan a placed record pins — null (warned) when its ship left the content, or changed since it was stamped
     /// (another fingerprint or ruin revision): its blocks stay in the overlay, nothing else is re-derived.</summary>
@@ -278,6 +282,7 @@ public sealed partial class GameServer
             GroundY = rec.GroundY,
             Seat = rec.Seat,
             Index = rec.Index,
+            Trimmed = pin.GetInt(WreckGenerator.TrimPin, 0) != 0,
         };
         plan.Layout = BuildGiantWreckLayout(plan, pin.GetInt(GiantWreckAirPin, _world.Planet.IsAirless ? 0 : 1) != 0);
         return plan;

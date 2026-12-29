@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 
 namespace BlocksBeyondTheStars.WorldGeneration.Sources;
@@ -23,7 +24,7 @@ internal sealed class WreckSource : StructureSourceBase
 
     public override IReadOnlyList<StructureParam> GetParams(GameContent content)
     {
-        var ships = new List<string>(content.Ships.Keys);
+        var ships = content.Ships.Values.Where(s => !s.OpenCockpit).Select(s => s.Key).ToList(); // #4784: an open ship is no wreck
         ships.Sort(StringComparer.Ordinal);
         foreach (var user in content.UserShipsFor(Shared.Definitions.UserShipUses.Wreck))
         {
@@ -38,7 +39,8 @@ internal sealed class WreckSource : StructureSourceBase
         var design = r.Content.GetShip(p.Get("ship")) ?? throw new InvalidOperationException("The content holds no ship design.");
         var layout = r.Generation >= Shared.World.WorldDescription.StructurePipelineGeneration ? r.Content.GetShipLayout(design.Layout) : null;
         var hull = layout is { Cells.Count: > 0 }
-            ? WreckGenerator.GenerateFromLayout(design, layout, r.Seed, r.Content, wreckSigns: WreckSigns.Applies(r.Generation))
+            ? WreckGenerator.GenerateFromLayout(design, layout, r.Seed, r.Content, wreckSigns: WreckSigns.Applies(r.Generation),
+                trim: r.Content.GetShipTrim(design.Key)) // #4767: a new wreck shows its ship's trim
             : WreckGenerator.Generate(design, r.Seed, r.Content);
         var b = new BuiltStructure(Key, hull.Width, hull.Height, hull.Length, hull.FromLayout ? WreckGenerator.PlanetGroundRow : 0);
         BuiltConvert.CopyGrid(b, hull.Width, hull.Height, hull.Length, 0, r.AsInWorld ? hull.Get : hull.IntactAt,

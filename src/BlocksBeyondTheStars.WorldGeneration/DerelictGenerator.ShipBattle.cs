@@ -90,6 +90,15 @@ public static partial class DerelictGenerator
             LoosePlates(rng);
         }
 
+        /// <summary>#4766: the ship's trim, where its hull still stands. A small part never takes a cell something else has.</summary>
+        private void LayTrim()
+        {
+            if (_source.Trim is { } trim)
+            {
+                _g.LayTrim(trim);
+            }
+        }
+
         /// <summary>Most of the screens went dark: a share of the <c>lab_panel</c> cells, in cell order.</summary>
         private void DeadScreens(Random rng)
         {

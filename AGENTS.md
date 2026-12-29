@@ -59,9 +59,11 @@ tests/BlocksBeyondTheStars.Client.Tests/  headless client<->server integration (
 client/                         Unity project (incl. Assets/Tests EditMode/PlayMode suites); large classes are split
                                 into Class.Part.cs partial files (HudUi.Toasts.cs, SpaceView.Flight.cs, …)
 client/Music/                   background-music MP3s (outside Assets/ on purpose; synced to StreamingAssets/music and streamed on demand — #1167)
+client/FilmSet/                 baked landscape of the intro film (outside Assets/ for the same reason; made by the `filmset` tool)
 client/SurfaceForms/            height pictures of the near relief (outside Assets/ for the same reason; synced to StreamingAssets/surface_forms, desktop only)
 ai-backend/                     optional Python LLM service (missions, NPC/ship-AI text); offline-safe
 tools/                          editor-export merge tools + AI asset generation (tools/ai-assets)
+tools/workbench/                job queue, windowless preview pictures and quick checks for larger changes on one machine (its README)
 data/                           data-driven JSON definitions (blocks, items, recipes, ...)
 data/locales/                   localization resource files (mandatory en.json + de.json, twelve community locales)
 data-online/                    tracked content the client fetches on demand from the repository — never bundled

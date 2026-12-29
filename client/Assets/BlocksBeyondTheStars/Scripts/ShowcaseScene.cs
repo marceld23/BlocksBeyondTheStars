@@ -71,6 +71,10 @@ namespace BlocksBeyondTheStars.Client
         private float _planetDiameter;
         private GameObject _hatchDoor;
         private float _planetYaw;
+        private readonly List<(ParticleSystem Jet, float Rate)> _plumes = new List<(ParticleSystem Jet, float Rate)>();
+        private int _engineLight;
+        private Vector3 _engineAt;
+        private float _enginePower = 1f;
 
         /// <param name="root">The scene root everything is built under (the caller's camera space).</param>
         /// <param name="content">The game content (block atlas, planet types, the thunderbolt's layout).</param>
@@ -84,8 +88,12 @@ namespace BlocksBeyondTheStars.Client
             _calm = reducedEffects;
         }
 
-        /// <summary>The ship's holder (scaled to its showcase length), or null before <see cref="BuildShip"/> made it.</summary>
+        /// <summary>The ship's holder, or null before <see cref="BuildShip"/> made it. One unit is one block, as in the flight view's hulls:
+        /// so the reach of the sun's shadow, the calmed textures and the engine's light fit without a factor.</summary>
         public Transform Ship { get; private set; }
+
+        /// <summary>The colour of the engines' light, for owners that draw a far ship as a light.</summary>
+        public static Color EngineColor => PlumeColor;
 
         /// <summary>The planet sphere, or null before <see cref="BuildPlanet"/>.</summary>
         public Transform Planet => _planet?.Sphere;
@@ -108,8 +116,9 @@ namespace BlocksBeyondTheStars.Client
         public static bool RichDetail(QualityPreset preset) => preset >= QualityPreset.Medium;
 
         /// <summary>Builds the showcase planet at <paramref name="localPos"/> under the root, lit from <paramref name="sunDir"/>
-        /// (world space, toward the star). Null without content.</summary>
-        public Transform BuildPlanet(Vector3 localPos, float diameter, Vector3 sunDir)
+        /// (world space, toward the star). Null without content. <paramref name="airCeiling"/>: how high its air may reach, in
+        /// units. <paramref name="nightGrey"/>: <see cref="OrbitBodySpec.NightGrey"/>.</summary>
+        public Transform BuildPlanet(Vector3 localPos, float diameter, Vector3 sunDir, float airCeiling = OrbitBodyBuilder.AirCeiling, float nightGrey = 0f)
         {
             if (_content == null || _planet != null)
             {
@@ -130,6 +139,8 @@ namespace BlocksBeyondTheStars.Client
                 Terrain = ShowcaseMotif.Terrain,
                 MapPriority = 10,
                 Limb = _rich,
+                AirCeiling = airCeiling,
+                NightGrey = nightGrey,
                 RingSeed = ShowcaseMotif.RingSeed,
                 MapWidth = _rich && !IsBrowser ? RichMapWidth : PlainMapWidth,
                 MapHeight = _rich && !IsBrowser ? RichMapHeight : PlainMapHeight,
@@ -149,6 +160,7 @@ namespace BlocksBeyondTheStars.Client
             _planetPos = localPos;
             _planetDiameter = diameter;
             KeepRingSteady();
+            NoShadow(_planet.Sphere);
             return _planet.Sphere;
         }
 
@@ -175,13 +187,25 @@ namespace BlocksBeyondTheStars.Client
                 MapPriority = 9, // after the planet
             };
             _moon = OrbitBodyBuilder.Build(spec, _root, "ShowcaseMoon", MoonPosition(), _planetDiameter * MoonSize, sunDir, _owned);
+            NoShadow(_moon.Sphere);
             return _moon.Sphere;
         }
 
-        /// <summary>Builds the thunderbolt, scaled so its longest side is <paramref name="length"/> units, painted with
-        /// <paramref name="hull"/>, with its engine plumes and the closed rear hatch. Null when the content, the thunderbolt or the
-        /// block atlas is missing — the scene then simply shows no ship.</summary>
-        public Transform BuildShip(float length, Color hull)
+        /// <summary>A world is lit by its own shader. In the shadow map of the ship's sun it would only lay a hard shadow over the
+        /// whole ship; where the ship flies in a world's shadow the owner takes the sunlight away (<see cref="ShellLight.Sunlight"/>).</summary>
+        private static void NoShadow(Transform globe)
+        {
+            foreach (var part in globe.GetComponentsInChildren<Renderer>(true))
+            {
+                part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                part.receiveShadows = false;
+            }
+        }
+
+        /// <summary>Builds the thunderbolt at one unit per block, painted with <paramref name="hull"/>, with its engine plumes, the
+        /// light of its engines and the closed rear hatch. Null when the content, the thunderbolt or the block atlas is missing — the
+        /// scene then simply shows no ship.</summary>
+        public Transform BuildShip(Color hull)
         {
             if (Ship != null)
             {
@@ -203,17 +227,68 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
-            holder.transform.localScale = Vector3.one * (length / Mathf.Max(1f, extent));
             AddPlumes(voxel.transform, design);
             AddHatchDoor(voxel.transform, design);
             Ship = holder.transform;
+            _engineAt = new Vector3(0f, 0f, (-0.5f * extent) - 0.7f);
+            LightEngines();
             return Ship;
+        }
+
+        /// <summary>How hard the engines burn: 1 in flight, 0 for a ship that stands. Their flames and their light go with it.</summary>
+        public void Engines(float power)
+        {
+            power = Mathf.Clamp01(power);
+            if (Ship == null || Mathf.Approximately(power, _enginePower))
+            {
+                return;
+            }
+
+            _enginePower = power;
+            foreach (var (jet, rate) in _plumes)
+            {
+                var emission = jet.emission;
+                emission.enabled = power > 0.02f;
+                emission.rateOverTime = rate * power;
+            }
+
+            FxLights.Set(_engineLight, EngineLight, EngineShine * power);
+        }
+
+        private const float EngineShine = 1.6f;
+        private static readonly Color EngineLight = new Color(0.55f, 0.8f, 1f);
+
+        private void LightEngines()
+            => _engineLight = FxLights.Attach(Ship, _engineAt, EngineLight, EngineShine * _enginePower, 9f, flicker: !_calm && !FxKit.ReduceFlashes);
+
+        /// <summary>Builds something out of blocks with the ship's materials (the film's rock), centred on its own middle. Null when the
+        /// content or the atlas is missing.</summary>
+        public Transform BuildBlocks(string name, BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign design)
+        {
+            if (design == null || !EnsureAtlas())
+            {
+                return null;
+            }
+
+            var built = ShipMeshBuilder.BuildVoxelShip(_content, _atlas, _chunkMat, _chunkMatT, _root, design, out _);
+            if (built == null)
+            {
+                return null;
+            }
+
+            built.name = name;
+            return built.transform;
         }
 
         /// <summary>Per frame: drives the map bake (no world runs one in the shell), turns the planet and lets its clouds drift.</summary>
         public void Tick(float dt)
         {
             WorldMinimap.Pump();
+            if (Ship != null && !FxLights.Has(_engineLight))
+            {
+                LightEngines(); // an effects' host that left took every light with it (the first-start film has one of its own)
+            }
+
             if (_planet == null || _planet.Sphere == null)
             {
                 return;
@@ -260,6 +335,8 @@ namespace BlocksBeyondTheStars.Client
         {
             ShipCinematicFx.DestroyWithMeshes(_hatchDoor);
             _hatchDoor = null;
+            FxLights.Remove(_engineLight);
+            _engineLight = 0;
             foreach (var o in _owned)
             {
                 if (o != null)
@@ -328,9 +405,10 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var main = ps.main;
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy; // the showcase ship is scaled down — so is its flame
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy; // a flame is as big as its ship, whatever its parents' scale
                 var emission = ps.emission;
                 emission.rateOverTime = rate;
+                _plumes.Add((ps, rate));
             }
         }
 

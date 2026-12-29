@@ -427,13 +427,14 @@ public sealed partial class GameServer
         Rails.LinesDirty = true;
         RebuildRailLines();
         SaveRails();
-        BroadcastToWorld(RailListMessage());
-        BroadcastTrains();
+        BroadcastToWorld(RailListMessage()); // first: no train list may name a line the clients do not know yet
+        HandOverParkedTrains(); // #4754: a train that lost its line goes to its owner now when they are here
+        BroadcastTrains(force: true); // #4755: right behind the lines, a standing train too: its arc may count from another pylon now
     }
 
     /// <summary>Rebuilds the lines from the graph: every component with at least two pylons, walked from an end (a loop
-    /// from any pylon), its spline, and the stops within reach of it. Trains keep their line by id where the line's first
-    /// pylon still leads it; a train whose line vanished is packed back to its owner.</summary>
+    /// from any pylon), its spline, and the stops within reach of it. A line keeps its id where its first pylon still leads
+    /// it; the trains go by their pylons, whatever number their line gets (<see cref="MatchTrainsToLines"/>).</summary>
     private void RebuildRailLines()
     {
         var rails = Rails;
@@ -507,7 +508,7 @@ public sealed partial class GameServer
                 cur = next.Value;
             }
 
-            // A line keeps the id it had when its first pylon is unchanged (a train remembers its line by id).
+            // A line keeps the id it had when its first pylon is unchanged.
             var previous = old.FirstOrDefault(l => l.Pylons.Count > 0 && l.Pylons[0] == order[0]);
             int id = previous?.Id ?? 0;
             if (id == 0 || rails.Lines.ContainsKey(id))
@@ -568,33 +569,7 @@ public sealed partial class GameServer
             }
         }
 
-        // Trains: keep or return.
-        for (int i = rails.Trains.Count - 1; i >= 0; i--)
-        {
-            var t = rails.Trains[i];
-            var ranOn = old.FirstOrDefault(l => l.Id == t.LineId); // the line its passengers rode, before this rebuild
-            if (RailRules.IsPublic(t.OwnerId) && !rails.Lines.ContainsKey(t.LineId) && IntercityRailLineFor(ranOn) is { } generated)
-            {
-                t.LineId = generated.Id; // #2125: the line was renumbered, not lost — the public train stays on it
-            }
-
-            if (rails.Lines.TryGetValue(t.LineId, out var line) && line.Spline.TotalArc < RailRules.WagonLength)
-            {
-                line = null; // too short to carry it
-            }
-
-            // #3445: a line that changed or vanished under a train sets its passengers down — before the train moves onto the
-            // new line or is packed away, beside the wagon as it stood on the old one.
-            SettleNpcPassengersAfterRebuild(t, ranOn, line);
-            if (line is null)
-            {
-                ReturnTrain(t, "@srv.rail.line_gone");
-                continue;
-            }
-
-            ClampTrainArc(t, line);
-        }
-
+        MatchTrainsToLines(old); // #4754/#4755: by the pylons a train stands on, never by the line's number
         rails.LinesDirty = false;
     }
 
@@ -853,10 +828,18 @@ public sealed partial class GameServer
         ReturnTrain(t, "@srv.rail.stowed", session);
     }
 
-    /// <summary>Packs a train back into its items: to the owner's pack when they are here, else onto the ground at the cab.</summary>
-    private void ReturnTrain(ServerTrain t, string message, PlayerSession? to = null)
+    /// <summary>Packs a train back into its items: into its owner's pack (what does not fit lies at their feet), a public one
+    /// into nobody's. A player's train is packed up for an owner who is here only (#4754): without one it is parked
+    /// (<see cref="ParkTrain"/>).</summary>
+    private void ReturnTrain(ServerTrain t, string message, PlayerSession? owner = null)
     {
         var rails = Rails;
+        if (owner is null && !RailRules.IsPublic(t.OwnerId))
+        {
+            ParkTrain(t, LineOf(t));
+            return;
+        }
+
         SetDownNpcPassengers(t); // #3445: nobody is packed away with the wagons
         foreach (var riderId in t.Riders.Keys.ToList())
         {
@@ -867,7 +850,7 @@ public sealed partial class GameServer
         }
 
         rails.Trains.Remove(t);
-        if (RailRules.IsPublic(t.OwnerId))
+        if (owner is null)
         {
             // #2125: the public train belongs to nobody — it returns to no pack and drops nothing, it is simply gone.
             SaveRails();
@@ -875,26 +858,15 @@ public sealed partial class GameServer
             return;
         }
 
-        var owner = to ?? FindSessionByPlayerId(t.OwnerId);
-        if (owner is not null)
+        var pool = new MaterialPool(_content, owner.State, ShipOf(owner)); // the owner's own ship: the call may serve somebody else
+        foreach (var w in t.Wagons)
         {
-            var pool = new MaterialPool(_content, owner.State, _ship);
-            foreach (var w in t.Wagons)
-            {
-                pool.Add(w, 1);
-            }
-
-            SendInventory(owner);
-            var cell = owner.State.Position.ToBlock();
-            SpillPoolOverflow(owner, pool, cell);
-            Send(owner, new ServerMessage { Text = message });
-        }
-        else if (rails.Lines.TryGetValue(t.LineId, out var line))
-        {
-            var (pos, _) = WagonPose(t, line, 0);
-            SpillToGround(pos.ToBlock(), t.Wagons.Select(w => new ItemAmount(w, 1)));
+            pool.Add(w, 1);
         }
 
+        SendInventory(owner);
+        SpillPoolOverflow(owner, pool, owner.State.Position.ToBlock());
+        Send(owner, new ServerMessage { Text = message });
         SaveRails();
         BroadcastTrains(force: true);
     }
@@ -1141,7 +1113,7 @@ public sealed partial class GameServer
         var rails = Rails;
         var p = session.State;
         var t = rails.Trains.FirstOrDefault(x => x.Id == intent.TrainId);
-        if (t is null)
+        if (t is null || LineOf(t) is null)
         {
             Reject(session, "rail", "@srv.rail.no_train");
             return;
@@ -1224,6 +1196,7 @@ public sealed partial class GameServer
             return;
         }
 
+        HandOverParkedTrains(); // #4754: an owner who came here since
         bool moved = false, arrived = false;
         foreach (var t in rails.Trains)
         {
@@ -1268,10 +1241,7 @@ public sealed partial class GameServer
         StepRailTrips(); // #3446: the villagers' train trips (boarding and alighting at the halts happen right here)
         TickGuardianTrains(dt); // #4506/#4507: the Guardian train's fight, its chase and its station guards
 
-        if (moved)
-        {
-            rails.TrainsDirty = true;
-        }
+        rails.TrainsDirty |= moved;
 
         // #3444: a train that just halted is told at once, so no client runs its drawing on past the stop for a list's length.
         BroadcastTrains(force: arrived | rails.TakeCreatureSignal()); // #3658: so is a honk, and an animal's hold or let-go
@@ -1368,6 +1338,11 @@ public sealed partial class GameServer
     private void BroadcastTrains(bool force = false)
     {
         var rails = Rails;
+        if (rails.LinesDirty)
+        {
+            return; // #4755: in the middle of a rebuild (a rider set down): RailGraphChanged sends the list behind the new lines
+        }
+
         if (!force && !rails.TrainsDirty)
         {
             return;
@@ -1383,9 +1358,10 @@ public sealed partial class GameServer
         BroadcastToWorld(TrainListMessage());
     }
 
+    /// <summary>The trains on the wire. A parked one (#4754, no line) stands nowhere and is left out.</summary>
     private TrainList TrainListMessage() => new()
     {
-        Trains = Rails.Trains.Select(t => new NetTrain
+        Trains = Rails.Trains.Where(t => LineOf(t) is not null).Select(t => new NetTrain
         {
             Id = t.Id,
             OwnerId = t.OwnerId,
@@ -1464,7 +1440,8 @@ public sealed partial class GameServer
               .Append(t.Arc.ToString("0.###", CultureInfo.InvariantCulture)).Append(',').Append(t.Speed).Append(',').Append(t.Direction).Append(',')
               .Append(t.Autopilot ? 1 : 0).Append(',').Append(string.Join("+", t.Wagons))
               .Append(',').Append(t.Facing) // #2741: appended, so an older server still reads the record
-              .Append(',').Append(t.TakesPassengers ? 1 : 0); // #3446: appended too (a record without it takes passengers)
+              .Append(',').Append(t.TakesPassengers ? 1 : 0) // #3446: appended too (a record without it takes passengers)
+              .Append(',').Append(TrainPylonField(t)); // #4754: appended too: the pylons the arc counts from (the number is only this build's)
         }
 
         _meta.Trains[_world.LocationId] = tb.ToString();
@@ -1543,6 +1520,8 @@ public sealed partial class GameServer
                 // #2741: the facing; a record from before it existed faces its direction (the pose it was saved in).
                 t.Facing = f.Length > 8 && int.TryParse(f[8], out int facing) && facing != 0 ? (facing < 0 ? -1 : 1) : t.Direction;
                 t.TakesPassengers = f.Length <= 9 || f[9] != "0"; // #3446: an older record (no switch yet) takes passengers
+                t.LinePylons = f.Length > 10 ? ParseTrainPylons(f[10]) : null; // #4754: an older record has only the line's number
+                t.FromSave = true;
                 foreach (string w in f[7].Split('+', StringSplitOptions.RemoveEmptyEntries))
                 {
                     t.Wagons.Add(w);

@@ -126,6 +126,23 @@ public sealed class NpcHullLookTests
         Assert.Equal(5f, NpcHullLook.AimPickRadius(2f, 1f)); // a scaled body keeps its own
     }
 
+    /// <summary>#4766: the slopes and small parts of the Guardians change nothing about their size: the same frame, the same aim.</summary>
+    [Theory]
+    [InlineData(EnemyCatalog.SpaceDrone)]
+    [InlineData(EnemyCatalog.Ufo)]
+    [InlineData(EnemyCatalog.SpaceDroneCommander)]
+    public void TheTrim_ShowsInThePortrait_AndLeavesTheSizeAsItWas(string enemy)
+    {
+        var bare = TestContent.Fresh();
+        bare.SetShipTrims(null);
+        var plain = NpcHullLook.PortraitDesign(bare, enemy)!;
+        var trimmed = NpcHullLook.PortraitDesign(TestContent.Shared, enemy)!;
+        Assert.InRange(trimmed.X.Length - plain.X.Length, 6, 24);
+        Assert.True(trimmed.Shape.Count(s => s != 0) >= plain.Shape.Count(s => s != 0) + 25);
+        Assert.Equal(NpcHullLook.HullRadius(plain, FlightScale), NpcHullLook.HullRadius(trimmed, FlightScale));
+        Assert.Equal(NpcHullLook.FrameRadius(plain, FlightScale), NpcHullLook.FrameRadius(trimmed, FlightScale));
+    }
+
     [Fact]
     public void HullRadius_IsTheFarthestCellCorner_FromTheCellBoxsMiddle()
     {

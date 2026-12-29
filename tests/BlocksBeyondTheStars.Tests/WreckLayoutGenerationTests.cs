@@ -28,7 +28,7 @@ public sealed class WreckLayoutGenerationTests
     public WreckLayoutGenerationTests(ITestOutputHelper output) => _output = output;
 
     public static IEnumerable<object[]> LayoutShips()
-        => Content.Ships.Values.Where(s => Content.GetShipLayout(s.Layout) is not null).OrderBy(s => s.Key, StringComparer.Ordinal)
+        => Content.Ships.Values.Where(s => !s.OpenCockpit && Content.GetShipLayout(s.Layout) is not null).OrderBy(s => s.Key, StringComparer.Ordinal)
             .Select(s => new object[] { s.Key });
 
     private static (ShipDefinition Design, ShipLayout Layout) Ship(string key)
@@ -299,7 +299,8 @@ public sealed class WreckLayoutGenerationTests
     {
         var content = TestContent.Fresh();
         // #4433: without the ships whose wreck depends on a world rule — a caller that names no rules draws without them.
-        var shipped = content.Ships.Values.Where(s => content.GetShipLayout(s.Layout) is not null && string.IsNullOrEmpty(s.Wreck?.Rule))
+        // #4784: and without a ship with an open cockpit, which is never a wreck.
+        var shipped = content.Ships.Values.Where(s => !s.OpenCockpit && content.GetShipLayout(s.Layout) is not null && string.IsNullOrEmpty(s.Wreck?.Rule))
             .Select(s => s.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
         Assert.Equal(shipped, WreckGenerator.LayoutDesigns(content, claimable: true).Select(d => d.Design.Key));
         Assert.DoesNotContain("starter", shipped); // the starter has no layout: it only ever crashes as a box

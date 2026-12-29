@@ -200,7 +200,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var kv in ship.Cells)
             {
-                if (ShipExhausts.IsEngineBlock(Game.Content.BlockById(kv.Value)?.Key))
+                if (HullDetails.IsEngine(Game.Content, kv.Value, kv.Key, ship.Shapes))
                 {
                     var c = kv.Key;
                     into.Add(new Vector3(ship.Origin.X + c.X + 0.5f, ship.Origin.Y + c.Y + 0.5f, ship.Origin.Z + c.Z + 0.5f));

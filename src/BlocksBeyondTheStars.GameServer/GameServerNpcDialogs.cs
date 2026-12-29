@@ -657,6 +657,7 @@ public sealed partial class GameServer
                 Name = npc.Name,
                 Text = (_dialogResponseOverride.Length > 0 ? _dialogResponseOverride : Localize(session.Locale, choice.ResponseKey))
                     + _dialogExtraText, // #2598: a consequence may replace the authored answer (a present that doesn't fit)
+                Face = FaceOfSaid(session, _dialogResponseOverride.Length > 0 ? _dialogResponseOverride : Localize(session.Locale, choice.ResponseKey)),
                 End = true,
                 Action = _dialogAction,
             });

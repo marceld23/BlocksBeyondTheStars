@@ -100,7 +100,7 @@ public sealed class FixedBodyDefinition
     /// <summary>The <see cref="Id"/> of the body a moon orbits (listed before it); empty = it orbits the star.</summary>
     public string Parent { get; set; } = string.Empty;
 
-    /// <summary>Distance from the star (or the parent), in system units — the rolled planets sit 420 + n·520 out, moons 90 +
+    /// <summary>Distance from the star (or the parent), in system units — the rolled planets sit 670 + n·520 out, moons 90 +
     /// m·55 from their planet.</summary>
     public float OrbitRadius { get; set; }
 

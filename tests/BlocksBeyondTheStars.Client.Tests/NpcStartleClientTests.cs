@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Networking.Messages;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -32,7 +33,8 @@ public sealed class NpcStartleClientTests
         Assert.Equal(0f, AvatarGestures.HandsUp(0.85f).Gasp, 3);  // … and shut before the arms come down
         Assert.True(AvatarGestures.HandsUpLift > 150f, "straight up, higher than the cheer's V");
         Assert.InRange(AvatarGestures.HandsUpSeconds, 1.2f, 2.2f);
-        Assert.True(AvatarGestures.GaspMouth >= 3f, "clearly wider than talking");
+        Assert.True(FaceMotion.Startled.Open >= FaceExpressions.MostOpen, "as wide as a mouth goes"); // #4778: down from its line, all of it to be seen
+        Assert.All(Enumerable.Range(0, FaceExpressions.TalkShapes), i => Assert.True(FaceExpressions.Talking(i).Open < 0.85f * FaceMotion.Startled.Open, "clearly wider than talking"));
 
         // No jump from frame to frame at 60 Hz.
         const float frame = 1f / 60f;
@@ -73,9 +75,9 @@ public sealed class NpcStartleClientTests
 
         string startle = Script("PlayerAvatar.Startle.cs");
         Assert.Contains("AvatarGestures.HandsUp(c).Blend", startle);
-        Assert.Contains("AvatarGestures.GaspMouth", startle);
+        Assert.Contains("_face.Gasp(_armsUpSeconds);", startle); // the mouth is the face's own (#4778)
+        Assert.Contains("_motion.Gasp(seconds);", Script("AvatarFace.cs"));
         Assert.Contains("var (k, bob, up) = ArmsUp();", Script("PlayerAvatar.cs"));
-        Assert.Contains("Mathf.Max(GaspFactor(),", Script("PlayerAvatar.Feel.cs"));
 
         string labels = Script("ScreenLabelLayer.cs");
         Assert.Contains("NpcBubbleFrame.Plate(e.Main.preferredWidth, e.Main.preferredHeight, BubbleWidth, BubbleLineHeight)", labels);

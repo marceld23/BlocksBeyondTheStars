@@ -61,6 +61,27 @@ public sealed class EditorPlacementRulesTests
         Assert.Equal(ShapeCode.UpPlusY, ShapeCode.UpFaceOf(w.Shape));
     }
 
+    /// <summary>#4761: the ship editor's "Tip over" sends the brush's form onto any of its six sides; what stands upright in the
+    /// game (a bed, a seat, a block's own automatic form) stays upright.</summary>
+    [Fact]
+    public void AChosenFormTipsOver_ABedASeatAndTheAutomaticFormStayUpright()
+    {
+        int Written(string block, int brush, int up)
+        {
+            Assert.True(EditorPlacementRules.TryPlaceBlock(block, brush, 1, 5, 1, 5, -1, Nothing, InRoom, Nothing, out var writes, out _, upFace: up));
+            return writes[0].Shape;
+        }
+
+        for (int up = 0; up < 6; up++)
+        {
+            Assert.Equal(ShapeCode.Pack(BlockShape.CornerRamp, 1, up), Written("iron_wall", (int)BlockShape.CornerRamp, up));
+            Assert.Equal(ShapeCode.Pack(BlockShape.Chair, 1, ShapeCode.UpPlusY), Written("iron_wall", (int)BlockShape.Chair, up));
+            Assert.Equal(ShapeCode.UpPlusY, ShapeCode.UpFaceOf(Written("campfire", EditorPlacementRules.AutoForm, up)));
+            Assert.Equal(ShapeCode.UpPlusY, ShapeCode.UpFaceOf(Written("bed", EditorPlacementRules.AutoForm, up)));
+            Assert.Equal(0, Written("iron_wall", EditorPlacementRules.AutoForm, up));
+        }
+    }
+
     [Fact]
     public void ACubeWritesAZeroDescriptorWhateverTheYaw()
     {

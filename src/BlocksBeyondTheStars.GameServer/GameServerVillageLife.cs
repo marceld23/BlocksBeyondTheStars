@@ -286,16 +286,6 @@ public sealed partial class GameServer
     private ServerNpc? TalkPartner(ServerNpc npc)
         => npc.TalkWith is { } partner && _uptime < npc.TalkUntil ? partner : null;
 
-    /// <summary>Turns an NPC toward a position (the short way round the east–west seam). A seated child stays square to its
-    /// chair, or its short legs would go through the seat; its head looks round by itself (the client).</summary>
-    private void FaceTowards(ServerNpc npc, Vector3f at) // #2666: sets where the NPC turns to; MoveNpcs turns it there
-    {
-        if (npc.Pose != 1 || !npc.IsChild)
-        {
-            npc.FaceGoal = (float)System.Math.Atan2(WorldConstants.WrapDeltaX((double)at.X - npc.Pos.X, _world.Circumference), at.Z - npc.Pos.Z);
-        }
-    }
-
     private bool AnyListenerWithin(List<PlayerSession> listeners, Vector3f at, float range)
     {
         double rangeSq = (double)range * range;
@@ -585,7 +575,8 @@ public sealed partial class GameServer
         chat.NextLineAt = _uptime + ChatterLineGap;
         var speaker = index % 2 == 0 ? chat.A : chat.B;
         BroadcastNpcLine(speaker, ChatterRecipientRange, s => ChatterLineFor(chat, s.Locale, index),
-            NpcGreetingKinds.Chatter, ChatterGesture(chat.Topic.Key, index));
+            NpcGreetingKinds.Chatter, ChatterGesture(chat.Topic.Key, index),
+            to: (speaker == chat.A ? chat.B : chat.A).Id, face: FaceOfLine(chat.Topic.Lines[index]));
     }
 
     /// <summary>The lively places: the gesture that goes with a line of chatter — whoever opens a talk about something out
@@ -1014,9 +1005,11 @@ public sealed partial class GameServer
     /// bubble could reuse it. <paramref name="kind"/> is one of <see cref="NpcGreetingKinds"/> — never
     /// <see cref="NpcGreetingKinds.Addressed"/> for a background line: the client's voice budget ranks by kind;
     /// <paramref name="gesture"/> one of <see cref="NpcGestures"/>. Returns the bubble's id, or 0 when nobody got it.
-    /// <para>Users: the villager chatter (Kind Chatter, no gesture); the festival cheers (Kind Cheer, Gesture Cheer).</para>
+    /// <para>Users: the villager chatter (Kind Chatter, no gesture); the festival cheers (Kind Cheer, Gesture Cheer).
+    /// <paramref name="to"/>: the villager the line is said to (#4780), <paramref name="face"/>: its marked face (#4781).</para>
     /// </summary>
-    internal int BroadcastNpcLine(ServerNpc npc, float range, System.Func<PlayerSession, string> textFor, byte kind, byte gesture)
+    internal int BroadcastNpcLine(ServerNpc npc, float range, System.Func<PlayerSession, string> textFor, byte kind, byte gesture,
+        int to = 0, byte face = 0)
     {
         int greetingId = 0;
         double rangeSq = (double)range * range;
@@ -1047,6 +1040,8 @@ public sealed partial class GameServer
                 GreetingId = greetingId,
                 Kind = kind,
                 Gesture = gesture,
+                To = to,
+                Face = face,
             });
         }
 
@@ -1357,7 +1352,7 @@ public sealed partial class GameServer
     /// never does and rests where it stands. With <paramref name="errands"/> it goes on errand rounds by day like a real
     /// villager (the lively places); without, it never sets out — "standing still" is what most fixtures want.</summary>
     public int SpawnVillagerForTest(string settlement, Vector3f pos, string role = "settler", string job = "", bool robot = false,
-        bool looksForFurniture = false, bool errands = false)
+        bool looksForFurniture = false, bool errands = false, float leash = 0f)
     {
         var npc = MakeNpc(role, "settlers", robot, pos, new System.Random(_nextNpcId * 7919));
         npc.Settlement = settlement;
@@ -1365,7 +1360,7 @@ public sealed partial class GameServer
         npc.ErrandNextAt = errands ? 0 : double.MaxValue;
         npc.RoutineEnabled = true;
         npc.FurnitureGen = looksForFurniture ? 0 : long.MaxValue; // MaxValue: never older than the world's furniture — no look
-        npc.Leash = 0f;
+        npc.Leash = leash;
         npc.Work = pos;
         npc.HasWork = true;
         npc.PersonKey = SettlementLocationKey(settlement) + "#test#" + npc.Id.ToString(CultureInfo.InvariantCulture) + ":" + role;

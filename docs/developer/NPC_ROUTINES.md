@@ -404,7 +404,8 @@ Tests: `SickDayTests`, the ill child of `IncidentVillageKiteTests`, and the home
   field for it — the figure's walk follows the speed it measures. The figure walks its own gait from the same look seed
   (`HumanGait.StyleFor`), and `SetMachine(nd.IsRobot)` makes androids and guardians stiffer — see
   [AVATAR_RIG.md](AVATAR_RIG.md).
-- `HeldItem.ForNpc`: hoe, hammer, blade meshes; the gesture cadence follows the tool.
+- `Client.Core/PeopleTools.cs` is the one table of the `Held` hints and `NpcView.HoldPeopleTool` draws them (see
+  [HELD_ITEMS.md](HELD_ITEMS.md)); the gesture cadence follows the hint.
 - Nameplate: `Name · role · stage · activity`. The role word is the NPC's `NameKey`. **Nobody who cannot trade is called
   a trader** (#3768): only the vendor role trades, so `MakeNpc` labels the other people of a `traders`-themed place
   settlers (`GameServer.ThemeNameKey` — the theme still picks their clothes), and a station's crew without a shop is
@@ -414,6 +415,49 @@ Tests: `SickDayTests`, the ill child of `IncidentVillageKiteTests`, and the home
 - `HudUi`: *"Talk to … (E)"* for the person E picks — the one under the crosshair (`NpcAim`, Client.Core: the aim ray
   against an upright body cylinder, nothing solid in front), else the nearest within `InteractionReach.Talk` (5 m, the
   server's reach) when nothing else nearby takes E (#3088, see §16).
+
+## 8a. Where people look, and the faces they make (#4780, #4781)
+
+The client decides both; the server only turns bodies (below) and says who is spoken to. The rules are free of Unity, in
+`Client.Core/People`, and `VillageLooksTests` runs a village of thirty through them.
+
+- **`PersonAttention`** says where one person looks. In this order (`PersonGazeTargets`): what it works on or aims at, a
+  shot or a firework, the neighbour it chats with, the player it talks to, a player within 6 m, a slow look around. A
+  player who only passes by gets a look of 1.5 to 3.5 s and then a break of 4 to 10 s; meanwhile the slow look around keeps
+  22° off them, or it would read as one more stare. In a talk the look lasts 3 to 5 s
+  between short glances aside. Of two who chat the one who listens looks at the other about 85 % of the time, the one who
+  speaks about 60 %, and one of them spares the player a single look of 0.8 s. Androids and guards turn at an even 90°/s
+  and never glance aside. All times come from the person's look seed, so a person is the same on every run.
+- **Eyes, head, body.** The eyes jump, the head follows a tenth of a second later (220°/s at most), from 35° on the upper
+  body goes along (20°, under a chest piece 8°, `HeadLimits`). The legs come last and belong to the server; while the body
+  turns on the spot faster than 40°/s the feet take small steps (`TurnSteps`, `PlayerAvatar.TurnSteps.cs`). Somebody on a
+  chair looks over the shoulder: as far round as 160° at the player it talks to, 110° at the neighbour it chats with (two on a
+  bench sit at 90° to each other), and as far as head, upper body and eyes reach.
+- **At most three people look at the player** (`PersonGazeBudget`): who talks to the player first, then who has just
+  greeted them, then the nearest. A look that has begun is not taken away by somebody nearer. A wall between the two ends it
+  (`SightLine`, asked twice a second). `VillageLooksTests` measures the real gaze of head and eyes, not only the rule. A Sounder's
+  hidden human figure has no `NpcActing` and takes no place.
+- **Bodies (server, `GameServerNpcTurn.cs`).** A talk, a greeting, a startle, a customer, a chat, a festival: the body turns at
+  once (`FaceTowards`). For a player who only comes near it turns late (`NpcBodyTurn`: further round than 60° for 0.6 s),
+  calmly (2.5 rad/s) and stops 20° short. Whoever strolls keeps facing the way it walks. Whoever sits on a chair keeps the
+  chair's direction whatever happens (`NpcBodyTurn.SeatFacing`); the trader's pilot on his crate turns with everything.
+- **Faces.** `NpcReactionRules` picks a face from the kind and the gesture of a message, then from the mark of the line, then
+  from its punctuation (`ToneOf`: question, dots, an exclamation mark, plain; the same in every language, no word lists).
+  `NpcMoodRules` gives the face that lasts, from the activity: playing people and the streamer smile, working people and pupils
+  are focused, whoever serves customers has an open face, the ill are tired, and so is everybody late at night who has no duty.
+  A new activity needs its face there (`PersonLifeTests` names the missing one). Startled people look surprised and then frown for a
+  moment. **Nobody is ever afraid and nobody cries.** `PersonLife` puts it together: a stronger reaction ends a weaker one, at
+  most three reactions start in a second (`PersonReactionBudget`; the one the player talks to never waits), and a lasting
+  face changes at most every 10 s.
+- **The dialogue window.** The head goes with the words: a nod, a tilt for a question, a slow shake for a no. The answer comes
+  first, then the question behind the empty line. A refused trade makes the vendor shake the head.
+- **Marked lines.** Where the punctuation says the wrong thing, `faces` in `data/village_life.json` names the face of a line by
+  its locale key (`LineFaces` in Shared: the names of the moods, `no`, `sorry`). The server sends it as a number in
+  `NpcGreeting.Face` and `NpcDialogState.Face`; 0 means the client reads the punctuation. A line without a mark is fine.
+- **Unity side.** One `NpcActing` per villager holds the state and moves the figure; `NpcView.Life.cs` tells it what happens.
+  Robbers (`WorldEntities.Bandits.cs`) and players (`EmoteFace`) only set a mood.
+
+Tests: `PersonAttentionTests`, `PersonLifeTests`, `VillageLooksTests` (Client.Tests), `NpcBodyTurnTests`.
 
 ## 9. Kit station crew (`GameServerStationCrew.cs`, #1874)
 
@@ -526,8 +570,8 @@ the furnished room (`RoomFurnisher.RoomRole` name).
   (`npc.streamer.ask`); a tamer on a planet keeps one pet — a passive/skittish land species of the roster, owned
   `npc:<id>` (exempt from `ReconcileCompanions`, follows its NPC in `MoveCompanion`, cannot be attacked), removed with its
   tamer. The blockfarmer's `Work` lies `QuarryDistance` (10) blocks beyond the settlement edge / base wall reach.
-- **Client.** `HeldItem.ForNpc` re-tints existing models (`npc_medkit`, `npc_basket`, `npc_book`, `npc_leash`,
-  `npc_pickaxe`, `npc_camera`, `npc_microphone`); `NpcView.FallbackGreeting` uses `npc.greet.<job>` from the NameKey.
+- **Client.** The tools (`npc_medkit`, `npc_basket`, `npc_book`, `npc_leash`, `npc_pickaxe`, `npc_camera`,
+  `npc_microphone`) are rows of `PeopleTools`, see [HELD_ITEMS.md](HELD_ITEMS.md); `NpcView.FallbackGreeting` uses `npc.greet.<job>` from the NameKey.
 
 ## 12. The world greets back (#2593–#2597)
 
@@ -628,7 +672,8 @@ Client: `NpcView.Gesture` → `PlayerAvatar.Startle` (both arms straight up, the
 - **The talk.** 2–4 lines (`data/village_life.json` `chatter`), speaker A first, alternating every 3.6 s, sent by
   `BroadcastNpcLine` to every player on foot within 24 m of the speaker, each in their own language. While talking both
   stand still and face each other (`ServerNpc.TalkWith/TalkUntil`, a branch in `MoveNpcs` right after the pose block;
-  a seated talker faces the other instead of a visitor). It ends early when one of them falls asleep, walks off (a routine
+  somebody on a chair only turns the head, §8a). `NpcGreeting.To` names the other one, so the two look at each other on the
+  client. It ends early when one of them falls asleep, walks off (a routine
   goal), is posing, is gone (a world reload) or a player talks to them (`HandleTalkToNpc` → `StopVillageChat`).
 - **Topics** (`VillageChatterTopic`: `key`, `when` day|evening|any, `needs`, `weight`, `hint`, `lines`; vocabulary in
   `VillageChatterNeeds`, Shared). `needs`: `weather_wet|storm|snow|clear|fog` (`BiomeWeatherAt` at the pair — family +

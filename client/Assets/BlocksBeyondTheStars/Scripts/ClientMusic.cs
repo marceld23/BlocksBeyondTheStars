@@ -310,8 +310,8 @@ namespace BlocksBeyondTheStars.Client
                 return Shell == null ? Silent : Shell.Phase switch
                 {
                     ShellPhase.Loading => MusicLibrary.Loading,
-                    ShellPhase.Splash or ShellPhase.Studio => Silent, // leave the splash stings alone
-                    _ => MusicLibrary.Menu,                             // main menu / settings / credits / editors
+                    ShellPhase.Splash or ShellPhase.Studio => Shell.TitleEndsFilm ? MusicLibrary.Film : Silent, // the stings stay alone, unless one piece runs from the film into the menu
+                    _ => Shell.Phase == ShellPhase.Intro || _context == MusicLibrary.Film ? MusicLibrary.Film : MusicLibrary.Menu, // main menu / settings / credits / editors; the film's piece runs on into them
                 };
             }
 
@@ -702,7 +702,7 @@ namespace BlocksBeyondTheStars.Client
                 var fillers = Shipping(MusicLibrary.FillerTracks(want, phase));
                 if (primary.Count + fillers.Count > 0)
                 {
-                    string name = _picker.Next(want, primary, fillers, MusicLibrary.FillerShare(want), exclude);
+                    string name = _picker.Next(want, primary, fillers, MusicLibrary.FillerShare(want), exclude, MusicLibrary.Opening(want));
                     return (name, primary.Count + fillers.Count <= 1);
                 }
             }
@@ -757,7 +757,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static SynthMood MoodFor(string want) => want switch
         {
-            MusicLibrary.Menu or MusicLibrary.Loading or FinaleResolution => SynthMood.Menu,
+            MusicLibrary.Menu or MusicLibrary.Film or MusicLibrary.Loading or FinaleResolution => SynthMood.Menu,
             MusicLibrary.Space or MusicLibrary.StarChart or FinaleApproach or FinaleDialogue => SynthMood.Space,
             Combat or FinaleGauntlet or FinaleHack or GiantFight or MusicLibrary.Tension => SynthMood.Combat,
             _ => SynthMood.Planet,

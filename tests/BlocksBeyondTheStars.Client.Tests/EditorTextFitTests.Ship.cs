@@ -36,7 +36,7 @@ public sealed partial class EditorTextFitTests
         FitLine("ShipEditor section headers (340)", ShipRowW, 16, 16, "ui.ship.stats", "ui.ship.interior", "ui.ship.selected_part",
             "ui.ship.cost"),
         Lines("ShipEditor stepper labels (176×44)", ShipStepperLabelW, 44f, 18, 16, 16, "ui.ship.hull", "ui.ship.shield", "ui.ship.speed",
-            "ui.ship.handling", "ui.ship.cargo", "ui.ship.int_w", "ui.ship.int_l", "ui.ship.int_h", "ui.ship.turn_r"),
+            "ui.ship.handling", "ui.ship.cargo", "ui.ship.int_w", "ui.ship.int_l", "ui.ship.int_h", "ui.ship.turn_r", "ui.ship.tip_t"),
         Wrap("ShipEditor interior hint (measured row, 340)", ShipRowW, 8, 16, "ui.ship.interior_hint"),
         Lines("ShipEditor selected part (294×68)", ShipPartNameW, 68f, 18, 16, 16, "block.*.name", "ui.part.*") with { MaxLines = 3 },
         Lines("ShipEditor form value (164×48)", 164f, 48f, 18, 16, 16, FormKeys.Append("ui.ed.form_auto_short").ToArray()),

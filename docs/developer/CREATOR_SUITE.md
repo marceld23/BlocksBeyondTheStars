@@ -184,8 +184,8 @@ carry it as data; `HeldItemShapes` keeps only the model every item of a KIND fal
 through `ModelResolver`, draws glowing parts fully lit and shares one material per (colour, glow).
 
 Items without a cube model are held as **miniatures** (#2534, `HeldItemShapes.MiniatureFor` decides, the Unity side
-is `HeldMiniatures.cs`): a vehicle item as its hull (the `VehicleVoxels` design `SpeederView` also builds from,
-chunk-meshed with the world atlas), an item placing a plant or a slim prop as that one block meshed by `ChunkMesher`
+is `HeldMiniatures.cs`): a vehicle item as the blocks `SpeederView` also draws (`VehicleVoxels`, see
+VEHICLE_WORKSHOP.md), an item placing a plant or a slim prop as that one block meshed by `ChunkMesher`
 (sway codes forced to the rigid prop's, so the plant does not whip about), and every other tool-less item as its
 icon extruded into pixel voxels (`HeldIconVoxels`: crop → alpha-weighted downsample to 24² → front/back runs + edge
 walls, vertex-coloured in `VertexColorOpaque`). The icons are imported unreadable, so their pixels come back once per

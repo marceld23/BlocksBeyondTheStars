@@ -94,6 +94,10 @@ public sealed class StructureTemplate
     /// (on a planet and in space). It is never a ship type, never a landmark, and no other pool ever offers it.</summary>
     public bool GiantShip { get; set; }
 
+    /// <summary>#4766: a giant ship whose outer hull gets slopes and small parts by rule when it is built (GiantShipTrim in the
+    /// world generation). Not part of the ship's fingerprint: a wreck that already stands is remembered as built without them.</summary>
+    public bool HullTrim { get; set; }
+
     /// <summary>#3893: an SPS GUIDE TOWER (<see cref="SpsTowerRules"/>) — the ruin of a Scout and Pioneer Service guide tower,
     /// a landmark-shaped template of <c>data/sps_towers/</c> that only the tower stamper offers. It is never a landmark and
     /// no other pool ever offers it.</summary>

@@ -173,8 +173,10 @@ public static class ShipVisitRules
     /// <param name="docked">The authoritative docking state (<c>DockStatus.Docked</c>).</param>
     /// <param name="partnerId">The docking partner's id (<c>DockStatus.Partner</c>).</param>
     /// <param name="players">The other poses of the flight instance (<c>SpaceState.Players</c>).</param>
+    /// <param name="oneSeat">The partner's ship has an open cockpit and room for its pilot only (#4784): the server refuses a visit,
+    /// so none is offered.</param>
     public static ShipVisitView Evaluate(bool canVisit, bool docked, string? partnerId, IReadOnlyList<NetSpacePlayer>? players,
-        float x, float y, float z, float range = VisitRange)
+        float x, float y, float z, float range = VisitRange, bool oneSeat = false)
     {
         if (!docked || string.IsNullOrEmpty(partnerId))
         {
@@ -183,7 +185,7 @@ public static class ShipVisitRules
 
         var partner = Find(players, partnerId);
         string name = DisplayName(partner, partnerId);
-        if (!canVisit || partner == null)
+        if (!canVisit || partner == null || oneSeat)
         {
             return new ShipVisitView(ShipVisitPrompt.Docked, partnerId!, name, 0f);
         }

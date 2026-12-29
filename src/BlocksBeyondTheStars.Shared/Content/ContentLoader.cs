@@ -100,6 +100,10 @@ public static partial class ContentLoader
         var content = new GameContent(blocks, items, recipes, blueprints, modules, locales, planets, missions, ships, shipLayouts,
             lazyLocales, LoadLocaleCoverage(Path.Combine(dataDir, "locale_coverage.json")), authoredCreatures);
 
+        // The hull trims (#4762): one file per hull under data/ship_trims, checked in Validate against the layouts. Optional:
+        // no folder → plain hulls.
+        content.SetShipTrims(LoadShipTrims(Path.Combine(dataDir, "ship_trims")));
+
         // Optional hand-designed structure template pools (empty when the files are absent).
         var stationTemplates = LoadArray<StructureTemplate>(Path.Combine(dataDir, "station_templates.json"));
         var settlementTemplates = LoadArray<StructureTemplate>(Path.Combine(dataDir, "settlement_templates.json"));
@@ -212,6 +216,9 @@ public static partial class ContentLoader
         // The wilderness folk's professions (#2640) are optional the same way: no lodges.json → no lodges.
         content.SetLodges(LoadArray<LodgeProfessionDefinition>(Path.Combine(dataDir, "lodges.json")));
 
+        // The tools only people carry (#4759) are optional the same way: no people_tools.json → the client's simple shapes.
+        content.SetPeopleTools(LoadArray<PeopleToolDefinition>(Path.Combine(dataDir, "people_tools.json")), warn);
+
         // The placement rules of the stamped structure kinds (#3517): no structure_types.json → the C# defaults; a broken
         // entry is reported and dropped (its kind keeps the defaults), never a failed load.
         content.SetStructureTypes(StructureTypeRules.Load(Path.Combine(dataDir, "structure_types.json"), warn));
@@ -309,6 +316,28 @@ public static partial class ContentLoader
             {
                 layout.Key = Path.GetFileNameWithoutExtension(file);
                 result.Add(layout);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Loads the hull trims (#4762), one <see cref="ShipTrim"/> per file; the key is the file name.</summary>
+    private static List<ShipTrim> LoadShipTrims(string dir)
+    {
+        var result = new List<ShipTrim>();
+        if (!Directory.Exists(dir))
+        {
+            return result;
+        }
+
+        foreach (var file in Directory.GetFiles(dir, "*.json"))
+        {
+            var trim = ReadJson<ShipTrim>(file);
+            if (trim != null)
+            {
+                trim.Key = Path.GetFileNameWithoutExtension(file);
+                result.Add(trim);
             }
         }
 

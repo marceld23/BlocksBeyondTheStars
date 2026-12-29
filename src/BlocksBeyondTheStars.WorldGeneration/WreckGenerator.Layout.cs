@@ -83,10 +83,11 @@ public static partial class WreckGenerator
     /// cargo a loot cache, reactor and workshop a module, cockpit and console a data terminal — topped up on free floor
     /// cells to at least two caches and one module. <paramref name="wreckSigns"/> (a world of terrain generation 56,
     /// <see cref="WreckSigns.Applies"/>, #4444): about every sixth light the decay kills fails instead; false builds exactly
-    /// the wreck this method always built.
+    /// the wreck this method always built. <paramref name="trim"/> (#4767, the ship's own, <see cref="GameContent.GetShipTrim"/>)
+    /// is laid over the finished wreck; null builds the plain hull every wreck had before the trims.
     /// </summary>
     public static WreckStructure GenerateFromLayout(ShipDefinition design, ShipLayout layout, long seed, GameContent content,
-        int groundRow = PlanetGroundRow, bool wreckSigns = false)
+        int groundRow = PlanetGroundRow, bool wreckSigns = false, ShipTrim? trim = null)
     {
         var rng = NewRandom(design.Key, seed);
         string drawnOrigin = DrawOrigin(rng); // always drawn: the markers follow it in the stream
@@ -113,8 +114,9 @@ public static partial class WreckGenerator
         }
 
         var beds = FormQuartersBeds(hull, grid, markers, content); // last: a standing wreck's breaches and markers stay where they are
+        int parts = LayTrim(grid, hull, trim, content, origin == "alien", groundRow);
         var extras = new WreckCellExtras(hull.Offset, hull.Interior, grid.Mods, grid.Shapes, hull.Mods, hull.Shapes, beds);
-        return new WreckStructure(hull.W, hull.H, hull.L, design.Key, origin, grid.Blocks, hull.Intact, markers, extras);
+        return new WreckStructure(hull.W, hull.H, hull.L, design.Key, origin, grid.Blocks, hull.Intact, markers, extras) { SmallParts = parts };
     }
 
     /// <summary>The ruin options of a wreck: scorch marks of <see cref="ScorchBlock"/>, most of them around the breaches, and
@@ -228,6 +230,7 @@ public static partial class WreckGenerator
     /// a user ship to fit a landing pad. <paramref name="ruleOn"/> (#4433) says whether a world rule a shipped ship's wreck
     /// depends on (<see cref="ShipWreckRules.Rule"/>: the Guardian drone needs the space enemies, the Guardian UFO the UFOs)
     /// is switched on; null = no such ship joins, so a caller that knows no world rules draws as before the Guardian wrecks.
+    /// A ship with an open cockpit (#4784) is never in the pool.
     /// </summary>
     public static List<WreckDesign> LayoutDesigns(GameContent content, bool claimable, IReadOnlyCollection<string>? enabledPacks = null,
         System.Func<string, bool>? ruleOn = null)
@@ -237,6 +240,11 @@ public static partial class WreckGenerator
         var pool = new List<WreckDesign>();
         foreach (var ship in shipped)
         {
+            if (ship.OpenCockpit)
+            {
+                continue; // #4784: no wreck is made of an open ship, so its arrival moves no draw
+            }
+
             if (!string.IsNullOrEmpty(ship.Wreck?.Rule) && !(ruleOn?.Invoke(ship.Wreck!.Rule!) ?? false))
             {
                 continue; // its world rule is off: this wreck does not exist in this world

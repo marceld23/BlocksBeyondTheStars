@@ -132,8 +132,8 @@ public sealed class CyborgLookTests
 
     private static AvatarBox[] BodyUnder(CyborgAnchor anchor) => anchor switch
     {
-        CyborgAnchor.ElbowLeft or CyborgAnchor.ElbowRight => new[] { AvatarArmourFit.LowerArm, AvatarArmourFit.ElbowJoint },
-        CyborgAnchor.KneeLeft or CyborgAnchor.KneeRight => new[] { AvatarArmourFit.LowerLeg, AvatarArmourFit.KneeJoint },
+        CyborgAnchor.ElbowLeft or CyborgAnchor.ElbowRight => new[] { AvatarArmourFit.LowerArm, AvatarArmourFit.ElbowJoint, AvatarArmourFit.UpperArm.From(0f, -AvatarArmourFit.ElbowDrop) },
+        CyborgAnchor.KneeLeft or CyborgAnchor.KneeRight => new[] { AvatarArmourFit.LowerLeg, AvatarArmourFit.KneeJoint, AvatarArmourFit.UpperLeg.From(0f, -AvatarArmourFit.KneeDrop) },
         CyborgAnchor.Head => new[]
         {
             new AvatarBox(0f, 0f, 0f, 1f, 1f, 1f), // the head, and the hair a person may wear (PlayerAvatar.Build)

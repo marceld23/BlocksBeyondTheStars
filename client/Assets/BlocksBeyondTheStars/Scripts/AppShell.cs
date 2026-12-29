@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using BlocksBeyondTheStars.Client.Film;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Localization;
 using UnityEngine;
@@ -455,7 +456,7 @@ namespace BlocksBeyondTheStars.Client
         private IEnumerator LoadContentForStartup()
         {
             // Locale files first (#831): the shell screens run on fixed timers — studio splash 5 s, title
-            // splash 3.2 s, intro cinematic 28 s — and start on the first frame, while the full content
+            // splash 3.2 s, the film's shots — and start on the first frame, while the full content
             // cache is 30+ files / ~1.6 MB of HTTP. Waiting for all of it means they render raw "ui.*"
             // keys for their whole visible window. Two locale files are all they need, so fetch those and
             // publish a bootstrap localizer immediately; LoadLocalizer swaps in the content-backed one.
@@ -775,18 +776,41 @@ namespace BlocksBeyondTheStars.Client
 
         public void GoTo(ShellPhase phase) => Phase = phase;
 
-        /// <summary>Title-splash hand-off (#759): the first launch flows through the generic intro
-        /// cinematic once; afterwards straight to the menu. Credits can replay it any time. Unattended
-        /// capture runs (ScreenshotDirector/ClipDirector) skip it — a first-run cinematic would stall
+        internal static bool InBrowser => Application.platform == RuntimePlatform.WebGLPlayer;
+
+        /// <summary>No settings count as "seen": then there is nowhere to note that the film ran.</summary>
+        private bool FilmSeen => Settings == null || Settings.IntroSeen;
+
+        private static readonly string[] CaptureFlags = { "-captureShots", "-captureClip", "-capturePoster", "-captureMenus", "-perfProbe" };
+
+        /// <summary>Unattended runs (ScreenshotDirector/ClipDirector, PerfProbe) skip the film — a first-run cinematic would stall
         /// their phase waits and land in the frames.</summary>
-        public void OnTitleSplashDone()
+        private static readonly bool CaptureRun
+            = System.Array.Exists(System.Environment.GetCommandLineArgs(), a => System.Array.Exists(CaptureFlags, f => string.Equals(a, f, System.StringComparison.OrdinalIgnoreCase)));
+
+        /// <summary>The film follows the studio logo: its landscape can be read ahead.</summary>
+        internal bool FilmComes => StartOrder.FilmAfterStudio(InBrowser, FilmSeen, CaptureRun, ContentReady);
+
+        /// <summary>The film's scene is gone: frees what it made, as after a world.</summary>
+        internal void SweepAfterFilm()
         {
-            var args = System.Environment.GetCommandLineArgs();
-            bool captureRun = System.Array.IndexOf(args, "-captureShots") >= 0
-                              || System.Array.IndexOf(args, "-captureClip") >= 0
-                              || System.Array.IndexOf(args, "-capturePoster") >= 0;
-            GoTo(!captureRun && Settings != null && !Settings.IntroSeen ? ShellPhase.Intro : ShellPhase.MainMenu);
+            if (isActiveAndEnabled)
+            {
+                StartCoroutine(UnloadDestroyedWorldAssets());
+            }
         }
+
+        /// <summary>The studio logo is over. The first launch on a computer goes on with the film (#759, #4769), the title follows it;
+        /// every other start goes to the title.</summary>
+        public void OnStudioSplashDone()
+            => GoTo(FilmComes ? ShellPhase.Intro : ShellPhase.Splash);
+
+        /// <summary>The title is over: the menu, or in the browser on the first visit the film. Credits can replay it any time.</summary>
+        public void OnTitleSplashDone()
+            => GoTo(StartOrder.FilmAfterTitle(InBrowser, FilmSeen, CaptureRun) ? ShellPhase.Intro : ShellPhase.MainMenu);
+
+        /// <summary>The title stands at the end of the film: the menu's music has carried the film and goes on under it.</summary>
+        internal bool TitleEndsFilm => Phase == ShellPhase.Splash && _intro != null && _intro.RanBeforeTitle;
 
         /// <summary>Replays the intro cinematic from the Credits screen (never re-stamps the seen flag).</summary>
         public void PlayIntroFromCredits()
@@ -795,8 +819,9 @@ namespace BlocksBeyondTheStars.Client
             GoTo(ShellPhase.Intro);
         }
 
-        /// <summary>Intro finished or was skipped: stamp the once-per-install flag (not on replays) and
-        /// land on the main menu — the bombastic menu sting then plays on its first reveal as usual.</summary>
+        /// <summary>Intro finished or was skipped: stamp the once-per-install flag (not on replays) and go on to the title, whose
+        /// logo takes the bombastic sting that otherwise plays on the menu's first reveal. In the browser the title came first: there
+        /// the film ends in the menu.</summary>
         public void OnIntroFinished(bool replay)
         {
             if (!replay && Settings != null && !Settings.IntroSeen)
@@ -805,7 +830,15 @@ namespace BlocksBeyondTheStars.Client
                 Settings.Save();
             }
 
-            GoTo(ShellPhase.MainMenu);
+            if (!StartOrder.TitleAfterFilm(InBrowser))
+            {
+                GoTo(ShellPhase.MainMenu);
+                return;
+            }
+
+            _splashSoundDone = true;
+            PlaySplashSound();
+            GoTo(ShellPhase.Splash);
         }
 
         /// <summary>Forces the save-select screen to rebuild next frame (e.g. after deleting a world) — the phase
@@ -1157,7 +1190,7 @@ namespace BlocksBeyondTheStars.Client
         /// live interface list on each call, so switching from cable to Wi-Fi is picked up. The port is the one the
         /// bundled server will listen on — a start option may have moved it (<see cref="LocalServerLauncher.ConfiguredPort"/>).</summary>
         public static string LanJoinAddress()
-            => LocalLanIp() + ":" + LocalServerLauncher.ConfiguredPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            => (ScreenshotDirector.CapturingMenus ? ScreenshotDirector.SampleLanIp : LocalLanIp()) + ":" + LocalServerLauncher.ConfiguredPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         public void StartJoin()
         {
@@ -1280,7 +1313,7 @@ namespace BlocksBeyondTheStars.Client
             CurrentBoot = null; // the music director falls back to shell-phase music
             if (_gameRoot != null)
             {
-                UnityEngine.Object.Destroy(_gameRoot); // GameBootstrap.OnDestroy disconnects
+                WorldRig.TearDown(_gameRoot); // GameBootstrap.OnDestroy disconnects
                 _gameRoot = null;
             }
 

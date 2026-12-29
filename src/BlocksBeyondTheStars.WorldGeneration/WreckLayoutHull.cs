@@ -168,7 +168,7 @@ internal sealed class WreckLayoutHull
         foreach (var cell in layout.Cells)
         {
             var p = new Vector3i(cell.X, cell.Y, cell.Z);
-            var mapped = ShipCellBlocks.Map(cell, palette, content);
+            var mapped = ShipCellBlocks.Map(cell, palette, content, plainElements: true); // a standing wreck keeps its plain glass and lamps
             switch (mapped.Role)
             {
                 case ShipCellRole.Opening:

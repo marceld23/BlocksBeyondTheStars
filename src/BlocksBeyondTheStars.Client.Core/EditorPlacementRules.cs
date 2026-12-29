@@ -80,11 +80,13 @@ namespace BlocksBeyondTheStars.Client
         /// ladder with its wall-derived form. False with a refusal key when the bed's foot cell is taken or outside.
         /// #2260: a block with a front (<paramref name="facing"/>, the block's <c>facing</c>) placed as a plain cube stores
         /// the front the brush turn gives it — the server reads a pre-built Crystal Net gate's direction from it — and a
-        /// trapdoor lies as the closed hatch at the top of its cell, as the server places it.
+        /// trapdoor lies as the closed hatch at the top of its cell, as the server places it. <paramref name="upFace"/>
+        /// (0..5, #4761) tips a form the brush chose, so its top points to that side; a bed, a seat and the block's own
+        /// automatic form stand upright.
         /// </summary>
         public static bool TryPlaceBlock(string blockId, int brushShape, int yaw, int x, int y, int z, int hitFace,
             Func<int, int, int, bool> occupied, Func<int, int, int, bool> inBounds, Func<int, int, int, bool> solid,
-            out List<CellWrite> writes, out string? refusalKey, string? facing = null)
+            out List<CellWrite> writes, out string? refusalKey, string? facing = null, int upFace = ShapeCode.UpPlusY)
         {
             writes = new List<CellWrite>(2);
             refusalKey = null;
@@ -108,7 +110,7 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            int descriptor = form != 0 ? ShapeCode.Pack(form, yaw & 3, ShapeCode.UpPlusY) : 0;
+            int descriptor = form != 0 ? ShapeCode.Pack(form, yaw & 3, UpFaceFor(form, brushShape, upFace)) : 0;
             if (form == (int)BlockShape.BedHead && FurnitureShapes.TryBedPartnerOffset(descriptor, out int dx, out int dz))
             {
                 int fx = x + dx, fz = z + dz;
@@ -126,6 +128,13 @@ namespace BlocksBeyondTheStars.Client
             writes.Add(new CellWrite(x, y, z, descriptor));
             return true;
         }
+
+        /// <summary>The side a written form's top points to: the brush's <paramref name="upFace"/> for a form the brush chose;
+        /// upright for the automatic form, a bed half and a seat, which the server pins upright too.</summary>
+        private static int UpFaceFor(int form, int brushShape, int upFace)
+            => brushShape > 0 && ShapeCode.IsValidUpFace(upFace) && !FurnitureShapes.IsBedHalf(form) && !FurnitureShapes.IsSeat(form)
+                ? upFace
+                : ShapeCode.UpPlusY;
 
         /// <summary>The other cells that go when the cell at (<paramref name="x"/>, <paramref name="y"/>,
         /// <paramref name="z"/>) with form <paramref name="descriptor"/> is removed: a bed half takes its partner

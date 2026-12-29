@@ -141,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
             "market.json", // #4228: the credit market
             "minigames/catalog.json",
             "missions.json",
+            "people_tools.json", // #4759: the tools only people carry
             "pioneer_skins.json",
             "places/sol_earth.json", // #3981: the fixed places of a map planet type
             "planets.json",
@@ -157,8 +158,20 @@ namespace BlocksBeyondTheStars.Client
             "ship_layouts/ship_hammerhead.json",
             "ship_layouts/ship_hauler.json",
             "ship_layouts/ship_scout.json",
+            "ship_layouts/ship_star_dart.json", // #4783: the open jet; its forms stand in the layout, it has no trim
             "ship_layouts/ship_thunderbolt.json",
             "ship_modules.json",
+            "ship_trims/corvette.json", // #4762: the forms, dye and small parts laid over a hull
+            "ship_trims/courier.json",
+            "ship_trims/deathblock.json",
+            "ship_trims/guardian_drone.json",
+            "ship_trims/guardian_ufo.json",
+            "ship_trims/hammerhead.json",
+            "ship_trims/hauler.json",
+            "ship_trims/scout.json",
+            "ship_trims/ship_guardian_drone_commander.json",
+            "ship_trims/starter.json",
+            "ship_trims/thunderbolt.json",
             "ships.json",
             "skins.json", // #3321
             "space_salvage.json",

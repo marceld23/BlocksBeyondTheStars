@@ -14,7 +14,7 @@ namespace BlocksBeyondTheStars.Client
     /// (CharacterController + camera + <see cref="PlayerController"/>) and the <see cref="HudUi"/>.
     /// Everything is parented under one root so it can be torn down on return to the menu.
     /// </summary>
-    public static class WorldRig
+    public static partial class WorldRig
     {
         public static GameObject Build(AppShell shell)
         {
@@ -48,7 +48,8 @@ namespace BlocksBeyondTheStars.Client
             AddEntitiesAudioAndSpaceViews(shell, root, boot, cam, interactions);
             var (probe, sky) = AddProbeAndSky(shell, root, boot, cam);
             AddLightAndMist(shell, root, boot, cam, probe, sky);
-            AddFarTerrainAndAirFx(shell, root, boot, cam);
+            AddFarTerrain(shell, root, boot, cam);
+            AddAirFx(shell, root, boot, cam);
             AddSkyBackdropsAndClouds(shell, root, boot, cam, probe, sky);
             AddWeatherAndNatureFx(shell, root, boot, cam);
             AddShipDecorAndSoundscapes(root, boot, cam);
@@ -61,6 +62,18 @@ namespace BlocksBeyondTheStars.Client
             WorldPreviewCapture.Attach(root, boot, cam, shell);
 
             return root;
+        }
+
+        /// <summary>#4756: takes the world down on the way back to the menu. The player's body hangs on a wagon while it
+        /// rides, so it goes wherever it hangs, not only below <paramref name="root"/>.</summary>
+        public static void TearDown(GameObject root)
+        {
+            foreach (var body in Object.FindObjectsByType<PlayerController>(FindObjectsInactive.Include))
+            {
+                Object.Destroy(body.gameObject);
+            }
+
+            Object.Destroy(root);
         }
 
         /// <summary>Server link + world streaming/meshing, the pad rumble, and the join settings handed to the link.</summary>
@@ -649,7 +662,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The atmosphere probe and the sky (day/night, weather, sun colour, fog).</summary>
-        private static (AtmosphereProbe probe, Sky sky) AddProbeAndSky(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
+        internal static (AtmosphereProbe probe, Sky sky) AddProbeAndSky(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
         {
             // Day/night + weather + sun colour (World systems).
             // Atmosphere package (#2408): the surroundings probe feeds the height fog's floor, the camera exposure and
@@ -685,7 +698,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Light shafts, mist cards, the volumetric sun light, the soft distance and the lamp volume.</summary>
-        private static void AddLightAndMist(AppShell shell, GameObject root, GameBootstrap boot, Camera cam, AtmosphereProbe probe, Sky sky)
+        internal static void AddLightAndMist(AppShell shell, GameObject root, GameBootstrap boot, Camera cam, AtmosphereProbe probe, Sky sky)
         {
             // Light-shaft cards at cave mouths and canopy gaps (#2402): Medium 6, High 12, off below.
             var shafts = root.AddComponent<LightShafts>();
@@ -724,48 +737,8 @@ namespace BlocksBeyondTheStars.Client
             root.AddComponent<FigureLight>().Follow(boot, cam, sky); // the light of lamps and caves on what is no block (Medium+ desktop)
         }
 
-        /// <summary>The far terrain, the nebula, the atmosphere glow, the air motes and the micro-fauna.</summary>
-        private static void AddFarTerrainAndAirFx(AppShell shell, GameObject root, GameBootstrap boot, Camera cam)
-        {
-            // Far terrain (#1820): the low-resolution horizon beyond the streamed chunks, and the haze that reaches it (#1822).
-            var farView = root.AddComponent<FarTerrainView>();
-            farView.Game = boot;
-            farView.Camera = cam;
-            farView.RangeSetting = shell.Settings.FarViewBlocks;
-            boot.FarView = farView;
-            boot.FarViewBlocks = shell.Settings.FarViewBlocks;
-
-            // Procedural nebula backdrop behind the stars in deep space (colour + depth instead of flat black).
-            var nebula = root.AddComponent<NebulaField>();
-            nebula.Game = boot;
-            nebula.Camera = cam;
-
-            var ranges = root.AddComponent<FarRanges>(); // block mountains on the horizon behind the last land
-            ranges.Game = boot;
-            ranges.Camera = cam;
-
-            // Additive atmosphere glow on planets: horizon brightening + warm dawn/dusk sun scattering.
-            var atmosphere = root.AddComponent<AtmosphereDome>();
-            atmosphere.Game = boot;
-            atmosphere.Camera = cam;
-
-            // Slow ambient air motes (dust/pollen/embers) in the open air, warm lamplight motes at home (#2808, #2818).
-            // Density and Reduced effects are read live from FxKit.
-            var ambientDust = root.AddComponent<AmbientParticles>();
-            ambientDust.Game = boot;
-            ambientDust.Camera = cam;
-
-            // Tiny cosmetic micro-fauna ("Kleinstlebewesen") — fluttering / crawling / swimming critters + cave
-            // glow-worms that make planets feel alive. Client-only, biome + day/night gated, never attack.
-            var microFauna = root.AddComponent<MicroFaunaView>();
-            boot.Views.MicroFauna = microFauna; // even when the shaders are stripped: an empty view just reports no critters
-            microFauna.Game = boot;
-            microFauna.Camera = cam;
-            microFauna.ReducedEffects = shell.Settings.ReducedEffects;
-        }
-
         /// <summary>Stars, shooting stars, the planet ring, the station backdrop, clouds and the sea of clouds.</summary>
-        private static void AddSkyBackdropsAndClouds(AppShell shell, GameObject root, GameBootstrap boot, Camera cam,
+        internal static void AddSkyBackdropsAndClouds(AppShell shell, GameObject root, GameBootstrap boot, Camera cam,
             AtmosphereProbe probe, Sky sky)
         {
             // Twinkling stars behind the world (space, airless skies, station windows, planet nights).

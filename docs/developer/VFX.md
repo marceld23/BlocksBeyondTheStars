@@ -294,7 +294,8 @@ before it bursts breaks apart like every machine (`FxDefeat.BreakApart`) with a 
 - **Engines** (placement fixed in #2162):
   - The plumes sit on the hull's real engines. An engine is a group of touching `engine_nozzle`/`ship_engine` blocks with open space behind them (−Z).
     - `ShipExhausts` (Client.Core, unit-tested) groups the blocks into engines. `ShipMeshBuilder.ExhaustPoints` turns them into ship-local points.
-    - Each engine gets one plume at the middle of its open rear faces (max 6, biggest first). The plume grows with the engine: a 2×2 engine block flames twice as wide as a single nozzle.
+    - An engine block with a shape is a gun's barrel or muzzle, not an engine: it has no plume, no light and no hum (`HullDetails.IsEngine`).
+    - Each engine gets one plume in the middle of its **bell** (#4763, [LOOK.md](LOOK.md) § 28): the largest full rectangle of its open rear faces (max 6, biggest first). The plume grows with the engine: a 2×2 engine block flames twice as wide as a single nozzle.
   - The server stamps the stock ships' engines as `engine_nozzle`: a ship layout's `engine` element and the starter box ship's two rear corner nozzles. Before #2162 they were plain `carbon`, the client found no engine, and the one centred plume sat on the rear door.
   - A hull with no engine block (a bare custom build) flames from its lower rear corners, never from the middle of the stern, where the boarding door is.
   - A world-space glow trail streams from the engines.

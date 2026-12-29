@@ -163,6 +163,9 @@ and is the one that holds in CI. Run the suite from the Editor's Test Runner win
   every canvas a component of the rig (`WorldRig.Build` and what it adds) assigns from `UiKit.Create…Canvas` must be
   kept in a field and destroyed in that component's teardown (`OnDestroy`, or an `OnDisable` that closes it — the
   surface map's way).
+- **`PlayerBodyTeardownPlayModeTests`** — no player body outlives its world: after a train ride the body hangs on the rig
+  again, and `WorldRig.TearDown` takes it wherever it hangs (#4756). Its PR-CI twin is a source guard in
+  `TrainRiderWalkTests`.
 - **`SpaceEntityAssetsPlayModeTests`** — a space entity's model (and another pilot's placeholder hull) takes the
   Materials and 64×64 block tiles `ModelKit` made for it along when it despawns, counted with
   `Resources.FindObjectsOfTypeAll`; a part flung off an exploding hostile keeps its look until it is gone too (#2938).

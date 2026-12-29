@@ -33,6 +33,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             r.Avatar.PlayEmote(m.Emote);
+            EmoteFace.Show(r.Avatar, m.Emote); // #4781
             var at = r.Avatar.transform.position;
             if (m.Emote == PlayerEmotes.Down && !r.Hidden && !r.TimedOut)
             {

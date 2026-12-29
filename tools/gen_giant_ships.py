@@ -48,6 +48,9 @@ def _finish_header(d, key: str) -> list[str]:
     if h.get("key") != key:
         notes.append(f"key '{h.get('key')}' differs from the script name '{key}' (the file is named after the key)")
     h["giantShip"] = True
+    if not key.startswith("_") and "hullTrim" not in h:  # #4766: the game lays slopes and small parts over the outer hull
+        d.header = h = {k: v for name, value in h.items()
+                        for k, v in ([(name, value), ("hullTrim", True)] if name == "giantShip" else [(name, value)])}
     h.setdefault("nameKey", f"giantship.{h['key']}.name")
     h.setdefault("minTerrainGeneration", ships.GIANT_GENERATION)
     h.setdefault("weight", 1)

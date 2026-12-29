@@ -25,28 +25,13 @@ namespace BlocksBeyondTheStars.Client
         public enum Kind { None, Block, Drill, Gun, Blade, Scanner, Tool, Gadget, Hand, Hoe, Hammer, Gloves, Vehicle, Plant, Icon, Axe, Bow, Lump, Pick }
 
         /// <summary>What a working NPC carries (#1869), from the server's <c>NetNpc.Held</c> hint — not an item:
-        /// the gardener's hoe, the craftsman's hammer, the guard's blade.</summary>
-        public static (Kind kind, Color tint) ForNpc(string held) => held switch
+        /// the gardener's hoe, the craftsman's hammer, the guard's blade. The simple shape; <c>NpcView.HoldPeopleTool</c> puts
+        /// the hint's model over it.</summary>
+        public static (Kind kind, Color tint) ForNpc(string held)
         {
-            "npc_hoe" => (Kind.Hoe, new Color(0.62f, 0.64f, 0.68f)),
-            "npc_hammer" => (Kind.Hammer, new Color(0.50f, 0.52f, 0.56f)),
-            "blade" => (Kind.Blade, new Color(0.80f, 0.84f, 0.90f)),
-            // 2026-09 professions: re-tinted existing models (no new meshes).
-            "npc_medkit" => (Kind.Gadget, new Color(0.35f, 1f, 0.55f)),     // the doctor's green first-aid emitter
-            "npc_basket" => (Kind.Tool, new Color(0.72f, 0.52f, 0.28f)),    // the grocer's wicker basket
-            "npc_book" => (Kind.Tool, new Color(0.45f, 0.30f, 0.62f)),      // the sage's tome
-            "npc_leash" => (Kind.Tool, new Color(0.50f, 0.34f, 0.20f)),     // the tamer's leather leash
-            "npc_pickaxe" => (Kind.Hammer, new Color(0.55f, 0.57f, 0.60f)), // the blockfarmer's pick
-            "npc_camera" => (Kind.Gadget, new Color(0.95f, 0.45f, 0.85f)),  // the streamer's camera
-            "npc_microphone" => (Kind.Scanner, new Color(0.45f, 0.65f, 1f)), // the reporter's microphone
-            // #2647: the wilderness folk — the gatherer keeps the basket and the miner the pick; new models for these two.
-            "npc_axe" => (Kind.Axe, new Color(0.62f, 0.64f, 0.68f)),        // the woodcutter's axe (iron head)
-            "npc_bow" => (Kind.Bow, new Color(0.58f, 0.38f, 0.19f)),        // the hunter's wooden bow
-            // The lively places: re-tinted models again — the night watch's lantern (NpcView adds its light) and a broom.
-            "npc_lantern" => (Kind.Gadget, new Color(1f, 0.82f, 0.42f)),
-            "npc_broom" => (Kind.Hoe, new Color(0.78f, 0.66f, 0.36f)),
-            _ => (Kind.None, Color.white),
-        };
+            var look = PeopleTools.For(held); // #4758: the one table of the hints
+            return (System.Enum.TryParse(look.Kind, out Kind kind) ? kind : Kind.None, new Color(look.Tint.R, look.Tint.G, look.Tint.B));
+        }
 
         /// <summary>Resolves a block key to its atlas texture + tile UV rect, so a held block shows its REAL
         /// in-world texture instead of a flat map colour. Wired by GameBootstrap once the atlas exists; null
@@ -267,7 +252,8 @@ namespace BlocksBeyondTheStars.Client
             var rgb = new HeldItemShapes.Rgb(tint.r, tint.g, tint.b);
             var shaped = kind == Kind.Bow
                 ? HeldItemShapes.BowParts(rgb, model)
-                : HeldItemShapes.Parts(kind.ToString(), rgb, model) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb);
+                : HeldItemShapes.Parts(kind.ToString(), rgb, model) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb)
+                    ?? PeopleTools.Parts(kind.ToString(), rgb, model); // #4759: the people's own tools
             if (shaped != null)
             {
                 shaped = HeldItemMerge.ForTier(kind, look != null && look.Count > 0, shaped);
@@ -822,7 +808,8 @@ namespace BlocksBeyondTheStars.Client
         /// (white: its true colours — the mesh's UVs already sit in the atlas). Lifted to the avatar's ambient floor + fill
         /// (see <c>PlayerAvatar.Lit</c>): the hand is suit-coloured like the avatar, and LitColor's fixed key light plus
         /// Linear colour space would sink a dark tint to a black silhouette without it (#1427). A <paramref name="glove"/> shines
-        /// a little, sleeve and cuff are matt cloth.</summary>
+        /// a little, sleeve and cuff are matt cloth. The colour is stored in linear here; the view that shows the hand turns it
+        /// into the chosen one (<c>Viewmodel.ShowSuitColour</c>), so nothing else may correct it (#4773).</summary>
         private static Material HandMaterial(Color color, Texture2D painting, bool glove = false)
         {
             var c32 = (Color32)color;

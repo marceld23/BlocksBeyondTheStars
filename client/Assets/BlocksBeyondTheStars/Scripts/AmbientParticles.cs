@@ -152,12 +152,12 @@ namespace BlocksBeyondTheStars.Client
             // The lively places: the lamplight dust of a home drifts in every lived-in room too — under a roof in a
             // village or a town (not aboard a station: its air counts as airless here, as it always did).
             bool home = (Game.AtHome && !Game.SpaceViewActive)
-                        || (!airless && !Game.Aboard && !openAir && Game.CurrentPlace is { Kind: BlocksBeyondTheStars.Networking.Messages.PlaceKinds.Settlement });
-            var mode = AmbientMotes.ModeFor(airless, Game.Aboard, home, openAir, FxKit.ReducedEffects, Headlamp.LocalLit, // #3230
+                        || (!airless && !Game.InCabin && !openAir && Game.CurrentPlace is { Kind: BlocksBeyondTheStars.Networking.Messages.PlaceKinds.Settlement });
+            var mode = AmbientMotes.ModeFor(airless, Game.InCabin, home, openAir, FxKit.ReducedEffects, Headlamp.LocalLit, // #3230
                 underwater: Sky.UnderwaterFog > 0.5f); // #3698
             if (mode != _mode)
             {
-                if ((_mode == AmbientMoteMode.Outdoor && (home || Game.Aboard || mode == AmbientMoteMode.Water)) || _mode == AmbientMoteMode.Water)
+                if ((_mode == AmbientMoteMode.Outdoor && (home || Game.InCabin || mode == AmbientMoteMode.Water)) || _mode == AmbientMoteMode.Water)
                 {
                     FadeOutLive(1f); // stepping aboard or indoors at home: no outdoor pollen in the room; #3698: none in the sea, no sea motes in the air
                 }
@@ -212,7 +212,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var world = Game.World;
             var content = Game.Content;
-            if (world == null || content == null || Game.Aboard)
+            if (world == null || content == null || Game.InCabin)
             {
                 return false;
             }

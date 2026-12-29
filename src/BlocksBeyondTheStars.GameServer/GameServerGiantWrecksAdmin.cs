@@ -92,6 +92,7 @@ public sealed partial class GameServer
             Revision = GiantShipGenerator.RuinRevision,
             Index = index,
             Fresh = true,
+            Trimmed = template.HullTrim,
         };
         plan.Layout = BuildGiantWreckLayout(plan, !_world.Planet.IsAirless);
         var s = plan.Layout.Structure;

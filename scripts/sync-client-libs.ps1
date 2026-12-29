@@ -8,7 +8,8 @@
   Run this after changing BlocksBeyondTheStars.Shared / WorldGeneration / Networking, then refresh
   the Unity Editor. DLLs land in client/Assets/Plugins; content lands in
   client/Assets/StreamingAssets/data; the music library (client/Music) lands in
-  client/Assets/StreamingAssets/music, the surface forms (client/SurfaceForms) in .../surface_forms.
+  client/Assets/StreamingAssets/music, the surface forms (client/SurfaceForms) in .../surface_forms,
+  the landscape of the first-start film (client/FilmSet) in .../film_set.
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -68,8 +69,15 @@ $forms = Join-Path $repo 'client/Assets/StreamingAssets/surface_forms'
 New-Item -ItemType Directory -Force $forms | Out-Null
 Copy-Item (Join-Path $repo 'client/SurfaceForms/*.bytes') $forms -Force
 
+# Copy the landscape of the first-start film (client/FilmSet/shore.bytes, tracked, made by `Tools filmset bake`): desktop only, like
+# the forms above.
+$film = Join-Path $repo 'client/Assets/StreamingAssets/film_set'
+New-Item -ItemType Directory -Force $film | Out-Null
+Copy-Item (Join-Path $repo 'client/FilmSet/*.bytes') $film -Force
+
 Write-Host "Synced libraries to $plugins" -ForegroundColor Green
 Write-Host "Synced content to $streaming" -ForegroundColor Green
 Write-Host "Synced music to $music" -ForegroundColor Green
 Write-Host "Synced surface forms to $forms" -ForegroundColor Green
+Write-Host "Synced film set to $film" -ForegroundColor Green
 Write-Host "Note: if Unity reports a duplicate of a System.* assembly it already ships, delete that DLL from Plugins." -ForegroundColor Yellow

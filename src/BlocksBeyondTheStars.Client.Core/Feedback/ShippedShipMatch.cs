@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.Client.Feedback
 {
@@ -120,6 +121,7 @@ namespace BlocksBeyondTheStars.Client.Feedback
     /// </list>
     /// Two builds are the same when every cell matches in position, kind, id, tint, glow and shape; a shift of the whole build
     /// is ignored. Stats, texts and the cabin frame are not part of the build — a single painted or added block is a change.
+    /// #4762: a shipped ship is one with its trim (what the editor loads today) and without it (a file saved before).
     /// </summary>
     public static class ShippedShipMatch
     {
@@ -138,15 +140,24 @@ namespace BlocksBeyondTheStars.Client.Feedback
             foreach (var key in keys)
             {
                 var layout = content.GetShipLayout(content.Ships[key].Layout);
-                if (layout is null || layout.Cells.Count != design.Count)
+                if (layout is null)
                 {
-                    continue; // a different number of cells is a different build (and the cheap test comes first)
+                    continue;
                 }
 
-                mine ??= CreationCell.Normalised(design);
-                if (mine.SetEquals(CreationCell.Normalised(Of(layout))))
+                var trimmed = ShipTrims.TrimmedCells(layout, content.GetShipTrim(key));
+                foreach (var shipped in new[] { layout.Cells, trimmed })
                 {
-                    return key;
+                    if (shipped.Count != design.Count)
+                    {
+                        continue; // a different number of cells is a different build (and the cheap test comes first)
+                    }
+
+                    mine ??= CreationCell.Normalised(design);
+                    if (mine.SetEquals(CreationCell.Normalised(Of(shipped))))
+                    {
+                        return key;
+                    }
                 }
             }
 
@@ -157,10 +168,12 @@ namespace BlocksBeyondTheStars.Client.Feedback
         public static bool SameBuild(IReadOnlyCollection<CreationCell> a, IReadOnlyCollection<CreationCell> b) => CreationCell.SameBuild(a, b);
 
         /// <summary>The cells of a layout file in the shape the editor exports them.</summary>
-        public static List<CreationCell> Of(ShipLayout layout)
+        public static List<CreationCell> Of(ShipLayout layout) => Of(layout?.Cells ?? new List<ShipLayoutCell>());
+
+        private static List<CreationCell> Of(List<ShipLayoutCell> layoutCells)
         {
-            var cells = new List<CreationCell>(layout?.Cells?.Count ?? 0);
-            foreach (var c in layout?.Cells ?? new List<ShipLayoutCell>())
+            var cells = new List<CreationCell>(layoutCells.Count);
+            foreach (var c in layoutCells)
             {
                 cells.Add(new CreationCell(c.X, c.Y, c.Z, c.Kind, c.Id, c.Tint, c.Glow, c.Shape));
             }

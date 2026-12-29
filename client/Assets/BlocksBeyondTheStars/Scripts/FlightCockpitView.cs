@@ -22,6 +22,11 @@ namespace BlocksBeyondTheStars.Client
     /// drawn (<see cref="Renderer.forceRenderingOff"/>, so whoever switches the ship on and off keeps its say) — only this
     /// player's picture; other pilots see the ship as ever.
     /// </para>
+    /// <para>
+    /// A ship with an open cockpit (#4786) needs no model: the camera sits in the pilot's seat (<see cref="OpenCockpitPilot"/>)
+    /// and the ship's own nose, windscreen and wings are the frame of the view. Its hull stays drawn and the pilot's figure goes,
+    /// because the player looks out of its eyes.
+    /// </para>
     /// </summary>
     internal sealed class FlightCockpitView : MonoBehaviour
     {
@@ -36,15 +41,26 @@ namespace BlocksBeyondTheStars.Client
         private GameObject _hiddenShip;
         private float _nextHullScan;
 
-        /// <summary>The 3D cockpit is on screen. The motion blur steps aside for it: the frame round the view rides with the
-        /// camera, and the blur would smear it across the window (SpaceView.ShipFx.cs).</summary>
+        /// <summary>The 3D cockpit is on screen, or the own ship round an open seat. The motion blur steps aside for it: the frame
+        /// round the view rides with the camera, and the blur would smear it across the window (SpaceView.ShipFx.cs).</summary>
         internal static bool CockpitShown { get; private set; }
 
         private static FlightCockpitModel _onScreen;
+        private static FlightCockpitView _openSeat; // its player looks out of an open cockpit right now
 
         /// <summary>How much of the star's lens flare is left at this point of the screen: the flare lies on the HUD, over the
-        /// cockpit, and may not shine through its struts and its dashboard. All of it without a cockpit.</summary>
-        internal static float GlareAt(Vector2 screen) => _onScreen != null ? _onScreen.WindowAt(screen) : 1f;
+        /// cockpit, and may not shine through its struts and its dashboard, nor through the nose of an open ship. All of it
+        /// without a cockpit.</summary>
+        internal static float GlareAt(Vector2 screen)
+            => _onScreen != null ? _onScreen.WindowAt(screen) : _openSeat != null ? _openSeat.GlareFromTheSeat(screen) : 1f;
+
+        /// <summary>The open seat the first-person camera sits in, or null: a ship with a closed cockpit, or the setting "Cockpit in
+        /// first person" is off and the player wants the bare view.</summary>
+        internal static OpenCockpitPilot SeatOf(SpaceView view)
+        {
+            var settings = view.Game != null ? view.Game.Settings : null;
+            return settings == null || settings.FlightCockpit ? OpenCockpitPilot.On(view._ship) : null;
+        }
 
         /// <summary>Puts the first-person views on a flight view; a second call finds them there.</summary>
         internal static void Attach(SpaceView view)
@@ -59,8 +75,10 @@ namespace BlocksBeyondTheStars.Client
         {
             var game = _view != null ? _view.Game : null;
             bool inside = game != null && FirstPersonFlight() && (game.Settings == null || game.Settings.FlightCockpit);
-            HideHull(inside);
-            bool scene = inside && !game.ScreenMenuOpen && !game.VegaPrologueActive && !game.CinematicCameraActive && !GameBootstrap.CutsceneActive;
+            var seat = inside ? SeatOf(_view) : null;
+            ShowPilot();
+            HideHull(inside && seat == null);
+            bool scene = inside && seat == null && !game.ScreenMenuOpen && !game.VegaPrologueActive && !game.CinematicCameraActive && !GameBootstrap.CutsceneActive;
             bool guardian = scene && GuardianSight.IsGuardianShip(game.Content, ActiveShipType(game));
 
             CockpitShown = scene && !guardian;
@@ -75,6 +93,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _onScreen = CockpitShown ? _cockpit : null;
+            _openSeat = seat != null ? this : null;
+            CockpitShown |= seat != null;
             if (guardian && !GameBootstrap.HudHidden && !_view._confirmLand)
             {
                 _sight ??= new GuardianSightView();
@@ -84,6 +104,22 @@ namespace BlocksBeyondTheStars.Client
             {
                 _sight?.Hide();
             }
+        }
+
+        /// <summary>The own pilot in the seat of an open cockpit (#4785), as the others see it.</summary>
+        private void ShowPilot()
+        {
+            var pilot = OpenCockpitPilot.On(_view != null ? _view._ship : null);
+            if (pilot != null)
+            {
+                pilot.Show(OpenPilotRules.OwnShown(_view._eva, _view._shipDestroyed, FirstPersonFlight()));
+            }
+        }
+
+        private float GlareFromTheSeat(Vector2 screen)
+        {
+            var pilot = OpenCockpitPilot.On(_view._ship);
+            return pilot == null || pilot.SeesPast(_view.Camera, screen) ? 1f : 0f;
         }
 
         /// <summary>At the helm in first person, with the camera where <c>SpaceView.PlaceCameraBase</c> puts it for that — the
@@ -159,6 +195,7 @@ namespace BlocksBeyondTheStars.Client
         {
             CockpitShown = false;
             _onScreen = null;
+            _openSeat = null;
             ShowHull();
             _hiddenShip = null;
             _cockpit?.Hide();

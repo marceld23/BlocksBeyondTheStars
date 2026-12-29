@@ -92,6 +92,18 @@ namespace BlocksBeyondTheStars.Client
 
         public void Hide() => _ball.enabled = _glow.enabled = false;
 
+        /// <summary>Frees the two materials, for a scene that is built again and again (the start film); the quads go with it.</summary>
+        public void Dispose()
+        {
+            foreach (var quad in new[] { _ball, _glow })
+            {
+                if (quad != null)
+                {
+                    UnityEngine.Object.Destroy(quad.sharedMaterial);
+                }
+            }
+        }
+
         /// <summary>Once per frame: the ball of <paramref name="radius"/> at <paramref name="at"/> (world), as <paramref name="sight"/>
         /// has it from the eye. <paramref name="fine"/> = the drawn look of the desktop presets from Medium up.</summary>
         public void Draw(Camera eye, Vector3 at, float radius, Color star, StarSight sight, bool fine)

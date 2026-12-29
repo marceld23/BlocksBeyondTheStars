@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Tests;
 
 /// <summary>
 /// #4336: the built-in furniture forms drawn from an 8×8×8 bitmap (armchair, sofa ends, stool, wall shelf, bookcase,
-/// counter, planter box, window frame) — their table, numbering, box budget, seats, mirror twins and descriptor round
+/// counter, planter box, window frame) and ship parts (#4765) — their table, numbering, box budget, seats, mirror twins and descriptor round
 /// trips. The forms live in the built-in reserve and are never player forms.
 /// </summary>
 public sealed class BuiltInBitmapFormsTests
@@ -47,13 +47,17 @@ public sealed class BuiltInBitmapFormsTests
     }
 
     [Fact]
-    public void Numbers_AreUnique_InTheReserve_AndContiguousFrom255Down()
+    public void Numbers_AreUnique_InTheReserve_AndFillItFrom255Down_WithTheTwoCornerRamps()
     {
         int[] indices = BuiltInBitmapForms.All.Select(f => f.Index).ToArray();
         Assert.Equal(indices.Length, indices.Distinct().Count());
         Assert.All(indices, i => Assert.True(ShapeCode.IsReservedIndex(i), $"{i} is outside the reserve"));
-        Assert.Equal(Enumerable.Range(256 - indices.Length, indices.Length).Reverse(), indices);
-        Assert.Equal(indices, ShapeCode.BuiltInShapeIndices().Where(ShapeCode.IsReservedIndex).OrderByDescending(i => i));
+        Assert.Equal(indices.OrderByDescending(i => i), indices);
+
+        // The two smooth corner ramps (#4762) take their numbers from the same reserve and have no bitmap.
+        int[] all = indices.Concat(new[] { (int)BlockShape.CornerRamp, (int)BlockShape.InnerCornerRamp }).OrderByDescending(i => i).ToArray();
+        Assert.Equal(Enumerable.Range(256 - all.Length, all.Length).Reverse(), all);
+        Assert.Equal(all, ShapeCode.BuiltInShapeIndices().Where(ShapeCode.IsReservedIndex).OrderByDescending(i => i));
     }
 
     [Theory]
@@ -110,6 +114,20 @@ public sealed class BuiltInBitmapFormsTests
         int armchair = ShapeCode.Pack(BlockShape.Armchair, 0, ShapeCode.UpPlusY);
         Assert.Equal(armchair, TemplateTransform.MirrorShape(armchair));
 
+        // A corner ramp (#4762) points at a corner: mirrored, (+X,+Z) becomes (−X,+Z), one quarter turn further.
+        foreach (var corner in new[] { BlockShape.CornerRamp, BlockShape.InnerCornerRamp })
+        {
+            for (int yaw = 0; yaw < 4; yaw++)
+            {
+                int d = ShapeCode.Pack(corner, yaw, ShapeCode.UpPlusY);
+                int m = TemplateTransform.MirrorShape(d);
+                var (x, _, z) = BlockShapeFacts.Turn(d, 1, 0, 1);
+                Assert.Equal((-x, 0, z), BlockShapeFacts.Turn(m, 1, 0, 1));
+                Assert.Equal((int)corner, ShapeCode.ShapeOf(m));
+                Assert.Equal(d, TemplateTransform.MirrorShape(m));
+            }
+        }
+
         // Tipped onto a wall, a form that points along its yaw has no simple mirror, as for the chair.
         Assert.False(TemplateTransform.CanMirrorShape(ShapeCode.Pack(BlockShape.Shelf, 0, 2)));
     }
@@ -150,8 +168,10 @@ public sealed class BuiltInBitmapFormsTests
     [Theory]
     [InlineData(ShapeCode.FirstReservedBuiltIn)]
     [InlineData(200)]
-    [InlineData(246)]
-    public void AnUndefinedReserveIndex_IsNoBitmapForm(int index)
+    [InlineData(238)]
+    [InlineData((int)BlockShape.CornerRamp)] // defined, but smooth: no bitmap
+    [InlineData((int)BlockShape.InnerCornerRamp)]
+    public void AReserveIndexWithoutABitmap_IsNoBitmapForm(int index)
     {
         Assert.False(BuiltInBitmapForms.IsDefined(index));
         Assert.False(BuiltInBitmapForms.TryGetVoxels(index, out string voxels));

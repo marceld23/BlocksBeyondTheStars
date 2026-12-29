@@ -219,6 +219,7 @@ public static partial class DerelictGenerator
             PlaceFreshBay();
             PlaceBridge();
             BattleScars(); // #3915: a fresh wreck's scars — last, from a stream of their own, so nothing above moves
+            LayTrim(); // #4766: the slopes and small parts over the finished wreck; they draw nothing and move nothing
         }
 
         public GiantDerelictLayout Result(GameContent content)

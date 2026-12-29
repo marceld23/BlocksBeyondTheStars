@@ -97,7 +97,8 @@ wreck-only or rule-bound ship without a hull layout.
 - The design is pinned when the wreck is first stamped (the placement record) or first parked (`SpaceWreckDesigns`).
   So the package needs **no new terrain generation**: a planet nobody has visited can already draw a Guardian wreck in
   an existing world, and a wreck that stands keeps its design, whatever the rule says later.
-- The box wrecks of worlds older than the layout wrecks draw from `content.Ships` without the wreck-only ships, so
+- The box wrecks of worlds older than the layout wrecks draw from `content.Ships` without the wreck-only ships
+  and those with an [open cockpit](OPEN_COCKPIT_SHIPS.md), so
   their draw — and every name and loot roll after it — is what it was.
 
 ### Repair and claim

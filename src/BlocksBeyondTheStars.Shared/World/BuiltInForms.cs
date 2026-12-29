@@ -9,7 +9,8 @@ namespace BlocksBeyondTheStars.Shared.World;
 /// The built-in forms a player may choose for a material, in picker order, with their localized name keys —
 /// the one list behind the in-game Shape action, the hotbar's form menu and the build editors' form picker
 /// (#1975). The two bed halves are deliberately absent: the server stamps them on a placed bed, they are never
-/// chosen (#1846). The bench follows the low range, then the bitmap furniture from the built-in reserve (#4336).
+/// chosen (#1846). The bench follows the low range, then the bitmap furniture from the built-in reserve (#4336). The
+/// corner ramps (#4762) stand beside the ramp, the small ship parts (#4765) at the end.
 /// </summary>
 public static class BuiltInForms
 {
@@ -36,6 +37,8 @@ public static class BuiltInForms
         new Option((int)BlockShape.Dome, "ui.shape.dome"),
         new Option((int)BlockShape.Sphere, "ui.shape.sphere"),
         new Option((int)BlockShape.Ramp, "ui.shape.ramp"),
+        new Option((int)BlockShape.CornerRamp, "ui.shape.cornerramp"),
+        new Option((int)BlockShape.InnerCornerRamp, "ui.shape.innercornerramp"),
         new Option((int)BlockShape.Stairs, "ui.shape.stairs"),
         new Option((int)BlockShape.Cone, "ui.shape.cone"),
         new Option((int)BlockShape.Cylinder, "ui.shape.cylinder"),
@@ -61,6 +64,14 @@ public static class BuiltInForms
         new Option((int)BlockShape.Counter, "ui.shape.counter"),
         new Option((int)BlockShape.Trough, "ui.shape.trough"),
         new Option((int)BlockShape.WindowFrame, "ui.shape.windowframe"),
+
+        // The small ship parts (#4765), in the order of the same table.
+        new Option((int)BlockShape.HullVent, "ui.shape.hullvent"),
+        new Option((int)BlockShape.GunBarrel, "ui.shape.gunbarrel"),
+        new Option((int)BlockShape.GunMuzzle, "ui.shape.gunmuzzle"),
+        new Option((int)BlockShape.Antenna, "ui.shape.antenna"),
+        new Option((int)BlockShape.PipeRun, "ui.shape.piperun"),
+        new Option((int)BlockShape.RunningLight, "ui.shape.runninglight"),
     };
 
     /// <summary>The name key of a form, or null when the form is not one a player picks (the bed halves, a

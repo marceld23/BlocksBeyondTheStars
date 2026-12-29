@@ -55,10 +55,17 @@ The data shapes are in [`Galaxy.cs`](../../src/BlocksBeyondTheStars.Shared/World
   and all recognised by `WorldConstants.IsAsteroidType`, which is what maps them to the Asteroid size
   class. The draw uses its own hash, so it never shifts a system's stations or wrecks.
 - Each body gets a **deterministic orbit position** (polar coordinates around the star: first planet
-  ~420 units out, +520 per planet ± jitter; moons 90 + m·55 around their planet) and an **orbit
+  ~670 units out, +520 per planet ± jitter; moons 90 + m·55 around their planet) and an **orbit
   period** (planets 6–40 in-game days, moons 0.4–2.5, ~20 % retrograde). The orbit period is a
   purely visual phase driver — it never disturbs landing, travel distance or pad reservations. The distance from the star sets
   how bright a world's day is drawn (`SunDistance`, #4720, [LOOK.md](LOOK.md) §1); no rule of the game reads it.
+  Positions are not saved: they come from `UniverseGenerator.BaseOrbit` and `OrbitStep` at every start, so a new number moves the
+  bodies of every existing world. That was done once, on purpose (#4757, 2026-12-28): the first orbit went from 420 to 670,
+  because the star as a ball (#4725) filled more than half of the view from there. What moved with it: `SunDistance.Near`/`Far` (no
+  day got brighter or darker), the star-circling bodies of `data/systems` and the orbit of a story pack's system. What a player
+  built in space is stored in the flight scene of the body they took off from and stays beside that one, but no longer beside another planet.
+  Where a planet came to stand on such a station, `StationShell` moves the station sideways out of the planet's keep-out shell
+  when it is loaded, once.
 - **System archetypes (#546, worlds created ≥ 0.9.2):** when `WorldDescription.SystemVariance` is on,
   each system rolls a character class in
   [`SystemArchetypes.cs`](../../src/BlocksBeyondTheStars.WorldGeneration/SystemArchetypes.cs)
@@ -3850,7 +3857,9 @@ every decay pass runs the old code byte for byte (`StructureGeneratorGoldenTests
   old replay, which stamped the procedural interior over it on the next session — changing it would change their stations).
 - Planet and space wrecks are the real ship layout (repairable, `hull` ruin profile) instead of a box. A space wreck pins
   its design and its layout fingerprint (`SpaceWreckLayouts`); a changed layout drifts as that design's box. The planet
-  wreck records its hull's extent, and later loads reserve that box as the crash site instead of a fresh pick.
+  wreck records its hull's extent, and later loads reserve that box as the crash site instead of a fresh pick. A wreck new
+  since #4767 also wears its ship's trim, marked in its record (`trim=1`, `SpaceWreckTrims`); the blocks of the wreck, its
+  decay and its loot are drawn as before, so the terrain generation did not change ([SHIP_TRIMS.md](SHIP_TRIMS.md)).
 - The SPS lab's lab module stands as built (keep cells), roof and walls whole.
 - Fresh procedural settlements are recorded as `procedural`; only a generation-38 world reads that marker back, and no
   template may be keyed `procedural`, `kit:…` or `source:…` (the loader drops one).

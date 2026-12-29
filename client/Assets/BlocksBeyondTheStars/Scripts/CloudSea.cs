@@ -152,7 +152,7 @@ namespace BlocksBeyondTheStars.Client
         /// aboard, on a spacewalk or underground.</summary>
         private float PlaceGate(WorldEnvironment env)
         {
-            if (env.SpaceSky || Game.SpaceViewActive || Game.Aboard || Game.InEva || !string.IsNullOrEmpty(Game.StationName))
+            if (env.SpaceSky || Game.SpaceViewActive || Game.InCabin || Game.InEva || !string.IsNullOrEmpty(Game.StationName))
             {
                 return 0f;
             }

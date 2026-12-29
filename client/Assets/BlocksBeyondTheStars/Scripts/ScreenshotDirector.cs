@@ -32,6 +32,8 @@ namespace BlocksBeyondTheStars.Client
     /// from the editors menu, writes <c>editors/NN-&lt;editor&gt;[-&lt;view&gt;].png</c> and quits — no world is started.
     /// <c>-capturePoster</c> (#3706, <c>ScreenshotDirector.Poster.cs</c>) photographs the menu backdrop with the official logo for
     /// the launchers, the installer and the browser page, and quits.
+    /// <c>-captureMenus</c> (<c>ScreenshotDirector.Menus.cs</c>) plays one world briefly and photographs the console, the pause menu, My
+    /// worlds, Multiplayer and Settings, and quits.
     /// </para>
     /// </summary>
     public sealed partial class ScreenshotDirector : MonoBehaviour
@@ -65,8 +67,9 @@ namespace BlocksBeyondTheStars.Client
             bool editors = EditorCaptureRequested(); // ScreenshotDirector.Editors.cs
             bool poster = PosterCaptureRequested();  // ScreenshotDirector.Poster.cs
             bool testPilot = TestPilotCaptureRequested(); // ScreenshotDirector.TestPilot.cs
+            bool menus = MenuCaptureRequested(out string menuWorld); // ScreenshotDirector.Menus.cs
             if (!CaptureRequested(out string lang, out string outDir, out long seed, out bool headless, out string planet, out bool credits)
-                && !editors && !poster && !testPilot)
+                && !editors && !poster && !testPilot && !menus)
             {
                 return;
             }
@@ -82,12 +85,14 @@ namespace BlocksBeyondTheStars.Client
             d._lang = lang;
             d._outDir = outDir;
             d._seed = seed;
-            d._headless = headless || editors || poster || testPilot;
+            d._headless = headless || editors || poster || testPilot || menus;
             d._planet = planet;
             d._credits = credits;
             d._editors = editors;
             d._poster = poster;
             d._testPilot = testPilot;
+            d._menus = menus;
+            d._menuWorld = menuWorld;
         }
 
         private static bool CaptureRequested(out string lang, out string outDir, out long seed, out bool headless, out string planet, out bool credits)
@@ -177,6 +182,13 @@ namespace BlocksBeyondTheStars.Client
             if (_poster)
             {
                 yield return CapturePoster(shell);
+                yield break;
+            }
+
+            // Menus mode (-captureMenus): a short world, then the menu screens; sets the language itself; quits.
+            if (_menus)
+            {
+                yield return CaptureMenus(shell);
                 yield break;
             }
 

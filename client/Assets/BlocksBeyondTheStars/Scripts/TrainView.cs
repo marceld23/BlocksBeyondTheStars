@@ -45,6 +45,9 @@ namespace BlocksBeyondTheStars.Client
             public string Key = string.Empty; // the wagon list, to notice a coupling
             public int Horn = -1; // #3658: the server's honk count last heard (−1 = not yet seen)
             public int Facing; // #4507: the facing last posed (a Guardian train turned round at a line end snaps)
+            public RailSpline Line; // #4755: the line last posed on, and the train list it was posed from
+            public double PosedFrom;
+            public double StaleList = -1.0; // the list that still counts on the line before (−1 = none)
         }
 
         /// <summary>#3658: the horn's clip and how loud it plays at the cab (positional, so it fades with distance).</summary>
@@ -284,13 +287,17 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var spline = Rails.SplineOf(t.LineId);
-                if (spline == null)
+                if (spline == null && view.Line != null && view.PosedFrom == Game.TrainsReceivedAt)
                 {
-                    view.Root.SetActive(false);
+                    continue; // #4755: its line has another number now and the train list with it is not here yet: it stays drawn
+                }
+
+                view.Root.SetActive(spline != null);
+                if (spline == null || WaitsForNewArc(view, spline))
+                {
                     continue;
                 }
 
-                view.Root.SetActive(true);
                 // #3444: the speed the server runs it at right now (it eases in and brakes into stops); an older server
                 // sends none, and its running train is drawn at its setting's old fixed speed.
                 float speed = TrainDrawArc.PredictSpeed(t.Velocity, t.Halted, t.Autopilot, t.Speed);
@@ -328,6 +335,34 @@ namespace BlocksBeyondTheStars.Client
                     root.transform.rotation = Quaternion.LookRotation(new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)), Vector3.up);
                 }
             }
+        }
+
+        /// <summary>#4755: a train whose line was built anew stays drawn where it is until the first train list after it (the
+        /// server sends the lines first and the trains right behind; a line with a new number, which the old list does not
+        /// name, is caught in <see cref="Pose"/>), then takes that list's arc without easing: the arc
+        /// counts from another pylon now, the place in the world is the same.</summary>
+        private bool WaitsForNewArc(Train view, RailSpline spline)
+        {
+            double list = Game.TrainsReceivedAt;
+            if (!ReferenceEquals(view.Line, spline))
+            {
+                if (view.Line != null && view.HasArc && !TrainDrawArc.SamePlace(view.Line, spline, view.DrawArc))
+                {
+                    view.HasArc = false;
+                    view.StaleList = view.PosedFrom;
+                }
+
+                view.Line = spline;
+            }
+
+            if (view.StaleList == list)
+            {
+                return true;
+            }
+
+            view.StaleList = -1.0;
+            view.PosedFrom = list;
+            return false;
         }
 
         // ------------------------------------------------------------------------------------------------

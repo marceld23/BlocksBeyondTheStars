@@ -81,7 +81,7 @@ namespace BlocksBeyondTheStars.Client
             public string Frame = string.Empty;
             public Vector3 RideLocal;
             public float RideYaw;
-            public bool Looking;           // its head follows the player
+            public NpcActing Acting;       // #4780, #4781: where it looks and the face it makes
 
             // #2647: a hunter turns to face its shot for the length of the bow gesture (the server's facing may lag).
             public float AimYaw;
@@ -281,6 +281,7 @@ namespace BlocksBeyondTheStars.Client
                     if (n.Avatar != null && !n.Avatar.Gesturing) // #2593: no hammer blow in the middle of a wave
                     {
                         n.Avatar.Swing();
+                        n.Acting?.Works(WorldNow);
                         if (n.Held == NpcWorkTools.Axe)
                         {
                             Chop(n); // #2647
@@ -296,39 +297,46 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#2593: an NPC within <see cref="LookRange"/> of the player turns its head towards them (not in its sleep,
-        /// not over its shoulder — <see cref="AvatarGestures.HeadLook"/>); out of range the head is free again.</summary>
+        /// <summary>#2593, #4780: an NPC within <see cref="LookRange"/> of the player may look at them, for a moment (not in its sleep,
+        /// not over its shoulder, not one of the other side). <see cref="NpcActing"/> decides.</summary>
         private void UpdateLook(Npc n)
         {
-            if (n.Avatar == null)
+            if (n.Avatar == null || n.Acting == null)
             {
                 return;
             }
 
             bool look = false;
-            float yaw = 0f, pitch = 0f;
+            var player = default(BlocksBeyondTheStars.Client.People.PersonSight);
+            var noise = default(BlocksBeyondTheStars.Client.People.PersonSight);
+            float body = n.AimUntil > Time.time ? n.AimYaw : n.Yaw;
             if (Game != null && n.Pose != 2 && Game.OtherSide.MayReactToPlayer(n.LivesOverThere)) // #4024: ours look through a player over there
             {
-                var head = n.Go.transform.position + Vector3.up * (HeadHeight(n) * n.Go.transform.localScale.y);
-                var d = Game.PlayerPosition + Vector3.up * 1.5f - head;
-                if (d.sqrMagnitude <= LookRange * LookRange)
-                {
-                    look = AvatarGestures.HeadLook(n.AimUntil > Time.time ? n.AimYaw : n.Yaw, d.x, d.y, d.z, out yaw, out pitch);
-                }
+                var d = Game.PlayerPosition + (Vector3.up * 1.5f) - VoiceAnchor(n);
+                look = d.sqrMagnitude <= LookRange * LookRange;
+                noise = player = SightOf(body, d);
+            }
+            else if (Game != null && AwakeInBed(n) && Game.OtherSide.MayReactToPlayer(n.LivesOverThere))
+            {
+                look = LooksFromBed(n, out player);
             }
 
-            if (look)
-            {
-                n.Avatar.SetLookYaw(yaw);
-                n.Avatar.SetLookPitch(pitch);
-                n.Looking = true;
-            }
-            else if (n.Looking)
-            {
-                n.Avatar.SetLookYaw(float.NaN);
-                n.Avatar.SetLookPitch(0f);
-                n.Looking = false;
-            }
+            look &= !n.Avatar.LooksUp; // #4779: a firework overhead is worth more than the player
+            Act(n, body, look ? player : default, noise); // #4780: whether it looks, and for how long
+        }
+
+        /// <summary>#4779: somebody ill lies in bed, but is not asleep (SickDaySystem on the server): it says so in its activity.</summary>
+        private static bool AwakeInBed(Npc n) => n.Pose == 2 && n.ActivityKey == "npc.activity.sick";
+
+        /// <summary>Somebody awake in bed looks at the player beside or before the bed, as far as a head turns on a pillow.</summary>
+        private bool LooksFromBed(Npc n, out BlocksBeyondTheStars.Client.People.PersonSight player)
+        {
+            var body = n.Avatar.transform;
+            var d = Game.PlayerPosition + (Vector3.up * 1.5f) - body.TransformPoint(0f, 1.6f, 0f);
+            var local = Quaternion.Inverse(body.rotation) * d;
+            bool sees = BlocksBeyondTheStars.Client.Feel.HeadGestures.OnPillow(local.x, local.y, local.z, out float yaw, out float pitch);
+            player = new BlocksBeyondTheStars.Client.People.PersonSight(yaw, pitch, d.magnitude);
+            return sees && d.sqrMagnitude <= LookRange * LookRange;
         }
 
         /// <summary>The head's height over the avatar root at scale 1 — a sitter's root is lowered with the pelvis, so the head
@@ -339,6 +347,14 @@ namespace BlocksBeyondTheStars.Client
         private static Vector3 VoiceAnchor(Npc n)
             => n.Go.transform.position + Vector3.up * (HeadHeight(n) * n.Go.transform.localScale.y);
 
+        private static void HideZzz(Npc n)
+        {
+            if (n.Zzz != null && n.Zzz.activeSelf)
+            {
+                n.Zzz.SetActive(false);
+            }
+        }
+
         /// <summary>A soft "z z z" floats over a sleeping NPC (#1869), the sleeping animals' sign (CreatureView).
         /// #2531: drawn depth-tested (<see cref="WorldTextMaterial"/>) so walls hide it, and faded out between 18 m and
         /// 28 m like the animals' sign and the nameplates — a sleeping village no longer shows across the map.</summary>
@@ -346,11 +362,13 @@ namespace BlocksBeyondTheStars.Client
         {
             if (n.Pose != 2 || GameBootstrap.PlayerHudOff)
             {
-                if (n.Zzz != null && n.Zzz.activeSelf)
-                {
-                    n.Zzz.SetActive(false);
-                }
+                HideZzz(n);
+                return;
+            }
 
+            if (AwakeInBed(n))
+            {
+                HideZzz(n); // #4779: ill, not asleep
                 return;
             }
 
@@ -455,6 +473,8 @@ namespace BlocksBeyondTheStars.Client
             // A cheer always comes with its arms up; everything else plays the gesture the server sent (none for chatter).
             byte gesture = m.Kind == NpcGreetingKinds.Cheer && m.Gesture == NpcGestures.None ? NpcGestures.Cheer : m.Gesture;
             Gesture(m.NpcId, gesture);
+            n.Acting?.Greets(m, gesture, text, WorldNow); // #4781: and the face that goes with it
+            ShowChat(m, n, text);
 
             if (m.Kind == NpcGreetingKinds.Alert)
             {
@@ -512,14 +532,16 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>
         /// #2592: a line of the NPC dialog panel (<see cref="NpcDialogUi"/>): the NPC babbles it as the addressed speaker;
-        /// every line after the conversation's <paramref name="opening"/> one also comes with a nod.
+        /// the head goes with the words (#4781): a nod, a tilt for a question, a shake for a no
+        /// (<see cref="BlocksBeyondTheStars.Client.People.NpcReactionRules.Dialogue"/>). <paramref name="face"/>: the server's mark.
         /// </summary>
-        public void DialogLine(int npcId, string text, bool opening)
+        public void DialogLine(int npcId, string text, bool opening, byte face = 0)
         {
             Speak(npcId, text, NpcVoicePriority.Addressed);
-            if (!opening && _npcs.TryGetValue(npcId, out var n))
+            _dialogNpc = npcId;
+            if (_npcs.TryGetValue(npcId, out var n))
             {
-                n.Avatar?.Nod();
+                n.Acting?.Says(text, face, opening, WorldNow);
             }
         }
 
@@ -685,7 +707,8 @@ namespace BlocksBeyondTheStars.Client
             var grant = _voiceGate.RequestBabble(p.NpcId, p.Priority, now, seconds, ListenerDistance(n), _crowd, narrator);
             if (!grant.Granted)
             {
-                return; // the bubble shows, silently
+                n.Acting?.SaysSilently(p.Length); // no voice for this one: only the mouth moves
+                return;
             }
 
             if (grant.CutReaction)
@@ -837,32 +860,19 @@ namespace BlocksBeyondTheStars.Client
         /// (within 4.5 m) nods and thanks. At the ship's console or a machine with no vendor beside it nobody does.</summary>
         private void OnMarketTradeResult(MarketTradeResult m)
         {
-            if (m == null || !m.Success || Game == null)
+            if (m == null || Game == null)
             {
                 return;
             }
 
-            int best = NpcVoiceGate.NoNpc;
-            float bestSq = TradeReach * TradeReach;
-            foreach (var pair in _npcs)
-            {
-                var n = pair.Value;
-                if (n.Go == null || n.Role != "vendor")
-                {
-                    continue;
-                }
-
-                float sq = (n.Go.transform.position - Game.PlayerPosition).sqrMagnitude;
-                if (sq <= bestSq)
-                {
-                    bestSq = sq;
-                    best = pair.Key;
-                }
-            }
-
+            int best = NearestVendor();
             if (best != NpcVoiceGate.NoNpc)
             {
-                React(best, NpcReaction.Trade);
+                _npcs[best].Acting?.Trades(m.Success, WorldNow); // #4781: a refusal is a slow shake of the head
+                if (m.Success)
+                {
+                    React(best, NpcReaction.Trade);
+                }
             }
         }
 
@@ -885,6 +895,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _npcs.Clear();
+            DialogOver();
             PixelSkinTextures.Shared.Clear(); // #2682: the old world's pioneers went with their figures
 
             // #2592: the new world's NPC ids restart at 1 — forget every bubble id and fall silent.
@@ -1052,6 +1063,7 @@ namespace BlocksBeyondTheStars.Client
                         Pitch = NpcVoice.Pitch(seed, nd.IsRobot, nd.Size > 0f ? nd.Size : 1f),
                         NextIdleAt = Time.unscaledTime + NpcVoice.IdleGapSeconds(seed, 0) * Random.Range(0.3f, 1f),
                     };
+                    n.Acting = avatar == null ? null : new NpcActing(nd.Id, seed, avatar, nd.IsRobot || guardian || nd.Role == "guard", child || tumbli);
                     AttachSounder(n, nd); // #3355: a Sounder or an Echo wears the Sounder rig and hums
                     _npcs[nd.Id] = n;
                     PreloadVoice(n.Voice);
@@ -1089,10 +1101,9 @@ namespace BlocksBeyondTheStars.Client
                 if (held != n.Held)
                 {
                     n.Held = held;
-                    var (kind, tint) = HeldItem.ForNpc(held);
                     if (!HoldEscortWeapon(n, nd.Look, held)) // #3897, #4480: a Guardian weapon with blue lights
                     {
-                        n.Avatar.SetHeldItem(kind, tint);
+                        HoldPeopleTool(n, held); // #4758, #4759
                     }
 
                     SetLantern(n, held == NpcWorkTools.Lantern); // the night watch's lantern shines
@@ -1102,6 +1113,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 n.ActivityKey = nd.ActivityKey ?? string.Empty;
+                n.Avatar.SetAwakeInBed(AwakeInBed(n));
                 n.NameKey = nd.NameKey ?? string.Empty;
             }
 

@@ -103,11 +103,10 @@ namespace BlocksBeyondTheStars.Client
         /// part's thinnest side. 0.2 → 0.12 on 2026-11-23 (Justus: "the rounded corners are cool, just a bit less please").</summary>
         public static readonly float Round = 0.12f;
 
-        /// <summary>Rounded edges on the player avatar's boxes (<c>PlayerAvatar.Round.cs</c>), which every figure wears —
-        /// players and NPCs alike: the radius as a share of a part's thinnest side. A painted part keeps its paint texels
-        /// where they are, so its radius is capped at one texel of its paint tile. 0.16 → 0.10 on 2026-11-23 (Justus, as
-        /// <see cref="Round"/>).</summary>
-        public static readonly float AvatarRound = 0.10f;
+        /// <summary>The flat bevels on the edges of the player avatar's boxes (<c>PlayerAvatar.Round.cs</c>), which every figure wears,
+        /// players and NPCs alike: the width as a share of a part's thinnest side. A painted part keeps its paint texels
+        /// where they are, so its bevel is at most one texel of its paint tile wide. 0.10 as a round edge until #4777.</summary>
+        public static readonly float AvatarRound = 0.06f;
 
         /// <summary>The calm nature tiles: the step in brightness between the three variants of a ground block (0.02 = 2 %
         /// darker and 2 % lighter).</summary>
@@ -400,7 +399,7 @@ namespace BlocksBeyondTheStars.Client
         public static float RoundShare
             => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium ? Mathf.Min(Round, 0.45f) : 0f;
 
-        /// <summary>The share of an avatar part's thinnest side its edges are rounded by (display only, a few hundred
+        /// <summary>The share of an avatar part's thinnest side its bevels are wide (display only, a few hundred
         /// vertices a figure): on every tier but Potato, which keeps plain boxes. Fixed for the run
         /// (<see cref="PlainFigures"/>), so a figure never mixes round and sharp parts.</summary>
         public static float AvatarRoundShare => PlainFigures ? 0f : Mathf.Min(AvatarRound, 0.45f);

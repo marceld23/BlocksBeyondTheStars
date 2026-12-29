@@ -104,19 +104,23 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            var mat = OwnLit(cloth, _suitTex); // the suit weave reads as fabric
+            var mat = BodyLit(cloth, _suitTex); // the suit weave reads as fabric
             AddCube("MaskWrap", _head, new Vector3(0f, -0.27f, 0f), new Vector3(1.05f, 0.48f, 1.05f), mat);
             AddCube("MaskNose", _head, new Vector3(0f, -0.09f, 0.53f), new Vector3(0.22f, 0.12f, 0.06f), mat);
-            AddCube("MaskKnot", _head, new Vector3(0f, -0.12f, -0.56f), new Vector3(0.16f, 0.14f, 0.1f), mat);
-            AddCube("MaskTailL", _head, new Vector3(-0.05f, -0.3f, -0.57f), new Vector3(0.07f, 0.24f, 0.04f), mat);
-            AddCube("MaskTailR", _head, new Vector3(0.06f, -0.32f, -0.56f), new Vector3(0.07f, 0.2f, 0.04f), mat);
-            foreach (var feature in _faceFeatures)
-            {
-                if (feature != null && feature.name == "Mouth")
-                {
-                    feature.SetActive(false); // under the cloth — and a renderer toggle would come back with SetVisible
-                }
-            }
+            // Knot and tails lie on the hair, whose back is at -0.58.
+            AddCube("MaskKnot", _head, new Vector3(0f, -0.12f, -0.61f), new Vector3(0.16f, 0.14f, 0.1f), mat);
+            AddCube("MaskTailL", _head, new Vector3(-0.05f, -0.3f, -0.62f), new Vector3(0.07f, 0.24f, 0.04f), mat);
+            AddCube("MaskTailR", _head, new Vector3(0.06f, -0.305f, -0.61f), new Vector3(0.07f, 0.23f, 0.04f), mat);
+            _face.CoverMouth(true); // under the cloth
+        }
+
+        /// <summary>#4773: a material of the figure itself (skin, hair, clothes, suit), in the colour that was chosen for it:
+        /// <see cref="AvatarColours"/> decides how it is shown. Gear, tools and lamps take <see cref="OwnLit"/>.</summary>
+        private Material BodyLit(Color color, Texture2D tex)
+        {
+            var m = OwnLit(color, tex);
+            _colours.Set(m, color);
+            return m;
         }
 
         /// <summary>#3094: a lit material that belongs to this figure and is destroyed with it (<see cref="DestroyOwnMaterials"/>).

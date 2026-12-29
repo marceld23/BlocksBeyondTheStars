@@ -21,8 +21,16 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            var look = CyborgLook.For(seed);
+            if (look.EyeSide != 0)
+            {
+                // The ring stands before the lids and the brow of its side: both brows go above it, so a mood reads on both sides. The
+                // robot eye itself has no lid and never shuts, it only glows; the person's own eye blinks and sleeps.
+                _face.WearGlasses();
+            }
+
             var materials = new Dictionary<int, Material>();
-            foreach (var p in CyborgLook.For(seed).Parts)
+            foreach (var p in look.Parts)
             {
                 var pivot = CyborgPivot(p.Anchor);
                 if (pivot == null)

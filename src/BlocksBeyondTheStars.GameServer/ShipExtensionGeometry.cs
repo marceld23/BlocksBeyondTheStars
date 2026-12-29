@@ -127,7 +127,7 @@ internal static class ShipExtensionGeometry
 
     /// <summary>#2120: the ship's sealed air, cached per structure revision. A flood from the outside of the extents
     /// (+1) through everything that does not seal; the air cells it never reaches are sealed. Airtight full cubes seal
-    /// (a shaped cell leaks — the base and station rule), and so does every door opening, whole: its gap width and three
+    /// (a shaped cell leaks — the base and station rule — unless it is the design's own, #4762), and so does every door opening, whole: its gap width and three
     /// cells high, like the Ship Keel's check (a door panel fills its opening).</summary>
     internal static void EnsureShipAir(SpaceStructure s, GameContent content)
     {
@@ -152,7 +152,9 @@ internal static class ShipExtensionGeometry
                 return false;
             }
 
-            return !s.Shapes.TryGetValue(c, out int shape) || ShapeCode.IsCube(shape);
+            // #4762: the ship's own cell holds the air in whatever form the design gives it, as long as nobody changed it.
+            return !s.Shapes.TryGetValue(c, out int shape) || ShapeCode.IsCube(shape)
+                || (s.DesignForms.TryGetValue(c, out var own) && own.Block == b && own.Shape == shape);
         }
 
         var lo = new Vector3i(min.X - 1, min.Y - 1, min.Z - 1);

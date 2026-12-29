@@ -350,6 +350,7 @@ public sealed partial class GameServer
         }
 
         npc.Pose = 0;
+        npc.Turn.SeatFacing = null;
         npc.Pos = npc.Home; // the approach spot beside the bed / chair (the goal it arrived at)
         npc.Loco.ModeTimer = 0f;
         if (npc.ActivityKey is "npc.activity.sleeping" or "npc.activity.resting")
@@ -432,6 +433,7 @@ public sealed partial class GameServer
         var (bx, bz) = ShapeCode.YawDirection(ShapeCode.OrientationOf(_world.GetShape(seat)));
         npc.Pos = new Vector3f(seat.X + 0.5f, seat.Y, seat.Z + 0.5f);
         npc.Facing = (float)System.Math.Atan2(-bx, -bz);
+        npc.Turn.SeatFacing = npc.Facing; // #4780: the body keeps it as long as somebody sits here
         npc.FaceGoal = null; // #2666: sitting down is a snap onto the seat, not a turn
         npc.Pose = 1;
         npc.ActivityKey = RestingKeyOf(npc);

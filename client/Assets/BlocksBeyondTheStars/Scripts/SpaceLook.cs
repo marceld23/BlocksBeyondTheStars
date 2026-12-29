@@ -178,10 +178,14 @@ namespace BlocksBeyondTheStars.Client
 
         private static void Hang(ref Transform at, ref int id, Transform scene, string name, Vector3 place)
         {
-            if (at == null)
+            if (at == null || !FxLights.Has(id)) // a world or the start film that ended took all effect lights with it
             {
-                at = new GameObject(name).transform;
-                at.SetParent(scene, false);
+                if (at == null)
+                {
+                    at = new GameObject(name).transform;
+                    at.SetParent(scene, false);
+                }
+
                 id = FxLights.Attach(at, Vector3.zero, Color.black, 0f, LightReach);
             }
 

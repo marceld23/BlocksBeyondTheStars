@@ -417,6 +417,6 @@ public sealed class WreckSignsTests
     }
 
     private static IEnumerable<(ShipDefinition Design, ShipLayout Layout)> LayoutShips()
-        => Content.Ships.Values.Where(s => Content.GetShipLayout(s.Layout) is not null).OrderBy(s => s.Key, StringComparer.Ordinal)
+        => Content.Ships.Values.Where(s => !s.OpenCockpit && Content.GetShipLayout(s.Layout) is not null).OrderBy(s => s.Key, StringComparer.Ordinal)
             .Select(s => (s, Content.GetShipLayout(s.Layout)!));
 }
