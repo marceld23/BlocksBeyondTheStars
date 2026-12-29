@@ -22,8 +22,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>World-circuit cells collected while this world's structures were stamped, waiting for the net to load.</summary>
-    private readonly List<(Vector3i Cell, string Data)> _pendingWorldCircuits = new();
+    /// <summary>World-circuit cells collected while the active world's structures were stamped, waiting for the net to load.</summary>
+    private List<(Vector3i Cell, string Data)> _pendingWorldCircuits => _worlds.Active.PendingWorldCircuits;
 
     /// <summary>Remembers a world-circuit cell for the registration after the net has loaded.</summary>
     private void QueueWorldCircuitCell(Vector3i cell, string data) => _pendingWorldCircuits.Add((cell, data));

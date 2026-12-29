@@ -320,7 +320,7 @@ public sealed partial class GameServer
     /// never the districts left to the land — with the city world's grade.</summary>
     private void ReserveMetroGround(SettlementStructure structure, Vector3i origin)
     {
-        if (!_siteGroundOpen || !GeographyWorld || !_worlds.Active.VirginAtLoad)
+        if (!SiteGroundOpen)
         {
             return;
         }

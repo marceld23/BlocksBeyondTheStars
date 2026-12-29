@@ -334,7 +334,7 @@ public sealed partial class GameServer
         List<string>? gone = null;
         foreach (var loc in _npcFellings.Keys)
         {
-            if (!_worlds.IsLoaded(loc))
+            if (!_worlds.IsLoadedOrLoading(loc))
             {
                 (gone ??= new List<string>()).Add(loc);
             }
