@@ -59,7 +59,7 @@ public sealed class PlanLot
 public sealed class SettlementPlan
 {
     /// <summary>The plan format a fresh plan is written with.</summary>
-    public const int CurrentRevision = CosyRevision;
+    public const int CurrentRevision = RefinedRevision;
 
     /// <summary>The first plan format (terrain generation 41 … 45): a lot is eight fields, the baker dresses the plan with
     /// a well, lamp posts of two glowing blocks and a few flowers.</summary>
