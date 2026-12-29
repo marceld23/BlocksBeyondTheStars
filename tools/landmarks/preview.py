@@ -20,7 +20,8 @@ Views: front looks from -Z (x to the right), side from +X (z to the right), top 
 the (-X, +Y, -Z) corner. `--cut y=40` adds a plan of everything at or below row 40, `--cut z=30` a front view of what lies
 at or behind z = 30, `--cut x=50` a side view of what lies at or below x = 50 — the way to look into rooms and stairs.
 Colours: data/blocks.json `color`, else the average of the block's texture (client/Assets/Resources/textures), else a
-hash; tint and glow as stored. Shaped cells are drawn at 4 x 4 x 4 sub-cells in the orthographic views. Overlays:
+hash; tint and glow as stored. Shaped cells are drawn at 4 x 4 x 4 sub-cells in the orthographic views (the bitmap forms
+at their 8 x 8 x 8). Overlays:
 ground row (green dashes), ruin zones (coloured boxes), markers (squares: chest orange, sound cyan, den red, vendor yellow,
 door brown, prop white, other magenta); cavity cells (air carved underground) dim violet where no block hides them.
 CIVILIZATION templates (#3639, data/civilizations/<civilization>/<key>.json) go to artifacts/civ-previews/<key>.png; one
@@ -193,12 +194,12 @@ def shade(c: RGB, f: float) -> RGB:
 
 
 # --- orthographic views -----------------------------------------------------------------------------------------------
-# A view maps a cell to (u, v, depth): u right, v down, depth 0 = nearest; and a sub-cell (i, j, k) the same way.
+# A view maps a cell to (u, v, depth): u right, v down, depth 0 = nearest; and a sub-cell (i, j, k) of n per axis the same way.
 def _views(w: int, h: int, ln: int) -> dict:
     return {
-        "front": (w, h, ln, lambda x, y, z: (x, h - 1 - y, z), lambda i, j, k: (i, sc.N - 1 - j, k)),
-        "side": (ln, h, w, lambda x, y, z: (z, h - 1 - y, w - 1 - x), lambda i, j, k: (k, sc.N - 1 - j, sc.N - 1 - i)),
-        "top": (w, ln, h, lambda x, y, z: (x, ln - 1 - z, h - 1 - y), lambda i, j, k: (i, sc.N - 1 - k, sc.N - 1 - j)),
+        "front": (w, h, ln, lambda x, y, z: (x, h - 1 - y, z), lambda n, i, j, k: (i, n - 1 - j, k)),
+        "side": (ln, h, w, lambda x, y, z: (z, h - 1 - y, w - 1 - x), lambda n, i, j, k: (k, n - 1 - j, n - 1 - i)),
+        "top": (w, ln, h, lambda x, y, z: (x, ln - 1 - z, h - 1 - y), lambda n, i, j, k: (i, n - 1 - k, n - 1 - j)),
     }
 
 
@@ -210,9 +211,10 @@ def _projected(descriptor: int, view: str, sub) -> dict[tuple[int, int], int]:
     hit = _PROJ.get(key)
     if hit is None:
         hit = {}
+        n = sc.sub_cells(descriptor)
         for i, j, k in sc.occupancy(descriptor):
-            u, v, d = sub(i, j, k)
-            if d < hit.get((u, v), sc.N):
+            u, v, d = sub(n, i, j, k)
+            if d < hit.get((u, v), n):
                 hit[(u, v)] = d
         _PROJ[key] = hit
     return hit
@@ -265,12 +267,13 @@ def ortho(cells: dict, markers: list[dict], t: dict, view: str, s: int, keep=Non
             if d >= front:
                 continue
             proj = _projected(look[4], view, sub)
+            n = sc.sub_cells(look[4])
             col = look_colour(look)
             for py in range(s):
                 for px_ in range(s):
-                    sd = proj.get((px_ * sc.N // s, py * sc.N // s))
+                    sd = proj.get((px_ * n // s, py * n // s))
                     if sd is not None:
-                        img.px(u * s + px_, v * s + py, shade(col, 1.0 - 0.5 * min(1.0, (d + sd / sc.N) / max(1, dmax))))
+                        img.px(u * s + px_, v * s + py, shade(col, 1.0 - 0.5 * min(1.0, (d + sd / n) / max(1, dmax))))
             depth_px[(u, v)] = min(depth_px.get((u, v), d), d)
     for (u, v), (d, look) in pockets.items():
         if d < nearest.get((u, v), (dmax + 1,))[0]:
@@ -421,7 +424,8 @@ def iso(cells: dict, t: dict, s: int, overlay: bool = True, show_cavity: bool = 
         if _is_full(look) or sub_sprite is None:
             draw(full_sprite, ox + (x - z) * s, oy - (x + z) * hs - y * s, col)
             continue
-        half = {(i // 2, j // 2, k // 2) for i, j, k in sc.occupancy(look[4])}
+        half_cell = sc.sub_cells(look[4]) // 2
+        half = {(i // half_cell, j // half_cell, k // half_cell) for i, j, k in sc.occupancy(look[4])}
         for i, j, k in sorted(half, key=order):
             fx, fy, fz = x + i / 2, y + j / 2, z + k / 2
             draw(sub_sprite, ox + (fx - fz) * s, oy - (fx + fz) * hs - fy * s, col)
