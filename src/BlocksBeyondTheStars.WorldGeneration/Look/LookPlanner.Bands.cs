@@ -75,11 +75,14 @@ internal sealed partial class LookPlanner
         {
             for (int side = 2; side < 6; side++)
             {
-                bool open = !_f.Next(i, Up, out int over) || !_f.Is(over, LookField.Full);
-                if (open && _f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
+                if (_f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
                 {
                     int y = _f.CellOf(i).Y;
-                    ends[y] = (ends.TryGetValue(y, out int cells) ? cells : 0) + wall.Count;
+                    int open = wall.FindAll(at => !_f.Next(at, Up, out int over) || !_f.Is(over, LookField.Full)).Count;
+                    if (open > 0)
+                    {
+                        ends[y] = (ends.TryGetValue(y, out int cells) ? cells : 0) + open;
+                    }
                 }
             }
         }

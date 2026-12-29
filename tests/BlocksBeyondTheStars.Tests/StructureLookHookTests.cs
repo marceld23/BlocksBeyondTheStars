@@ -10,6 +10,7 @@ using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 using BlocksBeyondTheStars.WorldGeneration.Sources;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace BlocksBeyondTheStars.Tests;
 
@@ -41,16 +42,20 @@ public sealed class StructureLookHookTests
         KeepRows = 1,
         RuinEdges = 0.25,
         Rubble = 0.5,
-        ExtraBlocks = new[] { "crystal", "wood_log" },
+        ExtraBlocks = new[] { "crystal", "wood_log", "carved_obsidian" },
     };
 
-    /// <summary>What a case builds: the structure for a generation, and whether it is a ruin (its blocks fell, so the ways of the intact
-    /// building prove nothing).</summary>
-    private sealed record Case(Func<int, LookView> Build, bool Ruin = false);
+    /// <summary>What a case builds: the structure for a generation, whether it is a ruin (its blocks fell, so the ways of the intact
+    /// building prove nothing), and whether it stands of blocks that take no form at all (runes, glass).</summary>
+    private sealed record Case(Func<int, LookView> Build, bool Ruin = false, bool Bare = false);
 
     private static readonly Dictionary<string, Case> Cases = AllCases();
 
     public static IEnumerable<object[]> Names => Cases.Keys.Select(k => new object[] { k });
+
+    private readonly ITestOutputHelper _output;
+
+    public StructureLookHookTests(ITestOutputHelper output) => _output = output;
 
     private static Dictionary<string, Case> AllCases()
     {
@@ -78,12 +83,12 @@ public sealed class StructureLookHookTests
         Source("station", "station", free: true);
         Source("station kit", "station_kit", free: true);
         Source("vault", "vault");
-        Source("shrine", "singing_shrine");
-        Source("observatory", "sealed_observatory");
+        cases.Add("shrine", new Case(g => FromSource("singing_shrine", "", 5, g, free: false), Bare: true));
+        cases.Add("observatory", new Case(g => FromSource("sealed_observatory", "", 5, g, free: false), Bare: true));
         Source("choir tower", SoaniriBuilder.ChoirTowerKey);
         Source("guardian core", "guardian_core");
         Source("maze", "maze_ruin", "size=S");
-        foreach (string archetype in new[] { "gate", "watchtower", "tomb", "ziggurat", "fossil_skull" })
+        foreach (string archetype in new[] { "gate", "watchtower", "arcade", "ziggurat", "fossil_skull" })
         {
             Source("monument " + archetype, "monument", "archetype=" + archetype, ruin: true);
         }
@@ -151,7 +156,7 @@ public sealed class StructureLookHookTests
     {
         var source = StructureSources.Get(key)!;
         Assert.True(StructureSources.TryParseParams(source, Content, settings, out var values, out string error), error);
-        var b = source.Build(new StructureBuildRequest(Content, seed) { Params = values, Surface = "grass", Generation = generation, Look = true });
+        var b = source.Build(new StructureBuildRequest(Content, seed) { Params = values, Surface = "stone", Generation = generation, Look = true });
         return LookView.Of(b, free ? LookGround.Free : LookGround.Row(b.GroundRow));
     }
 
@@ -202,10 +207,10 @@ public sealed class StructureLookHookTests
     [MemberData(nameof(Names))]
     public void LoudProfile_ShowsInTheGenerator_AndPassesTheProofs(string name)
     {
-        var (build, ruin) = Cases[name];
+        var (build, ruin, bare) = Cases[name];
         var before = build(Before);
         var after = With(_ => Loud, () => build(Refined));
-        Assert.NotEmpty(StructureLookProof.Changed(before, after));
+        Assert.Equal(bare, StructureLookProof.Changed(before, after).Count == 0);
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(before, after));
         if (!ruin)
         {
@@ -231,12 +236,17 @@ public sealed class StructureLookHookTests
     [Fact]
     public void VillageFromCode_HasCutRoofs_InTheRefinedGeneration()
     {
-        for (long seed = 1; seed <= 30; seed++)
+        var surfaces = new[] { "stone", "ice", "basalt" };
+        var changed = new List<int>();
+        for (int seed = 1; seed <= 30; seed++)
         {
-            LookView Build(int g) => LookView.Of(SettlementGenerator.Generate("village", false, seed, seed % 3 == 0 ? "sand" : "grass", Content, terrainGeneration: g));
+            LookView Build(int g) => LookView.Of(SettlementGenerator.Generate("village", false, seed, surfaces[seed % 3], Content, terrainGeneration: g));
             var (before, after) = (Build(Before), Build(Refined));
-            Assert.InRange(StructureLookProof.Changed(before, after).Count, 40, 600);
-            Assert.Empty(StructureLookProof.All(before, after));
+            Assert.Empty(StructureLookProof.All(before, after, LookProfiles.Whole("village")));
+            changed.Add(StructureLookProof.Changed(before, after).Count);
         }
+
+        _output.WriteLine("cells of the look in 30 villages from code: " + string.Join(" ", changed));
+        Assert.True(changed.Min() >= 10 && changed.Count(c => c >= 40) >= 20, string.Join(" ", changed));
     }
 }

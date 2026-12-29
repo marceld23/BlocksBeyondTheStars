@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -42,6 +43,22 @@ internal sealed partial class LookPlanner
         {
             LayUprights();
         }
+
+        DropSingles();
+    }
+
+    /// <summary>On a tight curve the ends of a short run may belong to the upright edges; the one slope left between them stays a cube.</summary>
+    private void DropSingles()
+    {
+        bool Slopes(int at) => _cells.TryGetValue(at, out var cell) && ShapeCode.ShapeOf(cell.Shape) is (int)BlockShape.Ramp or (int)BlockShape.CornerRamp
+            or (int)BlockShape.InnerCornerRamp;
+        var single = _edges.FindAll(i => _cells.TryGetValue(i, out var cell) && ShapeCode.ShapeOf(cell.Shape) == (int)BlockShape.Ramp);
+        for (int side = 0; side < 6; side++)
+        {
+            single.RemoveAll(i => _f.Next(i, side, out int next) && Slopes(next));
+        }
+
+        single.ForEach(i => _cells.Remove(i));
     }
 
     private bool MayBeCut(int i)

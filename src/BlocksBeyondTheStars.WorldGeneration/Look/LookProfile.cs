@@ -102,7 +102,8 @@ internal sealed record LookProfile
     /// <summary>The same round an entrance or a door.</summary>
     public int EntranceRing { get; init; } = 2;
 
-    /// <summary>Block keys that may take a form although the general rule leaves them out (crystal, logs).</summary>
+    /// <summary>Block keys that may take a form although the general rule leaves them out (crystal, logs, carved stone, loose ground). In
+    /// this building they also close a side like a wall.</summary>
     public IReadOnlyList<string> ExtraBlocks { get; init; } = Array.Empty<string>();
 
     /// <summary>Block keys that never take a form.</summary>

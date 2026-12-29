@@ -20,7 +20,7 @@ internal sealed partial class LookPlanner
     private readonly IReadOnlyList<SettlementMarker> _markers;
     private readonly HashSet<ushort> _extra;
     private readonly HashSet<ushort> _never;
-    private readonly List<int> _blocks = new(); // the region's blocks, in index order
+    private readonly List<int> _blocks = new(); // the region's blocks that show, in index order
     private readonly List<int> _edges = new();  // those that may take a cut
     private readonly Dictionary<int, LookCell> _cells = new();
     private int _group;
@@ -133,7 +133,15 @@ internal sealed partial class LookPlanner
                 {
                     if (_g.Blocks[i] != 0 && _region.Owns(x, z))
                     {
-                        _blocks.Add(i);
+                        if (_f.LooksOut(i))
+                        {
+                            _blocks.Add(i);
+                        }
+
+                        if (_extra.Contains(_g.Blocks[i]) && !_g.Shapes.ContainsKey(i)) // it is this building's wall, so it closes a side
+                        {
+                            _f.State[i] |= LookField.Full;
+                        }
                     }
                 }
     }

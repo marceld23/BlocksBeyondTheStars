@@ -47,7 +47,7 @@ internal sealed class LookBlocks
         "maze_stone_carved",
     };
 
-    /// <summary>Full cubes that are not shapeable but close a side like a wall.</summary>
+    /// <summary>Full cubes that are not shapeable but close a side like a wall, beside the ores.</summary>
     private static readonly HashSet<string> OtherCubes = new(StringComparer.Ordinal) { "crystal", "bedrock", "bridge_deck", "core_pillar" };
 
     private static readonly HashSet<string> PlatingKeys = new(StringComparer.Ordinal)
@@ -87,7 +87,7 @@ internal sealed class LookBlocks
         }
 
         bool wall = block.Shapeable && !NoWall.Contains(key);
-        int flags = wall || OtherCubes.Contains(key) || IsCubeLamp(block) ? Full : 0;
+        int flags = wall || OtherCubes.Contains(key) || (block.Solid && block.Category == "ore") || IsCubeLamp(block) ? Full : 0;
         flags |= wall && !Logs.Contains(key) && !CubesOnly.Contains(key) ? Material : 0;
         flags |= PlatingKeys.Contains(key) ? Plating : 0;
         flags |= Logs.Contains(key) ? Log : 0;

@@ -42,6 +42,7 @@ internal sealed class LookField
     private readonly Dictionary<int, bool> _hollows = new();
     private readonly HashSet<int> _markerCells = new();
     private readonly int _stepX;
+    private readonly byte[] _border; // the sides of a cell that lie on the box
 
     public LookField(VoxelGrid grid, in LookGround ground, GameContent content, IReadOnlyList<SettlementMarker> markers, int joints = 0)
     {
@@ -52,6 +53,7 @@ internal sealed class LookField
         Joints = joints;
         _stepX = grid.H * grid.L;
         State = new byte[grid.Blocks.Length];
+        _border = new byte[State.Length];
         Open = new byte[State.Length];
         Hollow = new byte[State.Length];
         Cut = new byte[State.Length];
@@ -63,6 +65,7 @@ internal sealed class LookField
             }
         }
 
+        FindBorder();
         FindOutside();
         FindWalls();
     }
@@ -109,15 +112,7 @@ internal sealed class LookField
     public bool Next(int i, int side, out int next)
     {
         next = i + Step(side);
-        return side switch
-        {
-            0 => i / Grid.L % Grid.H < Grid.H - 1,
-            1 => i / Grid.L % Grid.H > 0,
-            2 => i / _stepX < Grid.W - 1,
-            3 => i >= _stepX,
-            4 => i % Grid.L < Grid.L - 1,
-            _ => i % Grid.L > 0,
-        };
+        return (_border[i] & (1 << side)) == 0;
     }
 
     /// <summary>Whether what lies over the edge of the box on this side is closed: rock below, or the next part.</summary>
@@ -237,29 +232,51 @@ internal sealed class LookField
         }
     }
 
+    /// <summary>Whether anything of a block shows.</summary>
+    public bool LooksOut(int i)
+    {
+        for (int side = 0; side < 6; side++)
+        {
+            if (LooksOut(i, side))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool IsWayIn(string marker) => marker == "entrance" || RoomFurnisher.IsDoorMarker(marker);
 
     // ---------------------------------------------------------------- the outside
 
-    private void FindOutside()
+    private void FindBorder()
     {
         var g = Grid;
         for (int x = 0; x < g.W; x++)
-            for (int z = 0; z < g.L; z++)
+            for (int y = 0; y < g.H; y++)
             {
-                Sweep(g.Index(x, 0, z), g.L, g.H, ClosedBeyond(1) ? 0 : 1, ClosedBeyond(0) ? 0 : OutsideWays); // the sky alone is enough
-            }
+                int line = g.Index(x, y, 0);
+                int sides = (y == g.H - 1 ? 1 : 0) | (y == 0 ? 2 : 0) | (x == g.W - 1 ? 4 : 0) | (x == 0 ? 8 : 0);
+                if (sides != 0)
+                {
+                    Array.Fill(_border, (byte)sides, line, g.L);
+                }
 
-        for (int y = 0; y < g.H; y++)
+                _border[line + g.L - 1] |= 16;
+                _border[line] |= 32;
+            }
+    }
+
+    private void FindOutside()
+    {
+        var g = Grid;
+        var free = new bool[_stepX];
+        for (int side = 0; side < 6; side++)
         {
-            for (int z = 0; z < g.L; z++)
+            if (!ClosedBeyond(side))
             {
-                Sweep(g.Index(0, y, z), _stepX, g.W, ClosedBeyond(3) ? 0 : 1, ClosedBeyond(2) ? 0 : 1);
-            }
-
-            for (int x = 0; x < g.W; x++)
-            {
-                Sweep(g.Index(x, y, 0), 1, g.L, ClosedBeyond(5) ? 0 : 1, ClosedBeyond(4) ? 0 : 1);
+                LookIn(side, free, side == 0 ? OutsideWays : 1); // the sky alone is enough
             }
         }
 
@@ -276,22 +293,62 @@ internal sealed class LookField
                 }
     }
 
-    /// <summary>Counts the free cells of one line from both ends up to the first block.</summary>
-    private void Sweep(int first, int step, int count, int fromLow, int fromHigh)
+    /// <summary>Counts <paramref name="ways"/> for every free cell a straight look in through one side of the box reaches. It goes row by
+    /// row in the order the cells lie in memory: across the strides of a giant's box every single step would miss the cache.</summary>
+    private void LookIn(int side, bool[] free, int ways)
     {
-        var blocks = Grid.Blocks;
-        int last = first + (step * (count - 1));
-        for (int i = first, n = 0; fromLow > 0 && n < count && blocks[i] == 0; n++, i += step)
+        var g = Grid;
+        if (side is 2 or 3)
         {
-            State[i] += (byte)fromLow;
+            Array.Fill(free, true);
+            for (int n = 0; n < g.W; n++)
+            {
+                Row(g.Index(side == 2 ? g.W - 1 - n : n, 0, 0), free, _stepX, ways);
+            }
+
+            return;
         }
 
-        for (int i = last, n = 0; fromHigh > 0 && n < count && blocks[i] == 0; n++, i -= step)
+        for (int x = 0; x < g.W; x++)
         {
-            State[i] += (byte)fromHigh;
+            Array.Fill(free, true, 0, g.L);
+            for (int n = 0; n < g.H; n++)
+            {
+                int line = g.Index(x, side == 0 ? g.H - 1 - n : n, 0);
+                if (side < 2)
+                {
+                    Row(line, free, g.L, ways);
+                    continue;
+                }
+
+                int step = side == 4 ? -1 : 1;
+                for (int i = side == 4 ? line + g.L - 1 : line, k = 0; k < g.L && g.Blocks[i] == 0; k++, i += step)
+                {
+                    State[i] += (byte)ways;
+                }
+            }
         }
     }
 
+    /// <summary>One row of cells beside each other, each seen through the cell before it.</summary>
+    private void Row(int first, bool[] free, int count, int ways)
+    {
+        var blocks = Grid.Blocks;
+        for (int k = 0; k < count; k++)
+        {
+            if (free[k])
+            {
+                if (blocks[first + k] == 0)
+                {
+                    State[first + k] += (byte)ways;
+                }
+                else
+                {
+                    free[k] = false;
+                }
+            }
+        }
+    }
     private void FindWalls()
     {
         var blocks = Grid.Blocks;
