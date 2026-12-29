@@ -1,8 +1,8 @@
 """One queue for everything that must not run twice at the same time on one development machine (Windows).
 
-  uv run --no-project python tools/workbench/job_queue.py heavy    <who> -- <command ...>   dotnet build / test, Unity, the game
+  uv run --no-project python tools/workbench/job_queue.py heavy    <who> -- <command ...>   dotnet test --no-build, Unity, the game
   uv run --no-project python tools/workbench/job_queue.py pictures <who> -- <command ...>   preview pictures (chosen by itself)
-  uv run --no-project python tools/workbench/job_queue.py light    <who> -- <command ...>   compile checks without Unity
+  uv run --no-project python tools/workbench/job_queue.py light    <who> -- <command ...>   dotnet build, compile checks without Unity
   uv run --no-project python tools/workbench/job_queue.py calc     <who> -- <command ...>   long calculations on one core
   uv run --no-project python tools/workbench/job_queue.py who                               who holds a lane, who waits
 
