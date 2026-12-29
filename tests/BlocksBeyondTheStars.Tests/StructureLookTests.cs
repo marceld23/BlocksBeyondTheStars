@@ -579,7 +579,8 @@ public sealed class StructureLookTests
 
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(site.View, after));
         Assert.Equal(BlockShape.Ramp, Form(after, 2, 5, 1));                       // the look where it stands
-        Assert.NotEqual(BlockShape.Cube, Form(after, 8, 2, 1));                    // a wall that broke off
+        Assert.NotEqual(BlockShape.Cube, Form(after, 5, 5, 1));                    // the end of a wall that broke off
+        Assert.Equal(BlockShape.Cube, Form(after, 8, 2, 1));                       // its flat rest stays a wall
         Assert.NotEqual(BlockShape.Cube, Form(after, 12, 1, 4));                   // rubble
         Assert.Equal(BlockShape.Cube, Form(after, 12, 1, 5));                      // but not under a find
         Assert.DoesNotContain(BlockShape.HullVent, Forms(site, after).Keys);
@@ -589,10 +590,10 @@ public sealed class StructureLookTests
     [Fact]
     public void Labyrinth_KeepsItsLowWalls()
     {
-        var site = new Site(13, 9, 5).Box(1, 1, 2, 11, 6, 2);
+        var site = new Site(13, 19, 5).Box(1, 1, 2, 11, 16, 2); // so high that no jump from the low rest gets near its broken top
         var plan = StructureLook.Plan(site.Grid, site.Markers, Content, new LookProfile { RuinEdges = 1, RuinKeepRows = 3 }, site.Ground, 3);
-        site.Box(1, 3, 2, 4, 6, 2, "air").Box(5, 6, 2, 8, 6, 2, "air");
-        var grid = VoxelGrid.CopyOf(13, 9, 5, site.Grid.Blocks);
+        site.Box(1, 3, 2, 4, 16, 2, "air").Box(5, 16, 2, 8, 16, 2, "air");
+        var grid = VoxelGrid.CopyOf(13, 19, 5, site.Grid.Blocks);
         plan.LayRuin(grid, site.Markers, site.Ground);
         var changed = StructureLookProof.Changed(site.View, site.View with { Grid = grid }).ConvertAll(i => StructureLookProof.CellOf(grid, i));
         Assert.NotEmpty(changed);

@@ -90,8 +90,7 @@ public static partial class MonumentGenerator
             _ => Arcade(mat, rng),
         };
 
-        var trim = StructureLook.For(look, terrainGeneration)
-            ? StructureLook.Plan(c.Grid(), c.Markers, content, LookProfiles.Monument, LookGround.Row(0), seed) : null;
+        var trim = StructureLook.For(look, terrainGeneration) ? PlanLook(c, archetype, content, seed) : null;
         if (pipeline)
         {
             RuinPass(c, archetype, seed, biomeSurfaceBlock, airless, content); // #3516: before the runes and the cache, as the erosion was
@@ -107,7 +106,11 @@ public static partial class MonumentGenerator
             AddCacheMarker(c, rng);
         }
 
-        trim?.LayRuin(c.Grid(), c.Markers, LookGround.Row(0)); // last: a rune stays a rune
+        if (trim is not null)
+        {
+            LayLook(trim, c, mat.Masonry); // last: a rune stays a rune
+        }
+
         return c.ToStructure(archetype);
     }
 
@@ -149,6 +152,7 @@ public static partial class MonumentGenerator
 
         int cz = c.L / 2;
         int spared = rng.Next(arches); // one arch always keeps its full curve
+        c.Broken.Add((1, Pier + 3, cz, w - 2, Pier + 3, cz));
 
         for (int a = 0; a < arches; a++)
         {
@@ -158,8 +162,8 @@ public static partial class MonumentGenerator
             int leftTop = state == 2 ? 1 + rng.Next(2) : Pier;
             int rightTop = state == 0 ? Pier : state == 1 ? Pier : 1 + rng.Next(2);
 
-            Column(c, x0, cz, leftTop, mat.Masonry);
-            Column(c, x0 + Span - 1, cz, rightTop, mat.Masonry);
+            Stump(c, x0, cz, leftTop, Pier, mat.Masonry);
+            Stump(c, x0 + Span - 1, cz, rightTop, Pier, mat.Masonry);
 
             if (state == 0)
             {
@@ -240,6 +244,8 @@ public static partial class MonumentGenerator
             c.Set(x, height + 3, cz + 2, mat.Masonry, ShapeCode.Pack(BlockShape.Slab, 0));
             c.Set(x, height + 3, cz, mat.Masonry, ShapeCode.Pack(BlockShape.Slab, 0));
         }
+
+        c.Cornice = height + 3;
 
         // The rune band: the whole front face of the lintel is inscribed — this is the gate's message.
         for (int x = gapMin - 1; x <= gapMax + 1; x++)
@@ -393,6 +399,7 @@ public static partial class MonumentGenerator
         else
         {
             // The tip came down: it lies on the base, broken in two.
+            c.Broken.Add((cx, shaft + 1, cz, cx, shaft + 1, cz));
             int dx = rng.Next(2) == 0 ? -1 : 1;
             c.Set(cx + dx * 2, 1, cz + 1, mat.Masonry, ShapeCode.Pack(BlockShape.Pyramid, 0));
             c.Set(cx + dx * 2, 1, cz, mat.Rubble);
@@ -676,6 +683,8 @@ public static partial class MonumentGenerator
             }
         }
 
+        c.Broken.Add((x0, Deck + 1, cz - 1, x1, Deck + 1, cz + 1));
+
         // corbels under the deck ends
         c.Set(x0 + 2, Deck, cz, mat.Masonry, ShapeCode.Pack(BlockShape.Ramp, 1));
         c.Set(x1 - 2, Deck, cz, mat.Masonry, ShapeCode.Pack(BlockShape.Ramp, 3));
@@ -722,6 +731,8 @@ public static partial class MonumentGenerator
                     c.Set(x, y, z, mat.Masonry);
                 }
         }
+
+        c.Broken.Add((x0, height - 2, z0, x1, height, z1));
 
         // a rune band round the middle
         for (int x = x0; x <= x1; x++)
@@ -879,6 +890,7 @@ public static partial class MonumentGenerator
         }
         else
         {
+            c.Broken.Add((cx - 1, 10, cz, cx + 1, 11, cz + 1));
             for (int dx = 0; dx <= 1; dx++)
                 for (int dz = 0; dz <= 1; dz++)
                 {
@@ -900,6 +912,7 @@ public static partial class MonumentGenerator
         var c = new Canvas(w, Pier + 6, 5);
         int cz = c.L / 2;
         int fallen = rng.Next(arches);
+        c.Broken.Add((1, Pier + 3, cz - 1, w - 2, Pier + 4, cz + 1));
         for (int a = 0; a < arches; a++)
         {
             int x0 = 1 + a * (Span - 1);
@@ -1137,6 +1150,13 @@ public static partial class MonumentGenerator
         /// <summary>#3516: how the archetype asked to erode (top chance, protected rows, a gate's doorway) when the shared
         /// ruin pass erodes it instead (<see cref="Materials.DeferErosion"/>); null until it asked.</summary>
         public (double TopP, int ProtectY, (int MinX, int MaxX, int CZ, int Height)? Door)? Erosion;
+
+        /// <summary>#4813: where the archetype itself is drawn broken — boxes a block is missing from (a stump's shaft, a tower's
+        /// crown), so the blocks beside them get broken edges.</summary>
+        public readonly List<(int X0, int Y0, int Z0, int X1, int Y1, int Z1)> Broken = new();
+
+        /// <summary>The row of a cornice that sails out over the course below it; null = none.</summary>
+        public int? Cornice;
 
         private readonly ushort[] _blocks;
         private readonly Dictionary<int, (int Tint, int Glow)> _mods = new();
