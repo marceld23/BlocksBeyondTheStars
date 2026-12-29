@@ -477,6 +477,7 @@ client/                         Unity project (scripts + scaffold + Assets/Tests
                                 large classes are split into Class.Part.cs partial files (HudUi.Toasts.cs, …)
 ai-backend/                     optional Python LLM service (mission/NPC/ship-AI text) — game runs without it
 tools/                          editor-export merge tools (Python) + AI asset generation (tools/ai-assets)
+tools/workbench/                job queue, windowless preview pictures and quick checks (see its README)
 data/                           data-driven content (blocks, items, recipes, blueprints, modules, planets)
 data/locales/                   localization — 14 languages (en, de, fr, es, it, pt, pl, tr, nl, ru, uk, ja, ko, zh)
 data/stories/                   story packs (VEGA's story, the Sounders' Song, the tutorial) — data only, see docs/developer/STORY_PACK_AUTHORING.md

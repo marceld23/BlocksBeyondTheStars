@@ -367,12 +367,20 @@ public sealed partial class GameServer
     /// <summary>Validates a joining player's position. If it's in the void — e.g. a position persisted
     /// mid-fall and restored on load — snap them (and a poisoned respawn point) back to a safe spawn, so a
     /// bad save self-heals instead of dropping them forever. No-op while in space / aboard a station.</summary>
-    private void EnsureSafeSpawn(PlayerSession session)
+    /// <param name="savedLocation">Where the save has the player, before the join put them on a body.</param>
+    private void EnsureSafeSpawn(PlayerSession session, string savedLocation = "")
     {
         var p = session.State;
         if (InSpace(p.PlayerId) || InStation(p.PlayerId))
         {
             return; // floating in a space instance / aboard a station — "ground below" doesn't apply
+        }
+
+        // #4784: who quit while walking inside a floating ship was saved with that void world's coordinates, which mean
+        // nothing on the body the join loads. They were in a ship, so they wake up in their own parked one.
+        if (IsShipInteriorLoc(savedLocation))
+        {
+            p.Position = SafeSpawnPoint(p.PlayerId);
         }
 
         // Buried in solid rock: try the cheap, local rescue first — walk straight up the column to the first

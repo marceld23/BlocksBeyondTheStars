@@ -141,6 +141,7 @@ namespace BlocksBeyondTheStars.Client
         internal sealed class RemoteAvatar
         {
             public GameObject Root; public GameObject Ship; public GameObject Suit; public Material HullMat; public bool Voxel; public int HullRgb = -1;
+            public BlocksBeyondTheStars.Networking.Messages.SpaceShipDesign Design; // the hull Ship was meshed from
             public string Name = string.Empty; public double LastSeen; public ParticleSystem Plume; public bool Parked; public bool PlumesOff;
             public PlayerAvatar Body; public bool Eva; public int SuitSkin = -1, SuitTorso = -1, SuitArms = -1, SuitLegs = -1;
         }
@@ -655,7 +656,7 @@ namespace BlocksBeyondTheStars.Client
             _camPrevBg = Camera.backgroundColor;
 
             Camera.transform.SetParent(_root.transform, false);
-            Camera.farClipPlane = 3000f;
+            Camera.farClipPlane = 3200f; // Neptune seen from Uranus hangs at 3000 (#4757)
             Camera.clearFlags = CameraClearFlags.SolidColor;     // black space, not the blue sky
             Camera.backgroundColor = SpaceBackground;
             if (_phase == Phase.Launch)

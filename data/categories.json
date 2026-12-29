@@ -26,7 +26,7 @@
                  "ladder", "stairs", "base_pad", "matter_sender", "matter_receiver", "ship_core", "ship_helm", "ship_engine" ],
       "blueprints": [ "speeder", "guardian_speeder", "monorail", "jetpack", "glider", "spring_boots", "climbing_gloves", "climbing_claws", "energy_rope_gun",
                       "suit_teleporter", "quantum_teleporter", "beam_block", "radio_beacon", "crystal_lift", "matter_sender", "matter_receiver",
-                      "docking_module", "jump_generator", "afterburner", "maneuvering_thrusters", "ship_builder", "ship_hauler", "ship_scout",
+                      "docking_module", "jump_generator", "afterburner", "maneuvering_thrusters", "ship_builder", "ship_hauler", "ship_scout", "ship_star_dart",
                       "ship_corvette", "ship_hammerhead", "ship_courier", "ship_thunderbolt", "ship_deathblock" ],
       "modules": [ "docking_module", "jump_generator", "afterburner", "maneuvering_thrusters" ]
     },
@@ -158,7 +158,7 @@
       "derive": [ "allModules", "allShips" ],
       "items": [ "ship_core", "ship_helm", "ship_engine", "ship_sensor", "medbay_panel", "lab_panel", "cargo_floor", "engine_panel",
                  "engine_nozzle", "crew_bunk" ],
-      "blueprints": [ "ship_builder", "ship_hauler", "ship_scout", "ship_corvette", "ship_hammerhead", "ship_courier", "ship_thunderbolt",
+      "blueprints": [ "ship_builder", "ship_hauler", "ship_scout", "ship_star_dart", "ship_corvette", "ship_hammerhead", "ship_courier", "ship_thunderbolt",
                       "ship_deathblock", "cargo_expansion_1", "cargo_expansion_2", "cargo_expansion_3", "refinery", "detoxifier", "matter_forge",
                       "matter_resynth", "decontaminator", "bio_lab", "tractor_beam", "oxygen_generator", "docking_module", "jump_generator",
                       "radar_array", "planet_scanner", "quantum_scanner", "ai_core_mk2", "ai_core_mk3", "hull_plating", "shield_generator",

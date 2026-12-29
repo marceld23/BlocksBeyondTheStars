@@ -707,12 +707,8 @@ namespace BlocksBeyondTheStars.Client
             var rot = CameraHeading(); // the heading without the hull's lean (SpaceView.Feel.cs)
             if (_viewMode == 1)
             {
-                // Cockpit: just ahead of the ship, facing its heading — the horizon takes a share of the lean.
                 _chaseValid = false;
-                Camera.transform.localPosition = sp + rot * new Vector3(0f, 0.7f, 1.9f);
-                Camera.transform.localRotation = FxKit.CameraMotion
-                    ? rot * Quaternion.Euler(0f, 0f, _bank * Feel.FlightFeel.CockpitBankShare)
-                    : rot;
+                PlaceFirstPersonCamera(sp, rot);
             }
             else
             {
@@ -725,6 +721,22 @@ namespace BlocksBeyondTheStars.Client
             {
                 Camera.transform.localPosition += Random.insideUnitSphere * (_shake * 0.5f);
             }
+        }
+
+        /// <summary>First person: just ahead of the ship, facing its heading; in a ship with an open cockpit in the pilot's seat
+        /// (#4786). The horizon takes a share of the lean.</summary>
+        private void PlaceFirstPersonCamera(Vector3 sp, Quaternion rot)
+        {
+            var view = FxKit.CameraMotion ? rot * Quaternion.Euler(0f, 0f, _bank * Feel.FlightFeel.CockpitBankShare) : rot;
+            var seat = FlightCockpitView.SeatOf(this);
+            if (seat != null)
+            {
+                seat.PlaceEye(Camera.transform, view);
+                return;
+            }
+
+            Camera.transform.localPosition = sp + rot * new Vector3(0f, 0.7f, 1.9f);
+            Camera.transform.localRotation = view;
         }
 
         /// <summary>Arrival distance for a wreck waypoint (#1664): inside the mining beam's reach (40) and the

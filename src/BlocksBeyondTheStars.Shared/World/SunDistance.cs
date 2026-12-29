@@ -16,10 +16,10 @@ namespace BlocksBeyondTheStars.Shared.World;
 /// </summary>
 public static class SunDistance
 {
-    /// <summary>System-space distances of the first and the sixth orbit of a rolled system (<c>UniverseGenerator</c>: 420 + 520 per
-    /// orbit). Closer and farther worlds keep the level of these two. The straight line between them passes 1 at about 1290, so
-    /// the Earth of the Sol system (1400) is as bright as every world was before.</summary>
-    public const double Near = 420.0, Far = 3020.0;
+    /// <summary>System-space distances of the first and the sixth orbit of a rolled system (<c>UniverseGenerator</c>: 670 + 520 per
+    /// orbit). Closer and farther worlds keep the level of these two. The straight line between them passes 1 at about 1540, so
+    /// the Earth of the Sol system (1650) is as bright as every world was before.</summary>
+    public const double Near = 670.0, Far = 3270.0;
 
     /// <summary>The light of the nearest and of the farthest worlds, and of a place without a distance.</summary>
     public const float NearLevel = 1.10f, FarLevel = 0.80f, Neutral = 1f;

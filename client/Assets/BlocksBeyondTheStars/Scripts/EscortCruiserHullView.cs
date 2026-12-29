@@ -25,6 +25,8 @@ namespace BlocksBeyondTheStars.Client
         private static EscortCruiserHull _hull;
         private static bool _done;
         private static int _sliceFrame;
+        private static readonly object DetailGate = new object();
+        private static (EscortCruiserHull Hull, HullDetailPlan Plan) _details;
 
         /// <summary>Whether the content has the ship at all.</summary>
         internal static bool Known(GameContent content) => content?.GetGiantShip(CruiserWreckRules.TemplateKey) != null;
@@ -45,6 +47,39 @@ namespace BlocksBeyondTheStars.Client
 
             hull = _hull;
             return _done;
+        }
+
+        /// <summary>#4764: the raised plates of the hull, made with its first chunk (on the worker that meshes it) and kept while the
+        /// graphics level stays.</summary>
+        internal static HullDetailPlan Details(EscortCruiserHull hull, GameContent content)
+        {
+            var level = HullDetails.LevelNow;
+            lock (DetailGate)
+            {
+                if (_details.Plan == null || !ReferenceEquals(_details.Hull, hull) || _details.Plan.Level != level)
+                {
+                    _details = (hull, MakeDetails(hull, content, level));
+                }
+
+                return _details.Plan;
+            }
+        }
+
+        private static HullDetailPlan MakeDetails(EscortCruiserHull hull, GameContent content, HullDetailLevel level)
+        {
+            var cells = new List<HullCell>();
+            for (int i = 0; i < hull.Width * hull.Height * hull.Length; i++)
+            {
+                int x = i % hull.Width, y = (i / hull.Width) % hull.Height, z = i / (hull.Width * hull.Height);
+                ushort block = hull.BlockAt(x, y, z);
+                if (block != 0)
+                {
+                    var (tint, glow) = hull.ModifierAt(x, y, z);
+                    cells.Add(new HullCell(x, y, z, block, hull.ShapeAt(x, y, z), HullCell.LookOf(tint, glow)));
+                }
+            }
+
+            return HullDetailPlan.Build(cells, content, new HullDetailOptions { Level = level, Large = true, FlatPanels = false, EngineRgb = HullDetailPlan.EngineRed });
         }
 
         private static void Advance(GameContent content)
@@ -428,7 +463,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return ChunkMesher.BuildGeometry(chunk, content, (x, y, z) => new BlockId(hull.BlockAt(x, y, z)), atlas,
-                lights: lamps, worldShape: hull.ShapeAt);
+                paintTint: _ => Color.black, // no paint, but a ship: the plates run on into the slopes (#4766)
+                lights: lamps, worldShape: hull.ShapeAt, hull: EscortCruiserHulls.Details(hull, content));
         }
 
         /// <summary>The lamps on the outside, for the light they throw on the plates around them.</summary>

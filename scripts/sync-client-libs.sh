@@ -6,7 +6,8 @@
 # Run this after changing BlocksBeyondTheStars.Shared / WorldGeneration / Networking / Client.Core,
 # then refresh the Unity Editor. DLLs land in client/Assets/Plugins; content lands in
 # client/Assets/StreamingAssets/data; the music library (client/Music) lands in
-# client/Assets/StreamingAssets/music, the surface forms (client/SurfaceForms) in .../surface_forms.
+# client/Assets/StreamingAssets/music, the surface forms (client/SurfaceForms) in .../surface_forms,
+# the landscape of the first-start film (client/FilmSet) in .../film_set.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,11 +15,13 @@ PLUGINS="$REPO/client/Assets/Plugins"
 STREAMING="$REPO/client/Assets/StreamingAssets/data"
 MUSIC="$REPO/client/Assets/StreamingAssets/music"
 FORMS="$REPO/client/Assets/StreamingAssets/surface_forms"
+FILM="$REPO/client/Assets/StreamingAssets/film_set"
 
 mkdir -p "$PLUGINS"
 mkdir -p "$STREAMING"
 mkdir -p "$MUSIC"
 mkdir -p "$FORMS"
+mkdir -p "$FILM"
 
 # "project[:framework]" — the last two are multi-target; Unity consumes their netstandard2.1
 # library flavor (the in-browser singleplayer server + managed persistence). Keep in sync with
@@ -66,8 +69,13 @@ cp -f "$REPO/client/Music/"*.mp3 "$MUSIC/"
 # Outside Assets/ for the same reason as the music; BuildScript takes the folder out of a WebGL build again.
 cp -f "$REPO/client/SurfaceForms/"*.bytes "$FORMS/"
 
+# Copy the landscape of the first-start film (client/FilmSet/shore.bytes, tracked, made by `Tools filmset bake`): desktop only, like
+# the forms above.
+cp -f "$REPO/client/FilmSet/"*.bytes "$FILM/"
+
 echo "Synced libraries to $PLUGINS"
 echo "Synced content to $STREAMING"
 echo "Synced music to $MUSIC"
 echo "Synced surface forms to $FORMS"
+echo "Synced film set to $FILM"
 echo "Note: if Unity reports a duplicate of a System.* assembly it already ships, delete that DLL from Plugins."

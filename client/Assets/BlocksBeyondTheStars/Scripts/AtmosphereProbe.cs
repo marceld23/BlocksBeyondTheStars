@@ -267,7 +267,7 @@ namespace BlocksBeyondTheStars.Client
             float daylight = skyOpen * day * Mathf.Lerp(1f, 0.7f, weather);
             // #4371: under the traced light the interior fill is mostly gone, so it counts as that much less light — a
             // room aboard without lamps nearby earns part of the dark boost.
-            float interior = Game.Aboard || !string.IsNullOrEmpty(Game.StationName)
+            float interior = Game.InCabin || !string.IsNullOrEmpty(Game.StationName)
                 ? 0.6f * IndirectLightRules.InteriorFillShare(IndirectLight.Active)
                 : 0f;
             float lamp = _lampLight * 0.55f;

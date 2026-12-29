@@ -308,9 +308,9 @@ public sealed class CustomShapeTests
         Assert.True(ShapeCode.IsPlaceableShape((int)BlockShape.Bench, null));
 
         // The enumeration covers exactly the built-in ranges, low first; from the reserve 150..255 the nine bitmap
-        // furniture forms of #4336, 255 downward.
+        // furniture forms of #4336, the two corner ramps (#4762) and the six ship parts (#4765), 255 downward.
         var all = ShapeCode.BuiltInShapeIndices().ToList();
-        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }).Concat(Enumerable.Range(247, 9).Reverse()), all);
+        Assert.Equal(Enumerable.Range(1, ShapeCode.Count - 1).Concat(new[] { 61, 62, 63 }).Concat(Enumerable.Range(239, 17).Reverse()), all);
         Assert.All(all, i => Assert.True(ShapeCode.IsBuiltIn(i)));
     }
 
@@ -318,16 +318,16 @@ public sealed class CustomShapeTests
     public void ShapeCode_AnUndefinedReservedIndex_IsNoFormAtAll()
     {
         // 150..255 is the reserve for built-in forms (#4334). A descriptor naming an index no build defines (everything
-        // below the #4336 furniture at 247..255) is neither built-in nor a player form: nothing crafts or places it, and
+        // below the furniture, corner ramps and ship parts at 239..255) is neither built-in nor a player form: nothing crafts or places it, and
         // every reader draws a plain cube.
         var en = new Localizer(GameLocale.English, TestLocales.Load("en"), TestLocales.Load("en"));
         for (int i = ShapeCode.FirstReservedBuiltIn; i <= ShapeCode.LastReservedBuiltIn; i++)
         {
             Assert.True(ShapeCode.IsReservedIndex(i));
-            if (BuiltInBitmapForms.IsDefined(i))
+            if (i >= (int)BlockShape.RunningLight)
             {
-                Assert.True(i >= 247, $"form {i} is defined below the furniture block");
                 Assert.True(ShapeCode.IsBuiltIn(i));
+                Assert.Equal(i is not ((int)BlockShape.CornerRamp or (int)BlockShape.InnerCornerRamp), BuiltInBitmapForms.IsDefined(i));
                 continue;
             }
 

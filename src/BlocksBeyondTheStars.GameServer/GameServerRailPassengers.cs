@@ -471,21 +471,35 @@ public sealed partial class GameServer
         npc.PhaseCheckedAt = double.NegativeInfinity;
     }
 
-    /// <summary>While the lines are rebuilt (<see cref="RebuildRailLines"/>), before a train is clamped onto its new line or
-    /// packed away: a train whose line <paramref name="now"/> is still exactly the line it ran on, <paramref name="ranOn"/>
-    /// (the same pylons in the same order), keeps its passengers; one whose line changed under it (a pylon placed, mined or
-    /// relinked into it) or vanished (null) sets them down — beside the wagon as it stood on the line they rode (#3447
+    /// <summary>After the lines are rebuilt (<see cref="MatchTrainsToLines"/>), before a train moves to its new line
+    /// <paramref name="now"/> or is parked (null): the passengers ride on when that line still has the stop they ride to
+    /// (#4755); the others are set down beside the wagon as it stood on the line they rode, <paramref name="ranOn"/> (#3447
     /// review: a vanished line used to send them home in plain view).</summary>
     private void SettleNpcPassengersAfterRebuild(ServerTrain t, RailLine? ranOn, RailLine? now)
     {
-        if (t.NpcPassengers.Count == 0
-            || (now is not null && ranOn is not null && ranOn.Closed == now.Closed && ranOn.Pylons.SequenceEqual(now.Pylons)))
+        if (t.NpcPassengers.Count == 0)
         {
             return;
         }
 
-        SetDownNpcPassengers(t, ranOn);
+        if (now is null)
+        {
+            SetDownNpcPassengers(t, ranOn);
+            return;
+        }
+
+        foreach (int id in t.NpcPassengers.Keys.ToList())
+        {
+            if (NpcWithId(id) is { } npc && npc.TrainId == t.Id && StopRiddenTo(npc) is { } stop && !now.Stops.Any(s => s.Cell == stop))
+            {
+                SetDownNpcPassenger(npc, t, ranOn);
+            }
+        }
     }
+
+    /// <summary>The stop a passenger rides to: its trip's, or a train guest's home stop; null when it has none.</summary>
+    private Vector3i? StopRiddenTo(ServerNpc npc)
+        => npc.Trip is { } trip ? trip.ToStop : _baseGuests.FirstOrDefault(g => g.NpcId == npc.Id && g.ByTrain)?.HomeStop;
 
     // ---------------- Spots ----------------
 

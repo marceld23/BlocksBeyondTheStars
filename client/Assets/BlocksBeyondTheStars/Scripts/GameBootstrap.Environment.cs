@@ -461,7 +461,7 @@ namespace BlocksBeyondTheStars.Client
                 return false; // a spacewalk keeps the bond to the ship (Aboard) but is anything but home; the flight view is the void
             }
 
-            if (Aboard)
+            if (InCabin) // an open cockpit (#4784) is no room to come home to
             {
                 // Aboard also counts a friend's parked or docked hull (#2723) — a guest is welcome, but not at home.
                 if (Visiting)
@@ -516,9 +516,9 @@ namespace BlocksBeyondTheStars.Client
                 return true;
             }
 
-            if (Aboard && !CaptureLens.HasValue)
+            if (InCabin && !CaptureLens.HasValue)
             {
-                return false; // inside the ship (server-authoritative) — the hull object roofs the player
+                return false; // inside the ship (server-authoritative) — the hull object roofs the player; an open cockpit does not (#4784)
             }
 
             Vector3 at = CaptureLens ?? PlayerPosition;
@@ -546,6 +546,7 @@ namespace BlocksBeyondTheStars.Client
             Network.PauseStateReceived += m =>
             {
                 _worldClock.SetPaused(m.Paused);
+                _playtime.SetHeld(m.Paused, Time.realtimeSinceStartupAsDouble); // #4760: held time is no play time
                 PauseHoldingPlayers = m.HoldingPlayers;
                 PauseJoinedPlayers = m.JoinedPlayers;
                 PauseWaitingFor = m.WaitingFor ?? string.Empty;
@@ -555,6 +556,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 bool anotherWorld = !SameWorld(Environment, m);
                 Environment = m;
+                _playtime.Correct(m.PlaytimeSeconds, Time.realtimeSinceStartupAsDouble); // #4760
                 _envAge = 0f; // restart the extrapolation window (#900)
                 if (anotherWorld)
                 {

@@ -82,7 +82,9 @@ namespace BlocksBeyondTheStars.Client
         private Quaternion _ringBase = Quaternion.identity;
         private Transform _ship;
         private Transform _shipGlow;
-        private float _shipRear;
+
+        /// <summary>How the vista ship lies on the stage; it only rocks a little around it.</summary>
+        private static readonly Quaternion VistaPose = Quaternion.Euler(5f, 70f, -4f);
         private Material _pulseMat;
         private float _pulseBase;
         private float _pulseSwing;
@@ -195,7 +197,7 @@ namespace BlocksBeyondTheStars.Client
                             _ship.localRotation = Quaternion.Euler(5f + Mathf.Sin(seconds * 0.5f) * 1.5f, 70f, -4f);
                             if (_shipGlow != null)
                             {
-                                _shipGlow.position = _ship.TransformPoint(new Vector3(0f, 0f, _shipRear));
+                                _shipGlow.position = _ship.position;
                             }
                         }
 
@@ -405,7 +407,7 @@ namespace BlocksBeyondTheStars.Client
             return (null, null);
         }
 
-        /// <summary>The player's own voxel ship (its design and hull colour), framed to ~6 units with a soft engine glow. A
+        /// <summary>The player's own voxel ship (its design and hull colour), framed to ~6 units with a soft glow on each engine. A
         /// player who never flew has no design yet — the vista then shows no ship rather than one that is not theirs.</summary>
         private void BuildShip()
         {
@@ -425,13 +427,17 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            holder.transform.localScale = Vector3.one * (6f / Mathf.Max(1f, extent));
+            float scale = 6f / Mathf.Max(1f, extent);
+            holder.transform.localScale = Vector3.one * scale;
             _ship = holder.transform;
-            _shipRear = -extent * 0.5f - 0.6f;
-            var quads = new List<(Vector3 Center, float Size, Color Color, bool Flat)>
+            OpenCockpitPilot.Attach(voxel, _game.Content, design)?.Own(_game).Show(true); // #4785: it flies, so somebody sits in it
+            var quads = new List<(Vector3 Center, float Size, Color Color, bool Flat)>();
+            foreach (var (local, size) in ShipMeshBuilder.ExhaustPoints(_game.Content, design))
             {
-                (Vector3.zero, 0.9f, new Color(0.5f, 0.85f, 1f, 0.9f), false),
-            };
+                // One glow behind each bell (#4763); the sprites face the camera while the ship lies across the picture.
+                quads.Add((VistaPose * ((local + (Vector3.back * (0.7f * size))) * scale), 1.1f * size * scale, new Color(0.5f, 0.85f, 1f, 0.9f), false));
+            }
+
             _shipGlow = GlowObject("EngineGlow", _set.transform, GlowQuads(quads), GlowMaterial(1.6f)).transform;
         }
 

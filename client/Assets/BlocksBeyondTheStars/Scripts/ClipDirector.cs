@@ -369,6 +369,7 @@ namespace BlocksBeyondTheStars.Client
                         Debug.LogWarning($"[Clip] {clip.name}: still flagged aboard after the pose — the frame will miss the outdoor haze and weather. {pcState}");
                     }
 
+                    yield return DressSurface(boot, clip); // ClipDirector.WaterStage.cs
                     if (clip.astronaut)
                     {
                         FindAnyObjectByType<PlayerController>()?.Capture.SetCaptureThirdPerson(true); // the avatar in the frame, for scale
@@ -562,7 +563,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             int fps = clip.fps > 0 ? clip.fps : 30;
-            int totalFrames = ParadeFrames(clip, viewCam, Mathf.Max(1, Mathf.RoundToInt(clip.lengthSeconds * fps))); // ClipDirector.Parade.cs
+            int totalFrames = ViewFrames(clip, ParadeFrames(clip, viewCam, Mathf.Max(1, Mathf.RoundToInt(clip.lengthSeconds * fps)))); // ClipDirector.Parade.cs
+            MeasureSite(clip); // ClipDirector.Views.cs
             string wavPath = Path.Combine(clipDir, "audio.wav");
             yield return SettleLiveLens(live, clip, cam, viewCam);
 
@@ -577,7 +579,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 writer.RendererIndex = FindAnyObjectByType<AppShell>()?.Settings?.RendererIndex ?? -1; // the preset's SSAO tier
                 writer.FieldOfView = clip.fov; // a still's own lens (#2765); 0 = the view camera's
-                Time.captureFramerate = live != null && totalFrames == 1 ? LiveStillFps : fps;
+                Time.captureFramerate = (live != null && totalFrames == 1) || StandsForViews(clip) ? LiveStillFps : fps;
                 writer.StartAudio();
 
                 for (int f = 0; f < totalFrames; f++)
@@ -585,6 +587,8 @@ namespace BlocksBeyondTheStars.Client
                     float u = totalFrames > 1 ? f / (float)(totalFrames - 1) : 0f;
                     yield return NextSpecies(clip, live, f); // ClipDirector.Species.cs
                     yield return NextInParade(live, f); // ClipDirector.Parade.cs
+                    yield return NextView(clip, live, viewCam, cam, f); // ClipDirector.Views.cs
+                    yield return SayVegaLine(clip, f); // ClipDirector.Vega.cs
 
                     if (menu != null)
                     {
@@ -747,6 +751,11 @@ namespace BlocksBeyondTheStars.Client
         {
             if (space != null)
             {
+                if (clip.starDistances != null && clip.starDistances.Length > 0)
+                {
+                    space.CaptureAtStar(clip.starDistances[Mathf.RoundToInt(u * (clip.starDistances.Length - 1))], clip.starSide, clip.starLook);
+                }
+
                 if (cam == "yaw_sweep")
                 {
                     space.SetFlightYaw(Mathf.Lerp(clip.yawStart, clip.yawEnd, u));
@@ -798,15 +807,8 @@ namespace BlocksBeyondTheStars.Client
             switch (cam)
             {
                 case "orbit":
-                {
-                    Vector3 focus = vt.position + vt.forward * clip.orbitRadius;
-                    float ang = Mathf.Lerp(clip.yawStart, clip.yawEnd, u) * Mathf.Deg2Rad;
-                    Vector3 offset = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * clip.orbitRadius
-                                     + Vector3.up * clip.orbitHeight;
-                    pos = focus + offset;
-                    rot = Quaternion.LookRotation((focus - pos).normalized, Vector3.up);
+                    OrbitPose(clip, vt, u, out pos, out rot);
                     return true;
-                }
 
                 case "dolly":
                 {
@@ -828,6 +830,9 @@ namespace BlocksBeyondTheStars.Client
                 case "rig":
                     return ComputeRigPose(clip, out pos, out rot);
 
+                case "site":
+                    return ComputeSitePose(clip, viewCam, out pos, out rot); // ClipDirector.Views.cs
+
                 case "subject":
                     return TryFrameSubject(clip, out pos, out rot);
 
@@ -837,6 +842,16 @@ namespace BlocksBeyondTheStars.Client
                 default:
                     return false; // static / yaw_sweep
             }
+        }
+
+        private static void OrbitPose(ClipSpec clip, Transform view, float u, out Vector3 pos, out Quaternion rot)
+        {
+            Vector3 focus = view.position + view.forward * clip.orbitRadius;
+            float ang = Mathf.Lerp(clip.yawStart, clip.yawEnd, u) * Mathf.Deg2Rad;
+            Vector3 offset = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang)) * clip.orbitRadius
+                             + Vector3.up * clip.orbitHeight;
+            pos = focus + offset;
+            rot = Quaternion.LookRotation((focus - pos).normalized, Vector3.up);
         }
 
         /// <summary>World options for a capture world: the full Peaceful preset (PlanetEnemies + UFOs + SpaceNpcs
@@ -854,6 +869,16 @@ namespace BlocksBeyondTheStars.Client
             if (clip != null && clip.creatures >= 0)
             {
                 opts.Creatures = Mathf.Clamp(clip.creatures, 0, 4); // a creature still asks for Extreme (#2765)
+            }
+
+            if (clip != null && clip.giantWrecks >= 0)
+            {
+                opts.GiantWrecks = Mathf.Clamp(clip.giantWrecks, 0, WorldCreationOptions.Freq.Length - 1);
+            }
+
+            if (clip != null && clip.planetEnemies >= 0)
+            {
+                opts.PlanetEnemies = Mathf.Clamp(clip.planetEnemies, 0, 3); // a guardian giant wakes only where machines are active
             }
 
             // No main story and no tutorial (#2765): since the story packs (#2468) the server starts the prologue cutscene a

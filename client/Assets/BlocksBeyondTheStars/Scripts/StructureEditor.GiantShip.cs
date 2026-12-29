@@ -45,6 +45,7 @@ namespace BlocksBeyondTheStars.Client
         {
             public string key, name, kind = GiantShipRules.TemplateKind, pack = "default", nameKey = string.Empty, style = string.Empty;
             public bool giantShip = true;
+            public bool hullTrim = true; // #4766: every ship saved here gets its slopes when its wreck is built
             public int weight = 1;
             public List<string> planetTypes = new();
             public int groundRow;
@@ -140,8 +141,8 @@ namespace BlocksBeyondTheStars.Client
 
             var t = BuildGiantShipTemplate("preview", design, null);
             var cells = space
-                ? SpaceWreckCells(GiantShipGenerator.BuildSpace(t, _previewSeed, Shell.Content))
-                : RuinCells(GiantShipGenerator.BuildPlanet(t, _previewSeed, 0, Shell.Content, PreviewSurface(), atmosphere: true));
+                ? SpaceWreckCells(GiantShipGenerator.BuildSpace(t, _previewSeed, Shell.Content, trim: true).WithTrim())
+                : RuinCells(GiantShipGenerator.BuildPlanet(t, _previewSeed, 0, Shell.Content, PreviewSurface(), atmosphere: true, trim: true));
             ShowPreview(PreviewKind.Wreck, cells);
             _wreckInSpace = space;
             _statusSeverity = EditorStatusSeverity.Info;
@@ -200,6 +201,7 @@ namespace BlocksBeyondTheStars.Client
                 Name = _name,
                 Kind = GiantShipRules.TemplateKind,
                 GiantShip = true,
+                HullTrim = true, // #4766: the wreck preview shows it too
                 Pack = string.IsNullOrWhiteSpace(_pack) ? "default" : Slug(_pack),
                 Weight = Mathf.Max(1, _weight),
                 PlanetTypes = PlanetTypeList(),
@@ -348,7 +350,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var t = new StructureTemplate
             {
-                Key = j.key ?? string.Empty, Name = j.name ?? string.Empty, Kind = GiantShipRules.TemplateKind, GiantShip = true,
+                Key = j.key ?? string.Empty, Name = j.name ?? string.Empty, Kind = GiantShipRules.TemplateKind, GiantShip = true, HullTrim = j.hullTrim,
                 Pack = string.IsNullOrEmpty(j.pack) ? "default" : j.pack, Weight = Mathf.Max(1, j.weight),
                 PlanetTypes = j.planetTypes ?? new List<string>(), NameKey = j.nameKey ?? string.Empty, Style = j.style ?? string.Empty,
                 GroundRow = j.groundRow, RuinStrength = j.ruinStrength, RuinZones = FromZoneJsons(j.ruinZones),

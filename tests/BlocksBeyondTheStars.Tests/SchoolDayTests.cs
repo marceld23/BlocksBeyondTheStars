@@ -132,16 +132,20 @@ public sealed class SchoolDayTests
         int id = w.Server.SpawnVillagerForTest(Village, At(w, 4, 4));
         foreach (int laps in new[] { 0, 1, -1 })
         {
+            // #4780: who strolls looks where it walks, and who stands turns late and not all the way: the head does the rest.
             double off = double.MaxValue;
-            for (int i = 0; i < 20; i++)
+            int stood = 0;
+            for (int i = 0; i < 400 && stood < 8; i++)
             {
                 var at = w.Server.NpcRoutineForTest(id).Pos;
                 w.Player.State.Position = new Vector3f(at.X - 2f + (laps * w.Server.World.Circumference), w.Feet, at.Z - 1f);
                 w.TickAt(Morning, 0.2);
+                stood = w.Server.NpcRoutineForTest(id).Pos.Equals(at) ? stood + 1 : 0;
             }
 
+            Assert.Equal(8, stood);
             off = Math.Abs(Math.IEEERemainder(w.Server.NpcTalkStateForTest(id)!.Value.Facing - Math.Atan2(-2, -1), 2 * Math.PI));
-            Assert.True(off < 0.35, $"{off:F2} rad past the visitor, {laps} laps away");
+            Assert.True(off < NpcBodyTurn.FollowFrom + 0.01, $"{off:F2} rad past the visitor, {laps} laps away");
         }
     }
 

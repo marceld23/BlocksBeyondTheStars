@@ -100,6 +100,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            OpenCockpitPilot.Leave(root); // #4785: every figure in the game shares the meshes of its pilot
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
             {
                 if (mf.sharedMesh != null)

@@ -192,7 +192,7 @@ From the room-identity pass (`GameServerSpaceStructure.PaintStationAccents` + de
 | Workshop | `engine_panel` (dark + orange corners) | periodic spark bursts |
 | Quarters | `metal_panel` (dark, calm) | warm-white ceiling lamp |
 | Corridor/walls | `iron_wall` + `strip_light_cyan` rows | emissive cyan strips above the windows |
-| Engines | `engine_nozzle` (glowing throat ring) | idle glow even when landed |
+| Engines | `engine_nozzle`: on a ship a dark casing with one bell per engine (LOOK.md § 28), elsewhere the block with the glowing ring | idle glow even when landed |
 
 Ceiling lamps (`PlaceInteriorLights`, #776/#2816): the rooms a crew **lives** in — quarters, medbay, workshop, cargo —
 get a `light_white` dyed warm white (`FFD8A8`), the rooms it **works** in — cockpit, console — keep the plain cool

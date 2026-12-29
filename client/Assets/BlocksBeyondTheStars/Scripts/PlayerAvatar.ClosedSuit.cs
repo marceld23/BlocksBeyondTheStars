@@ -41,6 +41,7 @@ namespace BlocksBeyondTheStars.Client
         /// suit came on or went off.</summary>
         private void RedressBody(int before)
         {
+            TintShell(); // the collar under a hood
             bool arms = ClosedSuit.ChestStyle(before) != ClosedSuit.ChestStyle(_gearMask);
             bool legs = ClosedSuit.LegsStyle(before) != ClosedSuit.LegsStyle(_gearMask);
             if (arms || legs)
@@ -81,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 // The plain cube again: a painted mesh reads its texture as a painting.
-                RoundLod.Assign(seg.Go.GetComponent<MeshFilter>(), seg.OrigMesh, seg.OrigSharp, GameLook.AvatarRoundShare);
+                RoundLod.Assign(seg.Go.GetComponent<MeshFilter>(), seg.OrigMesh, seg.OrigSharp, FarShare(GameLook.AvatarRoundShare));
                 seg.Go.GetComponent<Renderer>().sharedMaterial = SuitClothMat(style, cloth);
             }
         }

@@ -101,7 +101,7 @@ public sealed class VehicleDesignClientTests
     [Fact]
     public void TheEnclosedTest_UsesTheBuiltHullsHeight()
     {
-        const float Ox = -1f, Oy = -0.2f, Oz = -2f; // the speeder's mesh offset
+        const float Ox = VehicleHull.OffsetX, Oy = VehicleHull.SpeederOffsetY, Oz = VehicleHull.OffsetZ; // the speeder's mesh offset
         float standardTop = Oy + VehicleHull.Height;
         Assert.False(VehicleHull.Encloses(Ox + 1.5f, standardTop, Oz + 2.5f, Ox, Oy, Oz));
         Assert.True(VehicleHull.Encloses(Ox + 1.5f, standardTop, Oz + 2.5f, Ox, Oy, Oz, height: VehicleHull.DesignHeight));

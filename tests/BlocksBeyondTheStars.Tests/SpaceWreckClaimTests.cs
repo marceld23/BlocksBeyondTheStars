@@ -284,7 +284,7 @@ public sealed class SpaceWreckClaimTests : IDisposable
         using (repo)
         {
             var p = server.AddLocalPlayer("Salvager");
-            string normal = Content.Ships.Values.Where(s => !s.WreckOnly && Content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
+            string normal = Content.Ships.Values.Where(s => s.InSharedPools && Content.GetShipLayout(s.Layout) is { Cells.Count: > 0 })
                 .OrderBy(s => s.Key, StringComparer.Ordinal).First().Key;
             string id = EnterSpaceAtPinnedWreck(server, repo, p, normal);
             Assert.False(server.SpaceWreckClaimableForTest(id));

@@ -470,7 +470,9 @@ public sealed class DebrisFieldTests : IDisposable
             Assert.True(cells > 50, $"the raider should fly a real content hull ({cells} cells)");
             Assert.True(server.StructureDyedCellCountForTest(hullId) > cells / 2, "most plating cells carry the raider livery dye");
             Assert.InRange(raider.HullMax, 55f, 120f);
-            Assert.Equal(Math.Clamp(40f + cells / 6f, 55f, 120f), raider.HullMax, 2);
+            int hullCells = server.NpcHullForTest("Pilot", raider.Id)!.HullCellCount; // #4765: a small part (pipe, antenna) is no hull
+            Assert.True(hullCells <= cells);
+            Assert.Equal(Math.Clamp(40f + hullCells / 6f, 55f, 120f), raider.HullMax, 2);
 
             // It faces the pilot it came for (the server's heading, degrees about Y).
             float expected = (float)(Math.Atan2(-raider.Position.X, -raider.Position.Z) * 180.0 / Math.PI);

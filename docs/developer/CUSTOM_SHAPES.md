@@ -26,11 +26,13 @@ form is 128 or more is **negative** as an `int`: "no shape" is `== 0`, never `<=
 | 19–60 | player forms (the old range) |
 | 61–63 | built-in furniture (bed foot, bed head, bench) |
 | 64–149 | player forms (the new range) — **128** per save in all |
-| 150–246 | reserved for future built-in forms, handed out from 255 downward |
+| 150–238 | reserved for future built-in forms, handed out from 255 downward |
+| 239–244 | built-in bitmap ship parts (#4765): running light, pipe, antenna, gun muzzle, gun barrel, hull vent |
+| 245–246 | the smooth corner ramps (#4762): inner, outer |
 | 247–255 | built-in bitmap furniture (#4336): window frame … armchair, see below |
 
 A reserved index that no built-in defines yet (`ShapeCode.DefinedReservedForms`, filled from
-`BuiltInBitmapForms`) is no form at all: it reads as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
+`BuiltInBitmapForms` plus the two corner ramps) is no form at all: it reads as a plain cube everywhere and never throws. `ShapeCode.CustomShapeIndices()` walks the two player ranges in
 hand-out order (19..60, then 64..149). `ItemKey` already carried two hex digits (`stone#s95`), so item keys
 needed no change either.
 
@@ -63,8 +65,23 @@ clients discover it. `CustomShapeTests` pins the arithmetic; the frame-time half
 Some built-in forms are drawn from a bitmap instead of hand-written geometry: the armchair (255), the left and right
 sofa end (254, 253), the stool (252), the wall shelf (251), the bookcase (250), the counter (249), the planter box
 (248) and the window frame (247). Their table is `Shared/World/BuiltInBitmapForms.cs`: one row per form with its
-`BlockShape` member, its `ui.shape.*` key, whether it is a seat, and an 8³ bitmap in exactly the player-form format
+`BlockShape` member, its `ui.shape.*` key, whether it is a seat, how it stands in Auto, and an 8³ bitmap in exactly the player-form format
 above (colour slots included — legs, plinths and soil use the dark slot `4`, the counter top the second slot `2`).
+
+The same table holds six small **ship parts** (#4765), made to be put on a hull in dozens, so each is a handful of boxes
+(4 to 8, pinned by `BuiltInBitmapFormsClientTests`):
+
+| index | form | look, at yaw 0 and up-face 0 |
+|---|---|---|
+| 244 | `HullVent` | a full plate two micro cells high: a rim, a dark bed, three slats along X |
+| 243 | `GunBarrel` | a round barrel along Z over the whole cell, a dark collar at its local −Z end |
+| 242 | `GunMuzzle` | the same barrel ending in a square muzzle with a dark bore at local +Z |
+| 241 | `Antenna` | a foot, a short mast and two thin rods up to the top of the cell |
+| 240 | `PipeRun` | a round pipe along X on two dark feet, open to both cell sides |
+| 239 | `RunningLight` | a flat dark housing with a glowing strip along X (colour slot 5) |
+
+A gun fires toward its **local +Z**, which is the bow of a ship at yaw 0. A muzzle in the cell after a barrel of the same
+yaw carries the barrel on; pipes in a row are one pipe.
 
 - **Server:** they are ordinary built-in forms. `ShapeCode.IsBuiltIn` / `IsValidShape` accept them, so they are
   crafted (`HandleShapeCraft`), placed, stored, saved and mined by index like the chair. They never enter the
@@ -81,13 +98,16 @@ above (colour slots included — legs, plinths and soil use the dark slot `4`, t
   (`NpcFooting.IsFurnitureForm`), turns with the template like the chair (`TemplateTransform.PointsAlongYaw`), and a
   mirrored template swaps the two sofa ends (`BuiltInBitmapForms.MirrorOf`; every other form is symmetric across X).
   Only the counter fills its cell for `BlockShapeFacts.CanEnclosePlayer`.
-- **Auto orientation:** unlike every other form, a bitmap form never tips in Auto
+- **Auto orientation:** unlike every other form, bitmap furniture never tips in Auto
   (`BuiltInBitmapForms.TryAutoOrientation`, the one rule both sides call). Against the side face of a block it stands
   upright with its back (local +Z) to that block; on a floor or ceiling face its yaw is the player's heading, as for the
   chair. The client's `PendingPlacement` applies it with the clicked face and sends the result as an explicit up-face
   and yaw, so the ghost and the placed block agree; the server applies it to an intent without an up-face
   (`GameServerPlacement.PlacedFormDescriptor`), where the surface its scan finds stands in for the clicked face (floor
   first, then the walls). A yaw or an up-face chosen on the rotate key wins, so all 24 orientations stay reachable.
+  The ship parts have rules of their own (`BuiltInBitmapForms.AutoStand`): vent, antenna, pipe and light rest on the clicked
+  face like a plate (`OnTheFace`, the general rule); a gun stands upright with its mouth away from the clicked block, or
+  the way the player looks (`AwayFromWall`).
   A parked ship's structure edit stores no crafted form at all (a shaped item becomes its cube there), so there is no
   second path to keep in step.
 
@@ -98,8 +118,34 @@ one source line per depth row, back row first, layers y0..y7 side by side, `.` e
 `ItemNames.BuiltInShapeKey`, the seat lists, NPC footing and template turning follow from the table. Extend the
 hand-kept test lists (`CustomShapeTests.BuiltInShapeIndices`, `BlockShapeFactsTests`, `NpcFootingTests`,
 `LowTechFurnitureTests`, the `EditorTextFitTests` form keys); `BuiltInBitmapFormsTests` holds the numbering (contiguous
-from 255 down), the 48-box budget and the mirror symmetry. A seat's top must stay at 0.5, since the sitting pose is the
+from 255 down, the two corner ramps included), the 48-box budget and the mirror symmetry. A seat's top must stay at 0.5, since the sitting pose is the
 same for every seat. Adding a form changes no block id, so it needs no save-version bump.
+
+## Corner ramps (#4762)
+
+`CornerRamp` (246) and `InnerCornerRamp` (245) close the corners of a ring of ramps. They are smooth like the ramp and built
+face by face in `BlockShapeGeometry` (`CornerRamp`, `InnerCornerRamp`):
+
+| form | height over the cell at yaw 0 | full sides | faces |
+|---|---|---|---|
+| `Ramp` | `z` | bottom, +Z | 5 |
+| `CornerRamp` | `min(x, z)`, high only at the (+X, +Z) corner | bottom | 5 |
+| `InnerCornerRamp` | `max(x, z)`, low only at the (−X, −Z) corner | bottom, +Z, +X | 7 |
+
+On a shared cell side a corner has exactly the ramp's own side triangle. With a ramp of yaw `k` the outer corner stands at
+its −X end and the inner corner at its +X end (both yaw `k`), and the ramp round the corner has yaw `k + 3`. Yaw and tilt
+turn all three alike, so the joint holds in all 24 orientations, upside down included (`SlopeFormsTests` checks it by
+calculation from the source). `TemplateTransform.MirrorShape` swaps their yaws in pairs (0 and 1, 2 and 3).
+`BlockShapeFacts`: both can enclose a player like the ramp. No form but the cube seals air.
+
+**Beside a cube on a hull.** A cube cuts its edges with a bevel of 6 cm toward every formed neighbour. A formed cell always
+draws all its faces, so there is never a hole, but a flat hull that runs on into a ramp showed a groove along the ridge. In
+a build with a hull paint resolver (ships and vehicles) a cube treats the full side of a slope
+(`BlockShapeFacts.SlopeFillsSide`) as closed: no face, no bevel along it, no cap (`ChunkMesher.HullForms.cs`). The slope
+keeps drawing its side. Planets and bases are unchanged.
+
+**Hull paint.** A shaped cell of a painted block carries paint mode 2 and the ship's colour like the cube beside it (#4761);
+a dye still wins, and a painted design is its own surface.
 
 ## Registry lifecycle (`GameServerCustomShapes.cs`)
 
@@ -162,8 +208,9 @@ Some tiles are **pictures** of an object (the bed seen from above, the flower po
 ]
 ```
 
-- `part`: a `ShapePart` name — `body`, `bed_head`, `bed_foot`, `pillow`, `headboard`, `footboard`, `rim` — or `*`
-  (default). The geometry tags each box (`Box(..., ShapePart)`); anything built face by face is `body`.
+- `part`: a `ShapePart` name — `body`, `bed_head`, `bed_foot`, `pillow`, `headboard`, `footboard`, `rim`, `slope` — or
+  `*` (default). The geometry tags each box (`Box(..., ShapePart)`); anything built face by face is `body`, except the
+  slanted faces and cut side triangles of the four ramps, which are `slope` (#4761).
 - `side`: `top`, `bottom`, `side` or `*` (default), in the form's own frame (a ladder plate's big face stays `top`).
 - `tile`: another block key whose tile the face shows (default: the block's own tile).
 - `rect`: `[x0, y0, x1, y1]` in fractions of the tile **image** (0,0 = top-left pixel as the PNG is drawn). The face is
@@ -176,8 +223,13 @@ The client resolves the slots once per content snapshot (`ShapeFaceTextures`) an
 `BlockFaceTextureTests` validates every shipped slot and fails when a block the server stamps with a form
 (`PropShapes.DefaultPlaceShape`) declares no `tileKind`, or a `picture` block no slots — so a new prop cannot come
 back with a picture on every face. Dedicated seamless tiles (a blanket, a board) can later replace a region by
-editing only the data; inventory icons keep using the whole picture tile. The structure editor's voxel view uses
-the proportional UVs but not the slots.
+editing only the data; inventory icons keep using the whole picture tile. The voxel view of the build editors uses
+the same slots.
+
+**Slopes on a hull (#4761).** A hull tile is a whole plate with seams and rivets, and a slope cut that picture. The hull
+materials (iron, steel and insulated wall, steel floor, metal panel, titanium, both kinds of glass, the medbay, lab and
+engine panel) therefore declare one `slope` slot with the calm middle of a plate. Their full sides and their cubes still show
+the whole tile. A new hull tile needs its own region: pick one without a seam, a rivet or a sign.
 
 ### Cube faces, face tiles and fronts (#2124)
 
@@ -253,7 +305,8 @@ cap tiles to the mesher's output face by face. The users:
 - **The ship and station/settlement editors** (`EditorVoxelChunkView`): a cell carries its block id; each exposed face
   takes its own tile, a front cube its stored front (`CubeFacing.Pack`, placed by the structure editor — such a cell
   is a cube now; it used to fall into the form path and draw nothing) or the open side away from its wall
-  (`BlockCubeFaces.EditorFront`, the world's `DeriveFront`).
+  (`BlockCubeFaces.EditorFront`, the world's `DeriveFront`). A formed cell is drawn turned and tipped as stored
+  (yaw and up-face, #4761), with the block's texture slots.
 - **Icons** (`BlockCubeIcon`): a block whose faces differ (a cap or per-side tile) gets a small three-quarter cube —
   top, −Z front, +X side, shaded — painted on the CPU from the readable colour atlas, 64 px with 2×2 samples per
   pixel, cached per block for the life of its atlas and repainted in place when the atlas repaints (#1952). Every

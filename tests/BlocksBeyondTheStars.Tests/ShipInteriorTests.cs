@@ -257,6 +257,7 @@ public sealed class ShipInteriorTests : IDisposable
             var session = server.AddLocalPlayer("Pilot"); // back while the same server still runs
             var p = session.State;
             Assert.DoesNotContain("shipint:", session.CurrentLocationId);
+            Assert.Equal(server.HealTank, p.Position); // #4784: in the landed ship, not at the spot in the void world
 
             // Walk out of the landed ship onto the planet.
             p.Position = new BlocksBeyondTheStars.Shared.Geometry.Vector3f(p.Position.X, p.Position.Y, p.Position.Z - 40f);

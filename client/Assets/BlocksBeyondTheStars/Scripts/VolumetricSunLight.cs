@@ -169,7 +169,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool indoors = (Game.Aboard && !Game.InEva) || Game.AtHome;
+            bool indoors = (Game.InCabin && !Game.InEva) || Game.AtHome;
             bool hazeOn = Sky == null || Sky.FogEnabled;
             var target = VolumetricLightPolicy.TargetFor(
                 enabled: true,

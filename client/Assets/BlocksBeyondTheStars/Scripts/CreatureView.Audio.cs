@@ -613,7 +613,7 @@ namespace BlocksBeyondTheStars.Client
             _speciesNearbyFn ??= id => _nearbySpecies.Contains(id);
             var env = Game.Environment;
             float sun = CreatureCallRhythm.SunHeight(Game.LocalTimeOfDay);
-            bool roofed = Game.Aboard || !Game.ExposedToSky;
+            bool roofed = Game.InCabin || !Game.ExposedToSky;
             var cond = new DistantFaunaConditions(Mathf.Clamp01(sun * 0.5f + 0.5f),
                 env.Precipitation is "rain" or "drizzle" or "acid" or "hail" or "sleet" or "snow", IsStorm(), roofed,
                 audio.InVacuum || audio.WorldAirless, Game.InSpace || Game.SpaceViewActive, GameBootstrap.CutsceneActive || NarratorVoice.AnySpeaking,

@@ -48,6 +48,15 @@ public sealed class NpcGreeting
     /// <summary>#2593: the gesture the NPC plays with the line (<see cref="NpcGestures"/>) — only on the FIRST message of a
     /// greeting, never on its AI upgrade. Additive contractless field.</summary>
     public byte Gesture { get; set; }
+
+    /// <summary>#4780: whom the line is said to, for <see cref="NpcGreetingKinds.Chatter"/> only: the other villager's
+    /// <see cref="NetNpc.Id"/>. The two look at each other meanwhile. 0 = nobody (and an older server). Additive contractless
+    /// field.</summary>
+    public int To { get; set; }
+
+    /// <summary>#4781: the face the line is said with (<c>LineFaces</c>); 0 = the client reads the line's punctuation. Additive
+    /// contractless field.</summary>
+    public byte Face { get; set; }
 }
 
 /// <summary>#2593: the kinds of an <see cref="NpcGreeting"/> (its <see cref="NpcGreeting.Kind"/>). The client picks the

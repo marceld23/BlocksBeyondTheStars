@@ -117,7 +117,7 @@ internal sealed partial class VehicleSystem
 {
     // --- balance ---
     private const float SpeederFuelMax = 100f;          // onboard energy-cell charge at full
-    private const float SpeederDeployDistance = 2.5f;   // how far in front of the player the speeder unfolds
+    private const float SpeederDeployDistance = 3f;     // how far in front of the player the speeder unfolds: its hull reaches 2.5 back
     private const float SpeederBoardRange = 4f;         // walk this close to board (matches a generous reach)
     private const float SpeederStowRange = 5f;          // pack-up reach
     private const float SpeederFuelDrainPerBlock = 0.12f; // energy spent per block driven (~830 blocks per tank)

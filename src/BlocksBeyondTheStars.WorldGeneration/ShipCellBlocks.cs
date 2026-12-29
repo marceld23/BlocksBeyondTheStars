@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -25,7 +26,7 @@ public enum ShipCellRole
 }
 
 /// <summary>One mapped layout cell: its role, the block it stamps as (air for an opening or a door) and the authored dye,
-/// glow and shape — which only a plain block cell carries (<see cref="CarriesModifiers"/>).</summary>
+/// glow and shape — which a block cell, the glass and the lights carry (<see cref="CarriesModifiers"/>).</summary>
 public readonly struct ShipCellBlock
 {
     public ShipCellBlock(ShipCellRole role, BlockId block, bool carriesModifiers = false, int tint = 0, int glow = 0, int shape = 0,
@@ -44,8 +45,8 @@ public readonly struct ShipCellBlock
 
     public BlockId Block { get; }
 
-    /// <summary>True for a cell named by a block key: it stamps with its authored dye, glow and shape. Station tiles and
-    /// the special elements stamp the plain block.</summary>
+    /// <summary>True for a cell named by a block key, the glass and the lights: it stamps with its authored dye, glow and
+    /// shape. Station tiles and an engine that is no gun stamp the plain block.</summary>
     public bool CarriesModifiers { get; }
 
     public int Tint { get; }
@@ -132,6 +133,9 @@ public static class ShipCellBlocks
         _ => "iron_wall",
     };
 
+    /// <summary>#4765: whether an engine cell's packed form makes it a gun: a barrel or its muzzle.</summary>
+    public static bool IsGunForm(int shape) => ShapeCode.ShapeOf(shape) is (int)BlockShape.GunBarrel or (int)BlockShape.GunMuzzle;
+
     /// <summary>Whether a layout cell is a doorway (a door the flyable ship hangs, an open way into a wreck).</summary>
     public static bool IsDoorId(string? id) => id is "door_slide" or "door_hinge" or "door_energy";
 
@@ -139,9 +143,16 @@ public static class ShipCellBlocks
     /// What one layout cell becomes: a station tile its themed block (<see cref="StationBlockKey"/>); a hatch an opening;
     /// a door a doorway; the special elements glass, the lights and the engine their blocks; any other id the block of that
     /// key with the authored dye, glow and shape — an unknown id stamps as hull (<see cref="ShipCellBlock.UnknownId"/>).
+    /// #4762: the glass and the lights carry their authored look too, so a ship saved from the editor keeps the sloped glass of
+    /// the shipped ship it came from. An engine does so only where it is a gun (<see cref="IsGunForm"/>); any other engine
+    /// stays the plain block its flame is placed on. <paramref name="plainElements"/> drops all of it, as every wreck does.
     /// </summary>
-    public static ShipCellBlock Map(ShipLayoutCell cell, ShipCellPalette palette, GameContent content)
+    public static ShipCellBlock Map(ShipLayoutCell cell, ShipCellPalette palette, GameContent content, bool plainElements = false)
     {
+        ShipCellBlock Element(BlockId block) => plainElements
+            ? new ShipCellBlock(ShipCellRole.Block, block)
+            : new ShipCellBlock(ShipCellRole.Block, block, carriesModifiers: true, cell.Tint, cell.Glow, cell.Shape);
+
         if (cell.Kind == "station")
         {
             return new ShipCellBlock(ShipCellRole.Station, content.GetBlock(StationBlockKey(cell.Id))?.NumericId ?? palette.Wall);
@@ -156,16 +167,16 @@ public static class ShipCellBlocks
             case "door_energy": // ship doors all register as energy doors anyway (item 35)
                 return new ShipCellBlock(ShipCellRole.Door, BlockId.Air);
             case "glass":
-                return new ShipCellBlock(ShipCellRole.Block, palette.Glass);
+                return Element(palette.Glass);
             case "light":
             case "headlight":
-                return new ShipCellBlock(ShipCellRole.Block, palette.LightWhite);
+                return Element(palette.LightWhite);
             case "light_red":
-                return new ShipCellBlock(ShipCellRole.Block, palette.LightRed);
+                return Element(palette.LightRed);
             case "light_green":
-                return new ShipCellBlock(ShipCellRole.Block, palette.LightGreen);
+                return Element(palette.LightGreen);
             case "engine":
-                return new ShipCellBlock(ShipCellRole.Block, palette.Nozzle);
+                return IsGunForm(cell.Shape) ? Element(palette.Nozzle) : new ShipCellBlock(ShipCellRole.Block, palette.Nozzle);
         }
 
         var block = content.GetBlock(cell.Id);

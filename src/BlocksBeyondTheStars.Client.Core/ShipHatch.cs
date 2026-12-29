@@ -136,6 +136,14 @@ namespace BlocksBeyondTheStars.Client
             return new Plan(Array.Empty<Panel>(), true, guess.HasMarker, guess.MarkerX, guess.MarkerY, guess.MarkerZ);
         }
 
+        /// <summary>How high the marker floats over the floor of an open seat's cell, so that it shows over the rim of the cockpit.</summary>
+        public const float SeatMarkerHeight = 1.1f;
+
+        /// <summary>A ship with an open cockpit (#4784) has no hatch: nothing to cap, and the marker stands over the pilot's empty seat,
+        /// which is the way back in. The stern would show a player the engines.</summary>
+        public static Plan ForOpenSeat(OpenSeat seat)
+            => new Plan(Array.Empty<Panel>(), false, true, seat.X + 0.5f, seat.Y + SeatMarkerHeight, seat.Z + 0.5f);
+
         /// <summary>The server path: one panel per connected group of hatch cells, the rearmost first; the marker sits
         /// under the first one. A group wider along X than along Z stands across Z; a one-cell-wide doorway asks its
         /// jambs, like the door probe: hull beside it along X (and not along Z) means the wall runs along X.</summary>

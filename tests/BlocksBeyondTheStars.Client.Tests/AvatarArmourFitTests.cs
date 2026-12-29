@@ -149,11 +149,11 @@ public sealed class AvatarArmourFitTests
 
         // Each plate really is around its part: wider than it, and covering most of its length.
         Assert.True(AvatarArmourFit.ArmPlate.Width > AvatarArmourFit.UpperArm.Width
-            && AvatarArmourFit.ArmPlate.Height >= 0.6f * AvatarArmourFit.UpperArm.Height);
+            && AvatarArmourFit.ArmPlate.Height >= 0.6f * -AvatarArmourFit.ElbowDrop);
         Assert.True(AvatarArmourFit.Bracer.Width > AvatarArmourFit.LowerArm.Width
-            && AvatarArmourFit.Bracer.Height >= 0.5f * AvatarArmourFit.LowerArm.Height);
+            && AvatarArmourFit.Bracer.Height >= 0.5f * -AvatarArmourFit.LowerArm.Bottom);
         Assert.True(AvatarArmourFit.ShinPlate.Width > AvatarArmourFit.LowerLeg.Width
-            && AvatarArmourFit.ShinPlate.Height >= 0.8f * AvatarArmourFit.LowerLeg.Height);
+            && AvatarArmourFit.ShinPlate.Height >= 0.8f * -AvatarArmourFit.LowerLeg.Bottom);
         Assert.True(AvatarArmourFit.WaistPlate.Top >= AvatarArmourFit.ChestPlate.Bottom - 0.001f, "no belly gap between the chest plate and the waist plate");
         Assert.True(AvatarArmourFit.WaistPlate.Bottom <= AvatarArmourFit.HipY + 0.001f, "the waist plate reaches down to the hips");
     }
@@ -189,21 +189,21 @@ public sealed class AvatarArmourFitTests
         Assert.Contains("new Vector3(x, AvatarArmourFit.ShoulderY, 0f)", avatar);
         Assert.Contains("new Vector3(0f, AvatarArmourFit.ElbowDrop, 0f)", avatar);
         Assert.Contains("AddCube(name + \"Lower\", knee, AvatarArmourFit.LowerLeg, _legs)", avatar);
-        Assert.Contains("ArmUpperSize = new Vector3(0.16f, 0.42f, 0.16f)", avatar);
-        Assert.Contains("ArmLowerSize = new Vector3(0.15f, 0.42f, 0.15f)", avatar);
+        Assert.Contains("AddCube(name + \"Upper\", shoulder, AvatarArmourFit.UpperArm, _arms)", avatar);
+        Assert.Contains("AddCube(name + \"Lower\", elbow, AvatarArmourFit.LowerArm, _arms)", avatar);
     }
 
     [Fact]
     public void TheJointBlocks_StandProudOfTheLimbs_AndKeepClearOfEveryPlate()
     {
-        // #3885: a knee and an elbow joint block, centred on its pivot (the knee / elbow frame).
+        // #3885, #4775: a machine's knee block and everybody's elbow band (the knee / elbow frame).
         var knee = AvatarArmourFit.KneeJoint;
         var elbow = AvatarArmourFit.ElbowJoint;
         var upperLegAtKnee = AvatarArmourFit.UpperLeg.From(0f, -AvatarArmourFit.KneeDrop);
         var upperArmAtElbow = AvatarArmourFit.UpperArm.From(0f, -AvatarArmourFit.ElbowDrop);
         var legPlateAtKnee = AvatarArmourFit.LegPlate.From(0f, -AvatarArmourFit.KneeDrop);
         var armPlateAtElbow = AvatarArmourFit.ArmPlate.From(0f, -AvatarArmourFit.ElbowDrop);
-        var ressawKnee = new AvatarBox(0f, -0.02f, 0.13f, 0.22f, 0.16f, 0.06f); // PlayerAvatar.GearSets.cs BuildRessawLegs
+        var ressawKnee = new AvatarBox(0f, -0.02f, 0.13f, 0.24f, 0.16f, 0.06f); // PlayerAvatar.GearSets.cs BuildRessawLegs
 
         foreach (var (name, other) in new[]
         {
@@ -212,6 +212,7 @@ public sealed class AvatarArmourFitTests
         })
         {
             Assert.False(AvatarArmourFit.ShareAFace(knee, other), "knee joint / " + name);
+            Assert.True(name == "upper leg" || !AvatarArmourFit.ShareAFace(upperLegAtKnee, other), "thigh over the shin / " + name);
         }
 
         foreach (var (name, other) in new[]

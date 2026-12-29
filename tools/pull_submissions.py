@@ -222,9 +222,31 @@ def build_of(cells, devices=False):
     return frozenset((row[0] - low[0], row[1] - low[1], row[2] - low[2]) + row[3:] for row in rows)
 
 
+def trimmed_cells(cells, trim):
+    """A shipped layout's cells with its hull trim (data/ship_trims, #4762) written in: what the ship editor loads
+    (ShipTrims.TrimmedCells)."""
+    cells = [dict(c) for c in cells]
+    places = {(c["x"], c["y"], c["z"]): c for c in cells}
+    for t in trim:
+        cell = places.get((t["x"], t["y"], t["z"]))
+        if cell is None:
+            cell = {"x": t["x"], "y": t["y"], "z": t["z"], "kind": "block", "id": "iron_wall"}
+            cells.append(cell)
+        elif t.get("part") or cell.get("kind") == "station":
+            continue
+        if t.get("block"):
+            cell.update(kind="block", id=t["block"])
+        if t.get("form") is not None:
+            form, yaw, up = t["form"], t.get("yaw", 0), t.get("up", 0)
+            packed = ((form >> 6 & 3) << 30) | (up << 8) | ((form & 63) << 2) | yaw  # ShapeCode.Pack, a signed 32-bit number
+            cell["shape"] = packed - (1 << 32) if packed >= 1 << 31 else packed
+        cell.update({name: t[name] for name in ("tint", "glow") if t.get(name) is not None})
+    return cells
+
+
 def shipped_twin(files):
-    """The key of the shipped ship whose data/ship_layouts file holds exactly the cells of this submission's
-    layout.json, else "" (#4065: the first ship submission was the shipped Hammerhead with only its stats changed)."""
+    """The key of the shipped ship whose data/ship_layouts file, with or without its trim, holds exactly the cells of
+    this submission's layout.json, else "" (#4065: the first ship submission was the shipped Hammerhead with only its stats changed)."""
     layout = files.get("layout.json")
     build = build_of(layout.get("cells")) if isinstance(layout, dict) else frozenset()
     if not build:
@@ -236,7 +258,13 @@ def shipped_twin(files):
             shipped = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(shipped, dict) and build_of(shipped.get("cells")) == build:
+        if not isinstance(shipped, dict):
+            continue
+        builds = [shipped.get("cells") or []]
+        trim = REPO / "data" / "ship_trims" / f"{ship.get('key', '')}.json"
+        if trim.exists():
+            builds.append(trimmed_cells(builds[0], json.loads(trim.read_text(encoding="utf-8")).get("cells") or []))
+        if any(build_of(cells) == build for cells in builds):
             return str(ship.get("key", ""))
     return ""
 

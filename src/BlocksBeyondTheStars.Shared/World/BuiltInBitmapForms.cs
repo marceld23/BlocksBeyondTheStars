@@ -7,7 +7,8 @@ namespace BlocksBeyondTheStars.Shared.World;
 
 /// <summary>
 /// The built-in forms that are drawn from an 8×8×8 bitmap instead of hand-written geometry (#4336): the armchair, the two
-/// sofa ends, the stool, the wall shelf, the bookcase, the counter, the planter box and the window frame. Each one is a
+/// sofa ends, the stool, the wall shelf, the bookcase, the counter, the planter box and the window frame, and the small
+/// ship parts (#4765): vent, gun barrel, gun muzzle, antenna, pipe and running light. Each one is a
 /// row of this table — its form index from the built-in reserve (<see cref="ShapeCode.FirstReservedBuiltIn"/>..255,
 /// handed out from 255 downward), its name key, whether it is a seat and its bitmap in the player forms' format
 /// (<see cref="CustomShape"/>: one char per micro cell, x fastest, then z, then y; <c>0</c> empty, <c>1</c>..<c>5</c> the
@@ -34,12 +35,13 @@ public static class BuiltInBitmapForms
     /// <summary>One bitmap form: its index, enum name, name key, whether it is a seat and its 8³ bitmap.</summary>
     public sealed class Form
     {
-        internal Form(BlockShape shape, string locKey, bool isSeat, string voxels)
+        internal Form(BlockShape shape, string locKey, bool isSeat, string voxels, AutoStand stand = AutoStand.BackToWall)
         {
             Shape = shape;
             LocKey = locKey;
             IsSeat = isSeat;
             Voxels = voxels;
+            Stand = stand;
         }
 
         /// <summary>The form index (the enum value).</summary>
@@ -55,6 +57,23 @@ public static class BuiltInBitmapForms
 
         /// <summary>The 512-char bitmap (<see cref="CustomShape"/> format, colour slots as cell values).</summary>
         public string Voxels { get; }
+
+        /// <summary>How the form is turned when the player chose nothing (<see cref="TryAutoOrientation"/>).</summary>
+        public AutoStand Stand { get; }
+    }
+
+    /// <summary>The Auto orientation of a bitmap form.</summary>
+    public enum AutoStand : byte
+    {
+        /// <summary>Upright, the back (local +Z) toward the block whose side was clicked: the furniture.</summary>
+        BackToWall = 0,
+
+        /// <summary>The general rule of every other form: the base rests on the clicked face (vent, antenna, pipe, light).</summary>
+        OnTheFace = 1,
+
+        /// <summary>Upright, local +Z AWAY from the block whose side was clicked, else the way the player looks: a gun put
+        /// on a hull points away from it, and a muzzle put on a barrel carries it on.</summary>
+        AwayFromWall = 2,
     }
 
     private const int Grid = CustomShape.GridLarge;
@@ -150,7 +169,76 @@ public static class BuiltInBitmapForms
         "........ ........ ........ ........ ........ ........ ........ ........",
         "........ ........ ........ ........ ........ ........ ........ ........");
 
-    /// <summary>Every bitmap form, highest index first (the order the reserve hands them out).</summary>
+    // --- The small ship parts (#4765): few boxes each, so a ship can carry a couple of dozen. ---
+
+    // A full plate with a rim round a dark bed and three slats across it; the last slat lies against the back rim.
+    private static readonly string HullVentVoxels = Layers(
+        "11111111 11111111 ........ ........ ........ ........ ........ ........",
+        "14444441 12222221 ........ ........ ........ ........ ........ ........",
+        "14444441 1......1 ........ ........ ........ ........ ........ ........",
+        "14444441 12222221 ........ ........ ........ ........ ........ ........",
+        "14444441 1......1 ........ ........ ........ ........ ........ ........",
+        "14444441 12222221 ........ ........ ........ ........ ........ ........",
+        "14444441 1......1 ........ ........ ........ ........ ........ ........",
+        "11111111 11111111 ........ ........ ........ ........ ........ ........");
+
+    // A round barrel along Z through the middle of the cell, with a dark collar where it leaves the hull.
+    private static readonly string GunBarrelVoxels = Layers(
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ .444444. .444444. .444444. .444444. .444444. .444444. ........",
+        "........ .444444. .444444. .444444. .444444. .444444. .444444. ........");
+
+    // The same barrel, and at its end a square muzzle with a dark bore two micro cells deep.
+    private static readonly string GunMuzzleVoxels = Layers(
+        "........ .222222. .222222. .22..22. .22..22. .222222. .222222. ........",
+        "........ .222222. .222222. .22..22. .22..22. .222222. .222222. ........",
+        "........ .222222. .222222. .224422. .224422. .222222. .222222. ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........",
+        "........ ........ ...11... ..1111.. ..1111.. ...11... ........ ........");
+
+    // A foot, a short mast, a cross bar and two thin rods up to the top of the cell.
+    private static readonly string AntennaVoxels = Layers(
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        "..4444.. ........ ........ ........ ........ ........ ........ ........",
+        "..4444.. ...11... ...11... .111111. .1....1. .1....1. .1....1. .3....3.",
+        "..4444.. ...11... ...11... ........ ........ ........ ........ ........",
+        "..4444.. ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........");
+
+    // A round pipe along X over the whole cell on two dark feet, so pipes in a row are one pipe.
+    private static readonly string PipeRunVoxels = Layers(
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        ".44..44. ........ ........ ........ ........ ........ ........ ........",
+        ".44..44. ........ 11111111 11111111 ........ ........ ........ ........",
+        ".44..44. 11111111 11111111 11111111 11111111 ........ ........ ........",
+        ".44..44. 11111111 11111111 11111111 11111111 ........ ........ ........",
+        ".44..44. ........ 11111111 11111111 ........ ........ ........ ........",
+        ".44..44. ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........");
+
+    // A flat dark housing with a glowing strip along X between two end caps.
+    private static readonly string RunningLightVoxels = Layers(
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        ".444444. ........ ........ ........ ........ ........ ........ ........",
+        ".444444. .155551. ........ ........ ........ ........ ........ ........",
+        ".444444. .155551. ........ ........ ........ ........ ........ ........",
+        ".444444. ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........",
+        "........ ........ ........ ........ ........ ........ ........ ........");
+
+    /// <summary>Every bitmap form, highest index first (the order the reserve hands them out; 246 and 245 are the smooth
+    /// corner ramps, which have no bitmap).</summary>
     public static IReadOnlyList<Form> All { get; } = new[]
     {
         new Form(BlockShape.Armchair, "ui.shape.armchair", true, ArmchairVoxels),
@@ -162,6 +250,12 @@ public static class BuiltInBitmapForms
         new Form(BlockShape.Counter, "ui.shape.counter", false, CounterVoxels),
         new Form(BlockShape.Trough, "ui.shape.trough", false, TroughVoxels),
         new Form(BlockShape.WindowFrame, "ui.shape.windowframe", false, WindowFrameVoxels),
+        new Form(BlockShape.HullVent, "ui.shape.hullvent", false, HullVentVoxels, AutoStand.OnTheFace),
+        new Form(BlockShape.GunBarrel, "ui.shape.gunbarrel", false, GunBarrelVoxels, AutoStand.AwayFromWall),
+        new Form(BlockShape.GunMuzzle, "ui.shape.gunmuzzle", false, GunMuzzleVoxels, AutoStand.AwayFromWall),
+        new Form(BlockShape.Antenna, "ui.shape.antenna", false, AntennaVoxels, AutoStand.OnTheFace),
+        new Form(BlockShape.PipeRun, "ui.shape.piperun", false, PipeRunVoxels, AutoStand.OnTheFace),
+        new Form(BlockShape.RunningLight, "ui.shape.runninglight", false, RunningLightVoxels, AutoStand.OnTheFace),
     };
 
     private static readonly Form?[] ByIndex = Index(All);
@@ -214,21 +308,28 @@ public static class BuiltInBitmapForms
     /// <see cref="ShapeCode.FaceFromDirection"/> gives it) it turns its back (local +Z) to that block: the shelf hangs on the
     /// wall it was put on, the bookcase stands with its back to it. On a floor or ceiling face, or without a face (-1), the
     /// yaw is <paramref name="headingYaw"/> — the player's look heading, exactly as for the chair and the bench. One rule for
-    /// the server and the client's placement ghost. False for every other form, which keeps the general Auto rule.
+    /// the server and the client's placement ghost. A gun barrel or muzzle (#4765) stands the other way round: its mouth
+    /// (local +Z) points away from that block, or where the player looks. False for every other form, the ship parts that
+    /// rest on a face included, which keeps the general Auto rule.
     /// </summary>
     public static bool TryAutoOrientation(int shapeIndex, int clickedFace, int headingYaw, out int yaw, out int upFace)
     {
         yaw = headingYaw & 3;
         upFace = ShapeCode.UpPlusY;
-        if (!IsDefined(shapeIndex))
+        if (Of(shapeIndex) is not { } form || form.Stand == AutoStand.OnTheFace)
         {
             return false;
         }
 
+        bool away = form.Stand == AutoStand.AwayFromWall;
         if (clickedFace >= 2 && clickedFace <= 5)
         {
             var (dx, _, dz) = ShapeCode.FaceDirection(clickedFace);
-            yaw = ShapeCode.YawToward(-dx, -dz); // the back toward the block that was clicked
+            yaw = away ? ShapeCode.YawToward(dx, dz) : ShapeCode.YawToward(-dx, -dz); // furniture: the back toward the clicked block
+        }
+        else if (away)
+        {
+            yaw = ShapeCode.YawFacingForward(headingYaw);
         }
 
         return true;

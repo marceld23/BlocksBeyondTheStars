@@ -16,6 +16,8 @@ public sealed partial class EditorTextFitTests
         "ui.shape.table",
         "ui.shape.armchair", "ui.shape.sofaleft", "ui.shape.sofaright", "ui.shape.stool", "ui.shape.shelf", "ui.shape.bookcase",
         "ui.shape.counter", "ui.shape.trough", "ui.shape.windowframe", // #4336: the bitmap furniture
+        "ui.shape.cornerramp", "ui.shape.innercornerramp", // #4762: the corners of a ring of ramps
+        "ui.shape.hullvent", "ui.shape.gunbarrel", "ui.shape.gunmuzzle", "ui.shape.antenna", "ui.shape.piperun", "ui.shape.runninglight", // #4765
     };
 
     /// <summary>The size tiers as a compact value (the metropolis by its short name).</summary>

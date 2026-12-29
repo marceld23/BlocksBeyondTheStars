@@ -28,8 +28,12 @@ namespace BlocksBeyondTheStars.Client
             _dockPilot = Game.Docked ? null
                 : BlocksBeyondTheStars.Client.Core.ShipVisitRules.NearestDockPilot(players, from.x, from.y, from.z);
             _visit = BlocksBeyondTheStars.Client.Core.ShipVisitRules.Evaluate(Game.VisitsSupported, dock != null && dock.Docked,
-                dock?.Partner, players, from.x, from.y, from.z);
+                dock?.Partner, players, from.x, from.y, from.z, oneSeat: HasOneSeat(dock?.Partner));
         }
+
+        /// <summary>#4784: the other pilot's ship has an open cockpit, so nobody can come aboard.</summary>
+        private bool HasOneSeat(string playerId)
+            => !string.IsNullOrEmpty(playerId) && _remotePlayers.TryGetValue(playerId, out var av) && OpenCockpitPilot.On(av.Ship) != null;
 
         /// <summary>Goes over to the docked partner's ship (#2724): the same descent-less step as walking into the own ship
         /// (veil at once, B34), but the server places us in the partner's interior as a guest. A refusal lifts the veil again

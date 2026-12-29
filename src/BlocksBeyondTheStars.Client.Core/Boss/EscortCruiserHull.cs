@@ -21,6 +21,8 @@ namespace BlocksBeyondTheStars.Client
     /// own (<see cref="Windows"/>, <see cref="EngineGlow"/>), so the view can let them glow; behind a pane the hull is solid.</item>
     /// <item><b>Two pictures.</b> Near by the blocks (<see cref="Chunks"/>); far away one skin with the same outline in flat
     /// colours, its faces merged (<see cref="Skin"/>).</item>
+    /// <item><b>The trim</b> (#4766, <see cref="GiantShipTrim"/>): slopes, small parts and red running lights, laid last. Only the
+    /// near picture shows it; the far skin and what a shot meets (<see cref="DistanceToHull"/>) are the plain ship.</item>
     /// </list>
     /// Unity-free and never changed once built. Positions are in cells (cell x spans x … x + 1); <see cref="ToModel"/> turns them
     /// into the model's frame — flight units round the middle of the ship, the bow at +Z.
@@ -44,6 +46,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly Dictionary<int, int> _shapes = new Dictionary<int, int>();
         private readonly HashSet<int> _panes = new HashSet<int>();
         private readonly HashSet<int> _engineDiscs = new HashSet<int>();
+        private readonly HashSet<int> _parts = new HashSet<int>(); // small parts of the trim, on cells of open space
 
         private EscortCruiserHull(GiantSpaceLayout ship)
         {
@@ -131,7 +134,7 @@ namespace BlocksBeyondTheStars.Client
                 int x = (int)Math.Floor(((from.X + (d.X * t)) / Scale) + (Width * 0.5f));
                 int y = (int)Math.Floor(((from.Y + (d.Y * t)) / Scale) + (Height * 0.5f));
                 int z = (int)Math.Floor(((from.Z + (d.Z * t)) / Scale) + (Length * 0.5f));
-                if (BlockAt(x, y, z) != 0)
+                if (BlockAt(x, y, z) != 0 && !_parts.Contains(Index(x, y, z)))
                 {
                     return t;
                 }
@@ -193,6 +196,9 @@ namespace BlocksBeyondTheStars.Client
                         return false;
                     case 3:
                         _hull!.MergeSkin();
+                        return false;
+                    case 4:
+                        _hull!.LayTrim(_ship!);
                         Hull = _hull;
                         return true;
                     default:
@@ -479,6 +485,58 @@ namespace BlocksBeyondTheStars.Client
                 => nz < 0 && _engineDiscs.Contains(Index(x, y, z)) ? 1 : 0);
             SkinBlocks = blocks.ToArray();
             SkinTints = tints.ToArray();
+        }
+
+        /// <summary>#4766: the trim over the finished picture. What a slope lets the eye see beside it is the ship's own block again
+        /// instead of the filling.</summary>
+        private void LayTrim(GiantSpaceLayout ship)
+        {
+            if (ship.Trim is null)
+            {
+                return;
+            }
+
+            var plain = new HashSet<int>(_shapes.Keys);
+            ship.Trim.Lay(_blocks, _mods, _shapes, lights: true);
+            var chunks = new HashSet<ChunkCoord>(Chunks);
+            foreach (int i in new List<int>(_shapes.Keys))
+            {
+                if (plain.Contains(i))
+                {
+                    continue;
+                }
+
+                var c = CellOf(i);
+                chunks.Add(WorldConstants.WorldToChunk(c));
+                if (ship.Blocks[i] == 0)
+                {
+                    _parts.Add(i);
+                    continue;
+                }
+
+                foreach (var s in Steps)
+                {
+                    ShowOwnBlock(ship, new Vector3i(c.X + s.X, c.Y + s.Y, c.Z + s.Z));
+                }
+            }
+
+            Chunks = new List<ChunkCoord>(chunks);
+        }
+
+        private void ShowOwnBlock(GiantSpaceLayout ship, Vector3i c)
+        {
+            int i = InBounds(c.X, c.Y, c.Z) ? Index(c.X, c.Y, c.Z) : -1;
+            if (i < 0 || ship.Blocks[i] == 0 || _blocks[i] == ship.Blocks[i] || _panes.Contains(i))
+            {
+                return;
+            }
+
+            _blocks[i] = ship.Blocks[i];
+            var mod = ship.GetModifier(c.X, c.Y, c.Z);
+            if (mod != (0, 0))
+            {
+                _mods[i] = mod;
+            }
         }
 
         // ---------------------------------------------------------------- small helpers

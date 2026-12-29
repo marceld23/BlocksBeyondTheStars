@@ -675,6 +675,9 @@ public sealed class VegaChapterLeadsTests : IDisposable
         server.TickStoryLeadsForTest(p);
         Assert.True(Has(p, LeadKey("verdict", 2)));
 
+        StarDart.Fly(server, p); // #4784: an open ship has no heal tank to go to
+        Assert.False(server.LeadsForTest(p).Single(l => l.Kind == StoryLeadTypes.HealTank).Feasible);
+
         var (shipless, _) = World("lead_heal_none", TutorialOff);
         var q = Join(shipless, 1, "Walker");
         AdvanceTo(shipless, 6);

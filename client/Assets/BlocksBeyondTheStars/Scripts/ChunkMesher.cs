@@ -205,9 +205,10 @@ namespace BlocksBeyondTheStars.Client
             IReadOnlyList<(Vector3i Pos, int Rgb)> lights = null,
             System.Func<int, int, int, int> worldShape = null,
             System.Func<int, Rect?> designUv = null,
-            System.Func<int, int, int, bool> worldLoaded = null)
+            System.Func<int, int, int, bool> worldLoaded = null,
+            HullDetailPlan hull = null)
         {
-            var data = BuildGeometry(chunk, content, worldBlock, atlas, floraTint, paintTint, lights, worldShape, designUv, worldLoaded);
+            var data = BuildGeometry(chunk, content, worldBlock, atlas, floraTint, paintTint, lights, worldShape, designUv, worldLoaded, hull: hull);
             var meshes = data.ToMeshes();
             data.Release();
             return meshes;
@@ -346,7 +347,8 @@ namespace BlocksBeyondTheStars.Client
             bool terrainForms = false, // #3964 terrain forms (ChunkMesher.TerrainForms.cs): planet streaming only
             System.Func<int, int, int, bool> worldDug = null, // #4011: dug cells of the neighbour chunks (the forms stay off them)
             int flameLook = 0, // #4519: what the flame view draws flames for (GameLook.FlameLook; ChunkMesher.Fire.cs): world streaming only
-            System.Func<int, int, int, bool> worldEdited = null) // placed cells of the neighbour chunks (small growth beside them, the ground a vent wears)
+            System.Func<int, int, int, bool> worldEdited = null, // placed cells of the neighbour chunks (small growth beside them, the ground a vent wears)
+            HullDetailPlan hull = null) // #4763, #4764: a ship's bells and raised plates (ChunkMesher.HullDetail.cs); null = no ship
         {
             // Pooled output buffers: every build used to allocate ~13 fresh List<>s whose backing arrays are
             // large (a dense chunk's vertex list alone runs to six figures of bytes), making chunk (re)meshing
@@ -383,6 +385,8 @@ namespace BlocksBeyondTheStars.Client
             // the rare cell kinds (ChunkMesher.CellKinds.cs) take the context itself.
             var build = BeginMeshBuild(data, chunk, content, atlas, traits, worldBlock, worldShape, floraTint, worldLoaded, origin, lights);
             build.WorldEdited = worldEdited;
+            build.HullForms = paintTint != null; // ChunkMesher.HullForms.cs
+            build.Hull = hull;
             var colliderFaces = build.ColliderFaces;
             var light = build.Light;
             var occlusion = build.Ao;
@@ -445,6 +449,7 @@ namespace BlocksBeyondTheStars.Client
                 // Emission (ores/crystals/lava/light blocks glow — the bloom pass catches them, and they
                 // stay lit at night). Packed into the vertex-colour alpha for the atlas shader.
                 float emission = atlas != null ? traits.EmissionOf(id) : 0f;
+                WearCasing(build, id, ref uv, ref matR, ref matG, ref emission); // #4763: a ship's engine block, ChunkMesher.HullDetail.cs
                 // Flora flag (TEXCOORD1.y): the block shader desaturates + re-tints these. With a tint
                 // resolver every SPECIES rolls its own per-world colour (TEXCOORD2.yzw); without one the
                 // shader falls back to the planet's uniform flora hue. Tree trunks (wood_log) take their own
@@ -501,6 +506,7 @@ namespace BlocksBeyondTheStars.Client
 
                 int surfaceTint = SurfaceTintOf(atlas, id, modTint, modGlow); // #3289: a glowing rune keeps its own colours
                 bool dyed = surfaceTint != 0;
+                PaintDyedPlate(build, tf, modTint, modGlow, ref dyed, ref painted, ref paint); // #4764: a ship's second colour
                 Color dye = dyed ? RgbToColor(surfaceTint) : Color.black;
                 float floraFlag = dyed ? 3f : (isWood || tintedBody) ? 4f : floraTinted ? 1f : painted ? 2f : 0f;
                 if (traits.IsFailingLamp(id))
@@ -929,7 +935,7 @@ namespace BlocksBeyondTheStars.Client
 
                     // ChunkMesher.CellKinds.cs: the shape's own geometry and collider, a flower pot's flower (#809).
                     AddShapedCell(data, build, new MeshCell(x, y, z, wx, wy, wz, id, uv, matR, matG, emission, animCode, dyed, dye, floraTinted, speciesTint),
-                        tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag);
+                        tf, shapeDesc, designId, designRect, isWood, transparent, leafFlag, paint);
                     continue;
                 }
 
@@ -1116,7 +1122,7 @@ namespace BlocksBeyondTheStars.Client
                         // MUST agree with drawFace below: a face that is drawn but not "open" here gets no
                         // chamfer while its neighbouring face is still inset → a BevelAmount-wide slit along the
                         // edge you can look through (#1459: torches, plants, ladders, leaves beside a wall).
-                        if (BevelFaceOpen(build, wx + bd.X, wy + bd.Y, wz + bd.Z))
+                        if (BevelFaceOpen(build, wx + bd.X, wy + bd.Y, wz + bd.Z, bf))
                         {
                             openMask |= 1 << bf;
                         }
@@ -1173,7 +1179,8 @@ namespace BlocksBeyondTheStars.Client
                     // it (otherwise a cube beside a sphere/ramp would leave a hole). Only checked when the face
                     // would otherwise be culled, so chunks with no shapes pay nothing. #4708: water faces it only while it
                     // stands dry; a form in the water draws the water of its own cell.
-                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.NeighbourOpens(body, foliage || transparent, nx, ny, nz)))
+                    if (!drawFace && (isWater ? build.DryFormOpensWater(nx, ny, nz) : build.NeighbourOpens(body, foliage || transparent, nx, ny, nz)
+                        && (foliage || transparent || !build.HullSlopeSeals(nx, ny, nz, f)))) // ChunkMesher.HullForms.cs
                     {
                         drawFace = true;
                     }
@@ -1371,6 +1378,11 @@ namespace BlocksBeyondTheStars.Client
                         leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf); leafUv.Add(leaf);
                     }
 
+                    if (hull != null && f == 1 && designId == 0 && hull.WearsHullBelow(wx, wy, wz))
+                    {
+                        WearHullPlate(data, build, faceUv, paintTint); // the belly under a room's floor, ChunkMesher.HullDetail.cs
+                    }
+
                     if (ventOpen && f == 0 && designId == 0)
                     {
                         OpenVentTop(data, new Vector3(x, y, z), traits.ReliefOf(id));
@@ -1379,7 +1391,8 @@ namespace BlocksBeyondTheStars.Client
                     // Ship hull greeble (T2): a sparse set of raised, slightly darker plating panels on exposed
                     // hull faces so ships read as "built" rather than bare cubes. Ship/structure context only
                     // (paintTint != null), render-only, deterministic per world cell + face. Density/size tunable.
-                    if (paintTint != null && (tf & TraitIronWall) != 0 && GreebleAt(wx, wy, wz, f))
+                    // #4764: a ship with raised plates (ChunkMesher.HullDetail.cs) has none of these; it keeps them on Potato.
+                    if (paintTint != null && (tf & TraitIronWall) != 0 && (hull == null || hull.FlatPanels) && GreebleAt(wx, wy, wz, f))
                     {
                         var gTint = dyed ? dye : painted ? paint : speciesTint;
                         var gLeaf = new Vector4(leafFlag, gTint.r, gTint.g, gTint.b);
@@ -1411,6 +1424,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            AddHullDetails(data, build, paintTint); // #4763, #4764
             build.GiantConifers.AddCaps(data); // boughs around a giant conifer's bare top, before the normals are worked out
 
             // Flat per-face normals + bounds computed analytically here (every face owns its own

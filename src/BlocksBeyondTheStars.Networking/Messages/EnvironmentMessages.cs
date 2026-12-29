@@ -155,6 +155,10 @@ public sealed class WorldEnvironment
     /// different. The client scales jump height, walk speed, jetpack thrust and the fall-damage threshold from
     /// it; a ≥1-block jump is always preserved (lighter worlds jump higher, heavier worlds walk slower).</summary>
     public float GravityFactor { get; set; } = 1.0f;
+
+    /// <summary>#4760: the world's total play time in seconds as the server counts it, so the client's HUD total cannot
+    /// drift from the one the save keeps. 0 from an older server: the client then counts on its own from the join.</summary>
+    public long PlaytimeSeconds { get; set; }
 }
 
 /// <summary>One predicted weather episode: what is coming, when it starts and how long it holds.</summary>

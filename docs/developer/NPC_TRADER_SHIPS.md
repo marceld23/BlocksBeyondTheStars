@@ -25,7 +25,8 @@ from seed + system id (stations lean busier). This drives a per-instance spawn s
 cap (Rare ≤1, Often ≤3) and arrival cadence (~25–70 s Often, ~90–240 s Rare).
 
 **Ship-type choice (future-proof).** Picks any non-starter type from `GameContent.Ships`, weighted by cargo
-capacity so haulers dominate. New ship types in `data/ships.json` appear in trader traffic with no code change.
+capacity so haulers dominate. New ship types in `data/ships.json` appear in trader traffic with no code change,
+except wreck-only ships and ships with an [open cockpit](OPEN_COCKPIT_SHIPS.md).
 
 **Lifecycle** (`GameServerSpaceTraders.cs`): warp **in** at the system edge → **cruise** toward a station or
 through the inner system → **dock** (station) or **land** (planet) or warp **out**.

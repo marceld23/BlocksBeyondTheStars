@@ -30,11 +30,16 @@ namespace BlocksBeyondTheStars.Client
 
                 if (!materials.TryGetValue(p.Rgb, out var material))
                 {
-                    material = OwnLit(RgbColour(p.Rgb), null);
+                    material = BodyLit(RgbColour(p.Rgb), null); // #4773: clothes
                     materials[p.Rgb] = material;
                 }
 
                 AddCube("TownLife" + p.Name, pivot, p.Box, material);
+            }
+
+            if (look.HasGlasses)
+            {
+                _face.WearGlasses(); // the teacher: the brows go above the frame
             }
         }
 

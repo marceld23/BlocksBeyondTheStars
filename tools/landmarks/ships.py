@@ -90,7 +90,7 @@ SHIP_MARKERS = ("entrance", "door_slide", "chest", "sound", "loot", "data_termin
 GLASS = ("glass", "glass_clear")
 SHIP_HEADER_FIELDS = {
     "key", "name", "giantShip", "nameKey", "weight", "minTerrainGeneration", "groundRow", "style", "pack",
-    "planetTypes", "pinOnly", "ruinStrength", "ruinZones", "tier", "kind", "civilization",
+    "planetTypes", "pinOnly", "ruinStrength", "ruinZones", "tier", "kind", "civilization", "hullTrim",
 }
 DIRS = {"up": (0, 1, 0), "down": (0, -1, 0), "left": (-1, 0, 0), "right": (1, 0, 0), "front": (0, 0, 1),
         "back": (0, 0, -1)}

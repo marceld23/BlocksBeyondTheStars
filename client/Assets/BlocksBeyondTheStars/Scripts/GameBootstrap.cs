@@ -159,19 +159,22 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The terrain generation this save was created with (#1644).</summary>
         public int TerrainGeneration => Terrain.Generation;
 
-        /// <summary>Total seconds this world has been played (from JoinAccepted, server-accumulated). The live
-        /// in-game total adds <see cref="SessionSeconds"/> on top so the HUD readout ticks up in real time.</summary>
-        public long CumulativePlaytimeSeconds { get; private set; }
+        // #4760: the world's total play time, counted along by the server's rule (a held world does not count).
+        private readonly PlaytimeClock _playtime = new PlaytimeClock();
 
         // Real wall-clock baseline for this in-game session, captured on join (-1 until then). Uses
         // realtimeSinceStartup so it's immune to pause / timescale and never goes backwards.
         private float _sessionStartRealtime = -1f;
 
-        /// <summary>Seconds elapsed in the current in-game session (real wall-clock, 0 before joining).</summary>
+        /// <summary>Seconds elapsed in the current in-game session (real wall-clock with the pause menu, 0 before joining). The
+        /// HUD shows <see cref="SessionPlaytimeSeconds"/> instead.</summary>
         public float SessionSeconds => _sessionStartRealtime < 0f ? 0f : Time.realtimeSinceStartup - _sessionStartRealtime;
 
-        /// <summary>Live total playtime = the server's saved cumulative seconds plus this session so far.</summary>
-        public long TotalPlaytimeSeconds => CumulativePlaytimeSeconds + (long)SessionSeconds;
+        /// <summary>The world's total play time as the server counts it (see <see cref="PlaytimeClock"/>).</summary>
+        public long TotalPlaytimeSeconds => (long)_playtime.Total(Time.realtimeSinceStartupAsDouble);
+
+        /// <summary>This session's part of <see cref="TotalPlaytimeSeconds"/>, by the same rule.</summary>
+        public long SessionPlaytimeSeconds => (long)_playtime.Session(Time.realtimeSinceStartupAsDouble);
 
         /// <summary>The player's current world position and heading, written by the controller for the HUD.</summary>
         public Vector3 PlayerPosition;
@@ -449,7 +452,7 @@ namespace BlocksBeyondTheStars.Client
                 WorldReportInfo.Current = new WorldReportInfo(WorldName, m.WorldSeed); // #4080: a client crash report names the world
                 GameLook.TerrainFormsSalt = m.WorldSeed; // #3964: the terrain forms hash with the world seed
                 Terrain = new TerrainSettings(m.TerrainContinents, m.TerrainGeneration, m.TerrainLavaCoreVolcanoes, m.TerrainStartBody);
-                CumulativePlaytimeSeconds = m.CumulativePlaytimeSeconds; // saved world total; session ticks on top
+                _playtime.Start(m.CumulativePlaytimeSeconds, Time.realtimeSinceStartupAsDouble);
                 if (_sessionStartRealtime < 0f)
                 {
                     _sessionStartRealtime = Time.realtimeSinceStartup; // start the session clock on first join

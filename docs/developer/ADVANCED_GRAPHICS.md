@@ -43,7 +43,8 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
   open ground, distance-culled, preset-gated; the pebbles were dropped in #3120 — see the ground-detail rules below);
   **3D mesh flora** (leafy flora as leaning 3-plane
   rosettes, solid flora like cactus/crystal/mushroom as real shapes); sparse **ship-hull greeble** plating on
-  exposed hull faces. All client presentation only — server data unchanged.
+  exposed hull faces (since #4764 the flat panels are only on Potato and trains; ships and the standard vehicles carry raised plates and engine
+  bells, [LOOK.md](LOOK.md) § 28). All client presentation only — server data unchanged.
 - **Atmosphere package** (2026-10, #2408, Unity 6.6 + WebGPU first — ADR 0015): one shared haze for every world-space
   shader (`AtmosphereCommon.hlsl`: distance veil + **height fog** that lies in the low ground, warmed toward the sun;
   creatures, ships, particles and clouds no longer cut out of the fog; in clear air over far land the veil thickens
@@ -448,7 +449,7 @@ as off, so their saved preset never moves. The rules are Unity-free in Client.Co
   backdrop is a space scene without terrain, SSAO on ground, shadow cascades or grass, so it cannot vouch for High. (Since
   #3705 it is the corvette before a real "varied" world, simpler on Potato/Low — see
   [CLIENT_SHELL_AND_ASSETS.md](CLIENT_SHELL_AND_ASSETS.md) § "Menu backdrop and first impressions".)
-- **Shell sample** (`AutoQualityCalibrator`, 6 s warm-up + 15 s over studio logo, splash, intro and main menu): one
+- **Shell sample** (`AutoQualityCalibrator`, 6 s warm-up + 15 s over studio logo, title and main menu; the first-start film only counts as warm-up, and the verdict falls in the menu, the save select or the multiplayer screen): one
   notch per session — down when the wall-clock median is over 40 ms, up **at most to Medium** when there is headroom.
   A step down from High remembers the GPU (`AutoHighRejectedGpu`); High is not tried on it again.
 - **World** (`WorldPerfWatch`, after `WorldReady` + 12 s, never during a cutscene, the space view, loading or an

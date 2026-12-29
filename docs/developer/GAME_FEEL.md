@@ -46,7 +46,7 @@ The jump impulse now starts in one place, `BeginJump`.
 - **Bank**: the hull leans into a turn (up to 25°, plus up to 8° while strafing). It is shown only — the heading the
   ship flies on is the unrolled one, and `CameraHeading()` reads the heading back without the lean.
 - **Camera**: the chase camera follows its rigid place softly (rate 9/s, at most 4 units off); the cockpit view
-  takes 30 % of the lean. Both are rigid with "Camera motion" off.
+  takes 30 % of the lean (in an open cockpit the drawn hull then leans with the view, [LOOK.md](LOOK.md) §27). Both are rigid with "Camera motion" off.
 - A frame without the helm (a menu, a transition) starts from rest; the autopilot parks the ship on arrival
   (`StopFlightDrift`).
 
@@ -102,8 +102,30 @@ reverb and muffling are baked into the clips (`SampleKit`), and a mixer would be
   arm's forward swing, the hips dip, sway and turn with the stride and the shoulders against them, the feet stay flat
   and roll off on their ankles, a standing figure rests its weight on one leg; visible knee and elbow joints; every
   villager its own gait, machines stiffer.
-- **Face**: the stock face blinks (3–6.5 s, different for every figure) and its mouth moves while its owner speaks
-  (`Talk`). A drawn pixel face hides the stock features.
+- **Face** (#4778, `AvatarFace` = `PlayerAvatar.Face`): two brows, eyes with an upper and a lower lid, pupils, and a mouth that
+  smiles, sinks or opens. Three Unity-free classes hold the rules and `AvatarFace` only places the cubes: `Feel/FaceShape` (one
+  person's face at rest, from the look seed), `Feel/FaceExpressions` (where every cube lies in a mood), `Feel/FaceMotion` (when).
+  - **Twelve moods** (`SetMood(mood, strength, brows)`): neutral, smile, joy, surprised, curious, thinking, worried, sad, annoyed,
+    tired, focused, asleep. A mood comes in 0.18 s and goes in 0.45 s, and may be told every frame. `brows` takes the brows of another
+    mood: a greeting is a smile with the brows of a surprise, somebody ill is tired with worried brows. The numbers are one table in
+    `FaceExpressions`; the test `NoTwoMoods_LookAlike_OnAnySkin_BehindAnyBeard` keeps any two of them apart at 3 m and at 8 m.
+  - **On top of the mood**: `Talk` (five mouth shapes, about eight a second), `Glance` (the pupils), the blink (3 to 6.5 s, different
+    for every figure), sleep, and `Gasp` for a startle. The face does not turn the head.
+  - **Lids cut**: the eye's white ends at the lid's edge and the pupil is cut with it, so nothing is squashed. Between the lids of
+    close-set eyes there is always a gap, or two shut eyes read as one line. Teeth are one plain bar.
+  - **Limits**: a brow never lies in a resting eye and stays below a suit's visor, the mouth opens at most 0.13 (a head is 1) and only
+    downwards, and it stays between the tips of a moustache and above an android's grille.
+  - **Who shows what**: a drawn pixel face, a closed helmet or a hood hides all of it, a robber's mask only the mouth. A cube that the
+    mood hides stays hidden whatever is switched on around the face.
+  - **At rest** a player's face is the one from before: two brow halves that read as one bar. Villagers have two separate brows, with
+    glasses above the frame, with a cyborg's robot eye above its ring. The robot eye itself never blinks or shuts.
+  - **Tones** (`Feel/FaceTones`): lips and brows of villagers become lighter or darker only where they would be lost on their skin
+    (a contrast under 1.6), and on the darkest skin the inside of an open mouth is a warm red instead of nearly black. A player's tones are never changed. In a full beard a smile shows the teeth, because a shut one would be lost.
+  - **Size on the screen decides** (`HeadPixels`, four times a second): the full face from 24 pixels of head height, only shut eyes and
+    an open mouth from 16, rest below that.
+  - Pictures of all of it: `preview.ps1 -What faces`.
+- **The head's gestures** (#4779, `AvatarHead`, curves in `Feel/HeadGestures.cs`): nod, shake and look up lie on top of the look at
+  somebody and also play on a chair; see [AVATAR_RIG.md](AVATAR_RIG.md) §7.
 - **Contact shadow** (`BlobShadow.cs`): a soft quad under players, NPCs, bandits and walking animals where the sun's
   shadow map does not reach — the Potato preset, under a roof, underground, aboard, at night. It hides with the
   figure (the own body in first person, a cloaked player). **Flying animals** (#4062) get a drop
@@ -135,8 +157,8 @@ A villager who sees a wave waves back with a hello of its own (`WaveBack`, the p
 busy, in sight, not hostile; at most every 12 s).
 
 **Startled, never afraid (#3769).** A weapon fired or swung next to NPCs makes the nearest ones call out with both
-hands up and the mouth wide open (`GameServerNpcStartle.cs`, `PlayerAvatar.Startle`, the curve
-`AvatarGestures.HandsUp`). The lines are indignant or funny; there is no cry for help and nobody flees — the game has
+hands up, raised brows and an open mouth (`GameServerNpcStartle.cs`, `PlayerAvatar.Startle`, the curve
+`AvatarGestures.HandsUp`, the face `FaceMotion.Startled`). The lines are indignant or funny; there is no cry for help and nobody flees — the game has
 no fear-driven mechanics. Speech bubbles sit on a framed plate (`NpcBubbleFrame`, `ScreenLabelLayer`), and so does the
 status toast (`HudUi.ToastPlate.cs`), which used to run through the name tags under it.
 

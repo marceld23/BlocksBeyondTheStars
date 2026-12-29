@@ -23,6 +23,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            _colours.Wear(_colours.Clothes.AsVisitor()); // #4777: bare arms and feet, no human clothes
             SetFace(AlienVisitorLook.FaceFor(look));
             for (int part = 0; part < BodyPaint.PartCount; part++)
             {

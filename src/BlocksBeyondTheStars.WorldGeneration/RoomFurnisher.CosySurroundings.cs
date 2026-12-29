@@ -59,7 +59,7 @@ public static partial class RoomFurnisher
         bool used = NpcFootings.NoFloorBlocks.Contains(def.Key) || def.Usable || !string.IsNullOrEmpty(def.TradeTheme)
             || def.Category is "machine" or "door" or "flora" || def.Key is "ladder" or "stairs";
         bool step = shape is (int)BlockShape.Stairs or (int)BlockShape.Ramp or (int)BlockShape.LowRamp
-            or (int)BlockShape.BedHead or (int)BlockShape.BedFoot;
+            or (int)BlockShape.CornerRamp or (int)BlockShape.InnerCornerRamp or (int)BlockShape.BedHead or (int)BlockShape.BedFoot;
         if (used || step)
         {
             return Beside.Fixture;

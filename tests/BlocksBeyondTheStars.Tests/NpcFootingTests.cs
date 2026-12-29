@@ -38,6 +38,12 @@ public sealed class NpcFootingTests
     [InlineData(BlockShape.Counter)]
     [InlineData(BlockShape.Trough)]
     [InlineData(BlockShape.WindowFrame)]
+    [InlineData(BlockShape.HullVent)] // #4765: the ship parts
+    [InlineData(BlockShape.GunBarrel)]
+    [InlineData(BlockShape.GunMuzzle)]
+    [InlineData(BlockShape.Antenna)]
+    [InlineData(BlockShape.PipeRun)]
+    [InlineData(BlockShape.RunningLight)]
     public void FurnitureForms_AreNoFloor_OnAnyMaterial(BlockShape shape)
     {
         Assert.Equal(NpcFooting.NoFloor, NpcFootings.Of("stone", Form(shape)));

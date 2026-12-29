@@ -179,18 +179,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _setHidMouth = false;
-            SetMouthShown(true);
-        }
-
-        private void SetMouthShown(bool shown)
-        {
-            foreach (var feature in _faceFeatures)
-            {
-                if (feature != null && feature.name == "Mouth")
-                {
-                    feature.SetActive(shown);
-                }
-            }
+            _face.CoverMouth(false);
         }
 
         /// <summary>#3290, closed since #4679: the dark robot helmet with a face plate and a narrow blue slit before the eyes
@@ -244,15 +233,8 @@ namespace BlocksBeyondTheStars.Client
                 _gear.Add(AddCube("SetMaskFilterCap", _head, new Vector3(side * 0.33f, -0.31f, 0.645f), new Vector3(0.14f, 0.14f, 0.03f), _setGrille));
             }
 
-            foreach (var feature in _faceFeatures)
-            {
-                if (feature != null && feature.name == "Mouth" && feature.activeSelf)
-                {
-                    _setHidMouth = true; // only a mouth WE hid comes back (a robber NPC's stays under its own mask)
-                }
-            }
-
-            SetMouthShown(false);
+            _setHidMouth |= !_face.MouthCovered; // only a mouth WE hid comes back (a robber NPC's stays under its own mask)
+            _face.CoverMouth(true);
         }
 
         /// <summary>#3291: a black jacket a little wider than the torso, a turned-up collar behind and beside the neck and a
@@ -402,7 +384,7 @@ namespace BlocksBeyondTheStars.Client
             foreach (var knee in new[] { _kneeL, _kneeR })
             {
                 RessawPart("Shin", knee, At(AvatarArmourFit.ShinPlate), Size(AvatarArmourFit.ShinPlate), _ressawMilk);
-                RessawPart("Knee", knee, new Vector3(0f, -0.02f, 0.13f), new Vector3(0.22f, 0.16f, 0.06f), _ressawPurple);
+                RessawPart("Knee", knee, new Vector3(0f, -0.02f, 0.13f), new Vector3(0.24f, 0.16f, 0.06f), _ressawPurple);
                 RessawPart("KneeGlow", knee, new Vector3(0f, -0.02f, 0.165f), new Vector3(0.07f, 0.05f, 0.012f), _ressawGlow);
             }
         }

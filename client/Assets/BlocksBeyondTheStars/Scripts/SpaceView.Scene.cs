@@ -574,7 +574,9 @@ namespace BlocksBeyondTheStars.Client
                 ownerDoors.Add((door.Cell.X, door.Cell.Y, door.Cell.Z));
             }
 
-            var hatch = ShipHatch.Find(tuples, d.Width, d.Height, d.Length, SpaceDoors.HatchOf(d), ownerDoors);
+            var hatch = OpenSeat.TryFind(cells, _shipShapes, Game.Content, out var seat) // #4784: an open cockpit is its own way in
+                ? ShipHatch.ForOpenSeat(seat)
+                : ShipHatch.Find(tuples, d.Width, d.Height, d.Length, SpaceDoors.HatchOf(d), ownerDoors);
 
             // Tail FX: the glowing marker that pulses on an EVA ("board here"). #2587: on the stern wall under the hatch;
             // the hull's global rear only when no wall was found — a leaf behind the stern used to push it into space.
@@ -603,8 +605,10 @@ namespace BlocksBeyondTheStars.Client
             if (_shipVox != null)
             {
                 BuildVoxChunks(_shipVox, _shipCells, _shipCentre,
-                    ShipMeshBuilder.HullPaint(Game.Content, Rgb(Game.HullRgb)), _shipMods, _shipShapes); // hull paint (item 32) + authored dye/shape
+                    ShipMeshBuilder.HullPaint(Game.Content, Rgb(Game.HullRgb)), _shipMods, _shipShapes, // hull paint (item 32) + authored dye/shape
+                    HullDetails.PlanFor(Game.Content, _shipCells, _shipMods, _shipShapes)); // #4763, #4764: bells and plates
                 _appliedHullRgb = Game.HullRgb;
+                OpenCockpitPilot.Attach(_shipVox.parent.gameObject, Game.Content, _shipCells, _shipShapes, _shipCentre)?.Own(Game); // #4785
             }
         }
 

@@ -69,7 +69,7 @@ namespace BlocksBeyondTheStars.Client
         public string pose = "";
 
         // Still shots (#2765): a still is a one-frame clip (lengthSeconds × fps = 1); capture-stills.ps1 copies its
-        // frames/frame_00001.png out. HUD-free clips (hud = false) also hide the first-person hand and the block
+        // frames/*.png out (several for vistaViews, siteYaws and eachSpecies below). HUD-free clips (hud = false) also hide the first-person hand and the block
         // selection frame. Two more recording-camera moves for stills:
         //   rig     — the camera sits camHeight metres above the player's eye, camBack behind it and camSide to its right,
         //             looking along the player's heading, camPitch degrees below the horizon (negative = up)
@@ -82,6 +82,11 @@ namespace BlocksBeyondTheStars.Client
         public float camSide;
         public float camPitch;
         public float fov;                      // the recording camera's vertical field of view in degrees; 0 = the view's
+        public float[] starDistances;          // space: one frame per entry (fps × lengthSeconds = their number), the ship that far from the star's middle, facing it
+        public float starSide;                 // space: the ship's way round the star, degrees off the line from the launch point
+        public float starLook;                 // space: heading off the star, degrees
+        public bool waterStage;                // a stream in steps, a pool under a ceiling and a fall, built before the player
+        public bool lamp;                      // the headlamp is lit
         public bool astronaut;                 // third person: the player's avatar stands in the world (seen by a rig)
         public string subject = "";            // creature | giant — what the "subject" camera frames
         public float subjectFill = 0.38f;
@@ -116,6 +121,29 @@ namespace BlocksBeyondTheStars.Client
         // "twice" to show every animal first with the old body and then with the new one (frames 2n−1 and 2n). The row decides
         // the number of frames, not lengthSeconds. Pick an open, dry planet and a narrow lens (fov 35–40).
         public string[] parade;
+
+        // A VEGA line on screen (HUD clips): the locale key of a line VEGA says right before recording — the same panel and
+        // typing a server line gets; "" = none (the default — every other VEGA speech is dismissed for a capture). Pick a line
+        // without a {0} slot. vegaSeconds is how long the line types before the first frame.
+        public string vegaLine = "";
+        public float vegaSeconds = 4f;
+
+        // World rule at creation: the planet enemies (0 Off, 1 Rare, 2 Normal, 3 Frequent); -1 = the capture default (Off). A
+        // guardian giant only wakes where planet machines are active, so a boss shot asks for 2.
+        public int planetEnemies = -1;
+        public int giantWrecks = -1; // world option at creation: how often giant ship wrecks lie on planets (index of the option's steps); -1 = default
+
+        // Several stills of one world in one run, one per frame (ClipDirector.Views.cs). vistaViews: the N best, clearly different
+        // "vista" spots (pose vista). siteYaws: camera "site" — headings from which the site is framed whole; its box is siteBox
+        // (offset x,y,z of its middle from the player, then width, height, length) or the built blocks within siteRadius.
+        // hoverHeight: a HUD clip whose player hovers that high over the pose, looking camPitch degrees down.
+        public int vistaViews;
+        public float[] siteYaws;
+        public float[] siteBox;
+        public string siteOf = "";              // "giant": the awake guardian giant is the site (its box follows it)
+        public int siteRadius;
+        public float siteFill;
+        public float hoverHeight;
     }
 
     /// <summary>

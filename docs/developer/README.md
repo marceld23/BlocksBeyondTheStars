@@ -254,6 +254,8 @@ refreshed 2026-10-23.
   onboarding state, older clients, how to add a chapter.
 - [CUTSCENES.md](CUTSCENES.md) — data-driven cutscenes: the `cutscenes.json` format (tiers, shots, cameras, captions,
   options), the pack bindings, validation, the wire messages, the per-player seen ledger, pacing and SP/MP rules.
+- [INTRO_FILM_SET.md](INTRO_FILM_SET.md) — the landscape of the start film (#4770): the baked piece of a world, how to bake and check
+  it, its place, light and cameras, and the client stage that draws it.
 - [STORY_PACK_AUTHORING.md](STORY_PACK_AUTHORING.md) — **writing a story pack** (a side story, a tutorial chapter) as
   data only: folder layout, kinds and scopes, the manifest, several storylines at once, conditions, events, cutscenes,
   texts and languages, the WebGL list, validation, what still needs C#, the limits of v1 — with the pilot side story
@@ -275,6 +277,10 @@ refreshed 2026-10-23.
 ## Tooling & editors
 
 - [SHIP_TYPE_EDITOR.md](SHIP_TYPE_EDITOR.md) — the in-game ship-type editor.
+- [SHIP_TRIMS.md](SHIP_TRIMS.md) — the slopes, stripes and small parts of the ready-made ships: one data file per hull laid
+  over the unchanged layout, for flying ships, wrecks, the menu and the editor (#4762).
+- [OPEN_COCKPIT_SHIPS.md](OPEN_COCKPIT_SHIPS.md) — ships with an open cockpit (#4784): what the hull needs, where any ship's
+  pilot arrives (#4782), and which rules differ without a cabin.
 - [STATION_SETTLEMENT_EDITOR.md](STATION_SETTLEMENT_EDITOR.md) — the station/settlement structure editor.
 - [STRUCTURE_PIPELINE.md](STRUCTURE_PIPELINE.md) — how every built structure gets into a world: sources, ruin pass,
   placement rules, footprints, records, generator entries, user ships, layout wrecks.

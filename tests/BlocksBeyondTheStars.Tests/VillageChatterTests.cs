@@ -80,12 +80,14 @@ public sealed class VillageChatterTests
         Assert.Equal(en1.GreetingId, de1.GreetingId);
         Assert.NotEqual(0, en1.GreetingId);
         Assert.Equal(NpcGestures.None, en1.Gesture);
+        Assert.Equal((second, second), (en1.To, de1.To)); // #4780: whom the line is said to, so the two look at each other
 
         // Line 2 by the other speaker, addressing the first by name.
         NextLine(w);
         var en2 = ChatterTo(w, w.Player)[1];
         var de2 = ChatterTo(w, german)[1];
         Assert.Equal(second, en2.NpcId);
+        Assert.Equal((first, first), (en2.To, de2.To));
         Assert.Equal($"Yes please! Thanks, {NameOf(w, first)}!", en2.Text);
         Assert.Equal($"Ja, bitte! Danke, {NameOf(w, first)}!", de2.Text);
         Assert.NotEqual(en1.GreetingId, en2.GreetingId);

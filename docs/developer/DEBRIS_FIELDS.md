@@ -175,7 +175,8 @@ saucers and cruisers get the generic dark palette. Combat fragments carry an emp
 
 ## 8. Raiders with real hulls (#2357) — `GameServerBanditShips`
 
-`SpawnBanditShip` picks a design (`PickRaiderDesign`: every content ship with a layout except the starter, weighted
+`SpawnBanditShip` picks a design (`PickRaiderDesign`: every content ship with a layout except the starter,
+the wreck-only ships and the ships with an [open cockpit](OPEN_COCKPIT_SHIPS.md), weighted
 `600 − cells` so a scout is common and a hammerhead rare), builds it with the trader path
 (`BuildNpcShipStructure(RaiderStructureId(id), key)` → structure `ship:bandit:<entityId>`, kind `ship`, ownerless),
 dyes it (`ApplyRaiderLivery`: every tintable plating cell near-black `0x33313A`, the outermost cells of each upper row

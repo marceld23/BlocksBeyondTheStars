@@ -17,6 +17,23 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     public sealed partial class SpaceView
     {
+        /// <summary>Capture hook (<see cref="ClipSpec.starDistances"/>): the ship at a distance from the star's middle, on the line from the
+        /// launch point turned by <paramref name="side"/> degrees, with the star ahead (<paramref name="look"/> degrees off it).</summary>
+        public void CaptureAtStar(float distance, float side, float look)
+        {
+            if (!_hasStar || _ship == null)
+            {
+                Debug.LogWarning("[Clip] There is no star to stand before.");
+                return;
+            }
+
+            Vector3 outward = Quaternion.Euler(0f, side, 0f) * (-_starLocal).normalized;
+            _ship.transform.localPosition = _starLocal + (outward * distance);
+            _yaw = (Mathf.Atan2(-outward.x, -outward.z) * Mathf.Rad2Deg) + look;
+            _pitch = 0f;
+            Debug.Log($"[Clip] star at {_starLocal}, ship asked {distance}, keep-out {_keepOut.Count}, bounds {_bounds}");
+        }
+
         /// <summary>Automation/capture hook (<see cref="ScreenshotDirector"/>): force the flight heading so the
         /// marketing vantage shots differ. Safe because in manual flight <c>_yaw</c> only changes from mouse
         /// input, which is absent during an unattended capture run.</summary>

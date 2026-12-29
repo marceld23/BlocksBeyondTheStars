@@ -85,7 +85,8 @@ public sealed class SpaceWreckLayoutTests : IDisposable
     private static WreckStructure LayoutHull(SvGameServer server, string bodyId, string ship)
     {
         var design = Content.GetShip(ship)!;
-        return WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!, WreckSeed(server, bodyId), Content, groundRow: -1);
+        return WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!, WreckSeed(server, bodyId), Content, groundRow: -1,
+            trim: server.Metadata.SpaceWreckTrims.Contains(bodyId) ? Content.GetShipTrim(ship) : null); // #4767
     }
 
     [Fact]
@@ -107,7 +108,7 @@ public sealed class SpaceWreckLayoutTests : IDisposable
 
         // Another design pinned in the save without a fingerprint (as if the pool had changed under it, pinned before the
         // fingerprint was): the pin wins on the next start, and the layout it stands as is pinned now.
-        string other = Content.Ships.Values.Where(s => s.Key != pinned && Content.GetShipLayout(s.Layout) is not null)
+        string other = Content.Ships.Values.Where(s => s.Key != pinned && s.InSharedPools && Content.GetShipLayout(s.Layout) is not null)
             .OrderBy(s => s.Key, StringComparer.Ordinal).First().Key;
         EditMeta(name, meta =>
         {
@@ -165,7 +166,7 @@ public sealed class SpaceWreckLayoutTests : IDisposable
 
             long seed = WreckSeed(server, wreck.Id);
             var rng = new Random(unchecked((int)(seed ^ (seed >> 32))));
-            var designs = Content.Ships.Values.OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
+            var designs = Content.Ships.Values.Where(d => d.InSharedPools).OrderBy(d => d.Key, StringComparer.Ordinal).ToList();
             var box = WreckGenerator.Generate(designs[rng.Next(designs.Count)], seed, Content);
             Assert.Equal(Blocks(box), server.StructureBlockCountForTest(wreck.Id));
             server.Stop();

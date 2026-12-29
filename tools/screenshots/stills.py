@@ -4,12 +4,12 @@
 # ///
 """Contact sheets and publishing for the HUD-free world stills (scripts/capture-stills.ps1, #2765).
 
-  sheets   One contact sheet per shot folder (<stills>/<name>/<name>__<seed>.png) into <stills>/_sheets/<name>.jpg,
+  sheets   One contact sheet per shot folder (<stills>/<name>/<name>__<seed>[v<n>].png) into <stills>/_sheets/<name>.jpg,
            plus _sheets/index.jpg with every shot's best-scoring variant. Each thumbnail is labelled with its seed and
            a rough quality score; a nearly black, washed-out or single-colour frame (a failed pose, a frame inside a
            block) scores low. The score only orders the variants — the pick is made by eye.
-  publish  Writes the manifest's picks ("pick": <seed> per entry; 0 = not picked yet) as JPEGs to
-           <out>/<name>.jpg — the files the README gallery links.
+  publish  Writes the manifest's picks ("pick": <seed>, or "<seed>v<n>" for the n-th view of a run that takes
+           several; 0 = not picked yet) as JPEGs to <out>/<name>.jpg — the files the README gallery links.
 
   uv run tools/screenshots/stills.py sheets  --stills marketing/stills
   uv run tools/screenshots/stills.py publish --manifest scripts/shot-manifests/marketing.json \

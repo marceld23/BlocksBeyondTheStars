@@ -44,17 +44,9 @@ namespace BlocksBeyondTheStars.Client
         /// the browser has one thread and paints them in turn, at half the size like every light device.</summary>
         private static Texture2D[] HeapSilhouettes()
         {
-            int tall = HighDetails.DesktopClass ? 256 : 128;
-            var pixels = new Color32[12][];
-#if UNITY_WEBGL && !UNITY_EDITOR
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = SilhouettePixels(i, tall);
-            }
-#else
-            System.Threading.Tasks.Parallel.For(0, pixels.Length, i => pixels[i] = SilhouettePixels(i, tall));
-#endif
-
+            int tall = HeapTall;
+            var pixels = _ahead?.GetAwaiter().GetResult() ?? Paint(tall);
+            _ahead = null;
             var textures = new Texture2D[pixels.Length];
             for (int i = 0; i < textures.Length; i++)
             {
@@ -72,6 +64,35 @@ namespace BlocksBeyondTheStars.Client
 
             CloudShapes.Build(pixels, Heaps, tall); // the water mirrors the same outlines
             return textures;
+        }
+
+        private static int HeapTall => HighDetails.DesktopClass ? 256 : 128;
+
+        private static System.Threading.Tasks.Task<Color32[][]> _ahead;
+
+        /// <summary>Paints them on workers for the next clouds that wake: those of the start film wake between two of its pictures,
+        /// where up to a second of painting would stop it.</summary>
+        internal static void PaintAhead()
+        {
+            int tall = HeapTall;
+            _ahead ??= System.Threading.Tasks.Task.Run(() => Paint(tall));
+        }
+
+        /// <summary>Whether the next clouds find their silhouettes painted, or nobody asked for that.</summary>
+        internal static bool PaintedAhead => _ahead?.IsCompleted ?? true;
+
+        private static Color32[][] Paint(int tall)
+        {
+            var pixels = new Color32[12][];
+#if UNITY_WEBGL && !UNITY_EDITOR
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = SilhouettePixels(i, tall);
+            }
+#else
+            System.Threading.Tasks.Parallel.For(0, pixels.Length, i => pixels[i] = SilhouettePixels(i, tall));
+#endif
+            return pixels;
         }
 
         /// <summary>The pixels of silhouette <paramref name="i"/>: six cumulus (twice as wide as high), three banks (four times)

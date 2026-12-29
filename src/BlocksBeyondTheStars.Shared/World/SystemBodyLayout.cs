@@ -22,7 +22,7 @@ public static class SystemBodyLayout
     /// disagree about where "at that asteroid" is.
     /// <para>History: 0.30 until 2026-06 ("a slog"), 0.16 until 2026-09 ("planets huddle" — one planet in
     /// ten had barely a planet-width of empty space to its neighbour). 0.24 (#1600) trades a longer hop
-    /// (nearest planet ≈ 20 s instead of 13 s in the starter ship) for roughly twice the room.</para></summary>
+    /// (nearest planet ≈ 20 s instead of 13 s in the starter ship) for roughly twice the room. The orbits start farther out since #4757, which makes the hop about 15 % longer.</para></summary>
     public const float FlightViewScale = 0.24f;
 
     /// <summary>Smallest clear space between two bodies' surfaces, in flight-view units. Deliberately

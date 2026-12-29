@@ -109,6 +109,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The extra boxes, each in the frame of its pivot.</summary>
         public IReadOnlyList<TownLifePart> Parts { get; }
 
+        /// <summary>Whether a pair of glasses sits before the eyes.</summary>
+        public bool HasGlasses => Parts.Any(p => p.Name.StartsWith("Glasses", StringComparison.Ordinal));
+
         /// <summary>The three look ids.</summary>
         public static IReadOnlyCollection<string> Keys => All.Keys;
 

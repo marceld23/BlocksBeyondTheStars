@@ -127,7 +127,7 @@ namespace BlocksBeyondTheStars.Client
         private static bool CtrlHeld() => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
         /// <summary>Place / remove / turn. Mouse: a left click uses the card's tool (#3691), the middle button removes as
-        /// before, Delete or X remove the block under the pointer, R turns the brush. Pad in the viewport: A uses the tool,
+        /// before, Delete or X remove the block under the pointer, R turns the brush, T tips it. Pad in the viewport: A uses the tool,
         /// X removes, Y turns, the d-pad steps the palette.</summary>
         private void HandleBuildInput(bool typing, bool flying, bool padViewport)
         {
@@ -160,7 +160,12 @@ namespace BlocksBeyondTheStars.Client
             bool turnKey = !typing && !_mouseOverUi && !CtrlHeld() && Input.GetKeyDown(KeyCode.R);
             if (turnKey || (padViewport && InputMap.PadDown(PadButton.Y)))
             {
-                SetOrient(_brushOrient + 1);
+                _turn.SetTurn(_turn.Turn + 1);
+            }
+
+            if (!typing && !_mouseOverUi && !CtrlHeld() && Input.GetKeyDown(KeyCode.T))
+            {
+                _turn.SetTip(_turn.Tip + 1); // #4761: the six sides a form can stand on
             }
         }
 

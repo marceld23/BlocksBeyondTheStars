@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
 
@@ -143,7 +144,7 @@ namespace BlocksBeyondTheStars.Client
             bool fighting = hostile && !Game.Aboard && !en.Down; // a player safe in the ship is not stalked (see Update)
             avatar.SetStance(!fighting ? PlayerAvatar.Stance.None
                 : en.IsGunner ? PlayerAvatar.Stance.Aim : PlayerAvatar.Stance.Brandish);
-            avatar.SetLookYaw(fighting ? 0f : float.NaN);
+            LookFighting(en, avatar, fighting);
 
             if (Game.WorldTime < en.AttackUntil && !Mathf.Approximately(rig.AttackSeen, en.AttackUntil))
             {
@@ -172,6 +173,24 @@ namespace BlocksBeyondTheStars.Client
 
             rig.Lean.localRotation = Quaternion.Euler(lean - (BanditFallPitch * rig.Fall), 0f, 0f);
             rig.Lean.localPosition = Vector3.up * (BanditFallLift * rig.Fall); // the back rests on the ground, not in it
+        }
+
+        /// <summary>#4781: a robber who fights has the brows down and head and eyes on the player, also up a wall and down a hole; a hit
+        /// opens the eyes for a moment. The mask covers the rest.</summary>
+        private void LookFighting(Entry en, PlayerAvatar avatar, bool fighting)
+        {
+            bool hit = Game.WorldTime < en.FlinchUntil && !en.Down;
+            avatar.Face.SetMood(hit ? FaceMood.Surprised : fighting ? FaceMood.Annoyed : FaceMood.Neutral);
+            float yaw = 0f, pitch = 0f;
+            if (fighting)
+            {
+                var body = en.Root.transform;
+                var d = Game.PlayerPosition + (Vector3.up * 1.5f) - (body.position + (Vector3.up * (1.6f * body.localScale.y)));
+                AvatarGestures.HeadLook(body.eulerAngles.y, d.x, d.y, d.z, out yaw, out pitch);
+            }
+
+            avatar.SetLookYaw(fighting ? yaw : float.NaN);
+            avatar.SetLookPitch(pitch);
         }
 
         /// <summary>#4481: how far back a knocked-down robber tips (degrees) and how high his pivot rises as he lies.</summary>

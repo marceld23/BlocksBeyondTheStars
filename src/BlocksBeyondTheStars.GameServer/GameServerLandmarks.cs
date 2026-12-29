@@ -115,6 +115,9 @@ public sealed partial class GameServer
         /// template made for a newer generation (one of the school club's giants: millions of cells as block edits would
         /// stall the tick and bloat the save).</summary>
         public bool ForceOverlay;
+
+        /// <summary>#4766: a giant wreck built with its ship's trim (its record's <c>trim=1</c>).</summary>
+        public bool Trimmed;
     }
 
     private List<LandmarkInstance> _landmarks => _worlds.Active.Landmarks;

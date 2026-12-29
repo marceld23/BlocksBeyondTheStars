@@ -346,7 +346,8 @@ by the desktop client on Medium and High for the relief up close). Nine — `san
 (Pillow) from the AI-generated item icons above plus drawn grid, wire, lamp and door shapes; same OpenAI usage terms
 for the icon parts.
 
-**Avatar/creature textures:** `client/Assets/Resources/textures/avatar_*.bytes` (suit/armor/visor/skin, plus the titanium plates `avatar_armor_titan` and the glider fabric `avatar_glider`, #2294/#2296)
+**Avatar/creature textures:** `client/Assets/Resources/textures/avatar_*.bytes` (suit/armor/visor/skin, plus the titanium plates `avatar_armor_titan` and the glider fabric `avatar_glider`, #2294/#2296;
+the seams of the clothes, `avatar_cloth_body` and `avatar_cloth_arm`, are drawn by `tools/ai-assets/draw_avatar_cloth.py`, no model call, #4777)
 and `creature_*.bytes` (the hide tiles: scales/fur/chitin/hide/slime/feathers/spots/stripes/warty/plated/finned/tentacled,
 the skin-variety set mossy/crystalline/metallic/banded/shaggy/spined/mottled/iridescent/barkskin/veined, the school-club
 flowerling's `creature_petal`, #1760, the bipeds' smooth `creature_skin`, #2083, the sky giant's and leviathan's

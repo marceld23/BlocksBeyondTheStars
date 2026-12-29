@@ -45,7 +45,7 @@ public sealed class StructureWriterGoldenTests : IDisposable
 
     private static readonly Dictionary<string, string> Pins = new(StringComparer.Ordinal)
     {
-        ["hunter_camp:edits"] = "c6d1356103eec359",
+        ["hunter_camp:edits"] = "d127e6e13f101fd3", // #4766: the shuttle got its slopes and small parts (was c6d1356103eec359)
         ["guardian_core:edits"] = "9f1c68244f435db0",
     };
 

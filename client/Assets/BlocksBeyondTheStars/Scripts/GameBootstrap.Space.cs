@@ -108,15 +108,26 @@ namespace BlocksBeyondTheStars.Client
             return null;
         }
 
+        /// <summary>#4784: standing or sitting in a ship with an open cockpit, on a planet or out in space. It gives air, but no roof.
+        /// In the flight view and on a spacewalk this is false.</summary>
+        public bool InOpenCockpit => Aboard && !SpaceViewActive && !InEva
+            && LandedShipBoundsAt(Mathf.FloorToInt(PlayerPosition.x), Mathf.FloorToInt(PlayerPosition.y), Mathf.FloorToInt(PlayerPosition.z), out _) is { } hull
+            && hull.OpenCockpit(Content);
+
+        /// <summary>#4784: aboard and under a roof. What light, weather and sound ask; who gives the air is <see cref="Aboard"/>.</summary>
+        public bool InCabin => ShipShelter.InCabin(Aboard, InOpenCockpit);
+
         /// <summary>True when a parked ship's bounding box roofs this column above the given height — a cheap
-        /// cover test so weather treats ship roofs like solid cover without scanning cells.</summary>
+        /// cover test so weather treats ship roofs like solid cover without scanning cells. A ship with an open cockpit
+        /// (#4784) roofs only what lies under its blocks.</summary>
         public bool LandedShipCovers(int x, int y, int z)
         {
             foreach (var s in LandedShips.Values)
             {
                 int dx = WorldConstants.WrapDeltaX(x - s.Origin.X, Circumference);
                 if (dx >= -2 && dx <= s.Width + 2 && z >= s.Origin.Z - 2 && z <= s.Origin.Z + s.Length + 2
-                    && y < s.Origin.Y + s.Height)
+                    && y < s.Origin.Y + s.Height
+                    && (!s.OpenCockpit(Content) || ShipShelter.RoofedAt(s.Cells, dx, y - s.Origin.Y, z - s.Origin.Z, s.Height + 1)))
                 {
                     return true;
                 }

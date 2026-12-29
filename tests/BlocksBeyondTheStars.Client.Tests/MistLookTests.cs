@@ -388,7 +388,11 @@ public sealed class MistLookTests
             .Where(f => File.ReadAllText(f).Contains("RenderSettings.fogColor", StringComparison.Ordinal))
             .Select(f => Path.GetFileName(f))
             .ToArray();
-        Assert.Equal(OnlyFogWriter, writers);
+        // The first-start film's keeper remembers the engine's fog and puts the same values back; it makes none of its own.
+        Assert.Equal(OnlyFogWriter, writers.Where(f => f != "ShaderGlobalsKeeper.cs"));
+        string keeper = File.ReadAllText(Path.Combine(scripts, "ShaderGlobalsKeeper.cs"));
+        Assert.Contains("_fog = (RenderSettings.fog, RenderSettings.fogMode, RenderSettings.fogColor,", keeper, StringComparison.Ordinal);
+        Assert.Contains("RenderSettings.fogStartDistance, RenderSettings.fogEndDistance) = _fog;", keeper, StringComparison.Ordinal);
         Assert.DoesNotContain("RenderSettings.fog", File.ReadAllText(Path.Combine(scripts, "WeatherFx3D.cs")), StringComparison.Ordinal);
         Assert.DoesNotContain("MistFor(", File.ReadAllText(Path.Combine(scripts, "Sky.cs")), StringComparison.Ordinal);
         Assert.Contains("env.MistAmount", File.ReadAllText(Path.Combine(scripts, "Sky.Mist.cs")), StringComparison.Ordinal);

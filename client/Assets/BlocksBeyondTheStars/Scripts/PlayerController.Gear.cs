@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The suit lamp is lit: switched on AND worn (taking it off darkens it; wearing it again relights it). #3339:
         /// any lamp the lamp key switches — the suit lamp or the Ressaw lamp (<see cref="GameBootstrap.WearsLamp"/>).</summary>
-        public bool LampOn => _lampOn && WearsLamp();
+        public bool LampOn => (_lampOn && WearsLamp()) || (_capture != null && _capture.LampLit);
 
         /// <summary>#3339: a lamp is worn — the suit lamp, or a night-sight lamp whose night sight the server keeps running
         /// while it shines.</summary>
@@ -130,7 +130,7 @@ namespace BlocksBeyondTheStars.Client
         /// (ADR 0003, <see cref="Headlamp"/>), placed in <see cref="PublishLamp"/> once the camera has moved this frame.</summary>
         private void UpdateLamp()
         {
-            bool on = _lampOn && Camera != null && WearsLamp(); // #3339: the Ressaw lamp shines too
+            bool on = LampOn && Camera != null; // #3339: the Ressaw lamp shines too
             _lampLit = on && !(Game != null && Game.CinematicCameraActive);
             if (!_lampLit)
             {

@@ -18,6 +18,7 @@ public enum ShapePart : byte
     Headboard = 4,
     Footboard = 5,
     Rim = 6,       // the flower pot's rim (BlockShape.Pot's body is Body)
+    Slope = 7,     // the slanted faces of the ramps and the side triangles they cut (#4761): never a whole picture
 }
 
 /// <summary>Which way a face of a form looks in the form's OWN frame, before yaw and tilt — so a ladder plate's big
@@ -38,12 +39,12 @@ public enum FaceSide : byte
 public static class ShapeParts
 {
     /// <summary>Number of <see cref="ShapePart"/> values (table size for per-part lookups).</summary>
-    public const int PartCount = 7;
+    public const int PartCount = 8;
 
     /// <summary>Number of <see cref="FaceSide"/> values.</summary>
     public const int SideCount = 4;
 
-    private static readonly string[] PartNames = { "body", "bed_head", "bed_foot", "pillow", "headboard", "footboard", "rim" };
+    private static readonly string[] PartNames = { "body", "bed_head", "bed_foot", "pillow", "headboard", "footboard", "rim", "slope" };
     private static readonly string[] SideNames = { "top", "bottom", "side", "front" };
 
     /// <summary>The data name of a part, e.g. <c>"bed_head"</c>.</summary>

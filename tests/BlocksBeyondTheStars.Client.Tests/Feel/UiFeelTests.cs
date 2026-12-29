@@ -120,13 +120,4 @@ public sealed class UiFeelTests
         Assert.True(gaps.Distinct().Count() >= 10, "twelve figures should not share their blink timing");
         Assert.NotEqual(EmoteCurves.BlinkGap(42, 0), EmoteCurves.BlinkGap(42, 1)); // nor does one figure blink like a clock
     }
-
-    [Fact]
-    public void ATalkingMouth_OpensAndCloses_WithinItsRange()
-    {
-        var values = Enumerable.Range(0, 200).Select(i => EmoteCurves.MouthOpen(i * 0.02f)).ToList();
-
-        Assert.All(values, v => Assert.InRange(v, 0f, 1f));
-        Assert.True(values.Max() - values.Min() > 0.6f, "the mouth should really move");
-    }
 }

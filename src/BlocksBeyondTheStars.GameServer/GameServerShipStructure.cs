@@ -132,7 +132,7 @@ public sealed partial class GameServer
     /// <summary>Pre-resolves a landed structure's gameplay anchors (stations, doors, heal-tank) from its
     /// structure-local cells + the world origin — shared by pad parking, the construction site and the
     /// commissioning hand-over (which parks the new ship at the build spot instead of a pad, #948).</summary>
-    private static void DeriveLandedAnchors(LandedShip rec)
+    private void DeriveLandedAnchors(LandedShip rec)
     {
         var s = rec.Structure;
         rec.Stations.Clear();
@@ -152,64 +152,8 @@ public sealed partial class GameServer
                 new Vector3f(rec.Origin.X + cell.X + 0.5f, rec.Origin.Y + cell.Y, rec.Origin.Z + cell.Z + 0.5f)));
         }
 
-        rec.HealTank = ResolveHealTank(s, rec.Origin);
+        rec.HealTank = ShipArrival.PointOf(s, rec.Origin, _content); // #4782: the medbay, else a place where one can stand
     }
-
-    /// <summary>The heal-tank / respawn spot of a parked ship. A layout ship's medbay marks the tank; the
-    /// player is put on the walkway cell BESIDE it (floor under the feet, two free cells above) rather than
-    /// on top of the block: the room's ceiling lamp hangs exactly over every station cell (#779), so a
-    /// player stood on the medbay had their head inside that lamp on every layout ship — "still in the
-    /// wall in the hauler" after the #1247 reseat (#1259). Falls back to the top of the medbay when it has
-    /// the headroom, then to the cabin centre (the code-box starter has no medbay cell at all).</summary>
-    private static Vector3f ResolveHealTank(SpaceStructure s, Vector3i origin)
-    {
-        if (s.MedbayCell is { } mb)
-        {
-            if (HealTankFeetCell(s) is { } feet)
-            {
-                return new Vector3f(origin.X + feet.X + 0.5f, origin.Y + feet.Y, origin.Z + feet.Z + 0.5f);
-            }
-
-            var top = new Vector3i(mb.X, mb.Y + 1, mb.Z);
-            if (StandingRoom(s, top))
-            {
-                return new Vector3f(origin.X + top.X + 0.5f, origin.Y + top.Y, origin.Z + top.Z + 0.5f);
-            }
-        }
-
-        return new Vector3f(origin.X + s.Width / 2 + 0.5f, origin.Y + 1f, origin.Z + s.Length / 2 + 0.5f);
-    }
-
-    /// <summary>The walkway cell beside the medbay a respawning player is put on, or null when the design has
-    /// no medbay or no free side. Split out of <see cref="ResolveHealTank"/> so the ship builder can keep that
-    /// cell free of furniture (#1941: the bed's foot half must not land on the respawn spot).</summary>
-    internal static Vector3i? HealTankFeetCell(SpaceStructure s)
-    {
-        if (s.MedbayCell is not { } mb)
-        {
-            return null;
-        }
-
-        foreach (var d in HealTankSides)
-        {
-            var feet = new Vector3i(mb.X + d.X, mb.Y, mb.Z + d.Z);
-            if (StandingRoom(s, feet) && !s.Get(new Vector3i(feet.X, feet.Y - 1, feet.Z)).IsAir)
-            {
-                return feet;
-            }
-        }
-
-        return null;
-    }
-
-    private static readonly Vector3i[] HealTankSides =
-    {
-        new(1, 0, 0), new(-1, 0, 0), new(0, 0, 1), new(0, 0, -1),
-    };
-
-    /// <summary>Feet + head cell free — the player capsule is under two blocks tall.</summary>
-    private static bool StandingRoom(SpaceStructure s, Vector3i feet)
-        => s.Get(feet).IsAir && s.Get(new Vector3i(feet.X, feet.Y + 1, feet.Z)).IsAir;
 
     /// <summary>Test/inspection: the world cell of a player's parked ship's structure-local origin.</summary>
     public Vector3i ShipOriginOf(string playerId) => _worlds.Active.LandedFor(playerId).Origin;
@@ -820,7 +764,7 @@ public sealed partial class GameServer
             // #2120: stepping into an extension of your own ship that is not sealed — say why the air is gone.
             if (!aboard && InShipInterior(session.State.PlayerId) && WithinShipExtents(visited ?? CurLanded, session.State.Position, 0f))
             {
-                Send(session, new ServerMessage { Text = "@srv.ship.extension_unsealed" });
+                Send(session, new ServerMessage { Text = visited is null ? NoShipAirLine(session) : "@srv.ship.extension_unsealed" });
             }
         }
     }

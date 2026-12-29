@@ -123,6 +123,7 @@ public sealed partial class GameServer
         public LocomotionState Loco; // stop-and-go loiter/stroll state
         public TickVelocity TickVel; // #2666: the real velocity over the last tick — the client's interpolation tangent
         public float? FaceGoal;      // #2666: the yaw the NPC is turning toward (radians); null = hold its facing
+        public readonly NpcBodyTurn Turn = new(); // #4780: how it turns there, and the direction of its chair
 
         // --- #1865: base residents ---
         public int BaseSlot; // 0 = the base's founding settler; 1..4 = the residents its beds brought
@@ -445,7 +446,7 @@ public sealed partial class GameServer
             // #2666: every look-at below only sets where the NPC turns to; the body turns there at a person's pace.
             TurnNpcToFaceGoal(npc, moveDt);
 
-            // #1867: someone sitting on a chair or lying in bed stays put (a seated one still looks at a visitor).
+            // #1867: someone sitting on a chair or lying in bed stays put (on a crate it still turns to a visitor, #4780).
             if (npc.Pose != 0)
             {
                 if (npc.Pose == 1 && TalkPartner(npc) is { } tablemate)
@@ -497,8 +498,7 @@ public sealed partial class GameServer
             // walkers don't greet).
             if (_uptime < npc.AttendUntil && npc.Goal is null)
             {
-                npc.FaceGoal = (float)System.Math.Atan2(
-                    WorldConstants.WrapDeltaX((double)npc.AttendPos.X - npc.Pos.X, _world.Circumference), npc.AttendPos.Z - npc.Pos.Z);
+                FaceTowards(npc, npc.AttendPos);
                 continue;
             }
 
@@ -593,34 +593,10 @@ public sealed partial class GameServer
                 npc.Loco.ModeTimer = 0f; // blocked by a wall → re-pick a heading next tick rather than pushing in
             }
 
-            // Face the nearest player if one is close; else face the way it's walking (and keep the last facing
-            // while standing still, so a paused NPC doesn't snap back to a default heading).
-            // Someone walking somewhere (#1866) looks where they are going, not over the shoulder at a passer-by.
-            var nearest = following ? null : NearestPlayerPosition(targets, npc.Pos);
-            if (nearest is { } np && WrapDistSq(np, npc.Pos) <= NpcFaceRange * NpcFaceRange)
-            {
-                FaceTowards(npc, np);
-            }
-            else if (res.Moving)
-            {
-                // controller heading is math-convention (dirX=cos, dirZ=sin); NPC facing yaw is atan2(dirX, dirZ).
-                npc.FaceGoal = (float)System.Math.Atan2(System.Math.Cos(res.Facing), System.Math.Sin(res.Facing));
-            }
+            // Face the way it's walking; standing, keep the facing (a paused NPC doesn't snap back to a default heading) and turn
+            // late and calmly after a player close by (#4780, GameServerNpcTurn.cs).
+            FaceWhileIdling(npc, following ? null : NearestPlayerPosition(targets, npc.Pos), res.Moving, res.Facing);
         }
-    }
-
-    /// <summary>#2666: turns an NPC's body toward its <see cref="ServerNpc.FaceGoal"/> at <see cref="NpcFaceTurnRate"/> — a look at a
-    /// visitor, a neighbour or the way it walks used to snap the body round in one tick.</summary>
-    private static void TurnNpcToFaceGoal(ServerNpc npc, double dt)
-    {
-        if (npc.FaceGoal is not { } goal)
-        {
-            return;
-        }
-
-        float diff = (float)System.Math.IEEERemainder(goal - npc.Facing, 2 * System.Math.PI);
-        float step = NpcFaceTurnRate * (float)dt;
-        npc.Facing = System.Math.Abs(diff) <= step ? goal : npc.Facing + (System.Math.Sign(diff) * step);
     }
 
     /// <summary>Personal space between two people, as a fraction of their combined size (a 0.92–1.08 settler

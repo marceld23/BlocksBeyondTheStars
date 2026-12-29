@@ -22,6 +22,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
         // xyz = world-space direction TO the sun (set per-material each frame). w unused.
         _PhaseSunDir ("Sun Direction", Vector) = (0, 0, 1, 0)
         _Earthshine ("Night-side floor", Range(0, 0.4)) = 0.2
+        _NightGrey ("Night side toward moonlight (orbit view)", Range(0, 1)) = 0
         _TermSoft ("Terminator softness", Range(0.001, 0.4)) = 0.07
         _LimbDark ("Limb darkening", Range(0, 1)) = 0.35
         // 0 = pure sun-lit phase (space view + night surface). 1 = fully front-lit visible disc. The surface sky
@@ -89,6 +90,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 float _Detail;
                 float _Octaves;
                 float _Round;
+                float _NightGrey;
                 float4 _Vista;
             CBUFFER_END
 
@@ -317,7 +319,9 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
                 }
 
                 shade = lerp(shade, 1.0, _DayLight);
-                float3 col = _Color.rgb * ((tex + 0.06 * _Detail) * _Earthshine * night + tex * ((1.0 - _Earthshine) * shade));
+                // A picture that is mostly night (the start film): a pure deep blue has hardly any light of its own there, moonlight on water has.
+                float3 dark = lerp(tex, dot(tex, float3(0.2126, 0.7152, 0.0722)) * float3(0.70, 1.15, 1.50), _NightGrey * _Detail);
+                float3 col = _Color.rgb * ((dark + 0.06 * _Detail) * _Earthshine * night + tex * ((1.0 - _Earthshine) * shade));
                 // Limb darkening via the world-space view direction: bright at the disc centre (normal toward the
                 // camera), dimmer at the rim — a rounder read. (The old view-space-z form was inverted.)
                 float3 Vw = normalize(_WorldSpaceCameraPos - i.wp);

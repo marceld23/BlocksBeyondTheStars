@@ -257,7 +257,11 @@ the deep-water bed, the first landing on a planet in a session opens with the su
 Combat is inferred client-side (hull+shield drop while in space → 14 s window) and always uses the
 tense **synth** combat mood in both modes — the track library is intentionally all-calm. Music
 muffles underwater (low-pass), and rides `MusicVolume` while SFX/ambience stay independent on
-`SfxVolume`. The studio/title splash stings are left untouched (music is silent over the splash).
+`SfxVolume`. The studio/title splash stings are left untouched (music is silent over the splash). Only where the title
+ends the first-start film (#4769) the music goes on under it: one piece from the film's first picture into
+the menu. The film has a context of its own (`film`) with the menu's pool, and it always opens with the theme, `music_main_menu`. The film's own sounds (engine near and far, the star's hum; on the ground wind, surf, animals, the landing, crickets at the
+evening) are cues in its data, played by `FilmSounds` under `SfxVolume` and never louder than 0.45, so the music carries the film; all of
+them are existing clips.
 
 ## 12. Crystal Net devices (#2052 / #2058) — *ElevenLabs clips + procedural notes*
 

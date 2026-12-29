@@ -79,7 +79,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void PrepareShipFx(LandedShipModel model)
         {
-            _exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero);
+            _exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, model.Cells, Vector3.zero, model.Shapes);
             _dust = ShipCinematicFx.GroundColor(Game, CellBelow(model));
             if (_light != 0)
             {
@@ -118,6 +118,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             TouchdownShot();
+            ShowPilot();
             if (AtEye)
             {
                 FinishTouchdown();

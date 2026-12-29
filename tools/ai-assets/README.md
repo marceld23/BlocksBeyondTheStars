@@ -171,6 +171,9 @@ track's prompt and its pool).
   into a dark hollow and switches the warning light off (deterministic, no model), so both tiles show the same frame.
   The `sound_block` tile is turned into pure greys by a `POST_PROCESS` step of `gen_textures.py`: its colour is the glow
   the server stamps on each voxel.
+- **The figures' cloth** (#4777): `avatar_cloth_body` and `avatar_cloth_arm` are drawn by numbers, no model:
+  `uv run --no-project python draw_avatar_cloth.py` (`--check` compares the committed files). Greys only, because the figure's colour
+  is multiplied in; the seams must stay few and long, or a shirt reads as a wall.
 - **The Sounder world's singing plants** (#3358/#3363: `chime_reed`, `bell_bloom`, `bell_bloom_open`, `harp_vine`,
   `echo_flower`) follow the flora billboard pipeline above although their keys carry no `flora_` prefix: they are listed
   in `FOLIAGE`, `DARK_GROUND` and (all but the hanging harp vine) `ROOTED` of `bake_leaf_alpha.py`.

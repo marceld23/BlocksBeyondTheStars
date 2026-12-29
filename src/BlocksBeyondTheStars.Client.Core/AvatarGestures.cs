@@ -85,9 +85,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How far the startled arms go up (degrees of roll from hanging; the cheer's V is 150).</summary>
         public const float HandsUpLift = 172f;
 
-        /// <summary>How wide the mouth opens at a startle: its resting height times this.</summary>
-        public const float GaspMouth = 5f;
-
         /// <summary>The startle at progress <paramref name="c"/> (#3769): <c>Blend</c> throws both arms straight up — in over
         /// the first 10 %, held, down over the last 30 % — and <c>Gasp</c> (0..1) opens the mouth at once, holds it wide
         /// for the first 60 % and has it closed by 80 %. Both 0 at the ends and outside 0..1.</summary>

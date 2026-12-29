@@ -76,28 +76,31 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // scene has neither and kept its pins on every tier.
         // Re-pinned 2026-12-28 (the lower layers of open water, #4728): the synthetic scenes gained the water sides named in the classic
         // golden, on every tier. The records behind the new sides start at other vertices. Both feature scenes kept their pins.
+        // Re-pinned 2026-12-28 (hull paint on formed cells, #4761): the slopes and other formed cells of a ship wear the hull paint,
+        // so the geometry sums of the ship scene moved. Its vertex and triangle counts and its record sums are unchanged, the planet
+        // scenes kept their pins, and taking the thirteen slope entries out of the content changes no sum.
         internal static readonly Dictionary<string, (ulong Geometry, ulong Records)> Pinned = new Dictionary<string, (ulong Geometry, ulong Records)>
         {
             ["synthetic deep @ Potato"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
             ["synthetic surface @ Potato"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["synthetic surface, terrain forms @ Potato"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["features, planet @ Potato"] = (0x22020ac7c38ac950UL, 0xe499aa9ba971b056UL),
-            ["features, ship @ Potato"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
+            ["features, ship @ Potato"] = (0x6b51a450850badafUL, 0x7677704ef6b41ee3UL),
             ["synthetic deep @ Low"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
             ["synthetic surface @ Low"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["synthetic surface, terrain forms @ Low"] = (0xfd63d11b3e6d4e38UL, 0x165eb6f792342090UL),
             ["features, planet @ Low"] = (0x491ffcbd8911374bUL, 0x8b52de2b3b496031UL),
-            ["features, ship @ Low"] = (0x332bde0f9beec08fUL, 0x7677704ef6b41ee3UL),
+            ["features, ship @ Low"] = (0x6b51a450850badafUL, 0x7677704ef6b41ee3UL),
             ["synthetic deep @ Medium"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
             ["synthetic surface @ Medium"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["synthetic surface, terrain forms @ Medium"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["features, planet @ Medium"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
-            ["features, ship @ Medium"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
+            ["features, ship @ Medium"] = (0x0cfb14f943ff6038UL, 0x1a81b2314885e3e5UL),
             ["synthetic deep @ High"] = (0x601584520e700959UL, 0x00e07685f0ef9f35UL),
             ["synthetic surface @ High"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["synthetic surface, terrain forms @ High"] = (0xdc0b595683db5745UL, 0x0a43389a3525d5c9UL),
             ["features, planet @ High"] = (0xf616626b2c895d88UL, 0xfa4c8625cf89b974UL),
-            ["features, ship @ High"] = (0x1c83af9e689de834UL, 0x1a81b2314885e3e5UL),
+            ["features, ship @ High"] = (0x0cfb14f943ff6038UL, 0x1a81b2314885e3e5UL),
         };
 
         internal static readonly QualityPreset[] Tiers = { QualityPreset.Potato, QualityPreset.Low, QualityPreset.Medium, QualityPreset.High };

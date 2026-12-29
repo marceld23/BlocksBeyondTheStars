@@ -287,7 +287,9 @@ alien → crystal), decays it with the `hull` profile plus carbon scorch and a g
 terminal markers beside the station cells. The planet wreck's record carries the ship key and `src=layout;rev=1;fp=<hash>`;
 a changed or missing layout keeps the blocks and refuses repair and claim. Space wrecks pin their design in
 `WorldMetadata.SpaceWreckDesigns` and its layout's fingerprint in `WorldMetadata.SpaceWreckLayouts`; a layout changed since
-drifts as the box of that design (warned), a design that is gone as the box of the drawn one.
+drifts as the box of that design (warned), a design that is gone as the box of the drawn one. Since #4767 a new wreck also takes
+its ship's trim (slopes, dye, small parts) as a last layer that changes no block of the repair: `trim=1` in the record's line,
+`WorldMetadata.SpaceWreckTrims` in space; without the mark the wreck is rebuilt plain. See [SHIP_TRIMS.md](SHIP_TRIMS.md).
 
 **The quarters bed.** `ShipCellBlocks` maps the station to a bare `bed`, which is drawn as a cube. As its last step, without a
 random draw, the generator gives that cell the one-cell form (`PropShapes.BedSingleCell`) in the mask and in the decayed hull

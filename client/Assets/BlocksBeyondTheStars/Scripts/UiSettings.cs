@@ -116,6 +116,21 @@ namespace BlocksBeyondTheStars.Client
             return shown;
         }
 
+        /// <summary>Capture hook (<see cref="ScreenshotDirector"/> <c>-captureMenus</c>): shows category <paramref name="index"/>
+        /// as its button in the left-hand column would, on the open screen, else the one the screen opens on next.</summary>
+        internal static void CaptureSelectCategory(int index)
+        {
+            var category = (Category)Mathf.Clamp(index, 0, CategoryCount - 1);
+            if (s_open != null)
+            {
+                s_open.SelectCategory(category);
+            }
+            else
+            {
+                s_category = category;
+            }
+        }
+
         private void SelectCategory(Category category)
         {
             if (category == s_category)

@@ -884,6 +884,12 @@ public sealed partial class GameContent
             }
         }
 
+        // #4781: a face nobody knows would silently be none at all.
+        foreach (var mark in VillageLife.Faces.Where(m => LineFaces.Of(m.Value) == LineFaces.None))
+        {
+            problems.Add($"Village life: the line '{mark.Key}' has an unknown face '{mark.Value}' ({string.Join("|", LineFaces.All)}).");
+        }
+
         // #2604: the festival's present names real items in a sane amount, and its cheers are distinct line keys (whether
         // they resolve in English and German is VillageFestivalTests' job, like the chatter lines above).
         foreach (var gift in VillageLife.Festival.Gift)
@@ -924,17 +930,9 @@ public sealed partial class GameContent
         ValidateBoardStories(problems, RequireItem); // #3180
         ValidateLootTables(problems, RequireItem); // #3488
 
-        // #427: authored voxel ship layouts — a typo in a cell id once became hull silently (`?? iron_wall`), so name it here.
-        foreach (var layout in _shipLayouts.Values)
-        {
-            foreach (var cell in layout.Cells)
-            {
-                if (!IsKnownLayoutCell(cell)) // the same check drops a user ship's unknown cell (#3520)
-                {
-                    problems.Add($"Ship layout '{layout.Key}' cell ({cell.X},{cell.Y},{cell.Z}) references unknown block or element '{cell.Id}'.");
-                }
-            }
-        }
+        ValidateShipLayouts(problems); // #427
+        ValidateShipTrims(problems); // #4762: data/ship_trims
+        ValidateOpenCockpits(problems); // #4784
 
         // #2352: the space salvage data — every loot row names a real item with a chance in 0..1 and a sane range, every
         // theme's blocks exist, and the weights are not negative. Only for data from the file: the built-in defaults

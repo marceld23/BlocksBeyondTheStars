@@ -82,6 +82,64 @@
       "lines": ["village.chat.kids_animal.1", "village.chat.kids_animal.2", "village.chat.kids_animal.3"] }
   ],
 
+  // #4781: the face that goes with a line, only where its punctuation says nothing or the wrong thing ("My hammer broke again."
+  // is sad). Locale key: smile | joy | surprised | curious | thinking | worried | sad | annoyed | tired | focused, or a shake of the
+  // head: no (friendly) | sorry. A line without a mark: "?" is curious, "!" lively, "..." thinking. Works for the chatter and
+  // for what a person answers in the dialogue panel (data/dialogs.json); such a line may have no placeholder.
+  "faces": {
+    "village.chat.rain.1": "annoyed",
+    "village.chat.sunny.2": "smile",
+    "village.chat.stars.1": "smile",
+    "village.chat.stars.2": "smile",
+    "village.chat.fog.1": "worried",
+    "village.chat.fog.2": "worried",
+    "village.chat.camp_near.1": "worried",
+    "village.chat.camp_near.2": "thinking",
+    "village.chat.lodge_near.1": "smile",
+    "village.chat.deed_festival.2": "smile",
+    "village.chat.soup.1": "tired",
+    "village.chat.soup.2": "smile",
+    "village.chat.tired.1": "tired",
+    "village.chat.tired.2": "tired",
+    "village.chat.story.4": "smile",
+    "village.chat.tools.1": "sad",
+    "village.chat.song.3": "smile",
+    "village.chat.dream.1": "smile",
+    "village.chat.kids_stars.1": "smile",
+    "village.chat.kids_stars.2": "thinking",
+    "village.chat.kids_ship.1": "smile",
+    "village.chat.kids_stone.1": "surprised",
+    "village.chat.kids_animal.1": "surprised",
+    "dlg.gds_guardian.r_who": "no",
+    "dlg.gds_settler.r_cool": "no",
+    "dlg.distru_worker.r_storm": "no",
+    "dlg.resident_craftsman.r_bye": "no",
+    "dlg.police_officer.r_quiet": "no",
+    "dlg.police_officer.r_where_none": "no",
+    "dlg.innkeeper.r_closed": "sorry",
+    "dlg.vendor_favour_1.prompt": "thinking",
+    "dlg.vendor_smalltalk.r_rumour": "thinking",
+    "dlg.doctor.prompt": "curious",
+    "dlg.doctor.r_treat_again": "no",
+    "dlg.doctor.r_treat_healthy": "smile",
+    "dlg.sage.r_wisdom": "thinking",
+    "dlg.tamer.r_pet": "no",
+    "dlg.streamer.r_no": "sad",
+    "dlg.reporter.r_refused": "sorry",
+    "dlg.lodge.r_tip_none": "no",
+    "dlg.lodge.r_gift_again": "no",
+    "dlg.lodge.r_gift_empty": "sorry",
+    "dlg.lodge.r_gift_full": "sorry",
+    "dlg.lodge_hunter.prompt": "worried",
+    "dlg.wanderer.r_tip_none": "no",
+    "dlg.wanderer_hunter.prompt": "worried",
+    "dlg.wish.full": "sorry",
+    "dlg.guest.full": "sorry",
+    "dlg.friend_gift.full": "sorry",
+    "dlg.guest_neighbour.r_nowish": "smile",
+    "dlg.guest_traveler.prompt": "worried"
+  },
+
   // #2598 (C3): what a villager FRIEND (own standing >= 40) hands over when you talk, at most every 30 min of world
   // playtime. One row is picked at random; small, kid-friendly presents only (never power creep).
   "friendGifts": [

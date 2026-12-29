@@ -113,7 +113,7 @@ public static class NpcHullLook
         if (GuardianShips.EnemyOnlyHull(enemyKey) is { } own)
         {
             var hull = content.GetShipLayout(own);
-            return hull == null ? null : ShowcaseMotif.DesignFromLayout(content, hull, "codex:" + own);
+            return hull == null ? null : ShowcaseMotif.DesignFromLayout(content, hull, "codex:" + own, own);
         }
 
         string? shipKey = GuardianShips.ForEnemy(enemyKey);
@@ -123,7 +123,7 @@ public static class NpcHullLook
         }
 
         var layout = content.GetShipLayout(ship.Layout);
-        return layout == null ? null : ShowcaseMotif.DesignFromLayout(content, layout, "codex:" + shipKey);
+        return layout == null ? null : ShowcaseMotif.DesignFromLayout(content, layout, "codex:" + shipKey, shipKey);
     }
 
     /// <summary>The size of the box the cells fill, in blocks per axis (0 without cells).</summary>

@@ -235,6 +235,11 @@
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 10 }, { "item": "cable", "count": 6 } ]
   },
   {
+    "key": "ship_star_dart", "nameKey": "blueprint.ship_star_dart.name", "descriptionKey": "blueprint.ship_star_dart.desc",
+    "category": "Ship", "prerequisites": [ "docking_module" ], "knowledgeCost": 35,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "titanium_plate", "count": 6 }, { "item": "light_alloy", "count": 2 } ]
+  },
+  {
     "key": "ship_corvette", "nameKey": "blueprint.ship_corvette.name", "descriptionKey": "blueprint.ship_corvette.desc",
     "category": "Ship", "prerequisites": [ "docking_module" ], "knowledgeCost": 65,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 11 }, { "item": "cable", "count": 5 } ]

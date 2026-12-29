@@ -82,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
 
             var root = new GameObject(enemyKey);
             root.transform.SetParent(parent, false);
-            var vox = ShipMeshBuilder.BuildVoxelShip(game, root.transform, design, out _, GuardianHullPaint);
+            var vox = ShipMeshBuilder.BuildVoxelShip(game, root.transform, design, out _, GuardianHullPaint, HullDetailPlan.EngineRed);
             if (vox == null)
             {
                 Destroy(root);
@@ -120,7 +120,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 var root = new GameObject(name);
                 root.transform.SetParent(parent, false);
-                var vox = ShipMeshBuilder.BuildVoxelShip(Game, root.transform, design, out _, paint);
+                var vox = ShipMeshBuilder.BuildVoxelShip(Game, root.transform, design, out _, paint, HullDetailPlan.EngineRed);
                 if (vox != null)
                 {
                     vox.transform.localScale = Vector3.one * FlightShipScale;

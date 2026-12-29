@@ -29,6 +29,12 @@ namespace BlocksBeyondTheStars.Client
         private TrainView _trainView;
         private const float TrainBoardReach = 2.6f;
 
+        /// <summary>#4756: the parent the body has on foot (the game rig's root). A ride puts it back there: a body left at
+        /// the scene root outlived the world and stood in the next one.</summary>
+        private Transform _home;
+
+        private void Awake() => _home = transform.parent; // the rig parents the body before it adds the controller
+
         /// <summary>The wagon the body is parented to while aboard, null on foot.</summary>
         internal Transform Frame => _trainFrame;
 
@@ -292,7 +298,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void LeaveTrainFrame()
         {
-            transform.SetParent(null, true);
+            transform.SetParent(_home, true);
             Player.Avatar?.RideIn(null); // #4466: on foot again — the walk is measured in the world
             _trainFrame = null;
             _trainFrameId = string.Empty;

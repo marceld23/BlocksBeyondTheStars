@@ -19,11 +19,11 @@ pointing along +Z:
 | Kind | Look | Where it comes from |
 |---|---|---|
 | `Drill`, `Gun`, `Blade`, `Scanner`, `Gadget` | cube parts | `heldModel` in `data/items.json` (#1962; every gadget has one since #2837) or the kind's model (`HeldItemShapes.Parts`; a gadget's is the compact emitter); a player's tool look (#1963) wins |
-| `Tool`, `Hoe`, `Hammer`, `Axe`, `Bow` | cube parts | the NPCs' tools: `HeldItem.Build` and `HeldItemShapes.NpcToolParts` (#1869, #2647). `Bow` is also a player's weapon whose item says `"heldStance": "bow"` (#4184, §8): its own `heldModel`, the hunter's bow as the fallback (`HeldItemShapes.BowParts`) |
+| `Tool`, `Hoe`, `Hammer`, `Axe`, `Bow` | cube parts | the people's tools (§ "What people carry" below): a model from `data/people_tools.json` (#4759), else the simple shapes of `HeldWorkTools` and `HeldItemShapes.NpcToolParts` (#1869, #2647). `Bow` is also a player's weapon whose item says `"heldStance": "bow"` (#4184, §8): its own `heldModel`, the hunter's bow as the fallback (`HeldItemShapes.BowParts`) |
 | `Gloves` | one glove per hand | `heldGrip: "gloves"` + `heldModel` (#2278) |
 | `Block` | the block's cube (#2744) — or the world's own mesh of it (#2776, below) | the block atlas |
 | `Lump` | a small irregular lump of the block (#2838, below) | `HeldItemShapes.Lump` + the block's cube faces |
-| `Vehicle`, `Plant`, `Icon` | miniatures (#2534) | `HeldMiniatures`: the hull, the placed plant, the extruded icon |
+| `Vehicle`, `Plant`, `Icon` | miniatures (#2534) | `HeldMiniatures`: the vehicle's own blocks (`VehicleVoxels`), the placed plant, the extruded icon |
 | `Hand` | the bare suit fist (#1033) | an empty slot, or an item without any picture |
 
 Every cube part — of a data model, a kind's model, an NPC tool, a glove, the climbing gear or a player's look — is made
@@ -75,8 +75,8 @@ Unity-free (`Client.Core/HeldPartForms.cs`, meshes in `HeldFormMeshes.cs` and `H
 `FormMesh`, `HeldItem.PartCube`): a part with an exactly square cross-section becomes a **chamfered bar** (flat 45° long
 edges, an octagon seen end-on) when it is long against its thickness — barrels, shafts, handles, antennas, rods — or a
 **chamfered plate** when it is thin against its width — flanges, lens rings, caps; the frontmost bar along a drill's
-axis becomes a **cone**. Wide housings and screens stay rounded boxes. The NPCs' hoe and hammer are built from
-`HeldWorkTools.cs` and run through the same rule (handles chamfered, blade and head boxes).
+axis becomes a **cone**. Wide housings and screens stay rounded boxes. The simple hoe and hammer of `HeldWorkTools.cs`
+run through the same rule (handles chamfered, blade and head boxes).
 
 A `heldModel` part may name its form with `"f"` (`HeldModelPart.F`, read by `Client.Core/HeldFormWord.cs`), which overrides
 the rule. Four of the forms are drawn only where the data asks for them:
@@ -122,7 +122,7 @@ paint sprayer with its jar and four colour buttons, a caliper that holds a form 
 stencil, a tablet with a rolled plan and a small glowing building, a pistol-grip coupler with two glowing prongs for the
 rail linker, a toy cab or wagon on its rail beam for the monorail items, a sampler pistol with a standing sample glass, the
 folded hunter robot looking at its carrier, the remote control on a handle with a big switch, the star bell on a wooden
-handle. The compact emitter stays the model of a gadget without one (a content pack's, the NPCs' medkit and camera).
+handle. The compact emitter stays the model of a gadget without one (a content pack's, or a person's tool on Potato).
 Conventions every gadget model keeps:
 
 - **The fist closes round the origin, or round a pistol grip** (a part hanging below −0.06 that is taller than long,
@@ -137,6 +137,28 @@ Conventions every gadget model keeps:
 
 Because a gadget is a shaped kind, the tool-look editor (`ToolLookEditor`, #1963) offers the gadgets too; the server
 already stored a look for any item with a tool.
+
+### What people carry (#4758, #4759)
+
+The server names a person's tool with a hint, `NetNpc.Held` (`npc_hammer`, `blade` …). `Client.Core/PeopleTools.cs` is the
+one table of the hints; `NpcView.HoldPeopleTool` draws them. A hint shows one of
+
+- **a player's item**: `blade` the machete, `npc_medkit` the field medkit, `npc_pickaxe` the wooden pickaxe, `npc_camera` the
+  camera. The item's own `heldModel`, stance and colour are used, so a new model of the item reaches the people too;
+- **a model only people have**: hammer, hoe, broom, basket, book, leash, microphone and lantern, in
+  `data/people_tools.json`. An entry is `{ "key": "<hint>", "heldModel": [ … ] }` with the same part data as an item. It is no
+  item: nobody can own it. A broken entry is reported at load and dropped;
+- **a shape in code**: the woodcutter's axe and the hunter's bow (`HeldItemShapes.NpcToolParts`).
+
+High, Medium, Low and the browser draw the full model (with the far stage every held tool has); Potato, and a content
+without the data, draws the simple shape of the table's kind and tint. The hint never changes, so the swing's pace, the work
+sounds, the sparks and the lantern's light (`NpcWorkTools`, `NpcView.Feel.cs`) do not depend on the model.
+
+A person's arm hangs at the side and the tool rides with the hand, 8 cm beside the thigh. So a model may reach 8 cm from the
+middle of the hand towards the leg (`PeopleTools.ReachInwards`); a wider one (the medkit) is moved outwards by the rest.
+`PeopleToolPoseTests` calculates every tool against the leg, the body and the ground over standing, walking, sprinting and the
+work swing. The striking side of a tool is −Y, the side that leads in the swing. **A new hint** needs a row in `PeopleTools`;
+`PeopleToolTests` fails without one.
 
 ### The ore lump (#2838)
 
@@ -222,7 +244,8 @@ kept. The forearm under the fight gloves is dressed too; the glove itself is the
 arm, 30 cm of first-person arm for its whole length (`HandForms.PaintedForearm`) and the upper arm behind it, so a painted
 trim has the width and place it has on the avatar whatever the length of the sleeve (`PlayerAvatar.PaintedArmUv`). There is
 no plain cuff on a painted arm. Without a painting the sleeve and the glove wear the suit's arm colour, hem and cuff 0.7 of
-it. The glove shines a little (`ModelGloss.Glove`), the cloth does not. Under a closed suit (the DISTRU suit, the Ressaw
+it, in the tone the figure has: as chosen, or the darker one beside a painting on another part of the body
+(`HeldItem.BodyPaintedResolver`, [AVATAR_RIG.md](AVATAR_RIG.md) §7). The glove shines a little (`ModelGloss.Glove`), the cloth does not. Under a closed suit (the DISTRU suit, the Ressaw
 diving suit, #4747) every first-person hand, shaped or plain boxes, wears the suit's cloth and glove instead
 (`SuitSleeve`), and is built again when that suit comes on or goes off.
 

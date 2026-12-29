@@ -20,6 +20,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The player this search poses (set by <see cref="PlayerController.Capture"/>).</summary>
         public PlayerController Player;
 
+        /// <summary>The headlamp shines without a worn lamp (<see cref="ClipSpec.lamp"/>).</summary>
+        public bool LampLit { get; set; }
+
+        /// <summary>The player hovers where <see cref="PlayerController.SetCapturePose"/> puts them: no gravity, no touch-down.</summary>
+        public bool Hovering { get; set; }
+
         /// <summary>Capture hook (<see cref="ScreenshotDirector"/>): place the on-foot player on REAL terrain near
         /// an anchor (the landed ship) and face back toward it, for a per-planet surface shot. Unlike the blind
         /// <see cref="PlayerController.SetCapturePose"/>, this is terrain-aware. It probes a ring of spots around the ship (radii
@@ -522,6 +528,84 @@ namespace BlocksBeyondTheStars.Client
         /// still of a village or another site the player was sent to.</summary>
         public bool CaptureVistaFavorsBuilt { get; set; }
 
+        private readonly System.Collections.Generic.List<(float Score, Vector3 Stand, float Yaw)> _vistaViews = new();
+        private bool _vistaPicked;
+
+        /// <summary>Capture hook: the <paramref name="index"/>-th best vista of the last search that differs clearly from the better
+        /// ones (another heading by 60°, or another spot 24 blocks away).</summary>
+        public bool UseVistaView(int index, float pitch)
+        {
+            if (!_vistaPicked)
+            {
+                _vistaPicked = true;
+                _vistaViews.Sort((a, b) => b.Score.CompareTo(a.Score));
+                var kept = new System.Collections.Generic.List<(float Score, Vector3 Stand, float Yaw)>();
+                foreach (var v in _vistaViews)
+                {
+                    if (kept.Count < 12 && kept.TrueForAll(k => Mathf.Abs(Mathf.DeltaAngle(k.Yaw, v.Yaw)) >= 60f || (k.Stand - v.Stand).sqrMagnitude >= 576f))
+                    {
+                        kept.Add(v);
+                    }
+                }
+
+                _vistaViews.Clear();
+                _vistaViews.AddRange(kept);
+            }
+
+            if (index >= _vistaViews.Count)
+            {
+                return false;
+            }
+
+            Player.SetCapturePose(_vistaViews[index].Stand, _vistaViews[index].Yaw, pitch);
+            return true;
+        }
+
+        /// <summary>Capture hook: the box around the built blocks (houses, machines, doors, lights — no tree trunks) within
+        /// <paramref name="radius"/> of <paramref name="at"/>, without the outermost 4 % on every side; null when there are few.</summary>
+        public Bounds? CaptureBuiltBounds(Vector3 at, int radius)
+        {
+            var xs = new System.Collections.Generic.List<int>();
+            var ys = new System.Collections.Generic.List<int>();
+            var zs = new System.Collections.Generic.List<int>();
+            int ax = Mathf.FloorToInt(at.x), ay = Mathf.FloorToInt(at.y), az = Mathf.FloorToInt(at.z);
+            for (int x = ax - radius; x <= ax + radius; x++)
+            {
+                for (int z = az - radius; z <= az + radius; z++)
+                {
+                    for (int y = ay - 12; y <= ay + 60; y++)
+                    {
+                        if (!Player.Game.World.TryGetBlock(x, y, z, out var id) || id.IsAir)
+                        {
+                            continue;
+                        }
+
+                        var def = Player.Game.Content.BlockById(id);
+                        if (def != null && (def.Category is "building" or "machine" or "door" or "light") && !TreeWood.IsKey(def.Key)
+                            && !def.Key.EndsWith("_log", System.StringComparison.Ordinal) && !Player.Game.LandedShipCovers(x, y, z))
+                        {
+                            xs.Add(x);
+                            ys.Add(y);
+                            zs.Add(z);
+                        }
+                    }
+                }
+            }
+
+            if (xs.Count < 40)
+            {
+                return null;
+            }
+
+            xs.Sort();
+            ys.Sort();
+            zs.Sort();
+            int lo = xs.Count / 25, hi = xs.Count - 1 - lo;
+            var min = new Vector3(xs[lo], ys[lo], zs[lo]);
+            var max = new Vector3(xs[hi] + 1, ys[hi] + 1, zs[hi] + 1);
+            return new Bounds((min + max) * 0.5f, max - min);
+        }
+
         private bool _vistaCached;
         private Vector3 _vistaAnchor, _vistaStand;
         private float _vistaYaw;
@@ -600,7 +684,8 @@ namespace BlocksBeyondTheStars.Client
             float half = Player.Body.height * 0.5f + Player.Body.skinWidth;
             float bestScore = float.NegativeInfinity, bestYaw = 0f;
             Vector3Int best = default;
-            int evaluated = Mathf.Min(24, ranked.Count);
+            int evaluated = Mathf.Min(48, ranked.Count);
+            _vistaViews.Clear();
             for (int i = 0; i < evaluated; i++)
             {
                 var (t, prominence, _) = ranked[i];
@@ -610,6 +695,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     float yaw = a * 22.5f;
                     float score = CaptureViewScore(eye, yaw) + Mathf.Clamp(prominence, -4f, 12f) + (t.y - ay) * 0.15f;
+                    _vistaViews.Add((score, new Vector3(t.x + 0.5f, t.y + half + 0.05f, t.z + 0.5f), yaw));
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -623,6 +709,7 @@ namespace BlocksBeyondTheStars.Client
             _vistaYaw = bestYaw;
             _vistaAnchor = anchor;
             _vistaCached = true;
+            _vistaPicked = false;
             Player.SetCapturePose(_vistaStand, _vistaYaw, pitch);
             Debug.Log($"[Capture] PlaceForCaptureVista: ({best.x},{best.y},{best.z}) yaw={bestYaw:F0}° score={bestScore:F1} "
                       + $"of {evaluated} tops ({tops.Count} open, {heights.Count} columns)");

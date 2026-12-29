@@ -36,6 +36,14 @@ namespace BlocksBeyondTheStars.Client
         public static int LegsStyle(int mask)
             => Worn(mask, GearLook.Legs) ? Closed(GearLook.LegsStyle(mask)) : 0;
 
+        /// <summary>The style of a closed suit that is worn with its hood, or 0. Nothing of the figure's own helmet and collar shows then
+        /// but a strip between hood and jacket: it wears the suit's cloth too.</summary>
+        public static int HoodedStyle(int mask)
+        {
+            int chest = ChestStyle(mask);
+            return chest != 0 && Worn(mask, GearLook.Helmet) && GearLook.HeadStyle(mask) == chest ? chest : 0;
+        }
+
         /// <summary>What covers the body part called <paramref name="part"/> (the names PlayerAvatar.Build gives its cubes)
         /// under the gear in <paramref name="mask"/>, and the style of the suit it belongs to.</summary>
         public static (SuitCloth Cloth, int Style) Over(int mask, string part)

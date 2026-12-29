@@ -193,10 +193,11 @@ public sealed partial class GameServer
     }
 
     /// <summary>After the lines are rebuilt: the public train on every generated line that has none — halted at the station
-    /// with the lower arc as though it had just arrived there. Returns whether one was added.</summary>
+    /// with the lower arc as though it had just arrived there. Before that, a public train without a generated line of its own
+    /// goes (#4754). Returns whether the trains changed.</summary>
     private bool EnsureIntercityTrain()
     {
-        bool added = false;
+        bool changed = DropSurplusPublicTrains();
         foreach (var line in IntercityRailLines().ToList())
         {
             if (ReferenceEquals(line, GuardianRailLineHere()))
@@ -207,11 +208,11 @@ public sealed partial class GameServer
             if (!Rails.Trains.Any(t => RailRules.IsPublic(t.OwnerId) && t.LineId == line.Id))
             {
                 Rails.Trains.Add(NewPublicTrain(line));
-                added = true;
+                changed = true;
             }
         }
 
-        return added;
+        return changed;
     }
 
     /// <summary>The public train of a generated line, halted at its first stop.</summary>

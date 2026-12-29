@@ -2663,7 +2663,8 @@ public sealed partial class GameServer
     /// <summary>Carves a scattered ~40% of the owner ship's non-critical hull cells away as durable edits, so a
     /// ship lost under <c>KeepShipOnDeath = false</c> reads as a breached wreck and the existing own-ship repair
     /// flow (hull plating + per-cell rebuild) gives a real repair job. Station/module cells and the medbay cell
-    /// are spared so the heal-tank respawn keeps working.</summary>
+    /// are spared so the heal-tank respawn keeps working; #4782: so are the place its pilot arrives at with the floor under it
+    /// (<see cref="ShipArrival.CellsToKeep"/>) and the seat of an open cockpit.</summary>
     private void WreckShipHull(string ownerId)
     {
         if (string.IsNullOrEmpty(ownerId))
@@ -2683,6 +2684,8 @@ public sealed partial class GameServer
             spared.Add(mb);
         }
 
+        var kept = ShipArrival.CellsToKeep(design, _content);
+        kept.UnionWith(OpenCockpitSeatCells(design, _ship));
         int i = 0, carved = 0;
         foreach (var cell in design.Baseline)
         {
@@ -2691,7 +2694,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (i++ % 5 < 2) // ~2 of every 5 hull cells, scattered deterministically
+            if (i++ % 5 < 2 && !kept.Contains(cell)) // ~2 of every 5 hull cells, scattered deterministically
             {
                 _repo.SetStructureBlock(StructureEditStoreId(design), cell, BlockId.AirValue);
                 carved++;

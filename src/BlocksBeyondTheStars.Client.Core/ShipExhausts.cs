@@ -11,8 +11,10 @@ namespace BlocksBeyondTheStars.Client
     /// authored layouts and the starter box, <c>ship_engine</c> on player-built hulls). Neighbouring nozzle cells form ONE
     /// engine — the Hammerhead's 2×2 blocks are one big engine each, not four small ones. Only the cells of an engine
     /// that have open space behind them (−Z, the stern direction of every hull) breathe exhaust; an engine buried in the
-    /// hull or pointing elsewhere gets no plume. Each engine yields one exhaust: the centre of its open rear faces, with a
-    /// size that grows with the number of those faces. Unity-free so the flight view, other players' ships and the
+    /// hull or pointing elsewhere gets no plume. Each engine yields one exhaust: the centre of its opening (the largest full
+    /// rectangle of open rear faces, <see cref="EngineGroups"/>), with a size that grows with the number of those faces. The
+    /// engine's bell stands on the same rectangle (<see cref="HullDetailPlan"/>), so the plume always leaves through its
+    /// middle. An engine block with a form (a gun barrel) is no engine. Unity-free so the flight view, other players' ships and the
     /// landing view share one answer, and it is unit-tested headless.
     /// </summary>
     public static class ShipExhausts
@@ -61,52 +63,12 @@ namespace BlocksBeyondTheStars.Client
                 throw new ArgumentNullException(nameof(occupied));
             }
 
-            var engines = new HashSet<(int X, int Y, int Z)>(engineCells);
-            var seen = new HashSet<(int X, int Y, int Z)>();
             var result = new List<Exhaust>();
-            var stack = new Stack<(int X, int Y, int Z)>();
-            foreach (var start in engines)
+            foreach (var engine in EngineGroups.Find(engineCells, occupied))
             {
-                if (!seen.Add(start))
+                if (engine.HasOpening)
                 {
-                    continue;
-                }
-
-                // Flood-fill one engine (6-neighbourhood).
-                stack.Push(start);
-                double sumX = 0, sumY = 0;
-                int faces = 0;
-                int rearZ = int.MaxValue;
-                var cluster = new List<(int X, int Y, int Z)>();
-                while (stack.Count > 0)
-                {
-                    var c = stack.Pop();
-                    cluster.Add(c);
-                    foreach (var n in Neighbours(c))
-                    {
-                        if (engines.Contains(n) && seen.Add(n))
-                        {
-                            stack.Push(n);
-                        }
-                    }
-                }
-
-                foreach (var c in cluster)
-                {
-                    if (occupied(c.X, c.Y, c.Z - 1))
-                    {
-                        continue; // something sits behind this cell — no exhaust out of it
-                    }
-
-                    sumX += c.X + 0.5;
-                    sumY += c.Y + 0.5;
-                    faces++;
-                    rearZ = Math.Min(rearZ, c.Z);
-                }
-
-                if (faces > 0)
-                {
-                    result.Add(new Exhaust((float)(sumX / faces), (float)(sumY / faces), rearZ, faces));
+                    result.Add(new Exhaust(engine.X + (engine.W * 0.5f), engine.Y + (engine.H * 0.5f), engine.Z, engine.W * engine.H));
                 }
             }
 
@@ -127,16 +89,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return result;
-        }
-
-        private static IEnumerable<(int X, int Y, int Z)> Neighbours((int X, int Y, int Z) c)
-        {
-            yield return (c.X + 1, c.Y, c.Z);
-            yield return (c.X - 1, c.Y, c.Z);
-            yield return (c.X, c.Y + 1, c.Z);
-            yield return (c.X, c.Y - 1, c.Z);
-            yield return (c.X, c.Y, c.Z + 1);
-            yield return (c.X, c.Y, c.Z - 1);
         }
     }
 }

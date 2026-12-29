@@ -58,6 +58,7 @@ public sealed class MusicLibraryTests
 
     [Theory]
     [InlineData(MusicLibrary.Menu)]
+    [InlineData(MusicLibrary.Film)]
     [InlineData(MusicLibrary.Loading)]
     [InlineData(MusicLibrary.Station)]
     [InlineData(MusicLibrary.Space)]

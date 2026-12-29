@@ -39,6 +39,9 @@ namespace BlocksBeyondTheStars.Client.Music
     {
         // Context keys (also the picker's bag keys).
         public const string Menu = "menu";
+        /// <summary>The start film and the title and menu after it: the menu's pool, opened with the theme, so that one piece runs through
+        /// all three.</summary>
+        public const string Film = "film";
         public const string Loading = "loading";
         public const string ShipInterior = "ship_interior";
         public const string Station = "station";
@@ -80,6 +83,7 @@ namespace BlocksBeyondTheStars.Client.Music
         private static readonly Dictionary<string, string[]> Primary = new()
         {
             [Menu] = new[] { "music_main_menu", "music_main_menu_2", "music_main_menu_3" },
+            [Film] = new[] { "music_main_menu", "music_main_menu_2", "music_main_menu_3" },
             [Loading] = new[] { "music_loading", "music_loading_2", "music_loading_3" },
             [ShipInterior] = new[] { "music_ship_interior", "music_crafting_workshop", "music_research_blueprints" },
             [Station] = new[] { "music_multiplayer_hub", "music_multiplayer_hub_2", "music_multiplayer_hub_3" },
@@ -109,6 +113,9 @@ namespace BlocksBeyondTheStars.Client.Music
         /// <summary>The context's own tracks — the majority of what plays there.</summary>
         public static IReadOnlyList<string> PrimaryTracks(string context)
             => Primary.TryGetValue(context, out var list) ? list : Empty;
+
+        /// <summary>The piece a context opens with every time it begins; null = whatever the shuffle gives.</summary>
+        public static string? Opening(string context) => context == Film ? Primary[Film][0] : null;
 
         /// <summary>The neutral tracks that may be blended into <paramref name="context"/> at the current
         /// <paramref name="phase"/> of the day. Empty for everything that is not a planet surface / cave, for

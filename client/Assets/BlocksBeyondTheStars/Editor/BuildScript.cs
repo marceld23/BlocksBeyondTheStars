@@ -235,6 +235,7 @@ namespace BlocksBeyondTheStars.Client.EditorTools
                 RemoveAutoFullscreen(outDir);
                 StripBundledServerFromWebGLOutput(outDir);
                 StripSurfaceFormsFromWebGLOutput(outDir);
+                StripFilmSetFromWebGLOutput(outDir);
                 // Baked into the player above; back to the committed value so a local WebGL build leaves
                 // ProjectSettings.asset unchanged.
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.NotAllowed;
@@ -256,6 +257,10 @@ namespace BlocksBeyondTheStars.Client.EditorTools
         /// script for every build), so the browser bundle must not carry their 2.5 MB. Output only, as above.</summary>
         private static void StripSurfaceFormsFromWebGLOutput(string outDir)
             => StripFromWebGLOutput(outDir, "surface_forms", "the desktop surface forms");
+
+        /// <summary>The landscape of the first-start film (client/FilmSet) is for the desktop: in the browser the film ends in orbit.</summary>
+        private static void StripFilmSetFromWebGLOutput(string outDir)
+            => StripFromWebGLOutput(outDir, "film_set", "the first-start film's landscape");
 
         private static void StripFromWebGLOutput(string outDir, string folder, string what)
         {

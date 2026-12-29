@@ -170,10 +170,12 @@ public sealed class SystemChartLayoutTests
     {
         // Centring on the star is what makes the orbit paths possible, and it is not free: where the
         // launch body sits INSIDE a far-flung asteroid's orbit, framing on the launch body is tighter
-        // than framing on the star, so the chart zooms out. Measured worst case across real systems is
-        // ~1.72× classic and ~2.01× with asteroid belts (#683 — the outer belt orbits one step beyond
-        // the outermost planet by design), and the 12-unit minimum disc size keeps every marker legible
+        // than framing on the star, so the chart zooms out. Measured worst case across the 15 seeds checked here is
+        // ~1.55× classic and ~2.08× with asteroid belts (#683 — the outer belt orbits one step beyond
+        // the outermost planet by design; #4757 moved every orbit 250 units out), and the 12-unit minimum disc size keeps every marker legible
         // through it. This bounds the cost so a future layout change can't quietly make the chart useless.
+        // It is no bound for every world: over 40 universes with a new world's settings the worst single system reaches
+        // ~3.0× (2.35× before #4757), while the median stays below 1×.
         const float Budget = 2.1f;
 
         float worst = 1f;
@@ -183,6 +185,14 @@ public sealed class SystemChartLayoutTests
             var (bodies, starX, starZ) = Project(system, home);
             float starScale = Fit(bodies, starX, starZ);
             float homeScale = Fit(bodies, 0f, HomeZ); // today's framing: launch body, star free to rim-pin
+
+            if (bodies.Count == 1)
+            {
+                // A planet alone with its moons: framed on itself the chart shows one disc, so there is nothing to lose. Framed on the
+                // star it stays larger than nearly every other system's (0.64 in the middle, 1.23 for the largest tenth).
+                Assert.True(starScale >= 2f, $"{system.Id}: a lone planet's chart shrank to {starScale}");
+                continue;
+            }
 
             float zoomOut = homeScale / starScale;
             if (zoomOut > worst)

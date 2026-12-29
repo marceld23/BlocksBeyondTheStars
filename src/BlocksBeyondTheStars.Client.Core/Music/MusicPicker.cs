@@ -44,10 +44,16 @@ namespace BlocksBeyondTheStars.Client.Music
         /// The next track for <paramref name="bagKey"/>: with probability <paramref name="fillerShare"/> (and
         /// only when both sets are non-empty) a track from the shared filler rotation, otherwise the next one
         /// from the pool's own bag. <paramref name="avoid"/> (the track that is playing / just ended) is never
-        /// returned while any alternative exists. Returns <c>null</c> when both sets are empty.
+        /// returned while any alternative exists. Returns <c>null</c> when both sets are empty. A context that has just
+        /// begun (<paramref name="avoid"/> is null) starts with <paramref name="opening"/> where it has one.
         /// </summary>
-        public string? Next(string bagKey, IReadOnlyList<string> primary, IReadOnlyList<string> fillers, double fillerShare, string? avoid)
+        public string? Next(string bagKey, IReadOnlyList<string> primary, IReadOnlyList<string> fillers, double fillerShare, string? avoid, string? opening = null)
         {
+            if (opening != null && avoid == null && primary != null && Contains(primary, opening))
+            {
+                return Draw(bagKey, primary, avoid, opening);
+            }
+
             bool havePrimary = primary != null && primary.Count > 0;
             bool haveFillers = fillers != null && fillers.Count > 0;
             if (!havePrimary && !haveFillers)
@@ -68,7 +74,7 @@ namespace BlocksBeyondTheStars.Client.Music
             _history.Clear();
         }
 
-        private string Draw(string key, IReadOnlyList<string> candidates, string? avoid)
+        private string Draw(string key, IReadOnlyList<string> candidates, string? avoid, string? opening = null)
         {
             if (!_bags.TryGetValue(key, out var bag))
             {
@@ -113,8 +119,8 @@ namespace BlocksBeyondTheStars.Client.Music
                 index = 0;
             }
 
-            string pick = bag[index];
-            bag.RemoveAt(index);
+            string pick = opening ?? bag[index];
+            bag.Remove(pick);
             Remember(pick);
             return pick;
         }

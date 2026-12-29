@@ -39,11 +39,11 @@ namespace BlocksBeyondTheStars.Client
 
         private const string FeedRoute = "/api/whatsnew";
 
-        /// <summary>Unattended runs (screenshots, clips, posters, editor shots, Test Pilot shots, performance
+        /// <summary>Unattended runs (screenshots, clips, posters, editor, menu and Test Pilot shots, performance
         /// probes) — they still read the feed, but are no player start and are not counted.</summary>
         public static readonly IReadOnlyList<string> UnattendedRunFlags = new[]
         {
-            "-captureShots", "-captureClip", "-capturePoster", "-captureEditors", "-captureTestPilot", "-perfProbe",
+            "-captureShots", "-captureClip", "-capturePoster", "-captureEditors", "-captureMenus", "-captureTestPilot", "-perfProbe",
         };
 
         /// <summary>The inbox base address: <see cref="InboxBaseVariable"/> when <paramref name="environment"/> has an

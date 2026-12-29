@@ -4,7 +4,8 @@ One script per GIANT SHIP (#3617): `<key>.py` with a `build()` that returns a `s
 [tools/landmarks/ships.py](../landmarks/ships.py), documented in
 [tools/landmarks/README.md § Giant ships](../landmarks/README.md#giant-ships)). The generator writes
 `data/giant_ships/<key>.json` — a compact `StructureTemplate` with `giantShip: true`, `minTerrainGeneration: 42`,
-`nameKey: giantship.<key>.name`, `weight`, `groundRow`, `style` — that the game only ever shows as a wreck, crashed on a
+`hullTrim: true` (the game slopes the outer edges by rule, [GIANT_SHIPS.md](../../docs/developer/GIANT_SHIPS.md) §4.1; a script
+still builds full blocks), `nameKey: giantship.<key>.name`, `weight`, `groundRow`, `style` — that the game only ever shows as a wreck, crashed on a
 planet or drifting in space.
 
 ```bash

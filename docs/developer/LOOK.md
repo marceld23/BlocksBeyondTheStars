@@ -90,12 +90,14 @@ What each tier gets:
 | Figures, tools and critters in the light of their own place (§25) | yes, with a share of the traced light | yes | no | no | no |
 | The weather's particles (§26): flakes, ice grains, fine rain, splashes with a ring | yes | yes, 15 % fewer | soft dots and bars | as Low | as Low |
 | The cockpit in first person, or a Guardian AI's display (§27) | yes | yes | yes | yes | yes |
+| The pilot in an open cockpit, the whole figure (§27) | up to 90 blocks away | up to 90 | up to 40 | up to 40 | up to 40 |
 | The smallest creatures (§7) | modelled forms with drawn wings and walking legs, small lamps with soft light | as High | bodies of boxes, the six lights as sprites | as Low | as Low |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset |
 | Drills in the hand and in other hands | every part | every part | three boxes | three boxes | three boxes |
 | First-person sleeve, cuff and glove (`hand=off`); light in the heal tank and the quiet selection frame beside a station (`cabin=off`) | yes | yes | plain boxes, capsule, full frame | as Low | as Low |
 | The lamps of a parked ship's cabin as lamps (`cabinlamps=off`), the light line at the foot of its walls (`cabinstrips=off`) (§15) | yes, mirrored in the picture of the room | yes, mirrored as calculated spots | no, the baked light | as Low | as Low |
 | Device forms | soft edges | soft edges | hard edges | hard edges | hard edges |
+| Ships (§28): engine bells / raised plates | soft edges / soft edges, four patterns | soft edges / hard sides | hard edges / half of them | a plain ring / flat panels | as Low |
 | Soft edges of player forms and built-in bitmap furniture | yes | yes | no | no | no |
 | Terrain steps (§17) | yes | yes | no (not looked for) | no | no |
 | Far terrain (§19), with the far view on | steps, trees where the woods are, rock caps on stems | as High | smooth slopes, rock caps on stems | as Low | as Low |
@@ -140,7 +142,7 @@ world; the only fixed directions are that shade never turns green and that moonl
   picture carries only 10–28 % of it (`Sky.SetGrade`).
 - **The distance from the star** (#4720; `Shared/World/SunDistance.cs`, `Client.Core/DistanceLight.cs`,
   `Scripts/SunDistanceLook.cs`, every tier): a world on the first orbit has 110 % of the usual day, one on the sixth or farther
-  out 80 %, in a straight line between them; 1 lies at about 1290 units, so the Earth of the Sol system is as bright as before. The
+  out 80 %, in a straight line between them; 1 lies at about 1540 units, so the Earth of the Sol system is as bright as before. The
   server works the level out from the orbit and sends it with the environment (`WorldEnvironment.DayLevel`); a moon takes its
   planet's, a station or a wreck in space stays at 1, and the planet a save starts on never goes below 1. It is a look and not
   physics, which would be a factor of fifty. The level belongs to the day and never adds up with bad weather, a cold world and a red
@@ -1056,7 +1058,7 @@ sun term there.
 
 ## 8. The avatar and held tools (#3934, #4608)
 
-**What the player sees.** The player figure, the NPCs and every held tool have rounded edges. Barrels, shafts, antennas,
+**What the player sees.** The player figure and the NPCs have narrow flat bevels, every held tool has rounded edges. Barrels, shafts, antennas,
 handles and rods have flattened (chamfered) long edges, flanges, lens rings and caps too; a drill's bit is a cone. The
 NPCs' hoe and hammer handles are flattened like every other handle. Tools and armour show their materials: polished
 steel, painted plates, glass, wood and rubber each shine in their own way, and energy cells and screens glow.
@@ -1064,9 +1066,9 @@ steel, painted plates, glass, wood and rubber each shine in their own way, and e
 **How.**
 
 - **Avatar** (`Scripts/PlayerAvatar.Round.cs`, hooks in `PlayerAvatar.cs`, `PlayerAvatar.PaintMesh.cs`, `HeldItem.cs`
-  for the first-person arm): rounded boxes (`GameLook.AvatarRound`, 0.10 of the thinnest side); a painted part gets at
-  most one texel of its paint tile as radius, so the paint stays where it was painted, and the head under a painted face
-  likewise; very thin parts stay sharp.
+  for the first-person arm): boxes with flat bevels (`BevelBuild`, `GameLook.AvatarRound`, 0.06 of the thinnest side); a painted
+  part gets at most one texel of its paint tile, so the paint stays where it was painted, and the head under a painted face
+  likewise; very thin parts stay sharp. Joints, neck and clothes are in [AVATAR_RIG.md](AVATAR_RIG.md) §4.
 - **Tools** (`src/BlocksBeyondTheStars.Client.Core/HeldPartForms.cs` — the rule, `HeldFormMeshes.cs` — the meshes,
   `HeldItemShapes.cs`, `HeldWorkTools.cs` — the NPCs' tools; client `HeldTextures.ToolPartMesh` / `FormMesh`,
   `HeldItem.PartCube`): a part with an exactly square cross-section becomes a chamfered bar when it is long against its
@@ -1093,13 +1095,13 @@ steel, painted plates, glass, wood and rubber each shine in their own way, and e
   alone. Flecks of up to four dots in nearly the hue around them sink back, edges of real patterns stay and get soft, and a
   faint twill lies over it (about 0.5 MB a suit; `hand=off` keeps the painting).
 
-**Tiers.** High, Medium and Low (desktop and browser): rounded avatar parts, tool parts in their forms; the
+**Tiers.** High, Medium and Low (desktop and browser): bevelled avatar parts, tool parts in their forms; the
 far stage (§7) turns parts plain with distance. Shine and full drills: desktop class on Medium and High. Potato: plain
 boxes for the avatar and every tool part — no rounding and none of the forms (`GameLook.PlainFigures`). This is fixed for
 the run from the preset at start-up, so a figure never mixes round and plain parts; a change to or from Potato shows at the
 next start.
 
-**Known limits.** A plain avatar has several times the vertices it had (no measurement in play). Parts whose size
+**Known limits.** A bevelled avatar has up to four times the vertices of a plain one (no measurement in play). Parts whose size
 changes after building (jump boots) keep their mesh. A figure in a preview with a hand-triggered camera (poster or clip
 capture) may show plain parts. Held blocks, miniatures and icons are untouched.
 
@@ -1608,6 +1610,7 @@ and windows that differ from room to room: Medium and High. The mirrored room: H
 - **Form editors** (the small in-world editor and the main-menu Form Editor): the form with its block's tile and the block
   shader; the in-world editor shows the material of the crafting window, stone without one. A colour-slot palette
   (main, second, accent, dark, glow) paints slots into the cells.
+- **Ship editor.** The hull wears its engine bells and raised plates (§28) while it is built.
 
 **How.**
 
@@ -2054,10 +2057,11 @@ before it and slides round it.
 - **The star as a ball** (#4725; `Scripts/SpaceStar.cs`, `Scripts/StarBall.cs`, `Shaders/StarBall.shader`, `StarCorona.shader`,
   `StarSurface.hlsl`; the rules without Unity in `Client.Core`):
   - *Its place* (`StarPlace`): the ball has a radius of up to 48 and stands where the system has its star; nobody gets nearer than
-    10 units to it. It takes the room that the launch column, the planets and the stations leave; moons and rocks give way
-    (`SystemBodyLayout.SeparateXZ` holds them out of the limit), a planet by 15 units at most. The scene is built before the hulls
+    10 units to it. Its radius is at most a quarter of its distance from the launch point (#4757), so from there it fills 29 degrees at
+    most; the full 48 stand from 800 system units on. It takes the room that the launch column, the planets and the stations leave;
+    moons and rocks give way (`SystemBodyLayout.SeparateXZ` holds them out of the limit), a planet by 15 units at most. The scene is built before the hulls
     arrive, so `RoomBesideStation` reads a hull's reach off the place the server gives it (stations ahead, wrecks behind). Where not even a ball of 12 has room, on
-    some moons close to their star and in the finale, the star stays a picture in the sky. Only the client knows of it.
+    a rare moon close to its star and in the finale, the star stays a picture in the sky. Only the client knows of it.
   - *Its limit* (`StarApproach`): the shell is one more sphere in `SpaceView._keepOut`. Over the last 20 units the speed toward
     the star, and only that, goes down to a quarter of the top speed, except in a planet's landing zone. The autopilot steers at a point
     beside the limit while the star is in its way.
@@ -2123,8 +2127,18 @@ before it and slides round it.
 - **Engines** (`Scripts/EngineFlameCore.cs`): a white-hot ball, a mantle and a white heart half as long as the flame on the
   existing jet, longer with throttle and boost — on the player's ship and on others.
 - **Navigation lights** (`Scripts/ShipNavLights.cs`): red to port, green to starboard, white at the stern, on the
-  outermost blocks of the hull. The white one swells and shrinks slowly (not with reduced effects or flashes), the
+  outermost blocks of the hull. The places follow the forms (`Client.Core/Hulls/HullLampPlaces.cs`): a side light lies round its lamp, which on the
+  ready-made ships is half a block high, the stern light 0.12 over the real surface of the roof's rear edge, in the middle of the
+  ship (between a pair of fins on the body below them, never on one tip); a vent, an antenna or a pipe never carries one. The white one swells and shrinks slowly (not with reduced effects or flashes), the
   coloured ones are steady; they light nothing.
+
+**The menu, the title and the start film** (#4768) have this light too. No `Sky` runs there, so `ShellLight` says it for their one camera:
+right before it draws it sets the flight view's values (`Sky.PublishSpaceLight`, the same method), right after it puts back what it
+found. So the menu looks the same before the first world and after the tenth, and an editor's preview sees nothing of it. `Sky.ResetLook`
+clears both amounts of the look (`_Sc_LookModel` for models, `_Sc_Look` for blocks) when a world ends. Desktop Medium and High get a sun
+light that lets the hull throw its own shadows, on only while that camera draws. For that the menu is built at one unit per block, as a
+hull is in space: the shadow reach (70 and 150 m), the calm hulls and the engine's light fit without a factor. The low presets and the
+browser have the plain even light of their flight view and no shadows.
 
 Over a planet the same nebula shows faintly at night (`NebulaField.NightFactor`), and so do the stars. The planet of the
 menu, of the intro film and of the story's vista is built by the same `OrbitBodyBuilder` and wears the same coasts, clouds, air
@@ -2275,6 +2289,114 @@ the star's place in the picture; `SpaceView.UpdateLensFlare` fades the flare wit
 strut or the dashboard.
 
 **Tiers.** The same on all of them, Potato and the browser included: under 1 200 vertices, no texture, no post effect.
+
+### An open cockpit (#4785, #4786)
+
+A ship with an open cockpit (the Star Dart) shows its pilot, and its first-person view is the view from the pilot's seat.
+
+**The seat** is read from the blocks (`Client.Core/OpenSeat.cs`), so it works for the own ship, another player's and a landing one
+alike: a seat form that faces the helm console two cells ahead, room for the legs between them, nothing above the seat. A chair in
+a closed cabin has a roof over it and is no such seat. `OpenSeatTests` holds that exactly the ships with `openCockpit` in
+`data/ships.json` have one, and that it is the seat the server means (`OpenCockpitRules`).
+
+**The pilot** (`Scripts/OpenCockpitPilot.cs`) is a seated `PlayerAvatar` that hangs on the hull object and flies, leans and sinks with
+it. Your own wears your colours, face, paintings and gear; another player's the colours of the pose the server sends and the face and
+paintings that player sent before (`RemotePlayers.PilotLook.cs`). When somebody sits there says `Client.Core/OpenPilotRules.cs`:
+
+| Where | Pilot |
+|---|---|
+| Flight, chase camera | sits there |
+| Flight, first person | your own is hidden: you look out of its eyes; the others see it |
+| Spacewalk, or the ship floats parked | the seat is empty |
+| Landing and lift-off | sits there in the shots from outside; the shots from inside are taken from the seat; another player's standing figure stays hidden until the ship is down |
+| Parked on a pad, the Ship tab's preview | empty |
+| A cutscene that shows your ship in flight | sits there |
+
+A hull that is destroyed together with its meshes (`ShipCinematicFx.DestroyWithMeshes`) lets its pilot go first: every figure in the
+game shares the meshes of its parts.
+
+**First person.** `OpenCockpitPilot.PlaceEye` puts the camera 1.6 blocks over the floor of the seat's cell, just over the edge of the
+windscreen. There is no 3D cockpit, and the own hull stays drawn. It leans only as much as the view does: a ship that did its whole
+bank or a barrel roll round the lens would put its nose across the window. The other players still see the full lean. The flight
+instruments are those of the HUD, and the crosshair, the keys and the touch buttons are the same as ever. The lens flare goes out
+behind the ship's own blocks (`SeesPast`; glass lets it through). With *Cockpit in first person* off the bare view ahead of the ship
+is back here too.
+
+**Tiers.** The figure is drawn in some forty pieces. Farther than 90 blocks of ship length (40 on Low, on Potato, on a tablet and
+in the browser) its small parts, about a quarter, go and it sits still, farther than 240 (120) it is gone. The own ship in the
+chase camera is about 28 away and always has the whole figure.
+
+## 28. Ship hulls: engine bells and raised plates (#4763, #4764)
+
+**What the player sees.** Engine blocks that touch form one engine, and every engine has one bell: a mounting plate, a collar, a
+round rim and a glowing throat deep inside, pointing astern, with the flame in its middle. A block next to another one never shows
+a nozzle of its own sideways. Over the plain metal of the hull lie raised plates of up to 3 × 2 blocks, about an eighth of a block
+thick, some with a groove, with slats or with a second, smaller sheet on top. A hull part dyed in another colour looks like the same painted plate in
+that colour. From below a ship shows hull metal and not the coloured floors of its rooms. All of it is a picture: feet, shots, the air of a room and the server know nothing of it.
+
+**Where.** Every ship: your own, other players', landed, in flight, docked, in the menu, on the way down or up, traders, bandits,
+Guardian ships, the escort cruiser, stations, wrecks and giant ships in space, and the preview of the ship editor. A station a player
+built gets bells but no plates. The standard vehicles have the plan of a small ship. Planets, bases, trains, vehicles built at a workshop and other items in the hand are meshed without a plan, so they are what they were.
+
+**How.**
+
+- **The plan** (`Client.Core/Hulls/HullDetailPlan.cs`, no Unity, tested headless): made once from all cells of a hull, read chunk by
+  chunk by the mesher. So a detail never depends on the chunk grid, and every view of a ship shows the same one.
+  - *Bells* (`EngineGroups`): blocks that share a side are one engine. The bell sits on the largest full rectangle of blocks that are
+    open astern, and `ShipExhausts` takes the same rectangle, so the plume starts in the throat. An engine block with a shape is a gun
+    and has neither. The giant ships' engines are bells built of many blocks: they keep those and get no second one.
+  - *Outside* (`HullCellGrid.Outdoors`): the cell in front of a face has a free straight way out of the hull in at least three of the
+    six directions. A cabin with an open hatch or a hole in a wreck has fewer.
+  - *Plates*: whole cubes of iron wall, metal panel, iron, aluminium or titanium. Steel wall and steel floor carry none, their
+    pictures have a motif. A side is cut into fields with shifted joints, counted from the middle of the hull outward, so left mirrors right; 72 % of the fields
+    have a plate, on big hulls half of that. No plate lies under a poster, on glass, before or beside a door or an open hatch, or behind a bell.
+  - *Belly* (`HullCellGrid.Belly`, `WearsHullBelow`): a room's floor is laid in the room's own material, and that block is the ship's outside as
+    well. Its lower side is drawn as painted iron wall, on every level: the mesher only rewrites the picture of the face, so it
+    costs no vertex. Raised plates lie on it too. It holds for an undyed whole block of `medbay_panel`, `lab_panel`, `cargo_floor`,
+    `engine_panel`, `metal_panel` or `steel_floor` under a room, and for the same block where that floor runs on under a wall. A dyed floor, a floor on top of hull blocks, a poster's place, stations and big hulls keep
+    their picture, and the ship editor shows the blocks as they were laid.
+- **The faces** (`HullDetailGeometry.cs`): a plate stands 0.12 off the hull, on top only 0.05, because people walk there. The bell
+  stands behind the engine block, which stays a cube in a plain dark casing (`ChunkMesher.WearCasing`), so its collider and its neighbours do not change.
+- **The mesher** (`Scripts/ChunkMesher.HullDetail.cs`): the chunk with a detail's lowest block draws the whole detail. All details
+  use the plain piece of their tile, without rivets or seams, so nothing is stretched. `PaintDyedPlate` paints a dyed iron wall
+  the way the ship's own colour is painted, at twice the colour's own value (`HullDyeLift`), because the tile below it is dark. A wall a
+  player dyed is about as bright as before this rule and has more colour. Without a plan (a base, a planet) a dyed wall is what it was.
+- **The callers** (`Scripts/HullDetails.cs`): `PlanFor` for a ship's cells, `LandedHullDetails` for parked ships (a new poster or a new
+  block meshes only the chunks that change), `StructureHullDetails` for stations and wrecks (the plan is made on a worker; after a block is changed,
+  the details beside it go until the structure is next built as a whole), `EditorHullDetails` for the ship editor.
+
+**Tiers.** High: round bells with soft edges, plates with soft edges in four patterns. Medium: the same bells, plates with hard sides, no
+second sheet. Low and the browser: bells with hard edges, half of the plates, no slats. Potato: a plain ring for a bell and the old flat panels instead of plates;
+only the escort cruiser, which never had the flat panels, stays plain there (`HullDetailOptions.FlatPanels`). On every level a bell is closed from its foot to its throat.
+A new level counts from the next time a ship is built.
+
+**Cost.** Vertices of a whole hull with its cabin, counted with the real mesher:
+
+| Hull | Bells | Plates High and Medium / Low | Plain hull on High | High | Medium | Low, browser | Potato |
+|---|---|---|---|---|---|---|---|
+| starter | 2 | 16 / 8 | 7 979 | 9 731 | 9 247 | 5 289 | 5 041 |
+| scout | 2 | 9 / 6 | 5 234 | 6 582 | 6 390 | 3 526 | 3 290 |
+| courier | 2 | 16 / 8 | 6 822 | 8 598 | 8 114 | 4 724 | 4 580 |
+| corvette | 2 | 12 / 6 | 8 705 | 10 173 | 9 845 | 5 725 | 5 625 |
+| hauler | 2 | 14 / 7 | 7 016 | 8 608 | 8 196 | 5 670 | 5 570 |
+| thunderbolt | 2 | 31 / 17 | 14 968 | 17 408 | 16 484 | 9 098 | 8 930 |
+| deathblock | 2 | 51 / 26 | 16 580 | 19 972 | 18 696 | 10 348 | 10 332 |
+| hammerhead | 4 | 58 / 30 | 18 850 | 23 158 | 21 894 | 13 382 | 13 170 |
+| Star Dart | 2 | 26 / 14 | not counted | 6 862 | 5 994 | 4 854 | 4 450 |
+| Guardian drone | 2 | 6 / 4 | 3 734 | 5 166 | 4 926 | 2 854 | 2 542 |
+| commander drone | 4 | 49 / 25 | 2 790 | 7 562 | 6 214 | 4 474 | 3 270 |
+| Guardian UFO | 2 | 8 / 4 | 6 898 | 8 530 | 8 298 | 4 986 | 4 674 |
+| hunter shuttle | 2 | 10 / 5 | 5 016 | 6 892 | 6 520 | 3 652 | 3 344 |
+| escort cruiser, near | 0 | 406 / 203 | 96 636 | 120 868 | 109 896 | 94 910 | 89 710 |
+| Worst scene | | | 206 044 | 294 036 | 264 752 | 196 758 | 179 302 |
+
+"Worst scene" is a hammerhead with three more as traders, eight commander drones, three UFOs and the escort cruiser. The ceiling for
+a ship a player flies is 25 000 on High. Bells and plates add nothing to the hull's collider. A plan takes about a millisecond for a
+ship and up to 60 ms for a giant ship, on a worker.
+
+**Known limits.** Far hulls (`SpaceView.HullLod.cs`) keep their plain skin without plates and bells. A plate has one material and one
+colour, so a hull of many small colour fields has few. Bells, plates and bellies were looked at in rendered
+pictures of the ships on High and Low, not yet in the running game.
 
 ## Frame cost
 

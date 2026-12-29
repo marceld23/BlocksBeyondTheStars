@@ -109,6 +109,12 @@ public sealed partial class GameServer
             return;
         }
 
+        if (HasOpenCockpit(ShipOf(host)))
+        {
+            RejectVisit(guest, "@srv.visit.one_seat"); // #4784: one seat and one place to stand, no room for a guest
+            return;
+        }
+
         if (!SpacePositionOf(guest, out string guestInstance, out var guestPos)
             || !HostShipPose(host, out string hostInstance, out var hostShip, out bool hostFlying))
         {
@@ -125,17 +131,22 @@ public sealed partial class GameServer
         if (hostFlying)
         {
             RejectVisit(guest, "@srv.visit.host_flying");
-            // The host hears "X wants to come over" at most every few seconds, however often the guest presses.
-            if (!_visitAskedAt.TryGetValue(guestId, out double asked) || _uptime - asked >= VisitAskNoticeSeconds)
-            {
-                _visitAskedAt[guestId] = _uptime;
-                Send(host, new ServerMessage { Text = "@srv.visit.host_flying_notice:" + guest.State.Name });
-            }
-
+            TellHostOfVisitWish(guest, host);
             return;
         }
 
         BeginVisit(guest, host, hostInstance, hostOnEva: host.State.InEva);
+    }
+
+    /// <summary>The host at the helm hears "X wants to come over" at most every few seconds, however often the guest presses.</summary>
+    private void TellHostOfVisitWish(PlayerSession guest, PlayerSession host)
+    {
+        string guestId = guest.State.PlayerId;
+        if (!_visitAskedAt.TryGetValue(guestId, out double asked) || _uptime - asked >= VisitAskNoticeSeconds)
+        {
+            _visitAskedAt[guestId] = _uptime;
+            Send(host, new ServerMessage { Text = "@srv.visit.host_flying_notice:" + guest.State.Name });
+        }
     }
 
     /// <summary>Where a player is in space, for docking and for a visit: their ship (or suit, on a spacewalk) in a flight

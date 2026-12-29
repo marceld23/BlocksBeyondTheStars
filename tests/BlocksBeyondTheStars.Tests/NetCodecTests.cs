@@ -665,6 +665,8 @@ public sealed class NetCodecTests
             GreetingId = 4711,
             Kind = NpcGreetingKinds.Passing,
             Gesture = NpcGestures.Wave,
+            To = 31,
+            Face = 7,
         };
         foreach (var payload in new[] { WithMessagePack(() => NetCodec.Encode(greeting)), NetCodec.EncodeJson(greeting) })
         {
@@ -673,12 +675,14 @@ public sealed class NetCodecTests
             Assert.Equal(4711, back.GreetingId);
             Assert.Equal(NpcGreetingKinds.Passing, back.Kind);
             Assert.Equal(NpcGestures.Wave, back.Gesture);
+            Assert.Equal((31, (byte)7), (back.To, back.Face)); // #4780, #4781
         }
 
         foreach (var payload in new[] { WithMessagePack(() => NetCodec.Encode(legacy)), NetCodec.EncodeJson(legacy) })
         {
             var back = Assert.IsType<NpcGreeting>(NetCodec.Decode(payload));
             Assert.Equal((0, (byte)0, (byte)0), (back.GreetingId, back.Kind, back.Gesture));
+            Assert.Equal((0, (byte)0), (back.To, back.Face));
         }
 
         // The constants are the wire contract — pinned.

@@ -81,14 +81,16 @@ public static partial class GiantShipGenerator
     /// one given its foot on a free floor cell beside it away from every marker (<see cref="AbandonedBeds"/>).
     /// <paramref name="wreckSigns"/> (a world of terrain generation 56, <see cref="WreckSigns.Applies"/>): about every sixth
     /// lamp fails instead of dying, and the wreck may carry alien slime (<see cref="WreckSigns"/>). False builds exactly the
-    /// wreck this method always built.
+    /// wreck this method always built. <paramref name="trim"/>: the ship's trim over the finished wreck, above the ground row
+    /// (<see cref="GiantShipTrim"/>); the blocks and markers of the plain wreck stay where they are.
     /// </summary>
     public static LandmarkLayout BuildPlanet(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool atmosphere, bool abandonBeds = false, bool wreckSigns = false)
+        bool atmosphere, bool abandonBeds = false, bool wreckSigns = false, bool trim = false)
     {
         turns = ((turns % 4) + 4) % 4;
         var grid = Fill(t, turns, content, surfaceBlock, out var markers);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, grid.H - 1);
+        var hullTrim = trim ? GiantShipTrim.Plan(t, grid, markers, content, turns, firstRow: groundRow + 1) : null;
         bool alien = IsAlien(t);
         var options = new RuinOptions
         {
@@ -109,6 +111,7 @@ public static partial class GiantShipGenerator
             WreckSigns.LaySlime(grid, content, SlimeSeed("planet", t, seed), alien, groundRow, authored);
         }
 
+        hullTrim?.Lay(grid.Blocks, grid.Mods, grid.Shapes, lights: false);
         int cavities = 0;
         foreach (bool c in grid.Cavity)
         {
@@ -129,11 +132,13 @@ public static partial class GiantShipGenerator
     /// cruiser's wreck): the ship was shot a moment ago, not left to the centuries — the same holes and broken glass, but no
     /// scorch marks at all (no soot tint, no crystal). False (every giant wreck) builds exactly what it always built.
     /// <paramref name="wreckSigns"/>: the failing lamps and the alien slime of generation 56, as on a planet (<see cref="BuildPlanet"/>).
+    /// <paramref name="trim"/>: the wreck brings its ship's trim along (<see cref="GiantSpaceLayout.Trim"/>); the decay lays it last.
     /// </summary>
     public static GiantSpaceLayout BuildSpace(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false,
-        bool fresh = false, bool wreckSigns = false)
+        bool fresh = false, bool wreckSigns = false, bool trim = false)
     {
         var grid = Fill(t, 0, content, "stone", out var markers);
+        var hullTrim = trim ? GiantShipTrim.Plan(t, grid, markers, content) : null;
         int intact = 0;
         foreach (ushort b in grid.Blocks)
         {
@@ -159,13 +164,14 @@ public static partial class GiantShipGenerator
             WreckSigns.LaySlime(grid, content, SlimeSeed("space", t, seed), IsAlien(t), groundRow: 0, avoid);
         }
 
-        return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact);
+        return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact, hullTrim);
     }
 
     /// <summary>
     /// The ship of <paramref name="t"/> as it was built (#4739): every cell of the template, never turned, before any ruin pass,
     /// with all its markers. The flying escort cruiser is drawn from it, so it is the very ship whose wreck stays behind
-    /// (<see cref="BuildSpace"/> starts from the same cells). Pure; safe on a worker thread.
+    /// (<see cref="BuildSpace"/> starts from the same cells). Its trim comes along, not laid (<see cref="GiantSpaceLayout.Trim"/>).
+    /// Pure; safe on a worker thread.
     /// </summary>
     public static GiantSpaceLayout BuildIntact(StructureTemplate t, GameContent content)
     {
@@ -177,7 +183,7 @@ public static partial class GiantShipGenerator
         }
 
         var entrance = markers.Find(m => m.Type == GiantShipRules.EntranceMarker);
-        return new GiantSpaceLayout(t.Key, grid, markers, entrance.LocalPos, solid);
+        return new GiantSpaceLayout(t.Key, grid, markers, entrance.LocalPos, solid, GiantShipTrim.Plan(t, grid, markers, content));
     }
 
     /// <summary>#4445: the slime's seed for a setting — its own mix, so it never shares a pattern with the ruin.</summary>

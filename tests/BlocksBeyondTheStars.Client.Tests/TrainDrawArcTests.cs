@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Client.Tests;
 
@@ -15,6 +17,29 @@ public sealed class TrainDrawArcTests
     private const float Total = 60f;
     private const float Speed = 8f;
     private static readonly float Span = RailRules.TrainSpan(2);
+
+    [Fact]
+    public void AnArc_IsWorthNothingOnALineThatStartsSomewhereElse_AndTheTrainWaitsForTheNextList()
+    {
+        // #4755: the server keeps the train where it is when a pylon comes or goes, but its arc counts from another one then.
+        static RailSpline Line(params float[] xs)
+            => RailSpline.Build(xs.Select(x => new Vector3f(x, 60f, 0.5f)).ToList(), closed: false, WorldConstants.Circumference);
+
+        var was = Line(20f, 40f, 60f);
+        Assert.True(TrainDrawArc.SamePlace(was, Line(20f, 40f, 60f), 15f)); // some other line changed
+        Assert.True(TrainDrawArc.SamePlace(was, Line(20f, 40f, 60f, 80f), 15f)); // longer at its far end
+        Assert.False(TrainDrawArc.SamePlace(was, Line(0f, 20f, 40f, 60f), 15f)); // a new first pylon
+        Assert.False(TrainDrawArc.SamePlace(was, Line(60f, 40f, 20f), 15f)); // walked from the other end
+
+        // The view (which cannot load headless) asks it whenever a train's line is another object, before it poses the wagons.
+        string view = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", "TrainView.cs"));
+        Assert.Contains("!TrainDrawArc.SamePlace(view.Line, spline, view.DrawArc)", view);
+        Assert.True(view.IndexOf("|| WaitsForNewArc(view, spline))", StringComparison.Ordinal) < view.IndexOf("TrainDrawArc.Step(", StringComparison.Ordinal));
+
+        // A line with a new number: the list the train was last posed from does not name it yet, so the train is not switched off.
+        int keeps = view.IndexOf("if (spline == null && view.Line != null && view.PosedFrom == Game.TrainsReceivedAt)", StringComparison.Ordinal);
+        Assert.True(keeps > 0 && keeps < view.IndexOf("view.Root.SetActive(spline != null);", StringComparison.Ordinal));
+    }
 
     [Fact]
     public void TheFirstFrame_TakesTheServersArc_RunOnByItsAge()

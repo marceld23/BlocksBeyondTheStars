@@ -121,11 +121,12 @@ public sealed partial class GameServer
             Yaw = boss.Yaw,
             Seed = unchecked((long)StableHashing.Mixed("cruiser-wreck:" + id, _meta.Seed)),
             Template = template.Key,
+            Trimmed = template.HullTrim,
             CarriesEcho = carriesEcho,
             Fighters = fighterIds.ToList(),
         };
         var site = AddCruiserWreckSite(record);
-        var parts = BuildCruiserWreckParts(template, record.Seed, site.Body.Name);
+        var parts = BuildCruiserWreckParts(template, record, site.Body.Name);
         AdoptCruiserWreckParts(site, parts);
         var spot = CruiserWreckFlightPosition(boss.Position, site.Half, CruiserWreckObstacles(instance, systemId));
         (record.X, record.Y, record.Z) = (spot.X, spot.Y, spot.Z);
@@ -223,7 +224,7 @@ public sealed partial class GameServer
             return;
         }
 
-        var parts = BuildCruiserWreckParts(template, record.Seed, site.Body.Name);
+        var parts = BuildCruiserWreckParts(template, record, site.Body.Name);
         if (record.BaseHash.Length > 0 && record.BaseHash != parts.Wreck.BaseHash)
         {
             if (DerivedHasStoredState(record.Id))
@@ -250,9 +251,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>The pure part of the build: the fresh wreck, the ship-mode decay, the base build and its visible shell.</summary>
-    private GiantBuildParts BuildCruiserWreckParts(StructureTemplate template, long seed, string name)
+    private GiantBuildParts BuildCruiserWreckParts(StructureTemplate template, CruiserWreckRecord record, string name)
     {
-        var space = GiantShipGenerator.BuildSpace(template, seed, _content, GiantWreckBedsAbandoned, fresh: true);
+        long seed = record.Seed;
+        var space = GiantShipGenerator.BuildSpace(template, seed, _content, GiantWreckBedsAbandoned, fresh: true, trim: record.Trimmed);
         var wreck = DerelictGenerator.GenerateShip(space, seed, _content, GiantShipGenerator.IsAlien(template), fresh: true);
         var build = GiantBaseBuild(name, wreck.Layout);
         var (min, max) = build.CellBox();

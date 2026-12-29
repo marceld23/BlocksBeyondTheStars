@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Client.Feel;
+using BlocksBeyondTheStars.Client.People;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -18,8 +19,8 @@ namespace BlocksBeyondTheStars.Client
     /// files each one under the pivot its height belongs to.</item>
     /// <item><b>Ankles</b> (#3884): an origin pivot under each knee turns the foot about the bottom of the shin; a boot's sole
     /// and toe follow it, its cuff stays on the shin.</item>
-    /// <item><b>Joint blocks</b> (#3885) at knees and elbows, a touch darker than the limb (dark servo metal on a machine),
-    /// painted with the limb when it is painted.</item>
+    /// <item><b>Joints</b> (#3885, #4775): the limb boxes run past elbow and knee into each other, a band lies round the elbow, a machine
+    /// has servo blocks at the knees (<c>PlayerAvatar.Clothes.cs</c>).</item>
     /// <item><b>Machines</b> (#3886) move with <see cref="HumanGait.MachineLiveliness"/>: stiffer than a villager, less stiff
     /// than the old rigid figure.</item>
     /// </list>
@@ -42,11 +43,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Vector3 WaistBack = new Vector3(0f, WaistY, -0.12f); // the back of the waist: a bow hinges here
         private static readonly Vector3 AnklePoint = new Vector3(0f, -0.41f, 0f); // the bottom of the shin, knee frame
 
-        /// <summary>The joints of a machine: dark servo metal.</summary>
-        private static readonly Color ServoTone = new Color(0.30f, 0.32f, 0.36f);
-
         private Transform _hips, _upper, _ankleL, _ankleR;
-        private Material _armJoint, _legJoint;
         private GaitStyle _gait = GaitStyle.Neutral;
         private float _liveliness = 1f;
         private bool _machine;
@@ -68,30 +65,14 @@ namespace BlocksBeyondTheStars.Client
         {
             _machine = machine;
             _liveliness = machine ? HumanGait.MachineLiveliness : 1f;
-            TintJoints();
-        }
-
-        /// <summary>#3885: the joints in their limb's colour, a touch darker — or a machine's servo metal. Called when the
-        /// figure becomes a machine and whenever the limbs are recoloured (the editors, a remote player's new colours).</summary>
-        private void TintJoints()
-        {
-            if (_armJoint != null)
-            {
-                _armJoint.color = ShaderColor.Srgb(_machine ? ServoTone : JointTone(_armsColor));
-            }
-
-            if (_legJoint != null)
-            {
-                _legJoint.color = ShaderColor.Srgb(_machine ? ServoTone : JointTone(_legsColor));
-            }
+            _colours.Wear(_colours.Clothes.AsMachine(machine));
+            TintClothes();
+            ApplyJointsVisible();
         }
 
         /// <summary>#3886: how lively this figure moves (1 = a villager or a player, <see cref="HumanGait.MachineLiveliness"/>
         /// = a machine).</summary>
         public float Liveliness => _liveliness;
-
-        /// <summary>#3885: a joint is the limb's colour, a touch darker.</summary>
-        private static Color JointTone(Color limb) => new Color(limb.r * 0.78f, limb.g * 0.78f, limb.b * 0.78f, limb.a);
 
         private void BuildBodyPivots()
         {
@@ -186,10 +167,12 @@ namespace BlocksBeyondTheStars.Client
             // not cut through each other.
             float waist = ChestPieceWorn ? ArmouredWaist : 1f;
             float twist = (shoulders - yaw) * waist;
+            float most = HeadLimits.UpperTurn(ChestPieceWorn);
+            float turn = Mathf.Clamp(_headPose.UpperTurn, -most, most); // towards somebody (SetUpperBodyTurn)
             PoseAbout(_hips, HipsPoint, Quaternion.Euler(0f, yaw, roll), new Vector3(shift, -_walkBody * walk.Drop, 0f));
-            PoseUpper(lean + (_bowBend * Mathf.Lerp(0.6f, 1f, waist)), twist, -0.85f * roll);
+            PoseUpper(lean + (_bowBend * Mathf.Lerp(0.6f, 1f, waist)), twist + turn, -0.85f * roll);
             _headSteadyPitch = 0.6f * lean; // the gaze stays level over a lean (not over a bow — that one means it)
-            _headSteadyYaw = 0.8f * (yaw + twist);
+            _headSteadyYaw = (0.8f * (yaw + twist)) + turn;
             _bowBend = 0f;
             legRoll = -roll - (Mathf.Asin(Mathf.Clamp(shift / HumanGait.LegLength, -1f, 1f)) * Mathf.Rad2Deg);
             legYaw = -yaw; // the hips turn; the legs keep stepping straight ahead
@@ -227,10 +210,15 @@ namespace BlocksBeyondTheStars.Client
             };
         }
 
-        /// <summary>The standing body: the weight on one leg for a while — the hips over it, the other hip lower, that knee
+        /// <summary>The standing body: the knees a little bent (<see cref="RestPose"/>), and the weight on one leg for a while — the hips over it, the other hip lower, that knee
         /// eased and its foot a little forward — then over to the other; a breath in the upper body.</summary>
         private BodyPose StandBody(float t, ref float legL, ref float legR, ref float kneeL, ref float kneeR)
         {
+            float rest = RestPose.Share(_idleBody, _machine);
+            legL += RestPose.Thigh * rest;
+            legR += RestPose.Thigh * rest;
+            kneeL += RestPose.Knee * rest;
+            kneeR += RestPose.Knee * rest;
             float k = _idleBody * _liveliness;
             float s = HumanGait.IdleShift(t, _gait) * k; // +1 = the weight on the left leg
             if (s > 0f)

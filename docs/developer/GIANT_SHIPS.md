@@ -46,6 +46,7 @@ is a landmark stays one and is refused by the check below.
 | `groundRow` | on a planet the template row that lies on the ground — the rows below it are the keel, sunk into the rock (cavity cells there stay hollow) |
 | `ruinStrength` | 0..1, 0 = the profile's own (0.5); used for both settings |
 | `ruinZones` | optional, at most 16 boxes like a landmark's, profiles `crash`, `hull` or `lattice` (`GiantShipRules.ZoneProfiles` = `LandmarkRules.GiantShipProfiles`); in space every zone decays as `hull` with its own strength (`LandmarkRules.GiantProfileOf`) |
+| `hullTrim` | #4766: true = the ship gets slopes and small parts on its outer hull by rule (§4.1). All shipped ships but `sample_hulk` have it, and the editor writes it |
 | `style` | empty = metal; `alien` = a crystal ship: scorch and rubble become crystal, no soot, no scrap |
 | `weight`, `pack`, `planetTypes`, `pinOnly`, `minTerrainGeneration` | as for landmarks. The shipped ships set `minTerrainGeneration: 42`; a `pinOnly` ship is never rolled (admin stamp and tests only) |
 | cell `keep` | never decays and holds what hangs on it: stairs, ladder shafts, the way to every deck |
@@ -184,6 +185,54 @@ in template coordinates, with blocks, modifiers, shapes, the surviving markers, 
 `Fingerprint(t)` is a 16-hex-digit hash of everything that shapes the wreck (size, ground row, strength, style, zones, the
 body, every listed cell) — not the name, weight, pack or planet types — so a record can pin it and notice a changed design.
 
+### 4.1 The trim of the outer hull (#4766)
+
+`GiantShipTrim` gives a ship with `hullTrim` sloped edges, corner pieces and small parts. Nobody lists them: the plan is made
+from the intact ship and laid over the finished wreck as the very last step. Rooms, ruin, markers, loot and every random draw
+come out as without it, and no block changes. Only forms are added, and small parts on cells that were empty.
+
+- **Outside only.** A free cell is outside when it looks out of the ship's box in at least three of the six directions. A
+  plating block becomes a slope only when all its sides that do not look outside touch full blocks. So no room, corridor or
+  hangar ever sees one, and the hull stays closed.
+- **Forms** (`HullEdgeForms`). Two open sides that meet: a ramp. Three: the outer corner. One open side between two edges: the
+  inner corner. Iron, aluminium, titanium, tungsten, steel, metal panels, glass and crystal can slope; lamps, nozzles and machines
+  never do. Block, dye and glow stay, and an authored form stays.
+- **Calm edges only.** No form fits the steps of a tight curve at the roof or at the belly: every step would stand there as a
+  tooth. So a roof or belly edge is cut only when it is at least eight cells long, or at least three with a wall or a corner to
+  another such edge at both ends. Where a long edge steps in by one cell and goes on, an outer and an inner corner join the two
+  pieces. On a tight curve the edge stays flat and only the upright edges of the steps are cut, up to the top row.
+- **Small parts.** Vents, pipes and antennas on wide flat plates, the same on both sides, 30 to 260 a ship. Red running lights
+  belong to the plan too, but only the flying escort cruiser shows them; a wreck has no power. The crystal squid has no parts.
+- **The ways in** keep a clear ring of three cells round every `entrance` and `door_slide`. On a planet the rows below the ground
+  stay plain.
+- **After the ruin.** A slope is laid only where its block and everything beside it still stand, a part only while its plate does.
+
+| Ship | Slopes and corners | Small parts | High: plain / trim / trim and plates | Low: plain / trim / trim and plates | Collider triangles: plain / trim |
+|---|---|---|---|---|---|
+| ark | 6 899 | 96 | 1 646 890 / 1 799 832 / 1 927 956 | 1 643 722 / 1 775 204 / 1 803 224 | 171 888 / 231 434 |
+| battleship | 6 357 | 196 | 1 298 802 / 1 485 156 / 1 592 212 | 1 288 722 / 1 431 614 / 1 455 414 | 102 160 / 165 236 |
+| carrier | 3 433 | 255 | 1 089 946 / 1 259 398 / 1 388 834 | 927 386 / 1 031 366 / 1 058 786 | 51 450 / 95 736 |
+| liner | 5 243 | 238 | 1 759 794 / 1 941 768 / 2 054 780 | 1 712 362 / 1 833 856 / 1 857 916 | 203 126 / 260 518 |
+| squid | 3 249 | 0 | 751 642 / 813 632 / 813 632 | 751 642 / 813 632 / 813 632 | 79 730 / 106 350 |
+| escort_cruiser | 1 177 | 34 | 123 236 / 157 038 / 181 198 | 123 236 / 150 112 / 155 372 | 8 546 / 20 282 |
+
+The table counts the vertices of the whole unruined ship with the real mesher: without the trim, with it, and with the raised
+plates a hull in flight wears on top (see LOOK.md). The small parts include the running lights only the cruiser shows. The flying
+cruiser draws just its outer hull: 120 868 on High, 94 910 on Low, 15 388 collider triangles. Medium lies between the two columns,
+Potato a little below Low, the browser is Low. A flight draws only the chunks near the camera as blocks and the rest as the far skin,
+which grows by less than one percent because it reads blocks and no forms. The plan takes 20 to 190 ms together with the
+intact ship it is read from, on the worker that builds the wreck; laying it takes a few milliseconds. Nobody has looked at the result in the
+running game yet.
+
+**A wreck that already stands stays as it is.** The mark says how a wreck was built, not how its file looks today:
+
+- on a planet, `trim=1` in the settings of the placement record; the blocks are stored anyway, the mark is for a rebuild
+- in space, the part `t1` in the pin (`WorldMetadata.GiantWreckDesigns`)
+- a beaten cruiser, `CruiserWreckRecord.Trimmed`
+
+Without the mark the wreck is built plain, for good, and its base hash comes out as stored. `hullTrim` is no part of the
+template's fingerprint, so an older pin still names the same ship.
+
 ## 5. On planets (terrain generation 42, #3608, #3610, #3611)
 
 One line of the structures boot stage, right after the landmarks (`BootDetail("giant wrecks", …)` →
@@ -276,7 +325,7 @@ taken — every pinned ship first — and a fresh pick only chooses among `Giant
 none is free). Each wreck used to pick on its own, so two wrecks of a world were the same ship about one time in four.
 A wreck stores only the players' changes over its
 base build, and the base is rebuilt every server run, so the first build pins everything it depends on in
-`WorldMetadata.GiantWreckDesigns`: `key|fingerprint|r<ruin revision>|d<ship-decay revision>|b<base hash>`
+`WorldMetadata.GiantWreckDesigns`: `key|fingerprint|r<ruin revision>|d<ship-decay revision>|b<base hash>`, and `|t1` when it has the hull trim (§4.1)
 (`GiantShipGenerator.RuinRevision`, `DerelictGenerator.ShipDecayRevision`, `GiantDerelictLayout.BaseHash` — the decayed
 wreck by block keys, dyes, shapes, doors, arrival and guardian bay), and marks the id with the `GeneratedLoot` key
 `derelict-shape:giant:<id>` (never rebuilt as a legacy station). On a later start: anything differs (the ship, a revision —
@@ -504,6 +553,7 @@ none, keep-clear, a changed ship, the one-in-twenty roll), `GiantWreckWorldTests
 `GiantWreckPlacerTests`, `GiantDerelictTests` (start system, boarding, no air, spacewalk, chests, a mined hull cell as one
 cell and a delta, a changed ship, the guardian bay, VEGA, the flight spot), `HullShellTests`, `DerivedStationTests`,
 `AbandonedBedTests` (generation 45: only abandoned two-cell beds aboard, the markers unmoved), `CruiserWreckTests` (§14),
+`GiantShipTrimTests` (§4.1: outside only, nothing lost, an older wreck stays plain),
 `TemplatePropShapeTests` (no shipped ship or landmark places a rug, pot or stretcher as a cube, §3);
 Client.Tests `SpaceDesignAssemblerTests`, `FlightStructureMeshTests`, `GiantShipEditorTests`, `WorldOptionsLayoutTests`.
 
@@ -516,7 +566,8 @@ vanish: it goes dark and stays where it fell as a wreck the players can board (c
 **The flying cruiser is the same ship** (#4739): the client draws the boss from this template too, unruined
 (`GiantShipGenerator.BuildIntact`) and at half scale like every ship in flight — a change to the template changes the ship in
 the fight as well. Its hull must keep three things: a barrel whose end is the foremost point, `engine_nozzle` bells open to
-the stern, and `entrance` markers behind openings of at most 24 cells (they are shut in flight).
+the stern, and `entrance` markers behind openings of at most 24 cells (they are shut in flight). Its trim (§4.1) is laid over the
+near picture only: the far skin and what a shot meets (`EscortCruiserHull.DistanceToHull`) are the plain ship.
 
 **The template.** `data/giant_ships/escort_cruiser.json` from `tools/giant_ships/escort_cruiser.py` — a mid-sized warship
 (31 × 25 × 88; the length stays under 96, where the ruin pass starts breaking a hull in two) and `pinOnly`, so no planet and
@@ -604,7 +655,7 @@ carries it to the flight it fell in, the star map is re-sent.
   wreck's parent on the star map, the planet outside its windows and the orbit a player who leaves the wreck comes out in. A
   record from before the field has none and keeps the first world of its system.
 - **The record** (`WorldMetadata.CruiserWrecks`, additive): id, system, body, serial, position, yaw, seed, template, base hash,
-  `CarriesEcho`, `ConsoleOpened`, `EchoFreed`, `Replaced`, the fighters, who got a crate, who got a core. Every start
+  `Trimmed`, `CarriesEcho`, `ConsoleOpened`, `EchoFreed`, `Replaced`, the fighters, who got a crate, who got a core. Every start
   re-registers the wrecks from it (`RegisterCruiserWrecks`); the hull is rebuilt from the seed at its first need and the
   stored changes are laid over it. Like a giant wreck's pin, a base that no longer comes out as recorded keeps the wreck
   away while the save holds changes of it (nothing is touched), and is simply adopted when nothing is stored.

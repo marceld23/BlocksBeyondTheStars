@@ -14,9 +14,10 @@ namespace BlocksBeyondTheStars.Client
     /// <list type="bullet">
     ///   <item><see cref="SessionStart"/> (AppShell, before the first Apply) takes Medium → High when the last world
     ///   measurement (<see cref="WorldPerfWatch"/>) showed room for it on this GPU (#3281).</item>
-    ///   <item>The shell sample — studio logo, splash, intro, main menu, the fixed scenes comparable between devices —
-    ///   steps one notch per session: down when even the menu struggles, up at most to Medium. The menu backdrop is a
-    ///   space scene without terrain, so it cannot vouch for High.</item>
+    ///   <item>The shell sample — studio logo, splash, main menu, all before the same backdrop — steps one notch per
+    ///   session, once the main menu is up: down when even the menu struggles, up at most to Medium. The menu backdrop is a
+    ///   space scene without terrain, so it cannot vouch for High. The first-start film is not measured
+    ///   (<see cref="ShellSampleClock"/>).</item>
     /// </list>
     /// Step-ups read the GPU time where the platform reports one (<see cref="GpuFrameTime"/>, #3280); in the browser the
     /// frames are VSynced to the display, so a loaded device shows up as dropped frames — the VSync rule there needs a
@@ -32,7 +33,7 @@ namespace BlocksBeyondTheStars.Client
 
         private readonly List<float> _samplesMs = new List<float>(1200);
         private readonly List<float> _gpuMs = new List<float>(1200);
-        private float _elapsed;
+        private readonly ShellSampleClock _clock = new ShellSampleClock(WarmupSeconds, SampleSeconds);
         private bool _done;
 
         private static bool? _enabled;
@@ -96,32 +97,35 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // Only the fixed shell scenes are comparable between devices; pause (don't reset) elsewhere.
+            // Only the backdrop behind the shell's screens is comparable between devices; pause (don't reset) elsewhere. The film
+            // (#4769) only warms the machine up: its pictures cost more or less than the backdrop, by preset and by shot.
             switch (Shell.Phase)
             {
                 case ShellPhase.Studio:
                 case ShellPhase.Splash:
                 case ShellPhase.Intro:
                 case ShellPhase.MainMenu:
+                case ShellPhase.SaveSelect:
+                case ShellPhase.Multiplayer:
                     break;
                 default:
                     return;
             }
 
-            _elapsed += Time.unscaledDeltaTime;
             float gpu = GpuFrameTime.Sample(); // every frame, so the capture keeps up with the driver
-            if (_elapsed < WarmupSeconds)
+            if (_clock.Take(Time.unscaledDeltaTime, film: Shell.Phase == ShellPhase.Intro))
             {
-                return;
+                _samplesMs.Add(Time.unscaledDeltaTime * 1000f);
+                if (gpu > 0f)
+                {
+                    _gpuMs.Add(gpu);
+                }
             }
 
-            _samplesMs.Add(Time.unscaledDeltaTime * 1000f);
-            if (gpu > 0f)
-            {
-                _gpuMs.Add(gpu);
-            }
-
-            if (_elapsed < WarmupSeconds + SampleSeconds)
+            // The verdict waits for the menu: a new preset swaps the renderer and the shadow maps, and that would be seen in the film
+            // and under the title. The list of worlds and the multiplayer screen stand before the menu's backdrop as well: after a first start
+            // a player is there long before the sample is full.
+            if (!_clock.Full || !(Shell.Phase is ShellPhase.MainMenu or ShellPhase.SaveSelect or ShellPhase.Multiplayer))
             {
                 return;
             }
@@ -156,7 +160,7 @@ namespace BlocksBeyondTheStars.Client
         {
             string[] args = System.Environment.GetCommandLineArgs();
             bool Has(string flag) => System.Array.Exists(args, a => string.Equals(a, flag, System.StringComparison.OrdinalIgnoreCase));
-            return Has("-autoQuality") || !(Has("-perfProbe") || Has("-captureClip") || Has("-captureShots") || Has("-capturePoster"));
+            return Has("-autoQuality") || !(Has("-perfProbe") || Has("-captureClip") || Has("-captureShots") || Has("-capturePoster") || Has("-captureMenus"));
         }
     }
 }

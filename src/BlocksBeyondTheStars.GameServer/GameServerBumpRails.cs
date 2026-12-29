@@ -18,7 +18,7 @@ public sealed partial class GameServer
     /// #3447: the monorail of the reporter's world for the bump snapshot — reports about trains, villagers riding them and
     /// guests coming by train could not be diagnosed from it. The lines nearest the reporter (pylons, length, closed, stops
     /// with the place each belongs to), the trains (line, public or the owner, setting, autopilot, speed, halt, wagons,
-    /// players and NPCs aboard, the passenger switch), the villagers' trips, and the reporter's nearest base with its stops
+    /// players and NPCs aboard, the passenger switch), the trains that wait without a line (#4754), the villagers' trips, and the reporter's nearest base with its stops
     /// and its guests. Every list is capped (<see cref="BumpRailCap"/>).
     /// </summary>
     private object BumpRailSnapshot(PlayerSession session)
@@ -30,6 +30,7 @@ public sealed partial class GameServer
             lines = rails.Lines.Values.OrderBy(l => l.Spline.Nearest(p).Distance).Take(BumpRailCap).Select(BumpRailLine).ToList(),
             trains = rails.Trains.Where(t => rails.Lines.ContainsKey(t.LineId))
                 .OrderBy(t => WrapDistSq(p, WagonPose(t, rails.Lines[t.LineId], 0).Pos)).Take(BumpRailCap).Select(BumpTrain).ToList(),
+            parkedTrains = rails.Trains.Where(t => !rails.Lines.ContainsKey(t.LineId)).Take(BumpRailCap).Select(BumpTrain).ToList(), // #4754
             trips = rails.Trips.Take(BumpRailCap).Select(BumpTrip).ToList(),
             nearestBase = BumpNearestBase(session),
         };

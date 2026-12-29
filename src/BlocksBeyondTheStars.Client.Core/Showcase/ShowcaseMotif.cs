@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 
@@ -75,17 +76,18 @@ namespace BlocksBeyondTheStars.Client.Showcase
             }
 
             var layout = content.GetShipLayout(ship.Layout);
-            return layout == null ? null : DesignFromLayout(content, layout, "showcase:" + ShipType);
+            return layout == null ? null : DesignFromLayout(content, layout, "showcase:" + ShipType, ShipType);
         }
 
         /// <summary>
         /// A layout's flyable hull as a design message — exactly the cells the server stamps for a ship of that layout
         /// (<c>GameServer.BuildShipStructureFrom</c>): every cell through <see cref="ShipCellBlocks.Map"/>, hatches and doors left
-        /// open, the authored dye, glow and shape on plain block cells, then the solid floor across the enclosed footprint. The
+        /// open, the authored dye, glow and shape on plain block cells, then the solid floor across the enclosed footprint, then
+        /// the hull's trim (#4762, <paramref name="trimKey"/>: <see cref="GameContent.GetShipTrim"/>; null = the plain hull). The
         /// quarters' beds the server adds inside are not drawn (no one looks into the menu ship). The hatch is not named, so a
         /// viewer guesses it from the stern like an older server's ship (<see cref="SpaceShipDesign.HatchKnown"/> false).
         /// </summary>
-        public static SpaceShipDesign? DesignFromLayout(GameContent content, ShipLayout layout, string id)
+        public static SpaceShipDesign? DesignFromLayout(GameContent content, ShipLayout layout, string id, string? trimKey = null)
         {
             if (content == null || layout == null || layout.Cells.Count == 0)
             {
@@ -136,6 +138,11 @@ namespace BlocksBeyondTheStars.Client.Showcase
                     }
                 }
             }
+
+            HullLook Plain(Vector3i p)
+                => cells.TryGetValue((p.X, p.Y, p.Z), out var c) ? new HullLook(c.Block, c.Tint, c.Glow, c.Shape) : default;
+            ShipTrims.Resolve(content.GetShipTrim(trimKey), content, Plain).ForEach(change => Set((change.Cell.X, change.Cell.Y, change.Cell.Z),
+                (change.Trimmed.Block, change.Trimmed.Tint, change.Trimmed.Glow, change.Trimmed.Shape)));
 
             return ToDesign(id, layout, cells, order);
         }

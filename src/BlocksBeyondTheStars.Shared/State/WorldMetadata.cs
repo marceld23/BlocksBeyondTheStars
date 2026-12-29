@@ -139,6 +139,13 @@ public sealed class WorldMetadata
     public System.Collections.Generic.Dictionary<string, string> SpaceWreckLayouts { get; set; } = new();
 
     /// <summary>
+    /// #4767: the space wrecks (body ids of <see cref="SpaceWreckDesigns"/>) that were first parked with their ship's trim
+    /// (<c>data/ship_trims</c>). A wreck that is not in the set is from before the trims and keeps its plain hull. Additive: an
+    /// older build ignores the field.
+    /// </summary>
+    public System.Collections.Generic.HashSet<string> SpaceWreckTrims { get; set; } = new();
+
+    /// <summary>
     /// #3614: what each giant wreck in space is built from — wreck body id (<c>derelict:giant-…</c>) →
     /// <c>&lt;template key&gt;|&lt;template fingerprint&gt;|r&lt;ruin revision&gt;|d&lt;ship-decay revision&gt;|b&lt;base hash&gt;</c>
     /// (<c>GiantShipGenerator.Fingerprint</c>, <c>GiantDerelictLayout.BaseHash</c>), written the first time the wreck is built. The
@@ -256,8 +263,11 @@ public sealed class WorldMetadata
 
     /// <summary>
     /// The monorail (#2113): bodyId → the rail graph of that world (one pylon per entry as <c>x,y,z:lx,ly,lz;lx,ly,lz</c>,
-    /// pylons separated by <c>|</c>) and bodyId → its trains (one per entry as <c>id,owner,line,arc,speed,dir,auto,wagon+wagon</c>,
-    /// trains separated by <c>|</c>). The pylons are blocks in the world; the links between them and the trains are
+    /// pylons separated by <c>|</c>) and bodyId → its trains (one per entry as
+    /// <c>id,owner,line,arc,speed,dir,auto,wagon+wagon,facing,passengers,x;y;z;x;y;z</c>, trains separated by <c>|</c>; the
+    /// fields after the wagons were appended later and may be missing). The last field names the first two pylons of the line
+    /// the arc counts on (#4754): the line's number is only that of one build of the lines, 0 = the train has no line and
+    /// waits for its owner. The pylons are blocks in the world; the links between them and the trains are
     /// not, so they are written down here on every change. Additive JSON fields, no migration.
     /// </summary>
     public System.Collections.Generic.Dictionary<string, string> RailGraphs { get; set; } = new();

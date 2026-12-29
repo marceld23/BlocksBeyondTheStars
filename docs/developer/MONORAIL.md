@@ -63,7 +63,7 @@ clears it), `NetNpc.FrameId/LocalX/Y/Z/LocalYaw` (#3445: an NPC passenger, see *
   persist as strings in `WorldMetadata.RailGraphs` / `Trains` (`SaveRails` / `LoadRails`, per body).
 - **Trains.** `UseRailCab` puts a train on the line nearest the aim (refused where another train stands within its
   length); `UseRailWagon` couples behind the tail; `HandleStowTrain` returns the items (owner, nobody else aboard, in
-  reach); a train whose line vanished comes back to its owner (`ReturnTrain`). `TickTrains` (guarded in the main tick
+  reach); a train without a line comes back to its owner (see *Which line a train is on*). `TickTrains` (guarded in the main tick
   after the giants): autopilot or a rider in the cab runs it (`RunTrain`, `GameServerRailMotion.cs`) by the speed
   profile (#3444, see *Speed*) through `RailRules.Advance`. A train has
   a fixed `Facing` (set when it is placed: +1 for a player's cab, −1 for the public train) and a `Direction` that only
@@ -85,6 +85,39 @@ clears it), `NetNpc.FrameId/LocalX/Y/Z/LocalYaw` (#3445: an NPC passenger, see *
   halted at stop X* (`HaltStop`; the public train also starts its life halted at its first station,
   `EnsureIntercityTrain`), `DepartTrain` is *the train departs* (the halt ran out in `TickTrains`, a signal or press on
   the stop, the cab's "go").
+- **Which line a train is on** (#4754, #4755, `GameServerRailTrainLines.cs`). A line's number and the end it is walked from
+  belong to one build of the lines: a world load counts from 1 again in position order, and a pylon more or less at a line's
+  first end gives it another number. A train is therefore tied to its **pylons**. `MatchTrainsToLines` is the last step of
+  every `RebuildRailLines`; it finds the line of every train first and only then parks the ones without one, so a save in
+  between never sees half of it.
+  - *In play* (`FitOnNewLines`): the pylons under the train and the next one before and behind it are looked for on the new
+    lines, the nearest to the train's middle first, a line with room for the whole train before a stub. The cab keeps its share
+    of the way between the same two pylons (or its distance from one of them when the two are no neighbours any more);
+    `Direction` and `Facing` flip when the line is walked the other way now. So a line that grows, shrinks, is cut in two, is
+    joined or becomes a loop leaves the train and its riders where they are. "Under the train" means the whole wagon bodies,
+    so a cab standing exactly at the pylon that is mined or raised still has its two neighbours. Only a train that stood on the
+    missing part moves up: to the end it stands next to, or, when no pylon next to it carries a line any more, to the nearest
+    piece that is left of its old line.
+  - *After a load* (`FitFromRecord`): the save record names the first two pylons of the train's line in an appended field
+    (`x;y;z;x;y;z`; no save version, an older server skips it). The arc counts from the first toward the second, which holds for
+    a line walked from its other end and for a loop walked the other way round. An old record has only the number: it is kept
+    when that line is not a generated one and is long enough, otherwise the longest player's line is taken (when even that is
+    shorter than the saved arc, the train stands at its end). With two old records whose numbers were swapped nothing tells
+    them apart.
+  - *No line, or one shorter than a wagon* (`ParkTrain`): a player's train is **parked**, `LineId` 0, its pylons kept, its
+    riders set down beside the wagon where it stood. It is on no client's list, runs nowhere and stays in the save (the bump
+    snapshot lists it as `parkedTrains`). Every rebuild tries its own pylons again, never another line; a record with
+    line 0 does the same after a load, so a train without saved pylons only waits for its owner.
+    `HandOverParkedTrains` (after every change of the lines and every tick) gives the cab and the wagons to the owner once
+    they are in that world: joined and placed, on foot there, not watching. What the pack cannot take lies at their feet. The
+    message says which it was: `srv.rail.line_gone` or `srv.rail.line_short`.
+  - *Public trains* are bound the same way. After the last rebuild of a load `DropSurplusPublicTrains` keeps one per generated
+    line and none anywhere else; `EnsureIntercityTrain` then adds what is missing.
+  - *The client* (`TrainView.WaitsForNewArc`, `TrainDrawArc.SamePlace`): the arc of a rebuilt line may count from another
+    pylon, so the drawn train stands still until the train list right behind the line list and then takes its arc without
+    easing. Eased, it would slide along the line with everybody aboard. It also stays drawn while its line has a new number
+    that the old train list does not name. The server never sends a train list from the middle of a rebuild
+    (`Rails.LinesDirty`): lines first, then trains.
 - **The moving frame.** `HandleEnterTrain` (owner or ally, within reach of the wagon) records the rider (`RailRider`:
   wagon, seat, local offset — standing where they were, brought into the box; seated on the seat), sets
   `InTrain`/`Seated` and derives the world position. `HandleFramedMove` (called first in `HandleMove`): a `MoveIntent`
@@ -308,17 +341,17 @@ who rides where is the trips' business (next sections). Server: `GameServerRailP
   watches (`SpotWatched`) stays where it rode, unseen, and its trip's timed way home brings it in from out of sight; a
   guest copy riding home is never sent "home" (its `Rest` is where it stepped off at the base's platform) — beside the
   wagon in view it walks off like any leaving guest, else its visit simply ends (`SetDownTrainGuest`). The ways: stowed or
-  returned (`ReturnTrain`), its line gone, or its line changed under it by a placed, mined or relinked pylon
-  (`SettleNpcPassengersAfterRebuild`, inside `RebuildRailLines` per train **before** it is clamped onto its new line or
-  packed away: a train whose line still has exactly the same pylons keeps its passengers — a line rebuilt elsewhere changes
-  nothing; the others are set down beside the wagon **on the old line object** they rode — a vanished line used to leave
-  no line to find the door on, and they popped home in front of the player). A trip learns it through
+  returned (`ReturnTrain`), its line gone, or its line changed so that the stop they ride to is no longer on it
+  (`SettleNpcPassengersAfterRebuild`, inside `MatchTrainsToLines` per train **before** it moves to its new line or is
+  parked; everybody else rides on, #4755): they are set down beside the wagon **on the old line object** they rode — a
+  vanished line used to leave no line to find the door on, and they popped home in front of the player. A waiting trip and a
+  train guest's way home follow their two stops to the line's new number (`FollowRenumberedLines`). A trip learns it through
   `OnNpcPassengerSetDown`. Passengers are RAM only — never part of the train's save record — and a world load regenerates
   the villagers anyway. No tickets, no fares (Marcel's rule).
 
 Tests: `RailPassengerTests` (board only at a halt, the seat in the passenger wagon, the position following the wagon tick by
 tick, the wire's frame, stepping off beside the wagon onto real ground; players first — another seat, else the aisle; a
-full train; an unrelated rebuild keeps them, a broken pylon / the stow / nobody near / the line gone while the player
+full train; an unrelated rebuild and a line shortened at its end keep them, the stow / nobody near / the line gone while the player
 stands by set them down safely — beside the wagon, never popped home; the save record unchanged, nobody lost),
 `NpcTrainRideTests` (Client.Tests: aboard, the snap, the facing, the wire round trip, a hand-written older payload without
 the frame keys reads on foot; an older `SetTrainIntent` without `Passengers` reads −1 and an older `NetTrain` without
@@ -480,7 +513,7 @@ Lyxette's actual wish: "the settlers who visit me should come by train instead o
 - **Bump snapshot** (`GameServerBumpRails.cs`, key `rails`, only on a resident surface world): the lines nearest the
   reporter (id, pylons, length, closed, intercity, stops with their arc, cell and place), the trains (id, line, owner or
   "public", setting, autopilot, velocity, direction, facing, halted + stop + remaining, wagons, player riders, NPC
-  passengers with their wagon and seat, takes passengers), the trips (NPC, kind, phase, returning, home, away, line, train,
+  passengers with their wagon and seat, takes passengers), the parked trains (`parkedTrains`, #4754), the trips (NPC, kind, phase, returning, home, away, line, train,
   age) and the reporter's nearest base (its stops, its train-guest towns, its guests with `ByTrain` and the leaving step).
   Every list is capped at 8 (stops 16).
 
@@ -571,8 +604,8 @@ abandoned stations followed a generation later as ruins — see the next section
   board it; `SetTrainIntent`, `StowTrainIntent`, coupling a wagon, placing a cab on the line and the linker on a
   generated pylon are refused with `@srv.rail.public_line`; a signal or a press on its stop does not depart it; a stop a
   player sets beside the line does not join it (only the two stations' stops do); a pylon stacked on a generated one is
-  a node of its own. If its line ever vanished it would simply be removed (it returns to
-  nobody's pack). The graph and the train persist with every other line (`SaveRails` / `LoadRails`).
+  a node of its own. Without a generated line of its own it is simply removed (`DropSurplusPublicTrains`, #4754; it returns
+  to nobody's pack). The graph and the train persist with every other line (`SaveRails` / `LoadRails`).
 - **The map.** Each station is a `rail_station` POI named `poi.rail_station` ("{0} Station" / "Bahnhof {0}"); the client
   draws it with the station icon in amber (`WorldMap.PoiLook`).
 - **The departure board** (#3633, client only — no wire, no save, no block). `StationBoardView` hangs a board over every
@@ -856,7 +889,11 @@ stop and the signal, two riders — one walking, one seated — riding along, wa
 carrying a rider on the rear bench and a walker in the cab without a jump, coupling at the line's start; #3444: a new
 cab at setting 2, a 35-block hop peaking under 8 and a 230-block leg reaching 16, no speed jump, rolling onto both
 stops at a walking pace without moving back, the cab's "go" not caught again by its stop; the dealer, the kit and the
-locales), `RailAutoLinkTests` (#3256: a straight row across the X and the Z seam, the spline over the
+locales), `RailTrainLineTests` (#4754: a restart with 2 to 7 pylons, two lines with swapped numbers, a line and a loop walked
+from either end, an old record; a train without a line waiting for its owner — away, joined elsewhere, landing later —, a
+stranger's new lines, its own pylons back; #4755: a line longer or shorter at its first end with a rider aboard, cut, joined,
+a loop opened and closed, the pylon right under a cab mined or raised, the inner pylon of the last span mined, the order of
+the line and train lists; the two messages; one public train per line in a damaged save, a retired public line), `RailAutoLinkTests` (#3256: a straight row across the X and the Z seam, the spline over the
 Z seam, the fallback's ranking, extending the other end and filling a gap, a re-placed pylon after mining, a parallel
 line's nearer end not stolen, "branch" before "too sharp", the linker hint but VEGA's welcome on the first pylon),
 `RailRulesTrainMotionTests` (`Advance` / `CabRange` / `LeadArc`, pure), `RailMotionTests` (#3444, pure: the top speeds,

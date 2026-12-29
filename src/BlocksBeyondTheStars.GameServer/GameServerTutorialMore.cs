@@ -70,7 +70,8 @@ public sealed partial class GameServer
     {
         string me = who.State.PlayerId;
         return _worlds.Find(who.CurrentLocationId) is { } world
-               && world.Rails.Trains.Any(t => RailRules.IsPublic(t.OwnerId) || t.OwnerId == me || AlliedWith(t.OwnerId, me));
+               && world.Rails.Trains.Any(t => t.LineId != 0 // #4754: not one that waits without a line
+                   && (RailRules.IsPublic(t.OwnerId) || t.OwnerId == me || AlliedWith(t.OwnerId, me)));
     }
 
     /// <summary>The <c>biolab:used</c> argument of a bio-lab action.</summary>

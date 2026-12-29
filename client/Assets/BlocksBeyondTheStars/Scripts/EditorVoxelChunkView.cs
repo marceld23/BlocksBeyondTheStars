@@ -34,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
             public Rect Uv;       // the block's atlas tile (BlockTextureAtlas.TileUv)
             public bool Overlay;  // drawn by EditorPropOverlay (#1975: a door, a silhouette) — counts as occupied, emits no faces
             public ushort BlockId; // the content block (#2744): a cube's faces resolve side by side like the world's; 0 = Uv on all
+            public ushort HullBlock; // ship editor: the block this cell becomes on the ship (EditorHullDetails); 0 = no hull
         }
 
         private const int ChunkSize = 16;
@@ -56,6 +57,7 @@ namespace BlocksBeyondTheStars.Client
         // block id — a 128³ structure holds far too many cells for six rects apiece).
         private BlockTextureAtlas _atlas;
         private readonly Dictionary<int, (Rect[] Uv, int[] Turns)> _faces = new();
+        private EditorHullDetails _hull; // #4763, #4764: the bells and plates of the ship editor, null until a hull block comes
 
         public EditorVoxelChunkView(Transform parent)
         {
@@ -89,6 +91,11 @@ namespace BlocksBeyondTheStars.Client
         public void Set(Vector3i cell, Cell data)
         {
             _all[cell] = data;
+            if (data.HullBlock != 0)
+            {
+                _hull ??= new EditorHullDetails(_parent, _material);
+            }
+
             var cc = ChunkOf(cell);
             if (!_slots.TryGetValue(cc, out var slot))
             {
@@ -136,11 +143,13 @@ namespace BlocksBeyondTheStars.Client
             _slots.Clear();
             _all.Clear();
             _dirty.Clear();
+            _hull?.Rebuild(_all, _atlas);
         }
 
         public void Dispose()
         {
             Clear();
+            _hull?.Dispose();
             if (_material != null)
             {
                 EditorSceneKit.Discard(_material);
@@ -165,6 +174,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _dirty.Clear();
+            _hull?.Rebuild(_all, _atlas);
         }
 
         // --- chunk bookkeeping --------------------------------------------------------------------------
@@ -337,11 +347,18 @@ namespace BlocksBeyondTheStars.Client
 
         private void AddShape(Vector3 origin, Cell data)
         {
-            var faces = BlockShapeGeometry.Build(ShapeCode.ShapeOf(data.Shape), ShapeCode.OrientationOf(data.Shape));
+            // #4761: turned AND tipped as stored, the cell of a form over several blocks, and the block's own texture slots,
+            // so a slope on a hull reads here as it does in the world.
+            var faces = BlockShapeGeometry.Build(ShapeCode.ShapeOf(data.Shape), ShapeCode.OrientationOf(data.Shape),
+                ShapeCode.UpFaceOf(data.Shape), ShapeCode.CellOf(data.Shape));
             if (faces == null)
             {
                 return;
             }
+
+            var slots = data.Textured && data.BlockId != 0 && _atlas != null
+                ? ShapeFaceTextures.SlotsFor(_atlas.Content, new BlocksBeyondTheStars.Shared.Primitives.BlockId(data.BlockId))
+                : null;
 
             foreach (var face in faces)
             {
@@ -353,28 +370,25 @@ namespace BlocksBeyondTheStars.Client
                 Color col = Tint(data.Color, shade, data.Glow);
                 Vector2 flag = data.Textured ? Textured : Flat;
 
-                // The shape geometry carries unit-tile uvs per corner; map them into the block's atlas tile
-                // (a degenerate uv on the mipmapped atlas renders white, so every corner gets a real one).
+                // The shape geometry carries unit-tile uvs per corner; map them into the block's atlas tile, by the world
+                // mesher's rule (a degenerate uv on the mipmapped atlas renders white, so every corner gets a real one).
+                ShapeFaceTextures.FaceUvs(in face, data.Uv, slots, _atlas, out var ua, out var ub, out var uc, out var ud);
                 int b0 = _verts.Count;
                 _verts.Add(a); _verts.Add(b); _verts.Add(c);
                 _colors.Add(col); _colors.Add(col); _colors.Add(col);
-                _uvs.Add(InTile(data.Uv, face.UvA)); _uvs.Add(InTile(data.Uv, face.UvB)); _uvs.Add(InTile(data.Uv, face.UvC));
+                _uvs.Add(ua); _uvs.Add(ub); _uvs.Add(uc);
                 _flags.Add(flag); _flags.Add(flag); _flags.Add(flag);
                 _tris.Add(b0); _tris.Add(b0 + 1); _tris.Add(b0 + 2);
                 if (face.IsQuad)
                 {
                     _verts.Add(origin + face.D);
                     _colors.Add(col);
-                    _uvs.Add(InTile(data.Uv, face.UvD));
+                    _uvs.Add(ud);
                     _flags.Add(flag);
                     _tris.Add(b0); _tris.Add(b0 + 2); _tris.Add(b0 + 3);
                 }
             }
         }
-
-        /// <summary>Maps a unit-tile uv (0..1) into the atlas tile rect.</summary>
-        private static Vector2 InTile(Rect tile, Vector2 unit)
-            => new(tile.xMin + Mathf.Clamp01(unit.x) * tile.width, tile.yMin + Mathf.Clamp01(unit.y) * tile.height);
 
         /// <summary>Appends one box face (winding + corner order match <c>ChunkMesher.FaceQuad</c> so the
         /// outward side is the front face), shaded by face direction and baked into the vertex colour. A

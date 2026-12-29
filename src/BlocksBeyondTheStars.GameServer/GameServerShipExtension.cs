@@ -110,10 +110,17 @@ public sealed partial class GameServer
             return;
         }
 
+        bool part = s.Trim?.HoldsPart(s, cell) == true;
         s.Set(cell, BlockId.Air);
+        if (part)
+        {
+            TellShipTrim(s, new List<Vector3i> { cell }, instance: null); // #4762: the small part made room for the door
+        }
+
         AddPlacedShipDoor(s, cell, DoorBlocks.KindForBlock(doorBlock.Key), axisX);
         s.OwnerRemoved.Remove(cell);
         _repo.SetStructureBlock(StructureEditStoreId(s), cell, doorBlock.NumericId.Value, axisX ? PlacedDoorAxisX : PlacedDoorAxisZ);
+        GiveShipTrimWayToDoor(s, cell); // #4762
     }
 
     /// <summary>#2119: takes an owner-built door out of a ship again: the doorway is plain air, the door item goes back

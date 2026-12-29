@@ -8,6 +8,7 @@ using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Missions;
@@ -420,6 +421,7 @@ public sealed class VillagerWishTests
 
         w.Server.TalkToNpcForTest(pid, offer.GiverId);
         Assert.Equal("Oh, your bag is full! Make a little room and come back.", Last<NpcDialogState>(w, w.Player)!.Text);
+        Assert.Equal(LineFaces.Sorry, Last<NpcDialogState>(w, w.Player)!.Face); // #4781: said with a shake of the head
         Assert.Equal(offer.Count, inv.CountOf("berries"));
         Assert.Equal(0, inv.CountOf("berry_seed"));
         Assert.Contains(offer.MissionId, w.Server.HeldWishesForTest(pid));

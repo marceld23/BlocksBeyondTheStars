@@ -39,14 +39,19 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The lively places: an NPC's gesture without a line (two villagers nodding in passing, a dancer at a
         /// festival) arrives on its own message and plays like one that came with a line.</summary>
-        private void OnEmote(BlocksBeyondTheStars.Networking.Messages.NpcEmote m) => Gesture(m.NpcId, m.Gesture);
+        private void OnEmote(BlocksBeyondTheStars.Networking.Messages.NpcEmote m)
+        {
+            Gesture(m.NpcId, m.Gesture);
+            ShowGesture(m); // #4781: the face that goes with it
+        }
 
         /// <summary>The lively places: the emotes a player's figure already knows — point, shake the head, dance, clap,
-        /// bow — played by an NPC that stands (nobody dances from a chair or in bed). Its work swings wait meanwhile.
+        /// bow — played by an NPC that stands (nobody dances from a chair or in bed; only the head shake works sitting, too,
+        /// #4779). Its work swings wait meanwhile.
         /// A gesture this client does not know does nothing.</summary>
         private static void PlayNpcEmote(Npc n, byte gesture)
         {
-            if (n.Pose != 0)
+            if (n.Pose != 0 && !(n.Pose == 1 && gesture == BlocksBeyondTheStars.Networking.Messages.NpcGestures.HeadShake))
             {
                 return;
             }
@@ -92,8 +97,9 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color AnvilSpark = new Color(1f, 0.72f, 0.3f);
         private float _sweepHeardAt;
 
-        /// <summary>The night watch's lantern shines: a small warm light at the hand that walks with it (it lights the
-        /// blocks around through the FX lights, which keep their own budget). Switched with the thing in the hand.</summary>
+        /// <summary>The night watch's lantern shines: a small warm light where the glass hangs below the hand
+        /// (<see cref="PeopleTools.LanternGlass"/>). It walks with the person but does not swing with the arm, so the ground
+        /// around stays evenly lit (through the FX lights, which keep their own budget). Switched with the thing in the hand.</summary>
         private static void SetLantern(Npc n, bool on)
         {
             if (!on)
@@ -110,7 +116,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 var go = new GameObject("Lantern");
                 go.transform.SetParent(n.Go.transform, false);
-                go.transform.localPosition = new Vector3(0.35f, 1.05f, 0.3f);
+                go.transform.localPosition = new Vector3(PeopleTools.LanternGlass.X, PeopleTools.LanternGlass.Y, PeopleTools.LanternGlass.Z);
                 n.Lantern = go.AddComponent<Light>();
                 n.Lantern.type = LightType.Point;
                 n.Lantern.range = 7f;

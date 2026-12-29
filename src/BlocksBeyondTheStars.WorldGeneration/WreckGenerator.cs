@@ -59,6 +59,9 @@ public sealed class WreckStructure
     private readonly WreckCellExtras? _extras; // #3521: a layout wreck's dye, glow, shape and interior
     public IReadOnlyList<WreckMarker> Markers { get; }
 
+    /// <summary>#4767: how many of the current blocks are small parts of the ship's trim. They are no hull and pay nothing.</summary>
+    public int SmallParts { get; internal set; }
+
     internal WreckStructure(int w, int h, int l, string shipType, string origin,
         ushort[] blocks, ushort[] intact, IReadOnlyList<WreckMarker> markers)
         : this(w, h, l, shipType, origin, blocks, intact, markers, null)

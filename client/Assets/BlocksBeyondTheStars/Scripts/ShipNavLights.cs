@@ -36,9 +36,10 @@ namespace BlocksBeyondTheStars.Client
         private readonly Vector3[] _places = new Vector3[Slots]; // on the hull, in the ship's own frame
         private bool _hidden; // the preset draws none
 
-        /// <summary>Hangs the lights on a hull of <paramref name="cells"/> whose pivot is <paramref name="centre"/> — again after
-        /// its blocks changed: the ones it has go.</summary>
-        public static void Attach(Transform ship, Dictionary<Vector3i, BlockId> cells, Vector3 centre, GameContent content)
+        /// <summary>Hangs the lights on a hull of <paramref name="cells"/> with their <paramref name="shapes"/> (null = all cubes) whose
+        /// pivot is <paramref name="centre"/> — again after its blocks changed: the ones it has go. Where they sit is worked out by
+        /// <see cref="HullLampPlaces"/>.</summary>
+        public static void Attach(Transform ship, Dictionary<Vector3i, BlockId> cells, Dictionary<Vector3i, int> shapes, Vector3 centre, GameContent content)
         {
             if (ship == null || !HighDetails.DesktopClass)
             {
@@ -51,7 +52,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var material = FxKit.GlowMaterial();
-            if (material == null || cells == null || cells.Count == 0)
+            if (material == null || cells == null || content == null
+                || !HullLampPlaces.TryFind(HullDetails.CellsOf(cells, null, shapes), content, new System.Numerics.Vector3(centre.x, centre.y, centre.z),
+                    out var port, out var starboard, out var stern))
             {
                 return;
             }
@@ -59,47 +62,12 @@ namespace BlocksBeyondTheStars.Client
             var go = new GameObject("NavLights");
             go.transform.SetParent(ship, false);
             var lights = go.AddComponent<ShipNavLights>();
-            lights.AddColoured(0, material, Mount(cells, Outermost(cells, c => -c.x, centre, content), centre, Vector3.left), Port);
-            lights.AddColoured(1, material, Mount(cells, Outermost(cells, c => c.x, centre, content), centre, Vector3.right), Starboard);
-            lights.Add(SternSlot, material, Middle(Outermost(cells, c => c.y - (c.z * 0.5f), centre, null), centre) + (Vector3.up * 0.62f), Stern);
+            lights.AddColoured(0, material, Unity(port) - centre, Port);
+            lights.AddColoured(1, material, Unity(starboard) - centre, Starboard);
+            lights.Add(SternSlot, material, Unity(stern) - centre, Stern);
         }
 
-        /// <summary>The place of a side light at its block: on top where nothing stands there — that is where a wing carries its lamp
-        /// and where the flight camera sees it — else on the outer side.</summary>
-        private static Vector3 Mount(Dictionary<Vector3i, BlockId> cells, Vector3i block, Vector3 centre, Vector3 outward)
-            => Middle(block, centre) + (cells.ContainsKey(new Vector3i(block.X, block.Y + 1, block.Z))
-                ? outward * 0.62f
-                : (outward * 0.15f) + (Vector3.up * 0.55f));
-
-        private static Vector3 Middle(Vector3i cell, Vector3 centre) => new Vector3(cell.X + 0.5f, cell.Y + 0.5f, cell.Z + 0.5f) - centre;
-
-        /// <summary>The block that lies farthest out by <paramref name="reach"/>; among equals a lamp block (looked up
-        /// in <paramref name="content"/>), then the one nearest to the hull's middle, so both wing lamps sit on the same line.</summary>
-        private static Vector3i Outermost(Dictionary<Vector3i, BlockId> cells, System.Func<Vector3, float> reach, Vector3 centre, GameContent content)
-        {
-            var best = default(Vector3i);
-            float bestReach = float.MinValue, bestOff = float.MaxValue;
-            foreach (var cell in cells)
-            {
-                var at = Middle(cell.Key, centre);
-                float r = reach(at);
-                if (r < bestReach - 0.01f)
-                {
-                    continue;
-                }
-
-                bool lamp = content?.BlockById(cell.Value)?.Key.StartsWith("light_", System.StringComparison.Ordinal) == true;
-                float off = Mathf.Abs(at.z) + Mathf.Abs(at.y) - (lamp ? 1000f : 0f);
-                if (r > bestReach + 0.01f || (r > bestReach - 0.01f && off < bestOff))
-                {
-                    best = cell.Key;
-                    bestReach = Mathf.Max(bestReach, r);
-                    bestOff = off;
-                }
-            }
-
-            return best;
-        }
+        private static Vector3 Unity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
 
         /// <summary>A side light: its glow and, under it, a lens in the full colour. The lamp block below burns white, and light added
         /// to white stays white; the lens covers it.</summary>

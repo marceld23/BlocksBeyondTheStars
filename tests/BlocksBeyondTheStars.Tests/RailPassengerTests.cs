@@ -185,41 +185,44 @@ public sealed class RailPassengerTests
         Assert.Equal(a.Server.NpcRestForTest(v), a.Server.NpcRideForTest(v).Pos);
         a.Home();
 
-        // A pylon of the line broken (its east end): the line changed under the train — the passenger is set down beside
-        // the wagon, on its feet, and the train stays.
+        // A pylon of the line broken (its east end): the train stays on what is left of its line, and so does its passenger
+        // (#4755) — where it stood, or as far back as the line is shorter now.
         a.W.TickAt(0.4, 60, until: () => a.Halt.Stop is not null);
         Assert.True(a.Server.BoardNpcForTest(v, a.TrainId));
         a.W.Player.State.Position = new Vector3f(RailTravelArena.EastX + 0.5f, a.W.Feet, RailTravelArena.LineZ - 2.5f);
         a.Server.MineBlock(a.PlayerId, RailTravelArena.EastX, a.W.Feet, RailTravelArena.LineZ);
         Assert.Single(a.Server.TrainsForTest());
-        var after = a.Server.NpcRideForTest(v);
-        Assert.Equal(string.Empty, after.TrainId);
-        Assert.Empty(a.Server.NpcPassengersForTest(a.TrainId));
-        var feet = after.Pos.ToBlock();
-        Assert.True(a.Server.NpcStandableAtForTest(feet.X, feet.Y, feet.Z), $"set down at {after.Pos}, not on standable ground");
+        Assert.Equal(a.TrainId, a.Server.NpcRideForTest(v).TrainId);
+        Assert.Single(a.Server.NpcPassengersForTest(a.TrainId));
 
         // Stowed: the owner packs the train up — the passenger steps off, nobody is packed away.
-        a.W.TickAt(0.4, 90, until: () => a.Halt.Stop is not null);
-        Assert.True(a.Server.BoardNpcForTest(v, a.TrainId));
+        a.W.TickAt(0.4, 1);
+        Assert.Equal(a.TrainId, a.Server.NpcRideForTest(v).TrainId);
         a.W.Player.State.Position = a.Server.WagonPoseForTest(a.TrainId, 0)!.Value.Pos;
         a.Server.StowTrainForTest(a.PlayerId, a.TrainId);
         Assert.Empty(a.Server.TrainsForTest());
-        after = a.Server.NpcRideForTest(v);
+        var after = a.Server.NpcRideForTest(v);
         Assert.Equal(string.Empty, after.TrainId);
         Assert.Equal(0, after.Pose);
-        feet = after.Pos.ToBlock();
+        var feet = after.Pos.ToBlock();
         Assert.True(a.Server.NpcStandableAtForTest(feet.X, feet.Y, feet.Z), $"set down at {after.Pos}, not on standable ground");
 
-        // The line's first pylon broken while the player stands by: the line is renumbered, so the train's line is gone and
-        // the train goes back to the pack. The passenger steps off beside the wagon as it stood on the line it rode — never
-        // popped back to its resting spot at the other stop in front of the player (#3447 review).
+        // The line taken down pylon by pylon while the player stands by, until none is left that carries a train: the train goes
+        // back to the pack. The passenger steps off beside the wagon as it stood on the line
+        // it rode — never popped back to its resting spot at the other stop in front of the player (#3447 review).
         a.Home();
         a.PlaceTrain(NpcLifeWorld.Cx - 10, "wagon_seats");
         a.W.TickAt(0.4, 90, until: () => a.Halt.Stop is not null);
+        Assert.Equal(a.StopWest, a.Halt.Stop);
         Assert.True(a.Server.BoardNpcForTest(v, a.TrainId));
         var wagon = a.Server.WagonPoseForTest(a.TrainId, 1)!.Value.Pos;
-        a.W.Player.State.Position = new Vector3f(RailTravelArena.WestX + 0.5f, a.W.Feet, RailTravelArena.LineZ - 2.5f);
-        a.Server.MineBlock(a.PlayerId, RailTravelArena.WestX, a.W.Feet, RailTravelArena.LineZ);
+        foreach (int x in new[] { RailTravelArena.WestX + 60, RailTravelArena.WestX + 40, RailTravelArena.WestX + 20 })
+        {
+            Assert.Equal(a.TrainId, a.Server.NpcRideForTest(v).TrainId); // the pylons far from the train cost nobody the ride
+            a.W.Player.State.Position = new Vector3f(x + 0.5f, a.W.Feet, RailTravelArena.LineZ - 2.5f);
+            a.Server.MineBlock(a.PlayerId, x, a.W.Feet, RailTravelArena.LineZ);
+        }
+
         Assert.Empty(a.Server.TrainsForTest());
         after = a.Server.NpcRideForTest(v);
         Assert.Equal(string.Empty, after.TrainId);

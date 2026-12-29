@@ -17,14 +17,17 @@ namespace BlocksBeyondTheStars.Client
         public const int Places = 3;
 
         private const float AngryFirst = 6f;  // an angry animal counts as this many blocks nearer
-        private const float KeepsPlace = 1.5f;
 
+        private readonly float _keepsPlace;
         private int[] _now = new int[Places];
         private int[] _before = new int[Places];
         private readonly float[] _score = new float[Places];
         private int _nowCount;
         private int _beforeCount;
         private int _frame = int.MinValue;
+
+        /// <param name="keepsPlace">How many blocks nearer a neighbour must be to take the place of one that is looking.</param>
+        public CreatureGazeBudget(float keepsPlace = 1.5f) => _keepsPlace = keepsPlace;
 
         /// <summary>Asks for a place in this frame and says whether the animal has one.</summary>
         public bool Ask(int frame, int animal, float distance, bool angry)
@@ -38,7 +41,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool has = Array.IndexOf(_before, animal, 0, _beforeCount) >= 0;
-            Enter(animal, distance - (angry ? AngryFirst : 0f) - (has ? KeepsPlace : 0f));
+            Enter(animal, distance - (angry ? AngryFirst : 0f) - (has ? _keepsPlace : 0f));
             return has;
         }
 

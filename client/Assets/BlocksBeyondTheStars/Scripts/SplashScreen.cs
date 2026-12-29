@@ -70,7 +70,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_elapsed >= Duration || (_elapsed > 0.4f && Input.anyKeyDown))
             {
-                _shell.OnTitleSplashDone(); // first launch detours through the intro cinematic (#759)
+                _shell.OnTitleSplashDone(); // the menu; the first visit in the browser sees the film first (#759)
             }
         }
 

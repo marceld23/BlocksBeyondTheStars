@@ -21,6 +21,10 @@ layers; repair pays to close that diff:
   (`PlacedDoorAxes`, #2119): those are the ship's new design, so the manifest skips them. A wreck's carve (and the
   test carve) writes a plain air edit and stays damage. A guided per-cell repair of an owner-removed cell still works
   and clears the mark.
+- **The trim of the hull (#4762):** the design has sloped and dyed cells and a few small parts that come from its trim. A
+  repaired cell shows them at once, but its row stores the plain look, and a stored row that equals the design with or without
+  the trim is no edit of the owner's. A small part is decoration and never a missing cell; it comes back with the plate it stands on. See
+  [SHIP_TRIMS.md](SHIP_TRIMS.md).
 - **Doors (#4669):** the doors of a design are no cells and never appear in the manifest; they follow the hull. Every cell
   written on the rows of one (an edit, a repair, a carve) measures its doorway again — `HullHatches`, called from
   `SpaceStructure.AfterSet`; the stored edits of a rebuild are measured once, when all are applied. The hatch fills the

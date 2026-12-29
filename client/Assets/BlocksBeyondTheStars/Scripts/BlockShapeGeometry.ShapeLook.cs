@@ -51,7 +51,7 @@ namespace BlocksBeyondTheStars.Client
         /// (#4304), null = the preset of the moment.</summary>
         private static int CacheKey(int shapeIndex, int orientation, int upFace, int cell, bool? softTier, out bool soft)
         {
-            soft = ShapeCode.IsBitmapForm(shapeIndex) && (softTier ?? SoftEdgesNow); // player forms and the #4336 built-ins
+            soft = IsBitmapForm(shapeIndex) && (softTier ?? SoftEdgesNow); // player forms and the #4336 built-ins
             return ShapeGeometryKey.Of(shapeIndex, orientation, upFace, cell, soft);
         }
 
@@ -90,7 +90,7 @@ namespace BlocksBeyondTheStars.Client
         public static List<Face> ColliderFaces(int shapeIndex, int orientation, int upFace, int cell, List<Face> visible,
             bool? softTier = null)
         {
-            if (visible == null || !ShapeCode.IsBitmapForm(shapeIndex))
+            if (visible == null || !IsBitmapForm(shapeIndex))
             {
                 return visible;
             }

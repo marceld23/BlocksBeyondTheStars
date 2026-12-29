@@ -646,6 +646,7 @@ public sealed class ShipVisitTests : IDisposable
     [InlineData("srv.visit.host_moving", true)]
     [InlineData("srv.visit.look_only", false)]
     [InlineData("srv.visit.not_docked", false)]
+    [InlineData("srv.visit.one_seat", false)]
     [InlineData("srv.visit.sent_home", true)]
     [InlineData("srv.visit.space_only", false)]
     [InlineData("srv.visit.too_far", false)]

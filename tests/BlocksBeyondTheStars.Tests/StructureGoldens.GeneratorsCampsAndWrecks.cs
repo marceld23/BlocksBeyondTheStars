@@ -109,7 +109,7 @@ public sealed partial class StructureGeneratorGoldenTests
     public void WrecksOfEveryShipDesign_AndDerelicts_MatchThePins()
     {
         var cases = new List<(string, ulong)>();
-        foreach (var design in Content.Ships.Values.OrderBy(d => d.Key, StringComparer.Ordinal))
+        foreach (var design in Content.Ships.Values.Where(d => !d.OpenCockpit).OrderBy(d => d.Key, StringComparer.Ordinal)) // #4784: an open ship is no wreck
         {
             foreach (long seed in Seeds.Take(2))
             {

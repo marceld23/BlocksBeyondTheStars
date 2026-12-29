@@ -234,9 +234,9 @@ namespace BlocksBeyondTheStars.Client
             return s;
         }
 
-        /// <summary>Optional comfort readout: the current session's real-world playtime, plus this world's
-        /// saved total. Hidden entirely unless the player enabled it in settings. Counts real wall-clock so it
-        /// keeps ticking while paused in menus.</summary>
+        /// <summary>Optional comfort readout: the current session's playtime and this world's total. Hidden entirely
+        /// unless the player enabled it in settings. #4760: both lines count by the server's rule, so both stand still while
+        /// the world is held for the pause menu.</summary>
         private void RefreshPlaytime(BlocksBeyondTheStars.Shared.Localization.Localizer loc)
         {
             if (_playtimePanel == null)
@@ -256,7 +256,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            long session = (long)Game.SessionSeconds;
+            long session = Game.SessionPlaytimeSeconds;
             if (session == _playtimeShown && ReferenceEquals(loc, _playtimeLoc))
             {
                 return; // #1554: changes once a second, refreshed ten times a second

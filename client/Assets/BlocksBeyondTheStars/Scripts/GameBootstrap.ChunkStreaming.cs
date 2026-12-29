@@ -814,6 +814,11 @@ namespace BlocksBeyondTheStars.Client
         /// whether a machine or the weather moved it (#3173 <c>BlockChanged.Moved</c>: no crumble, no mining/place sound).</summary>
         public event System.Action<Vector3i, BlockId, BlockId, bool> BlockChangeApplied;
 
+        /// <summary>Capture hook (<see cref="ClipDirector"/>'s water stage): one cell of this client's own world. The server and the
+        /// other players never see it.</summary>
+        internal void CaptureSetBlock(int x, int y, int z, ushort block)
+            => OnBlockChanged(new BlocksBeyondTheStars.Networking.Messages.BlockChanged { X = x, Y = y, Z = z, Block = block, Moved = true });
+
         private void OnBlockChanged(BlocksBeyondTheStars.Networking.Messages.BlockChanged m)
         {
             var oldId = World.GetBlock(m.X, m.Y, m.Z);

@@ -19,20 +19,18 @@ namespace BlocksBeyondTheStars.Client
     {
         private const float LegEaseRate = 22f; // how fast the leg joints follow their pose (per second, exponential)
 
-        private float _pointTimer, _shakeTimer, _danceTimer, _clapTimer, _bowEmoteTimer, _flinchTimer, _landTimer;
+        private float _pointTimer, _danceTimer, _clapTimer, _bowEmoteTimer, _flinchTimer, _landTimer;
         private bool _sitting, _down, _swimming, _wasAirborne, _wasFalling;
         private float _downUntil;
         private Vector3 _downAt;
-        private float _talkUntil;
         private float _legLEased, _legREased, _kneeLEased, _kneeREased;
         private bool _legsEased;
 
-        // The face.
-        private Transform _eyeL, _eyeR, _pupilL, _pupilR, _mouth;
-        private Vector3 _eyeScale, _pupilScale, _mouthScale;
-        private bool _faceFound;
-        private float _nextBlink = -1f, _blinkUntil;
-        private int _blinkCount;
+        /// <summary>The blocky stock face: what it shows, where it looks, when it speaks (#4778).</summary>
+        public AvatarFace Face => _face;
+
+        /// <summary>Lying with the eyes shut: a sleeper, not somebody ill in bed.</summary>
+        private bool Asleep => _lying && !_headPose.AwakeInBed;
 
         /// <summary>The figure is shown (not the own body in first person, not a cloaked player).</summary>
         public bool IsVisible => _visible;
@@ -54,14 +52,29 @@ namespace BlocksBeyondTheStars.Client
             _cheerTimer = 0f; // one arm gesture at a time
         }
 
-        /// <summary>#2593: a short nod (~0.6 s) — a dialog answer, a trade. Ignored while lying.</summary>
+        /// <summary>#2593: a short nod (~0.6 s) — a dialog answer, a trade. Ignored while asleep.</summary>
         public void Nod()
         {
-            if (!_lying)
+            if (!Asleep)
             {
-                _nodTimer = AvatarGestures.NodSeconds;
+                _headPose.Nod();
             }
         }
+
+        /// <summary>#4779: tilts the head to a shoulder (positive = to the figure's left), eased, on top of the look; 0 = upright.</summary>
+        public void SetHeadTilt(float degrees) => _headPose.TiltTo(degrees);
+
+        /// <summary>#4779: turns the upper body against the hips (positive = to the figure's right), eased; the look keeps its
+        /// direction. A chest piece stiffens the waist, and a pose that holds the body (climbing, gliding, swimming, bed) does not
+        /// turn.</summary>
+        public void SetUpperBodyTurn(float degrees) => _headPose.TurnTo(degrees);
+
+        /// <summary>#4779: this figure lies in bed but is not asleep (ill): the eyes half open, the head turns a little on the pillow to
+        /// a visitor. It counts only while the figure lies.</summary>
+        public void SetAwakeInBed(bool awake) => _headPose.AwakeInBed = awake;
+
+        /// <summary>How high the head is on the screen, in pixels: the face saves its work when nobody could see it.</summary>
+        public void SetHeadPixels(float pixels) => _face.SetPixels(pixels);
 
         /// <summary>#2593: a cheer (~1.2 s): both arms up in a V, pumping — the village festival. Ignored while lying.</summary>
         public void Cheer()
@@ -72,6 +85,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _startled = false; // the arms-up gesture is the cheer again, not a startle (#3769)
+            _face.Gasp(0f);
             _armsUpSeconds = AvatarGestures.CheerSeconds;
             _cheerTimer = AvatarGestures.CheerSeconds;
             _waveTimer = 0f;
@@ -84,6 +98,11 @@ namespace BlocksBeyondTheStars.Client
         {
             if (_lying)
             {
+                if (emote == PlayerEmotes.HeadShake && !Asleep)
+                {
+                    _headPose.Shake(); // awake in bed: no, on the pillow
+                }
+
                 return;
             }
 
@@ -120,7 +139,7 @@ namespace BlocksBeyondTheStars.Client
                 case PlayerEmotes.Nod: Nod(); break;
                 case PlayerEmotes.Cheer: Cheer(); break;
                 case PlayerEmotes.Point: _pointTimer = EmoteCurves.PointSeconds; break;
-                case PlayerEmotes.HeadShake: _shakeTimer = EmoteCurves.HeadShakeSeconds; break;
+                case PlayerEmotes.HeadShake: _headPose.Shake(); break;
                 case PlayerEmotes.Dance: _danceTimer = EmoteCurves.DanceSeconds; break;
                 case PlayerEmotes.Clap: _clapTimer = EmoteCurves.ClapSeconds; break;
                 case PlayerEmotes.Bow: _bowEmoteTimer = EmoteCurves.BowSeconds; break;
@@ -129,8 +148,10 @@ namespace BlocksBeyondTheStars.Client
 
         private void ClearEmotes()
         {
-            _waveTimer = _cheerTimer = _nodTimer = 0f;
-            _pointTimer = _shakeTimer = _danceTimer = _clapTimer = _bowEmoteTimer = 0f;
+            _waveTimer = _cheerTimer = 0f;
+            _headPose.EndGestures();
+            _face.Gasp(0f);
+            _pointTimer = _danceTimer = _clapTimer = _bowEmoteTimer = 0f;
         }
 
         /// <summary>The figure is in water up to the chest: it swims instead of walking through it.</summary>
@@ -155,7 +176,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The figure's owner speaks (a voice-chat frame, a clip of a villager's line): the mouth moves for
         /// <paramref name="seconds"/>. Call it again while the speech lasts.</summary>
-        public void Talk(float seconds = 0.25f) => _talkUntil = Mathf.Max(_talkUntil, Time.time + seconds);
+        public void Talk(float seconds = 0.25f) => _face.Talk(seconds);
 
         /// <summary>The feel layer of the pose: body states first (down, sitting, swimming replace the legs and arms),
         /// then the timed emotes and reactions on top, then the eased legs and the face.</summary>
@@ -172,18 +193,23 @@ namespace BlocksBeyondTheStars.Client
             {
                 PoseArmEmotes(dt, ref armL, ref armR, ref elbowL, ref elbowR, ref kneeL, ref kneeR, ref yawL, ref yawR, ref nod);
                 PoseBodyEmotes(dt, ref armL, ref armR, ref elbowL, ref elbowR, ref legL, ref legR, ref kneeL, ref kneeR,
-                    ref rollL, ref rollR, ref headYaw, ref nod);
-                PoseLookUp(dt, ref armL, ref elbowL, ref rollL, ref nod); // #4107: a firework overhead
+                    ref rollL, ref rollR, ref nod);
             }
             else
             {
                 // Lying, climbing, seated or gliding: these cannot play now, and one that waited played when the figure got
-                // off — the flinch of a hit on a ladder, a dance picked on a chair — possibly much later.
-                _pointTimer = _shakeTimer = _danceTimer = _clapTimer = _bowEmoteTimer = _flinchTimer = _lookUpTimer = 0f;
+                // off — the flinch of a hit on a ladder, a dance picked on a chair — possibly much later. (The head's own gestures
+                // play here too: AvatarHead.)
+                _pointTimer = _danceTimer = _clapTimer = _bowEmoteTimer = _flinchTimer = 0f;
+            }
+
+            if (!_lying && !_climbing && !_gliding)
+            {
+                PoseLookUp(ref armL, ref elbowL, ref rollL); // #4107: a firework overhead, seen from a chair too
             }
 
             EaseLegs(dt, ref legL, ref legR, ref kneeL, ref kneeR);
-            PoseFace(dt);
+            _face.Pose(dt, shut: Asleep || _down, drowsy: _lying);
         }
 
         /// <summary>The body states that replace the legs and the arms: defeated, sitting, swimming.</summary>
@@ -314,18 +340,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>The emotes and reactions of the whole body: the head shake, the dance, the flinch.</summary>
+        /// <summary>The emotes and reactions of the whole body: the dance, the flinch.</summary>
         private void PoseBodyEmotes(float dt, ref float armL, ref float armR, ref float elbowL, ref float elbowR,
             ref float legL, ref float legR, ref float kneeL, ref float kneeR, ref float rollL, ref float rollR,
-            ref float headYaw, ref float nod)
+            ref float nod)
         {
-            if (_shakeTimer > 0f)
-            {
-                _shakeTimer -= dt;
-                float p = 1f - Mathf.Clamp01(_shakeTimer / EmoteCurves.HeadShakeSeconds);
-                headYaw += Mathf.Sin(p * Mathf.PI * 5f) * 28f * EmoteCurves.Envelope(p, 0.15f, 0.2f);
-            }
-
             if (_danceTimer > 0f)
             {
                 _danceTimer -= dt;
@@ -342,7 +361,7 @@ namespace BlocksBeyondTheStars.Client
                 kneeR += Mathf.Max(0f, -beat) * 34f * k;
                 legL -= Mathf.Max(0f, beat) * 22f * k;
                 legR -= Mathf.Max(0f, -beat) * 22f * k;
-                headYaw += Mathf.Sin(p * Mathf.PI * 6f) * 14f * k;
+                _headPose.Beat(HeadGestures.Dance(p));
             }
 
             if (_flinchTimer > 0f)
@@ -356,73 +375,6 @@ namespace BlocksBeyondTheStars.Client
                 kneeL += 10f * k;
                 kneeR += 10f * k;
                 nod -= 14f * k; // the head snaps back
-            }
-        }
-
-        /// <summary>The stock face blinks and its mouth moves while its owner speaks. A drawn pixel face hides the
-        /// stock features (SetFace), and then there is nothing to move.</summary>
-        private void PoseFace(float dt)
-        {
-            if (!_faceFound)
-            {
-                _faceFound = true;
-                if (_head != null)
-                {
-                    _eyeL = _head.Find("EyeL");
-                    _eyeR = _head.Find("EyeR");
-                    _pupilL = _head.Find("PupilL");
-                    _pupilR = _head.Find("PupilR");
-                    _mouth = _head.Find("Mouth");
-                    _eyeScale = _eyeL != null ? _eyeL.localScale : Vector3.one;
-                    _pupilScale = _pupilL != null ? _pupilL.localScale : Vector3.one;
-                    _mouthScale = _mouth != null ? _mouth.localScale : Vector3.one;
-                }
-            }
-
-            if (_eyeL == null || !_visible)
-            {
-                return;
-            }
-
-            float now = Time.time;
-            if (_nextBlink < 0f)
-            {
-                _nextBlink = now + EmoteCurves.BlinkGap(GetHashCode(), _blinkCount);
-            }
-
-            if (now >= _nextBlink && !_lying)
-            {
-                _blinkUntil = now + EmoteCurves.BlinkSeconds;
-                _blinkCount++;
-                _nextBlink = now + EmoteCurves.BlinkGap(GetHashCode(), _blinkCount);
-            }
-
-            // Eyes shut: asleep, defeated, or in a blink.
-            bool shut = _lying || _down || now < _blinkUntil;
-            float lid = shut ? 0.12f : 1f;
-            SetScaleY(_eyeL, _eyeScale, lid);
-            SetScaleY(_eyeR, _eyeScale, lid);
-            SetScaleY(_pupilL, _pupilScale, lid);
-            SetScaleY(_pupilR, _pupilScale, lid);
-
-            if (_mouth != null)
-            {
-                float open = Mathf.Max(GaspFactor(), now < _talkUntil ? 1f + (2.6f * EmoteCurves.MouthOpen(now)) : 1f); // #3769: a startle holds it wide
-                SetScaleY(_mouth, _mouthScale, open);
-            }
-        }
-
-        private static void SetScaleY(Transform part, Vector3 rest, float factor)
-        {
-            if (part == null)
-            {
-                return;
-            }
-
-            float y = rest.y * factor;
-            if (!Mathf.Approximately(part.localScale.y, y))
-            {
-                part.localScale = new Vector3(rest.x, y, rest.z);
             }
         }
     }

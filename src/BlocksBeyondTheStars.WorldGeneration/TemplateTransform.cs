@@ -119,11 +119,14 @@ public static class TemplateTransform
     /// form (#4336) among them, which turns like the chair and the bench.</summary>
     private static bool PointsAlongYaw(int shape) => (BlockShape)shape is BlockShape.Ramp or BlockShape.Stairs or BlockShape.Beam
         or BlockShape.LowRamp or BlockShape.Chair or BlockShape.Fence or BlockShape.BedFoot or BlockShape.BedHead or BlockShape.Bench
-        || BuiltInBitmapForms.IsDefined(shape);
+        || IsCornerRamp(shape) || BuiltInBitmapForms.IsDefined(shape);
+
+    /// <summary>The corners of a ring of ramps (#4762): at yaw 0 they point at a corner of the cell (+X, +Z), not at a side.</summary>
+    private static bool IsCornerRamp(int shape) => (BlockShape)shape is BlockShape.CornerRamp or BlockShape.InnerCornerRamp;
 
     /// <summary>The shape descriptor mirrored left to right (x → −x): a yaw toward −X points toward +X and back, an up-face
     /// (or a cube's front) on ±X changes sides, and a form with a mirror twin becomes the twin (the left sofa end the right
-    /// one, #4336); everything else stays. Only for descriptors <see cref="CanMirrorShape"/> accepts.</summary>
+    /// one, #4336); a corner ramp (#4762) points at a corner, so its yaws swap in pairs (0 and 1, 2 and 3); everything else stays. Only for descriptors <see cref="CanMirrorShape"/> accepts.</summary>
     public static int MirrorShape(int descriptor)
     {
         if (descriptor == 0)
@@ -132,7 +135,7 @@ public static class TemplateTransform
         }
 
         int yaw = ShapeCode.OrientationOf(descriptor);
-        yaw = yaw switch { 1 => 3, 3 => 1, _ => yaw };
+        yaw = IsCornerRamp(ShapeCode.ShapeOf(descriptor)) ? yaw ^ 1 : yaw switch { 1 => 3, 3 => 1, _ => yaw };
         int up = ShapeCode.UpFaceOf(descriptor);
         up = up switch { 2 => 3, 3 => 2, _ => up };
         return ShapeCode.Pack(BuiltInBitmapForms.MirrorOf(ShapeCode.ShapeOf(descriptor)), yaw, up);

@@ -98,6 +98,17 @@ public sealed class ShipVisitRulesTests
         Assert.Equal(ShipVisitPrompt.None, ShipVisitRules.Evaluate(true, true, string.Empty, null, 0f, 0f, 0f).Prompt);
     }
 
+    /// <summary>#4784: a ship with an open cockpit has one seat and the server refuses the visit, so none is offered, and nobody is
+    /// asked for one either.</summary>
+    [Fact]
+    public void AShipWithOneSeat_IsNotOffered()
+    {
+        var parked = ShipVisitRules.Evaluate(true, true, "Lena", new[] { Parked("Lena", 5f) }, 0f, 0f, 0f, oneSeat: true);
+        Assert.Equal((ShipVisitPrompt.Docked, "Lena"), (parked.Prompt, parked.PartnerName));
+        Assert.Equal(ShipVisitPrompt.Docked, ShipVisitRules.Evaluate(true, true, "Lena", new[] { Pilot("Lena", 5f) }, 0f, 0f, 0f, oneSeat: true).Prompt);
+        Assert.Equal(ShipVisitPrompt.None, ShipVisitRules.Evaluate(true, false, "Lena", new[] { Parked("Lena", 5f) }, 0f, 0f, 0f, oneSeat: true).Prompt);
+    }
+
     [Fact]
     public void PartnerParkedWithinReach_OffersGoingOver_WithHerIdAndName()
     {

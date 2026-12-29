@@ -30,7 +30,7 @@ namespace BlocksBeyondTheStars.Client
         private const float SwingDuration = 0.42f;
 
         private readonly List<Renderer> _renderers = new List<Renderer>();
-        private Material _skin, _torso, _arms, _legs;
+        private Material _skin, _torso, _arms, _legs; // the clothes: PlayerAvatar.Clothes.cs
 
         private Transform _head, _armL, _armR, _legL, _legR;
         private Transform _elbowL, _elbowR, _kneeL, _kneeR, _handL, _handR;
@@ -113,7 +113,7 @@ namespace BlocksBeyondTheStars.Client
         private const float FacePlateZ = 0.5f;        // head front (local) — plate front (0.5 + half-depth) sits just proud
         private const float FacePlateScale = 1.0f;    // covers the whole head front (#1776: the 0.9 left a skin-coloured rim around a drawn face)
         private GameObject _visorBand;                 // the suit's forehead glass — hidden while a custom face is drawn (#1776)
-        private readonly List<GameObject> _faceFeatures = new List<GameObject>();
+        private readonly AvatarFace _face = new AvatarFace();
         private GameObject _facePlate;
         private Material _faceMat;
         private Texture2D _faceTex;
@@ -130,26 +130,18 @@ namespace BlocksBeyondTheStars.Client
         private sealed class PaintSeg
         {
             public GameObject Go;      // the cube primitive
-            public Vector3 Center;     // rest-pose centre in the part's frame (root, or shoulder/hip pivot, or head)
+            public PaintedBox Map;     // #4774: which piece of the painting it shows (AvatarPaintMap, fixed for good)
+            public Vector3 Center;     // where the cube sits now at rest, in the part's frame (root, or shoulder/hip pivot, or head)
             public Vector3 Size;       // the cube's localScale
-            public int Row;            // limb row: 0 = single-row part / left limb, 1 = right limb
             public Material OrigMat;   // to restore when the painting is cleared
             public Mesh OrigMesh;      // the shared primitive cube mesh, ditto
             public Mesh OrigSharp;     // The sharp twin of a rounded OrigMesh (RoundLod), null without one
-            public int FrontChunk = -1; // #1776: the chunk the cube's +z face continues (the helmet frame's lips), −1 = solid pad
-            public int Lip = LipNone;   // #1776: which chunk edge that lip extends past (see the Lip* constants)
         }
 
         // #1776: the helmet shell's four bars reach past the face plate and frame the drawn face; their FRONT lips
         // used to sit on the solid-tint pad (suit colour, never paintable — "der Rand neben meinem Gesicht"). Now
-        // each lip continues its own strip past the strip's front edge, so a painted helmet frames the face in
-        // the painting. LipBand is how much of the chunk the lip re-samples beyond that edge.
-        private const int LipNone = 0;
-        private const int LipOuterRight = 1;   // the lip's outer corner meets the chunk's u = 1 edge (the right bar, #2750)
-        private const int LipOuterLeft = 2;    // … the chunk's u = 0 edge (the left bar, #2750)
-        private const int LipOuterTop = 3;     // … the chunk's v = 1 edge (the chin)
-        private const int LipOuterBottom = 4;  // … the chunk's v = 0 edge (the top)
-        private const float LipBand = 0.125f;
+        // each lip continues its own strip past the strip's front edge (PaintedBox.Lip), so a painted helmet frames the
+        // face in the painting.
 
         private readonly List<PaintSeg>[] _paintSegs =
         {
@@ -180,8 +172,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly BedFigure _bed = new BedFigure(); // #1869, #4733: lying, and the size the figure gets back on getting up
         private bool _crouched;   // #2435: the squat — thighs forward, knees deep, arms down (the caller lowers the root)
         private float _crouchBlend; // 0 = standing, 1 = fully squatted — eased so a remote crouch does not snap
-        private float _lookPitch;   // #2434: the look pitch (degrees, up negative) the head nods to
-        private float _headPitch;   // the smoothed nod actually applied
+        private readonly AvatarHead _headPose = new AvatarHead(); // #2434, #2593, #4779: the look, the tilt, the head's gestures
+        private readonly AvatarColours _colours = new AvatarColours(); // #4773: the tones of the figure's own parts
 
         // #2193: climbing a wall or a ladder — the caller turns the root to face the wall. Strain (0..1), the slide and
         // the pull-up are known for the local player only; a remote climber shows the plain climb.
@@ -209,16 +201,11 @@ namespace BlocksBeyondTheStars.Client
         private const float SpeedSmoothTau = 0.08f;
         private float _swingTimer;
 
-        // #2593: greeting gestures (AvatarGestures curves) and the head turning towards someone. Timers count down; the look
-        // target is NaN when the head is free (the idle look-around), its eased blend keeps every other pose unchanged at 0.
+        // #2593: greeting gestures (AvatarGestures curves). Timers count down; the head's own are AvatarHead's.
         private float _waveTimer;
         private bool _waveLeft;
-        private float _nodTimer;
         private float _cheerTimer;
         private float _bowTimer;   // #2647: a hunter's bow shot (AvatarGestures.BowShot)
-        private float _lookYawTarget = float.NaN;
-        private float _lookYaw;
-        private float _lookYawBlend;
 
         /// <summary>Brow (and facial-hair) colour of an avatar without a hair tone — bald NPCs, players.</summary>
         private static readonly Color DefaultBrowColor = new Color(0.18f, 0.14f, 0.11f);
@@ -240,77 +227,39 @@ namespace BlocksBeyondTheStars.Client
             _armsColor = arms;
             _legsColor = legs;
             // #3094: OwnLit — the figure's own materials go with it (OnDestroy); robbers and villagers come and go all session.
-            _skin = OwnLit(skin, _skinTex);
-            _torso = OwnLit(torso, _suitTex);
-            _arms = OwnLit(arms, _suitTex);
-            _legs = OwnLit(legs, _suitTex);
-            _armJoint = OwnLit(JointTone(arms), _suitTex); // #3885: a touch darker, so the joint reads as a joint
-            _legJoint = OwnLit(JointTone(legs), _suitTex);
+            _skin = BodyLit(skin, _skinTex);
+            MakeClothes();
             _gait = HumanGait.StyleFor(variantSeed);       // #3882: a villager's own way of walking (seed 0: the stock gait)
             BuildBodyPivots();                              // #3883: the hips and the upper body move; every part below hangs on them
 
-            // Per-NPC face variation (#711): tiny deterministic offsets from the seed so a settlement crowd
-            // isn't a row of identical clones. Seed 0 (players, previews) keeps the exact stock face.
-            float eyeDX = 0.11f, eyeY = 0.075f, browY = 0.175f, browW = 0.38f;
-            float mouthW = 0.20f, mouthY = -0.175f, pupilW = 0.085f;
-            if (variantSeed != 0)
-            {
-                eyeDX += Jit(variantSeed, 1) * 0.02f;
-                eyeY += Jit(variantSeed, 2) * 0.02f;
-                browY += Jit(variantSeed, 3) * 0.025f;
-                browW += Jit(variantSeed, 4) * 0.06f;
-                mouthW += Jit(variantSeed, 5) * 0.06f;
-                mouthY += Jit(variantSeed, 6) * 0.015f;
-                pupilW += Jit(variantSeed, 7) * 0.012f;
-            }
-
             // Torso, tapered: pelvis → abdomen → wider chest. All five cubes are one paintable part: the
             // torso painting projects onto them as one box, shoulders sampling its outer edges (#874).
-            RegisterPaint(BodyPaint.Torso, 0,
+            RegisterPaint(
                 AddCube("Pelvis", transform, AvatarArmourFit.Pelvis, _legs)); // #3752: the boxes the plates must clear
-            RegisterPaint(BodyPaint.Torso, 0,
+            RegisterPaint(
                 AddCube("Abdomen", transform, AvatarArmourFit.Abdomen, _torso));
-            RegisterPaint(BodyPaint.Torso, 0,
+            RegisterPaint(
                 AddCube("Chest", transform, AvatarArmourFit.Chest, _torso));
-            RegisterPaint(BodyPaint.Torso, 0,
+            // #4775: the shoulder blocks are for the armour; without a chest piece each arm shows its own cap (AddArm).
+            _shoulderBlocks.Add(
                 AddCube("ShoulderL", transform, AvatarArmourFit.Shoulder.From(-2f * AvatarArmourFit.Shoulder.X, 0f), _torso));
-            RegisterPaint(BodyPaint.Torso, 0,
+            _shoulderBlocks.Add(
                 AddCube("ShoulderR", transform, AvatarArmourFit.Shoulder, _torso));
+            _shoulderBlocks.ForEach(block => RegisterPaint(block));
 
-            // Neck + head + the face (its lower part — breather strip, facial hair or grille — see BuildLowerFace).
+            // Neck + head + the face (its lower part — breather strip, facial hair or grille — see PlayerAvatar.Face.cs).
             // Suited players get a suit-coloured neck seal (no bare skin between collar and helmet); NPCs keep the
             // skin neck.
-            AddCube("Neck", transform, new Vector3(0f, 1.69f, 0f), new Vector3(0.18f, 0.14f, 0.18f), _suit ? _torso : _skin);
+            AddCube("Neck", transform, AvatarArmourFit.Neck, _suit ? _shell : _skin);
             _head = AddCube("Head", transform, new Vector3(0f, 1.86f, 0f), new Vector3(0.46f, 0.46f, 0.46f), _skin).transform;
-            // Face features sit on the head's FRONT surface. The head is a unit-cube primitive, so that surface is
-            // at head-LOCAL z = 0.5; features must protrude past it (z ≳ 0.5). The old z ≈ 0.235–0.275 placed them
-            // at ~half depth, buried INSIDE the opaque head — the real reason "the face read as blank before".
-
-            // Eyes (whites + pupils + a brow + a mouth) so the face reads clearly — bigger/clearer (B20).
-            var eyeWhite = OwnLit(new Color(0.96f, 0.97f, 1f), null);
-            var pupil = OwnLit(new Color(0.04f, 0.04f, 0.07f), null);
-            var brow = OwnLit(hair ?? DefaultBrowColor, null);
-            var mouth = OwnLit(new Color(0.32f, 0.16f, 0.14f), null);
-            // Default procedural features — collected so a custom pixel face (SetFace) can hide them. The lower
-            // face (breather strip, facial hair or grille, BuildLowerFace) is included so a drawn face fully
-            // replaces the stock look.
-            // z values are head-LOCAL and must clear the head front (0.5); the +0.255 shift over the old
-            // 0.235–0.275 lifts them just proud of the surface while preserving the relief (pupils ahead of the
-            // whites, etc.).
-            _faceFeatures.Add(AddCube("EyeL", _head, new Vector3(-eyeDX, eyeY, 0.50f), new Vector3(0.17f, 0.13f, 0.05f), eyeWhite));
-            _faceFeatures.Add(AddCube("EyeR", _head, new Vector3(eyeDX, eyeY, 0.50f), new Vector3(0.17f, 0.13f, 0.05f), eyeWhite));
-            _faceFeatures.Add(AddCube("PupilL", _head, new Vector3(-eyeDX, eyeY - 0.015f, 0.53f), new Vector3(pupilW, 0.10f, 0.03f), pupil));
-            _faceFeatures.Add(AddCube("PupilR", _head, new Vector3(eyeDX, eyeY - 0.015f, 0.53f), new Vector3(pupilW, 0.10f, 0.03f), pupil));
-            _faceFeatures.Add(AddCube("Brow", _head, new Vector3(0f, browY, 0.50f), new Vector3(browW, 0.05f, 0.045f), brow));
-            _faceFeatures.Add(AddCube("Mouth", _head, new Vector3(0f, mouthY, 0.49f), new Vector3(mouthW, 0.045f, 0.04f), mouth));
-            BuildLowerFace(lowerFace, mouthW, mouthY, hair ?? DefaultBrowColor);
+            BuildFace(skin, hair ?? DefaultBrowColor, variantSeed, lowerFace); // eyes, brows, mouth, beard (PlayerAvatar.Face.cs)
 
             // Optional hair cap + back (civilian NPCs): head-LOCAL units — the head is a 0.46-scaled unit
-            // cube, so anything wrapping its ±0.5 surfaces needs a scale > 1 (see the face-feature note).
-            // NOT in _faceFeatures: a custom pixel face replaces the face, not the hair.
+            // cube, so anything wrapping its ±0.5 surfaces needs a scale > 1.
+            // NOT part of _face: a custom pixel face replaces the face, not the hair.
             if (hair is { } hairCol)
             {
-                var hairMat = OwnLit(hairCol, null);
+                var hairMat = BodyLit(hairCol, null);
                 AddCube("HairTop", _head, new Vector3(0f, 0.56f, -0.02f), new Vector3(1.08f, 0.14f, 1.06f), hairMat);
                 AddCube("HairBack", _head, new Vector3(0f, 0.18f, -0.53f), new Vector3(1.08f, 0.92f, 0.10f), hairMat);
             }
@@ -325,91 +274,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 BuildSuit();
             }
-        }
 
-        /// <summary>
-        /// The lower face (#2123, "can this moustache go away — some with no beard, some a beard or a moustache"). The
-        /// teal breather strip read as a moustache on every NPC; players keep it (<see cref="LowerFace.Breather"/>), a
-        /// civilian NPC shows its own facial hair in its hair tone instead — or a bare face — and an android a small
-        /// speaker grille on the chin. Chunky head-LOCAL cubes (the head is a 0.46-scaled unit cube, front surface at
-        /// z = 0.5, see the face-feature note in Build).
-        /// Kid-friendly by construction: every piece keeps clear of the mouth rectangle (the mouth always shows), nothing
-        /// covers the face like the bandits' masks, and no red (the Guardians' colour). All pieces are face features, so
-        /// a custom pixel face hides them with the rest of the stock face.
-        /// </summary>
-        private void BuildLowerFace(LowerFace kind, float mouthW, float mouthY, Color hairColor)
-        {
-            switch (kind)
-            {
-                case LowerFace.Breather:
-                    _faceFeatures.Add(AddCube("Visor", _head, new Vector3(0f, -0.10f, 0.49f), new Vector3(0.34f, 0.12f, 0.05f),
-                        OwnLit(new Color(0.12f, 0.5f, 0.62f), _visorTex)));
-                    return;
-                case LowerFace.Bare:
-                    return;
-                case LowerFace.Grille:
-                    // A voice grille under the mouth: a metal plate with four upright slots — nothing like facial hair.
-                    var plate = OwnLit(new Color(0.50f, 0.54f, 0.59f), _armorTex);
-                    var slot = OwnLit(new Color(0.10f, 0.12f, 0.15f), null);
-                    _faceFeatures.Add(AddCube("Grille", _head, new Vector3(0f, -0.32f, 0.50f), new Vector3(0.26f, 0.12f, 0.04f), plate));
-                    for (int i = 0; i < 4; i++)
-                    {
-                        _faceFeatures.Add(AddCube("GrilleSlot" + i, _head, new Vector3(-0.075f + i * 0.05f, -0.32f, 0.52f),
-                            new Vector3(0.022f, 0.08f, 0.02f), slot));
-                    }
-
-                    return;
-            }
-
-            var hairMat = OwnLit(hairColor, null);
-            const float front = 0.51f, depth = 0.05f; // plates just proud of the mouth (whose front is at 0.51)
-            float mouthTop = mouthY + 0.0225f, mouthBottom = mouthY - 0.0225f, mouthHalf = mouthW / 2f;
-
-            if (kind is LowerFace.Moustache or LowerFace.FullBeard)
-            {
-                // A bar above the lip (a touch prouder than the beard plates, so it never shares their plane); a plain
-                // moustache gets two tips hanging beside — never over — the mouth corners (a full beard's cheeks are there).
-                float barY = mouthTop + 0.0425f; // bottom edge 0.0075 above the mouth
-                float barW = Mathf.Max(0.26f, mouthW + 0.16f);
-                _faceFeatures.Add(AddCube("Moustache", _head, new Vector3(0f, barY, front + 0.01f), new Vector3(barW, 0.07f, depth), hairMat));
-                if (kind == LowerFace.Moustache)
-                {
-                    float tipX = mouthHalf + 0.05f;
-                    _faceFeatures.Add(AddCube("MoustacheTipL", _head, new Vector3(-tipX, barY - 0.055f, front), new Vector3(0.06f, 0.07f, depth), hairMat));
-                    _faceFeatures.Add(AddCube("MoustacheTipR", _head, new Vector3(tipX, barY - 0.055f, front), new Vector3(0.06f, 0.07f, depth), hairMat));
-                }
-            }
-
-            if (kind == LowerFace.Goatee)
-            {
-                // A patch on the chin below the mouth, and a little point under it.
-                float top = mouthBottom - 0.03f, bottom = -0.47f;
-                _faceFeatures.Add(AddCube("Goatee", _head, new Vector3(0f, (top + bottom) / 2f, front), new Vector3(0.16f, top - bottom, depth), hairMat));
-                _faceFeatures.Add(AddCube("GoateeTip", _head, new Vector3(0f, -0.54f, 0.42f), new Vector3(0.12f, 0.10f, 0.14f), hairMat));
-                return;
-            }
-
-            if (kind is LowerFace.Beard or LowerFace.FullBeard)
-            {
-                // Jaw: a block wrapping the chin from the front round underneath, and a side piece per cheek that covers
-                // the face's outer edge and runs back along the side of the head like a sideburn.
-                _faceFeatures.Add(AddCube("BeardJaw", _head, new Vector3(0f, -0.42f, 0.26f), new Vector3(1.02f, 0.20f, 0.52f), hairMat));
-                _faceFeatures.Add(AddCube("BeardSideL", _head, new Vector3(-0.47f, -0.18f, 0.25f), new Vector3(0.12f, 0.64f, 0.52f), hairMat));
-                _faceFeatures.Add(AddCube("BeardSideR", _head, new Vector3(0.47f, -0.18f, 0.25f), new Vector3(0.12f, 0.64f, 0.52f), hairMat));
-            }
-
-            if (kind == LowerFace.FullBeard)
-            {
-                // Everything around the mouth is beard — the mouth itself stays a clear window — and it hangs below the chin.
-                float jawTop = -0.32f, inner = mouthHalf + 0.03f, outer = 0.5f;
-                float chinTop = mouthBottom - 0.0125f;
-                _faceFeatures.Add(AddCube("BeardChin", _head, new Vector3(0f, (chinTop + jawTop) / 2f, front), new Vector3(1.0f, chinTop - jawTop, depth), hairMat));
-                float cheekTop = mouthTop + 0.03f, cheekBottom = chinTop;
-                float cheekX = (inner + outer) / 2f, cheekW = outer - inner;
-                _faceFeatures.Add(AddCube("BeardCheekL", _head, new Vector3(-cheekX, (cheekTop + cheekBottom) / 2f, front), new Vector3(cheekW, cheekTop - cheekBottom, depth), hairMat));
-                _faceFeatures.Add(AddCube("BeardCheekR", _head, new Vector3(cheekX, (cheekTop + cheekBottom) / 2f, front), new Vector3(cheekW, cheekTop - cheekBottom, depth), hairMat));
-                _faceFeatures.Add(AddCube("BeardHang", _head, new Vector3(0f, -0.62f, 0.38f), new Vector3(0.70f, 0.20f, 0.26f), hairMat));
-            }
+            _headPose.FullBeard = lowerFace == LowerFace.FullBeard;
+            ApplySuitPackVisible(); // one shoulder of the two on each side, no knee blocks on a person
         }
 
         /// <summary>
@@ -417,7 +284,7 @@ namespace BlocksBeyondTheStars.Client
         /// visor band above the eyes, a collar ring, a chest control panel and a life-support backpack.
         /// Helmet parts are children of the head (they follow the idle look-around) and use head-LOCAL units —
         /// the head is a unit cube scaled 0.46, so its surfaces are at ±0.5 and anything wrapping it needs a
-        /// scale &gt; 1 (see the face-feature note above; the pre-suit gear helmet got this wrong and was
+        /// scale &gt; 1 (the pre-suit gear helmet got this wrong and was
         /// buried invisibly inside the head). The front stays open so the face — procedural or custom pixel
         /// (<see cref="SetFace"/>) — remains visible; there is no transparent shader to see through a closed
         /// visor (LitColor is opaque-only), which is why the visor is styled as flipped up.
@@ -429,68 +296,58 @@ namespace BlocksBeyondTheStars.Client
             // face must show), but the four bars' front LIPS — the frame around the face — continue their strips
             // (#1776; chunk order left 0 | back 1 | right 2 | chin 3 | top 4 — the walk round the head as you see it,
             // #2750). The visor band stays procedural.
-            RegisterPaintLip(BodyPaint.Helmet, 0,
-                AddCube("SuitHelmetTop", _head, new Vector3(0f, 0.56f, 0f), new Vector3(1.16f, 0.16f, 1.16f), _torso), 4, LipOuterBottom);
-            RegisterPaint(BodyPaint.Helmet, 0,
-                AddCube("SuitHelmetBack", _head, new Vector3(0f, 0.04f, -0.55f), new Vector3(1.16f, 1.2f, 0.14f), _torso));
-            RegisterPaintLip(BodyPaint.Helmet, 0,
-                AddCube("SuitHelmetL", _head, new Vector3(-0.55f, 0.04f, 0.03f), new Vector3(0.14f, 1.2f, 1.1f), _torso), 0, LipOuterLeft);
-            RegisterPaintLip(BodyPaint.Helmet, 0,
-                AddCube("SuitHelmetR", _head, new Vector3(0.55f, 0.04f, 0.03f), new Vector3(0.14f, 1.2f, 1.1f), _torso), 2, LipOuterRight);
-            RegisterPaintLip(BodyPaint.Helmet, 0,
-                AddCube("SuitHelmetChin", _head, new Vector3(0f, -0.56f, 0.03f), new Vector3(1.16f, 0.14f, 1.1f), _torso), 3, LipOuterTop);
+            RegisterPaint(
+                AddCube("SuitHelmetTop", _head, new Vector3(0f, 0.56f, 0f), new Vector3(1.16f, 0.16f, 1.16f), _shell));
+            RegisterPaint(
+                AddCube("SuitHelmetBack", _head, new Vector3(0f, 0.04f, -0.55f), new Vector3(1.16f, 1.2f, 0.14f), _shell));
+            RegisterPaint(
+                AddCube("SuitHelmetL", _head, new Vector3(-0.55f, 0.04f, 0.03f), new Vector3(0.14f, 1.2f, 1.1f), _shell));
+            RegisterPaint(
+                AddCube("SuitHelmetR", _head, new Vector3(0.55f, 0.04f, 0.03f), new Vector3(0.14f, 1.2f, 1.1f), _shell));
+            RegisterPaint(
+                AddCube("SuitHelmetChin", _head, new Vector3(0f, -0.56f, 0.03f), new Vector3(1.16f, 0.14f, 1.1f), _shell));
 
             // Raised visor band across the forehead — dark glossy glass, clear of the brow (brow top ≈ 0.20).
             // Hidden while a custom face is drawn (#1776): it covered the top rows of the drawn face.
             _visorBand = AddCube("SuitVisorBand", _head, new Vector3(0f, 0.36f, 0.52f), new Vector3(1.0f, 0.3f, 0.12f),
-                OwnLit(new Color(0.10f, 0.22f, 0.28f), _visorTex));
+                BodyLit(new Color(0.10f, 0.22f, 0.28f), _visorTex));
             ApplyFaceVisibility();
 
             // Collar ring where the helmet locks onto the suit (world units — child of the body root).
-            AddCube("SuitCollar", transform, new Vector3(0f, 1.645f, 0f), new Vector3(0.32f, 0.11f, 0.32f), _torso);
+            AddCube("SuitCollar", transform, new Vector3(0f, 1.645f, 0f), new Vector3(0.32f, 0.11f, 0.32f), _shell);
 
             // Chest control panel + a small status light — hidden under a worn chest piece (#3752, ApplySuitPackVisible).
-            var panel = OwnLit(new Color(0.15f, 0.17f, 0.20f), _armorTex);
-            _suitChest.Add(AddCube("SuitChestPanel", transform, new Vector3(0f, 1.50f, 0.185f), new Vector3(0.22f, 0.14f, 0.04f), panel));
-            _suitChest.Add(AddCube("SuitStatusLight", transform, new Vector3(0.075f, 1.50f, 0.205f), new Vector3(0.045f, 0.045f, 0.02f),
-                OwnLit(new Color(0.30f, 0.90f, 0.50f), null)));
+            var panel = BodyLit(new Color(0.15f, 0.17f, 0.20f), _armorTex);
+            _suitChest.Add(AddCube("SuitChestPanel", transform, AvatarArmourFit.ChestPanel, panel));
+            _suitChest.Add(AddCube("SuitStatusLight", transform, AvatarArmourFit.StatusLight,
+                BodyLit(new Color(0.30f, 0.90f, 0.50f), null)));
 
             // Life-support backpack with twin tanks; swapped out for the armor pack gear when carried.
-            var packMat = OwnLit(new Color(0.30f, 0.34f, 0.40f), _armorTex);
-            var tankMat = OwnLit(new Color(0.55f, 0.58f, 0.62f), _armorTex);
+            var packMat = BodyLit(new Color(0.30f, 0.34f, 0.40f), _armorTex);
+            var tankMat = BodyLit(new Color(0.55f, 0.58f, 0.62f), _armorTex);
             _suitPack.Add(AddCube("SuitPack", transform, new Vector3(0f, 1.40f, -0.24f), new Vector3(0.38f, 0.48f, 0.15f), packMat));
             _suitPack.Add(AddCube("SuitTankL", transform, new Vector3(-0.09f, 1.42f, -0.33f), new Vector3(0.10f, 0.34f, 0.06f), tankMat));
             _suitPack.Add(AddCube("SuitTankR", transform, new Vector3(0.09f, 1.42f, -0.33f), new Vector3(0.10f, 0.34f, 0.06f), tankMat));
         }
 
-        // The arm's three paintable segments in the shoulder frame at rest (arm hanging along −y, its front +z): the
-        // centres and sizes the painting is projected over (#874) — and what the first-person hand samples (#2755).
-        private static readonly Vector3 ArmUpperCenter = new Vector3(0f, -0.21f, 0f), ArmUpperSize = new Vector3(0.16f, 0.42f, 0.16f);
-        private static readonly Vector3 ArmLowerCenter = new Vector3(0f, -0.63f, 0f), ArmLowerSize = new Vector3(0.15f, 0.42f, 0.15f);
-        private static readonly Vector3 ArmHandCenter = new Vector3(0f, -0.92f, 0f), ArmHandSize = new Vector3(0.2f, 0.16f, 0.2f);
-
         private Transform AddArm(string name, float x, out Transform elbow, out Transform hand)
         {
-            // Paint frame = the shoulder pivot at rest; registered centres are the segment centres in that
-            // frame (upper hangs at -0.21, the elbow pivot sits at -0.42, the hand pivot -0.44 below that).
-            int row = x < 0f ? 0 : 1; // editor rows: top = left limb, bottom = right limb
+            // The arm hangs along −y, its front +z. The two limb boxes run past the elbow into each other, and the band lies over
+            // the place where they meet and turns with the forearm (#4775). Where a painting lies on them is AvatarPaintMap's, in the
+            // frame of the shoulder pivot at rest; the boxes only tell it where they are.
             var shoulder = NewPivot(name, transform, new Vector3(x, AvatarArmourFit.ShoulderY, 0f));
-            RegisterPaint(BodyPaint.Arms, row,
-                AddCube(name + "Upper", shoulder, new Vector3(0f, -0.21f, 0f), ArmUpperSize, _arms),
-                ArmUpperCenter);
+            RegisterPaint(AddCube(name + "Upper", shoulder, AvatarArmourFit.UpperArm, _arms), At(AvatarArmourFit.UpperArm));
+            var capBox = CapOf(x < 0f);
+            var cap = AddCube(x < 0f ? "ShoulderCapL" : "ShoulderCapR", shoulder, capBox, _torso);
+            RegisterPaint(cap, At(capBox.From(x, AvatarArmourFit.ShoulderY))); // a piece of the torso's painting
+            _shoulderCaps.Add(cap);
             elbow = NewPivot(name + "Elbow", shoulder, new Vector3(0f, AvatarArmourFit.ElbowDrop, 0f));
-            RegisterPaint(BodyPaint.Arms, row,
-                AddCube(name + "Lower", elbow, new Vector3(0f, -0.21f, 0f), ArmLowerSize, _arms),
-                ArmLowerCenter);
-            // #3885: the elbow's joint block turns with the forearm and fills the notch a bend opens; painted with the arm.
-            RegisterPaint(BodyPaint.Arms, row,
-                AddCube(name + "ElbowJoint", elbow, AvatarArmourFit.ElbowJoint, _armJoint),
-                new Vector3(0f, AvatarArmourFit.ElbowDrop, 0f));
+            RegisterPaint(AddCube(name + "Lower", elbow, AvatarArmourFit.LowerArm, _arms), At(AvatarArmourFit.LowerArm.From(0f, AvatarArmourFit.ElbowDrop)));
+            RegisterPaint(AddCube(name + "ElbowJoint", elbow, AvatarArmourFit.ElbowJoint, _armJoint), At(AvatarArmourFit.ElbowJoint.From(0f, AvatarArmourFit.ElbowDrop)));
             hand = NewPivot(name + "Hand", elbow, new Vector3(0f, -0.44f, 0f));
             // Suited players wear gloves (arm colour); NPCs keep bare hands.
-            RegisterPaint(BodyPaint.Arms, row,
-                AddCube(name + "HandMesh", hand, new Vector3(0f, -0.06f, 0f), ArmHandSize, _suit ? _arms : _skin),
-                ArmHandCenter);
+            RegisterPaint(
+                AddCube(name + "HandMesh", hand, new Vector3(0f, -0.06f, 0f), new Vector3(0.2f, 0.16f, 0.2f), _suit ? _arms : _skin));
             return shoulder;
         }
 
@@ -503,41 +360,30 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         public static Mesh PaintedArmMesh(int row, bool hand)
         {
-            PaintedArmBox(out var min, out var max);
-            return hand
-                ? BuildPaintedMesh(ArmHandCenter, ArmHandSize, min, max, BodyPaint.Arms, row)
-                : BuildPaintedMesh(ArmLowerCenter, ArmLowerSize, min, max, BodyPaint.Arms, row);
+            var box = PaintedArm(row, hand);
+            return BuildPaintedMesh(ToUnity(box.Center), ToUnity(box.Size), box);
         }
 
-        /// <summary>The rest-pose box of a whole arm (shoulder frame), which its painting is laid over.</summary>
-        private static void PaintedArmBox(out Vector3 min, out Vector3 max)
-        {
-            min = Vector3.Min(Vector3.Min(ArmUpperCenter - ArmUpperSize * 0.5f, ArmLowerCenter - ArmLowerSize * 0.5f),
-                ArmHandCenter - ArmHandSize * 0.5f);
-            max = Vector3.Max(Vector3.Max(ArmUpperCenter + ArmUpperSize * 0.5f, ArmLowerCenter + ArmLowerSize * 0.5f),
-                ArmHandCenter + ArmHandSize * 0.5f);
-        }
+        private static PaintedBox PaintedArm(int row, bool hand) => hand ? PaintedHands[row] : PaintedForearms[row];
+
+        private static readonly PaintedBox[] PaintedForearms = { AvatarPaintMap.Of("ArmLeftLower"), AvatarPaintMap.Of("ArmRightLower") };
+        private static readonly PaintedBox[] PaintedHands = { AvatarPaintMap.Of("ArmLeftHandMesh"), AvatarPaintMap.Of("ArmRightHandMesh") };
 
         private Transform AddLeg(string name, float x, out Transform knee, out Transform ankle)
         {
-            int row = x < 0f ? 0 : 1; // editor rows: top = left limb, bottom = right limb
             var hip = NewPivot(name, transform, new Vector3(x, AvatarArmourFit.HipY, 0f));
-            RegisterPaint(BodyPaint.Legs, row,
-                AddCube(name + "Upper", hip, AvatarArmourFit.UpperLeg, _legs),
-                new Vector3(0f, -0.23f, 0f));
+            RegisterPaint(AddCube(name + "Upper", hip, AvatarArmourFit.UpperLeg, _legs), At(AvatarArmourFit.UpperLeg));
             knee = NewPivot(name + "Knee", hip, new Vector3(0f, AvatarArmourFit.KneeDrop, 0f));
-            RegisterPaint(BodyPaint.Legs, row,
-                AddCube(name + "Lower", knee, AvatarArmourFit.LowerLeg, _legs),
-                new Vector3(0f, -0.67f, 0f));
-            // #3885: the knee's joint block (painted with the leg); #3884: the foot hangs on its own ankle, which turns it
-            // about the bottom of the shin (an origin pivot like the body's, so the knee-frame positions stay as they were).
-            RegisterPaint(BodyPaint.Legs, row,
-                AddCube(name + "KneeJoint", knee, AvatarArmourFit.KneeJoint, _legJoint),
-                new Vector3(0f, AvatarArmourFit.KneeDrop, 0f));
+            RegisterPaint(AddCube(name + "Lower", knee, AvatarArmourFit.LowerLeg, _legs), At(AvatarArmourFit.LowerLeg.From(0f, AvatarArmourFit.KneeDrop)));
+            // #4775: the thigh ends over the shin, and that edge is the knee; only a machine shows its servo block. #3884: the foot
+            // hangs on its own ankle, which turns it about the bottom of the shin (an origin pivot like the body's, so the
+            // knee-frame positions stay as they were).
+            var block = AddCube(name + "KneeJoint", knee, AvatarArmourFit.KneeJoint, _legJoint);
+            RegisterPaint(block);
+            _kneeBlocks.Add(block);
             ankle = NewPivot(name + "Ankle", knee, Vector3.zero);
-            RegisterPaint(BodyPaint.Legs, row,
-                AddCube(name + "Foot", ankle, new Vector3(0f, -0.44f, 0.06f), new Vector3(0.24f, 0.12f, 0.32f), _legs),
-                new Vector3(0f, -0.90f, 0.06f));
+            RegisterPaint(
+                AddCube(name + "Foot", ankle, new Vector3(0f, -0.44f, 0.06f), new Vector3(0.24f, 0.12f, 0.32f), _boots));
             return hip;
         }
 
@@ -601,7 +447,7 @@ namespace BlocksBeyondTheStars.Client
             float lowPass = 1f - Mathf.Exp(-dt / SpeedSmoothTau);
             _speedSmooth += (Mathf.Min(speed, 14f) - _speedSmooth) * lowPass;
             _vySmooth += (Mathf.Clamp(vy, -30f, 30f) - _vySmooth) * lowPass;
-            speed = _speedSmooth;
+            speed = StepSpeed(_speedSmooth); // #4780: small steps while the body turns on the spot
             vy = _vySmooth;
             EaseSwimTilt(dt, step, vy, lowPass); // #3860/#3924: a swimmer tilts with its swim
 
@@ -640,7 +486,7 @@ namespace BlocksBeyondTheStars.Client
                 kneeL = kneeR = 0f;
                 headYaw = 0f;
                 _swingTimer = 0f;
-                _waveTimer = _cheerTimer = _nodTimer = 0f; // #2593: nobody waves in their sleep
+                _waveTimer = _cheerTimer = 0f; // #2593: nobody waves in their sleep
                 _bowTimer = _bowAim = 0f;
             }
             else if (_climbing)
@@ -826,11 +672,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float nod = 0f;
-            if (_nodTimer > 0f)
-            {
-                _nodTimer -= dt;
-                nod = AvatarGestures.Nod(1f - Mathf.Clamp01(_nodTimer / AvatarGestures.NodSeconds));
-            }
+            FitHead();
+            _headPose.Step(dt, _lying, gestures: !Asleep && !_climbing && !_down, turns: !_lying && !_climbing && !_gliding && !_swimming && !_down);
 
             // The feel pass: body states (down, sitting, swimming), emotes, eased legs, the face (PlayerAvatar.Feel.cs).
             PoseFeel(dt, t, moving, airborne, ref armL, ref armR, ref elbowL, ref elbowR, ref legL, ref legR, ref kneeL, ref kneeR,
@@ -873,36 +716,24 @@ namespace BlocksBeyondTheStars.Client
             if (_elbowL != null) _elbowL.localRotation = Quaternion.Euler(elbowL, 0f, elbowRollL);
             if (_elbowR != null) _elbowR.localRotation = Quaternion.Euler(elbowR, 0f, elbowRollR);
             PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)
+            PlaceShoulderCaps(); // #4775
             // #3412: the mirror of #3401 — a POSITIVE X swings the hanging shin back (−z), which is how a knee bends. The
             // older -knee folded every shin forward: seated shins pointed up, the squat knelt on its knees, the walk's back
             // leg bent the wrong way. The poses' knee angles are all positive "bend" amounts.
             if (_kneeL != null) _kneeL.localRotation = Quaternion.Euler(kneeL, 0f, 0f);
             if (_kneeR != null) _kneeR.localRotation = Quaternion.Euler(kneeR, 0f, 0f);
             PoseAnkles(dt, moving, run, airborne, legL + kneeL, legR + kneeR); // #3884: flat in the stance, rolling off
-            // #2434: the head nods to where its player looks (clamped — a head does not fold onto the chest), eased so the
-            // 10 Hz presence steps read as a glance, not a twitch; the idle look-around keeps riding on the yaw.
-            float wantPitch = _lying ? 0f : Mathf.Clamp(_lookPitch, -LookPitchLimit, LookPitchLimit);
-            _headPitch = dt > 0f ? Mathf.Lerp(_headPitch, wantPitch, 1f - Mathf.Exp(-dt * 10f)) : wantPitch;
             bool low = _crouched || _sitting || _down; // the folded legs are shorter: the caller lowers the root for all three
             _crouchBlend = dt > 0f ? Mathf.MoveTowards(_crouchBlend, low ? 1f : 0f, dt * 6f) : (low ? 1f : 0f);
 
-            // #2593: the head turns towards someone (SetLookYaw) instead of the idle look-around, eased both ways; with no
-            // target the blend sinks to 0 and the yaw is the pose's own again.
-            bool looking = !float.IsNaN(_lookYawTarget) && !_lying;
-            float lookEase = dt > 0f ? 1f - Mathf.Exp(-dt * 8f) : 1f;
-            if (looking)
+            // #2434, #2593, #4779: the look, and the head's gestures on top of it. #3883: the head keeps its gaze while the upper
+            // body leans and turns under it.
+            if (_head != null)
             {
-                _lookYaw = Mathf.Lerp(_lookYaw, Mathf.Clamp(_lookYawTarget, -AvatarGestures.LookYawLimit, AvatarGestures.LookYawLimit), lookEase);
+                _head.localRotation = _headPose.Pose(headYaw, nod, _headSteadyPitch, _headSteadyYaw);
+                AvatarHead.Place(_head); // #4776: about the neck
+                PlaceChestPanel(_headPose.Pitch);
             }
-
-            _lookYawBlend = Mathf.Lerp(_lookYawBlend, looking ? 1f : 0f, lookEase);
-            if (_lookYawBlend > 0.001f)
-            {
-                headYaw = Mathf.Lerp(headYaw, _lookYaw, _lookYawBlend);
-            }
-
-            // #3883: the head keeps its gaze while the upper body leans and turns under it.
-            if (_head != null) _head.localRotation = Quaternion.Euler(_headPitch + nod - _headSteadyPitch, headYaw - _headSteadyYaw, 0f);
         }
 
         /// <summary>#2435: how far the caller lowers the avatar root while <see cref="CrouchBlend"/> is 1 — the folded legs
@@ -922,9 +753,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#3412 test seam: one animation step outside play mode (EditMode tests pose the figure and measure it).</summary>
         public void AnimateForTest(float dt) => Animate(dt);
 
-        /// <summary>#2434: the head nods at most this far up or down.</summary>
-        public const float LookPitchLimit = 60f;
-
         /// <summary>#2435: 0 = standing, 1 = fully squatted — the eased blend the caller scales <see cref="CrouchDrop"/> by.</summary>
         public float CrouchBlend => _crouchBlend;
 
@@ -934,12 +762,12 @@ namespace BlocksBeyondTheStars.Client
         public void SetCrouched(bool crouched) => _crouched = crouched;
 
         /// <summary>#2434: where the player looks (degrees, up negative like the camera pitch) — the head nods to it.</summary>
-        public void SetLookPitch(float pitch) => _lookPitch = float.IsNaN(pitch) ? 0f : pitch;
+        public void SetLookPitch(float pitch) => _headPose.LookPitch(pitch);
 
         /// <summary>#2593: turns the head to <paramref name="yaw"/> degrees relative to the body (positive = to its right,
         /// clamped to ±<see cref="AvatarGestures.LookYawLimit"/>) instead of the idle look-around — an NPC looking at a
-        /// player nearby. NaN frees the head again. Eased both ways; ignored while lying.</summary>
-        public void SetLookYaw(float yaw) => _lookYawTarget = yaw;
+        /// player nearby. NaN frees the head again. Eased both ways; ignored while asleep.</summary>
+        public void SetLookYaw(float yaw) => _headPose.LookAt(yaw);
 
         // #2593: the greeting gestures Wave / Nod / Cheer live in PlayerAvatar.Feel.cs, next to the emotes built on them.
 
@@ -1665,13 +1493,10 @@ namespace BlocksBeyondTheStars.Client
             _torsoColor = torso;
             _armsColor = arms;
             _legsColor = legs;
-            // #1777: through the same conversion Lit() applies when the figure is built — a colour changed in the
-            // game used to skip it and render brighter (Linear colour space) than the same colour after a restart.
-            _skin.color = ShaderColor.Srgb(skin);
-            _torso.color = ShaderColor.Srgb(torso);
-            _arms.color = ShaderColor.Srgb(arms);
-            _legs.color = ShaderColor.Srgb(legs);
-            TintJoints(); // #3885: the knees and elbows follow the limbs' new colour
+            // #1777, #4773: the way Build sets them, so a colour changed in the game looks as it does after a restart.
+            _colours.Set(_skin, skin);
+            TintClothes();
+            TintLids(skin);
 
             // A custom face composites its transparent pixels onto the skin, so re-bake it when skin changes.
             if (!FacePalette.IsEmpty(_faceString))
@@ -1751,17 +1576,7 @@ namespace BlocksBeyondTheStars.Client
         {
             bool custom = !FacePalette.IsEmpty(_faceString);
             bool shown = _visible && !FaceCovered;
-            foreach (var f in _faceFeatures)
-            {
-                if (f != null)
-                {
-                    var r = f.GetComponent<Renderer>();
-                    if (r != null)
-                    {
-                        r.enabled = shown && !custom;
-                    }
-                }
-            }
+            _face.Show(shown, custom);
 
             if (_facePlate != null)
             {
@@ -1786,34 +1601,22 @@ namespace BlocksBeyondTheStars.Client
 
         // ── body paint (#874) ────────────────────────────────────────────────────────────────────
 
-        /// <summary>Registers a cube as a paintable segment of a body-paint part. The part frame is the
-        /// cube's PARENT (root for the torso, the head for the helmet), so the local position is the centre.</summary>
-        private void RegisterPaint(int part, int row, GameObject go)
-            => RegisterPaint(part, row, go, go.transform.localPosition);
-
-        /// <summary>Registers a cube whose part frame is NOT its direct parent (limb segments hang from
-        /// elbow/knee/hand pivots) — the caller passes the rest-pose centre in the part frame explicitly.</summary>
-        private void RegisterPaint(int part, int row, GameObject go, Vector3 partFrameCenter)
-            => RegisterPaint(part, row, go, partFrameCenter, -1, LipNone);
-
-        /// <summary>Registers a helmet bar whose front lip continues <paramref name="frontChunk"/> past the
-        /// chunk edge <paramref name="lip"/> names (#1776).</summary>
-        private void RegisterPaintLip(int part, int row, GameObject go, int frontChunk, int lip)
-            => RegisterPaint(part, row, go, go.transform.localPosition, frontChunk, lip);
-
-        private void RegisterPaint(int part, int row, GameObject go, Vector3 partFrameCenter, int frontChunk, int lip)
+        /// <summary>Registers a cube as a paintable segment: which piece of which painting it shows is fixed by its name
+        /// (<see cref="AvatarPaintMap"/>, #4774). A cube that sits somewhere else than the box the skins were painted on gives
+        /// its rest place in the part's frame (the body root, the shoulder, the hip, the head) as
+        /// <paramref name="center"/>; it reads the painting there, and no dot moves.</summary>
+        private void RegisterPaint(GameObject go, Vector3? center = null)
         {
-            _paintSegs[part].Add(new PaintSeg
+            var map = AvatarPaintMap.Of(go.name);
+            _paintSegs[map.Part].Add(new PaintSeg
             {
                 Go = go,
-                Center = partFrameCenter,
+                Map = map,
+                Center = center ?? ToUnity(map.Center),
                 Size = go.transform.localScale,
-                Row = row,
                 OrigMat = go.GetComponent<Renderer>().sharedMaterial,
                 OrigMesh = go.GetComponent<MeshFilter>().sharedMesh,
                 OrigSharp = RoundLod.SharpOf(go.GetComponent<MeshFilter>()), // Its far-stage twin, if it has one
-                FrontChunk = frontChunk,
-                Lip = lip,
             });
         }
 
@@ -1828,6 +1631,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _bodyPaint[part] = pixels ?? string.Empty;
+            _colours.SetPainted(AvatarPaintMap.IsPainted(_bodyPaint[BodyPaint.Torso], _bodyPaint[BodyPaint.Arms], _bodyPaint[BodyPaint.Legs], _bodyPaint[BodyPaint.Helmet]));
             ApplyBodyPaint(part);
         }
 
@@ -1867,7 +1671,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 // Through the far stage, so a part that shows its sharp twin right now gets the right one back.
-                RoundLod.Assign(seg.Go.GetComponent<MeshFilter>(), seg.OrigMesh, seg.OrigSharp, GameLook.AvatarRoundShare);
+                RoundLod.Assign(seg.Go.GetComponent<MeshFilter>(), seg.OrigMesh, seg.OrigSharp, FarShare(GameLook.AvatarRoundShare));
                 seg.Go.GetComponent<Renderer>().sharedMaterial = seg.OrigMat;
             }
 
@@ -1912,37 +1716,21 @@ namespace BlocksBeyondTheStars.Client
             _paintTexs[part] = sharedAtlas != null ? sharedAtlas : BodyPaintKit.BuildAtlas(part, pixels, baseColor);
             _paintMats[part] = Lit(Color.white, _paintTexs[part]); // white tint → the painting's true colours
 
-            for (int row = 0; row < BodyPaintKit.Rows(part); row++)
+            foreach (var seg in segs)
             {
-                // Rest-pose bounding box of this row's segments in the part frame — the projection target.
-                Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
-                foreach (var seg in segs)
+                if (seg.Go == null)
                 {
-                    if (seg.Row != row)
-                    {
-                        continue;
-                    }
-
-                    min = Vector3.Min(min, seg.Center - seg.Size * 0.5f);
-                    max = Vector3.Max(max, seg.Center + seg.Size * 0.5f);
+                    continue;
                 }
 
-                foreach (var seg in segs)
+                var mesh = BuildPaintedMesh(seg.Center, seg.Size, seg.Map);
+                _paintMeshes[part].Add(mesh);
+                if (AssignPainted(seg, mesh) is { } flat) // The far stage's flat twin
                 {
-                    if (seg.Row != row || seg.Go == null)
-                    {
-                        continue;
-                    }
-
-                    var mesh = BuildPaintedMesh(seg.Center, seg.Size, min, max, part, row, seg.FrontChunk, seg.Lip);
-                    _paintMeshes[part].Add(mesh);
-                    if (AssignPainted(seg, mesh, min, max, part, row) is { } flat) // The far stage's flat twin
-                    {
-                        _paintMeshes[part].Add(flat);
-                    }
-
-                    seg.Go.GetComponent<Renderer>().sharedMaterial = _paintMats[part];
+                    _paintMeshes[part].Add(flat);
                 }
+
+                seg.Go.GetComponent<Renderer>().sharedMaterial = _paintMats[part];
             }
         }
 
@@ -2000,21 +1788,7 @@ namespace BlocksBeyondTheStars.Client
 
             AddCube("StripeChest", transform, new Vector3(0f, 1.45f, 0f), new Vector3(0.60f, 0.08f, 0.36f), stripe);
             AddCube("StripeAbdomen", transform, new Vector3(0f, 1.18f, 0f), new Vector3(0.48f, 0.06f, 0.32f), stripe);
-            foreach (var feature in _faceFeatures)
-            {
-                if (feature == null || (feature.name != "PupilL" && feature.name != "PupilR"))
-                {
-                    continue;
-                }
-
-                var r = feature.GetComponent<Renderer>();
-                if (r != null)
-                {
-                    r.sharedMaterial = glow;
-                }
-
-                feature.transform.localScale = new Vector3(0.12f, 0.11f, 0.03f);
-            }
+            _face.SetPupils(glow, new Vector3(0.12f, 0.11f, 0.03f));
         }
 
         public void SetVisible(bool visible)
@@ -2040,6 +1814,7 @@ namespace BlocksBeyondTheStars.Client
         {
             ShowSuitParts(_suitPack, _visible && !_gearPack);
             ShowSuitParts(_suitChest, _visible && !ChestPieceWorn); // #3752: the panel and its light are under the plate
+            ApplyJointsVisible(); // #4775
         }
 
         // Shared (loaded once) tintable grayscale textures for the suit/armor/visor/skin, the titanium plates (#2294) and
@@ -2061,6 +1836,7 @@ namespace BlocksBeyondTheStars.Client
             _skinTex = LoadTex("avatar_skin");
             _titanTex = LoadTex("avatar_armor_titan");
             _gliderTex = LoadTex("avatar_glider");
+            LoadCloth();
         }
 
         private static Texture2D LoadTex(string key)
@@ -2103,20 +1879,6 @@ namespace BlocksBeyondTheStars.Client
             tex.LoadRawTextureData(data);
             tex.Apply();
             return tex;
-        }
-
-        /// <summary>Deterministic jitter in [-1, 1] from a (seed, salt) pair — stable across sessions and
-        /// machines (unlike string hash codes), so an NPC keeps the same face every visit.</summary>
-        private static float Jit(int seed, int salt)
-        {
-            unchecked
-            {
-                uint h = (uint)(seed * 73856093) ^ (uint)(salt * 19349663);
-                h ^= h >> 13;
-                h *= 0x5bd1e995;
-                h ^= h >> 15;
-                return ((h & 0xFFFF) / 32767.5f) - 1f;
-            }
         }
 
         // Ambient floor + opposite-flank fill for avatar materials, same failure mode and values as

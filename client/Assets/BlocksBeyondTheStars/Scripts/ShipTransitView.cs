@@ -161,8 +161,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 root = new GameObject("ShipTransit");
                 root.transform.position = pos;
-                if (ShipMeshBuilder.BuildVoxelShip(Game, root.transform, design, out _, hull) != null)
+                var voxel = ShipMeshBuilder.BuildVoxelShip(Game, root.transform, design, out _, hull);
+                if (voxel != null)
                 {
+                    OpenCockpitPilot.Attach(voxel, Game.Content, design)?.OtherOnTheGround(fx.PlayerId).Show(true); // #4785
                     // #2162: fire + glow at the ship's engines (the voxel ship sits unscaled at the root's origin).
                     exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, design);
                     engine = AddEngineGlow(root.transform, GlowPoint(exhausts));

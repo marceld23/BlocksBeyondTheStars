@@ -97,6 +97,20 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Whether a light is still there: <see cref="Reset"/> takes them all.</summary>
+        public static bool Has(int id)
+        {
+            foreach (var e in Entries) // asked every frame: no closure
+            {
+                if (e.Id == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static void Remove(int id)
         {
             Entries.RemoveAll(e => e.Id == id);

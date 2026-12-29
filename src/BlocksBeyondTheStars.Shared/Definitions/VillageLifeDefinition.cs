@@ -23,6 +23,11 @@ public sealed class VillageLifeDefinition
 
     /// <summary>The village festival (C6): the quartermaster's present and the cheer lines.</summary>
     public VillageFestivalDefinition Festival { get; set; } = new();
+
+    /// <summary>#4781: the face that goes with a line whose punctuation says nothing about it or the wrong thing: locale key to
+    /// <see cref="LineFaces"/> name. For the villagers' chatter and for what a person answers in the dialogue panel. Empty = every
+    /// client reads the punctuation.</summary>
+    public Dictionary<string, string> Faces { get; set; } = new();
 }
 
 /// <summary>One conversation topic two villagers may pick (C1, #2600): when it fits, what it needs, how likely it is and

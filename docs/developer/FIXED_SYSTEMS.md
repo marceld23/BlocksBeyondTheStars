@@ -40,7 +40,7 @@ A body (`FixedBodyDefinition`):
 | `id` | The id inside the system (key-safe). |
 | `kind` | `planet`, `moon` or `asteroidField`. A moon — and only a moon — names its `parent` (a planet or asteroid listed before it). |
 | `planetType` | A loaded type of `data/planets.json`. |
-| `orbitRadius`, `orbitAngle` | Its spot around the star (or its parent) at t = 0: system units and degrees. Rolled planets sit 420 + n·520 out, moons 90 + m·55. |
+| `orbitRadius`, `orbitAngle` | Its spot around the star (or its parent) at t = 0: system units and degrees. Rolled planets sit 670 + n·520 out, moons 90 + m·55. |
 | `orbitPeriodDays` | The visual orbit period (negative = retrograde): planets 6–40, moons 0.4–2.5 like the rolled ones. |
 | `circumference` | Walkable blocks, a whole number of chunks in 256–16,000. 0 = rolled from its size class. |
 | `gravity` | The gravity factor, within the tested 0.35–1.6. 0 = rolled. |
@@ -54,7 +54,7 @@ A body (`FixedBodyDefinition`):
 
 - **Build** — `FixedSystemBuilder.Build` turns a definition into the `StarSystem` (`Fixed` = its definition, each body's
   `Fixed` = its body definition). A pack system is first turned into a definition with one body (`<id>-world`, its
-  planet type, orbit radius 940 at a bearing from its id), so its ids, orbit and names are what they always were.
+  planet type, orbit radius 1,190, a rolled system's second orbit, at a bearing from its id), so its ids, bearing and names are what they always were.
 - **Pin** — the first append records the map spot in `WorldMetadata.StampedFeatures`: `fixedsystem|<id>|<x>|<y>` for a
   data system, `packsystem|<id>|<x>|<y>` for a pack system. Every start rebuilds the galaxy from the seed and appends the
   recorded systems again at their spot (`EnsurePackSystemsInGalaxy`, then `EnsureFixedSystemsInGalaxy`, at the end of
@@ -99,12 +99,16 @@ reaches that cap. The world map bake keeps the walkable circumference.
 `data/systems/sol.json`: the system "Sol" (the same name in every language), a yellow-white star (`0xFFF4E0`), placed
 at the `edge` with the galaxy's sixth growth. 21 bodies with ids `sol-<name>` and one planet type each (`sol_<name>`,
 `selectable: false`, `spawnWeight: 0` — no galaxy ever rolls them). Sizes follow the plan (Earth 16,000 blocks around,
-1 block ≈ 2.5 km); gravity is pressed into 0.35–1.6; the planets keep their real order with compressed spacing (420 to
-7,600 system units) and bearings chosen so no two moon families overlap in the flight view; Jupiter, Saturn, Uranus and
+1 block ≈ 2.5 km); gravity is pressed into 0.35–1.6; the planets keep their real order with compressed spacing (670 to
+7,850 system units) and bearings chosen so no two moon families overlap in the flight view; Jupiter, Saturn, Uranus and
 Neptune are drawn at about 3, 2.5, 1.6 and 1.6 Earths across. The names are `system.sol.name`, `body.sol_<name>.name`
 and `planet.sol_<name>.name`.
 
-The two landable asteroids stand between Mars and Jupiter, Vesta (2,350) inside Ceres (2,450), as in reality.
+The two landable asteroids stand between Mars and Jupiter, Vesta (2,600) inside Ceres (2,700), as in reality.
+
+Every orbit around the sun lies 250 units farther out than it first did, as in the rolled systems (#4757,
+[WORLD_GENERATION.md](WORLD_GENERATION.md) §2). A new system for `data/systems` should start at 600 or more, or its first
+world gets a small star.
 
 ### The small charts
 

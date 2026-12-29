@@ -20,7 +20,7 @@ namespace BlocksBeyondTheStars.Client
     /// <para>Desktop samples on a background thread (a new world's first generator queries can take a few hundred
     /// milliseconds); the browser build has no C# threads and samples a point at a time within a frame budget.</para>
     /// </summary>
-    public sealed class FarTerrainView : MonoBehaviour
+    public sealed partial class FarTerrainView : MonoBehaviour
     {
         public GameBootstrap Game;
         public Camera Camera;
@@ -404,9 +404,9 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool show = ActiveRange > 0 && _source != null && Game != null && !Game.SpaceViewActive;
-            if (_root != null && _root.gameObject.activeSelf != show)
+            if (_root != null && _root.gameObject.activeSelf != Drawn(show))
             {
-                _root.gameObject.SetActive(show);
+                _root.gameObject.SetActive(Drawn(show));
             }
 
             Shader.SetGlobalVector(MaskParamsId, Vector4.zero); // off unless refreshed below

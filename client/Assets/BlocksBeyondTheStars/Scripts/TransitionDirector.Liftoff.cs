@@ -105,6 +105,7 @@ namespace BlocksBeyondTheStars.Client
             HideRealHatch(true);
             FlyHull(dt);
             LiftoffShot();
+            ShowPilot();
             if (_stageTime >= CloudsAt)
             {
                 CloseDepartureCover(0.55f, ownStage: false); // the hull climbs on into the closing clouds
@@ -127,7 +128,7 @@ namespace BlocksBeyondTheStars.Client
             _hullBox = ShipCinematicFx.RenderBounds(_stand);
             HideRealHatch(true); // #3159: a hatch door the server has not taken away yet stays out of the shot
             _restPos = _stand.transform.position;
-            _exhausts = _adoptedModel != null ? ShipMeshBuilder.ExhaustPoints(Game.Content, _adoptedModel.Cells, Vector3.zero) : null;
+            _exhausts = _adoptedModel != null ? ShipMeshBuilder.ExhaustPoints(Game.Content, _adoptedModel.Cells, Vector3.zero, _adoptedModel.Shapes) : null;
             _dust = _adoptedModel != null ? ShipCinematicFx.GroundColor(Game, CellBelow(_adoptedModel)) : new Color(0.62f, 0.57f, 0.5f);
             _light = FxLights.Attach(_stand.transform, _hullBox.center - _restPos + Vector3.down * (_hullBox.extents.y + 1.5f),
                 new Color(1f, 0.62f, 0.3f), 0f, 18f, flicker: true);

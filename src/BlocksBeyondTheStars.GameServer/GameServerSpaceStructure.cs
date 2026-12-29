@@ -285,7 +285,7 @@ public sealed partial class GameServer
                 }
 
             StampQuartersBeds(s);
-            FinishShipStructure(s, persistEdits, layout.RoomAccents);
+            FinishShipStructure(s, design, persistEdits, layout.RoomAccents);
             return s;
         }
 
@@ -405,7 +405,7 @@ public sealed partial class GameServer
         s.Set(new Vector3i(cx, height + 1, halfZ * 2 - 1), glassClear);
         s.Set(new Vector3i(cx, height + 1, halfZ * 2 - 2), glassClear);
 
-        FinishShipStructure(s, persistEdits);
+        FinishShipStructure(s, design, persistEdits);
         return s;
     }
 
@@ -427,7 +427,7 @@ public sealed partial class GameServer
 
         var stations = s.StationCells.Select(c => c.Cell).ToHashSet();
         var corridors = DoorwayCorridorCells(s);
-        var healFeet = HealTankFeetCell(s);
+        var healFeet = ShipArrival.BesideMedbay(s);
 
         foreach (var (type, head) in s.StationCells)
         {
@@ -507,12 +507,12 @@ public sealed partial class GameServer
     }
 
     /// <summary>Common ship-structure finish: paints the per-room floor accents, hangs the per-room ceiling
-    /// lamps, snapshots the protected design baseline (hull + modules — never minable on foot), then (for a
+    /// lamps, lays the <paramref name="design"/>'s trim over the hull (#4762), snapshots the protected design baseline (hull + modules — never minable on foot), then (for a
     /// player's own ship) applies the player's persisted edits on top (added blocks; in-space EVA hull
     /// repairs/removals). NPC trader ships pass <paramref name="persistEdits"/> = false: they have no owner
     /// and no per-cell deltas to load. <paramref name="roomAccents"/> = false (#4433: a layout that authors its own deck,
     /// <see cref="ShipLayout.RoomAccents"/>) leaves the floor as the layout has it.</summary>
-    private void FinishShipStructure(SpaceStructure s, bool persistEdits = true, bool roomAccents = true)
+    private void FinishShipStructure(SpaceStructure s, ShipDefinition? design, bool persistEdits, bool roomAccents = true)
     {
         if (roomAccents)
         {
@@ -520,8 +520,8 @@ public sealed partial class GameServer
         }
 
         PlaceInteriorLights(s);
-        s.Baseline.Clear();
-        s.Baseline.UnionWith(s.Cells.Keys);
+        LayShipTrim(s, design);
+        s.SnapshotDesign();
         HullHatches.Adopt(s); // #4669: the design's own doors, before the owner's edits are laid over them
         if (persistEdits)
         {
@@ -661,6 +661,11 @@ public sealed partial class GameServer
             // half of the cabin bed, #1941) replaces that form instead of inheriting it. The dye too (#4344): an edit
             // stored before it reads as undyed, exactly what it showed.
             bool air = edit.Block == BlockId.AirValue;
+            if (s.Trim?.IsDesignRow(pos, new HullLook(edit.Block, edit.Tint, edit.Glow, edit.Shape)) == true)
+            {
+                continue; // #4762: a repaired cell of the plain or the trimmed design: the hull already has it as it looks today
+            }
+
             s.Set(pos, new BlockId(edit.Block), air ? 0 : edit.Tint, air ? 0 : edit.Glow, air ? 0 : edit.Shape);
         }
 
@@ -1006,6 +1011,7 @@ public sealed partial class GameServer
                 Block = BlockId.AirValue,
             });
 
+            GiveShipTrimWay(s, pos, instance); // #4762: the small part on this plate goes with it
             PublishShipHatches(s); // #4669
             if (s.Kind == "station")
             {
@@ -1076,7 +1082,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!s.Get(pos).IsAir)
+        if (!IsFreeShipCell(s, pos))
         {
             Reject(session, "structure", "@srv.place.not_empty");
             return;
@@ -1177,6 +1183,7 @@ public sealed partial class GameServer
             Tint = evaTint,
             Glow = evaGlow,
         });
+        GiveShipTrimWay(s, pos, instance); // #4762
         PublishShipHatches(s); // #4669
 
         // item 20 S4: building a hull + airlock around a station core commissions it (boardable + on the map);
@@ -1352,18 +1359,13 @@ public sealed partial class GameServer
             return;
         }
 
-        if (!s.Get(pos).IsAir)
+        if (!IsFreeShipCell(s, pos))
         {
             Reject(session, "structure", "@srv.place.not_empty");
             return;
         }
 
-        bool attached = !s.Get(new Vector3i(pos.X + 1, pos.Y, pos.Z)).IsAir
-            || !s.Get(new Vector3i(pos.X - 1, pos.Y, pos.Z)).IsAir
-            || !s.Get(new Vector3i(pos.X, pos.Y + 1, pos.Z)).IsAir
-            || !s.Get(new Vector3i(pos.X, pos.Y - 1, pos.Z)).IsAir
-            || !s.Get(new Vector3i(pos.X, pos.Y, pos.Z + 1)).IsAir
-            || !s.Get(new Vector3i(pos.X, pos.Y, pos.Z - 1)).IsAir;
+        bool attached = ShipExtensionGeometry.AirSteps.Any(d => !IsFreeShipCell(s, pos + d)); // #4762: a small part holds nothing
         if (!attached)
         {
             Reject(session, "structure", "@srv.structure.no_anchor");
@@ -1470,7 +1472,7 @@ public sealed partial class GameServer
         if (blockDef.Key == BedBlock && FurnitureShapes.TryBedPartnerOffset(shape, out int fdx, out int fdz))
         {
             var foot = new Vector3i(pos.X + fdx, pos.Y, pos.Z + fdz);
-            if (!ShipCellBuildable(rec, foot) || !s.Get(foot).IsAir || PlacedDoorCovering(s, foot) is not null
+            if (!ShipCellBuildable(rec, foot) || !IsFreeShipCell(s, foot) || PlacedDoorCovering(s, foot) is not null
                 || DoorOpeningCells(s).Contains(foot) // #4669: a bed never lies in the hatch and pushes it aside
                 || ParkedShipCellRefusal(session, rec, foot, selfBuilt: false) is not null) // #3221: the foot is a cell too
             {
@@ -1516,6 +1518,7 @@ public sealed partial class GameServer
             Glow = glow,
             Shape = shape,
         });
+        GiveShipTrimWay(s, pos, instance: null); // #4762: the slope beside the new block stands back
         PublishShipHatches(s); // #4669: a wall beside or in the hatch changed
     }
 

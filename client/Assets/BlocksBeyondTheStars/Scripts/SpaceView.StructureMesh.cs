@@ -101,6 +101,7 @@ namespace BlocksBeyondTheStars.Client
             public bool Building;                           // the chunks are built from nothing (none on screen yet)
             public List<(Vector3i Pos, int Rgb)> Lights;
             public System.Func<BlockId, Color> Paint;      // a derelict's grime (null = plain)
+            public StructureHullDetails Details;            // #4763, #4764: its bells and raised plates (null = no hull)
 
             // The doors and a derelict's decor (rebuilt once per design, never per mined block).
             public Transform Extras;
@@ -181,6 +182,7 @@ namespace BlocksBeyondTheStars.Client
         {
             vs.MeshDirty = false;
             vs.Lights = null;
+            vs.Details = StructureHullDetails.Begin(vs, Game.Content);
             var occupied = StructureChunkMath.Occupied(vs.Cells.Keys);
             vs.Occupied = occupied;
             _chunkGone.Clear();
@@ -233,6 +235,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            vs.Details?.CellChanged(cell);
             var own = StructureChunkMath.ChunkOf(cell);
             if (vs.Cells.ContainsKey(cell))
             {
@@ -274,7 +277,7 @@ namespace BlocksBeyondTheStars.Client
             bool meshed = false;
             foreach (var vs in _structs.Values)
             {
-                while (vs.Queue.Count > 0 && vs.Root != null && !vs.Far)
+                while (vs.Queue.Count > 0 && vs.Root != null && !vs.Far && (vs.Details == null || vs.Details.Ready))
                 {
                     if (meshed && StructMeshClock.Elapsed.TotalMilliseconds >= StructMeshBudgetMs)
                     {
@@ -332,7 +335,8 @@ namespace BlocksBeyondTheStars.Client
                 vs.Paint = DerelictGrime();
             }
 
-            var (mesh, collider) = ChunkMesher.Build(chunk, content, WorldBlock, Game.Atlas, paintTint: vs.Paint, lights: vs.Lights, worldShape: worldShape);
+            var (mesh, collider) = ChunkMesher.Build(chunk, content, WorldBlock, Game.Atlas, paintTint: vs.Paint, lights: vs.Lights, worldShape: worldShape,
+                hull: vs.Details?.Plan);
             if (mesh.vertexCount == 0)
             {
                 Destroy(mesh);

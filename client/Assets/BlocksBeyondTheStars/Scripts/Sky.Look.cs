@@ -382,6 +382,7 @@ namespace BlocksBeyondTheStars.Client
         private static void ResetLook()
         {
             Shader.SetGlobalFloat(LookModelId, 0f);
+            Shader.SetGlobalVector(LookId, Vector4.zero); // blocks too: the last world's ambient light and sun share stayed on the menu's ship
             Shader.SetGlobalVector(SkyZenithId, Vector4.zero);
             CloudShadeHue = Color.clear;
             AirLook.Off();

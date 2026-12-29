@@ -184,6 +184,7 @@ namespace BlocksBeyondTheStars.Client
             if (avatar != null)
             {
                 avatar.PlayEmote(emote); // the own figure at once — seen in third person
+                EmoteFace.Show(avatar, emote); // #4781
             }
 
             EmoteSounds.Play(emote);

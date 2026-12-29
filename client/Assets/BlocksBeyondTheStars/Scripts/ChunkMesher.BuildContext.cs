@@ -119,6 +119,7 @@ namespace BlocksBeyondTheStars.Client
                 Shape = null;
                 FloraTint = null;
                 WorldEdited = null;
+                Hull = null;
             }
 
             /// <summary>Whether a world cell holds a stored edit: this chunk's own mark, or what the caller knows of the others.</summary>

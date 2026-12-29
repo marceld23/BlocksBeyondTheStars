@@ -460,8 +460,10 @@ namespace BlocksBeyondTheStars.Client
             // (so caves need a lamp). The ship is your home, though, so feed an "indoor fill" the shader
             // adds to skylight-occluded faces only — lighting the cabin (day or night) without touching the
             // sunlit outdoors seen through the windows. Smoothed so boarding/leaving fades.
-            // Interior fill light: aboard your ship, or boarded on a station (its life-support lighting).
-            bool litInterior = Game != null && (Game.Aboard || !string.IsNullOrEmpty(Game.StationName));
+            // Interior fill light: aboard your ship, or boarded on a station (its life-support lighting). An open cockpit on a
+            // planet stands in the daylight or the night like the ground beside it (#4784); in space it keeps the fill, because
+            // no ground throws light back there.
+            bool litInterior = Game != null && (Game.InCabin || (Game.Aboard && Game.LoadingPlanetType == "ship_interior") || !string.IsNullOrEmpty(Game.StationName));
 
             // Cozy package (#2802): at home (aboard, or under a roof in your own base) the grade turns warm over ~1.5 s
             // (#2813), the cabin fill takes a warm white by day and amber in the evening (#2814/#2815), and the

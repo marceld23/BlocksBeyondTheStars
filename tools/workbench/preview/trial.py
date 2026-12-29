@@ -1,0 +1,147 @@
+"""Preview pictures of the CURRENT, uncommitted state of this worktree, taken in a worktree of their own, without a window.
+
+  uv run --no-project python tools/workbench/preview/trial.py <who> <preview.ps1 arguments> [+ <arguments of a second run> ...]
+  uv run --no-project python tools/workbench/preview/trial.py my-look -What ships -Only scout,courier + -What npc
+  uv run --no-project python tools/workbench/preview/trial.py my-film -What intro -Only 17-24 -Aspects 16:9
+
+This worktree is only read. Before the run its changed and new files are mirrored into the preview worktree (only what differs, so Unity
+imports little). -Sync is added by itself when something outside client/ changed. One trial at a time (file lock); the Unity run waits in the
+shared queue by itself. Pictures and contact sheets: artifacts/previews/<who>/ of the main checkout (git-ignored).
+
+The preview worktree is <main checkout>-preview beside the main checkout (BBTS_PREVIEW_WORKTREE overrides it). It belongs to this tool:
+whatever is changed there by hand may be overwritten.
+"""
+import filecmp
+import json
+import msvcrt
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+SOURCE = HERE.parents[2]
+STATE_HOME = pathlib.Path(os.environ["LOCALAPPDATA"]) / "bbts-workbench"
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "--no-optional-locks", "-C", str(repo), "-c", "core.quotepath=off", *args], check=True, capture_output=True,
+                          text=True, encoding="utf-8").stdout.splitlines()
+
+
+MAIN = pathlib.Path(git(SOURCE, "rev-parse", "--path-format=absolute", "--git-common-dir")[0]).parent
+PREVIEW = pathlib.Path(os.environ.get("BBTS_PREVIEW_WORKTREE") or MAIN.with_name(MAIN.name + "-preview"))
+STATE = STATE_HOME / "mirror.json"
+
+
+def say(text):
+    print(f"[trial {time.strftime('%H:%M:%S')}] {text}", flush=True)
+
+
+def ready():
+    """The preview worktree exists and stands on the same commit; otherwise says what to do."""
+    head = git(SOURCE, "rev-parse", "HEAD")[0]
+    if not PREVIEW.exists():
+        print(f"There is no preview worktree yet. Create it once (its first Unity import takes a while):\n"
+              f"  git worktree add --detach {PREVIEW.as_posix()} {head}\n"
+              f"Copying client/Library from a worktree that has one saves most of the import.")
+        return False
+    if git(PREVIEW, "rev-parse", "HEAD")[0] != head:
+        print(f"The preview worktree stands on another commit. It belongs to this tool; bring it over with\n"
+              f"  git -C {PREVIEW.as_posix()} checkout --detach {head}\n"
+              f"(files of the last trial that stand in the way can be restored or deleted there first).")
+        return False
+    return True
+
+
+def mirror():
+    """Brings the preview worktree to the state of this one; returns True when something outside client/ changed since the last sync."""
+    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"files": [], "sync": True}
+    want = set(git(SOURCE, "diff", "--name-only", "--diff-filter=AMT", "HEAD")) | set(git(SOURCE, "ls-files", "-o", "--exclude-standard"))
+    want = {f for f in want if "ZzPreviewTool" not in f and not f.startswith("tools/workbench/")}
+    gone = set(git(SOURCE, "diff", "--name-only", "--diff-filter=D", "HEAD"))
+    changed = []
+    for f in sorted(want):
+        a, b = SOURCE / f, PREVIEW / f
+        if not a.exists():
+            continue
+        if not b.exists() or not filecmp.cmp(a, b, shallow=False):
+            b.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(a, b)
+            changed.append(f)
+    for f in sorted(gone):
+        if (PREVIEW / f).exists():
+            (PREVIEW / f).unlink()
+            changed.append(f)
+    for f in sorted(set(state["files"]) - want - gone):  # taken back since the last trial
+        if git(PREVIEW, "ls-files", "--", f):
+            subprocess.run(["git", "-C", str(PREVIEW), "checkout", "-q", "HEAD", "--", f], check=True)
+        else:
+            (PREVIEW / f).unlink(missing_ok=True)
+        changed.append(f)
+    sync = state["sync"] or any(not f.startswith("client/Assets/") for f in changed)
+    STATE.write_text(json.dumps({"files": sorted(want | gone), "sync": sync}), encoding="utf-8")
+    say(f"mirrored: {len(changed)} of {len(want) + len(gone)} files differed, sync {'yes' if sync else 'no'}")
+    return sync
+
+
+def synced():
+    state = json.loads(STATE.read_text(encoding="utf-8"))
+    state["sync"] = False
+    STATE.write_text(json.dumps(state), encoding="utf-8")
+
+
+def take(who, runs):
+    out = MAIN / "artifacts" / "previews" / who
+    code, sync = 0, mirror()
+    for arguments in runs:
+        command = ["pwsh", "-NoProfile", "-File", str(HERE / "preview.ps1"), "-Repo", str(PREVIEW), "-Out", str(out), *arguments]
+        if sync and "-Sync" not in arguments:
+            command.append("-Sync")
+        result = subprocess.run(command, check=False).returncode
+        say(f"{' '.join(arguments)}: exit {result}, pictures in {out}")
+        if result == 0 and sync:
+            sync = False
+            synced()
+        code = code or result
+    return code
+
+
+def main():
+    if len(sys.argv) < 4:
+        print(__doc__)
+        return 2
+    who = re.sub(r"[^\w-]", "_", sys.argv[1])
+    runs = [[]]
+    for a in sys.argv[2:]:
+        if a == "+":
+            runs.append([])
+        else:
+            runs[-1].append(a)
+    if not ready():
+        return 3
+    STATE_HOME.mkdir(parents=True, exist_ok=True)
+    with open(STATE_HOME / "trial.lock", "a+") as lock:
+        told = 0.0
+        while True:
+            try:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.time() - told > 60:
+                    told = time.time()
+                    say(f"{who} waits for another trial")
+                time.sleep(2)
+        try:
+            return take(who, runs)
+        finally:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -447,6 +447,12 @@ namespace BlocksBeyondTheStars.Client
 
             UiKit.AddText(_detail, 8, y, 620, 26, traits, 20, UiKit.TextCol, TextAnchor.UpperLeft);
             y += 36f;
+            if (def.OpenCockpit)
+            {
+                // #4783: what a ship without a cabin lacks, before somebody pays for it.
+                y = AddWrappedDetailLine(L("ui.ship.open_cockpit"), y, 26f, 18, UiKit.Cyan) + 8f;
+            }
+
             return y;
         }
     }

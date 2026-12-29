@@ -190,7 +190,7 @@ namespace BlocksBeyondTheStars.Client
             _shipBoundsFor = null;
             var bounds = ShipLocalBounds();
             _shield = FxShield.Attach(_ship.transform, bounds);
-            ShipNavLights.Attach(_ship.transform, _shipCells, _shipCentre, Game?.Content);
+            ShipNavLights.Attach(_ship.transform, _shipCells, _shipShapes, _shipCentre, Game?.Content);
             if (_engineLight != 0)
             {
                 FxLights.Remove(_engineLight);
@@ -210,7 +210,7 @@ namespace BlocksBeyondTheStars.Client
             _extraThrusters.Clear();
             _thruster = null;
             _exhaust = null; // the engine blocks glow themselves — no stand-in exhaust cube on the voxel ship
-            foreach (var (local, size) in ShipMeshBuilder.ExhaustPoints(Game?.Content, cells, _shipCentre))
+            foreach (var (local, size) in ShipMeshBuilder.ExhaustPoints(Game?.Content, cells, _shipCentre, _shipShapes))
             {
                 var ps = BuildThruster(ship, local, size);
                 _nozzles.Add(local);
