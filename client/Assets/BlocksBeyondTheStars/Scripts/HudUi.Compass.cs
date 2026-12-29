@@ -164,14 +164,15 @@ namespace BlocksBeyondTheStars.Client
             }
 
             const float radius = 44f;
+            var ship = Game.Airborne ? null : Game.ShipPosition; // #4794: a pilot over a planet sits in it
             PlaceBlip(_compassWp, Game.Waypoint.HasValue, Game.Waypoint ?? Vector3.zero, radius, out float wpDist);
-            PlaceBlip(_compassShip, Game.ShipPosition.HasValue, Game.ShipPosition ?? Vector3.zero, radius, out float dist);
+            PlaceBlip(_compassShip, ship.HasValue, ship ?? Vector3.zero, radius, out float dist);
 
             // Ship pointer (#1682): same bearing as the blip, but at a fixed rim radius and rotated so the apex
             // aims outward — "the ship is THAT way" stays legible when the blip has crept out to the rim.
             if (_compassShipArrow != null)
             {
-                bool haveShip = Game.ShipPosition.HasValue;
+                bool haveShip = ship.HasValue;
                 if (_compassShipArrow.gameObject.activeSelf != haveShip)
                 {
                     _compassShipArrow.gameObject.SetActive(haveShip);
@@ -179,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
 
                 if (haveShip)
                 {
-                    float shipAng = CompassBearing(Game.ShipPosition.Value, out _);
+                    float shipAng = CompassBearing(ship.Value, out _);
                     _compassShipArrow.anchoredPosition = new Vector2(Mathf.Sin(shipAng) * CompassArrowRadius, Mathf.Cos(shipAng) * CompassArrowRadius);
                     // The sprite points up at zero rotation; Z rotates counter-clockwise, so the apex follows
                     // the bearing when we turn by its negative.
@@ -198,7 +199,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // This runs per frame, so only rebuild the distance strings when the rounded value changed.
-            int distNow = Game.ShipPosition.HasValue ? Mathf.RoundToInt(dist) : -1;
+            int distNow = ship.HasValue ? Mathf.RoundToInt(dist) : -1;
             if (distNow != _lastCompassDist)
             {
                 _lastCompassDist = distNow;
