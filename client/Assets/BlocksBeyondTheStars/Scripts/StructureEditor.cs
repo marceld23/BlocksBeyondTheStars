@@ -923,7 +923,7 @@ namespace BlocksBeyondTheStars.Client
         {
             EditorPlaytest.Loaded(Shell != null ? Shell.StructureEditorPlaytestKind : EditorPlaytest.Station);
             var cells = new List<CellJson>(t.Cells.Count);
-            foreach (var c in t.Cells)
+            foreach (var c in Feedback.ShippedTemplateMatch.Placed(t.Cells))
             {
                 cells.Add(new CellJson { x = c.X, y = c.Y, z = c.Z, kind = c.Kind, id = c.Id, tint = c.Tint, glow = c.Glow, shape = c.Shape, port = c.Port ?? string.Empty,
                     mode = c.Mode, config = c.Config ?? string.Empty, label = c.Label ?? string.Empty, keep = c.Keep });

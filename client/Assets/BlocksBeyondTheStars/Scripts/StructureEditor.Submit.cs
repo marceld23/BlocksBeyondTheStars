@@ -67,18 +67,23 @@ namespace BlocksBeyondTheStars.Client
         private bool _capturingPreview;
 
 
+        /// <summary>The cells a save, a submission or a tester's report takes along: the plan, never the preview that shows — or a
+        /// generator entry's build, without the look.</summary>
+        private List<CellJson> WorkCells()
+            => _entryMode && BuildSource(CurrentSource(), asInWorld: true) is { } built ? BuiltCells(built) : DesignCells();
+
         /// <summary>The structure as its export files: every authored cell with its device settings (#2260), the
         /// bounding size, and the template facts (kind, tier, pack, role, kit, function, style, underground, protection).</summary>
         private (MetaJson Meta, LayoutJson Layout) BuildExport(string key)
         {
             int maxX = 0, maxY = 0, maxZ = 0;
             var layout = new LayoutJson();
-            foreach (var kv in _design)
+            foreach (var c in WorkCells())
             {
-                layout.cells.Add(ExportCell(kv.Key, kv.Value));
-                maxX = Mathf.Max(maxX, kv.Key.X);
-                maxY = Mathf.Max(maxY, kv.Key.Y);
-                maxZ = Mathf.Max(maxZ, kv.Key.Z);
+                layout.cells.Add(ExportCell(c));
+                maxX = Mathf.Max(maxX, c.x);
+                maxY = Mathf.Max(maxY, c.y);
+                maxZ = Mathf.Max(maxZ, c.z);
             }
 
             layout.width = maxX + 1;
@@ -88,16 +93,16 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>One cell as Save exports it — with the device settings only where they travel.</summary>
-        private CellJson ExportCell(Vector3i at, CellData d) => new CellJson
+        private static CellJson ExportCell(CellJson c) => new CellJson
         {
-            x = at.X, y = at.Y, z = at.Z,
-            kind = string.IsNullOrEmpty(d.Kind) ? "block" : d.Kind, id = d.Id,
-            tint = d.Tint, glow = d.Glow, shape = d.Shape, port = d.Port ?? string.Empty,
-            mode = DeviceMode(d), label = DeviceLabel(d), // #2260
+            x = c.x, y = c.y, z = c.z,
+            kind = c.kind, id = c.id,
+            tint = c.tint, glow = c.glow, shape = c.shape, port = c.port ?? string.Empty,
+            mode = c.mode, label = c.label ?? string.Empty, // #2260
             // #3523: a marker's settings (a chest, a sound, a den — read by generation-38 worlds) and the keep flag (the ruin pass
             // of a fallen whole template or module) travel with every template; Save warns where the target ignores them.
-            config = d.Kind == "marker" ? d.Config ?? string.Empty : DeviceConfig(d),
-            keep = d.Keep && d.Kind != "marker",
+            config = c.config ?? string.Empty,
+            keep = c.keep && c.kind != "marker",
         };
 
         private MetaJson BuildMeta(string key)
@@ -151,6 +156,7 @@ namespace BlocksBeyondTheStars.Client
             // #4067: a shipped template, cell for cell, holds nothing the developers could adopt — say so kindly instead of
             // sending it, like an empty build (the Ship Designer does the same, #4065).
             string twin = ShippedTemplateMatch.Find(MatchCells(), ShippedPool());
+            twin = twin.Length > 0 ? twin : ShippedWithLook(key); // #4820: or its finished building out of a new world
             if (twin.Length > 0)
             {
                 SetStatus(string.Format(L("ui.submit.unchanged_structure"), ShippedTemplateName(twin)), EditorStatusSeverity.Warning);
@@ -208,7 +214,7 @@ namespace BlocksBeyondTheStars.Client
             var (meta, layout) = BuildExport(key);
             var payload = new CreationPayload
             {
-                CellCount = _design.Count,
+                CellCount = layout.cells.Count,
                 BlockFingerprint = Shell?.Content?.BlockFingerprint ?? string.Empty,
                 BasedOn = BasedOn(key),
             };
@@ -288,9 +294,9 @@ namespace BlocksBeyondTheStars.Client
         private List<CreationCell> MatchCells()
         {
             var cells = new List<CreationCell>(_design.Count);
-            foreach (var kv in _design)
+            foreach (var cell in DesignCells())
             {
-                var c = ExportCell(kv.Key, kv.Value);
+                var c = ExportCell(cell);
                 cells.Add(ShippedTemplateMatch.Cell(c.x, c.y, c.z, c.kind, c.id, c.tint, c.glow, c.shape, c.port, c.mode, c.config, c.label, c.keep));
             }
 

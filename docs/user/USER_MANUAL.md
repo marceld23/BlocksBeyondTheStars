@@ -7326,7 +7326,7 @@ floors and roofs. Set its width / length / height with the *Interior* steppers; 
 and antennae may sit anywhere outside the box (that is how the shipped ships are built).
 
 **Station / Village editor — the Advanced switch.** The right card starts in the plain building view: name, size, where
-the village stands (surface / underground), *Show as a ruin*, and the block you hold. The developer parts — generator
+the village stands (surface / underground), *Show as a ruin*, *As in a new world*, and the block you hold. The developer parts — generator
 entry, ports, sources & previews, landmark, giant ship, civilization, stamping and brush colours — sit under **Advanced**
 (the switch at the top of the right card; the editor remembers it), and the palette hides the developer tools while it is
 off. A developer design (a module, a landmark, a giant ship, an entry, a civilization) always shows its sections. The
@@ -7358,7 +7358,11 @@ generator with **…** before you save it.
 **Station / Village editor — preview and stamping.** **Quarter turn ↻** shows your design turned the way the game may turn
 it in a world (four turns bring it back), **Show materials** shows the planet materials (*Wall*, *Roof* …) as the blocks
 they become with your surface block, and **Show as a ruin** — for a whole settlement and a landmark — shows how the
-game would let it fall. Nothing can be changed while a preview shows; *Back to the design* brings it back.
+game would let it fall. The switch **As in a new world** shows your design (or its ruin, or a generator entry) with the finer look
+newly created worlds give their buildings: cut edges, slopes, window sills and small parts. Your design itself stays plain, and
+that is what is saved and sent: the game adds the look by itself wherever it builds. A single module can look a little different
+between its neighbours, and log walls stay as they are. Nothing can be changed while a preview shows; *Back to the design*
+(or the switch) brings it back.
 **▸ Stamping: what the world does with it** opens a list of everything the game does when it places your design: where
 and how it sits, what the planet materials turn into, the furniture, turning, the ruin, every chest (where, how likely,
 what is in it), sounds and animal dens, who lives there and how much room other buildings keep. The palette only offers

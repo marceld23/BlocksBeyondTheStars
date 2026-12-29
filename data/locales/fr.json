@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Afficher comme une ruine",
   "ui.ed.landmark.preview_off": "Retour au design",
   "ui.ed.landmark.preview_shown": "Ruine avec la graine {0} : {1} sur {2} cellules tiennent debout. Ceci n'est qu'un aperçu — il n'est jamais sauvegardé.",
+  "ui.ed.new_world": "Comme dans un nouveau monde",
+  "ui.ed.new_world.shown": "Comme dans un nouveau monde : {0} cellules changent d'aspect. Ceci n'est qu'un aperçu — il n'est jamais sauvegardé.",
   "ui.ed.landmark.preview_back": "Ton design est de retour.",
   "ui.ed.landmark.preview_locked": "L'aperçu de la ruine est affiché — retourne d'abord au design.",
   "ui.ed.landmark.kept": "Conservé : ce bloc reste debout dans chaque ruine.",

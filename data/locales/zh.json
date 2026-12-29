@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "显示为废墟",
   "ui.ed.landmark.preview_off": "返回设计模式",
   "ui.ed.landmark.preview_shown": "种子 {0} 的废墟预览：{1} / {2} 个格子仍然存在。仅为预览——不会保存。",
+  "ui.ed.new_world": "如新世界中所见",
+  "ui.ed.new_world.shown": "如新世界中所见：{0} 个格子的外观不同。仅为预览——不会保存。",
   "ui.ed.landmark.preview_back": "你的设计已恢复。",
   "ui.ed.landmark.preview_locked": "当前显示废墟预览——请先返回设计模式。",
   "ui.ed.landmark.kept": "保留：此方块在每次废墟中都会保留。",

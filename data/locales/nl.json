@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Weergeven als ruïne",
   "ui.ed.landmark.preview_off": "Terug naar het ontwerp",
   "ui.ed.landmark.preview_shown": "Ruïne met seed {0}: {1} van {2} cellen staan. Dit is alleen een voorbeeld — het wordt nooit opgeslagen.",
+  "ui.ed.new_world": "Zoals in een nieuwe wereld",
+  "ui.ed.new_world.shown": "Zoals in een nieuwe wereld: {0} cellen zien er anders uit. Dit is alleen een voorbeeld — het wordt nooit opgeslagen.",
   "ui.ed.landmark.preview_back": "Je ontwerp is terug.",
   "ui.ed.landmark.preview_locked": "Het ruïnevoorbeeld wordt getoond — ga eerst terug naar het ontwerp.",
   "ui.ed.landmark.kept": "Behouden: dit blok blijft in elke ruïne staan.",

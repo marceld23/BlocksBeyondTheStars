@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Als Ruine zeigen",
   "ui.ed.landmark.preview_off": "Zurück zum Entwurf",
   "ui.ed.landmark.preview_shown": "Ruine mit Seed {0}: {1} von {2} Zellen stehen. Das ist nur eine Vorschau – sie wird nie gespeichert.",
+  "ui.ed.new_world": "Wie in einer neuen Welt",
+  "ui.ed.new_world.shown": "Wie in einer neuen Welt: {0} Zellen sehen anders aus. Das ist nur eine Vorschau – sie wird nie gespeichert.",
   "ui.ed.landmark.preview_back": "Dein Entwurf ist wieder da.",
   "ui.ed.landmark.preview_locked": "Die Ruinen-Vorschau ist an – gehe zuerst zurück zum Entwurf.",
   "ui.ed.landmark.kept": "Behalten: Dieser Block bleibt in jeder Ruine stehen.",

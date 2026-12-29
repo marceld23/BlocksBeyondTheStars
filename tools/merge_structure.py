@@ -39,17 +39,28 @@ Each pool entry is { "key", "name", "tier", "cells": [ { x, y, z, kind, id }, ..
 "width", "height", "length" }. World-gen reads the matching pool and, when non-empty, may pick a
 hand-made template instead of the procedural generator (integration tracked in the plan).
 
+THE PLAIN PLAN (#4820). The data keeps a building without the look new worlds lay over it. A bundle that wears the look of a
+shipped building is recognised (tools/structure_plan.py, needs the .NET SDK) and merged plain; one that is nothing but a shipped
+building with its look, or that holds only a part of it, is reported and not merged.
+
+THE HAND LIST. A template may have one in data/structure_trims/<key>.json (cells formed by hand, boxes the look leaves alone). It
+stays when every listed cell still holds its block; else the cells that do not fit are printed and nothing is written, until
+`--list clean` (take them out of the list) or `--list keep` (leave the list as it is) says what to do.
+
 Plain stdlib JSON (no deps). The dev reviews the resulting diff and commits it.
 
 Usage:
-    python tools/merge_structure.py <path-to-export-bundle-dir> [--data <data-dir>]
+    python tools/merge_structure.py <path-to-export-bundle-dir> [--data <data-dir>] [--as-is] [--list keep|clean]
 
 `--data` merges into another data folder (a copy, for a dry run) instead of the repository's data/.
 """
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
+
+import structure_plan
 
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "data"
@@ -91,40 +102,109 @@ def main():
     parser = argparse.ArgumentParser(description="Merge an editor export bundle into the game data.")
     parser.add_argument("bundle", help="the export bundle directory")
     parser.add_argument("--data", help="the data folder to merge into (default: the repository's data/)")
+    parser.add_argument("--as-is", action="store_true",
+                        help="merge the cells as they are, without looking for the look of new worlds in them")
+    parser.add_argument("--list", choices=("keep", "clean"), dest="trim",
+                        help="when the hand list in structure_trims/ no longer fits: keep it all the same, or clean out what does not fit")
     args = parser.parse_args()
     if args.data:
         _use_data(args.data)
 
     bundle = Path(args.bundle)
-    merged = False
-    if (bundle / "landmark.json").exists():
-        merge_landmark(_load(bundle / "landmark.json"))
-        merged = True
+    files = {name: _load(bundle / name) for name in BUNDLE_FILES if (bundle / name).exists()}
+    if not files or ("structure.json" in files and "layout.json" not in files):
+        sys.exit(f"no structure.json with layout.json, kit.json, landmark.json, giant_ship.json, civilization.json or entry.json in {bundle}")
 
-    if (bundle / "giant_ship.json").exists():
-        merge_giant_ship(_load(bundle / "giant_ship.json"))
-        merged = True
+    # Everything that can refuse the bundle comes before the first write.
+    if not args.as_is:
+        take_out_look(bundle, files)
+    lists = [change for change in (list_change(name, files, args.trim) for name in files) if change]
 
-    if (bundle / "civilization.json").exists():
-        merge_civilization(_load(bundle / "civilization.json"))
-        merged = True
+    for name, merge in (("landmark.json", merge_landmark), ("giant_ship.json", merge_giant_ship), ("civilization.json", merge_civilization),
+                        ("kit.json", merge_kit), ("entry.json", merge_generator_entry)):
+        if name in files:
+            merge(files[name])
+    if "structure.json" in files:
+        merge_template(files["structure.json"], files["layout.json"])
+    for path, trim in lists:
+        if trim is None:
+            path.unlink()
+            print(f"removed the hand list {_where(path)}")
+        else:
+            structure_plan.dump_trim(path, trim)
+            print(f"wrote the hand list {_where(path)}")
 
-    if (bundle / "kit.json").exists():
-        merge_kit(_load(bundle / "kit.json"))
-        merged = True
 
-    if (bundle / "entry.json").exists():
-        merge_generator_entry(_load(bundle / "entry.json"))
-        merged = True
+BUNDLE_FILES = ("landmark.json", "giant_ship.json", "civilization.json", "kit.json", "entry.json", "structure.json", "layout.json")
 
-    if not (bundle / "structure.json").exists():
-        if not merged:
-            sys.exit(f"no structure.json, kit.json, landmark.json, giant_ship.json, civilization.json or entry.json in {bundle}")
+
+def take_out_look(bundle, files):
+    """The data keeps the plain plan (#4820). A building that wears the look of new worlds is brought back to it in `files` (the
+    bundle on disk stays as it is); one that is only a shipped building with its look, or that cannot be judged, stops the merge."""
+    body = next((name for name in ("layout.json", "landmark.json", "civilization.json") if name in files), None)
+    if body is None:
         return
+    based_on = (files.get("structure.json") or {}).get("basedOn") or ""
+    with tempfile.TemporaryDirectory() as folder:
+        plain = Path(folder) / "plain.json"
+        look = structure_plan.look_in(bundle, files[body], DATA, based_on, plain)
+        if look["state"] == "none":
+            return
+        note = f"{bundle.name} {structure_plan.look_note(look, bundle)}"
+        if look["state"] != "worn":
+            sys.exit(note + "\nnothing was merged; --as-is merges the cells as they are")
+        if look.get("identicalTo"):
+            sys.exit(f"{bundle.name} is the shipped '{look['identicalTo']}' with the look of new worlds in it: there is nothing to merge")
+        files[body] = _load(plain)
+        print(note)
 
-    meta = _load(bundle / "structure.json")
-    layout = _load(bundle / "layout.json")
 
+def shipped_template(name, key, civilization=""):
+    """The template of `key` the merge of a bundle file will replace; None when it is new."""
+    if name in ("landmark.json", "civilization.json"):
+        path = LANDMARK_DIR / f"{key}.json" if name == "landmark.json" else CIVILIZATION_DIR / civilization / f"{key}.json"
+        return _load(path) if path.exists() else None
+    pool = POOL_FOR.get(civilization)
+    return next((t for t in _load(pool) if t.get("key") == key), None) if pool and pool.exists() else None
+
+
+def list_change(name, files, answer):
+    """Holds the hand list of the template a bundle file replaces against the new one. A list that still fits stays (None); one that
+    does not stops the merge, unless `answer` says to `keep` it or to `clean` it: then (path, the new list or None = remove)."""
+    if name not in ("landmark.json", "civilization.json", "structure.json", "entry.json"):
+        return None
+    meta = files[name]
+    key = meta.get("key") or ""
+    path = structure_plan.trim_path(DATA, key)
+    based_on = meta.get("basedOn") or ""
+    if not path.exists():
+        if based_on and based_on != key and structure_plan.trim_path(DATA, based_on).exists():
+            print(f"note: '{based_on}', which '{key}' started from, has a hand list; '{key}' starts without one")
+        return None
+    entry_landmark = name == "entry.json" and entry_pool(meta) == "landmark"
+    group = entry_pool(meta) if name == "entry.json" else (meta.get("civilization") or meta.get("kind") or "").strip()
+    old = shipped_template("landmark.json" if entry_landmark else name, key, group)
+    new = files["layout.json"] if name == "structure.json" else meta if name != "entry.json" else {}
+    trim = _load(path)
+    cells, boxes, notes = structure_plan.misfits(trim, old, new)
+    for note in notes:
+        print(f"note on {_where(path)}: {note}")
+    if name != "entry.json" and not cells and not boxes:
+        print(f"kept the hand list {_where(path)} ({len(trim.get('cells') or [])} cells, all fit)")
+        return None
+    print(f"{_where(path)} no longer fits:" if name != "entry.json" else f"{_where(path)}: a generator entry has no cells for a list")
+    for cell, now in cells:
+        print(f"  {cell.get('x', 0)},{cell.get('y', 0)},{cell.get('z', 0)}: expects {cell.get('expect') or 'the old block'}, there is {now}")
+    for box in boxes:
+        print(f"  box {box}: reaches past the building")
+    if answer is None:
+        sys.exit("nothing was merged; correct the list, or merge with --list clean (takes these out) or --list keep (leaves the list as it is)")
+    if answer == "keep":
+        return None
+    return path, None if name == "entry.json" else structure_plan.without(trim, cells, boxes)
+
+
+def merge_template(meta, layout):
     kind = meta.get("kind")
     if kind not in POOL_FOR:
         sys.exit(f"unknown structure kind '{kind}' (expected station or settlement)")
@@ -143,8 +223,7 @@ def main():
 
     _dump(pool_path, pool)
     print(f"merged '{entry['key']}' ({len(entry['cells'])} cells) into {_where(pool_path)}")
-    print("review the diff and commit. World-gen template-pool selection is the next integration step.")
-
+    print("review the diff and commit.")
 
 def merged_entry(meta, layout, existing):
     """The pool entry for a bundle. Starts from the existing entry (if any) so `legacyPool` (pinned replays,
@@ -162,6 +241,8 @@ def merged_entry(meta, layout, existing):
         "length": layout.get("length", 0),
         "cells": [_clean_cell(c) for c in layout.get("cells", [])],
     })
+    for field in ("palette", "rows"):
+        entry.pop(field, None)  # the cells above are all of it; a compact entry would keep its old building under them
     if "planetTypes" in meta:
         if meta["planetTypes"]:
             entry["planetTypes"] = list(meta["planetTypes"])

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.Client.Feedback
@@ -205,13 +206,14 @@ namespace BlocksBeyondTheStars.Client.Feedback
             HashSet<CreationCell>? mine = null;
             foreach (var t in sorted)
             {
-                if (t?.Cells is null || t.Cells.Count != design.Count)
+                if (t?.Cells is null || t.Cells.Count < design.Count)
                 {
-                    continue; // a different number of cells is a different build (and the cheap test comes first)
+                    continue; // fewer cells are a different build (and the cheap test comes first)
                 }
 
+                var cells = Of(t);
                 mine ??= CreationCell.Normalised(design);
-                if (mine.SetEquals(CreationCell.Normalised(Of(t))))
+                if (cells.Count == design.Count && mine.SetEquals(CreationCell.Normalised(cells)))
                 {
                     return t.Key;
                 }
@@ -224,7 +226,7 @@ namespace BlocksBeyondTheStars.Client.Feedback
         public static List<CreationCell> Of(StructureTemplate template)
         {
             var cells = new List<CreationCell>(template?.Cells?.Count ?? 0);
-            foreach (var c in template?.Cells ?? new List<TemplateCell>())
+            foreach (var c in Placed(template?.Cells))
             {
                 cells.Add(Cell(c.X, c.Y, c.Z, c.Kind, c.Id, c.Tint, c.Glow, c.Shape, c.Port, c.Mode, c.Config, c.Label, c.Keep));
             }
@@ -232,9 +234,35 @@ namespace BlocksBeyondTheStars.Client.Feedback
             return cells;
         }
 
-        /// <summary>One template cell with its device settings — the shape both the template and the editor's export map to.</summary>
+        /// <summary>A template's cells with one block per place. A few shipped templates list a wall and then the window in it; the
+        /// world keeps the last one, so the editor has to load that one too. A marker keeps its place beside a block.</summary>
+        public static List<TemplateCell> Placed(IReadOnlyList<TemplateCell>? listed)
+        {
+            var cells = new List<TemplateCell>(listed?.Count ?? 0);
+            var at = new Dictionary<(int X, int Y, int Z, bool Marker), int>();
+            foreach (var c in listed ?? Array.Empty<TemplateCell>())
+            {
+                var place = (c.X, c.Y, c.Z, c.Kind == "marker" || IsDoor(c.Kind, c.Id));
+                if (at.TryGetValue(place, out int i))
+                {
+                    cells[i] = c;
+                    continue;
+                }
+
+                at[place] = cells.Count;
+                cells.Add(c);
+            }
+
+            return cells;
+        }
+
+        /// <summary>One template cell with its device settings — the shape both the template and the editor's export map to. A door an
+        /// older template lists as a block is the door marker the editor makes of it (#1982).</summary>
         public static CreationCell Cell(int x, int y, int z, string? kind, string? id, int tint, int glow, int shape, string? port, int mode,
             string? config, string? label, bool keep)
-            => new(x, y, z, kind, id, tint, glow, shape, CreationCell.TemplateDetail(port, mode, config, label, keep));
+            => new(x, y, z, IsDoor(kind, id) ? "marker" : kind, id, tint, glow, shape, CreationCell.TemplateDetail(port, mode, config, label, keep));
+
+        /// <summary>Whether a cell is a door, listed as the marker or, in older templates, as a block.</summary>
+        internal static bool IsDoor(string? kind, string? id) => (string.IsNullOrEmpty(kind) || kind is "block" or "marker") && DoorBlocks.IsDoorMarker(id);
     }
 }

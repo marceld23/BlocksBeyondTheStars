@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Show as a ruin",
   "ui.ed.landmark.preview_off": "Back to the design",
   "ui.ed.landmark.preview_shown": "Ruin with seed {0}: {1} of {2} cells stand. This is only a preview — it is never saved.",
+  "ui.ed.new_world": "As in a new world",
+  "ui.ed.new_world.shown": "As in a new world: {0} cells look different. This is only a preview — it is never saved.",
   "ui.ed.landmark.preview_back": "Your design is back.",
   "ui.ed.landmark.preview_locked": "The ruin preview is showing — go back to the design first.",
   "ui.ed.landmark.kept": "Kept: this block stays standing in every ruin.",

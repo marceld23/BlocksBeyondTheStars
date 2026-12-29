@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "廃墟として表示",
   "ui.ed.landmark.preview_off": "デザインへ戻る",
   "ui.ed.landmark.preview_shown": "シード {0} の廃墟プレビュー：{2} セル中 {1} セルが残っています。これはプレビューのみで、保存されません。",
+  "ui.ed.new_world": "新しいワールドでの見た目",
+  "ui.ed.new_world.shown": "新しいワールドでの見た目：{0} セルの見た目が変わります。これはプレビューのみで、保存されません。",
   "ui.ed.landmark.preview_back": "あなたのデザインが戻りました。",
   "ui.ed.landmark.preview_locked": "廃墟プレビューが表示中です — 先にデザインに戻ってください。",
   "ui.ed.landmark.kept": "保持：このブロックはすべての廃墟で残ります。",

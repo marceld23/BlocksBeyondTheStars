@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "폐허로 표시",
   "ui.ed.landmark.preview_off": "설계로 되돌리기",
   "ui.ed.landmark.preview_shown": "씨앗 {0}의 폐허 미리보기: {1}/{2} 칸이 남아 있습니다. 미리보기일 뿐이며 저장되지 않습니다.",
+  "ui.ed.new_world": "새 세계에서의 모습",
+  "ui.ed.new_world.shown": "새 세계에서의 모습: {0}칸의 모습이 달라집니다. 미리보기일 뿐이며 저장되지 않습니다.",
   "ui.ed.landmark.preview_back": "설계가 복원되었습니다.",
   "ui.ed.landmark.preview_locked": "폐허 미리보기가 표시 중입니다 — 먼저 설계로 돌아가세요.",
   "ui.ed.landmark.kept": "보존됨: 이 블록은 모든 폐허에서 항상 남습니다.",

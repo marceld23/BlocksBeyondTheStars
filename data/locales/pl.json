@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Pokaż jako ruinę",
   "ui.ed.landmark.preview_off": "Powrót do projektu",
   "ui.ed.landmark.preview_shown": "Ruina z seedem {0}: stoi {1} z {2} komórek. To tylko podgląd — nigdy nie jest zapisywany.",
+  "ui.ed.new_world": "Jak w nowym świecie",
+  "ui.ed.new_world.shown": "Jak w nowym świecie: inaczej wyglądające komórki: {0}. To tylko podgląd — nigdy nie jest zapisywany.",
   "ui.ed.landmark.preview_back": "Twój projekt wrócił.",
   "ui.ed.landmark.preview_locked": "Podgląd ruiny jest widoczny — najpierw wróć do projektu.",
   "ui.ed.landmark.kept": "Zachowane: ten blok pozostaje stojący w każdej ruinie.",

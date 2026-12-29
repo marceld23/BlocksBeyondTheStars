@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Harabe olarak göster",
   "ui.ed.landmark.preview_off": "Tasarıma dön",
   "ui.ed.landmark.preview_shown": "Tohum {0} ile harabe önizlemesi: {1} / {2} hücre ayakta. Bu sadece bir önizleme — asla kaydedilmez.",
+  "ui.ed.new_world": "Yeni bir dünyadaki gibi",
+  "ui.ed.new_world.shown": "Yeni bir dünyadaki gibi: {0} hücre farklı görünüyor. Bu sadece bir önizleme — asla kaydedilmez.",
   "ui.ed.landmark.preview_back": "Tasarımın geri geldi.",
   "ui.ed.landmark.preview_locked": "Harabe önizlemesi gösteriliyor — önce tasarıma geri dön.",
   "ui.ed.landmark.kept": "Korunmuş: bu blok her harabede ayakta kalır.",

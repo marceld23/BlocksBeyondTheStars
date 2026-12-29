@@ -26,7 +26,7 @@ public static partial class CityGenerator
         return new LookRegion(x, 0, z, x + fp - 1, height - 1, z + fp - 1, LookProfiles.CityHouse(own), own);
     }
 
-    private static void LayLook(VoxelGrid grid, List<LookRegion> looks, IReadOnlyList<(StructureTemplate Module, int X, int Z)> districts,
+    internal static void LayLook(VoxelGrid grid, List<LookRegion> looks, IReadOnlyList<(StructureTemplate Module, int X, int Z)> districts,
         IReadOnlyList<SettlementMarker> markers, LookGround ground, IReadOnlyList<OpenZone> openZones, long seed, GameContent content)
     {
         foreach (var zone in openZones)

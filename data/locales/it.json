@@ -10065,6 +10065,8 @@
   "ui.ed.landmark.preview_on": "Mostra come rovina",
   "ui.ed.landmark.preview_off": "Torna al progetto",
   "ui.ed.landmark.preview_shown": "Rovina con seed {0}: {1} di {2} celle in piedi. Questa è solo un'anteprima — non viene mai salvata.",
+  "ui.ed.new_world": "Come in un nuovo mondo",
+  "ui.ed.new_world.shown": "Come in un nuovo mondo: {0} celle hanno un altro aspetto. Questa è solo un'anteprima — non viene mai salvata.",
   "ui.ed.landmark.preview_back": "Il tuo progetto è di nuovo disponibile.",
   "ui.ed.landmark.preview_locked": "L'anteprima della rovina è mostrata — torna prima al progetto.",
   "ui.ed.landmark.kept": "Conservato: questo blocco rimane in piedi in ogni rovina.",
