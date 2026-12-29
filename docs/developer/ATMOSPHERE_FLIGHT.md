@@ -346,7 +346,8 @@ One load runs at a time. A second dive waits and is told so (`srv.flight.busy`).
 
 **A first load that was cut off.** The first load of a body writes to the save while it runs. So the save keeps an open record
 (`WorldMetadata.UnfinishedBodies`) until the load is through. A record found at the next start means the load was cut off, and
-`UnfinishedBodySystem` takes back what it had written: the body is built from the beginning, as if nobody had come near.
+`UnfinishedBodySystem` takes back what it had written: the body is built from the beginning, as if nobody had come near. A step that
+throws is cleaned up at once; when the save refuses even that, the record stays open and the next visit does it first.
 
 The log names every load: `[world] '…' step '…' … ms, until '…'` for a piece above 100 ms (`SlowStepMs`; the last name is where it
 stopped) and `[world] '…' ready after … s`.
