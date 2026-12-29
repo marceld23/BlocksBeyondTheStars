@@ -23,6 +23,7 @@ public sealed class AirTextTests
         "ui.map.place.landmark", "ui.map.place.civ", "ui.map.place.rail_station", "ui.map.place.rail_ruin",
         "ui.map.place.wreck", "ui.map.place.giant_wreck", "ui.map.place.guardian_giant", "ui.key.air_ascend",
         "ui.key.air_descend", "ui.launch.title3", "ui.launch.orbit", "ui.launch.self", "ui.air.dive_ring",
+        "ui.air.down_ring", "ui.space.land_how", "ui.space.fly_down", "ui.space.fly_down_land",
         "ui.air.dive_back", "ui.air.dive_wait", "ui.air.climb_ring", "ui.air.no_answer", "ui.air.hint", "ui.air.hint_short",
         "ui.air.hint_pad", "ui.air.hint_short_pad", "ui.air.height", "ui.air.speed", "ui.air.hover", "ui.air.act_land",
         "ui.air.land_here", "ui.air.land_legs", "ui.air.land_next", "ui.air.land_pad", "ui.air.searching", "ui.air.landing",

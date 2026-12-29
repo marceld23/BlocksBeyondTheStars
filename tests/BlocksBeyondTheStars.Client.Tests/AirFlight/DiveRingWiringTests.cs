@@ -26,7 +26,8 @@ public sealed class DiveRingWiringTests
     {
         string note = LandingPadChooserWiringTests.Method(Ring, "public void Note(");
         Assert.Contains("!view.OnAutopilot", note);
-        Assert.Contains("!LessonIsLanding()", note);
+        Assert.Contains("Offered(view, ship, out var body)", note);
+        Assert.Contains("&& !LessonIsLanding();", Ring);
         Assert.Contains("\"b6.7\" or \"b6.7a\"", Ring);
         Assert.Contains("internal bool OnAutopilot => _autopilot;", ClientTestPaths.ScriptPartsText("SpaceView"));
     }
@@ -44,7 +45,7 @@ public sealed class DiveRingWiringTests
     [Fact]
     public void AFullRing_TellsTheMeasure_TheState_TheServer_TheGlow()
     {
-        string dive = LandingPadChooserWiringTests.Method(Ring, "private void Dive(");
+        string dive = LandingPadChooserWiringTests.Method(Ring, "private bool Dive(");
         int at = -1;
         foreach (string step in new[] { "Measure.SetFlying(true,", "Air.BeginEntry(id);", "SendEnterAtmosphere(id, x, z, heading);", "Entry.BeginDive(new DiveStart(" })
         {
@@ -52,6 +53,26 @@ public sealed class DiveRingWiringTests
             Assert.True(next > at, step);
             at = next;
         }
+    }
+
+    /// <summary>The pad list offers the same way down by the same rules, and takes the autopilot's hand off first.</summary>
+    [Fact]
+    public void ThePadList_LeadsDownToo()
+    {
+        Assert.Contains("return OffersBody(view, bodyId, out _) ? () => FlyDown(view, bodyId) : null;", Ring);
+        Assert.Contains("Offered(view, view._ship.transform.localPosition, out body)", Ring);
+        string fly = LandingPadChooserWiringTests.Method(Ring, "private void FlyDown(");
+        Assert.True(fly.IndexOf("view.SetAutopilot(false);", StringComparison.Ordinal) < fly.IndexOf("Dive(view, body,", StringComparison.Ordinal));
+        Assert.Contains("\"ui.air.no_answer\"", fly);
+    }
+
+    /// <summary>Nobody dives into a body without air: the ring says it differently there.</summary>
+    [Fact]
+    public void DivingIn_IsSaidOnlyWhereThereIsAir()
+    {
+        int air = Ring.IndexOf("AirRumble.ThicknessOf(Game, _knownId) > 0f", StringComparison.Ordinal);
+        int dive = Ring.IndexOf("\"ui.air.dive_ring\"", StringComparison.Ordinal), down = Ring.IndexOf("\"ui.air.down_ring\"", StringComparison.Ordinal);
+        Assert.True(air >= 0 && air < dive && dive < down);
     }
 
     [Fact]

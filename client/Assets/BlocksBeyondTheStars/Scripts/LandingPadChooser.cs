@@ -37,6 +37,7 @@ namespace BlocksBeyondTheStars.Client
         private string _bodyName;
         private Action<PadPick> _picked;
         private Action _cancelled;
+        private Action _flyDown;         // the way down without a pad, null where there is none
         private string _choosePadBody;   // body whose pads are shown (null = closed)
         private float _padRequestAt;     // when the pad list was requested — drives the no-reply timeout (#956)
         private bool _padRequestRetried; // one silent re-request before giving up
@@ -62,14 +63,16 @@ namespace BlocksBeyondTheStars.Client
         internal IReadOnlyList<(Vector2 center, int index)> FreePads => _captureFreePads;
 
         /// <summary>Shows the pads of a body on this canvas (item 38): asks the server for them and their occupancy;
-        /// <paramref name="picked"/> gets the choice, <paramref name="cancelled"/> hears of a close without one.</summary>
-        public void Open(string bodyId, string bodyName, Transform canvasRoot, Action<PadPick> picked, Action cancelled = null)
+        /// <paramref name="picked"/> gets the choice, <paramref name="cancelled"/> hears of a close without one. With
+        /// <paramref name="flyDown"/> the panel also offers to fly down oneself and land anywhere (LandingPadChooser.FlyDown.cs).</summary>
+        public void Open(string bodyId, string bodyName, Transform canvasRoot, Action<PadPick> picked, Action cancelled = null, Action flyDown = null)
         {
             Close();
             _canvasRoot = canvasRoot;
             _bodyName = bodyName;
             _picked = picked;
             _cancelled = cancelled;
+            _flyDown = flyDown;
             _overPlanet = Game.Airborne;
             _choosePadBody = bodyId ?? string.Empty;
             _padRequestAt = Time.time;
@@ -209,6 +212,7 @@ namespace BlocksBeyondTheStars.Client
             _choosePadBody = null;
             _picked = null;
             _cancelled = null;
+            _flyDown = null;
             HideLandMap();
         }
 
@@ -254,7 +258,7 @@ namespace BlocksBeyondTheStars.Client
             string bodyName = string.IsNullOrEmpty(_bodyName) ? string.Empty : $" — {_bodyName}";
             // #3158: UiKit texts never wrap — the note ran far past the panel's edge as one line. The one-line texts shrink to
             // their width (a long body name), the note wraps and shrinks inside its box.
-            var title = UiKit.AddText(panel.transform, 20, 16, pw - 40, 30, Loc("ui.space.pad_choose", "Choose a landing pad") + bodyName, 20,
+            var title = UiKit.AddText(panel.transform, 20, 16, pw - 40, 30, TitleText() + bodyName, 20,
                 UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
             UiKit.FitLabelSingleLine(title, pw - 40, 13, 20);
             UiKit.AddSpinner(panel.transform, 36, 66, 40);
@@ -265,7 +269,7 @@ namespace BlocksBeyondTheStars.Client
                 "On your first approach to a world its landing pads are searched first — that can take a few seconds."), 14,
                 UiKit.CyanDim, TextAnchor.UpperLeft);
             UiKit.FitLabel(note, 10, 14);
-            UiKit.AddButton(panel.transform, (pw - 220) * 0.5f, ph - 56, 220, 40, Loc("ui.action.close", "Cancel (Esc)"), Cancel);
+            AddWaysOut(panel, pw, ph - 56, 40);
             UiNav.Enable(_padLoadingGo); // pad: the Cancel button takes the focus, as the map's buttons do (#1043)
         }
 

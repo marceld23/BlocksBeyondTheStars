@@ -165,7 +165,9 @@ of a batch in one frame and the rest later.
    again every 5 s. The server begins to calculate the body; the client begins to build its land.
 2. The pilot flies at the body, lets the forward control go once and pushes on: `PressRing` fills in 2 s. The nose may be up to
    40° off (`DiveRing.MaxNoseAngle`). The push that brought the ship here never counts. The ring is off during the landing steps of
-   the tutorial.
+   the tutorial. The window with the landing pads offers the same way down as a button (`DiveRing.WayDown`,
+   `LandingPadChooser.FlyDown.cs`), by the same rules but without the push. Only a body with air says "dive in"
+   (`AirRumble.ThicknessOf`).
 3. Full: `EnterAtmosphereIntent`, and the glow begins at once. The server checks `DiveProblem`, sets `Entering` and starts the world
    load. While `Entering` the ship in space takes no damage, does not shoot and reports no moves.
 4. The clouds close; the client says so with `EntryCoverClosedIntent`. If the word never comes, the server goes on after

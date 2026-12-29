@@ -124,7 +124,7 @@ public sealed class FarLandWiringTests
     public void TheLandAhead_IsBuiltWhereTheDiveArrives()
     {
         Assert.Contains("Space.PlaceUnderNose(body, ship - target.Pos, nose, target.Radius, out _, out float x, out float z);", Method("FarLandApproach.cs", "private void Look()"));
-        Assert.Contains("view.PlaceUnderNose(body, offset, nose, target.Radius,", Method("DiveRing.cs", "private void Dive("));
+        Assert.Contains("view.PlaceUnderNose(body, offset, nose, target.Radius,", Method("DiveRing.cs", "private bool Dive("));
         InOrder(Method("SpaceView.Entry.cs", "internal bool PlaceUnderNose("), "BodyGlobe(body.Id)", "return false;", "DivePoint.UnderNose(",
             "PlanetWeatherVisuals.MapPoint(globe, point,", "DivePoint.FromGlobe(");
 

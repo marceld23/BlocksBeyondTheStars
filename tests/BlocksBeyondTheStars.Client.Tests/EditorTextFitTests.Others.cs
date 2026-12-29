@@ -78,5 +78,8 @@ public sealed partial class EditorTextFitTests
         Button("Planet map: to my ship (200 × 50)", 200f, 50f, "ui.map.to_ship"),
         Button("Planet map: whole planet (170 × 50)", 170f, 50f, "ui.map.whole"),
         Button("Planet map: clear waypoint (230 × 36)", 230f, 36f, "ui.map.clear_waypoint"),
+        // #4797: the bottom row of the pad list, narrower while the pads are being read.
+        Button("Pad list: fly down yourself (316 × 40)", 316f, 40f, "ui.space.fly_down", "ui.space.fly_down_land"),
+        Button("Pad list: cancel (180 × 40)", 180f, 40f, "ui.action.close"),
     };
 }

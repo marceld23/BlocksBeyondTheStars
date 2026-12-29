@@ -574,7 +574,8 @@ the sky.
 (remembered) — its **live weather**, with drifting fronts marked "◀ front ▶". Every pad says the weather waiting there (e.g.
 "⚡ Storm", "☀ Clear"), so you can pick a sunny pad. Once your story has started, it also shows the **signals of net fragments** you
 have not read yet. Click a free pad (or its number key) to land; a base with **landing pads** shows one marker at its core — click it
-to pick one of its pads (see *Landing pads at your base*); **Esc** cancels. The landing pads are very old: long ago, somebody
+to pick one of its pads (see *Landing pads at your base*); **Esc** cancels. Rather land somewhere else? **Fly yourself and land
+anywhere** at the bottom takes you down without a pad (see *Flying over a planet*). The landing pads are very old: long ago, somebody
 made the ground flat here for big ships.
 
 ### Flying over a planet
@@ -585,11 +586,15 @@ the ship just hovers.
 
 **Down from space**
 
-1. Fly at a planet, a moon or an asteroid until a **ring** appears: *"Keep going: dive in"*.
+There are two ways. The easy one: fly close to a planet, a moon or an asteroid, press **E** and choose **Fly yourself and land
+anywhere** in the window with the landing pads. The other one needs no window:
+
+1. Fly at it until a **ring** appears: *"Keep going: dive in"* — or, where there is no air, *"Keep going: fly down to the surface"*.
 2. Let go of **W** for a moment, then push it again and keep it pushed for two seconds. The ring fills up. (Only want to look
    closer? Then simply do not keep pushing.)
-3. The air begins to glow, then clouds close around your ship. When they open, the land lies below you — the real land, with its
-   weather, its towns and the other players.
+
+The air begins to glow, then clouds close around your ship (dust, where there is no air). When they open, the land lies below you — the
+real land, with its weather, its towns and the other players.
 
 Changed your mind? **Fly backwards** (**S**) while the glow is on and you are back in space. A world nobody has visited yet can take a
 moment longer; VEGA then looks for a way through the clouds. If it does not work at all, you are simply back in orbit and
@@ -2998,7 +3003,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
 - **You can see where a trader lands** (an idea of Justus): a trader that is going to land flies to its planet or
   moon — as close as you have to get to land there yourself — and then dives into it: glowing as it meets the air
   (on an airless body with its engines firing), getting smaller until the clouds take it. A line names the ship and
-  the world: *"Trader … is landing on … — watch the ship dive in!"* A trader that finds no free pad flies on and
+  the world: *"Trader … is landing on … — watch the ship fly down!"* A trader that finds no free pad flies on and
   warps out with the usual flash.
 - A trader that **docks at a station** becomes a **visiting merchant** for **7–12 minutes**: board that station
   and you'll find its pilot as an extra **vendor** beside the trade post — buy and sell with them for credits like

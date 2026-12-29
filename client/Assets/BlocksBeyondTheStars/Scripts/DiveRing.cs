@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
 using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Flight;
@@ -41,9 +42,8 @@ namespace BlocksBeyondTheStars.Client
             _view = view;
             _notedFrame = Time.frameCount;
             Vector3 ship = view._ship.transform.localPosition;
-            bool near = NearestInReach(view, ship, out var body);
-            bool offered = near && !_asked && !view.OnAutopilot && Divable(view.StarMapIdOf(body.Id)) && !LessonIsLanding();
-            Vector3 nose = Quaternion.Euler(view._pitch, view._yaw, 0f) * Vector3.forward;
+            bool offered = Offered(view, ship, out var body) && !view.OnAutopilot;
+            Vector3 nose = Nose(view);
             bool counts = offered && forward > 0.5f
                           && (wanted - body.Pos).magnitude <= body.Radius + SystemBodyLayout.KeepOutMargin + ShellSlack
                           && DivePoint.NoseAngle(Numeric(ship - body.Pos), Numeric(nose)) <= MaxNoseAngle;
@@ -52,6 +52,40 @@ namespace BlocksBeyondTheStars.Client
                 Dive(view, body, ship - body.Pos, nose);
             }
         }
+
+        /// <summary>The way down without the push, for the pad list of a body (#4797): null where the ring would not offer it either —
+        /// the ship is too far away, the server is older, or the tutorial teaches landing on a pad.</summary>
+        public Action WayDown(SpaceView view, string bodyId)
+        {
+            return OffersBody(view, bodyId, out _) ? () => FlyDown(view, bodyId) : null;
+        }
+
+        private void FlyDown(SpaceView view, string bodyId)
+        {
+            view.SetAutopilot(false);
+            _view = view;
+            if (!OffersBody(view, bodyId, out var body) || !Dive(view, body, view._ship.transform.localPosition - body.Pos, Nose(view)))
+            {
+                Game.ShowMessage(view.Loc("ui.air.no_answer", "That did not work. Just try again."));
+            }
+        }
+
+        private bool OffersBody(SpaceView view, string bodyId, out (string Id, string Name, Vector3 Pos, float Radius) body)
+        {
+            body = default;
+            return view._ship != null && Offered(view, view._ship.transform.localPosition, out body) && view.StarMapIdOf(body.Id) == bodyId;
+        }
+
+        private bool Offered(SpaceView view, Vector3 ship, out (string Id, string Name, Vector3 Pos, float Radius) body)
+            => NearestInReach(view, ship, out body) && !_asked && Divable(view.StarMapIdOf(body.Id)) && !LessonIsLanding();
+
+        private static Vector3 Nose(SpaceView view) => Quaternion.Euler(view._pitch, view._yaw, 0f) * Vector3.forward;
+
+        /// <summary>One dives into air; down to a body without any the ship just flies.</summary>
+        private string RingText()
+            => AirRumble.ThicknessOf(Game, _knownId) > 0f
+                ? _view.Loc("ui.air.dive_ring", "Keep going: dive in")
+                : _view.Loc("ui.air.down_ring", "Keep going: fly down to the surface");
 
         private void Update()
         {
@@ -78,7 +112,7 @@ namespace BlocksBeyondTheStars.Client
                     _widget = RingWidget.Create(_view._ui.transform);
                 }
 
-                _widget.Show(_ring.Fill, _view.Loc("ui.air.dive_ring", "Keep going: dive in"));
+                _widget.Show(_ring.Fill, RingText());
             }
             else if (_widget != null)
             {
@@ -140,13 +174,14 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
-        private void Dive(SpaceView view, (string Id, string Name, Vector3 Pos, float Radius) target, Vector3 offset, Vector3 nose)
+        /// <summary>False when the body's globe is not there yet: then nothing was asked.</summary>
+        private bool Dive(SpaceView view, (string Id, string Name, Vector3 Pos, float Radius) target, Vector3 offset, Vector3 nose)
         {
             string id = view.StarMapIdOf(target.Id);
             if (LandingPadChooser.FindStarMapBody(Game, id, out _) is not { } body
                 || !view.PlaceUnderNose(body, offset, nose, target.Radius, out Vector3 point, out float mapX, out float mapZ))
             {
-                return;
+                return false;
             }
 
             var scene = view._root.transform;
@@ -166,6 +201,7 @@ namespace BlocksBeyondTheStars.Client
             Game.Air.BeginEntry(id);
             Game.Network?.SendEnterAtmosphere(id, x, z, heading);
             Game.Views.Entry.BeginDive(new DiveStart(id, target.Name, x, z, heading, view._viewMode == 1));
+            return true;
         }
 
         /// <summary>In the air, refused, called off — or nobody answers any more after the dive ended on this side.</summary>

@@ -78,14 +78,14 @@ namespace BlocksBeyondTheStars.Client
             MatchCanvas(panel.rectTransform);
             UiNav.Enable(_landMapGo); // pad: the stick walks the pad markers + Cancel, A lands (#1043) — no number keys on a pad
 
-            string title = loc != null ? loc.Get("ui.space.pad_choose") : "Choose a landing pad";
             string bodyName = string.IsNullOrEmpty(_bodyName) ? string.Empty : $" — {_bodyName}";
             if (loc != null && LandscapeKinds.NameKeyOf((LandscapeKind)(FindStarMapBody(Game, _choosePadBody, out _)?.Landscape ?? 0)) is { } landscape)
             {
                 bodyName += $" · {loc.Get(landscape)}"; // #4556: calm plain or wild mountains, before you pick a pad
             }
 
-            UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, title + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var title = UiKit.AddText(panel.transform, 24, 18, pw - 48, 30, TitleText() + bodyName, 22, UiKit.Cyan, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiKit.FitLabelSingleLine(title, pw - 48, 14, 22);
             return panel;
         }
 
@@ -276,7 +276,7 @@ namespace BlocksBeyondTheStars.Client
             AddPadWeatherCaption(panel.transform, mx, captionY, marker, p.Weather);
         }
 
-        /// <summary>The line under the map (a free pad to click, or all taken) and the Cancel button.</summary>
+        /// <summary>The line under the map (a free pad to click, or all taken) and the buttons without a pad.</summary>
         private void AddLandMapFooter(Image panel, NetLandingPad[] pads,
             List<NetLandingPad> communal,
             Localizer loc, float pw, float ph)
@@ -291,8 +291,7 @@ namespace BlocksBeyondTheStars.Client
                     15, anyFree ? UiKit.CyanDim : new Color(1f, 0.6f, 0.55f), TextAnchor.MiddleCenter);
             }
 
-            UiKit.AddButton(panel.transform, (pw - 220) * 0.5f, ph - 64, 220, 46,
-                loc != null ? loc.Get("ui.action.close") : "Cancel (Esc)", Cancel);
+            AddWaysOut(panel, pw, ph - 64, 46);
         }
 
         /// <summary>#4801: why there are pads where nobody lives, in two lines instead of the title said again. False where there is

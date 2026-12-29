@@ -93,7 +93,7 @@ namespace BlocksBeyondTheStars.Client
         // VEGA autopilot (Mk2+ AI core): hands-off cruise toward the nearest station / landable body.
         private bool _autopilot;
 
-        private void SetAutopilot(bool on)
+        internal void SetAutopilot(bool on)
         {
             if (_autopilot == on)
             {
@@ -273,7 +273,8 @@ namespace BlocksBeyondTheStars.Client
         private void OpenPadChooser(string bodyId)
         {
             EnsureUi();
-            Game.Views.PadChooser.Open(StarMapIdOf(bodyId), _landTargetName, _ui.transform, LandOnPicked, ForgetLandChoice);
+            string id = StarMapIdOf(bodyId);
+            Game.Views.PadChooser.Open(id, _landTargetName, _ui.transform, LandOnPicked, ForgetLandChoice, Game.Views.DiveRing?.WayDown(this, id));
         }
 
         /// <summary>Touches down on the chosen pad. The destination is noted first: the descent (BeginDescent) reads it at once
