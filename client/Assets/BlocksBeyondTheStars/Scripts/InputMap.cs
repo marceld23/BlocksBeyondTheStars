@@ -627,6 +627,13 @@ namespace BlocksBeyondTheStars.Client
         /// pane with it — unlike <see cref="PadLookY"/> this carries no look rate or sensitivity.</summary>
         public static float PadScrollY() => GamepadInputSource.RawRightStickY();
 
+        /// <summary>Right stick X in the same way, for a pane that also moves sideways.</summary>
+        public static float PadScrollX() => GamepadInputSource.RawRightStickX();
+
+        /// <summary>The triggers inside a menu, while the player has them switched on: RT = +1, LT = −1. Out in the world they mine
+        /// and place, which a press that began in a menu never does (<see cref="PadTriggerMineHeld"/>).</summary>
+        public static float PadMenuTriggers() => (_pad.TriggerMineHeld() ? 1f : 0f) - (_pad.TriggerPlaceHeld() ? 1f : 0f);
+
         /// <summary>Right-stick look from the PAD ALONE (already a per-frame delta). <see cref="LookX"/>
         /// merges the mouse in; an editor viewport wants stick look without the mouse, which moves the
         /// pointer over its panels instead.</summary>

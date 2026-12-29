@@ -327,6 +327,9 @@ namespace BlocksBeyondTheStars.Client
         /// the look rate / sensitivity that <see cref="LookY"/> applies — menus scroll a pane with it.</summary>
         public static float RawRightStickY() => Connected() ? Deadzoned(Input.GetAxis(AxisRightStickY)) : 0f;
 
+        /// <summary>Raw right stick horizontal, deadzoned — the twin of <see cref="RawRightStickY"/> (#4799: the planet map).</summary>
+        public static float RawRightStickX() => Connected() ? Deadzoned(Input.GetAxis(AxisRightStickX)) : 0f;
+
         /// <summary>D-pad X as a raw −1/0/1-ish axis (deadzoned), for the minigame host's own edge+repeat
         /// logic (#1218) — unlike <see cref="DpadStep"/> this applies NO cooldown of its own.</summary>
         public static float RawDpadX() => Connected() ? Deadzoned(Input.GetAxis(AxisDpadX)) : 0f;

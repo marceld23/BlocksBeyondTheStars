@@ -140,6 +140,12 @@ namespace BlocksBeyondTheStars.Client
         /// out-of-order WorldReset can never show another body's fog.</summary>
         public System.Collections.Generic.Dictionary<string, ExploredMapData> ExploredMaps => _knowledge.ExploredMaps;
 
+        /// <summary>The cells of each body's map seen from the air (#4799), keyed by body id.</summary>
+        public System.Collections.Generic.Dictionary<string, byte[]> SeenFromAir => _knowledge.SeenFromAir;
+
+        /// <summary>Moves with every word about explored or seen ground.</summary>
+        public int GroundVersion => _knowledge.GroundVersion;
+
         /// <summary>Explored cells seen live THIS session on the current body (cell indices, see
         /// <c>ExploredMap.CellIndex</c>) — chunks unload again behind the player, but a cell once streamed
         /// stays lifted on the map even before the server's next snapshot. Cleared on world change.</summary>
@@ -192,6 +198,7 @@ namespace BlocksBeyondTheStars.Client
                 PlanetMapFetcher.For(Content)?.Need(PlanetMapDemand.PlanetTypesOf(m));
             };
             Network.ExploredMapReceived += m => _knowledge.OnExploredMap(m);
+            Network.SeenFromAirDataReceived += m => _knowledge.OnSeenFromAir(m);
             Network.MissionsReceived += m => _knowledge.OnMissions(m);
             Network.AllianceListReceived += m => _knowledge.OnAlliances(m);
             WirePvp(); // #2972: whom this player may hit, and duels
