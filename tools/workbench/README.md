@@ -24,6 +24,7 @@ You need Windows, [uv](https://docs.astral.sh/uv/), PowerShell 7 and the Unity e
 uv run --no-project python tools/workbench/job_queue.py light <who> -- dotnet build tests/BlocksBeyondTheStars.Tests -c Release -v q '-nodeReuse:false'
 uv run --no-project python tools/workbench/job_queue.py heavy <who> -- dotnet test tests/BlocksBeyondTheStars.Tests -c Release --no-build --filter "FullyQualifiedName~ShipTrim"
 uv run --no-project python tools/workbench/job_queue.py who
+uv run --no-project python tools/workbench/job_queue.py tests 2     # two plain test runs at once, until "tests 1"
 ```
 
 | Lane | For | Waits for an open Unity or game window |
@@ -36,7 +37,15 @@ uv run --no-project python tools/workbench/job_queue.py who
 - One job per lane, first come, first served. The lanes run beside each other, so pictures can be taken during a test run.
 - **Compile in `light`, test in `heavy` with `--no-build`.** The heavy lane is the bottleneck of a team: a build in it makes everybody wait for
   somebody else's tests. Always build first; `--no-build` tests whatever was built last.
-- Never two test runs at once, and never two jobs that start Unity, whatever their lane.
+- One test run at a time, and never two jobs that start Unity, whatever their lane.
+- **When many builders queue for tests, `tests 2` opens a second place for plain test runs** (ask the owner of the machine first, and put it back
+  with `tests 1` at the end). It pays because one run of the server suite uses four threads at most (`xunit.runner.json`); on 2026-12-29 a run held
+  up twelve others while using less than one core. The second place stays closed while less than 10 GB of memory are free. Unity, the player build
+  and the game still get the lane alone. A test with a time limit that fails beside another run is run alone once before anybody looks for a bug.
+- Workers with older branches start the lead's copy of `job_queue.py` by its full path. All copies share the queue, but an older one does not know
+  the second place.
+- One job per worker in the heavy lane. Do not rebuild a test project while an own run of it waits: the run would test something else, and a build
+  during a run fails on locked files.
 - One run, one filter with all your test classes, at most about five minutes. Write the output to a log file and read the log; never run
   something again only to see its output. Wide suites are for the end of a round, not for every worker.
 - The locks end with their process. A crash or a killed job never blocks the queue.
