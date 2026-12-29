@@ -73,15 +73,14 @@ public static partial class CityGenerator
     private static List<(int X0, int Z0, int X1, int Z1)> Houses(VoxelGrid grid, int x0, int z0, int x1, int z1, LookBlocks blocks)
     {
         var walls = new HashSet<(int X, int Z)>();
-        for (int x = x0; x <= x1; x++)
-            for (int z = z0; z <= z1; z++)
-                for (int y = HouseRow; y < grid.H; y++)
+        for (int x = Math.Max(0, x0); x <= Math.Min(grid.W - 1, x1); x++)
+            for (int y = HouseRow; y < grid.H; y++)
+                for (int z = Math.Max(0, z0); z <= Math.Min(grid.L - 1, z1); z++)
                 {
-                    ushort b = grid.Get(x, y, z);
+                    ushort b = grid.Blocks[grid.Index(x, y, z)];
                     if (b != 0 && blocks.Is(b, LookBlocks.Full | LookBlocks.Glass) && !blocks.Is(b, LookBlocks.Log))
                     {
                         walls.Add((x, z));
-                        break;
                     }
                 }
 

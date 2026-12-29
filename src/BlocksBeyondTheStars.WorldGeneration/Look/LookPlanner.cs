@@ -17,9 +17,8 @@ internal sealed partial class LookPlanner
     private readonly VoxelGrid _g;
     private readonly LookRegion _region;
     private readonly LookProfile _p;
-    private readonly IReadOnlyList<SettlementMarker> _markers;
-    private readonly HashSet<ushort> _extra;
-    private readonly HashSet<ushort> _never;
+    private readonly ushort[] _extra;
+    private readonly ushort[] _never;
     private readonly List<int> _blocks = new(); // the region's blocks that show, in index order
     private readonly List<int> _edges = new();  // those that may take a cut
     private readonly Dictionary<int, LookCell> _cells = new();
@@ -31,7 +30,6 @@ internal sealed partial class LookPlanner
         _g = field.Grid;
         _region = region;
         _p = region.Profile;
-        _markers = markers;
         _extra = Ids(_p.ExtraBlocks);
         _never = Ids(_p.NeverBlocks);
         _f.Guard(region, markers);
@@ -61,9 +59,9 @@ internal sealed partial class LookPlanner
         return _cells.Values;
     }
 
-    private HashSet<ushort> Ids(IReadOnlyList<string> keys)
+    private ushort[] Ids(IReadOnlyList<string> keys)
     {
-        var ids = new HashSet<ushort>();
+        var ids = new List<ushort>();
         foreach (string key in keys)
         {
             if (_f.Content.GetBlock(key) is { } def)
@@ -72,21 +70,36 @@ internal sealed partial class LookPlanner
             }
         }
 
-        return ids;
+        return ids.ToArray();
+    }
+
+    /// <summary>A profile names two or three blocks at most, and this is asked for every block of a building.</summary>
+    private static bool Has(ushort[] ids, ushort block)
+    {
+        foreach (ushort id in ids)
+        {
+            if (id == block)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ---------------------------------------------------------------- what may be touched
 
     /// <summary>Whether a block's material may take a form.</summary>
-    private bool Material(ushort block) => (_f.Blocks.Is(block, LookBlocks.Material) || _extra.Contains(block)) && !_never.Contains(block);
+    private bool Material(ushort block) => (_f.Blocks.Is(block, LookBlocks.Material) || Has(_extra, block)) && !Has(_never, block);
 
     /// <summary>A plain cube of a material that may take a form.</summary>
-    private bool PlainCube(int i) => _f.Is(i, LookField.Full) && Material(_g.Blocks[i]) && !_g.Shapes.ContainsKey(i);
+    private bool PlainCube(int i) => _f.Is(i, LookField.Full) && !_f.Is(i, LookField.Formed) && Material(_g.Blocks[i]);
 
     /// <summary>Whether the place allows a form at all: high enough, away from markers, not kept, not masked.</summary>
     private bool Allowed(int i, int keepRows, bool nearDoors = false)
     {
-        if (_g.Keep[i] || _f.Is(i, LookField.Guarded) || _f.Is(i, LookField.Taken) || (!nearDoors && _f.Is(i, LookField.DoorGuarded)))
+        const byte Barred = LookField.Guarded | LookField.Taken, OffDoors = Barred | LookField.DoorGuarded;
+        if (_f.Is(i, nearDoors ? Barred : OffDoors) || _g.Keep[i])
         {
             return false;
         }
@@ -128,7 +141,7 @@ internal sealed partial class LookPlanner
     private void FindBlocks()
     {
         for (int x = System.Math.Max(0, _region.X0); x <= System.Math.Min(_g.W - 1, _region.X1); x++)
-            for (int y = System.Math.Max(0, _region.Y0); y <= System.Math.Min(_g.H - 1, _region.Y1); y++)
+            for (int y = System.Math.Max(0, _region.Y0); y <= System.Math.Min(_f.Top, _region.Y1); y++)
                 for (int i = _g.Index(x, y, System.Math.Max(0, _region.Z0)), z = System.Math.Max(0, _region.Z0); z <= System.Math.Min(_g.L - 1, _region.Z1); z++, i++)
                 {
                     if (_g.Blocks[i] != 0 && _region.Owns(x, z))
@@ -138,7 +151,7 @@ internal sealed partial class LookPlanner
                             _blocks.Add(i);
                         }
 
-                        if (_extra.Contains(_g.Blocks[i]) && !_g.Shapes.ContainsKey(i)) // it is this building's wall, so it closes a side
+                        if (Has(_extra, _g.Blocks[i]) && !_f.Is(i, LookField.Formed)) // it is this building's wall, so it closes a side
                         {
                             _f.State[i] |= LookField.Full;
                         }

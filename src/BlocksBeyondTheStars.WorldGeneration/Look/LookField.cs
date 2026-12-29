@@ -3,7 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.InteropServices;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
@@ -34,16 +34,23 @@ internal sealed class LookField
     /// <summary>A cell of the look already lies here.</summary>
     public const byte Taken = 32;
 
+    /// <summary>Listed in <see cref="VoxelGrid.Shapes"/>, be it as a cube: the block has been formed already.</summary>
+    public const byte Formed = 64;
+
     /// <summary>A free cell this many straight ways out of the box lies outside.</summary>
     private const int OutsideWays = 3;
 
     /// <summary>A closed void of at most this many cells is a hollow of the roof, no room.</summary>
     private const int LargestHollow = 160;
 
-    private readonly Dictionary<int, bool> _hollows = new();
-    private readonly Dictionary<int, bool> _porches = new();
-    private readonly IReadOnlyList<SettlementMarker> _markers;
-    private HashSet<int>? _doorways;
+    // What is known of a free cell, found out once and only where a block asks for it.
+    private const byte HollowKnown = 1, Hollows = 2, PorchKnown = 4, Porch = 8, Seen = 16, Doorway = 32;
+
+    private readonly List<int> _seen = new();
+    private readonly Stack<int> _open = new();
+    private byte[]? _air;
+    private bool _doorsKnown;
+    private int[]? _slabs;
     private readonly HashSet<int> _markerCells = new();
     private readonly int _stepX;
     private readonly byte[] _border; // the sides of a cell that lie on the box
@@ -53,7 +60,6 @@ internal sealed class LookField
         Grid = grid;
         Ground = ground;
         Content = content;
-        _markers = markers;
         Blocks = LookBlocks.For(content);
         Joints = joints;
         _stepX = grid.H * grid.L;
@@ -64,6 +70,11 @@ internal sealed class LookField
         Cut = new byte[State.Length];
         foreach (var m in markers)
         {
+            if (RoomFurnisher.IsDoorMarker(m.Type))
+            {
+                Doors.Add(m);
+            }
+
             if (grid.In(m.LocalPos.X, m.LocalPos.Y, m.LocalPos.Z))
             {
                 _markerCells.Add(grid.Index(m.LocalPos.X, m.LocalPos.Y, m.LocalPos.Z));
@@ -72,7 +83,7 @@ internal sealed class LookField
 
         FindBorder();
         FindOutside();
-        FindWalls();
+        FindForms();
     }
 
     public VoxelGrid Grid { get; }
@@ -82,6 +93,15 @@ internal sealed class LookField
     public GameContent Content { get; }
 
     public LookBlocks Blocks { get; }
+
+    /// <summary>The door markers, in the order of all markers.</summary>
+    public List<SettlementMarker> Doors { get; } = new();
+
+    /// <summary>The highest row anything stands in; -1 = the box is empty.</summary>
+    public int Top { get; private set; } = -1;
+
+    /// <summary>The slabs that lie flat at the bottom of their cell, in index order.</summary>
+    public int[] Slabs => _slabs ??= FindSlabs();
 
     /// <summary>Box sides (bits, order of <see cref="HullEdgeForms.Sides"/>) where another part joins: closed.</summary>
     public int Joints { get; }
@@ -109,7 +129,13 @@ internal sealed class LookField
         _ => -1,
     };
 
-    public Vector3i CellOf(int i) => new(i / _stepX, i / Grid.L % Grid.H, i % Grid.L);
+    public Vector3i CellOf(int i)
+    {
+        int x = i / _stepX, rest = i - (x * _stepX), y = rest / Grid.L;
+        return new Vector3i(x, y, rest - (y * Grid.L));
+    }
+
+    public int RowOf(int i) => i / Grid.L % Grid.H;
 
     public bool Is(int i, byte flag) => (State[i] & flag) != 0;
 
@@ -174,21 +200,27 @@ internal sealed class LookField
         return Ground.Grounded && Grid.Blocks[i] == 0 && p.Y < Ground.FloorAt(p.X, p.Z);
     }
 
+    private byte[] Air => _air ??= new byte[State.Length];
+
     /// <summary>Whether a free cell belongs to a small void that nothing but full blocks closes and no marker lies in.</summary>
     public bool IsHollow(int i)
     {
-        if (_hollows.TryGetValue(i, out bool known))
+        var air = Air;
+        if ((air[i] & HollowKnown) != 0)
         {
-            return known;
+            return (air[i] & Hollows) != 0;
         }
 
-        var seen = new HashSet<int> { i };
-        var open = new Stack<int>(seen);
+        _open.Clear();
+        _seen.Clear();
+        _open.Push(i);
+        _seen.Add(i);
+        air[i] |= Seen;
         bool closed = Grid.Blocks[i] == 0;
-        while (closed && open.Count > 0)
+        while (closed && _open.Count > 0)
         {
-            int at = open.Pop();
-            closed = !Is(at, Outside) && !_markerCells.Contains(at) && seen.Count <= LargestHollow;
+            int at = _open.Pop();
+            closed = !Is(at, Outside) && !_markerCells.Contains(at) && _seen.Count <= LargestHollow;
             for (int side = 0; closed && side < 6; side++)
             {
                 if (!Next(at, side, out int next))
@@ -199,75 +231,83 @@ internal sealed class LookField
                 {
                     closed = Is(next, Full);
                 }
-                else if (seen.Add(next))
+                else if ((air[next] & Seen) == 0)
                 {
-                    open.Push(next);
+                    air[next] |= Seen;
+                    _seen.Add(next);
+                    _open.Push(next);
                 }
             }
         }
 
-        foreach (int cell in seen)
-        {
-            _hollows[cell] = closed;
-        }
-
-        return closed;
+        return Known(HollowKnown, Hollows, closed);
     }
 
     /// <summary>Whether a covered free cell is open air and no room: a way through free cells leads outside past no door.</summary>
     private bool IsPorch(int i)
     {
-        if (_porches.TryGetValue(i, out bool known))
+        if (!_doorsKnown)
         {
-            return known;
+            _doorsKnown = true;
+            FindDoorways();
         }
 
-        var doorways = _doorways ??= Doorways();
-        bool Free(int at) => Grid.Blocks[at] == 0 && !Grid.Cavity[at] && !Grid.Air[at] && !doorways.Contains(at);
-        var seen = new HashSet<int> { i };
-        var open = new Queue<int>(seen);
+        var air = Air;
+        if ((air[i] & PorchKnown) != 0)
+        {
+            return (air[i] & Porch) != 0;
+        }
+
+        _seen.Clear();
+        _seen.Add(i);
+        air[i] |= Seen;
         bool outside = false;
-        while (!outside && Free(i) && open.TryDequeue(out int at))
+        for (int n = 0; !outside && IsFree(i) && n < _seen.Count; n++)
         {
             for (int side = 0; side < 6; side++)
             {
-                if (!Next(at, side, out int next))
+                if (!Next(_seen[n], side, out int next))
                 {
                     outside |= !ClosedBeyond(side);
                 }
-                else if (Free(next) && seen.Add(next))
+                else if ((air[next] & Seen) == 0 && IsFree(next))
                 {
+                    air[next] |= Seen;
+                    _seen.Add(next);
                     outside |= Is(next, Outside);
-                    open.Enqueue(next);
                 }
             }
         }
 
-        foreach (int cell in seen)
+        return Known(PorchKnown, Porch, outside);
+    }
+
+    private bool IsFree(int i) => Grid.Blocks[i] == 0 && (Air[i] & Doorway) == 0 && !Grid.Cavity[i] && !Grid.Air[i];
+
+    /// <summary>Writes the answer into every cell the search came through.</summary>
+    private bool Known(byte known, byte flag, bool answer)
+    {
+        foreach (int cell in _seen)
         {
-            _porches[cell] = outside;
+            Air[cell] = (byte)((Air[cell] & ~(Seen | flag)) | known | (answer ? flag : 0));
         }
 
-        return outside;
+        return answer;
     }
 
     /// <summary>The free cells the doors hang in.</summary>
-    private HashSet<int> Doorways()
+    private void FindDoorways()
     {
-        var cells = new HashSet<int>();
-        var doors = _markers.Where(m => RoomFurnisher.IsDoorMarker(m.Type)).Select(m => m.LocalPos);
-        foreach (var lane in RoomFurnisher.DoorLanes(Grid.Get, Grid.W, Grid.H, Grid.L, doors))
+        foreach (var lane in RoomFurnisher.DoorLanes(Grid.Get, Grid.W, Grid.H, Grid.L, Doors.ConvertAll(m => m.LocalPos)))
         {
             foreach (var (x, z) in lane.Gap)
             {
                 for (int y = lane.FootY; Grid.In(x, y, z) && Grid.Blocks[Grid.Index(x, y, z)] == 0; y++)
                 {
-                    cells.Add(Grid.Index(x, y, z));
+                    Air[Grid.Index(x, y, z)] |= Doorway;
                 }
             }
         }
-
-        return cells;
     }
 
     /// <summary>Marks the ring round every marker near a region.</summary>
@@ -330,104 +370,133 @@ internal sealed class LookField
             }
     }
 
+    /// <summary>Marks the full blocks, and the free cells that see the sky or look out of the box in three of the other directions. How far
+    /// in the box is free is read off once per line, from both ends; nearly all of a city's box is air over its roofs.</summary>
     private void FindOutside()
     {
         var g = Grid;
-        var free = new bool[_stepX];
-        for (int side = 0; side < 6; side++)
-        {
-            if (!ClosedBeyond(side))
+        var x = new Ends(g.H * g.L, g.W);
+        var y = new Ends(g.W * g.L, g.H);
+        var z = new Ends(g.W * g.H, g.L);
+        for (int a = 0; a < g.W; a++)
+            for (int b = 0; b < g.H; b++)
             {
-                LookIn(side, free, side == 0 ? OutsideWays : 1); // the sky alone is enough
-            }
-        }
-
-        for (int i = 0; i < State.Length; i++)
-        {
-            State[i] = State[i] >= OutsideWays ? Outside : (byte)0;
-        }
-
-        for (int x = 0; x < g.W; x++)
-            for (int z = 0; z < g.L; z++)
-                for (int y = Math.Min(Ground.FloorAt(x, z), g.H) - 1; y >= 0; y--)
+                var line = new ReadOnlySpan<ushort>(g.Blocks, g.Index(a, b, 0), g.L);
+                for (int c = NextBlock(line, 0); c < g.L; c = NextBlock(line, c + 1))
                 {
-                    State[g.Index(x, y, z)] = 0;
+                    x.Take((b * g.L) + c, a);
+                    y.Take((a * g.L) + c, b);
+                    z.Take((a * g.H) + b, c);
+                    Top = Math.Max(Top, b);
                 }
-    }
-
-    /// <summary>Counts <paramref name="ways"/> for every free cell a straight look in through one side of the box reaches. It goes row by
-    /// row in the order the cells lie in memory: across the strides of a giant's box every single step would miss the cache.</summary>
-    private void LookIn(int side, bool[] free, int ways)
-    {
-        var g = Grid;
-        if (side is 2 or 3)
-        {
-            Array.Fill(free, true);
-            for (int n = 0; n < g.W; n++)
-            {
-                Row(g.Index(side == 2 ? g.W - 1 - n : n, 0, 0), free, _stepX, ways);
             }
 
-            return;
+        var floors = new int[g.W * g.L];
+        int highest = Top;
+        for (int n = 0; n < floors.Length; n++)
+        {
+            floors[n] = Ground.FloorAt(n / g.L, n % g.L);
+            highest = Math.Max(highest, floors[n]);
         }
 
-        for (int x = 0; x < g.W; x++)
-        {
-            Array.Fill(free, true, 0, g.L);
-            for (int n = 0; n < g.H; n++)
+        bool sky = !ClosedBeyond(0);
+        for (int a = 0; a < g.W; a++)
+            for (int b = 0; b < g.H; b++)
             {
-                int line = g.Index(x, side == 0 ? g.H - 1 - n : n, 0);
-                if (side < 2)
+                int first = g.Index(a, b, 0);
+                if (sky && b > highest)
                 {
-                    Row(line, free, g.L, ways);
+                    Array.Fill(State, Outside, first, g.L);
                     continue;
                 }
 
-                int step = side == 4 ? -1 : 1;
-                for (int i = side == 4 ? line + g.L - 1 : line, k = 0; k < g.L && g.Blocks[i] == 0; k++, i += step)
+                for (int c = 0; c < g.L; c++)
                 {
-                    State[i] += (byte)ways;
+                    ushort block = g.Blocks[first + c];
+                    if (block != 0)
+                    {
+                        State[first + c] = Blocks.Is(block, LookBlocks.Full) ? Full : (byte)0;
+                    }
+                    else if (b >= floors[(a * g.L) + c] && ((sky && b > y.Last[(a * g.L) + c]) || WaysOut(a, b, c, x, y, z) >= OutsideWays))
+                    {
+                        State[first + c] = Outside;
+                    }
                 }
             }
-        }
     }
 
-    /// <summary>One row of cells beside each other, each seen through the cell before it.</summary>
-    private void Row(int first, bool[] free, int count, int ways)
+    /// <summary>In how many directions but up a free cell looks straight out of the box.</summary>
+    private int WaysOut(int a, int b, int c, in Ends x, in Ends y, in Ends z)
     {
-        var blocks = Grid.Blocks;
-        for (int k = 0; k < count; k++)
-        {
-            if (free[k])
-            {
-                if (blocks[first + k] == 0)
-                {
-                    State[first + k] += (byte)ways;
-                }
-                else
-                {
-                    free[k] = false;
-                }
-            }
-        }
+        int inX = (b * Grid.L) + c, inY = (a * Grid.L) + c, inZ = (a * Grid.H) + b;
+        return (b < y.First[inY] && !ClosedBeyond(1) ? 1 : 0) + (a > x.Last[inX] && !ClosedBeyond(2) ? 1 : 0) + (a < x.First[inX] && !ClosedBeyond(3) ? 1 : 0)
+            + (c > z.Last[inZ] && !ClosedBeyond(4) ? 1 : 0) + (c < z.First[inZ] && !ClosedBeyond(5) ? 1 : 0);
     }
-    private void FindWalls()
+
+    /// <summary>The next block of a line of cells from <paramref name="at"/> on, or its end. Air is passed four cells at once.</summary>
+    private static int NextBlock(ReadOnlySpan<ushort> line, int at)
     {
-        var blocks = Grid.Blocks;
-        for (int i = 0; i < blocks.Length; i++)
+        var fours = MemoryMarshal.Cast<ushort, ulong>(line);
+        while (at < line.Length && line[at] == 0)
         {
-            if (blocks[i] != 0 && Blocks.Is(blocks[i], LookBlocks.Full))
+            at++;
+            while ((at & 3) == 0 && at / 4 < fours.Length && fours[at / 4] == 0)
             {
-                State[i] = Full;
+                at += 4;
             }
         }
 
+        return at;
+    }
+
+    private void FindForms()
+    {
         foreach (var shape in Grid.Shapes)
         {
-            if (Grid.Blocks[shape.Key] != 0 && shape.Value != 0)
+            if (Grid.Blocks[shape.Key] != 0 && shape.Value != 0 && !ShapeCode.IsCube(shape.Value))
             {
-                State[shape.Key] = ShapeCode.IsCube(shape.Value) ? State[shape.Key] : Shaped;
+                State[shape.Key] = Shaped;
             }
+
+            State[shape.Key] |= Formed;
+        }
+    }
+
+    private int[] FindSlabs()
+    {
+        var slabs = new List<int>();
+        foreach (var shape in Grid.Shapes)
+        {
+            if (Grid.Blocks[shape.Key] != 0 && ShapeCode.ShapeOf(shape.Value) == (int)BlockShape.Slab && ShapeCode.UpFaceOf(shape.Value) == 0
+                && ShapeCode.WithoutCell(ShapeCode.WithoutDesign(shape.Value)) == shape.Value)
+            {
+                slabs.Add(shape.Key);
+            }
+        }
+
+        slabs.Sort();
+        return slabs.ToArray();
+    }
+
+    /// <summary>The first and the last block of every line of cells along one axis.</summary>
+    private readonly struct Ends
+    {
+        public Ends(int lines, int length)
+        {
+            First = new int[lines];
+            Last = new int[lines];
+            Array.Fill(First, length);
+            Array.Fill(Last, -1);
+        }
+
+        public int[] First { get; }
+
+        public int[] Last { get; }
+
+        public void Take(int line, int at)
+        {
+            First[line] = Math.Min(First[line], at);
+            Last[line] = Math.Max(Last[line], at);
         }
     }
 }

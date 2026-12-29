@@ -10,6 +10,9 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// <summary>Bands of plates round a building whose rim cannot be cut, and canopies over its doors.</summary>
 internal sealed partial class LookPlanner
 {
+    private readonly Func<int, bool>?[] _walls = new Func<int, bool>?[6]; // by side: what belongs to a wall there
+    private Dictionary<int, List<int>>? _courses;
+
     /// <summary>How many cells of the look a visitor sees: the dark base is no form.</summary>
     private int Seen()
     {
@@ -40,7 +43,7 @@ internal sealed partial class LookPlanner
         bool bare = false;
         for (int side = 2; side < 6; side++)
         {
-            bare |= _blocks.Exists(i => _f.CellOf(i).Y == top && WholeSide(i, side) is { } wall && Bare(wall));
+            bare |= Course(top).Exists(i => WholeSide(i, side) is { } wall && Bare(wall));
             Band(top, side, LookKind.Band, Bare);
         }
 
@@ -73,7 +76,7 @@ internal sealed partial class LookPlanner
         bool Covered(int at) => _f.Next(at, Up, out int over) && _g.Blocks[over] != 0;
         void Reach(int at)
         {
-            if (_f.Is(at, LookField.Full) && _f.CellOf(at).Y >= row && roofs.Add(at) && !Covered(at))
+            if (_f.Is(at, LookField.Full) && _f.RowOf(at) >= row && roofs.Add(at) && !Covered(at))
             {
                 open.Push(at);
             }
@@ -118,7 +121,7 @@ internal sealed partial class LookPlanner
             {
                 if (_f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
                 {
-                    int y = _f.CellOf(i).Y;
+                    int y = _f.RowOf(i);
                     int open = wall.FindAll(EndsHere).Count;
                     if (open > 0)
                     {
@@ -143,9 +146,30 @@ internal sealed partial class LookPlanner
     /// <summary>The blocks of one row of a wall from corner to corner, from its first one on; null when it is short, broken or low.</summary>
     private List<int>? WholeSide(int first, int side)
     {
-        bool Wall(int at) => _f.Is(at, LookField.Full) && _f.LooksOut(at, side) && HighEnough(at, UpperRow);
+        var fits = _walls[side] ??= at => _f.Is(at, LookField.Full) && _f.LooksOut(at, side) && HighEnough(at, UpperRow);
         int along = AlongOf(Up, side);
-        return Line(first, along, Wall) is { Count: >= StepRun } wall && !Continues(wall[0], along ^ 1) && !Continues(wall[^1], along) ? wall : null;
+        return Line(first, along, fits) is { Count: >= StepRun } wall && !Continues(wall[0], along ^ 1) && !Continues(wall[^1], along) ? wall : null;
+    }
+
+    /// <summary>The blocks of one row, in index order.</summary>
+    private List<int> Course(int row)
+    {
+        if (_courses is null)
+        {
+            _courses = new Dictionary<int, List<int>>();
+            foreach (int i in _blocks)
+            {
+                int y = _f.RowOf(i);
+                if (!_courses.TryGetValue(y, out var course))
+                {
+                    _courses[y] = course = new List<int>();
+                }
+
+                course.Add(i);
+            }
+        }
+
+        return _courses.TryGetValue(row, out var found) ? found : new List<int>();
     }
 
     private bool Continues(int i, int side) => _f.Next(i, side, out int next) && _g.Blocks[next] != 0;
@@ -153,9 +177,9 @@ internal sealed partial class LookPlanner
     private bool Band(int row, int side, LookKind kind, Predicate<List<int>>? fits = null)
     {
         bool laid = false;
-        foreach (int i in _blocks)
+        foreach (int i in Course(row))
         {
-            if (_f.CellOf(i).Y != row || WholeSide(i, side) is not { } wall || fits?.Invoke(wall) == false)
+            if (WholeSide(i, side) is not { } wall || fits?.Invoke(wall) == false)
             {
                 continue;
             }
@@ -176,9 +200,9 @@ internal sealed partial class LookPlanner
     private bool IsDeckCourse(int row, int side)
     {
         int walls = 0, decks = 0;
-        foreach (int i in _blocks)
+        foreach (int i in Course(row))
         {
-            if (_f.CellOf(i).Y == row && _f.Is(i, LookField.Full) && _f.LooksOut(i, side))
+            if (_f.Is(i, LookField.Full) && _f.LooksOut(i, side))
             {
                 walls++;
                 decks += _f.Next(i, LookField.Back(side), out int behind) && _f.Is(behind, LookField.Full) ? 1 : 0;
@@ -193,7 +217,7 @@ internal sealed partial class LookPlanner
     /// <summary>The side of the building its first street door is in; -1 = none.</summary>
     private int StreetSide()
     {
-        foreach (var m in _markers)
+        foreach (var m in _f.Doors)
         {
             if (StreetDoor(m) is { } door)
             {
@@ -208,7 +232,7 @@ internal sealed partial class LookPlanner
     private (int Side, int Along, int Lo, int Hi, int At)? StreetDoor(SettlementMarker m)
     {
         var p = m.LocalPos;
-        if (!RoomFurnisher.IsDoorMarker(m.Type) || !_region.Contains(p.X, p.Y, p.Z) || !_g.In(p.X, p.Y, p.Z))
+        if (!_region.Contains(p.X, p.Y, p.Z) || !_g.In(p.X, p.Y, p.Z))
         {
             return null;
         }
@@ -242,7 +266,7 @@ internal sealed partial class LookPlanner
     /// middle.</summary>
     private void FindCanopies()
     {
-        foreach (var m in _markers)
+        foreach (var m in _f.Doors)
         {
             if (StreetDoor(m) is not { } door)
             {
