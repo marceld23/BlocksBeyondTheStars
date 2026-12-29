@@ -61,7 +61,8 @@ public sealed partial class GameServer
         return rec.Gear!;
     }
 
-    /// <summary>The gear of a ship that stands on the active world; without a free spot of its owner there are no legs.</summary>
+    /// <summary>The gear of a ship that stands on the active world. On open ground every leg reaches its ground; elsewhere a ship longer
+    /// than its pad has none over a drop.</summary>
     private LandingGear LandingGearFor(string key, LandedShip rec)
     {
         var hull = rec.Structure;
@@ -70,31 +71,63 @@ public sealed partial class GameServer
             return LandingGear.Empty;
         }
 
-        var bottoms = new Dictionary<(int X, int Z), int>();
-        foreach (var cell in hull.Cells.Keys)
+        var site = new HullSite(this, hull, rec.Origin);
+        bool onOpenGround = FindSessionByPlayerId(key) is { } owner && HeldFreeSpot(owner) is not null;
+        return LandingGearLayout.Compute(hull.Width, hull.Length, site.Bottom, site.Ground, site.Hatch,
+            local => site.Filled(local) || HullOrSiteAt(site.WorldCell(local), exceptShipKey: key, exceptSiteKey: null),
+            onOpenGround ? int.MinValue : LandingGearLayout.DeepestOnPad);
+    }
+
+    /// <summary>Whether a block of the world carries a leg and stops a ramp. Plants, fluids and weather snow do not.</summary>
+    private bool CarriesGear(Vector3i cell)
+    {
+        ushort id = _world.GetBlock(cell).Value;
+        var kinds = _landingSpotSystem.CellKinds;
+        return (id < kinds.Length ? kinds[id] : LandingCell.Solid) is LandingCell.Solid or LandingCell.Trunk && !IsTransientDeposit(cell);
+    }
+
+    /// <summary>A hull at a place of the active world where it stands or may stand, as its gear sees it: in ship-local cells.</summary>
+    private sealed class HullSite
+    {
+        private readonly GameServer _server;
+        private readonly SpaceStructure _hull;
+        private readonly Vector3i _origin;
+        private readonly Dictionary<(int X, int Z), int> _bottoms = new();
+        private readonly int _doorstep;
+
+        public HullSite(GameServer server, SpaceStructure hull, Vector3i origin)
         {
-            bottoms[(cell.X, cell.Z)] = bottoms.TryGetValue((cell.X, cell.Z), out int y) ? System.Math.Min(y, cell.Y) : cell.Y;
+            _server = server;
+            _hull = hull;
+            _origin = origin;
+            foreach (var cell in hull.Cells.Keys)
+            {
+                _bottoms[(cell.X, cell.Z)] = _bottoms.TryGetValue((cell.X, cell.Z), out int y) ? System.Math.Min(y, cell.Y) : cell.Y;
+            }
+
+            Hatch = ShipHatchCells(hull);
+            if (Hatch.Count == 0)
+            {
+                Hatch = DoorOpeningCells(hull).ToList(); // a ship without a hatch goes out by its own doors
+            }
+
+            _doorstep = Hatch.Count == 0 ? 0 : System.Math.Max(0, Hatch.Min(c => c.Y) - 1);
         }
 
-        IReadOnlyList<Vector3i> hatch = ShipHatchCells(hull);
-        if (hatch.Count == 0)
+        public IReadOnlyList<Vector3i> Hatch { get; }
+
+        public Vector3i WorldCell(Vector3i local) => WorldConstants.CanonicalBlock(
+            new Vector3i(_origin.X + local.X, _origin.Y + local.Y, _origin.Z + local.Z), _server._world.Circumference);
+
+        public int Bottom(int x, int z) => _bottoms.TryGetValue((x, z), out int y) ? y : int.MaxValue;
+
+        public int Ground(int x, int z)
         {
-            hatch = DoorOpeningCells(hull).ToList(); // a ship without a hatch goes out by its own doors
-        }
-
-        int doorstep = hatch.Count == 0 ? 0 : System.Math.Max(0, hatch.Min(c => c.Y) - 1);
-        bool onPad = FindSessionByPlayerId(key) is not { } owner || HeldFreeSpot(owner) is null;
-        return LandingGearLayout.Compute(hull.Width, hull.Length, Bottom, Ground, hatch, Blocked, onPad);
-
-        int Bottom(int x, int z) => bottoms.TryGetValue((x, z), out int y) ? y : int.MaxValue;
-
-        int Ground(int x, int z)
-        {
-            bool under = x >= 0 && x < hull.Width && z >= 0 && z < hull.Length;
-            int from = bottoms.TryGetValue((x, z), out int bottom) ? under ? bottom - 1 : System.Math.Min(bottom - 1, doorstep) : doorstep;
+            bool under = x >= 0 && x < _hull.Width && z >= 0 && z < _hull.Length;
+            int from = _bottoms.TryGetValue((x, z), out int bottom) ? under ? bottom - 1 : System.Math.Min(bottom - 1, _doorstep) : _doorstep;
             for (int y = from; y >= from - GearGroundDepth; y--)
             {
-                if (Fills(HullWorldCell(rec, new Vector3i(x, y, z))))
+                if (_server.CarriesGear(WorldCell(new Vector3i(x, y, z))))
                 {
                     return y;
                 }
@@ -103,19 +136,14 @@ public sealed partial class GameServer
             return int.MinValue;
         }
 
-        bool Blocked(Vector3i local)
-        {
-            var cell = HullWorldCell(rec, local);
-            return hull.Cells.ContainsKey(local) || Fills(cell) || HullOrSiteAt(cell, exceptShipKey: key, exceptSiteKey: null);
-        }
+        /// <summary>A block of the ship or of the world is there.</summary>
+        public bool Filled(Vector3i local) => _hull.Cells.ContainsKey(local) || _server.CarriesGear(WorldCell(local));
 
-        // Plants and fluids do not carry a leg and do not stop a ramp.
-        bool Fills(Vector3i cell)
-        {
-            ushort id = _world.GetBlock(cell).Value;
-            var kinds = _landingSpotSystem.CellKinds;
-            return (id < kinds.Length ? kinds[id] : LandingCell.Solid) is LandingCell.Solid or LandingCell.Trunk && !IsTransientDeposit(cell);
-        }
+        /// <summary>How many cells of the hull lie in blocks of the world.</summary>
+        public int CellsInBlocks() => _hull.Cells.Keys.Count(local => _server.CarriesGear(WorldCell(local)));
+
+        /// <summary>Whether the hull at this height has a way out on foot, whatever other ships stand near by just now.</summary>
+        public bool WalksOut() => LandingGearLayout.WalksOut(_hull.Width, _hull.Length, Ground, Hatch, Filled);
     }
 
     /// <summary>The ships of the active world whose owner built on them: the gear follows once they stopped, and everybody hears of it.

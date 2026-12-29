@@ -139,7 +139,7 @@ internal static class ShipArrival
            && (!s.Shapes.TryGetValue(cell, out int shape) || BlockShapeFacts.CanEnclosePlayer(ShapeCode.ShapeOf(shape)));
 
     /// <summary>A cell a body stands on or bumps into (an unknown block counts, as everywhere on the server).</summary>
-    private static bool Carries(SpaceStructure s, GameContent content, Vector3i cell)
+    internal static bool Carries(SpaceStructure s, GameContent content, Vector3i cell)
         => s.Get(cell) is { IsAir: false } id && (content.BlockById(id) is not { } def || (def.Solid && def.Category != "flora"));
 
     private static bool InBox(SpaceStructure s, Vector3i c) => c.X >= 0 && c.X < s.Width && c.Z >= 0 && c.Z < s.Length && c.Y <= s.Height;

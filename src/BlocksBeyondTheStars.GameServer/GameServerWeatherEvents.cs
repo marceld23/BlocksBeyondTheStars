@@ -488,7 +488,7 @@ public sealed partial class GameServer
             // a lift shaft (#3162): the platform is no block, so the drift would land under it and block the lift. And never
             // on what a player built (#4352): a roof in a blizzard was more shovelling than building. The painted snow cap
             // still covers it; natural ground, dug ground and generated villages keep their drifts.
-            if (InShipInterior(above) || GearKeepsFree(above) || PlayerIsClose(above) || InLiftShaft(above) || IsPlayerBuilt(new Vector3i(x, y, z)))
+            if (InShipInterior(above) || UnderParkedShip(above) || GearKeepsFree(above) || PlayerIsClose(above) || InLiftShaft(above) || IsPlayerBuilt(new Vector3i(x, y, z)))
             {
                 return false;
             }

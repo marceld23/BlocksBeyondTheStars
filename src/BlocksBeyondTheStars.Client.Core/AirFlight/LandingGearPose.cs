@@ -56,6 +56,12 @@ public static class LandingGearPose
     /// <summary>A ramp goes down one block per block.</summary>
     public const float RampDegrees = 45f;
 
+    /// <summary>The thickness of a ramp's plate.</summary>
+    public const float PlateThickness = 0.12f;
+
+    /// <summary>So far under the doorstep the two rods of a ramp come out of the hull.</summary>
+    public const float RodTop = 0.85f;
+
     private const float RampBackSeconds = 0.6f;
     private const float LegBackDelay = 0.2f;
 
@@ -80,6 +86,13 @@ public static class LandingGearPose
 
     /// <summary>How far down a ramp points at a share: 0 = level, <see cref="RampDegrees"/> = on the ground.</summary>
     public static float RampTilt(float share) => RampDegrees * Ease((share - 0.3f) / 0.7f);
+
+    /// <summary>Where a layer of a ramp <paramref name="below"/> its walking surface ends, along a ramp of <paramref name="length"/>:
+    /// shorter than the surface, so that the plate ends level with the ground and not in it.</summary>
+    public static float RampEnd(float length, float below) => Math.Max(0f, length - below / MathF.Tan(RampDegrees * MathF.PI / 180f));
+
+    /// <summary>How far along a ramp the rods hold it.</summary>
+    public static float RodHold(float length) => Math.Min(1.1f, length * 0.75f);
 
     /// <summary>One leg of <paramref name="length"/> blocks at a share, given by <paramref name="press"/> blocks. The foot stays where
     /// it is; the upper part sinks over the lower one, never past the foot.</summary>

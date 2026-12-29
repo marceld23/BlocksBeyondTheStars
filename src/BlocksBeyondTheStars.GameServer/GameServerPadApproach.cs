@@ -155,7 +155,7 @@ public sealed partial class GameServer
         var (cx, cz) = basePad is { } cell ? (cell.X, cell.Z) : (_landingPads[padIndex].CenterX, _landingPads[padIndex].CenterZ);
         return new Vector3f(
             cx - (hull.Width / 2) + (hull.Width / 2f),
-            HullSurfaceY(cx, cz, hull.Width, hull.Length) + 1,
+            HullFloorY(session, cx, cz, hull),
             cz - (hull.Length / 2) + (hull.Length / 2f));
     }
 

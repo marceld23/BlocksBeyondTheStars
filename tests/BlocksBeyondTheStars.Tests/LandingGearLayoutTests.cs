@@ -15,10 +15,10 @@ public sealed class LandingGearLayoutTests
 
     private static Vector3i[] Doors(int lowest) => new[] { 1, 2, 3 }.SelectMany(x => new[] { new Vector3i(x, lowest, 0), new Vector3i(x, lowest + 1, 0) }).ToArray();
 
-    private static LandingGear Gear(Func<int, int, int> ground, Vector3i[]? hatch = null, Func<Vector3i, bool>? blocked = null, bool onPad = false,
+    private static LandingGear Gear(Func<int, int, int> ground, Vector3i[]? hatch = null, Func<Vector3i, bool>? blocked = null, int deepest = int.MinValue,
         Func<int, int, int>? bottom = null, int length = 7)
         => LandingGearLayout.Compute(5, length, bottom ?? ((x, z) => x is >= 0 and < 5 && z >= 0 && z < length ? 0 : int.MaxValue), ground, hatch ?? Hatch,
-            blocked ?? (_ => false), onPad);
+            blocked ?? (_ => false), deepest);
 
     [Fact]
     public void OnLevelGround_FourLegsOfOneCell_AndTwoSteps()
@@ -49,13 +49,41 @@ public sealed class LandingGearLayoutTests
     }
 
     [Fact]
-    public void OnAPad_NoLegs_AndOneStep()
+    public void FlatOnTheGround_NoLegs_AndOneStep()
     {
-        var gear = Gear((_, _) => -1, onPad: true);
+        var gear = Gear((_, _) => -1);
 
         Assert.Empty(gear.Legs);
         Assert.Equal(new[] { new Vector3i(1, 0, -1), new Vector3i(2, 0, -1), new Vector3i(3, 0, -1) },
             gear.Ramp.Select(c => new Vector3i(c.X, c.Y, c.Z)).OrderBy(c => c.X));
+    }
+
+    [Fact]
+    public void OnAPad_ALegOverADrop_IsLeftOut()
+    {
+        Assert.Equal(-5, LandingGearLayout.DeepestOnPad);
+        Assert.Equal(new[] { 4, 4 }, Gear((x, _) => x < 2 ? -5 : -6, deepest: LandingGearLayout.DeepestOnPad).Legs.Select(l => l.Length));
+        Assert.Equal(new[] { 4, 5, 4, 5 }, Gear((x, _) => x < 2 ? -5 : -6).Legs.Select(l => l.Length)); // on open ground each has its own
+    }
+
+    [Fact]
+    public void AWayOut_NeedsADoor_ARamp_AndRoomToWalk()
+    {
+        Assert.True(Out((_, _) => -2));
+        Assert.True(Out((_, _) => 0)); // a level doorstep
+        Assert.False(Out((_, _) => -2, hatch: Array.Empty<Vector3i>()));
+        Assert.False(Out((_, _) => -12)); // a ladder
+        Assert.False(Out((_, _) => int.MinValue));
+        Assert.False(Out((_, _) => -2, filled: c => c.Z == -2)); // a wall where the second step would be
+        Assert.False(Out((_, _) => -2, filled: c => c.Z == -1 && c.Y == 2)); // a beam over the doorstep
+        Assert.False(Out((_, _) => 0, filled: c => c.Z == -1 && c.Y == 2));
+        Assert.True(Out((_, _) => -2, filled: c => c.Z == -1 && c.Y == 3));
+        Assert.True(Out((_, _) => -2, filled: c => c.Z == -3 && c.Y == -1)); // up a step
+        Assert.True(Out((_, _) => -2, filled: c => c.Z == -3)); // off to the side
+        Assert.False(Out((_, _) => -2, filled: c => c.Z == -3 || c.X is 0 or 4)); // a shaft
+
+        static bool Out(Func<int, int, int> ground, Vector3i[]? hatch = null, Func<Vector3i, bool>? filled = null)
+            => LandingGearLayout.WalksOut(5, 7, ground, hatch ?? Hatch, filled ?? (_ => false));
     }
 
     [Fact]

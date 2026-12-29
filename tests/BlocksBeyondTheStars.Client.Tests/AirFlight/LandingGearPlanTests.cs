@@ -147,6 +147,31 @@ public sealed class LandingGearPlanTests
         Assert.Equal(LandingGearPose.RampDegrees, LandingGearPose.RampTilt(1f));
     }
 
+    /// <summary>Every corner of the plate and its rails, and both rods, at every length and in every moment.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void NoPartOfARamp_LiesUnderTheGround(int steps)
+    {
+        const float rod = 0.05f;
+        float length = steps * MathF.Sqrt(2f), under = LandingGearPose.RampEnd(length, LandingGearPose.PlateThickness);
+        Assert.InRange(under, length - 0.2f, length - 0.1f);
+        for (float share = 0f; share <= 1f; share = share is < 1f and > 0.99f ? 1f : share + 0.01f)
+        {
+            float reach = LandingGearPose.RampReach(share), tilt = LandingGearPose.RampTilt(share) * MathF.PI / 180f;
+            Assert.InRange(Height(0f, length * reach), -steps - 0.0001f, 0.0001f);
+            Assert.InRange(Height(-LandingGearPose.PlateThickness, under * reach), -steps - 0.0001f, 0f);
+            float hold = Height(-LandingGearPose.PlateThickness, LandingGearPose.RodHold(length) * reach);
+            Assert.True(Math.Min(hold, -LandingGearPose.RodTop) - rod > -steps, $"a rod at {hold}");
+
+            float Height(float above, float along) => above * MathF.Cos(tilt) - along * MathF.Sin(tilt);
+        }
+
+        Assert.Equal(-steps, (-LandingGearPose.PlateThickness - under) * MathF.Sin(MathF.PI / 4f), 4); // it ends right on the ground
+    }
+
     [Fact]
     public void ALeavingShip_DrawsEverythingInWithinASecond()
     {

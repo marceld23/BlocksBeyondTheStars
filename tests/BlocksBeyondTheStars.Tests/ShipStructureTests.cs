@@ -37,14 +37,18 @@ public sealed class ShipStructureTests : IDisposable
         return server;
     }
 
+    /// <summary>The pad's ground under the middle of the ship, which stands on its legs one block over it (#4797).</summary>
+    private static BlocksBeyondTheStars.Shared.Geometry.Vector3i GroundUnderShip(SvGameServer server)
+        => server.ShipAnchorBlock is var a ? new(a.X, a.Y - BlocksBeyondTheStars.Shared.Flight.LandingSpotRules.StrutClearance, a.Z) : default;
+
     [Fact]
     public void ShipHull_IsStamped_AndSolid()
     {
         var server = Started(placeShip: true, out var repo);
         using (repo)
         {
-            var a = server.ShipAnchorBlock;
-            // The floor cell at the anchor is solid ship structure.
+            var a = GroundUnderShip(server);
+            // The ground under the ship is solid and protected.
             Assert.False(server.World.GetBlock(a).IsAir);
             Assert.True(server.IsProtectedShipBlock(a.X, a.Y, a.Z));
         }
@@ -72,7 +76,7 @@ public sealed class ShipStructureTests : IDisposable
             server.Start();
             server.AddLocalPlayer("Host");
 
-            var a = server.ShipAnchorBlock; // (pad centre, pad surface height, pad centre)
+            var a = GroundUnderShip(server); // (pad centre, pad surface height, pad centre)
             foreach (var (dx, dz) in new[] { (0, 0), (-4, 0), (4, 0), (0, -4), (0, 4), (3, 3), (-3, -3) })
             {
                 int x = a.X + dx, z = a.Z + dz;
@@ -119,10 +123,10 @@ public sealed class ShipStructureTests : IDisposable
         var server = Started(placeShip: true, out var repo);
         using (repo)
         {
-            var a = server.ShipAnchorBlock;
+            var a = GroundUnderShip(server);
 
-            // The interior above the floor at the ship centre is cleared to air (no terrain/flora
-            // intruding through the hull), while the floor below stays solid.
+            // The room over the ground at the ship centre is air (no terrain/flora
+            // intruding through the hull), while the ground below stays solid.
             Assert.True(server.World.GetBlock(new BlocksBeyondTheStars.Shared.Geometry.Vector3i(a.X, a.Y + 1, a.Z)).IsAir);
             Assert.False(server.World.GetBlock(a).IsAir);
         }
@@ -134,9 +138,9 @@ public sealed class ShipStructureTests : IDisposable
         var server = Started(placeShip: true, out var repo);
         using (repo)
         {
-            var a = server.ShipAnchorBlock; // (cx, pad ground, cz) — the ship object sits ON the pad (+1)
+            var a = server.ShipAnchorBlock; // (cx, right under the hull, cz) — the ship stands on its legs over the pad (#4797)
             // The ship's hatch door (the energy door nearest the ship anchor) must sit at cabin-floor level —
-            // the structure floor rests on the pad, so the doorway base is two above the ground anchor —
+            // the doorway base is two above the anchor under the hull's floor —
             // never up at the hull roof (B27).
             var hatch = server.DoorSnapshots
                 .Where(d => (d.Kind == "energy" || d.Kind == "slide")
@@ -198,15 +202,15 @@ public sealed class ShipStructureTests : IDisposable
         var server = Started(placeShip: true, out var repo);
         using (repo)
         {
-            var a = server.ShipAnchorBlock;
+            var a = GroundUnderShip(server);
 
-            // A player standing inside the ship tries to mine the floor under them.
+            // A player standing inside the ship tries to mine the ground under it.
             var pilot = server.AddLocalPlayer("Pilot");
-            pilot.State.Position = new BlocksBeyondTheStars.Shared.Geometry.Vector3f(a.X + 0.5f, a.Y + 2f, a.Z + 0.5f);
+            pilot.State.Position = new BlocksBeyondTheStars.Shared.Geometry.Vector3f(a.X + 0.5f, a.Y + 3f, a.Z + 0.5f);
 
             server.MineBlock("Pilot", a.X, a.Y, a.Z);
 
-            Assert.False(server.World.GetBlock(a).IsAir); // hull survives
+            Assert.False(server.World.GetBlock(a).IsAir); // the ground survives
         }
     }
 

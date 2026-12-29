@@ -633,8 +633,9 @@ While you fly too high or too fast for the outline, the same key leads to the ne
 buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
 **old landing pads**. On a gas planet you always land on the landing decks.
 
-On open ground your ship stands on its **legs** and lets down a **ramp** or a ladder, so you can always get out and back in. Trees, water and snow leave
-the way out free. Your ship is still there when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
+Your ship stands on its **legs** and lets down a **ramp**, so you can always get out and back in — on open ground (over a deep drop with a ladder) and on
+landing pads. On a pad it stands flat on the ground when there is no room for that: something built right over the hull, a wall right behind the
+hatch, or when the ship has no door. Trees, water and snow leave the way out free. On open ground your ship is still there when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
 or to a landing pad, and the game tells you.
 
 **Landing on a pad:** signs in the sky show up to eight landing pads near you, and whether they are free, taken, locked or yours.
@@ -2036,11 +2037,11 @@ players.
   only land on it when every other pad is taken, and a ship that was parked on one is moved to a free pad the next time
   the world loads — you wake up aboard.
 - **Your ship is a real parked object** on its landing pad (pads are naturally flat) — or, if you landed it yourself from the
-  air, on its legs on open ground (see §3 → *Flying over a planet*). You can
+  air, on open ground (see §3 → *Flying over a planet*). It stands on its legs, with a ramp down from the hatch. You can
   **furnish the interior**: place blocks in free cabin space (and mine those again) — they stay with
   the ship across launches, landings and the walk-in interior. The hull is dented only out in space (combat,
   asteroid rams — see *Repairing your own ship* below) and ship modules (medbay, cockpit, …) cannot be removed.
-  Step or hop up through the hatch to enter.
+  Walk up the ramp and through the hatch to enter.
 - **The jets scare the wildlife** (#3149). When a ship touches down or lifts off — yours, another pilot's or a travelling
   trader's — every wild animal within about 24 blocks of the pad, fliers too, is startled awake and runs away from the
   pad for a while. Pets, hostile animals and the giants don't care. Nobody gets hurt.

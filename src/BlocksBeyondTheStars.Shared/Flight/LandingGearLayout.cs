@@ -45,11 +45,11 @@ public static class LandingGearLayout
     /// <see cref="int.MinValue"/> = no ground. Asked for the columns under the ship and in front of its hatch.</param>
     /// <param name="hatch">The cells of the ship's outer doors.</param>
     /// <param name="blocked">Whether something stands in a ship-local cell the ramp would need.</param>
-    /// <param name="onPad">On a landing pad: no legs, a ramp of one step.</param>
+    /// <param name="deepest">A leg to lower ground than this is left out.</param>
     public static LandingGear Compute(int width, int length, Func<int, int, int> bottomY, Func<int, int, int> groundY,
-        IReadOnlyList<Vector3i> hatch, Func<Vector3i, bool> blocked, bool onPad)
+        IReadOnlyList<Vector3i> hatch, Func<Vector3i, bool> blocked, int deepest = int.MinValue)
     {
-        IReadOnlyList<GearLeg> legs = onPad ? Array.Empty<GearLeg>() : Legs(width, length, bottomY, groundY);
+        var legs = Legs(width, length, bottomY, (x, z) => groundY(x, z) is var ground && ground < deepest ? int.MinValue : ground);
         if (ExitOf(width, length, hatch) is not { } exit)
         {
             return new LandingGear(legs, Array.Empty<GearCell>(), false);
@@ -62,6 +62,44 @@ public static class LandingGearLayout
 
         var ladder = Ladder(exit, groundY, blocked);
         return new LandingGear(legs, ladder, ladder.Count > 0);
+    }
+
+    /// <summary>The ground a leg on a landing pad still reaches, relative to the ship's origin.</summary>
+    public const int DeepestOnPad = -1 - LandingSpotRules.StrutClearance - LandingSpotRules.MaxStep;
+
+    /// <summary>Whether somebody can walk out of a ship and back in: a doorway, a ramp or a level doorstep, room for a body all the way
+    /// and somewhere to go at its end. A ladder does not count.</summary>
+    /// <param name="filled">Whether a ship-local cell leaves no room: a block of the ship or of the world.</param>
+    public static bool WalksOut(int width, int length, Func<int, int, int> groundY, IReadOnlyList<Vector3i> hatch, Func<Vector3i, bool> filled)
+    {
+        if (ExitOf(width, length, hatch) is not { } exit || Ramp(exit, groundY, filled) is not { } ramp)
+        {
+            return false;
+        }
+
+        int steps = 0;
+        while (ramp.Exists(c => new Vector3i(c.X, c.Y, c.Z) == exit.At(steps, 0, exit.FloorY - steps)))
+        {
+            if (!Room(steps, 0, exit.FloorY - steps + 1))
+            {
+                return false;
+            }
+
+            steps++;
+        }
+
+        int left = (exit.Count - 1) / 2, right = exit.Count / 2, feet = exit.FloorY - steps + 1;
+        for (int side = -left; side <= right; side++)
+        {
+            if (Room(steps, side, feet) || Room(steps, side, feet + 1)) // straight on, also up a step
+            {
+                return true;
+            }
+        }
+
+        return steps > 0 && (Room(steps - 1, -left - 1, feet) || Room(steps - 1, right + 1, feet));
+
+        bool Room(int @out, int side, int y) => !filled(exit.At(@out, side, y)) && !filled(exit.At(@out, side, y + 1));
     }
 
     // ---------------- Legs ----------------

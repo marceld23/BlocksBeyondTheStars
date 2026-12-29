@@ -87,7 +87,7 @@ public sealed partial class GameServer : ILandingSpotHost
         if (session.InJoinPlacement && session.State.AboardShip)
         {
             // Saved aboard: who wakes up does so in the ship, not where it stood. Everywhere else the placing code moves the player.
-            var origin = new Vector3i(place.CenterX - (ship.Width / 2), HullSurfaceY(place.CenterX, place.CenterZ, ship.Width, ship.Length) + 1,
+            var origin = new Vector3i(place.CenterX - (ship.Width / 2), HullFloorY(session, place.CenterX, place.CenterZ, ship),
                 place.CenterZ - (ship.Length / 2));
             session.State.Position = ShipArrival.PointOf(ship, origin, _content);
         }
@@ -114,7 +114,8 @@ public sealed partial class GameServer : ILandingSpotHost
     }
 
     /// <summary>People and empty vehicles where a ship was just put down are set to its edge, so nobody is stuck under or inside it.
-    /// <paramref name="before"/> = where it stood until now: a ship that only is placed again moves nobody.</summary>
+    /// <paramref name="before"/> = where it stood until now: a ship that only is placed again moves nobody, and one that stands higher or
+    /// lower than before takes everybody in it along. Who stands where the ramp comes out is on it afterwards.</summary>
     private void PushPeopleFromUnderShip(LandedShip rec, string ownerId, LandingBox before)
     {
         var hull = LandingSpotSystem.BoxOf(rec);
@@ -123,21 +124,29 @@ public sealed partial class GameServer : ILandingSpotHost
             return;
         }
 
+        int up = hull.MinY - before.MinY;
+        bool raised = before != default && hull == before with { MinY = hull.MinY, MaxY = before.MaxY + up };
         foreach (var session in JoinedInActiveWorld().ToList())
         {
-            // The owner in the hull is seated by the code that placed the ship.
-            bool seated = session.State.PlayerId == ownerId && (session.State.AboardShip || session.State.Position.Y >= hull.MinY);
-            if (!seated && !session.Spectating && !OffGround(session) && InTheWay(hull, session.State.Position))
+            var at = session.State.Position;
+            bool owner = session.State.PlayerId == ownerId;
+            if (session.Spectating || OffGround(session) || (owner && session.State.AboardShip))
             {
-                var beside = BesideHull(hull, session.State.Position);
-                if (session.InJoinPlacement)
-                {
-                    session.State.Position = beside; // their client hears where they are with the join
-                    continue;
-                }
+                continue; // the owner aboard is seated by the code that placed the ship
+            }
 
-                session.AwaitingSpawnAdopt = true; // the client's last steps under the ship do not count any more
-                SnapPlayerTo(session, beside, string.Empty);
+            if (raised && StoodInHull(rec, at, up))
+            {
+                PutPerson(session, new Vector3f(at.X, at.Y + up, at.Z));
+            }
+            else if (OntoRamp(rec, at) is { } onIt)
+            {
+                PutPerson(session, onIt);
+            }
+            else if (!(owner && at.Y >= hull.MinY) && !(raised && HasRoomInHull(rec, rec.ToLocal(at.ToBlock(), _world.Circumference)))
+                && InTheWay(hull, at))
+            {
+                PutPerson(session, BesideHull(hull, at));
             }
         }
 
@@ -157,6 +166,19 @@ public sealed partial class GameServer : ILandingSpotHost
         {
             BroadcastSpeeders();
         }
+    }
+
+    /// <summary>Moves somebody out of the way of a ship.</summary>
+    private void PutPerson(PlayerSession session, Vector3f to)
+    {
+        if (session.InJoinPlacement)
+        {
+            session.State.Position = to; // their client hears where they are with the join
+            return;
+        }
+
+        session.AwaitingSpawnAdopt = true; // the client's last steps under the ship do not count any more
+        SnapPlayerTo(session, to, string.Empty);
     }
 
     /// <summary>Whether somebody at this position is in a hull or right under it. Who is in a cellar, with ground over the head, is not.
@@ -223,7 +245,8 @@ public sealed partial class GameServer : ILandingSpotHost
             var cell = WorldConstants.CanonicalBlock(new Vector3i(x, 0, z), _world.Circumference);
             for (int y = hull.MinY + up; y >= hull.MinY - LandingSpotRules.MaxStep - up; y--)
             {
-                if (StandableSpot(cell.X, y, cell.Z) is { } spot)
+                if (StandableSpot(cell.X, y, cell.Z) is { } spot && !GearKeepsFree(spot.ToBlock())
+                    && !IsGearCell(new Vector3f(spot.X, spot.Y + 1, spot.Z).ToBlock()))
                 {
                     return spot;
                 }
@@ -317,14 +340,8 @@ public sealed partial class GameServer : ILandingSpotHost
             if (reservation.Reason.Length == 0)
             {
                 // Nobody keeps reservations: the way there all the same.
-                return new LandingGuide
-                {
-                    Kind = LandingGuideKinds.Pad,
-                    PadIndex = pad.Index,
-                    X = pad.CenterX - (ship.Width / 2) + (ship.Width / 2f),
-                    Y = HullSurfaceY(pad.CenterX, pad.CenterZ, ship.Width, ship.Length) + 1,
-                    Z = pad.CenterZ - (ship.Length / 2) + (ship.Length / 2f),
-                };
+                var rest = RestPoseOn(session, pad.Index, basePad: null);
+                return new LandingGuide { Kind = LandingGuideKinds.Pad, PadIndex = pad.Index, X = rest.X, Y = rest.Y, Z = rest.Z };
             }
         }
 

@@ -34,20 +34,6 @@ public sealed class LandingGearServerTests
     }
 
     [Fact]
-    public void OnAPad_ThereAreNoLegs_ButAStep()
-    {
-        using var w = new LandingBench();
-        w.Server.AddLocalPlayer("Ada");
-
-        var gear = w.Server.LandingGearForTest("Ada")!;
-
-        Assert.Empty(gear.Legs);
-        Assert.False(gear.IsLadder);
-        Assert.All(gear.Ramp, c => Assert.Equal(0, c.Y));
-        Assert.NotEmpty(gear.Ramp);
-    }
-
-    [Fact]
     public void NobodyBuildsOnTheRampOrTheLegs_ButBesideThem()
     {
         using var w = new LandingBench();
