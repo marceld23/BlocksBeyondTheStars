@@ -107,17 +107,18 @@ public static class LandmarkGenerator
 
     /// <summary>
     /// Builds the landmark with ruin revision <paramref name="revision"/> — the one its placement record pins (#3515),
-    /// so a standing landmark is re-derived exactly as it was stamped. Otherwise as the overload without a revision.
+    /// so a standing landmark is re-derived exactly as it was stamped. <paramref name="look"/>: with the look of refined
+    /// structures (<see cref="StructureLook"/>), or what the ruin left of it. Otherwise as the overload without a revision.
     /// </summary>
     public static LandmarkLayout Build(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool? ruin, int revision)
-        => Build(t, seed, turns, content, surfaceBlock, ruin, revision, materials: null, options: null, dress: null);
+        bool? ruin, int revision, bool look = false)
+        => Build(t, seed, turns, content, surfaceBlock, ruin, revision, materials: null, options: null, dress: null, look);
 
     /// <summary>#3639: a civilization's site — the landmark build with the civilization's <paramref name="materials"/> for the
     /// tokens (null = a village's), its ruin <paramref name="options"/> (null = the pass's defaults) and a <paramref name="dress"/>
     /// step that runs on the grid after the ruin pass (the props, #3641).</summary>
     public static LandmarkLayout Build(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool? ruin, int revision, ModuleMaterials? materials, RuinOptions? options, LayoutDress? dress)
+        bool? ruin, int revision, ModuleMaterials? materials, RuinOptions? options, LayoutDress? dress, bool look = false)
     {
         turns = ((turns % 4) + 4) % 4;
         bool swap = (turns & 1) == 1;
@@ -130,18 +131,24 @@ public static class LandmarkGenerator
         FillBlocks(t, turns, grid, content, materials);
         var markers = ReadMarkers(t, turns, grid, content);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, h - 1);
-        return Finish(t, grid, markers, groundRow, ruin ?? LandmarkRules.IsRuin(t), seed, content, surfaceBlock, revision, turns, options, dress);
+        return Finish(t, grid, markers, groundRow, ruin ?? LandmarkRules.IsRuin(t), seed, content, surfaceBlock, revision, turns, options, dress,
+            look ? LookProfiles.Landmark : null);
     }
 
     /// <summary>
     /// The landmark from its filled grid (shared by the authored body and a generator entry, #3518): when it stands as a ruin,
     /// the shared ruin pass with the template's profile and strength, then only the markers a ruin keeps, seated on what is
-    /// left; then the layout with its cavity count.
+    /// left; then the layout with its cavity count. <paramref name="look"/>: the profile of its look, null = none; it goes on
+    /// before the <paramref name="dress"/>, whose consoles and lamps win.
     /// </summary>
     internal static LandmarkLayout Finish(StructureTemplate t, VoxelGrid grid, List<SettlementMarker> markers, int groundRow, bool ruined,
         long seed, GameContent content, string surfaceBlock, int revision, int turns, RuinOptions? options = null,
-        LayoutDress? dress = null)
+        LayoutDress? dress = null, LookProfile? look = null)
     {
+        var ground = LookGround.Row(groundRow);
+        var mask = look is null ? null : LookMask.For(t, turns, content);
+        var trim = look is null ? null
+            : StructureLook.Plan(grid, markers, content, LookProfiles.Of(mask, look, ruined), ground, seed, mask);
         if (ruined && t.RuinZones is { Count: > 0 })
         {
             // The school club's ruin zones (generation 39 content): a template that names none never comes here, so its
@@ -165,6 +172,15 @@ public static class LandmarkGenerator
             LandmarkLights.DropUnheld(grid, groundRow, content); // #3626: a mounted light falls with its wall
             RuinMarkerRules.KeepOnly(markers);
             RuinMarkerRules.Seat(grid, markers, groundRow);
+        }
+
+        if (ruined)
+        {
+            trim?.LayRuin(grid, markers, ground);
+        }
+        else
+        {
+            trim?.Lay(grid);
         }
 
         dress?.Apply(grid, markers); // #3641: after the pass, on what is left

@@ -1,0 +1,255 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System;
+using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.World;
+
+namespace BlocksBeyondTheStars.WorldGeneration;
+
+/// <summary>Bands of plates round a building whose rim cannot be cut, and canopies over its doors.</summary>
+internal sealed partial class LookPlanner
+{
+    /// <summary>How many cells of the look a visitor sees: the dark base is no form.</summary>
+    private int Seen()
+    {
+        int seen = 0;
+        foreach (var cell in _cells.Values)
+        {
+            seen += cell.Kind != LookKind.Base ? 1 : 0;
+        }
+
+        return seen;
+    }
+
+    /// <summary>
+    /// A fence, merlons or lamps on the rim leave a building without one slope. It then gets plates round the course its top deck lies
+    /// in, and, when that is still less than the profile's minimum, a second row on the street side at the next deck below.
+    /// </summary>
+    private void FindBands()
+    {
+        int top = TopCourse();
+        if (top < 0 || HasCutAt(top))
+        {
+            return;
+        }
+
+        for (int side = 2; side < 6; side++)
+        {
+            Band(top, side, LookKind.Band);
+        }
+
+        int street = StreetSide();
+        if (Seen() >= _p.MinCells || street < 0)
+        {
+            return;
+        }
+
+        for (int y = top - 1; y > _region.Y0; y--)
+        {
+            if (IsDeckCourse(y, street) && Band(y, street, LookKind.SecondBand))
+            {
+                return;
+            }
+        }
+    }
+
+    private bool HasCutAt(int row)
+    {
+        foreach (var cell in _cells.Values)
+        {
+            if (cell.Kind is LookKind.Edge or LookKind.Fill or LookKind.Coping && _f.CellOf(cell.Index).Y >= row)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The row in which most of the building's walls end; -1 = no whole side ends high enough.</summary>
+    private int TopCourse()
+    {
+        var ends = new SortedDictionary<int, int>();
+        foreach (int i in _blocks)
+        {
+            for (int side = 2; side < 6; side++)
+            {
+                if (_f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
+                {
+                    int y = _f.CellOf(i).Y;
+                    int open = wall.FindAll(at => !_f.Next(at, Up, out int over) || !_f.Is(over, LookField.Full)).Count;
+                    if (open > 0)
+                    {
+                        ends[y] = (ends.TryGetValue(y, out int cells) ? cells : 0) + open;
+                    }
+                }
+            }
+        }
+
+        int top = -1, most = 0;
+        foreach (var end in ends)
+        {
+            (top, most) = end.Value >= most ? (end.Key, end.Value) : (top, most);
+        }
+
+        return top;
+    }
+
+    /// <summary>The blocks of one row of a wall from corner to corner, from its first one on; null when it is short, broken or low.</summary>
+    private List<int>? WholeSide(int first, int side)
+    {
+        bool Wall(int at) => _f.Is(at, LookField.Full) && _f.LooksOut(at, side) && HighEnough(at, UpperRow);
+        int along = AlongOf(Up, side);
+        return Line(first, along, Wall) is { Count: >= StepRun } wall && !Continues(wall[0], along ^ 1) && !Continues(wall[^1], along) ? wall : null;
+    }
+
+    private bool Continues(int i, int side) => _f.Next(i, side, out int next) && _g.Blocks[next] != 0;
+
+    private bool Band(int row, int side, LookKind kind)
+    {
+        bool laid = false;
+        foreach (int i in _blocks)
+        {
+            if (_f.CellOf(i).Y != row || WholeSide(i, side) is not { } wall)
+            {
+                continue;
+            }
+
+            bool Plate(int at) => PlainCube(at) && !_cells.ContainsKey(at) && _f.Next(at, side, out int spot) && FreeSpot(spot, UpperRow - 1);
+            if (wall.TrueForAll(Plate))
+            {
+                _group++;
+                wall.ForEach(at => Add(at + _f.Step(side), kind, _group, ShapeCode.Pack(BlockShape.Panel, 0, side), _g.Blocks[at], at));
+                laid = true;
+            }
+        }
+
+        return laid;
+    }
+
+    /// <summary>Whether a deck lies behind most of a wall's row.</summary>
+    private bool IsDeckCourse(int row, int side)
+    {
+        int walls = 0, decks = 0;
+        foreach (int i in _blocks)
+        {
+            if (_f.CellOf(i).Y == row && _f.Is(i, LookField.Full) && _f.LooksOut(i, side))
+            {
+                walls++;
+                decks += _f.Next(i, LookField.Back(side), out int behind) && _f.Is(behind, LookField.Full) ? 1 : 0;
+            }
+        }
+
+        return walls >= StepRun && decks * 2 > walls;
+    }
+
+    // ---------------------------------------------------------------- doors
+
+    /// <summary>The side of the building its first street door is in; -1 = none.</summary>
+    private int StreetSide()
+    {
+        foreach (var m in _markers)
+        {
+            if (StreetDoor(m) is { } door)
+            {
+                return door.Side;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>A door that leads out: the side it opens to and its gap along the wall.</summary>
+    private (int Side, int Along, int Lo, int Hi, int At)? StreetDoor(SettlementMarker m)
+    {
+        var p = m.LocalPos;
+        if (!RoomFurnisher.IsDoorMarker(m.Type) || !_region.Contains(p.X, p.Y, p.Z) || !_g.In(p.X, p.Y, p.Z))
+        {
+            return null;
+        }
+
+        var fit = DoorProbe.Measure(_g.Solid, p.X, p.Y, p.Z, m.DoorAxis == DoorWall.Unknown ? null : m.DoorAxis == DoorWall.AlongX);
+        int at = _g.Index(p.X, p.Y, p.Z), side = fit.AxisX ? 4 : 2;
+        bool one = OpensOut(at, side), other = OpensOut(at, side ^ 1);
+        return one == other ? null : (one ? side : side ^ 1, fit.AxisX ? 2 : 4, fit.Lo, fit.Hi, at);
+    }
+
+    /// <summary>Whether three cells before a door lie outside, or the box ends there.</summary>
+    private bool OpensOut(int at, int side)
+    {
+        for (int n = 0; n < 3; n++)
+        {
+            if (!_f.Next(at, side, out at))
+            {
+                return true;
+            }
+
+            if (!_f.Is(at, LookField.Outside))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>A row of low ramps on the wall over a street door, one wider than it on both sides where there is room, so it sits in the
+    /// middle.</summary>
+    private void FindCanopies()
+    {
+        foreach (var m in _markers)
+        {
+            if (StreetDoor(m) is not { } door)
+            {
+                continue;
+            }
+
+            int over = door.At;
+            while (_g.Blocks[over] == 0 && _f.Next(over, Up, out int next))
+            {
+                over = next;
+            }
+
+            while (!HighEnough(over, UpperRow) && _f.Next(over, Up, out int next))
+            {
+                over = next;
+            }
+
+            bool Fits(int n) => Beside(over, door.Along, n, out int wall) && PlainCube(wall) && _f.Next(wall, door.Side, out int spot)
+                && FreeSpot(spot, UpperRow - 1, nearDoors: true);
+            int lo = door.Lo, hi = door.Hi;
+            if (Fits(lo - 1) && Fits(hi + 1))
+            {
+                (lo, hi) = (lo - 1, hi + 1);
+            }
+
+            bool all = HighEnough(over, UpperRow);
+            for (int n = lo; n <= hi; n++)
+            {
+                all &= Fits(n);
+            }
+
+            _group++;
+            for (int n = lo; all && n <= hi; n++)
+            {
+                Beside(over, door.Along, n, out int wall);
+                Add(wall + _f.Step(door.Side), LookKind.Canopy, _group, LowRamp(door.Side), _g.Blocks[wall], wall);
+            }
+        }
+    }
+
+    private bool Beside(int i, int along, int cells, out int at)
+    {
+        at = i;
+        for (int n = Math.Abs(cells); n > 0; n--)
+        {
+            if (!_f.Next(at, cells > 0 ? along : along ^ 1, out at))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

@@ -38,7 +38,7 @@ internal sealed class MonumentSource : StructureSourceBase
         bool withCache = InstanceRng(r.Seed).NextDouble() < CacheChance;
         bool airless = PlanetKey(r) is { } key && r.Content.GetPlanet(key) is { IsAirless: true };
         return BuiltConvert.FromSettlement(Key, MonumentGenerator.Generate(p.Get("archetype"), r.Seed, r.Surface, r.Content, withCache,
-            r.Generation, airless));
+            r.Generation, airless, r.Refined));
     }
 }
 
@@ -51,7 +51,7 @@ internal sealed class BanditCampSource : StructureSourceBase
     }
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromSettlement(Key, BanditCampGenerator.Generate(r.Seed, r.Surface, r.Content));
+        => BuiltConvert.FromSettlement(Key, BanditCampGenerator.Generate(r.Seed, r.Surface, r.Content, r.LookGeneration));
 }
 
 /// <summary>
@@ -89,7 +89,7 @@ internal sealed class LodgeSource : StructureSourceBase
         var profession = r.Content.LodgeProfession(p.Get("profession"))
                          ?? throw new InvalidOperationException("The content holds no lodge profession (data/lodges.json).");
         bool alien = p.Tri("alien") ?? LaneRng(r.Seed, "alien").NextDouble() < AlienChance;
-        var s = LodgeGenerator.Generate(r.Seed, profession.Yard, r.Surface, Tier1Ores(r), alien, r.Content);
+        var s = LodgeGenerator.Generate(r.Seed, profession.Yard, r.Surface, Tier1Ores(r), alien, r.Content, terrainGeneration: r.LookGeneration);
         return BuiltConvert.FromSettlement(Key, s);
     }
 
@@ -126,7 +126,7 @@ internal sealed class SpsLabSource : StructureSourceBase
     }
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromSettlement(Key, SpsLabGenerator.Generate(r.Seed, r.Surface, r.Content, r.Generation));
+        => BuiltConvert.FromSettlement(Key, SpsLabGenerator.Generate(r.Seed, r.Surface, r.Content, r.Generation, r.Refined));
 }
 
 /// <summary>A factory hall (<see cref="FactoryGenerator.Generate"/>): one machine bay per recipe of its roster.</summary>
@@ -143,5 +143,5 @@ internal sealed class FactorySource : StructureSourceBase
     };
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromSettlement(Key, FactoryGenerator.Generate(r.Seed, p.Int("machines"), r.Content));
+        => BuiltConvert.FromSettlement(Key, FactoryGenerator.Generate(r.Seed, p.Int("machines"), r.Content, r.LookGeneration));
 }

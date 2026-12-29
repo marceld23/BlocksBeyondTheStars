@@ -135,9 +135,9 @@ public static class StationKitComposer
     /// carpet and cushions in the station's colour. A save's generation never changes, so the station a later session replays
     /// (<see cref="Replay"/>) is furnished the same; the default 0 furnishes as every older world does.</summary>
     public static StationStructure? Compose(StructureKit kit, Func<string, StructureTemplate?> moduleByKey, long seed, GameContent content,
-        out StationComposition composition, out string? failure, string purpose = "", int colour = 0, int terrainGeneration = 0)
+        out StationComposition composition, out string? failure, string purpose = "", int colour = 0, int terrainGeneration = 0, bool? look = null)
     {
-        var station = ComposeExplained(kit, moduleByKey, seed, content, out composition, out var problem, purpose, colour, terrainGeneration);
+        var station = ComposeExplained(kit, moduleByKey, seed, content, out composition, out var problem, purpose, colour, terrainGeneration, look);
         failure = station is null ? problem?.English ?? string.Empty : null;
         return station;
     }
@@ -145,7 +145,8 @@ public static class StationKitComposer
     /// <summary><see cref="Compose"/> with the failure as a code the structure editor translates (#3692): the same composition,
     /// the same English sentence.</summary>
     public static StationStructure? ComposeExplained(StructureKit kit, Func<string, StructureTemplate?> moduleByKey, long seed, GameContent content,
-        out StationComposition composition, out TemplateProblem? failure, string purpose = "", int colour = 0, int terrainGeneration = 0)
+        out StationComposition composition, out TemplateProblem? failure, string purpose = "", int colour = 0, int terrainGeneration = 0,
+        bool? look = null)
     {
         composition = new StationComposition
         {
@@ -273,7 +274,7 @@ public static class StationKitComposer
                 }
             }
 
-            return Bake(kit.Key, kit.Tier, seed, placed, content, composition, RoomFurnisher.LevelFor(terrainGeneration));
+            return Bake(kit.Key, kit.Tier, seed, placed, content, composition, RoomFurnisher.LevelFor(terrainGeneration), StructureLook.For(look, terrainGeneration));
         }
 
         failure = lastFailure;
@@ -284,7 +285,7 @@ public static class StationKitComposer
     /// geometry, the same furniture — or null when a pinned module no longer exists. <paramref name="terrainGeneration"/> is
     /// the save's, the one it was composed with (#4341, see <see cref="Compose"/>).</summary>
     public static StationStructure? Replay(StationComposition composition, Func<string, StructureTemplate?> moduleByKey, GameContent content,
-        string tier, out string? failure, int terrainGeneration = 0)
+        string tier, out string? failure, int terrainGeneration = 0, bool? look = null)
     {
         failure = null;
         var cache = new ModuleCache(moduleByKey);
@@ -317,7 +318,8 @@ public static class StationKitComposer
             Purpose = composition.Purpose,
             Colour = composition.Colour,
         };
-        var baked = Bake(composition.KitKey, tier, composition.Seed, placed, content, again, RoomFurnisher.LevelFor(terrainGeneration));
+        var baked = Bake(composition.KitKey, tier, composition.Seed, placed, content, again, RoomFurnisher.LevelFor(terrainGeneration),
+            StructureLook.For(look, terrainGeneration));
         // A composition pinned before its exterior margin existed (#1918) bakes its modules further in; the caller moves the
         // stamp origin back by this much, so every module keeps its place in the world.
         var first = composition.Modules[0];
@@ -648,7 +650,7 @@ public static class StationKitComposer
     }
 
     private static StationStructure Bake(string kitKey, string tier, long seed, List<Placed> placed, GameContent content, StationComposition composition,
-        int furnishingLevel)
+        int furnishingLevel, bool look)
     {
         int minX = int.MaxValue, minY = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue, maxZ = int.MinValue;
         foreach (var p in placed)
@@ -921,8 +923,24 @@ public static class StationKitComposer
                 clearOfWindows: composition.Purpose.Length > 0, purpose: composition.Purpose);
         }
 
-        return new StationStructure(w, h, l, tier, startModule.Template.Width, startModule.Template.Height, startModule.Template.Length,
+        var station = new StationStructure(w, h, l, tier, startModule.Template.Width, startModule.Template.Height, startModule.Template.Length,
             blocks, markers, modules, mods, shapes);
+        return StructureLook.Dress(station, look, LookProfiles.Station, content, seed, look ? MaskOf(placed, shift, content) : null);
+    }
+
+    /// <summary>The hand lists of the station's modules, where each module lies.</summary>
+    private static LookMask MaskOf(List<Placed> placed, Vector3i shift, GameContent content)
+    {
+        var mask = new LookMask();
+        foreach (var p in placed)
+        {
+            var o = p.Origin + shift;
+            var t = p.Template;
+            bool swap = (p.Turns & 1) == 1; // the list counts in the unturned module
+            mask.Merge(LookMask.For(p.Key, swap ? t.Length : t.Width, swap ? t.Width : t.Length, p.Turns, content), o.X, o.Y, o.Z, t.Width, t.Height, t.Length);
+        }
+
+        return mask;
     }
 
     /// <summary>The first free floor cell of a module (air over a block, no marker there, not in a door lane), scanning its

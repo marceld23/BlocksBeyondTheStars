@@ -74,10 +74,11 @@ public static class LodgeGenerator
     /// Builds one lodge. <paramref name="yard"/> is a <see cref="LodgeRules"/> yard kind, <paramref name="surface"/> the
     /// biome's surface block, <paramref name="ores"/> the planet's own tier-1 ore blocks (the quarry face uses only
     /// these; none → a face of plain stone), <paramref name="alien"/> the alien trim. <paramref name="beds"/> 1 or 2
-    /// forces the bed count (tests); anything else lets the seed decide.
+    /// forces the bed count (tests); anything else lets the seed decide. From terrain generation 64
+    /// (<paramref name="terrainGeneration"/>) with its look.
     /// </summary>
     public static SettlementStructure Generate(long seed, string yard, string surface, IReadOnlyList<string> ores, bool alien, GameContent content,
-        int beds = 0)
+        int beds = 0, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int w = Size, h = Height, l = Size;
@@ -265,7 +266,7 @@ public static class LodgeGenerator
 
         var structure = new SettlementStructure(w, h, l, "lodge", ruined: false, inhabitant: alien ? "alien" : "human",
             blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
-        return structure;
+        return StructureLook.Dress(structure, StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed);
 
         // A small fenced crop plot: berries and grain on tilled soil, the gate toward the house.
         void StampPlot()

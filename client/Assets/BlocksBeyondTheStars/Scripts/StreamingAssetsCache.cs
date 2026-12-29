@@ -380,6 +380,7 @@ namespace BlocksBeyondTheStars.Client
             "stories/vega_protocol/lore_sites.json",
             "stories/vega_protocol/story.json",
             "structure_kits.json",
+            "structure_trims/city_clock_tower_1.json", // #4806: what the look of refined structures leaves alone or sets by hand
             "structure_types.json", // #3517
             "systems/sol.json", // #3970: the hand-made star systems
             "village_life.json",

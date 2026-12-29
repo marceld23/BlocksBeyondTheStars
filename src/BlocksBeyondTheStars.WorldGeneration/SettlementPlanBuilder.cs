@@ -41,7 +41,7 @@ internal sealed partial class SettlementPlanBuilder
         Plan = new SettlementPlan(_e, _e)
         {
             Layout = _grid ? StructureKit.LayoutGrid : StructureKit.LayoutGrown,
-            Revision = System.Math.Clamp(request.Revision, SettlementPlan.ClassicRevision, SettlementPlan.CurrentRevision),
+            Revision = System.Math.Clamp(request.Revision, SettlementPlan.ClassicRevision, SettlementPlan.RefinedRevision),
         };
         if (Plan.IsLively)
         {

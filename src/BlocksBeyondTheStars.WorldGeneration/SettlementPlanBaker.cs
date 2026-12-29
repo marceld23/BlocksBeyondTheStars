@@ -83,18 +83,20 @@ public static class SettlementPlanBaker
     /// <summary>Bakes the plan. <paramref name="pool"/> resolves the lots' modules by key; a module that is gone leaves its
     /// lot an empty yard (warned). The rooms are furnished at the plan's level (#4341: cosy from
     /// <see cref="SettlementPlan.CosyRevision"/>) unless <paramref name="furnishingLevel"/> names one — a city's suburb,
-    /// whose plan keeps the classic revision, takes its city's level. A ruin's rooms are always classic.</summary>
+    /// whose plan keeps the classic revision, takes its city's level. A ruin's rooms are always classic. The buildings have
+    /// their look (<see cref="StructureLook"/>) from <see cref="SettlementPlan.RefinedRevision"/> on unless
+    /// <paramref name="look"/> says otherwise, for a suburb again its city's answer.</summary>
     public static SettlementStructure Bake(SettlementPlan plan, string tier, bool ruined, long seed, string surface, GameContent content,
-        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn = null, int furnishingLevel = 0)
-        => new PlanBake(plan, tier, ruined, seed, surface, content, pool, warn, furnishingLevel).Run();
+        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn = null, int furnishingLevel = 0, bool? look = null)
+        => new PlanBake(plan, tier, ruined, seed, surface, content, pool, warn, furnishingLevel, look).Run();
 
     /// <summary><see cref="Bake(SettlementPlan, string, bool, long, string, GameContent, IReadOnlyList{StructureTemplate}, System.Action{string}?)"/>
     /// with <paramref name="plinths"/>: every raised column is filled down to row 0 with the surface block — for the editor,
     /// which stands a structure on flat ground (in a world the stamper lays the plinth).</summary>
     public static SettlementStructure Bake(SettlementPlan plan, string tier, bool ruined, long seed, string surface, GameContent content,
-        IReadOnlyList<StructureTemplate> pool, bool plinths)
+        IReadOnlyList<StructureTemplate> pool, bool plinths, bool? look = null)
     {
-        var bake = new PlanBake(plan, tier, ruined, seed, surface, content, pool, null);
+        var bake = new PlanBake(plan, tier, ruined, seed, surface, content, pool, null, look: look);
         var s = bake.Run();
         if (plinths)
         {
@@ -130,12 +132,14 @@ internal sealed partial class PlanBake
 
     /// <summary>The furnishing level of the lots' rooms (#4341).</summary>
     private readonly int _furnishing;
+    private readonly bool _look;
     private int _buildings;
 
     public PlanBake(SettlementPlan plan, string tier, bool ruined, long seed, string surface, GameContent content,
-        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn, int furnishingLevel = 0)
+        IReadOnlyList<StructureTemplate> pool, System.Action<string>? warn, int furnishingLevel = 0, bool? look = null)
     {
         _plan = plan;
+        _look = look ?? plan.IsRefined;
         _furnishing = ruined ? RoomFurnisher.ClassicLevel
             : furnishingLevel > 0 ? furnishingLevel
             : plan.IsCosy ? RoomFurnisher.CosyLevel : RoomFurnisher.ClassicLevel;
@@ -187,13 +191,17 @@ internal sealed partial class PlanBake
 
         Dress();
         AddPlanMarkers();
+        var grid = VoxelGrid.Over(_w, _h, _l, _blocks, _mods, _shapes);
         if (_ruined)
         {
+            var look = PlanLook(grid);
             Fall();
+            look?.LayRuin(grid, _markers, LookFloor);
         }
         else
         {
             SettlementGenerator.ClearDecorationFromDoorLanes(Get, Set, _w, _h, _l, _markers, 0, Flora, Lamp);
+            PlanLook(grid)?.Lay(grid);
         }
 
         return new SettlementStructure(_w, _h, _l, _tier, _ruined, _ruined ? string.Empty : _alien ? "alien" : "human", _blocks, _markers,

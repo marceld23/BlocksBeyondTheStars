@@ -281,12 +281,14 @@ public static partial class SettlementGenerator
     /// <para><paramref name="terrainGeneration"/> (#3516): a ruin of a world of generation 38 or newer decays through the
     /// shared ruin pass (<see cref="RuinPass"/>); every older world (and the default 0) keeps the settlement's own decay.
     /// From generation 54 (#4341) an intact settlement's rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>).</para>
+    /// <para><paramref name="look"/>: the buildings with their look (<see cref="StructureLook"/>), a fallen settlement with what is left
+    /// of it; null = from generation 64.</para>
     /// </summary>
     public static SettlementStructure Generate(string tier, bool ruined, long seed, string biomeSurfaceBlock, GameContent content,
         IReadOnlyList<StructureTemplate>? modules = null, double moduleChance = 0.0,
         IList<string>? composition = null, System.Action<string>? warn = null,
         SettlementLayoutSpec? layout = null, StructureKit? kit = null, IReadOnlyList<StructureTemplate>? kitModules = null,
-        bool legacyCrops = false, bool legacyModuleRoll = false, int terrainGeneration = 0)
+        bool legacyCrops = false, bool legacyModuleRoll = false, int terrainGeneration = 0, bool? look = null)
     {
         bool town = IsTownStyle(tier);
         var (baseCols, baseRows, baseFloors) = Layout(tier);
@@ -391,6 +393,7 @@ public static partial class SettlementGenerator
         bool markerSettings = StructureDecay.Applies(terrainGeneration);
         var keepCells = new List<int>();
         void KeepCell(int x, int y, int z) => keepCells.Add((x * h + y) * l + z);
+        var looks = StructureLook.For(look, terrainGeneration) ? new List<LookRegion>() : null;
 
         // Street paths along the plot margins (a simple grid of lanes on the ground).
         if (path != 0)
@@ -504,6 +507,7 @@ public static partial class SettlementGenerator
                     ox = cxp * plot + 1 + (building - module.Width) / 2;
                     oz = czp * plot + 1 + (building - module.Length) / 2;
                     fp = System.Math.Max(module.Width, module.Length);
+                    looks?.Add(LookOf(module, ox, oz, h, ruined, plotHash, content));
                     // #4341: a module without its role marker gets one over its centre below — the cosy pass leaves that column be.
                     (int X, int Z)? residentSpot = ruined || HasMarker(module, PlotRoleMarker(plotIndex)) ? null : (ox + fp / 2, oz + fp / 2);
                     StampModule(module, ox, 0, oz, content, Get, setCell, moduleMarkers, furniture, plotHash, materials,
@@ -524,6 +528,7 @@ public static partial class SettlementGenerator
                     var groundRole = plotIndex == 0 ? RoomFurnisher.RoomRole.Market
                         : plotIndex == 1 ? RoomFurnisher.RoomRole.Board
                         : RoomFurnisher.RoomRole.House;
+                    looks?.Add(LookOf(town ? LookProfiles.City : LookProfiles.CodeHouse, ox, oz, fp, h, ruined, plotHash));
                     StampBuilding(Set, ox, oz, fp, storeys, wall, accent, glass, ladder, doorSide, roofStyle, rng, ruined,
                         furnish: furniture, setCell: setCell, furnishSeed: plotHash, groundRole: groundRole);
                 }
@@ -633,7 +638,9 @@ public static partial class SettlementGenerator
             var spared = SparedPlot(rng, cols, rows, plot, building);
             var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
             keepCells.ForEach(i => grid.Keep[i] = true); // #3519: the modules' keep cells stand
+            var plan = PlanLook(grid, looks, markers, tier, content);
             RuinPass(grid, markers, spared, tier, seed, biomeSurfaceBlock, content);
+            plan?.LayRuin(grid, markers, LookGround.Row(0));
         }
         else if (ruined)
         {
@@ -687,6 +694,13 @@ public static partial class SettlementGenerator
                         Set(x, 1, z, flora); // overgrowth reclaiming the rubble
                     }
                 }
+        }
+
+        if (!ruined && looks is not null)
+        {
+            var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
+            keepCells.ForEach(i => grid.Keep[i] = true);
+            PlanLook(grid, looks, markers, tier, content)?.Lay(grid);
         }
 
         return new SettlementStructure(w, h, l, tier, ruined, inhabitant, blocks, markers, buildings, mods, shapes);

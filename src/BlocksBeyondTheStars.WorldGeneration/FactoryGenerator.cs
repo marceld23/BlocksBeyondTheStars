@@ -27,7 +27,8 @@ public static class FactoryGenerator
     /// <summary>The machine archetypes the client knows how to animate (piston press, rotary mill, conveyor).</summary>
     public static readonly string[] Archetypes = { "press", "rotor", "conveyor" };
 
-    public static SettlementStructure Generate(long seed, int machineCount, GameContent content)
+    /// <summary>Builds a hall; from terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(long seed, int machineCount, GameContent content, int terrainGeneration = 0)
     {
         machineCount = System.Math.Clamp(machineCount, 1, 6);
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32)) ^ 0x4AC7));
@@ -145,6 +146,7 @@ public static class FactoryGenerator
         // A scavenge cache in a back corner.
         markers.Add(new SettlementMarker("loot", new Vector3i(1, 1, l - 2)));
 
-        return new SettlementStructure(w, h, l, "factory", ruined: false, inhabitant: string.Empty, blocks, markers, machineCount);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, "factory", ruined: false, inhabitant: string.Empty, blocks, markers, machineCount),
+            StructureLook.For(terrainGeneration), LookProfiles.Industry, content, seed);
     }
 }

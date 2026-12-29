@@ -55,9 +55,9 @@ public static partial class MonumentGenerator
     /// (the stamper turns it into a lootable container). From terrain generation 38 (<paramref name="terrainGeneration"/>,
     /// #3516) the archetype is built without its own erosion and weathers through the shared ruin pass instead
     /// (<see cref="RuinPass"/>; no flora on an <paramref name="airless"/> body); every older world (and the default 0) keeps
-    /// the monument's own erosion.</summary>
+    /// the monument's own erosion. <paramref name="look"/>: with what the ruin left of its look (null = from generation 64).</summary>
     public static SettlementStructure Generate(string archetype, long seed, string biomeSurfaceBlock,
-        GameContent content, bool withCache, int terrainGeneration = 0, bool airless = false)
+        GameContent content, bool withCache, int terrainGeneration = 0, bool airless = false, bool? look = null)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32)) ^ (int)WorldGenerator.StableHash(archetype)));
 
@@ -90,6 +90,8 @@ public static partial class MonumentGenerator
             _ => Arcade(mat, rng),
         };
 
+        var trim = StructureLook.For(look, terrainGeneration)
+            ? StructureLook.Plan(c.Grid(), c.Markers, content, LookProfiles.Monument, LookGround.Row(0), seed) : null;
         if (pipeline)
         {
             RuinPass(c, archetype, seed, biomeSurfaceBlock, airless, content); // #3516: before the runes and the cache, as the erosion was
@@ -105,6 +107,7 @@ public static partial class MonumentGenerator
             AddCacheMarker(c, rng);
         }
 
+        trim?.LayRuin(c.Grid(), c.Markers, LookGround.Row(0)); // last: a rune stays a rune
         return c.ToStructure(archetype);
     }
 

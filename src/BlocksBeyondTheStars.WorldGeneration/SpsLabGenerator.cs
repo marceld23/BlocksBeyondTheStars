@@ -44,9 +44,10 @@ public static class SpsLabGenerator
     /// <summary>
     /// Builds a lab. Every older world (and the default 0) gets it built holed — rusted panels, holes and scrap drawn per
     /// wall cell. From terrain generation 38 (<paramref name="terrainGeneration"/>, #3516) it is built intact of clean metal
-    /// panels and then weathers through a weak shared ruin pass (<see cref="RuinPass"/>).
+    /// panels and then weathers through a weak shared ruin pass (<see cref="RuinPass"/>). <paramref name="look"/>: with what the
+    /// ruin left of its look (null = from terrain generation 64).
     /// </summary>
-    public static SettlementStructure Generate(long seed, string groundBlock, GameContent content, int terrainGeneration = 0)
+    public static SettlementStructure Generate(long seed, string groundBlock, GameContent content, int terrainGeneration = 0, bool? look = null)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int w = Size, h = Height, l = Size;
@@ -234,7 +235,10 @@ public static class SpsLabGenerator
         if (intact)
         {
             var grid = VoxelGrid.Over(w, h, l, blocks);
+            var trim = StructureLook.For(look, terrainGeneration)
+                ? StructureLook.Plan(grid, markers, content, LookProfiles.Fallen(LookProfiles.Industry), LookGround.Row(0), seed) : null;
             RuinPass(grid, markers, seed, groundBlock, content);
+            trim?.LayRuin(grid, markers, LookGround.Row(0));
             return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
                 blocks, markers, buildingCount: modules, grid.Mods, grid.Shapes);
         }

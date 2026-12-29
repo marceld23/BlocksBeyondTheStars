@@ -138,10 +138,10 @@ public static class PioneerOutpostGenerator
     /// <summary>
     /// Builds one outpost. <paramref name="surface"/> is the biome's surface block. <paramref name="wallKind"/>,
     /// <paramref name="hidden"/> and <paramref name="chests"/> force what the seed would roll (tests); every roll is drawn
-    /// anyway, so a forced value never shifts the others.
+    /// anyway, so a forced value never shifts the others. From terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.
     /// </summary>
     public static Outpost Generate(long seed, string surface, GameContent content, string? wallKind = null, bool? hidden = null,
-        int chests = 0)
+        int chests = 0, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int wallRoll = rng.Next(WallKinds.Count);
@@ -340,6 +340,7 @@ public static class PioneerOutpostGenerator
 
         var structure = new SettlementStructure(w, h, l, "outpost", ruined: false, inhabitant: "human",
             blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
+        structure = StructureLook.Dress(structure, StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed);
         return new Outpost(structure, below, belowMarkers, kind, wall, hiddenShaft, crate != 0 ? chestCount : 0);
     }
 

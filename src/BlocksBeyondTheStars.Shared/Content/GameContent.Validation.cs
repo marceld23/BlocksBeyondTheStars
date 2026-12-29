@@ -932,6 +932,7 @@ public sealed partial class GameContent
 
         ValidateShipLayouts(problems); // #427
         ValidateShipTrims(problems); // #4762: data/ship_trims
+        ValidateStructureTrims(problems); // #4806: data/structure_trims
         ValidateOpenCockpits(problems); // #4784
 
         // #2352: the space salvage data — every loot row names a real item with a chance in 0..1 and a sane range, every

@@ -32,6 +32,17 @@ internal sealed class FlatGroundSink : IStructureCellSink
     public static FlatGroundSink For(StructureBuildRequest r)
         => new((r.Content.GetBlock(r.Surface) ?? r.Content.GetBlock("stone"))?.NumericId ?? BlockId.Air);
 
+    /// <summary>What a builder writes on flat ground, with its look when the request asks for it. <paramref name="floorRow"/> is the row
+    /// a visitor walks on.</summary>
+    public static BuiltStructure Build(string key, StructureBuildRequest r, int floorRow, Action<IStructureCellSink> build)
+    {
+        var flat = For(r);
+        var sink = StructureLookSink.For(flat, r.LookGeneration);
+        build(sink);
+        (sink as StructureLookSink)?.Finish(LookProfiles.Story, r.Content, r.Seed, floorRow);
+        return flat.ToBuilt(key);
+    }
+
     /// <summary>The surface row of every column — the builders' ground function on flat ground.</summary>
     public static int Ground(int x, int z) => GroundY;
 
@@ -127,16 +138,17 @@ internal sealed class VaultSource : StructureSourceBase
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
     {
-        var sink = FlatGroundSink.For(r);
         const int surfaceY = FlatGroundSink.GroundY;
         int? waterTop = p.Bool("wellhead") ? surfaceY + WellWaterDepth : null;
-        VaultBuilder.Build(sink, r.Content, 0, 0, surfaceY, waterTop, InstanceRng(r.Seed), FlatGroundSink.Ground);
-        if (p.Bool("crystal"))
+        int floorY = VaultBuilder.FloorY(surfaceY);
+        return FlatGroundSink.Build(Key, r, floorY, sink =>
         {
-            VaultBuilder.BuildCrystalPuzzle(sink, r.Content, 0, 0, VaultBuilder.FloorY(surfaceY));
-        }
-
-        return sink.ToBuilt(Key);
+            VaultBuilder.Build(sink, r.Content, 0, 0, surfaceY, waterTop, InstanceRng(r.Seed), FlatGroundSink.Ground);
+            if (p.Bool("crystal"))
+            {
+                VaultBuilder.BuildCrystalPuzzle(sink, r.Content, 0, 0, floorY);
+            }
+        });
     }
 }
 
@@ -150,11 +162,7 @@ internal sealed class SingingShrineSource : StructureSourceBase
     }
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-    {
-        var sink = FlatGroundSink.For(r);
-        UniqueSiteBuilder.BuildShrine(sink, r.Content, 0, FlatGroundSink.GroundY, 0);
-        return sink.ToBuilt(Key);
-    }
+        => FlatGroundSink.Build(Key, r, FlatGroundSink.GroundY, sink => UniqueSiteBuilder.BuildShrine(sink, r.Content, 0, FlatGroundSink.GroundY, 0));
 }
 
 /// <summary>The Sealed Observatory (<see cref="UniqueSiteBuilder.BuildObservatory"/>) — one per galaxy in a world; no
@@ -167,11 +175,7 @@ internal sealed class SealedObservatorySource : StructureSourceBase
     }
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-    {
-        var sink = FlatGroundSink.For(r);
-        UniqueSiteBuilder.BuildObservatory(sink, r.Content, 0, FlatGroundSink.GroundY, 0);
-        return sink.ToBuilt(Key);
-    }
+        => FlatGroundSink.Build(Key, r, FlatGroundSink.GroundY, sink => UniqueSiteBuilder.BuildObservatory(sink, r.Content, 0, FlatGroundSink.GroundY, 0));
 }
 
 /// <summary>One of Soaniri's three places (<see cref="SoaniriBuilder"/>): <c>mirun</c>, <c>ornasa</c> or <c>choir_tower</c>.
@@ -186,10 +190,9 @@ internal sealed class SoaniriSiteSource : StructureSourceBase
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
     {
-        var sink = FlatGroundSink.For(r);
         string location = r.Seed.ToString(CultureInfo.InvariantCulture);
-        new SoaniriBuilder(sink, r.Content, location, FlatGroundSink.Ground).Build(_site, 0, FlatGroundSink.GroundY, 0);
-        return sink.ToBuilt(Key);
+        return FlatGroundSink.Build(Key, r, FlatGroundSink.GroundY,
+            sink => new SoaniriBuilder(sink, r.Content, location, FlatGroundSink.Ground).Build(_site, 0, FlatGroundSink.GroundY, 0));
     }
 }
 
@@ -204,10 +207,9 @@ internal sealed class GuardianCoreSource : StructureSourceBase
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
     {
-        var sink = FlatGroundSink.For(r);
         const int surfaceY = FlatGroundSink.GroundY;
-        GuardianCoreBuilder.Build(sink, r.Content, 0, 0, GuardianCoreBuilder.FloorY(surfaceY), surfaceY, FlatGroundSink.Ground);
-        return sink.ToBuilt(Key);
+        int floorY = GuardianCoreBuilder.FloorY(surfaceY);
+        return FlatGroundSink.Build(Key, r, floorY, sink => GuardianCoreBuilder.Build(sink, r.Content, 0, 0, floorY, surfaceY, FlatGroundSink.Ground));
     }
 }
 
