@@ -28,7 +28,6 @@ namespace BlocksBeyondTheStars.Client
         private string _descentName = string.Empty, _descentSub = string.Empty;
         private float _descentHeat;
         private double _descentPadTime = double.NaN; // #3635: the local time at the picked pad (NaN = not known)
-        private int _landMapCirc;                      // the circumference the pad chooser drew its body with
         private MeshRenderer _shock;
         private static Mesh _shockMesh;
 
@@ -247,25 +246,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3635: remembers the local time at the picked pad for the descent's light — the pad list's arrival time
         /// (<c>LandingPadsTimeOfDay</c>, sent with the list of the body asked for) plus the pad's longitude.</summary>
-        private void NoteDescentPad(int padX)
+        private void NoteDescentPad(string bodyId, float padX)
         {
-            bool sameBody = Game != null && _landMapCirc > 0 && Game.LandingPadsBody == (_choosePadBody ?? string.Empty);
-            _descentPadTime = sameBody ? CoverLook.LocalTime(Game.LandingPadsTimeOfDay, padX / (double)_landMapCirc) : double.NaN;
-        }
-
-        /// <summary>The world X of pad <paramref name="padIndex"/> in the last pad list (0, the home pad's longitude, when
-        /// it is not listed).</summary>
-        private int PadX(int padIndex)
-        {
-            foreach (var p in Game?.LandingPads ?? System.Array.Empty<BlocksBeyondTheStars.Networking.Messages.NetLandingPad>())
-            {
-                if (p != null && p.Index == padIndex)
-                {
-                    return p.X;
-                }
-            }
-
-            return 0;
+            int around = Game.Views.PadChooser.Circumference;
+            bool sameBody = around > 0 && Game.LandingPadsBody == bodyId;
+            _descentPadTime = sameBody ? CoverLook.LocalTime(Game.LandingPadsTimeOfDay, padX / (double)around) : double.NaN;
         }
 
         private void UpdateDescent()

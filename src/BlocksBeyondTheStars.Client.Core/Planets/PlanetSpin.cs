@@ -41,5 +41,48 @@ namespace BlocksBeyondTheStars.Client
             a %= 360.0;
             return a < 0 ? a + 360.0 : a;
         }
+
+        /// <summary>The map longitude (0..1) at an azimuth after a yaw: the inverse of <see cref="AzimuthOf"/>.</summary>
+        public static double LongitudeAt(double azimuthDeg, double yawDeg, double seamDeg, double direction)
+        {
+            double u = Math.Sign(direction == 0 ? 1 : direction) * (azimuthDeg + yawDeg - seamDeg) / 360.0;
+            u -= Math.Floor(u);
+            return u < 1.0 ? u : 0.0;
+        }
+
+        /// <summary>The map coordinates (v = 0 the south pole) of the point of the unturned globe that lies in the direction
+        /// (x, y, z) from its middle; a pole and no direction at all give longitude 0.</summary>
+        public static void MapPointOf(double x, double y, double z, double seamDeg, double direction, out double u, out double v)
+        {
+            double flat = Math.Sqrt((x * x) + (z * z));
+            v = 0.5 + (Math.Atan2(y, flat) / Math.PI);
+            u = flat > 1e-9 ? LongitudeAt(Math.Atan2(z, x) * 180.0 / Math.PI, 0.0, seamDeg, direction) : 0.0;
+        }
+
+        /// <summary>Which way on the map (degrees, 0 = north = +Z, 90 = east = +X) the direction (dx, dy, dz) runs over the
+        /// unturned globe's point (x, y, z). False when it points straight at the ground or away from it, or over a pole.</summary>
+        public static bool TryMapHeading(double x, double y, double z, double dx, double dy, double dz, double direction, out double headingDeg)
+        {
+            headingDeg = 0.0;
+            double length = Math.Sqrt((x * x) + (y * y) + (z * z));
+            double flat = Math.Sqrt((x * x) + (z * z));
+            if (length < 1e-9 || flat < length * 1e-6)
+            {
+                return false;
+            }
+
+            double cosAz = x / flat, sinAz = z / flat, sinEl = y / length, cosEl = flat / length;
+            double north = (-sinEl * cosAz * dx) + (cosEl * dy) - (sinEl * sinAz * dz);
+            double east = Math.Sign(direction == 0 ? 1 : direction) * ((-sinAz * dx) + (cosAz * dz));
+            double along = Math.Sqrt((north * north) + (east * east));
+            if (along < 0.05 * Math.Sqrt((dx * dx) + (dy * dy) + (dz * dz)) || along < 1e-9)
+            {
+                return false;
+            }
+
+            headingDeg = Math.Atan2(east, north) * 180.0 / Math.PI;
+            headingDeg = headingDeg < 0 ? headingDeg + 360.0 : headingDeg;
+            return true;
+        }
     }
 }

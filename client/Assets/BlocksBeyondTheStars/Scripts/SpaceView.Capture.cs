@@ -48,8 +48,8 @@ namespace BlocksBeyondTheStars.Client
         private float CaptureForward() => _captureThrottle >= 0f ? _captureThrottle : InputMap.MoveYRaw();
 
         // --- Cinematic landing hooks (ClipDirector): a hands-off version of the player's fly-in → pick-pad → land. ---
-        public bool CaptureLandMapShowing => _landMapGo != null;
-        public void CaptureLandOnPad(int padIndex) => LandOnPad(padIndex);
+        public bool CaptureLandMapShowing => Game.Views.PadChooser.MapPanel != null;
+        public void CaptureLandOnPad(int padIndex) => Game.Views.PadChooser.LandOnPad(padIndex);
 
         /// <summary>Capture hook (<see cref="ScreenshotDirector"/>): snap the flight heading so the nearest
         /// landable body (usually the home planet the ship just rose off) sits in frame — the marketing space
@@ -141,9 +141,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         // Synthetic pad-click cursor — the OS cursor isn't in a ScreenCapture, so we draw + animate our own onto
-        // the pad map and "press" a free pad. Populated by ShowLandMap (free-pad centres in the panel's space).
-        private readonly System.Collections.Generic.List<(Vector2 center, int index)> _captureFreePads
-            = new System.Collections.Generic.List<(Vector2, int)>();
+        // the pad map and "press" a free pad (the chooser's FreePads, in its panel's space).
         private RectTransform _captureCursor;
         private Vector2 _cursorStart, _cursorTarget;
         private int _capturePadIndex = -1;
@@ -151,18 +149,19 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Spawn the cursor and aim it at the first free pad. Returns false if the map/free pad isn't ready.</summary>
         public bool CaptureBeginPadClick()
         {
-            if (_landMapGo == null || _captureFreePads.Count == 0)
+            var chooser = Game.Views.PadChooser;
+            if (chooser.MapPanel == null || chooser.FreePads.Count == 0)
             {
                 return false;
             }
 
-            var first = _captureFreePads[0];
+            var first = chooser.FreePads[0];
             _capturePadIndex = first.index;
             _cursorTarget = first.center;
             _cursorStart = new Vector2(first.center.x, 60f); // glide down from the top of the panel
 
             var go = new GameObject("CaptureCursor", typeof(RectTransform));
-            go.transform.SetParent(_landMapGo.transform, false);
+            go.transform.SetParent(chooser.MapPanel.transform, false);
             var img = go.AddComponent<UnityEngine.UI.Image>();
             img.color = new Color(1f, 1f, 1f, 0.95f);
             img.raycastTarget = false;
@@ -184,12 +183,12 @@ namespace BlocksBeyondTheStars.Client
             UiKit.Place(_captureCursor.gameObject, p.x - s * 0.5f, p.y - s * 0.5f, s, s);
         }
 
-        /// <summary>Commit the click: land on the chosen pad (HideLandMap tears down the cursor with the panel).</summary>
+        /// <summary>Commit the click: land on the chosen pad (the chooser takes the cursor down with its panel).</summary>
         public void CaptureCommitPadClick()
         {
             if (_capturePadIndex >= 0)
             {
-                LandOnPad(_capturePadIndex);
+                CaptureLandOnPad(_capturePadIndex);
             }
 
             _capturePadIndex = -1;

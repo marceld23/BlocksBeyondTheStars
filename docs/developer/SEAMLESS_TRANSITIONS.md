@@ -44,13 +44,13 @@ base colour: `CoverLook` (Client.Core) shares one rule with the dome clouds (`Cl
 any body), 35 % bright at midnight up to full at noon, darkened by the weather's cloud deck (`CloudDeck.Target`), a
 touch of the star's colour, more at low sun — and `SkyColour`: the sky easing into the night's blue-grey. Landing
 (`SpaceView.LightDescentClouds`): the hour at the picked pad (the pad list's arrival time `LandingPadsTimeOfDay` plus the
-pad's longitude, noted in `LandOnPad` / `LandOnBasePad`), else the body's clock (`SystemWeatherState`), else noon; the
+pad's longitude, noted in `LandOnPicked`), else the body's clock (`SystemWeatherState`), else noon; the
 body's weather state; the flight's star. The descent's sky fade takes the lit sky too; the plasma keeps the unlit air
 colour (heat glows whatever the hour). Departure (`TransitionDirector.DepartureColours`): the current local hour and
 weather. `CoverLookTests` hold the rule and that the cover over the joined world equals its cloud sea's colour.
 
 **Early start (#3152).** Since #3139 the server builds the destination world before it closes the flight, so waiting for
-`!Game.InSpace` left the ship hanging for that build. A pad picked in the chooser (`LandOnPad`, `LandOnBasePad`) starts
+`!Game.InSpace` left the ship hanging for that build. A pad picked in the chooser (`SpaceView.LandOnPicked`) starts
 the descent at once (`BeginEarlyDescent`): `_descentAwaitingServer` clamps the sequence at its end behind the shut cover
 and keeps `Exit()` back until the flight has closed (the `!InSpace` branch clears the flag). An `ActionRejected` "land" or
 "travel" (`GameBootstrap.LandRefusals`) or 24 s without an answer (below the gate's 25 s give-up) calls it off (`AbortDescent`): `CancelArrival()` opens the

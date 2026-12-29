@@ -40,6 +40,14 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Finds a star-map body by id, or null. <paramref name="systemName"/> carries the owning system's name.</summary>
+        internal NetBody FindStarMapBody(string bodyId, out string systemName)
+            => LandingPadChooser.FindStarMapBody(Game, bodyId, out systemName);
+
+        /// <summary>The star map's id of a <see cref="Landables"/> entry: the body the flight started from has an empty one there.</summary>
+        internal string StarMapIdOf(string landableId)
+            => !string.IsNullOrEmpty(landableId) ? landableId : Game.StarMap?.ActiveLocationId ?? string.Empty;
+
         private static NetBody FindBody(StarMapData map, string id)
         {
             if (string.IsNullOrEmpty(id))
