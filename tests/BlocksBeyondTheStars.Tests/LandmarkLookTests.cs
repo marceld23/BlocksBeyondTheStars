@@ -187,7 +187,7 @@ public sealed class LandmarkLookTests
         Assert.InRange(StructureLookProof.Changed(before, after).Count, 0, listed);
     }
 
-    [Fact(Skip = "engine: a roof edge is not cut where the space under it is covered, so a cornice over pillars is cut in patches")]
+    [Fact]
     public void ACorniceOverPillars_IsCutOverItsWholeLength()
     {
         var t = Templates["earth_brandenburg_gate"];

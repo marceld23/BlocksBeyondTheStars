@@ -418,6 +418,7 @@ namespace BlocksBeyondTheStars.Client
             "structure_trims/soaniri_castle.json",
             "structure_trims/soundi_statue.json",
             "structure_trims/sps_garage.json",
+            "structure_trims/suspension_bridge.json",
             "structure_types.json", // #3517
             "systems/sol.json", // #3970: the hand-made star systems
             "village_life.json",
