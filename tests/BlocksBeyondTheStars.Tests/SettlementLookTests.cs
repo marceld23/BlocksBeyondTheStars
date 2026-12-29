@@ -152,16 +152,20 @@ public sealed class SettlementLookTests
     [InlineData("stone")]
     public void VillageFromCode_IsNotPlain_OnAnyGround(string surface)
     {
+        int points = 0;
         var cells = new List<int>();
         for (int seed = 1; seed <= 12; seed++)
         {
             LookView Build(int g) => LookView.Of(SettlementGenerator.Generate("village", false, seed, surface, Content, terrainGeneration: g));
             var (before, after) = (Build(Before), Build(Refined));
             Assert.Empty(Wrong(before, after, LookProfiles.Whole("village")));
-            cells.Add(StructureLookProof.Changed(before, after).Count);
+            var changed = StructureLookProof.Changed(before, after);
+            cells.Add(changed.Count);
+            points += changed.Count(i => ShapeCode.ShapeOf(StructureLookProof.ShapeOf(after.Grid, i)) == (int)BlockShape.Pyramid);
         }
 
-        _output.WriteLine($"{surface}: " + string.Join(" ", cells));
+        _output.WriteLine($"{surface}: " + string.Join(" ", cells) + $", {points} roofs with a point");
+        Assert.True(points > 0 || surface == "sand", "a stepped roof ends in a point; a desert house is flat");
         Assert.True(cells.Min() >= 20, string.Join(" ", cells));
     }
 

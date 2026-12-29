@@ -115,6 +115,39 @@ public static partial class SettlementGenerator
         }
     }
 
+    /// <summary>The stepped roof of a house from code stands over an empty attic and ends in one block over the hole of its last ring:
+    /// that block becomes the point of the roof.</summary>
+    private static void PointTheRoof(LookRegion house, LookMask mask, VoxelGrid grid)
+    {
+        for (int y = System.Math.Min(house.Y1, grid.H - 1); y > house.Y0 + LowestRoof; y--)
+        {
+            var row = new List<Vector3i>();
+            for (int x = house.X0; x <= house.X1; x++)
+                for (int z = house.Z0; z <= house.Z1; z++)
+                {
+                    if (grid.Solid(x, y, z))
+                    {
+                        row.Add(new Vector3i(x, y, z));
+                    }
+                }
+
+            if (row.Count == 0)
+            {
+                continue;
+            }
+
+            var top = row[0];
+            ushort block = grid.Get(top.X, y, top.Z);
+            if (row.Count == 1 && Cube(grid, top.X, y, top.Z) && !grid.Solid(top.X, y - 1, top.Z) && grid.Get(top.X + 1, y - 1, top.Z) == block)
+            {
+                int tint = grid.Mods.TryGetValue(grid.Index(top.X, y, top.Z), out var mods) ? mods.Tint : 0;
+                mask.Cells.Add(new LookMask.HandCell(top.X - house.X0, y - house.Y0, top.Z - house.Z0, block, ShapeCode.Pack(BlockShape.Pyramid, 0), block, tint));
+            }
+
+            return;
+        }
+    }
+
     /// <summary>A part in a free cell, of the block and the dye it leans on.</summary>
     private static void AddPart(LookRegion house, LookMask mask, VoxelGrid grid, Vector3i at, Vector3i from, int shape)
     {
