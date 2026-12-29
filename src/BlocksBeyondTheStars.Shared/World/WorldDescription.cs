@@ -288,6 +288,12 @@ public sealed class WorldDescription
     /// houses, and a school, a scrapyard and a fire station).</summary>
     public const int CurrentTerrainGeneration = TownLifeGeneration;
 
+    /// <summary>The generation of the refined structures: in a world of this generation or later the generators lay a look over
+    /// what they build — cut roof edges, stepped roofs filled to slopes, awnings, sills, small parts — as their last step
+    /// (<c>WorldGeneration.StructureLook</c>). Markers, rooms and ways come out as without it, and every older generation stays
+    /// bit-identical.</summary>
+    public const int RefinedStructuresGeneration = 64;
+
     /// <summary>The generation of the town life (#4688, docs/developer/WORLD_GENERATION.md "Generation 63"). In the chunks: the
     /// water of a crater lake stands at the lowest point of its rim (#4672), and a living world always has at least one oil pocket
     /// (#4685). In the settlements stamped for the first time in such a world: a child's bed in the houses of towns, cities and
