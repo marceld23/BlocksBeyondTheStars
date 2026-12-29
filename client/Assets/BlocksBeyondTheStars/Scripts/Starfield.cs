@@ -162,7 +162,7 @@ namespace BlocksBeyondTheStars.Client
             // fade-in — that's why none seemed to show on entering space); a planet keeps the soft dusk/dawn fade.
             bool hardSky = Game.SpaceViewActive || !string.IsNullOrEmpty(Game.StationName)
                            || (Game.Environment != null && Game.Environment.SpaceSky) || Game.OnFootInSpace;
-            float target = TargetBrightness();
+            float target = Mathf.Max(TargetBrightness(), Game.Views.FarSight is { } sight ? sight.Space01 : 0f); // up in a ship they come out by day
 
             // Follow rate for the planet dusk/dawn fade. On a planet the target already ramps gradually across
             // twilight (it tracks the sun height, so its speed scales with the world's day length), and this rate

@@ -38,6 +38,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
             #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "AtmosphereCommon.hlsl" // #4089: the haze range (_Sc_Fog) and colour (BbtsHazeColor) of the sky veil
+            #include "FarBend.hlsl" // from a ship the horizon lies lower, and the sky's foot with it
             #include "FarAir.hlsl" // the far ranges: where land stands (FarRanges.cs) and the mist they share with the last land
 
             // SRP Batcher (#573): per-MATERIAL properties in UnityPerMaterial; the _Sc_* globals below stay out.
@@ -85,6 +86,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 float sd = saturate(dot(d, sun));
                 float mie = pow(sd, 8.0) * 0.5 + pow(sd, 64.0) * 1.2; // broad halo + tight near-sun glow
                 float3 glow = sunCol * BbtsLowSunTint(sun.y) * mie;
+                d = BbtsSkyDip(d); // the sun stays where it is, the light along the horizon sinks with it
                 // The band along the horizon with the glow of a low sun, and the star's side of the sky by day — the same
                 // functions the haze over the last land ends in (BbtsHorizon), so no line shows between land and sky.
                 return glow + BbtsHorizonBand(d, sky, sunCol) + BbtsSkyWarm(d, sky) + BbtsNightGlow(d);
@@ -117,10 +119,11 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 // The sky gradient — the camera clears to the horizon's colour (the haze fades the far land
                 // into exactly that), and the zenith colour comes in with the height above the horizon. A window stays
                 // clear around the sun: its disc is drawn before this dome and must not be veiled.
-                float zenith = _Sc_SkyZenith.a * _Brightness * BbtsZenithRise(d.y);
+                float3 low = BbtsSkyDip(d);
+                float zenith = _Sc_SkyZenith.a * _Brightness * BbtsZenithRise(low.y);
                 zenith *= 1.0 - pow(saturate(dot(d, normalize(_Sc_SunDir.xyz))), 12.0);
                 // Across from the sun the sky's second, cooler hue lies over it, under the zenith's colour.
-                float4 cool = BbtsSkyCool(d, _Sc_Sky.rgb);
+                float4 cool = BbtsSkyCool(low, _Sc_Sky.rgb);
                 cool.a *= _Brightness;
                 half4 col;
                 col.rgb = Scatter(d) * (_Brightness * (1.0 - cool.a)) + cool.rgb * (cool.a * (1.0 - zenith)) + _Sc_SkyZenith.rgb * zenith;
@@ -272,7 +275,7 @@ Shader "BlocksBeyondTheStars/Atmosphere"
                 {
                     if (_Ranges > 1.5)
                     {
-                        return ThinGlow(d);
+                        return ThinGlow(BbtsSkyDip(d));
                     }
 
                     // A real branch: `a ? b : c` works out both, and the clip of the one cut its shape out of the other.

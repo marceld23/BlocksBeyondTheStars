@@ -70,6 +70,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             #include "SkyDepth.hlsl"
             #include "OrbitBody.hlsl"
             #include "AtmosphereCommon.hlsl" // the parts of the sky, for GreatBody
+            #include "FarBend.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
@@ -203,6 +204,7 @@ Shader "BlocksBeyondTheStars/SkyBodyPhase"
             {
                 float3 sky = _Sc_Sky.rgb;
                 float halo = saturate(dot(d, normalize(_Sc_FogSunDir.xyz + float3(0.0, 1e-4, 0.0))));
+                d = BbtsSkyDip(d);
                 float zenith = _Sc_SkyZenith.a * BbtsZenithRise(d.y) * (1.0 - pow(halo, 12.0));
                 float4 cool = BbtsSkyCool(d, sky);
                 float3 low = BbtsHorizonBand(d, sky, _Sc_Light.rgb) + BbtsSkyWarm(d, sky) + BbtsNightGlow(d);

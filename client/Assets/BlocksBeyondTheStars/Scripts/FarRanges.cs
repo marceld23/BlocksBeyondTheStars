@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Client.FarTerrain;
 using UnityEngine;
 
@@ -41,6 +42,7 @@ namespace BlocksBeyondTheStars.Client
 
         private static readonly int RangesId = Shader.PropertyToID("_Ranges");
         private static readonly int DepthOnId = Shader.PropertyToID("_DepthOn");
+        private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
 
         private readonly float[] _asked = new float[Directions]; // the round being asked
         private readonly float[] _goal = new float[Directions];  // the last complete one
@@ -123,6 +125,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float clear = open && _known && !LookProbe.RangesOff ? Shader.GetGlobalVector(AirFarId).w : 0f; // the air's own clearness (Sky.Mist.cs)
+            float air = AirSkyRules.Air(Game.Views.FarSight is { } sight ? sight.Space01 : 0f); // up in a ship they go with the glow of the air
+            clear *= air;
             _ring.enabled = clear > 0.02f;
             if (!_ring.enabled)
             {
@@ -130,6 +134,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            _material.SetFloat(BrightnessId, air); // the sky they are made of is the dome's
             Publish(source, clear);
             Draw(1f);
         }
@@ -230,7 +235,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void Publish(FarTerrainSource source, float clear)
         {
-            float eye = Camera.transform.position.y;
+            float eye = Camera.transform.position.y + FarSightView.DropAtDistance(_askedRange); // the land before them has sunk by so much
             for (int i = 0; i < Directions; i++)
             {
                 _now[i] = Mathf.MoveTowards(_now[i], _goal[i], Time.deltaTime * 0.08f);
@@ -252,7 +257,7 @@ namespace BlocksBeyondTheStars.Client
             // Only for the former three ranges, which stand on the level line: seen from high above they sink with the land before them.
             // On an ordinary summit they stay. The closed rows stand on the land's own edge and need none of it.
             float above = eye - planet.BaseHeight - planet.Amplitude - 110f;
-            Shader.SetGlobalFloat(SinkId, Mathf.Clamp(above / (1.4f * Game.FarView.ActiveRange), 0f, 0.5f));
+            Shader.SetGlobalFloat(SinkId, Mathf.Max(Mathf.Clamp(above / (1.4f * Game.FarView.ActiveRange), 0f, 0.5f), FarSightView.Bend.DipSlope));
         }
 
         /// <summary>How far this kind of land rises in peaks (1) rather than in flat tables (0).</summary>

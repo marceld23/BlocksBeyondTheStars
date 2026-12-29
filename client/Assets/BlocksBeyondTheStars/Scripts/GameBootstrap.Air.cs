@@ -17,5 +17,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>How far the finished land reaches (blocks). On foot it is the far view's whole range.</summary>
         public int FarSightNow => Views.FarSight is { } s ? s.Range : FarView != null ? FarView.ActiveRange : 0;
+
+        /// <summary>Where the last land ends that is drawn (blocks): the finished land, or the planet's map under it.</summary>
+        public int FarLandEndNow => Views.FarSight is { } s ? s.LandEnd : FarView != null ? FarView.ActiveRange : 0;
+
+        /// <summary>How far the haze lets the player see (blocks), 0 without far land. On foot it is the far view's whole range.</summary>
+        public int HazeSightNow => Views.FarSight is { } s ? s.HazeSight : FarView != null ? FarView.ActiveRange : 0;
     }
 }
