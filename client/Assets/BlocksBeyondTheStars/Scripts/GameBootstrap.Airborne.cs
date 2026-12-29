@@ -34,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
         {
             Network.JoinAccepted += m => Air.OnJoin(m);
             Network.Disconnected += () => Air.Reset();
+            PageCloseGuard.Watch(this);
             Network.AtmosphereEntryStateReceived += m => Air.OnEntry(m);
             Network.WorldLoadProgressReceived += m => Air.OnProgress(m);
             Network.AirborneStateReceived += m =>

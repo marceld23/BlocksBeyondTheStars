@@ -85,6 +85,8 @@ public sealed class PadControlNamesTests
         Assert.Equal(3, Stock.Value["ToggleThirdPerson"]); // Y
         Assert.Equal(8, Stock.Value["ContextActions"]);    // left-stick click
         Assert.Equal(4, Stock.Value["FlightTargetNext"]);  // LB
+        Assert.Equal(0, Stock.Value["AirAscend"]);         // A, #4794
+        Assert.Equal(1, Stock.Value["AirDescend"]);        // B
     }
 
     [Fact]

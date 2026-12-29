@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// the radar and the compass (≡ and the flight VIEW used to cover them), the toast lane (VEGA's NEXT sat on it), VEGA's
 /// speech panel (under UP / DOWN / RUN, the gear strip on her continue pill), the right column's cards (under the action
 /// buttons), the gear strip itself and the opened chat window. Checked on a 16:9 tablet, 20:9 and 19.5:9 phones, a 4:3
-/// iPad and a 16:10 tablet, at UI scale 0.8, 1 and 1.25, on foot, in flight and on a speeder.
+/// iPad and a 16:10 tablet, at UI scale 0.8, 1 and 1.25, on foot, in flight, on a speeder and over a planet.
 /// </summary>
 public sealed class TouchHudLayoutTests
 {
@@ -31,7 +31,7 @@ public sealed class TouchHudLayoutTests
 
     private static readonly float[] Scales = { 0.8f, 1f, 1.25f };
 
-    private static readonly TouchCluster[] Contexts = { TouchCluster.OnFoot, TouchCluster.Flight, TouchCluster.Speeder };
+    private static readonly TouchCluster[] Contexts = { TouchCluster.OnFoot, TouchCluster.Flight, TouchCluster.Speeder, TouchCluster.Air };
 
     public static TheoryData<float, float, float, TouchCluster> Everything()
     {

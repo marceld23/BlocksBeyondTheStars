@@ -393,6 +393,10 @@ namespace BlocksBeyondTheStars.Client
             // (InputMap.ContextPressIsBoost). A is idle at the helm (it jumps on foot and lifts the suit on a spacewalk).
             InputAction.FlightBoost => BtnL3,
             InputAction.FlightRoll => BtnA,
+            // #4794: up and down over a planet, where the same two buttons lift and lower on a spacewalk. Neither is a roll or a
+            // jump there; the A or B that closed a menu does nothing (InputMap.Air.cs).
+            InputAction.AirAscend => BtnA,
+            InputAction.AirDescend => BtnB,
             _ => KeyCode.None,
         };
 
