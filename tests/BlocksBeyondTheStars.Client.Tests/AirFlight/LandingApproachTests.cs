@@ -132,6 +132,44 @@ public sealed class LandingApproachTests
         Assert.True(trip.LongestStep <= 130f * Frame, $"{trip.LongestStep} blocks in a frame");
     }
 
+    /// <summary>E in fast flight over level ground: the answer names the place the ship has just passed. It brakes, turns and comes
+    /// back; it does not stop like against a wall.</summary>
+    [Theory]
+    [InlineData(65f, 3f, 60)]
+    [InlineData(65f, 5f, 60)]
+    [InlineData(65f, 8f, 60)]
+    [InlineData(65f, 3f, 144)]
+    [InlineData(65f, 5f, 144)]
+    [InlineData(65f, 8f, 144)]
+    [InlineData(100f, 3f, 60)]
+    [InlineData(100f, 5f, 60)]
+    [InlineData(100f, 8f, 60)]
+    [InlineData(100f, 3f, 144)]
+    [InlineData(100f, 5f, 144)]
+    [InlineData(100f, 8f, 144)]
+    public void InFastFlight_JustPastThePlace_ItBrakesCalmly(float speed, float past, int fps)
+    {
+        const float hardest = 170f; // blocks per second, in a second: a little more than the brake of the flight model
+        var land = new TestLand(World, (_, _) => 20f);
+        var rest = (300f, 20f, 250f);
+        var ship = new LandingApproach();
+        var heights = new FlightHeights(land, World);
+        float frame = 1f / fps, seconds = 0f, worst = 0f, vx = 0f, vz = speed;
+        ship.Begin(new AirPose(300f, 60f, 250f + past, 0f, speed: speed), rest, HullHeight, World);
+        for (; seconds < 30f && ship.Step != ApproachStep.Hang; seconds += frame)
+        {
+            var before = ship.Pose;
+            ship.Advance(heights, AtmosphereFlightRules.LimitsFor(FlightTier.Desktop, false), 1f, false, HalfWidth, HalfLength, 0f, 5000f, frame, 0.1f);
+            var (nx, nz) = ((ship.Pose.X - before.X) / frame, (ship.Pose.Z - before.Z) / frame);
+            worst = Math.Max(worst, MathF.Sqrt(((nx - vx) * (nx - vx)) + ((nz - vz) * (nz - vz))));
+            (vx, vz) = (nx, nz);
+        }
+
+        EndsAsTheFilmBegins(ship, rest, HullHeight);
+        Assert.True(worst <= hardest * frame, $"{worst} blocks per second in one frame");
+        Assert.True(seconds < 20f, $"{seconds} s");
+    }
+
     [Fact]
     public void InAPause_TheShipStandsStill()
     {

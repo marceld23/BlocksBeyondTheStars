@@ -158,6 +158,44 @@ public sealed class LandingRunTests : IDisposable
         Assert.Equal(PadApproachKinds.Cancel, Last<PadApproachIntent>().Kind);
     }
 
+    /// <summary>The world was held in the moment the ship asked: the server heard nothing.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AfterAPause_TheShipAsksOnceMoreToBePutDown(bool pad)
+    {
+        if (pad)
+        {
+            _run.AskPad(LandingPadRef.Old(3));
+            _run.OnReservation(Yes(3));
+        }
+        else
+        {
+            FlyTo(10f);
+        }
+
+        int Downs() => _wire.Sent.Count(m => m is LandHereIntent { TouchDown: true } or PadApproachIntent { Kind: PadApproachKinds.TouchDown });
+        _run.HearPause(true);
+        _run.HearPause(false);
+        Assert.Equal(0, Downs()); // on its way there is nothing to repeat
+        _run.AskTouchDown();
+        _run.HearPause(false);
+        Assert.Equal(1, Downs());
+        for (int i = 0; i < 5; i++)
+        {
+            _run.HearPause(true);
+        }
+
+        Assert.Equal(1, Downs());
+        for (int i = 0; i < 5; i++)
+        {
+            _run.HearPause(false);
+        }
+
+        Assert.Equal(2, Downs());
+        Assert.False(_run.CanCancel);
+    }
+
     [Fact]
     public void ALongWay_KeepsItsPlace_AndTheAnswerChangesNothing()
     {

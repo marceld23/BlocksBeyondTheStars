@@ -203,8 +203,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 Say(_landing.Pad != null ? FlightSymbol.Pad : FlightSymbol.Check, "ui.air.landing");
             }
-            else if (_landing.Phase == LandingPhase.Asking && _landing.Waited >= LandingRun.SearchingAfter)
+            else if (_landing.Waited >= LandingRun.SearchingAfter)
             {
+                // Also while the ship hangs there: when its place was lost in the last moment, the server looks for another one.
                 Say(FlightSymbol.Wait, "ui.air.searching");
             }
         }

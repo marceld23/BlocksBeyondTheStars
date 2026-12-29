@@ -132,7 +132,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (!Game.Airborne)
             {
-                return HoldAfterTheFlight();
+                return HoldAfterTheFlight(Game.WorldDeltaTime);
             }
 
             if (!_active)
@@ -190,7 +190,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The server's last word on the flight and what comes next may arrive in different frames. Until then ship and
         /// camera stand still; nobody falls out of the sky.</summary>
-        private bool HoldAfterTheFlight()
+        /// <param name="dt">The time that counts as held: the frame's, and 0 for a second look in the same frame.</param>
+        private bool HoldAfterTheFlight(float dt)
         {
             if (!_active)
             {
@@ -201,7 +202,7 @@ namespace BlocksBeyondTheStars.Client
             var next = FlightReleaseRule.Decide(Game.SpaceViewActive, Player.AwaitsGround, Game.InSpace, _held);
             if (next == FlightRelease.Keep)
             {
-                _held += Game.AwaitingRespawnConfirm ? 0f : Game.WorldDeltaTime; // the choice of a respawn takes as long as it takes
+                _held += Game.AwaitingRespawnConfirm ? 0f : dt; // the choice of a respawn takes as long as it takes
                 PlacePlayer();
                 Show(0f);
                 return true;
@@ -212,7 +213,7 @@ namespace BlocksBeyondTheStars.Client
                 // The body is at its place already and lets the ground come; the picture stays up here until the film can take it.
                 Player.RideShip();
                 Game.PlayerPosition = Player.transform.position;
-                _held += Game.WorldDeltaTime;
+                _held += dt;
                 Show(0f);
                 return true;
             }
@@ -220,6 +221,9 @@ namespace BlocksBeyondTheStars.Client
             Leave(next == FlightRelease.ToSpace);
             return false;
         }
+
+        /// <summary>Looks once more, later in the same frame, whether the picture can be given away now.</summary>
+        internal void LetGoIfReady() => HoldAfterTheFlight(0f);
 
         /// <summary>A landing whose film cannot begin yet, because the parked ship is not in the scene: a slow machine may need a few
         /// frames for it.</summary>
