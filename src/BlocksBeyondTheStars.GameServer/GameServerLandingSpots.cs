@@ -1,6 +1,13 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Flight;
+using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -52,12 +59,303 @@ public sealed partial class GameServer : ILandingSpotHost
 
     private bool IsActiveWorld(string bodyId) => string.Equals(bodyId, _world.LocationId, System.StringComparison.Ordinal);
 
+    // ---------------- A ship is placed ----------------
+
     /// <summary>Checks a held free spot again before the ship is placed on it: it stays, moves to a better one close by, or the ship
     /// goes to an old pad. Any other pad comes back unchanged.</summary>
-    private LandingPad SettleFreeSpot(PlayerSession session, LandingPad pad, SpaceStructure ship) => pad;
-
-    /// <summary>People and empty vehicles under a ship that was just put down are set to its edge.</summary>
-    private void PushPeopleFromUnderShip(LandedShip rec, string ownerId)
+    private LandingPad SettleFreeSpot(PlayerSession session, LandingPad pad, SpaceStructure ship)
     {
+        if (!pad.FreeSpot || session.AssignedFreeSpot is not { } spot || _landingSpotSystem.StillStands(spot, ship, session.State.PlayerId))
+        {
+            return pad;
+        }
+
+        string text = "@srv.flight.spot_moved";
+        if (_landingSpotSystem.BestNear(session, LandingSpotSystem.SizeOf(ship), spot.X, spot.Z, LandingSpotRules.FarRadius, session.State.PlayerId) is { } better)
+        {
+            session.HoldFreeSpot(better);
+        }
+        else
+        {
+            text = "@srv.flight.spot_gone_pad";
+            session.HoldPad(System.Math.Max(0, PreferredFreePadIndex(_world.LocationId, _landingPads, session.State.PlayerId)));
+        }
+
+        _log.Info($"The ship of '{session.State.Name}' cannot stand at ({spot.X}, {spot.DeckY}, {spot.Z}) on '{_world.LocationId}' any more: {text}.");
+        _landingSpotSystem.TellAboutTheMove(session, text);
+        var place = PlayerPad(session);
+        if (session.InJoinPlacement && session.State.AboardShip)
+        {
+            // Saved aboard: who wakes up does so in the ship, not where it stood. Everywhere else the placing code moves the player.
+            var origin = new Vector3i(place.CenterX - (ship.Width / 2), HullSurfaceY(place.CenterX, place.CenterZ, ship.Width, ship.Length) + 1,
+                place.CenterZ - (ship.Length / 2));
+            session.State.Position = ShipArrival.PointOf(ship, origin, _content);
+        }
+
+        return place;
     }
+
+    /// <summary>What follows after a ship was placed: its owner hears that it had to move, and its gear follows its hull.</summary>
+    private void TickParkedShips()
+    {
+        foreach (var session in JoinedInActiveWorld())
+        {
+            _landingSpotSystem.TellWhatWaits(session);
+        }
+
+        TickLandingGear();
+    }
+
+    /// <summary>The ship stands: its legs and ramp come out, and nobody stays under it.</summary>
+    private void PutOutGear(LandedShip rec, string ownerId, LandingBox before)
+    {
+        RefreshLandingGear(ownerId, rec);
+        PushPeopleFromUnderShip(rec, ownerId, before);
+    }
+
+    /// <summary>People and empty vehicles where a ship was just put down are set to its edge, so nobody is stuck under or inside it.
+    /// <paramref name="before"/> = where it stood until now: a ship that only is placed again moves nobody.</summary>
+    private void PushPeopleFromUnderShip(LandedShip rec, string ownerId, LandingBox before)
+    {
+        var hull = LandingSpotSystem.BoxOf(rec);
+        if (hull == before || IsShipInteriorLoc(_world.LocationId))
+        {
+            return;
+        }
+
+        foreach (var session in JoinedInActiveWorld().ToList())
+        {
+            // The owner in the hull is seated by the code that placed the ship.
+            bool seated = session.State.PlayerId == ownerId && (session.State.AboardShip || session.State.Position.Y >= hull.MinY);
+            if (!seated && !session.Spectating && !OffGround(session) && InTheWay(hull, session.State.Position))
+            {
+                var beside = BesideHull(hull, session.State.Position);
+                if (session.InJoinPlacement)
+                {
+                    session.State.Position = beside; // their client hears where they are with the join
+                    continue;
+                }
+
+                session.AwaitingSpawnAdopt = true; // the client's last steps under the ship do not count any more
+                SnapPlayerTo(session, beside, string.Empty);
+            }
+        }
+
+        bool moved = false;
+        foreach (var vehicle in _speeders)
+        {
+            var at = new Vector3f(vehicle.Rec.X, vehicle.Rec.Y, vehicle.Rec.Z);
+            if (vehicle.DriverId.Length == 0 && InTheWay(hull, at))
+            {
+                var beside = BesideHull(hull, at);
+                (vehicle.Rec.X, vehicle.Rec.Y, vehicle.Rec.Z) = (beside.X, beside.Y, beside.Z);
+                moved = true;
+            }
+        }
+
+        if (moved)
+        {
+            BroadcastSpeeders();
+        }
+    }
+
+    /// <summary>Whether somebody at this position is in a hull or right under it. Who is in a cellar, with ground over the head, is not.
+    /// </summary>
+    private bool InTheWay(LandingBox hull, Vector3f at)
+    {
+        if (!InBox(hull with { MinY = hull.MinY - 1 - LandingSpotRules.StrutClearance - LandingSpotRules.MaxStep }, at))
+        {
+            return false;
+        }
+
+        var cell = at.ToBlock();
+        for (int y = cell.Y + 1; y < hull.MinY; y++)
+        {
+            if (SolidWorldBlockAt(WorldConstants.CanonicalBlock(new Vector3i(cell.X, y, cell.Z), _world.Circumference)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Whether somebody at this position touches the box, half a block around it included. Both seams wrap.</summary>
+    private bool InBox(LandingBox box, Vector3f at)
+    {
+        const float body = 0.5f;
+        double dx = WorldConstants.WrapDeltaX(at.X - ((box.MinX + box.MaxX + 1) / 2.0), _world.Circumference);
+        double dz = WorldConstants.WrapDeltaZ(at.Z - ((box.MinZ + box.MaxZ + 1) / 2.0), _world.Circumference);
+        return System.Math.Abs(dx) < ((box.MaxX - box.MinX + 1) / 2.0) + body && System.Math.Abs(dz) < ((box.MaxZ - box.MinZ + 1) / 2.0) + body
+            && at.Y >= box.MinY && at.Y <= box.MaxY + 1;
+    }
+
+    /// <summary>The nearest place to stand around a hull; on its roof when there is none (an island no wider than the ship).</summary>
+    private Vector3f BesideHull(LandingBox hull, Vector3f from)
+    {
+        const int reach = 8, up = 3;
+        for (int ring = 1; ring <= reach; ring++)
+        {
+            Vector3f? best = null;
+            var around = hull.Grown(ring);
+            for (int x = around.MinX; x <= around.MaxX; x++)
+            {
+                bool side = x == around.MinX || x == around.MaxX;
+                for (int z = around.MinZ; z <= around.MaxZ; z += side ? 1 : around.MaxZ - around.MinZ)
+                {
+                    if (StandingIn(x, z) is { } spot && (best is not { } b || WrapDistSq(from, spot) < WrapDistSq(from, b)))
+                    {
+                        best = spot;
+                    }
+                }
+            }
+
+            if (best is { } found)
+            {
+                return found;
+            }
+        }
+
+        return new Vector3f(from.X, hull.MaxY + 1, from.Z);
+
+        Vector3f? StandingIn(int x, int z)
+        {
+            var cell = WorldConstants.CanonicalBlock(new Vector3i(x, 0, z), _world.Circumference);
+            for (int y = hull.MinY + up; y >= hull.MinY - LandingSpotRules.MaxStep - up; y--)
+            {
+                if (StandableSpot(cell.X, y, cell.Z) is { } spot)
+                {
+                    return spot;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    // ---------------- What the landing asks of the world ----------------
+
+    ILandingGroundReader ILandingSpotHost.ReadGround(LandingCell[] kinds, bool load) => new LandingGroundReader(this, kinds, load);
+
+    LandingShip ILandingSpotHost.MeasureShip(PlayerSession session)
+    {
+        var served = _current;
+        SetCurrent(session); // a ship is built from the one under the cursor
+        var size = LandingSpotSystem.SizeOf(BuildShipStructure(session.State.PlayerId));
+        if (served is not null)
+        {
+            SetCurrent(served);
+        }
+
+        return size;
+    }
+
+    int? ILandingSpotHost.GuessGround(int x, int z)
+    {
+        int surface = _generator.SurfaceHeight(_world.Planet, x, z), island = _generator.FloatingIslandTop(_world.Planet, x, z);
+        return island > surface ? island : surface < _generator.SeaLevel(_world.Planet) ? null : surface;
+    }
+
+    StructureFootprints ILandingSpotHost.Footprints => Footprints;
+
+    bool ILandingSpotHost.NearCity(LandingBox box, int margin)
+        => _world.Planet.CityWorld.Length > 0
+            && _worlds.Active.CityFootprints.Any(city => box.Near(city.MinX, city.MinZ, city.MaxX, city.MaxZ, margin, _world.Circumference));
+
+    bool ILandingSpotHost.NearPad(LandingBox box, int margin)
+    {
+        if (_landingPads.Count == 0)
+        {
+            BuildLandingPads();
+        }
+
+        return _landingPads.Any(pad => Near(pad.CenterX, pad.CenterZ, pad.Radius))
+            || CellPads.Any(pad => pad.Planet == _world.LocationId && Near(pad.Cell.X, pad.Cell.Z, BasePadRules.HalfSize));
+
+        bool Near(int x, int z, int half) => box.Near(x - half, z - half, x + half, z + half, margin, _world.Circumference);
+    }
+
+    string? ILandingSpotHost.ProtectedCell(PlayerSession session, Vector3i cell) => ProtectedCellRefusal(session, cell, padCounts: false);
+
+    bool ILandingSpotHost.BuiltByOthers(PlayerSession session, LandingBox box)
+    {
+        var own = new HashSet<string>(StarChartAllyIds(session.State.PlayerId), System.StringComparer.Ordinal) { session.State.PlayerId };
+        var passable = HullPassableIds();
+        return AnyCanonicalBox(new Vector3i(box.MinX, box.MinY, box.MinZ), new Vector3i(box.MaxX, box.MaxY, box.MaxZ),
+            (min, max) => _repo.HasBlocksBuiltByOthers(_world.LocationId, min, max, passable, own));
+    }
+
+    bool ILandingSpotHost.SomebodyIn(PlayerSession session, LandingBox box)
+        => JoinedInActiveWorld().Any(other => other != session && !other.Spectating && !OffGround(other) && InBox(box, other.State.Position))
+            || _speeders.Any(v => v.OwnerId != session.State.PlayerId && InBox(box, new Vector3f(v.Rec.X, v.Rec.Y, v.Rec.Z)));
+
+    /// <summary>The nearest free old pad, one in lava last. A pad this pilot has reserved already stays the one.</summary>
+    LandingGuide? ILandingSpotHost.GuideToPad(PlayerSession session, LandingShip ship)
+    {
+        if (_landingPads.Count == 0)
+        {
+            BuildLandingPads();
+        }
+
+        string id = session.State.PlayerId;
+        var order = _landingPads.OrderBy(pad => session.Flight.Reserves(pad.Index, _uptime) ? 0 : pad.Molten ? 2 : 1)
+            .ThenBy(pad => WrapDistSq(session.State.Position, new Vector3f(pad.CenterX, session.State.Position.Y, pad.CenterZ)))
+            .ToList();
+        foreach (var pad in order)
+        {
+            if (PadOccupiedByOther(_world.LocationId, pad.Index, id) || CommunalPadClosed(_world.LocationId, pad, id))
+            {
+                continue;
+            }
+
+            var reservation = ReservePad(session, pad.Index, basePad: null);
+            if (reservation.Ok)
+            {
+                return new LandingGuide { Kind = LandingGuideKinds.Pad, PadIndex = pad.Index, X = reservation.X, Y = reservation.Y, Z = reservation.Z };
+            }
+
+            if (reservation.Reason.Length == 0)
+            {
+                // Nobody keeps reservations: the way there all the same.
+                return new LandingGuide
+                {
+                    Kind = LandingGuideKinds.Pad,
+                    PadIndex = pad.Index,
+                    X = pad.CenterX - (ship.Width / 2) + (ship.Width / 2f),
+                    Y = HullSurfaceY(pad.CenterX, pad.CenterZ, ship.Width, ship.Length) + 1,
+                    Z = pad.CenterZ - (ship.Length / 2) + (ship.Length / 2f),
+                };
+            }
+        }
+
+        return null;
+    }
+
+    void ILandingSpotHost.LandOnSpot(PlayerSession session, FreeLandingSpot spot)
+    {
+        session.HoldFreeSpot(spot);
+        LandFromAir(session, GameEventKeys.AirLandedFree);
+    }
+
+    /// <summary>Test seam: the ship has left the ground and hangs over this world.</summary>
+    internal void HoverForTest(PlayerSession session, Vector3f at, float speed = 0f)
+    {
+        Serve(session);
+        RemoveLandedShip(session);
+        session.Flight.Phase = AirFlightPhase.Airborne;
+        session.Flight.Speed = speed;
+        session.State.AboardShip = true;
+        session.State.Position = at;
+    }
+
+    /// <summary>Test seam: places the player's ship on this world as a join, a respawn or a change of ship does.</summary>
+    internal void ReparkForTest(PlayerSession session)
+    {
+        Serve(session);
+        session.Flight.Phase = AirFlightPhase.None;
+        PlaceLandedShip();
+    }
+
+    /// <summary>Test seam: the system itself, for its checks and what they cost.</summary>
+    internal LandingSpotSystem LandingSpotsForTest => _landingSpotSystem;
 }

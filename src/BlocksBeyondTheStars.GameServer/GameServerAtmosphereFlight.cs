@@ -56,5 +56,6 @@ public sealed partial class GameServer : IAtmosphereFlightHost
         }
 
         TickReservations();
+        TickParkedShips();
     }
 }

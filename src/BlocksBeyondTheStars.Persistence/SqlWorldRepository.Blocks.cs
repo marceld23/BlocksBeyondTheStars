@@ -130,15 +130,27 @@ public abstract partial class SqlWorldRepository
     }
 
     public bool HasPlayerBuiltBlocks(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable)
+        => HasBlocksBuiltByOthers(planet, min, max, passable, System.Array.Empty<string>());
+
+    public bool HasBlocksBuiltByOthers(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable, IReadOnlyCollection<string> ownPlayerIds)
     {
         // The id list holds integers the server built itself (never player text), so it is inlined like ListBlockEditsMatching's;
         // the box and the planet stay parameters. #3176: a cell still holding the weather snow (or festival deposit) it tracks is the sky's.
         string except = passable.Count == 0 ? "-1" : string.Join(",", passable.Select(b => ((int)b).ToString(CultureInfo.InvariantCulture)));
+        string notOwn = ownPlayerIds.Count == 0 ? string.Empty
+            : "AND owner_id NOT IN (SELECT id FROM player_ref WHERE name IN (" +
+              string.Join(",", Enumerable.Range(0, ownPlayerIds.Count).Select(i => "@o" + i.ToString(CultureInfo.InvariantCulture))) + ")) ";
         lock (_gate)
         {
             using var cmd = Connection.CreateCommand();
+            int next = 0;
+            foreach (string own in ownPlayerIds)
+            {
+                cmd.AddParameter("@o" + (next++).ToString(CultureInfo.InvariantCulture), own);
+            }
+
             cmd.CommandText = "SELECT 1 FROM block_edit WHERE planet = @p AND owner_id <> 0 AND block <> 0 " +
-                              $"AND block NOT IN ({except}) " +
+                              $"AND block NOT IN ({except}) " + notOwn +
                               "AND x BETWEEN @minx AND @maxx AND y BETWEEN @miny AND @maxy AND z BETWEEN @minz AND @maxz " +
                               "AND NOT EXISTS (SELECT 1 FROM weather_deposit d WHERE d.planet = block_edit.planet AND d.x = block_edit.x AND d.y = block_edit.y AND d.z = block_edit.z AND d.block = block_edit.block) LIMIT 1;";
             cmd.AddParameter("@p", planet);
