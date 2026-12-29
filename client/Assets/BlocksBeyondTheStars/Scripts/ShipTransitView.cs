@@ -164,6 +164,7 @@ namespace BlocksBeyondTheStars.Client
                 var voxel = ShipMeshBuilder.BuildVoxelShip(Game, root.transform, design, out _, hull);
                 if (voxel != null)
                 {
+                    ShipHatchDoor.BuildAll(voxel.transform, Game.Content, design); // the doorways are air in the design
                     OpenCockpitPilot.Attach(voxel, Game.Content, design)?.OtherOnTheGround(fx.PlayerId).Show(true); // #4785
                     // #2162: fire + glow at the ship's engines (the voxel ship sits unscaled at the root's origin).
                     exhausts = ShipMeshBuilder.ExhaustPoints(Game.Content, design);

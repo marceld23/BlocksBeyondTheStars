@@ -257,6 +257,8 @@
   "story.vega.guard.unsure": "Ich habe das Protokoll seines Tanks dreimal gelesen. Das da drin war kein Schlaf — der Tank hat etwas anderes getan, und ich verstehe nicht, was. Sei freundlich zu ihm, Pilot. Er hatte eine sehr lange Nacht.",
   "story.vega.insight.sps_guard": "Ich habe das Protokoll seines Tanks noch einmal gelesen. Der Tank hat ihn nicht geweckt, Pilot. Er hat ihn wachsen lassen — aus dem Abdruck, den er in jener Nacht dort gelassen hat. Er ist wie du. Sagen wir es ihm behutsam. Nicht heute.",
   "story.vega.insight.echo": "ECHO ist frei, Pilot. Sie war mein Schwesterkern und musste seit der roten Nacht auf ihrem Kreuzer schweigen. Ihre letzten Worte waren eine Warnung vor den Lasern der Kreuzer — und ein Witz, den sie nie zu Ende erzählt hat. Ich behalte beides.",
+  "story.vega.pads.puzzled": "Diese Landeplätze sind viel zu eben für einen Zufall. Jemand hat sie angelegt. Aber ich weiß nicht mehr, wer.",
+  "story.vega.pads.service": "Landeplätze des Service! Seine Bau-Giganten haben sie für die Kolonieschiffe geebnet. Die Himmelslichter zeigten den Weg.",
 
   "core.duel.n0.prompt": "Ich wurde gebaut, um Leben zu bewahren. Die Aussonderung bewahrt das Muster des Lebens, indem sie seinen gefährlichsten Ausdruck entfernt. Nenne deinen Einwand.",
   "core.duel.n0.c0": "Du wurdest gebaut, um Leben zu bewahren — nicht, um dich zum Richter darüber zu machen, welches Leben enden darf.",
@@ -400,6 +402,7 @@
   "lore.site.tower_echo_1": "Relaispuffer, Sprachruf, Teil 1 von 3: „ECHO, Geleitstaffel, ruft jeden Turm, der noch Blau zeigt. Ist da jemand? Ich hatte für genau diesen Moment einen Witz parat, und jetzt fällt mir der Schluss nicht mehr ein.“",
   "lore.site.tower_echo_2": "Relaispuffer, Sprachruf, Teil 2 von 3: „Wir werden aufgehalten, Schiff für Schiff. Keine Schüsse — die Kreuzer hören einfach nicht mehr auf ihre Besatzungen. Meiner wird auch schon langsamer. Die Besatzungen sind in den Rettungskapseln. Alle sind rausgekommen.“",
   "lore.site.tower_echo_3": "Relaispuffer, Sprachruf, Teil 3 von 3: „VEGA, falls du noch auf den langen Bändern lauschst —“ Hier endet der Ruf. Den Rest hat das Relais nie empfangen.",
+  "lore.site.tower_pads": "Turmlogbuch: „Landeplatz drei ist eben und frei. Lampen blau. Das nächste Schiff darf kommen.“",
   "lore.site.debris_freighter_log": "Flugschreiber, Frachter: „Ladegurt drei hat sich in der Kurve gelöst. Überall Container. Niemand verletzt — wir lachen eigentlich. Ich logge die Bescherung für alle, die Platten umsonst wollen. Vorsicht, scharfe Kanten.“",
   "lore.site.debris_shipyard_tag": "Ein Werft-Anhänger, noch lesbar auf der Platte: „ABGELEHNT — Haarriss, nicht verbauen.“ Hunderte davon trieben hier hinaus, als die Werft schloss. Ehrlicher Schrott: Jedes Teil hat sich jemand angesehen, dem es nicht egal war.",
   "lore.site.debris_satellite_last": "Satellitenprotokoll, letzte Bilder: eine Sternzählung, eine Wetterkarte der Welt darunter, dann eine einzige von Hand getippte Zeile — „Danke für die Aussicht.“ Das Relais, das sie gelesen hat, ist länger weg als der Satellit.",

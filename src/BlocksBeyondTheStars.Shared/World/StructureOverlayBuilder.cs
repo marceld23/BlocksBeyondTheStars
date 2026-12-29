@@ -89,17 +89,18 @@ public sealed class StructureOverlayBuilder
     }
 
     /// <summary>The overlay: the touched chunks in ascending (X, Y, Z) order, each chunk's cells in ascending local index.</summary>
-    public StructureOverlay Build()
+    public StructureOverlay Build() => new(BuildChunks().ToList());
+
+    /// <summary>The overlay's chunks in its order, each built when it is asked for (for a stamp that packs a big building bit by
+    /// bit). Nothing may be written meanwhile.</summary>
+    public IEnumerable<StructureOverlayChunk> BuildChunks()
     {
         var coords = _chunks.Keys.ToList();
         coords.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Z.CompareTo(b.Z));
-        var chunks = new List<StructureOverlayChunk>(coords.Count);
         foreach (var coord in coords)
         {
-            chunks.Add(BuildChunk(coord, _chunks[coord]));
+            yield return BuildChunk(coord, _chunks[coord]);
         }
-
-        return new StructureOverlay(chunks);
     }
 
     /// <summary>One chunk's runs: consecutive written cells with one value merge.</summary>

@@ -93,12 +93,17 @@ internal sealed partial class StructureRuiner
     /// took <see cref="SpotShareBase"/> + strength × <see cref="SpotShareStrength"/> of its takeable blocks. Each ball is centred
     /// on a block the decay may take (so it always bites the hull) — in a thin slice only with the share of material that slice
     /// holds — and its face is noise-shaped.</summary>
-    private void GiantCollapse()
+    private IEnumerable<int> GiantCollapse()
     {
-        var centres = TakeableBlocks();
+        var centres = new List<int>();
+        foreach (int cut in Parts(_g.Blocks.Length, (from, to) => TakeableBlocks(from, to, centres)))
+        {
+            yield return cut;
+        }
+
         if (centres.Count == 0)
         {
-            return;
+            yield break;
         }
 
         int maxR = System.Math.Clamp(IntCubeRoot((long)_g.W * _g.H * _g.L) / 9, 3, 14);
@@ -112,16 +117,16 @@ internal sealed partial class StructureRuiner
             if (U(LaneGiantSpot, k, 2, 0) < Thickness(x, z))
             {
                 taken += ShapedBall(x, y, z, minR + (int)(U(LaneGiantSpot, k, 1, 0) * (maxR - minR + 1)));
+                yield return k;
             }
         }
     }
 
-    /// <summary>Every block the decay may take, as cell indices in cell order.</summary>
-    private List<int> TakeableBlocks()
+    /// <summary>Adds every block the decay may take in a part of the grid, as cell indices in cell order.</summary>
+    private void TakeableBlocks(int from, int to, List<int> cells)
     {
-        var cells = new List<int>();
         int layer = _g.H * _g.L;
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        for (int i = from; i < to; i++)
         {
             int y = (i % layer) / _g.L;
             if (_g.Blocks[i] != 0 && y >= _floor && Takeable(i / layer, y, i % _g.L))
@@ -129,8 +134,6 @@ internal sealed partial class StructureRuiner
                 cells.Add(i);
             }
         }
-
-        return cells;
     }
 
     /// <summary>A ball of radius <paramref name="r"/> whose face is shaped by value noise (the radius varies by up to a cell
@@ -182,7 +185,7 @@ internal sealed partial class StructureRuiner
     /// the stronger the decay — two (three sections) aimed at 22–40 % and 60–78 %. A plane's slab (with its lean and its face)
     /// never holds a kept cell (the stairs that join the decks): from its hashed aim it walks to the nearest clean slice in its
     /// window, else in the middle 70 % of the hull, at least a fifth of the length from the other break; with none, it is left
-    /// out. Then the bites (StructureRuiner.GiantDecay.cs) gnaw at the edges of every breach.</summary>
+    /// out. The bites (StructureRuiner.GiantDecay.cs) gnaw at the edges of every breach afterwards.</summary>
     private void HullBreaks()
     {
         bool alongX = _g.W >= _g.L;
@@ -212,8 +215,6 @@ internal sealed partial class StructureRuiner
                 }
             }
         }
-
-        GiantBites();
     }
 
     /// <summary>The slice nearest <paramref name="aim"/> (aim, aim + 1, aim − 1, …) within <paramref name="from"/>..<paramref name="to"/>
@@ -297,36 +298,33 @@ internal sealed partial class StructureRuiner
     /// the rock), more of it next to a breach; every light becomes its switched-off twin (or the options' one, or air) — or,
     /// with the options' <see cref="RuinOptions.FailingLampShare"/>, its failing twin (#4444). Never in a kept cell or a
     /// protected row.</summary>
-    private void GiantOpenings()
+    private void GiantOpenings(int x)
     {
-        for (int x = 0; x < _g.W; x++)
+        for (int y = 0; y < _g.H; y++)
         {
-            for (int y = 0; y < _g.H; y++)
+            if (Protected(y))
             {
-                if (Protected(y))
+                continue;
+            }
+
+            for (int z = 0; z < _g.L; z++)
+            {
+                int i = _g.Index(x, y, z);
+                ushort b = _g.Blocks[i];
+                if (b == 0 || _g.Keep[i])
                 {
                     continue;
                 }
 
-                for (int z = 0; z < _g.L; z++)
+                int kind = KindOf(b);
+                if (kind == 1 && y > _ground && SmashesGlass(x, y, z))
                 {
-                    int i = _g.Index(x, y, z);
-                    ushort b = _g.Blocks[i];
-                    if (b == 0 || _g.Keep[i])
-                    {
-                        continue;
-                    }
-
-                    int kind = KindOf(b);
-                    if (kind == 1 && y > _ground && SmashesGlass(x, y, z))
-                    {
-                        _g.Clear(x, y, z);
-                    }
-                    else if (kind == 2)
-                    {
-                        ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
-                        _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
-                    }
+                    _g.Clear(x, y, z);
+                }
+                else if (kind == 2)
+                {
+                    ushort off = DeadLight(x, y, z, b); // #4444: the off twin, or now and then a failing lamp
+                    _g.Set(x, y, z, off, shape: off != 0 ? _g.ShapeAt(x, y, z) : 0);
                 }
             }
         }
@@ -342,15 +340,10 @@ internal sealed partial class StructureRuiner
 
     /// <summary><see cref="RuinOptions.FreezeWater"/>: every water cell becomes ice, keeping its tint and glow — kept cells
     /// and protected rows too.</summary>
-    private void Freeze()
+    private void Freeze(int from, int to)
     {
-        if (_t.FreezeFrom == 0)
-        {
-            return;
-        }
-
         int layer = _g.H * _g.L;
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        for (int i = from; i < to; i++)
         {
             if (_g.Blocks[i] == _t.FreezeFrom)
             {

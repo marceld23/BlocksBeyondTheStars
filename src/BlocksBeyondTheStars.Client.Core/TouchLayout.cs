@@ -47,16 +47,25 @@ namespace BlocksBeyondTheStars.Client
         Exit,
         Fuel,
         SpeederFire,
+        AirLand,
+        AirPads,
+        AirUp,
+        AirDown,
+        AirTarget,
+        AirView,
+        AirMap,
+        AirBoost,
     }
 
     /// <summary>Which control context shows a control: always (<see cref="Shared"/>), on foot, in flight and on an EVA (one
-    /// cluster — the EVA pair takes the helm-only spots), or driving a speeder.</summary>
+    /// cluster — the EVA pair takes the helm-only spots), driving a speeder, or flying a ship over a planet.</summary>
     public enum TouchCluster
     {
         Shared,
         OnFoot,
         Flight,
         Speeder,
+        Air,
     }
 
     /// <summary>One touch control: its context, its anchor on the 1920 × 1080 touch canvas (0…1 per axis, uGUI style — y up),
@@ -164,6 +173,17 @@ namespace BlocksBeyondTheStars.Client
             Spec(TouchControl.Fuel, TouchCluster.Speeder, 1f, 0f, -150f, 305f, 100f, "ui.touch.fuel", "FUEL"),
             // #4504: an armed vehicle (the Guardian speeder) fires from where ATTACK stands on foot; hidden on every other vehicle.
             Spec(TouchControl.SpeederFire, TouchCluster.Speeder, 1f, 0f, -560f, 240f, 100f, "ui.touch.fire", "FIRE"),
+
+            // Over a planet (#4794): the spots of the space flight, with the verbs that count there. UP and DOWN stand a little
+            // higher and further right: a finger holds them, and ACT and the stick are always beside them.
+            Spec(TouchControl.AirLand, TouchCluster.Air, 1f, 0f, -140f, 150f, 130f, "ui.touch.land", "LAND"),
+            Spec(TouchControl.AirPads, TouchCluster.Air, 1f, 0f, -300f, 130f, 110f, "ui.touch.pads", "PADS"),
+            Spec(TouchControl.AirUp, TouchCluster.Air, 0f, 0f, 445f, 345f, 96f, "ui.touch.up", "UP"),
+            Spec(TouchControl.AirDown, TouchCluster.Air, 0f, 0f, 445f, 235f, 96f, "ui.touch.down", "DOWN"),
+            Spec(TouchControl.AirTarget, TouchCluster.Air, 1f, 0f, -290f, 265f, 110f, "ui.touch.target", "TARGET"),
+            Spec(TouchControl.AirBoost, TouchCluster.Air, 1f, 0f, -150f, 305f, 100f, "ui.touch.boost", "BOOST"),
+            Spec(TouchControl.AirView, TouchCluster.Air, 1f, 1f, -200f, -90f, 88f, "ui.touch.view", "VIEW"),
+            Spec(TouchControl.AirMap, TouchCluster.Air, 1f, 1f, -310f, -90f, 88f, "ui.touch.map", "MAP"),
         };
 
         /// <summary>Every control, in the order the touch layer builds them.</summary>

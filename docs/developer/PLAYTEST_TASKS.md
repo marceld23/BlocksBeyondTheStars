@@ -123,7 +123,8 @@ The catalogue is newer than any build. Three things keep a step from waiting for
 Hence the rule the validator enforces as an **error**: a step that waits for an event newer than v2026.11.23 needs a
 `minVersion` at or above the release that event shipped in. The table is `PlaytestEventVersions`
 (`Shared/Playtests/PlaytestCatalogValidator.Events.cs`); **a new game event a playtest may wait for gets a row
-there**. Today it holds the nine events of #3831/#3832 (first possible release: 2026.11.24):
+there**. Today it holds the nine events of #3831/#3832 (first possible release: 2026.11.24) and the four `air:` events
+of #4790 (2026.12.30):
 
 | Event | Arg | Raised when |
 |---|---|---|
@@ -136,6 +137,10 @@ there**. Today it holds the nine events of #3831/#3832 (first possible release: 
 | `emote:played` | `wave` … `bow` | an emote of the wheel played |
 | `player:fallen` | — | fallen in a Hard Survival world (the restart at the ship is `player:respawned`, an old event) |
 | `player:revived` | `fallen` \| `medic` | a medkit brought a fallen player back (both hear it) |
+| `air:entered` | body id | dived from space into the atmosphere of a body |
+| `air:liftoff` | body id | took off with the parked ship by hand |
+| `air:landed` | `free` \| `pad` \| `base` | landed from a flight: on open ground, on a landing pad, on the pad of a base |
+| `air:climbed` | body id | climbed from a flight over a planet into orbit |
 
 Seven of the repository's tasks use them since their second revision (#3852: `space-moves`, `throw-block`,
 `heavy-shot`, `hard-survival` — and `night-lamp`, `pillar-climb`, `guardian-giant` recognise older events that take

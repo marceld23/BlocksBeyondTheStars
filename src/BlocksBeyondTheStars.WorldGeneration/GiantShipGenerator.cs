@@ -86,11 +86,23 @@ public static partial class GiantShipGenerator
     /// </summary>
     public static LandmarkLayout BuildPlanet(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
         bool atmosphere, bool abandonBeds = false, bool wreckSigns = false, bool trim = false)
+        => LandmarkBuild.Whole(into => BuildPlanetInSlices(t, seed, turns, content, surfaceBlock, atmosphere, into, abandonBeds, wreckSigns, trim));
+
+    /// <summary>The same wreck a slice at a time, for whoever must not wait for all of it at once.</summary>
+    public static IEnumerable<int> BuildPlanetInSlices(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
+        bool atmosphere, LandmarkBuild into, bool abandonBeds, bool wreckSigns, bool trim)
     {
         turns = ((turns % 4) + 4) % 4;
-        var grid = Fill(t, turns, content, surfaceBlock, out var markers);
+        var grid = EmptyGrid(t, turns);
+        foreach (int cut in LandmarkGenerator.FillInSlices(t, turns, grid, content, MaterialsFor(content, surfaceBlock)))
+        {
+            yield return cut;
+        }
+
+        var markers = LandmarkGenerator.ReadMarkers(t, turns, grid, content);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, grid.H - 1);
         var hullTrim = trim ? GiantShipTrim.Plan(t, grid, markers, content, turns, firstRow: groundRow + 1) : null;
+        yield return 0;
         bool alien = IsAlien(t);
         var options = new RuinOptions
         {
@@ -100,27 +112,30 @@ public static partial class GiantShipGenerator
             FreezeWater = !atmosphere,
             FailingLampShare = WreckSigns.FailingShareFor(wreckSigns),
         };
-        Ruin(t, grid, markers, RuinSeed("planet", t, seed), LandmarkRules.ProfileCrash, groundRow, surfaceBlock, options, content,
-            ZonesFor(t, turns, space: false));
+        foreach (int cut in Ruin(t, grid, markers, RuinSeed("planet", t, seed), LandmarkRules.ProfileCrash, groundRow, surfaceBlock, options,
+                     content, ZonesFor(t, turns, space: false)))
+        {
+            yield return cut;
+        }
+
         AbandonBeds(grid, markers, groundRow, content, abandonBeds);
         var authored = wreckSigns ? MarkerCells(markers) : null; // every marker as the author placed it, the doorways included
+        yield return 0;
         SettleMarkers(grid, markers, groundRow, PlanetMarkers, content);
+        yield return 0;
         if (authored is not null)
         {
             authored.AddRange(MarkerCells(markers));
             WreckSigns.LaySlime(grid, content, SlimeSeed("planet", t, seed), alien, groundRow, authored);
         }
 
+        yield return 0;
         hullTrim?.Lay(grid.Blocks, grid.Mods, grid.Shapes, lights: false);
-        int cavities = 0;
-        foreach (bool c in grid.Cavity)
-        {
-            cavities += c ? 1 : 0;
-        }
+        int cavities = VoxelGrid.CountOf(grid.Cavity);
 
         var structure = new SettlementStructure(grid.W, grid.H, grid.L, Tier, ruined: true, inhabitant: string.Empty, grid.Blocks,
             markers, buildingCount: 1, grid.Mods, grid.Shapes);
-        return new LandmarkLayout(structure, groundRow, grid.Cavity, ruined: true, turns, cavities);
+        into.Layout = new LandmarkLayout(structure, groundRow, grid.Cavity, ruined: true, turns, cavities);
     }
 
     /// <summary>
@@ -152,8 +167,11 @@ public static partial class GiantShipGenerator
             FreezeWater = true,
             FailingLampShare = WreckSigns.FailingShareFor(wreckSigns),
         };
-        Ruin(t, grid, markers, RuinSeed("space", t, seed), LandmarkRules.ProfileHull, groundRow: 0, "stone", options, content,
-            ZonesFor(t, 0, space: true));
+        foreach (int _ in Ruin(t, grid, markers, RuinSeed("space", t, seed), LandmarkRules.ProfileHull, groundRow: 0, "stone", options, content,
+                     ZonesFor(t, 0, space: true)))
+        {
+        }
+
         AbandonBeds(grid, markers, groundRow: 0, content, abandonBeds);
         var footing = SettleMarkers(grid, markers, groundRow: 0, SpaceMarkers, content, space: true);
         var entrance = EntranceOf(markers, footing);
@@ -221,16 +239,23 @@ public static partial class GiantShipGenerator
     private static VoxelGrid Fill(StructureTemplate t, int turns, GameContent content, string surfaceBlock,
         out List<SettlementMarker> markers)
     {
+        var grid = EmptyGrid(t, turns);
+        LandmarkGenerator.FillBlocks(t, turns, grid, content, MaterialsFor(content, surfaceBlock));
+        markers = LandmarkGenerator.ReadMarkers(t, turns, grid, content);
+        return grid;
+    }
+
+    private static VoxelGrid EmptyGrid(StructureTemplate t, int turns)
+    {
         bool swap = (turns & 1) == 1;
         int w = System.Math.Max(1, swap ? t.Length : t.Width);
         int h = System.Math.Max(1, t.Height);
         int l = System.Math.Max(1, swap ? t.Width : t.Length);
-        var grid = new VoxelGrid(w, h, l);
-        var materials = ModuleMaterials.ForSettlement("village", surfaceBlock, alien: false, content);
-        LandmarkGenerator.FillBlocks(t, turns, grid, content, materials);
-        markers = LandmarkGenerator.ReadMarkers(t, turns, grid, content);
-        return grid;
+        return new VoxelGrid(w, h, l);
     }
+
+    private static ModuleMaterials MaterialsFor(GameContent content, string surfaceBlock)
+        => ModuleMaterials.ForSettlement("village", surfaceBlock, alien: false, content);
 
     /// <summary>Generation 45: the ruined wreck's beds become the abandoned twin — after the ruin pass (a bed it broke stays
     /// broken), before the markers settle, never reaching a marker's column with a new foot, and below the ground row only into
@@ -244,7 +269,7 @@ public static partial class GiantShipGenerator
         }
     }
 
-    private static void Ruin(StructureTemplate t, VoxelGrid grid, List<SettlementMarker> markers, long seed, string profile,
+    private static IEnumerable<int> Ruin(StructureTemplate t, VoxelGrid grid, List<SettlementMarker> markers, long seed, string profile,
         int groundRow, string surfaceBlock, RuinOptions options, GameContent content, List<RuinZoneBox> zones)
     {
         var cells = new Vector3i[markers.Count];
@@ -253,7 +278,7 @@ public static partial class GiantShipGenerator
             cells[i] = markers[i].LocalPos;
         }
 
-        StructureRuiner.RunZoned(grid, content, seed, profile, t.RuinStrength, groundRow, cells, surfaceBlock, RuinRevision, options,
+        return StructureRuiner.RunZonedInSlices(grid, content, seed, profile, t.RuinStrength, groundRow, cells, surfaceBlock, RuinRevision, options,
             zones);
     }
 

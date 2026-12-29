@@ -41,6 +41,7 @@ namespace BlocksBeyondTheStars.Client
             var vega = AddStoryReaderAndVega(shell, root, boot, cam);
             var trains = AddShipsAndVehicles(root, boot);
             AddTransitionsAndLoading(root, boot, cam);
+            AddAirViews(shell, root, boot, cam, pc);
             var (menu, remotes) = AddMenuTouchAndRemotes(shell, root, boot, avatar, pc, chat, vega, trains);
             AddWorldObjectViews(root, boot, trains);
             AddCutscenesAndPrompts(shell, root, boot, cam, pc);

@@ -47,7 +47,7 @@ public sealed partial class GameServer
         }
 
         var planet = _world.Planet;
-        if (planet is null || planet.Void || InSpace(session.State.PlayerId) || session.CurrentLocationId != _world.LocationId)
+        if (planet is null || planet.Void || OffGround(session) || session.CurrentLocationId != _world.LocationId)
         {
             Reject(session, "admin", "@srv.landmark.not_here");
             return;
@@ -107,7 +107,7 @@ public sealed partial class GameServer
             // A giant made for a newer generation (the school club's, gen 39) is one stored blob on any world.
             ForceOverlay = template.MinTerrainGeneration > _meta.Description.TerrainGeneration,
         };
-        plan.Layout = BuildLandmarkLayout(plan);
+        Finish(BuildLandmarkLayout(plan, WorldLoadPace.Whole));
         if (plan.Layout is null)
         {
             return null;
@@ -118,7 +118,7 @@ public sealed partial class GameServer
         plan.OriginZ = at.Z + LandmarkAdminGap;
         plan.GroundY = _generator.SurfaceHeight(_world.Planet, plan.OriginX + (s.Width / 2), plan.OriginZ + (s.Length / 2));
         plan.Seat = "flat";
-        CommitLandmark(plan);
+        Finish(CommitLandmark(plan, WorldLoadPace.Whole));
         BroadcastLandmarks(); // the silhouette and the emitters, for everyone already here
         return _landmarks[^1];
     }

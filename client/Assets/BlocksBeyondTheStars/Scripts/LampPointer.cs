@@ -135,7 +135,7 @@ namespace BlocksBeyondTheStars.Client
             var list = _rules.List;
             bool switchThere = LampFrames.BlockAt(Game, list.Frame, new Vector3i(list.X, list.Y, list.Z), out Vector3 corner, out BlockId block)
                 && Game.Content?.BlockById(block)?.Key == LightSwitchRules.BlockKey;
-            bool onFoot = Game.WorldEpoch == _epoch && !Game.SpaceViewActive && string.IsNullOrEmpty(Game.InSpeeder)
+            bool onFoot = Game.WorldEpoch == _epoch && !Game.SpaceViewActive && !Game.InVehicle
                 && !Game.OtherSide.Over && !GameBootstrap.CutsceneActive;
             return LampPointing.GoesOn(onFoot, Game.Health > 0f && !Game.AwaitingRespawnConfirm, Game.MenuOpen, switchThere,
                 (corner + (Vector3.one * 0.5f) - Game.PlayerPosition).sqrMagnitude);

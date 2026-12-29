@@ -95,13 +95,17 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-139 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+143 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
 
 | Event | Raised when (argument, amount) |
 |---|---|
+| `air:climbed` | The player climbed from a flight over a planet into orbit. Arg: the body id. |
+| `air:entered` | The player dived from space into the atmosphere of a body and flies over it now. Arg: the body id. |
+| `air:landed` | The player landed the ship from a flight over a planet. Arg: `free` (open ground), `pad` (a landing pad) or `base` (the pad of a base). |
+| `air:liftoff` | The player took off with the parked ship and flies it by hand over the planet. Arg: the body id. |
 | `ally:joined` | The player and another became allies or crewmates (raised for both who are online). Arg: `alliance` or `crew`. |
 | `arrest:any` | A robber on foot was arrested with the shock cuffs (he lay knocked down and was cuffed) — raised for the player who cuffed him, after the `defeat:any` it also counts as. Arg: `wanted` for the wanted robber of a police mission (#4482), else `bandit`. |
 | `asteroid:destroyed` | The player's ship weapon broke an asteroid (a big one splits into smaller ones — that counts too). |

@@ -76,6 +76,11 @@ public sealed class OnFootKeyClashTests
         Assert.Contains("LeftControl", hardWired); // crouch
         Assert.Contains("C", hardWired);           // crouch too — the key the ping was on
 
+        // #4794: up and down over a planet use the jump and the crouch key on purpose. That is another mode, not on foot.
+        Assert.Equal(("Space", "C"), (stockKeys["AirAscend"], stockKeys["AirDescend"]));
+        Assert.DoesNotContain("AirAscend", onFoot);
+        Assert.DoesNotContain("AirDescend", onFoot);
+
         var clashes = onFoot
             .Where(action => stockKeys.TryGetValue(action, out var key) && hardWired.Contains(key))
             .Select(action => $"{action} → {stockKeys[action]}")

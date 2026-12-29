@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Rechercher un plan",
   "story.tutorial.b5.research.hint": "Le moins cher est l'Outil de peinture : 4 baies et 1 plaque de fer. Recherche-le à ton propre cockpit.",
   "story.tutorial.b5.fragments.start": "Les grands plans demandent aussi des fragments de données. Tu les trouves dans des caches de données, des épaves et des ruines.",
-  "story.tutorial.b6.launch.start": "Il est temps de voler ! Va au cockpit de ton vaisseau, appuie sur {key:Interact} et choisis Décoller.",
+  "story.tutorial.b6.launch.start": "Il est temps de voler ! Va au cockpit de ton vaisseau, appuie sur {key:Interact} et choisis « En orbite ».",
   "story.tutorial.b6.launch.chip": "Décoller dans l'espace",
   "story.tutorial.b6.fly.start": "Pilote avec {key:Move} et {key:Look}. La carte ({key:FlightMap}) place des repères. Vole un peu.",
   "story.tutorial.b6.fly.chip": "Voler un peu",

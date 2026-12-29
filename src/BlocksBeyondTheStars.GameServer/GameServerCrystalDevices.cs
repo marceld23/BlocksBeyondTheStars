@@ -74,7 +74,7 @@ public sealed partial class GameServer
             return true; // a pack without the twin: the block simply stays as it is
         }
 
-        if (want.Solid && !current.Solid && CellOccupiedByBody(CrystalToWorld(c.Cell)))
+        if (want.Solid && !current.Solid && (CellOccupiedByBody(CrystalToWorld(c.Cell)) || (_crystalFrame is null && GearKeepsFree(c.Cell))))
         {
             return false; // kid rule: never close onto a player, an NPC or an animal — wait until the cell is free
         }
@@ -618,7 +618,7 @@ public sealed partial class GameServer
             line.Add(p);
         }
 
-        if (free is not { } end || PistonCellProtected(end, c.OwnerId) || CellOccupiedByBody(end) || DoorFillsCell(end))
+        if (free is not { } end || PistonCellProtected(end, c.OwnerId) || GearKeepsFree(end) || CellOccupiedByBody(end) || DoorFillsCell(end))
         {
             SetCrystalBlocked(c, true);
             return false;

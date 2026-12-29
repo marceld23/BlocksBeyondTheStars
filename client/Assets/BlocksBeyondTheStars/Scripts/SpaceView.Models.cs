@@ -285,10 +285,6 @@ namespace BlocksBeyondTheStars.Client
             private void Update() => transform.Rotate(_axis, _speed * Time.deltaTime, Space.Self);
         }
 
-        /// <summary>Stable per-body seed from its id/name so each planet's cloud shell pattern differs (#3705: shared with every
-        /// orbit body, <see cref="OrbitBodyBuilder.CloudSeed"/>).</summary>
-        private static int CloudShellSeed(string key) => OrbitBodyBuilder.CloudSeed(key);
-
         private static Color Rgb(int rgb)
             => new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
     }

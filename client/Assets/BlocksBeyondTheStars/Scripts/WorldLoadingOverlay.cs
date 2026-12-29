@@ -212,6 +212,12 @@ namespace BlocksBeyondTheStars.Client
 
                 _armed = false;
 
+                // #4793: a dive has its own clouds.
+                if (Game != null && Game.Views.Entry is { OwnsWorldChange: true })
+                {
+                    return;
+                }
+
                 // #3139/#3140/#3142: a landing or a docking under the transition cover (the clouds, the hangar doors) needs
                 // no veil — the cover IS the loading screen and holds until the world is ready.
                 var transitions = Game != null ? Game.Views.Transitions : null;

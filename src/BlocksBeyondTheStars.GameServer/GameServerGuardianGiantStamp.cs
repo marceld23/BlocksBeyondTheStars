@@ -84,19 +84,19 @@ public sealed partial class GameServer
     /// <summary>The boot stamp (one line right after the giant wrecks): replay every record of the body, or — on a body untouched
     /// at load that may carry them — roll, seat and lay the giants down. A record is replayed whatever the switches say now: a
     /// giant a world already has stays.</summary>
-    private void StampGuardianGiants(bool restricted)
+    private IEnumerable<string> StampGuardianGiants(bool restricted, WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.GuardianGiantsStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.GuardianGiantsStamped = true;
         var planet = _world.Planet;
         if (planet is null || planet.Void)
         {
-            return;
+            yield break;
         }
 
         var records = _meta.Placements.Where(r => r.LocationId == _world.LocationId && r.Kind == GuardianGiantRecordKind)
@@ -105,24 +105,30 @@ public sealed partial class GameServer
         {
             foreach (var rec in records.Where(r => r.Placed))
             {
-                ReplayGuardianGiant(rec);
+                foreach (string cut in ReplayGuardianGiant(rec, pace))
+                {
+                    yield return cut;
+                }
             }
 
             SavePlacementRecords();
-            return;
+            yield break;
         }
 
         if (!GuardianGiantsAllowed(planet, restricted))
         {
-            return; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
+            yield break; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
         }
 
-        LayGuardianGiants(loaded.VirginAtLoad);
+        foreach (string cut in LayGuardianGiants(loaded.VirginAtLoad, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>A fresh decision on the active body: the count, then each giant seated and committed (a giant without a seat
     /// records a skip). A body that had edits at load decides "none" once.</summary>
-    private void LayGuardianGiants(bool virgin)
+    private IEnumerable<string> LayGuardianGiants(bool virgin, WorldLoadPace pace)
     {
         var rules = StructureType(StructureTypeRules.GuardianGiant);
         int count = virgin ? GuardianGiantSites.Count(_meta.Seed, _world.LocationId, GuardianGiantOdds(), rules.Thresholds, rules.Cap) : 0;
@@ -130,15 +136,25 @@ public sealed partial class GameServer
         {
             RecordPlacementSkip(GuardianGiantRecordKind, 0); // decided once: none here (no roll, or a visited body)
             SavePlacementRecords();
-            return;
+            yield break;
         }
 
         int placed = 0;
         for (int i = 0; i < count; i++)
         {
-            if (SeatGuardianGiant(i) is { } seat)
+            var found = new Outcome<GuardianGiantSeat?>();
+            foreach (string cut in SeatGuardianGiant(i, found, pace))
             {
-                CommitGuardianGiant(seat);
+                yield return cut;
+            }
+
+            if (found.Value is { } seat)
+            {
+                foreach (string cut in CommitGuardianGiant(seat, pace))
+                {
+                    yield return cut;
+                }
+
                 placed++;
             }
             else
@@ -152,8 +168,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>Seats the body's <paramref name="index"/>-th giant: its quarter turn sizes the bed, the guaranteed search finds
-    /// dry, flat ground clear of everything stamped before it. Null when no flat seat is reachable.</summary>
-    private GuardianGiantSeat? SeatGuardianGiant(int index)
+    /// dry, flat ground clear of everything stamped before it. Nothing found when no flat seat is reachable.</summary>
+    private IEnumerable<string> SeatGuardianGiant(int index, Outcome<GuardianGiantSeat?> found, WorldLoadPace pace)
     {
         string body = _world.LocationId;
         int facing = GuardianGiantSites.Facing(_meta.Seed, body, index);
@@ -164,21 +180,28 @@ public sealed partial class GameServer
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
         var rng = RngFor(GuardianGiantSites.SearchSeed(_meta.Seed, body, index), "search");
         var reserved = KeepClearFor(StructureTypeRules.GuardianGiant, new List<(int Cx, int Cz, int Hw, int Hl)>()); // generation 44: the registry
-        if (!TryPlaceStructureGuaranteed(box, rng, reserved, wantIsland: false, policy, avoidPlayerEdits: false, out var origin,
-                out int groundY, out _, out _, siteKind: StructureTypeRules.GuardianGiant, allowedSeats: SeatStyles.Flat))
+        var find = new SeatSearch(box, rng, reserved, policy) { SiteKind = StructureTypeRules.GuardianGiant, AllowedSeats = SeatStyles.Flat };
+        foreach (string cut in SeekSeat(find, pace))
         {
-            return null;
+            yield return cut;
         }
+
+        if (!find.Found)
+        {
+            yield break;
+        }
+
+        var (origin, groundY, _, _) = find;
 
         var anchor = new Vector3i(WorldConstants.WrapX(origin.X - minX, _world.Circumference), groundY + GuardianGiantBuilder.AnchorAboveGround,
             origin.Z - minZ);
-        return new GuardianGiantSeat(index, facing, GuardianGiantSites.BodySeed(_meta.Seed, body, index),
+        found.Value = new GuardianGiantSeat(index, facing, GuardianGiantSites.BodySeed(_meta.Seed, body, index),
             GuardianGiantSites.CanWake(_meta.Seed, body, index), anchor, new Vector3i(origin.X, groundY, origin.Z), width, length);
     }
 
     /// <summary>Pins a fresh giant (its placement record and its <see cref="GuardianGiantRecord"/>), reserves its bed, registers
     /// its footprint and writes its body once.</summary>
-    private void CommitGuardianGiant(GuardianGiantSeat s)
+    private IEnumerable<string> CommitGuardianGiant(GuardianGiantSeat s, WorldLoadPace pace)
     {
         string body = _world.LocationId;
         string pin = new MarkerSettings()
@@ -197,13 +220,13 @@ public sealed partial class GameServer
         ReserveSiteGround(StructureTypeRules.GuardianGiant, s.Width, s.Length, s.Bed, s.Bed.Y, "flat"); // #3569: a level bed, no tree in it
         SavePlacementRecords(); // the records and the reserved bed, before a block is written
         RegisterFootprint(StructureTypeRules.GuardianGiant, s.Bed.X, s.Bed.Z, s.Width, s.Length, GuardianGiantRecord.Key(body, s.Index));
-        WriteGuardianGiantOnce(s.Index, s.Anchor, s.Seed, s.Facing, s.Bed, s.Width, s.Length);
+        return WriteGuardianGiantOnce(s.Index, s.Anchor, s.Seed, s.Facing, s.Bed, s.Width, s.Length, pace);
     }
 
     /// <summary>A later load: the giant's footprint from its placement record; its <see cref="GuardianGiantRecord"/> back as
     /// dormant only when it went missing (its state is never touched); its body written only when the first stamp never
     /// finished.</summary>
-    private void ReplayGuardianGiant(StructurePlacementRecord rec)
+    private IEnumerable<string> ReplayGuardianGiant(StructurePlacementRecord rec, WorldLoadPace pace)
     {
         string body = _world.LocationId;
         var pin = MarkerSettings.Parse(rec.KitLayout);
@@ -221,7 +244,7 @@ public sealed partial class GameServer
         }
 
         RegisterFootprint(StructureTypeRules.GuardianGiant, rec.X, rec.Z, rec.Width, rec.Length, key);
-        WriteGuardianGiantOnce(rec.Index, anchor, seed, facing, new Vector3i(rec.X, rec.GroundY, rec.Z), rec.Width, rec.Length);
+        return WriteGuardianGiantOnce(rec.Index, anchor, seed, facing, new Vector3i(rec.X, rec.GroundY, rec.Z), rec.Width, rec.Length, pace);
     }
 
     /// <summary>A giant's record as the stamp leaves it: dormant, lying where it fell, the corpse its resting place.</summary>
@@ -244,18 +267,28 @@ public sealed partial class GameServer
 
     /// <summary>Writes a giant's lying body (lights out) as ordinary block edits — once: a body marked as stamped is never
     /// written again, so what players mine stays mined and the boss logic owns the cells from then on.</summary>
-    private void WriteGuardianGiantOnce(int index, Vector3i anchor, int seed, int facing, Vector3i bed, int width, int length)
+    private IEnumerable<string> WriteGuardianGiantOnce(int index, Vector3i anchor, int seed, int facing, Vector3i bed, int width, int length,
+        WorldLoadPace pace)
     {
         string feature = GuardianGiantFeature(index);
         if (FeatureStamped(feature))
         {
-            return;
+            yield break;
         }
 
         var (surface, _) = FoundationGround(bed, width, length, LandmarkSurfaceBlock());
-        var sink = new WorldCellSink(_world);
-        int cells = 0;
-        _repo.RunInTransaction(() => cells = GuardianGiantBuilder.Build(sink, _content, surface, anchor.X, anchor.Y, anchor.Z, seed, facing, lit: false));
+        if (pace.Due)
+        {
+            yield return "a fallen giant";
+        }
+
+        var sink = new BufferedCellSink(_world); // worked out first, then written cell by cell
+        int cells = GuardianGiantBuilder.Build(sink, _content, surface, anchor.X, anchor.Y, anchor.Z, seed, facing, lit: false);
+        foreach (string cut in InTransactions(WriteBuffered(sink, "a fallen giant", pace)))
+        {
+            yield return cut;
+        }
+
         MarkFeatureStamped(feature); // after the commit: a crash mid-stamp writes again, never half-marks
         _log.Info($"Laid guardian giant '{GuardianGiantRecord.Key(_world.LocationId, index)}' down at {anchor.X},{anchor.Y},{anchor.Z} " +
                   $"(facing {facing}): {cells} cells.");

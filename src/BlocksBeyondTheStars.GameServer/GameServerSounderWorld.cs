@@ -59,16 +59,21 @@ public sealed partial class GameServer
     /// <summary>Stamps (or re-derives) Soaniri's village, ruin city and Choir Tower — on a Sounder world only, while the
     /// <c>sounder_site</c> kind is switched on in <c>data/structure_types.json</c> (#3517). Runs in the structures stage right
     /// after the text tablets, before the monuments (which reserve around the three).</summary>
-    private void StampSounderWorld()
+    private IEnumerable<string> StampSounderWorld(WorldLoadPace pace)
     {
         if (!IsSounderWorld || !StructureType(StructureTypeRules.SounderSite).Enabled)
         {
-            return;
+            yield break;
         }
 
         var placed = new List<(int X, int Z, int Radius)>();
         foreach (var spec in SounderSites)
         {
+            if (pace.Due)
+            {
+                yield return "a site of the Sounders";
+            }
+
             if (StampSounderSite(spec, placed) is { } at)
             {
                 placed.Add((at.X, at.Z, spec.Radius));

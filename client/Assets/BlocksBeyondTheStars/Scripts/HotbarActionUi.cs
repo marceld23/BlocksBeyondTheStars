@@ -69,7 +69,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 bool hotbarHidden = ((Game.SpaceViewActive || Game.InSpace) && !Game.InEva)
-                                    || !string.IsNullOrEmpty(Game.InSpeeder)
+                                    || Game.InVehicle
                                     || Game.Spectating;
                 return !hotbarHidden;
             }

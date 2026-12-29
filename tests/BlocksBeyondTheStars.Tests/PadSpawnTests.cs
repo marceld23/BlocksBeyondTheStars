@@ -95,7 +95,7 @@ public sealed class PadSpawnTests : IDisposable
 
             var p = server.AddLocalPlayer("Host");
             var (origin, _) = server.LandedShipBoundsForTest("Host");
-            Assert.Equal(py + 2 + 1, origin.Y); // the hull's first layer sits ON the paving, not inside it
+            Assert.Equal(py + 2 + 2, origin.Y); // on its legs over the paving (#4797), not inside it
             Assert.False(Entombed(server, p.State.Position), $"the pilot must not spawn inside the paving (at {p.State.Position})");
         }
     }
@@ -119,7 +119,7 @@ public sealed class PadSpawnTests : IDisposable
             server.AddLocalPlayer("Host");
             var (origin, size) = server.LandedShipBoundsForTest("Host");
             Assert.True(size.X / 2 < 4 && size.Z / 2 < 4, $"the premise needs a hull narrower than the corner samples (size {size})");
-            Assert.Equal(py + 1, origin.Y); // still on the levelled pad — nothing was built under it
+            Assert.Equal(py + 2, origin.Y); // still on its legs over the levelled pad — nothing was built under it
         }
     }
 
@@ -211,7 +211,7 @@ public sealed class PadSpawnTests : IDisposable
             location = probe.World.LocationId;
             probe.AddLocalPlayer("Pilot");
             var (origin, _) = probe.LandedShipBoundsForTest("Pilot");
-            Assert.Equal(py + 1, origin.Y);
+            Assert.Equal(py + 2, origin.Y);
         }
 
         // A pre-ship-as-object save: born without the clean flag, with the old stamped hull persisted as a world
@@ -231,7 +231,7 @@ public sealed class PadSpawnTests : IDisposable
         {
             legacy.AddLocalPlayer("Pilot");
             var (origin, _) = legacy.LandedShipBoundsForTest("Pilot");
-            Assert.Equal(py + 1, origin.Y); // on the median — the ghost hull was cleaned BEFORE the raised surface was read (#1367)
+            Assert.Equal(py + 2, origin.Y); // on its legs over the median — the ghost hull was cleaned BEFORE the raised surface was read (#1367)
             Assert.True(legacy.World.GetBlock(new Vector3i(px, py + 2, pz)).IsAir);
         }
     }
@@ -347,7 +347,7 @@ public sealed class PadSpawnTests : IDisposable
 
             server.AddLocalPlayer("Host");
             var (origin, _) = server.LandedShipBoundsForTest("Host");
-            Assert.Equal(py + 1, origin.Y); // on the ground, not on the snow
+            Assert.Equal(py + 2, origin.Y); // on its legs over the ground, not on the snow
         }
     }
 

@@ -6,9 +6,11 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.World;
+using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -39,7 +41,7 @@ internal interface IFarTerrainHost : IServerHost
 /// Bounded three ways: tiles are built lazily and cached per world, a client may only ask for tiles within the far-view
 /// range of its own position, and a token bucket caps how many it gets per second.
 /// </summary>
-internal sealed class FarTerrainSystem
+internal sealed partial class FarTerrainSystem
 {
     /// <summary>The farthest tile centre (blocks, wrap-aware) a client may ask about: the largest far-view setting
     /// ("Maximum", 2048 since #3059) plus the streamed view (16 chunks) and a tile of slack — sent to the client as
@@ -97,6 +99,7 @@ internal sealed class FarTerrainSystem
         if (world.FarTiles.TryGetValue(FarTileOf(cell.X, cell.Z), out var state))
         {
             state.Dirty = true;
+            RaiseBuiltTop(state, cell); // #4791
         }
     }
 
@@ -270,6 +273,10 @@ internal sealed class FarTerrainSystem
         int minZ = tz * FarTerrainTile.TileBlocks;
         var tops = _repo.LoadEditColumnTops(world.LocationId, minX, minZ,
             minX + FarTerrainTile.TileBlocks - 1, minZ + FarTerrainTile.TileBlocks - 1);
+        if (world.FarTiles.TryGetValue((tx, tz), out var state))
+        {
+            state.ColumnTops = BuiltTopsOf(tops); // #4791: before the landmarks are left out
+        }
 
         var msg = new FarTerrainTile { TileX = tx, TileZ = tz, Version = version };
         if (tops.Count == 0)
@@ -338,11 +345,22 @@ internal sealed class FarTerrainSystem
         return msg;
     }
 
-    /// <summary>#1820: the active world's generator settings for the client's far terrain.</summary>
-    internal FarTerrainWorldInfo BuildFarTerrainWorldInfo()
+    /// <summary>What the client's generator has to know of a body: of the active world, of any resident one, or of a body without a
+    /// world (#4789).</summary>
+    internal readonly record struct FarLandFacts(string LocationId, PlanetType Planet, int Circumference, bool Cratered, bool StartBody,
+        IReadOnlyList<LandingPadFlatten> Pads, IReadOnlyList<SiteFlat> Sites)
     {
-        var world = _host.World;
-        var pads = world.LandingPadFlats;
+        internal static FarLandFacts Of(ServerWorld world) => new(world.LocationId, world.Planet, world.Circumference, world.Cratered,
+            world.Generator.OnStartBody, world.LandingPadFlats, world.SiteFlats);
+    }
+
+    /// <summary>#1820: the active world's generator settings for the client's far terrain.</summary>
+    internal FarTerrainWorldInfo BuildFarTerrainWorldInfo() => BuildWorldInfo(FarLandFacts.Of(_host.World));
+
+    /// <summary>The generator settings of a body for the client's far terrain.</summary>
+    internal FarTerrainWorldInfo BuildWorldInfo(in FarLandFacts facts)
+    {
+        var pads = facts.Pads;
         var packed = new int[pads.Count * FarTerrainWorldInfo.PadStride];
         for (int i = 0; i < pads.Count; i++)
         {
@@ -360,19 +378,19 @@ internal sealed class FarTerrainSystem
 
         return new FarTerrainWorldInfo
         {
-            WorldId = _host.WorldIdOf(world.LocationId),
-            LocationId = world.LocationId,
-            PlanetType = world.PlanetKey,
-            Circumference = world.Circumference,
-            Cratered = world.Cratered,
+            WorldId = _host.WorldIdOf(facts.LocationId),
+            LocationId = facts.LocationId,
+            PlanetType = facts.Planet.Key,
+            Circumference = facts.Circumference,
+            Cratered = facts.Cratered,
             ContinentsEnabled = _host.Metadata.Description.TerrainContinents,
             LavaCoreVolcanoes = _host.Metadata.Description.LavaCoreVolcanoes,
             TerrainGeneration = _host.Metadata.Description.TerrainGeneration,
-            StartBody = world.Generator.OnStartBody, // #4550
+            StartBody = facts.StartBody, // #4550
             NoPlants = _host.Metadata.Description.FloraDensity.FloraFactor() <= 0.0,
-            Void = world.Planet.Void,
+            Void = facts.Planet.Void,
             Pads = packed,
-            Sites = BlocksBeyondTheStars.WorldGeneration.SiteFlat.Pack(world.SiteFlats), // generation 40 (#3570): the reserved ground
+            Sites = SiteFlat.Pack(facts.Sites), // generation 40 (#3570): the reserved ground
             MaxTileRangeBlocks = FarTileMaxRangeBlocks,
         };
     }

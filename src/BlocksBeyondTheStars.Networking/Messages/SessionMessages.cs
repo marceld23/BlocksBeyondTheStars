@@ -88,6 +88,10 @@ public static class ClientFeatures
     /// chunk variant) — the Unity client announces it. A client without it can never cross: the server refuses the
     /// crossing at a rune gate with one clear line.</summary>
     public const string OtherSide1 = "otherside1";
+
+    /// <summary>#4790: the client can fly a ship over a planet (dive, land anywhere, climb) and knows the messages 386 to 403 — the
+    /// Unity client announces it. A client without it is sent none of them; it sees others take off and land as before.</summary>
+    public const string AtmosphereFlight1 = "atmosflight1";
 }
 
 /// <summary>
@@ -168,6 +172,11 @@ public sealed class JoinAccepted
     /// <summary>#4080: the server's world name (the save's name) — the client's bug and crash reports carry it beside
     /// <see cref="WorldSeed"/>. Appended contractless field: an older server leaves it empty.</summary>
     public string WorldName { get; set; } = string.Empty;
+
+    /// <summary>#4790: ships can fly over planets here — the server knows the messages 386 to 403 and its rule for free space flight
+    /// is on. Appended contractless field: an older server leaves it false, and the client offers neither the dive nor the flight by
+    /// hand.</summary>
+    public bool AtmosphereFlightSupported { get; set; }
 }
 
 public sealed class JoinRejected
@@ -236,6 +245,10 @@ public sealed class WorldReset
     /// <summary>The id of the world whose stream follows (the colour harmony, terrain generation 48) — see
     /// <see cref="JoinAccepted.LocationId"/>. Appended contractless field: an older server leaves it empty.</summary>
     public string LocationId { get; set; } = string.Empty;
+
+    /// <summary>#4790: the player arrives in a flying ship: no loading cover and no waiting for the ground. Only sent to a client
+    /// that announced <see cref="ClientFeatures.AtmosphereFlight1"/>. Appended contractless field.</summary>
+    public bool Airborne { get; set; }
 }
 
 /// <summary>The player's current vitals are respawning at the ship heal-tank (Medbay).</summary>

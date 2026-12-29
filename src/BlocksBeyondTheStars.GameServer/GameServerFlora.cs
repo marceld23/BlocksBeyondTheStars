@@ -460,6 +460,12 @@ public sealed partial class GameServer
                 continue;
             }
 
+            if (GearKeepsFree(pos))
+            {
+                _floraRegrow[pos] = (floraId, SaplingRetrySeconds, tint); // it comes back once the ship is gone
+                continue;
+            }
+
             (done ??= new List<Vector3i>()).Add(pos);
 
             // Regrow only if the cell is still air, not inside a landed ship, and the host below is a

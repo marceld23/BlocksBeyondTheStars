@@ -34,6 +34,7 @@ public sealed class HudOffWiringTests
     [InlineData("NpcView.cs", "if (n.Pose != 2 || GameBootstrap.PlayerHudOff)")]
     [InlineData("HudUi.cs", "GameBootstrap.HudHidden")]
     [InlineData("SpaceRadar.cs", "GameBootstrap.HudHidden")]
+    [InlineData("FlightHud.cs", "bool show = Game != null && Game.Airborne && !Game.MenuOpen && !GameBootstrap.HudHidden && Game.Localizer != null;")]
     [InlineData("ScreenLabelLayer.cs", "GameBootstrap.HudHidden")]
     public void ADisplayOutsideTheHudsOwnCanvas_GoesWithTheHud(string script, string rule) => Assert.Contains(rule, Read(script));
 

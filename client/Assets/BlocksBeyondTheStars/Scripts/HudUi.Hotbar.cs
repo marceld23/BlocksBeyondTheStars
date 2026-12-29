@@ -142,7 +142,7 @@ namespace BlocksBeyondTheStars.Client
             // Observer mode has no hotbar either (issue #487): an observer carries nothing and may not build,
             // so showing slots would advertise actions the server drops.
             bool hide = ((Game.SpaceViewActive || Game.InSpace) && !Game.InEva)
-                        || !string.IsNullOrEmpty(Game.InSpeeder)
+                        || Game.InVehicle
                         || Game.Spectating;
             if (_hotbarRoot != null && _hotbarRoot.activeSelf == hide)
             {

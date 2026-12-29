@@ -29,14 +29,26 @@ internal sealed partial class StructureRuiner
         public bool Climbs { get; }
     }
 
+    /// <summary>How many cells one slice of a walk over the grid goes through.</summary>
+    private const int WalkPart = 1 << 13;
+
     private readonly Dictionary<(ushort Block, int Shape), Footing> _footing = new();
     private BitArray? _passed; // the cells whose way down is spared already
     private BitArray? _spared; // revision 4: cells the decay leaves alone, though what holds them may still fall
 
-    private void SpareWays(IReadOnlyList<Vector3i> markerCells)
+    private IEnumerable<int> SpareWays(IReadOnlyList<Vector3i> markerCells)
     {
+        if (!_bites)
+        {
+            yield break;
+        }
+
         var spared = new BitArray(_g.Blocks.Length);
-        HoldKeptParts(spared);
+        foreach (int cut in HoldKeptParts(spared))
+        {
+            yield return cut;
+        }
+
         if (_profile != LandmarkRules.ProfileLattice)
         {
             var upstairs = new List<Vector3i>();
@@ -50,7 +62,10 @@ internal sealed partial class StructureRuiner
 
             if (upstairs.Count > 0)
             {
-                SpareWaysTo(upstairs, spared);
+                foreach (int cut in SpareWaysTo(upstairs, spared))
+                {
+                    yield return cut;
+                }
             }
         }
 
@@ -109,7 +124,7 @@ internal sealed partial class StructureRuiner
 
     /// <summary>One walk in from every side over every cell a player can stand in (a block up or down a step, ladders both ways), then
     /// back from each marker.</summary>
-    private void SpareWaysTo(List<Vector3i> upstairs, BitArray spared)
+    private IEnumerable<int> SpareWaysTo(List<Vector3i> upstairs, BitArray spared)
     {
         var from = new int[_g.Blocks.Length]; // 0 = not reached, else the cell before + 2 (1 = the start)
         var open = new Queue<int>();
@@ -124,8 +139,23 @@ internal sealed partial class StructureRuiner
             }
         }
 
-        int layer = _g.H * _g.L;
         while (open.Count > 0)
+        {
+            WalkOn(from, open);
+            yield return open.Count;
+        }
+
+        foreach (var m in upstairs)
+        {
+            SpareWay(m, from, spared);
+        }
+    }
+
+    /// <summary>One slice of the walk.</summary>
+    private void WalkOn(int[] from, Queue<int> open)
+    {
+        int layer = _g.H * _g.L;
+        for (int done = 0; done < WalkPart && open.Count > 0; done++)
         {
             int i = open.Dequeue(), x = i / layer, y = (i % layer) / _g.L, z = i % _g.L;
             bool room = FootingAt(x, y + 2, z).Passes;
@@ -142,11 +172,6 @@ internal sealed partial class StructureRuiner
                     Step(x + dx, y - 1, z + dz, i + 2, from, open);
                 }
             }
-        }
-
-        foreach (var m in upstairs)
-        {
-            SpareWay(m, from, spared);
         }
     }
 
@@ -201,24 +226,70 @@ internal sealed partial class StructureRuiner
 
     /// <summary>From every kept part that does not reach the ground, the shortest way down through blocks that touch — face to face
     /// where there is such a way, over an edge only where there is none.</summary>
-    private void HoldKeptParts(BitArray spared)
+    private IEnumerable<int> HoldKeptParts(BitArray spared)
     {
         int layer = _g.H * _g.L;
-        int Row(int i) => (i % layer) / _g.L;
         bool any = false;
-        for (int i = 0; i < _g.Blocks.Length && !any; i++)
+        foreach (int cut in Parts(_g.Blocks.Length, (from, to) => any |= HasRaisedKeep(from, to)))
         {
-            any = _g.Keep[i] && _g.Blocks[i] != 0 && Row(i) > _ground + 1;
+            yield return cut;
         }
 
         if (!any)
         {
-            return;
+            yield break;
         }
 
-        int[] down = WayDown();
+        var down = new int[_g.Blocks.Length]; // per block the block next to it on its way down + 2; 1 = on the ground, 0 = nothing holds it
+        var (open, corners) = (new Queue<int>(), new Queue<int>());
+        foreach (int cut in Parts(_g.Blocks.Length, OnTheGround))
+        {
+            yield return cut;
+        }
+
+        while (open.Count > 0 || corners.Count > 0)
+        {
+            WayDown(down, open, corners);
+            yield return open.Count;
+        }
+
         var seen = new BitArray(_g.Blocks.Length);
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        foreach (int cut in Parts(_g.Blocks.Length, (from, to) => SpareWayDown(from, to, down, seen, spared)))
+        {
+            yield return cut;
+        }
+
+        void OnTheGround(int from, int to)
+        {
+            for (int i = from; i < to; i++)
+            {
+                if (_g.Blocks[i] != 0 && (i % layer) / _g.L <= _ground)
+                {
+                    down[i] = 1;
+                    open.Enqueue(i);
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether a part of the grid has a kept block that does not stand on the ground.</summary>
+    private bool HasRaisedKeep(int from, int to)
+    {
+        int layer = _g.H * _g.L;
+        for (int i = from; i < to; i++)
+        {
+            if (_g.Keep[i] && _g.Blocks[i] != 0 && (i % layer) / _g.L > _ground + 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void SpareWayDown(int from, int to, int[] down, BitArray seen, BitArray spared)
+    {
+        for (int i = from; i < to; i++)
         {
             if (_g.Keep[i] && !seen[i] && down[i] != 0)
             {
@@ -230,22 +301,11 @@ internal sealed partial class StructureRuiner
         }
     }
 
-    /// <summary>Per block the block next to it on its way down + 2; 1 = on the ground, 0 = nothing holds it.</summary>
-    private int[] WayDown()
+    /// <summary>One slice of the walk from the ground up through everything that holds together.</summary>
+    private void WayDown(int[] down, Queue<int> open, Queue<int> corners)
     {
         int layer = _g.H * _g.L;
-        var down = new int[_g.Blocks.Length];
-        var (open, corners) = (new Queue<int>(), new Queue<int>());
-        for (int i = 0; i < _g.Blocks.Length; i++)
-        {
-            if (_g.Blocks[i] != 0 && (i % layer) / _g.L <= _ground)
-            {
-                down[i] = 1;
-                open.Enqueue(i);
-            }
-        }
-
-        while (open.Count > 0 || corners.Count > 0)
+        for (int done = 0; done < WalkPart && (open.Count > 0 || corners.Count > 0); done++)
         {
             bool faces = open.Count > 0;
             int i = faces ? open.Dequeue() : corners.Dequeue(), x = i / layer, y = (i % layer) / _g.L, z = i % _g.L;
@@ -263,8 +323,6 @@ internal sealed partial class StructureRuiner
                 corners.Enqueue(i);
             }
         }
-
-        return down;
     }
 
     /// <summary>The lowest block of the kept part a cell belongs to.</summary>

@@ -891,6 +891,9 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
     }
 
     public bool HasPlayerBuiltBlocks(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable)
+        => HasBlocksBuiltByOthers(planet, min, max, passable, Array.Empty<string>());
+
+    public bool HasBlocksBuiltByOthers(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable, IReadOnlyCollection<string> ownPlayerIds)
     {
         lock (_gate)
         {
@@ -902,7 +905,7 @@ public sealed partial class MemoryWorldRepository : IWorldRepository
                     && k.X >= min.X && k.X <= max.X
                     && k.Y >= min.Y && k.Y <= max.Y
                     && k.Z >= min.Z && k.Z <= max.Z
-                    && v.Block != 0 && !passable.Contains(v.Block) && !string.IsNullOrEmpty(v.Owner)
+                    && v.Block != 0 && !passable.Contains(v.Block) && !string.IsNullOrEmpty(v.Owner) && !ownPlayerIds.Contains(v.Owner)
                     && !(_deposits.TryGetValue(k, out var deposit) && deposit.Block == v.Block)) // #3176: tracked weather snow is the sky's
                 {
                     return true;

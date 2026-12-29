@@ -67,7 +67,7 @@ internal sealed class BodyUpgradeSystem
             return true;
         }
 
-        return !_host.InSpace(p.PlayerId) && (_host.NearHealTankBlock(p) || _host.NearImplantShop(p, ImplantShopReach));
+        return !_host.OffGround(p.PlayerId) && (_host.NearHealTankBlock(p) || _host.NearImplantShop(p, ImplantShopReach));
     }
 
     /// <summary>Refuses a change of a body place away from a tank, an implant shop or a medbay; true when refused. Free

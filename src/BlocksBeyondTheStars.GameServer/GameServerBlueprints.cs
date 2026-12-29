@@ -165,7 +165,8 @@ public sealed partial class GameServer
                         || IsFactoryProtected(pos, session.State.PlayerId, session.State.IsAdmin)
                         || IsBaseProtected(pos, session.State.PlayerId, session.State.IsAdmin)
                         || ShipInteriorContains(new Vector3f(pos.X, pos.Y, pos.Z))
-                        || ConstructionContains(new Vector3f(pos.X, pos.Y, pos.Z)))
+                        || ConstructionContains(new Vector3f(pos.X, pos.Y, pos.Z))
+                        || IsGearCell(pos)) // #4796: a parked ship's legs and ramp
                     {
                         skippedProtected++; // occupied, protected, or outside the build band — same rules as by hand
                         continue;

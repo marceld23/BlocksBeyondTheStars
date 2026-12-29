@@ -37,8 +37,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>
-        /// The controls line's text for this refresh: nothing in the space view (it prints its own line in the same spot,
-        /// #2247), with the line switched off and on touch (the on-screen buttons label themselves); else the short or
+        /// The controls line's text for this refresh: nothing in the space view and over a planet (both flights print their own line
+        /// in the same spot, #2247, #4794), with the line switched off and on touch (the on-screen buttons label themselves); else the short or
         /// the full line of the device in hand, with the hints of the moment (<see cref="WithContextHints"/>).
         /// <para>#3906: on the other side the FULL line would name mining, placing, attacking and looting — none of which
         /// exists over there. It gives way to the other side's own line: with the Resonance Blaster in hand the
@@ -51,7 +51,7 @@ namespace BlocksBeyondTheStars.Client
         {
             _quiet.HintStays = !shortHint || Game.OtherSide.Over; // the plain short line leaves again (HudQuietLines.cs)
             var device = InputMap.ActiveDevice;
-            if (Game.SpaceViewActive || hintMode == ClientSettings.ControlsHintOff || device == InputDeviceKind.Touch)
+            if (Game.SpaceViewActive || Game.Airborne || hintMode == ClientSettings.ControlsHintOff || device == InputDeviceKind.Touch)
             {
                 return string.Empty;
             }

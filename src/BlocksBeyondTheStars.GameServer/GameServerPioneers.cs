@@ -167,11 +167,11 @@ public sealed partial class GameServer
 
     /// <summary>Boot stage "structures", right after the lodges: stamps this body's outposts once and re-derives their
     /// instances, stores and pioneers on every load.</summary>
-    private void StampPioneerOutposts()
+    private IEnumerable<string> StampPioneerOutposts(WorldLoadPace pace)
     {
         if (!PioneersBelongHere())
         {
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
@@ -184,7 +184,7 @@ public sealed partial class GameServer
                 StructureType(StructureTypeRules.Outpost).Cap));
         if (count <= 0)
         {
-            return;
+            yield break;
         }
 
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -194,6 +194,11 @@ public sealed partial class GameServer
         var placed = new List<(PlacedSettlement P, PioneerOutpostGenerator.Outpost Outpost, LodgeProfessionDefinition Work, int Index, long Seed, string Boat)>();
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning an outpost";
+            }
+
             long instSeed = OutpostInstanceSeed(pSeed, i);
             var rec = FindPlacementRecord("outpost", i);
             if (rec is not null && !rec.Placed)
@@ -226,11 +231,19 @@ public sealed partial class GameServer
             }
             else
             {
-                if (!TryPlaceOutpost(outpost.Structure, instSeed, reserved, out origin, out groundY, out onIsland, out seat, out boat))
+                var found = new Outcome<(SeatSearch Seat, string Boat)?>();
+                foreach (string cut in SeatOutpost(outpost.Structure, instSeed, reserved, found, pace))
+                {
+                    yield return cut;
+                }
+
+                if (found.Value is not { } spot)
                 {
                     RecordPlacementSkip("outpost", i);
                     continue;
                 }
+
+                ((origin, groundY, onIsland, seat), boat) = spot;
 
                 RecordPlacement("outpost", i, origin, groundY, onIsland, seat, "outpost_" + i, template: work.Key, kitLayout: boat);
                 ReserveSiteGround(StructureTypeRules.Outpost, outpost.Structure.Width, outpost.Structure.Length, origin, groundY, seat); // #3569
@@ -256,21 +269,17 @@ public sealed partial class GameServer
         ReportStamp("outpost", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         // Voxels: one-time only (the outpost is protected; nobody but the soil-digger changes it).
         if (!blocksAlreadyStamped)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(placed.SelectMany(e => StampOutpostBlocks(e.P, e.Outpost, e.Boat, surface, pace))))
             {
-                foreach (var (p, outpost, _, _, _, boat) in placed)
-                {
-                    StampSettlementBlocks(p, surface);
-                    StampOutpostBelow(outpost, p.Origin, p.GroundY);
-                    StampOutpostBoat(boat);
-                }
-            });
+                yield return cut;
+            }
+
             MarkFeatureStamped("outposts");
         }
 
@@ -327,39 +336,33 @@ public sealed partial class GameServer
     }
 
     /// <summary>The camp seat search, up to three times: the first spot with water for a boat beside it wins, else the first
-    /// spot at all. <paramref name="boat"/> is the boat's spec (<see cref="FindOutpostBoatSpot"/>), "" without one.</summary>
-    private bool TryPlaceOutpost(SettlementStructure s, long instSeed, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
-        out Vector3i origin, out int groundY, out bool onIsland, out string seat, out string boat)
+    /// spot at all — with the boat's spec (<see cref="FindOutpostBoatSpot"/>), "" without one.</summary>
+    private IEnumerable<string> SeatOutpost(SettlementStructure s, long instSeed, List<(int Cx, int Cz, int Hw, int Hl)> reserved,
+        Outcome<(SeatSearch Seat, string Boat)?> found, WorldLoadPace pace)
     {
-        origin = default;
-        groundY = 0;
-        onIsland = false;
-        seat = "flat";
-        boat = string.Empty;
-        bool any = false;
         foreach (string lane in new[] { "search", "search2", "search3" })
         {
-            if (!TryPlaceStructureGuaranteed(s, RngFor(instSeed, lane), reserved, wantIsland: false,
-                    SeatPolicyOf(StructureTypeRules.Outpost, SeatPolicy.Camp),
-                    avoidPlayerEdits: false, out var o, out int gy, out bool island, out string st, siteKind: StructureTypeRules.Outpost))
+            var find = new SeatSearch(s, RngFor(instSeed, lane), reserved, SeatPolicyOf(StructureTypeRules.Outpost, SeatPolicy.Camp))
+            {
+                SiteKind = StructureTypeRules.Outpost,
+            };
+            foreach (string cut in SeekSeat(find, pace))
+            {
+                yield return cut;
+            }
+
+            if (!find.Found)
             {
                 continue;
             }
 
-            string spot = FindOutpostBoatSpot(_generator, _world.Planet, _world.Circumference, o, gy);
-            if (!any || spot.Length > 0)
-            {
-                (origin, groundY, onIsland, seat, boat) = (o, gy, island, st, spot);
-                any = true;
-            }
-
+            string spot = FindOutpostBoatSpot(_generator, _world.Planet, _world.Circumference, find.Origin, find.GroundY);
+            found.Value = spot.Length > 0 ? (find, spot) : found.Value ?? (find, spot);
             if (spot.Length > 0)
             {
-                break;
+                yield break;
             }
         }
-
-        return any;
     }
 
     /// <summary>The pioneer's work, weighted by the planet like a lodge's profession — hunting, mining or gathering, never
@@ -390,6 +393,18 @@ public sealed partial class GameServer
     }
 
     // ---------------- Stamping ----------------
+
+    /// <summary>Everything one outpost is made of (inside the caller's transactions).</summary>
+    private IEnumerable<string> StampOutpostBlocks(PlacedSettlement p, PioneerOutpostGenerator.Outpost outpost, string boat, string surface, WorldLoadPace pace)
+    {
+        foreach (string cut in StampSettlementBlocks(p, surface, pace))
+        {
+            yield return cut;
+        }
+
+        StampOutpostBelow(outpost, p.Origin, p.GroundY);
+        StampOutpostBoat(boat);
+    }
 
     /// <summary>The cellar and the shaft below the floor row (inside the repo transaction).</summary>
     private void StampOutpostBelow(PioneerOutpostGenerator.Outpost outpost, Vector3i origin, int groundY)
@@ -860,7 +875,7 @@ public sealed partial class GameServer
         npc.RoutineEnabled = false;
         npc.ActivityKey = PioneerExploringKey;
         npc.AttendUntil = 0;
-        var watcher = JoinedInActiveWorld().Where(s => !s.Spectating && !s.OtherSide && !InSpace(s.State.PlayerId)) // #3905
+        var watcher = JoinedInActiveWorld().Where(s => !s.Spectating && !s.OtherSide && !OffGround(s)) // #3905
             .OrderBy(s => WrapDistSq(s.State.Position, npc.Pos)).FirstOrDefault();
         o.TripBearing = watcher is not null && WrapDistSq(watcher.State.Position, npc.Pos) > 1.0
             ? BearingFrom(watcher.State.Position, npc.Pos)
@@ -1057,7 +1072,7 @@ public sealed partial class GameServer
     {
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.Spectating && !s.OtherSide && !InSpace(s.State.PlayerId) && WrapDistSq(s.State.Position, spot) <= 80.0 * 80.0
+            if (!s.Spectating && !s.OtherSide && !OffGround(s) && WrapDistSq(s.State.Position, spot) <= 80.0 * 80.0
                 && HasLineOfSight(s.State.Position, spot))
             {
                 return true;

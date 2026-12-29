@@ -98,9 +98,9 @@ public sealed partial class GameServer
     /// <summary>How many pads a type's place list fixes (0 = none: the pads are searched).</summary>
     private int ListedPadCount(string planetKey) => _content.PlacesFor(planetKey)?.OfKind(PlaceListKinds.Pad).Count() ?? 0;
 
-    /// <summary>The pads of a body whose type lists them, in list order, or null when it lists none. The generator must be
-    /// configured for the body (<c>ComputeLandingPadsUncached</c>): each pad is decided on its own ground, never nudged.</summary>
-    private List<LandingPad>? ListedPads(PlanetType planet, int circumference)
+    /// <summary>The pads of a body whose type lists them, in list order, or null when it lists none. Each pad is
+    /// decided on its own ground (<paramref name="search"/> asks the body's own generator), never nudged.</summary>
+    private List<LandingPad>? ListedPads(PlanetType planet, int circumference, LandingPadSearch search)
     {
         if (_content.PlacesFor(planet.Key) is not { } list || !list.OfKind(PlaceListKinds.Pad).Any())
         {
@@ -111,8 +111,8 @@ public sealed partial class GameServer
         foreach (var place in list.OfKind(PlaceListKinds.Pad))
         {
             var (x, z) = place.BlockOn(circumference);
-            var pad = DecidePad(planet, pads.Count, x, z);
-            pad.Molten = !pad.Islet && FootprintLava(planet, x, z, out _);
+            var pad = search.DecidePad(planet, pads.Count, x, z);
+            pad.Molten = !pad.Islet && search.FootprintLava(planet, x, z, out _);
             pads.Add(pad);
         }
 

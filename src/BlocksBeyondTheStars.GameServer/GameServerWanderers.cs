@@ -448,7 +448,7 @@ public sealed partial class GameServer
         {
             string pid = s.State.PlayerId;
             CountWandererCooldown(pid, hosting: outs.Any(w => w.HostId == pid));
-            if (!belong || s.Spectating || s.OtherSide) // #3905: no traveller walks up to a player over there
+            if (!belong || s.Spectating || s.OtherSide || OffGround(s)) // #3905: no traveller walks up to a player over there
             {
                 continue;
             }
@@ -825,7 +825,7 @@ public sealed partial class GameServer
         _wandererTargets.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if ((!_shipPlaced || !s.State.AboardShip) && !InSpace(s.State.PlayerId))
+            if ((!_shipPlaced || !s.State.AboardShip) && !OffGround(s))
             {
                 _wandererTargets.Add(s);
             }

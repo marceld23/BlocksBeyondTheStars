@@ -46,6 +46,20 @@ public sealed class PlayerState
     /// the ship is re-parked on it after a reload; the join revalidates it.</summary>
     public string LandingBasePad { get; set; } = string.Empty;
 
+    /// <summary>#4795: the open ground this player's ship stands on (or stood on before it took off) as the text of a
+    /// <c>FreeLandingSpot</c> ("&lt;bodyId&gt;|x,y,z", y = the deck height), or empty for none. At most one of this,
+    /// <see cref="LandingBasePad"/> and <see cref="LandingPadIndex"/> is set. Persisted like them; it is checked again every time the
+    /// ship is put down.</summary>
+    public string LandingFreeSpot { get; set; } = string.Empty;
+
+    /// <summary>#4790: the player was flying a ship over a planet when this was saved: <see cref="Position"/> is then a place in the
+    /// air and never one to stand on — the next join puts them aboard their parked ship. Persisted.</summary>
+    public bool InAirFlight { get; set; }
+
+    /// <summary>#4790: the player came to the body they are at without landing on it — by a dive into its sky or by a jump into its
+    /// system. Visit, missions and story count at the first landing there. Persisted.</summary>
+    public bool BodyNotBooked { get; set; }
+
     /// <summary>Where the player respawns — the heal-tank in their ship's Medbay.</summary>
     public Vector3f RespawnPoint { get; set; } = Vector3f.Zero;
 
@@ -365,6 +379,14 @@ public sealed class PlayerState
     /// ever streamed to this player, so the planet map's fog stays lifted across sessions. Server-
     /// authoritative, persisted; never cleared. Bounded: ≤ ~1 KB even for the largest body.</summary>
     public Dictionary<string, byte[]> ExploredCells { get; set; } = new();
+
+    /// <summary>#4800: the map cells per celestial body this player has seen from the air — body id → bitmap on the same grid as
+    /// <see cref="ExploredCells"/>, which stays what was walked. Server-authoritative, persisted; never cleared.</summary>
+    public Dictionary<string, byte[]> AirSeenCells { get; set; } = new();
+
+    /// <summary>#4800: the places this player knows from the air — <c>&lt;bodyId&gt;|&lt;kind&gt;#&lt;index&gt;</c> → 1 = seen from the
+    /// air (a question mark on the map), 2 = been there on foot (its name). Server-authoritative, persisted.</summary>
+    public Dictionary<string, int> PlaceSightings { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Minigame keys the player has "downloaded" from data cubes found on planets — their personal
     /// arcade collection, playable from the in-game menu. Server-authoritative, persisted; never removed once

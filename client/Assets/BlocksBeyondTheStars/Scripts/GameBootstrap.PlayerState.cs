@@ -175,7 +175,7 @@ namespace BlocksBeyondTheStars.Client
         /// the gates the client cannot see (own ship landed here, not in a fight, not falling, the cooldown).</summary>
         public bool ReturnToShipOffered
             => Rules != null && string.Equals(Rules.ReturnToShip, "On", System.StringComparison.Ordinal)
-               && !Aboard && !SpaceViewActive && !InEva && string.IsNullOrEmpty(InSpeeder) && string.IsNullOrEmpty(InTrain)
+               && !Aboard && !SpaceViewActive && !InEva && !InVehicle && string.IsNullOrEmpty(InTrain)
                && !Spectating
                && !Visiting; // #2725: a guest in a friend's ship goes home with "back to my ship" (U), not this landed-ship trip
 

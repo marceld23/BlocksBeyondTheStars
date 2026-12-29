@@ -39,7 +39,7 @@ public sealed partial class GameServer
     private void AdminGuardianGiant(PlayerSession session)
     {
         var p = session.State;
-        if (_world.Planet.Void || InSpace(p.PlayerId) || !TryLayAdminGuardianGiant(p, out var rec))
+        if (_world.Planet.Void || OffGround(p.PlayerId) || !TryLayAdminGuardianGiant(p, out var rec))
         {
             Reject(session, "admin", "@srv.giant.no_spot");
             return;

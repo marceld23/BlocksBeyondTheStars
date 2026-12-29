@@ -20,7 +20,7 @@ public sealed partial class GameServer
     /// <summary>The place in the bed the intent names, or null when no usable bed is there, it is out of reach or taken.</summary>
     private BedPlace? BedPlaceFor(PlayerState p, SetSeatedIntent intent)
     {
-        if (!intent.HasCell || InSpace(p.PlayerId))
+        if (!intent.HasCell || OffGround(p.PlayerId))
         {
             return null;
         }
@@ -40,7 +40,7 @@ public sealed partial class GameServer
     /// checked here instead of in every one of those places.</summary>
     private BedPlace? LyingIn(PlayerState p)
         => p.RestPlace is { } place && p.Health > 0f && !p.InEva && p.InTrain.Length == 0 && p.InSpeeder.Length == 0
-           && WithinBedReach(p, place) && !InSpace(p.PlayerId) ? place : null;
+           && WithinBedReach(p, place) && !OffGround(p.PlayerId) ? place : null;
 
     private bool WithinBedReach(PlayerState p, BedPlace place) => WrapDistSq(p.Position, place.Middle) <= SeatReach * SeatReach;
 

@@ -66,39 +66,89 @@ internal sealed partial class StructureRuiner
     public static void RunZoned(VoxelGrid grid, GameContent content, long seed, string profile, double strength, int groundRow,
         IReadOnlyList<Vector3i> markerCells, string surfaceBlock, int revision, RuinOptions? options, IReadOnlyList<RuinZoneBox> zones)
     {
+        foreach (int _ in RunZonedInSlices(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, revision, options, zones))
+        {
+        }
+    }
+
+    /// <summary>The same pass, a slice of the grid per step, for whoever must not wait for all of it at once.</summary>
+    public static IEnumerable<int> RunZonedInSlices(VoxelGrid grid, GameContent content, long seed, string profile, double strength,
+        int groundRow, IReadOnlyList<Vector3i> markerCells, string surfaceBlock, int revision, RuinOptions? options,
+        IReadOnlyList<RuinZoneBox> zones)
+    {
         if (zones.Count == 0)
         {
-            Run(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, revision, options);
-            return;
+            foreach (int cut in RunInSlices(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, revision, options))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         revision = Asked(revision);
         if (revision == 0)
         {
-            return;
+            yield break;
         }
 
         options ??= new RuinOptions();
-        int[] owner = ZoneOwners(grid, zones);
+        var owner = new int[grid.Blocks.Length];
+        foreach (int cut in ZoneOwners(grid, zones, owner))
+        {
+            yield return cut;
+        }
+
         var authorKeep = (BitArray)grid.Keep.Clone();
         var whole = new StructureRuiner(grid, content, seed, profile, strength, groundRow, markerCells, surfaceBlock, options, revision);
-        if (whole._bites)
+        foreach (int cut in whole.SpareWays(markerCells))
         {
-            whole.SpareWays(markerCells);
+            yield return cut;
         }
 
         for (int k = 0; k < zones.Count; k++)
         {
-            DecayZone(grid, owner, k, zones[k], whole, content, unchecked(seed + ((k + 1) * ZoneSeedStep)), groundRow, markerCells,
-                surfaceBlock, options);
+            foreach (int cut in DecayZone(grid, owner, k, zones[k], whole, content, unchecked(seed + ((k + 1) * ZoneSeedStep)), groundRow,
+                         markerCells, surfaceBlock, options))
+            {
+                yield return cut;
+            }
         }
 
         bool rest = false;
-        for (int i = 0; i < owner.Length; i++)
+        foreach (int cut in Parts(owner.Length, (from, to) => rest |= KeepZones(grid, owner, from, to)))
+        {
+            yield return cut;
+        }
+
+        if (rest)
+        {
+            foreach (int cut in whole.Decay())
+            {
+                yield return cut;
+            }
+        }
+
+        foreach (int cut in Parts(authorKeep.Length, (from, to) => RestoreKeep(grid, authorKeep, from, to)))
+        {
+            yield return cut;
+        }
+
+        foreach (int cut in whole.Finish())
+        {
+            yield return cut;
+        }
+    }
+
+    /// <summary>The zones are done: the rest pass leaves them as they are. True: some cell of the part lies in no zone.</summary>
+    private static bool KeepZones(VoxelGrid grid, int[] owner, int from, int to)
+    {
+        bool rest = false;
+        for (int i = from; i < to; i++)
         {
             if (owner[i] >= 0)
             {
-                grid.Keep[i] = true; // the zones are done: the rest pass leaves them as they are
+                grid.Keep[i] = true;
             }
             else
             {
@@ -106,23 +156,14 @@ internal sealed partial class StructureRuiner
             }
         }
 
-        if (rest)
-        {
-            whole.Decay();
-        }
-
-        RestoreKeep(grid, authorKeep);
-        whole.Finish();
+        return rest;
     }
 
     /// <summary>The zone index of every cell (the first zone whose box holds it), -1 for a cell of no zone.</summary>
-    private static int[] ZoneOwners(VoxelGrid grid, IReadOnlyList<RuinZoneBox> zones)
+    private static IEnumerable<int> ZoneOwners(VoxelGrid grid, IReadOnlyList<RuinZoneBox> zones, int[] owner)
     {
-        var owner = new int[grid.Blocks.Length];
-        for (int i = 0; i < owner.Length; i++)
-        {
-            owner[i] = -1;
-        }
+        System.Array.Fill(owner, -1);
+        yield return 0;
 
         for (int k = zones.Count - 1; k >= 0; k--) // backwards, so the first zone overwrites a later one where they overlap
         {
@@ -136,15 +177,15 @@ internal sealed partial class StructureRuiner
                         owner[grid.Index(x, y, zz)] = k;
                     }
                 }
+
+                yield return x;
             }
         }
-
-        return owner;
     }
 
-    private static void RestoreKeep(VoxelGrid grid, BitArray authorKeep)
+    private static void RestoreKeep(VoxelGrid grid, BitArray authorKeep, int from, int to)
     {
-        for (int i = 0; i < authorKeep.Length; i++)
+        for (int i = from; i < to; i++)
         {
             grid.Keep[i] = authorKeep[i];
         }
@@ -152,18 +193,23 @@ internal sealed partial class StructureRuiner
 
     /// <summary>Zone <paramref name="k"/>'s decay on a window of the grid that is exactly its box: copied out (cells of other
     /// zones kept), decayed, copied back; what fell is added to the whole pass's columns for the shared rubble.</summary>
-    private static void DecayZone(VoxelGrid grid, int[] owner, int k, RuinZoneBox zone, StructureRuiner whole, GameContent content,
+    private static IEnumerable<int> DecayZone(VoxelGrid grid, int[] owner, int k, RuinZoneBox zone, StructureRuiner whole, GameContent content,
         long seed, int groundRow, IReadOnlyList<Vector3i> markerCells, string surfaceBlock, RuinOptions options)
     {
         int x0 = System.Math.Max(0, zone.X0), y0 = System.Math.Max(0, zone.Y0), z0 = System.Math.Max(0, zone.Z0);
         int x1 = System.Math.Min(grid.W - 1, zone.X1), y1 = System.Math.Min(grid.H - 1, zone.Y1), z1 = System.Math.Min(grid.L - 1, zone.Z1);
         if (x1 < x0 || y1 < y0 || z1 < z0)
         {
-            return; // the zone lies outside the (built) structure
+            yield break; // the zone lies outside the (built) structure
         }
 
         var sub = new VoxelGrid(x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1);
-        CopyWindow(grid, sub, owner, k, x0, y0, z0, toWindow: true);
+        for (int x = 0; x < sub.W; x++)
+        {
+            CopyWindow(grid, sub, owner, k, x, (x0, y0, z0), toWindow: true);
+            yield return x;
+        }
+
         var markers = new List<Vector3i>();
         foreach (var m in markerCells)
         {
@@ -177,11 +223,15 @@ internal sealed partial class StructureRuiner
         var r = new StructureRuiner(sub, content, seed, zone.Profile, zone.Strength, groundRow - y0, markers, surfaceBlock,
             ZoneOptions(options, x0, y0, z0), whole._revision);
         r.SpareAs(whole, x0, y0, z0);
-        r.Decay();
-        CopyWindow(grid, sub, owner, k, x0, y0, z0, toWindow: false);
-        foreach (int i in r._lost ?? new List<int>())
+        foreach (int cut in r.Decay())
         {
-            whole._breach![grid.Index((i / (sub.H * sub.L)) + x0, ((i / sub.L) % sub.H) + y0, (i % sub.L) + z0)] = true;
+            yield return cut;
+        }
+
+        for (int x = 0; x < sub.W; x++)
+        {
+            CopyWindow(grid, sub, owner, k, x, (x0, y0, z0), toWindow: false);
+            yield return x;
         }
 
         for (int x = 0; x < sub.W; x++)
@@ -196,35 +246,38 @@ internal sealed partial class StructureRuiner
                 }
             }
         }
+
+        foreach (int i in r._lost ?? new List<int>())
+        {
+            whole._breach![grid.Index((i / (sub.H * sub.L)) + x0, ((i / sub.L) % sub.H) + y0, (i % sub.L) + z0)] = true;
+        }
     }
 
-    /// <summary>Copies the zone's window between the grid and its own grid — blocks, tint, glow, shape and cavity. Out: the
+    /// <summary>Copies a slab of the zone's window between the grid and its own grid — blocks, tint, glow, shape and cavity. Out: the
     /// author's keep cells and every cell of another zone are kept. Back: only the zone's own cells are written.</summary>
-    private static void CopyWindow(VoxelGrid grid, VoxelGrid sub, int[] owner, int k, int x0, int y0, int z0, bool toWindow)
+    private static void CopyWindow(VoxelGrid grid, VoxelGrid sub, int[] owner, int k, int x, (int X, int Y, int Z) corner, bool toWindow)
     {
-        for (int x = 0; x < sub.W; x++)
+        var (x0, y0, z0) = corner;
+        for (int y = 0; y < sub.H; y++)
         {
-            for (int y = 0; y < sub.H; y++)
+            for (int z = 0; z < sub.L; z++)
             {
-                for (int z = 0; z < sub.L; z++)
+                int gi = grid.Index(x + x0, y + y0, z + z0), si = sub.Index(x, y, z);
+                var (from, to, fi, ti) = toWindow ? (grid, sub, gi, si) : (sub, grid, si, gi);
+                if (!toWindow && owner[gi] != k)
                 {
-                    int gi = grid.Index(x + x0, y + y0, z + z0), si = sub.Index(x, y, z);
-                    var (from, to, fi, ti) = toWindow ? (grid, sub, gi, si) : (sub, grid, si, gi);
-                    if (!toWindow && owner[gi] != k)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    var (tint, glow) = from.Mods.TryGetValue(fi, out var mod) ? mod : (0, 0);
-                    int shape = from.Shapes.TryGetValue(fi, out int s) ? s : 0;
-                    int tx = toWindow ? x : x + x0, ty = toWindow ? y : y + y0, tz = toWindow ? z : z + z0;
-                    to.Set(tx, ty, tz, from.Blocks[fi], tint, glow, shape);
-                    to.Cavity[ti] = from.Cavity[fi];
-                    to.Air[ti] = from.Air[fi]; // #3640: an air pocket stays one in a zone's window
-                    if (toWindow)
-                    {
-                        sub.Keep[si] = grid.Keep[gi] || owner[gi] != k;
-                    }
+                var (tint, glow) = from.Mods.TryGetValue(fi, out var mod) ? mod : (0, 0);
+                int shape = from.Shapes.TryGetValue(fi, out int s) ? s : 0;
+                int tx = toWindow ? x : x + x0, ty = toWindow ? y : y + y0, tz = toWindow ? z : z + z0;
+                to.Set(tx, ty, tz, from.Blocks[fi], tint, glow, shape);
+                to.Cavity[ti] = from.Cavity[fi];
+                to.Air[ti] = from.Air[fi]; // #3640: an air pocket stays one in a zone's window
+                if (toWindow)
+                {
+                    sub.Keep[si] = grid.Keep[gi] || owner[gi] != k;
                 }
             }
         }

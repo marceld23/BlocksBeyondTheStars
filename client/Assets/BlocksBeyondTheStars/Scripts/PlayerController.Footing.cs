@@ -426,7 +426,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var id = Game.LandedShipBlockAt(x, y, z, out _, out _);
-            return id.IsAir ? null : Game.Content.BlockById(id)?.Key;
+            return id.IsAir ? Game.Views.LandingGear?.KeyAt(x, y, z) : Game.Content.BlockById(id)?.Key; // #4796: its ramp and ladder
         }
 
         private string WorldKeyAt(int x, int y, int z)

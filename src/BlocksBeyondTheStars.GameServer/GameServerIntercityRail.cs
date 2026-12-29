@@ -318,42 +318,49 @@ public sealed partial class GameServer
     /// (#3985). Runs right after the settlements; <paramref name="rolled"/> is whether the settlements were stamped — the
     /// rolled line and the given ones belong to them, the listed lines stand on the cities' records whatever the
     /// settlement options say.</summary>
-    private void StampIntercityRail(bool rolled)
+    private IEnumerable<string> StampIntercityRail(bool rolled, WorldLoadPace pace)
     {
         Intercity.Clear();
         var planet = _world.Planet;
         if (planet is null || planet.Void)
         {
-            return;
+            yield break;
         }
 
         var sw = Stopwatch.StartNew();
         var lines = new List<IntercityPlan>();
-        if (rolled && RolledIntercityLine(planet) is { } line0)
-        {
-            lines.Add(line0);
-        }
-
         if (rolled)
         {
+            foreach (string cut in RolledIntercityLine(planet, lines, pace))
+            {
+                yield return cut;
+            }
+
             lines.AddRange(ReplayFurtherIntercityLines());
         }
 
-        if (GuardianRailPlan(planet, lines) is { } guardian)
+        foreach (string cut in GuardianRailPlan(planet, lines, pace)) // #4505: the Guardian line (generation 58+), whatever the settlements
         {
-            lines.Add(guardian); // #4505: the Guardian line (generation 58+), whatever the settlements
+            yield return cut;
         }
 
-        lines.AddRange(ListedRailLines(planet));
+        foreach (string cut in ListedRailLines(planet, lines, pace))
+        {
+            yield return cut;
+        }
+
         if (lines.Count > 0)
         {
-            BuildIntercityLines(lines, planet, sw);
+            foreach (string cut in BuildIntercityLines(lines, planet, sw, pace))
+            {
+                yield return cut;
+            }
         }
     }
 
     /// <summary>Line 0, the rolled line: replayed from its record, or — on a world that never decided — planned by the rolled
-    /// planner and pinned (a skip when nothing fits). Null when the world has none.</summary>
-    private IntercityPlan? RolledIntercityLine(PlanetType planet)
+    /// planner and pinned (a skip when nothing fits). None is added when the world has none.</summary>
+    private IEnumerable<string> RolledIntercityLine(PlanetType planet, List<IntercityPlan> lines, WorldLoadPace pace)
     {
         var rec = FindPlacementRecord(IntercityLineKind, 0);
         if (rec is not null)
@@ -364,25 +371,35 @@ public sealed partial class GameServer
                 _log.Warn($"The intercity line record of '{_world.LocationId}' could not be replayed — the line stays off this load.");
             }
 
-            return replayed;
+            if (replayed is not null)
+            {
+                lines.Add(replayed);
+            }
+
+            yield break;
         }
 
         if (!_config.PlaceIntercityRail || !StructureKindDue(StructureTypeRules.Intercity)) // #3517: on, generation 19+ as shipped
         {
-            return null; // an older world never grows a line; a server that switched the feature off decides nothing
+            yield break; // an older world never grows a line; a server that switched the feature off decides nothing
         }
 
-        var plan = DecideIntercityRail(planet);
-        if (plan is null)
+        var decided = new Outcome<IntercityPlan>();
+        foreach (string cut in DecideIntercityRail(planet, decided, pace))
+        {
+            yield return cut;
+        }
+
+        if (decided.Value is not { } plan)
         {
             RecordPlacementSkip(IntercityLineKind, 0);
             SavePlacementRecords();
-            return null;
+            yield break;
         }
 
         PinIntercityPlan(plan);
         SavePlacementRecords();
-        return plan;
+        lines.Add(plan);
     }
 
     /// <summary>The world's roll for its line (see <see cref="LaneRoll"/>).</summary>

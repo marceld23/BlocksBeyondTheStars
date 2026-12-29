@@ -80,7 +80,7 @@ public sealed partial class GameServer
         const float rangeSq = EnemyMeetRangeGround * EnemyMeetRangeGround;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s.Spectating || InSpace(s.State.PlayerId))
+            if (s.Spectating || OffGround(s))
             {
                 continue;
             }

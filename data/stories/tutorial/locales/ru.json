@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Исследуй чертёж",
   "story.tutorial.b5.research.hint": "Самый дешёвый — «Кисть»: 4 ягоды и 1 железная плита. Исследуй его в кабине своего корабля.",
   "story.tutorial.b5.fragments.start": "Для больших чертежей нужны ещё и фрагменты данных. Их можно найти в кэшах данных, обломках и руинах.",
-  "story.tutorial.b6.launch.start": "Пора лететь! Иди в кабину корабля, нажми {key:Interact} и выбери «Старт».",
+  "story.tutorial.b6.launch.start": "Пора лететь! Иди в кабину корабля, нажми {key:Interact} и выбери «На орбиту».",
   "story.tutorial.b6.launch.chip": "Взлети в космос",
   "story.tutorial.b6.fly.start": "Управляй с помощью {key:Move} и {key:Look}. На карте ({key:FlightMap}) ставятся путевые точки. Пролети немного.",
   "story.tutorial.b6.fly.chip": "Пролети немного",

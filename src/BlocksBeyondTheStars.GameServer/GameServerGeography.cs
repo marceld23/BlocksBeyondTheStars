@@ -26,10 +26,6 @@ public sealed partial class GameServer
     /// <summary>True on a world of the geography generation — and on every map world (#3981, <see cref="PipelineGeneration"/>).</summary>
     private bool GeographyWorld => PipelineGeneration(_meta.Description.TerrainGeneration) >= WorldDescription.GeographyGeneration;
 
-    /// <summary>While true, a fresh stamp may reserve ground: set only for the boot's structures stage of a body that had no
-    /// block edit at load (an admin placing a landmark in a live world never moves the ground under players).</summary>
-    private bool _siteGroundOpen;
-
     /// <summary>The scores of the last ranked first ring, best first (tests): the chosen candidate and the field it was
     /// chosen from.</summary>
     internal List<double> LastSiteScoresForTest { get; } = new();
@@ -50,20 +46,9 @@ public sealed partial class GameServer
 
     // ------------------------------------------------------------------ the pinned list
 
-    /// <summary>Runs the boot's structures stage with fresh stamps allowed to reserve their ground (a body stamped for the
-    /// first time only), and closes the gate again whatever happens.</summary>
-    private void WithSiteGround(bool virgin, Action stage)
-    {
-        _siteGroundOpen = virgin && GeographyWorld;
-        try
-        {
-            stage();
-        }
-        finally
-        {
-            _siteGroundOpen = false;
-        }
-    }
+    /// <summary>Whether a fresh stamp may reserve ground in the active world: only while the structure steps of its first load run,
+    /// on a body that had no block edit then (an admin placing a landmark in a live world never moves the ground under players).</summary>
+    private bool SiteGroundOpen => _worlds.Active.SiteGroundOpen && GeographyWorld && _worlds.Active.VirginAtLoad;
 
     /// <summary>Reads the body's pinned site flats into the world (the landing-pad stage, before any chunk generates).</summary>
     private void LoadPinnedSiteFlats()
@@ -89,7 +74,7 @@ public sealed partial class GameServer
     /// </summary>
     private void ReserveSiteGround(string kind, int width, int length, Vector3i origin, int groundY, string seat, StructureGradeRule? gradeOf = null)
     {
-        if (!_siteGroundOpen || !GeographyWorld || !_worlds.Active.VirginAtLoad || seat is not ("flat" or "slope" or "shelf" or GivenSeat.SeatName))
+        if (!SiteGroundOpen || seat is not ("flat" or "slope" or "shelf" or GivenSeat.SeatName))
         {
             return;
         }
@@ -182,12 +167,17 @@ public sealed partial class GameServer
         => kind is not null && GeographyWorld && StructureType(kind).Site is { IsNeutral: false } rule ? rule : null;
 
     /// <summary>Orders the first ring's candidates best-first by the site rule (stable: equal scores keep their draw order).</summary>
-    private void RankBySite((int Cx, int Cz)[] spots, StructureSiteRule rule)
+    private IEnumerable<string> RankBySite((int Cx, int Cz)[] spots, StructureSiteRule rule, WorldLoadPace pace)
     {
         var scores = new double[spots.Length];
         var order = new int[spots.Length];
         for (int i = 0; i < spots.Length; i++)
         {
+            if (pace.Due)
+            {
+                yield return "ranking sites";
+            }
+
             scores[i] = SiteScore(rule, spots[i].Cx, spots[i].Cz);
             order[i] = i;
         }

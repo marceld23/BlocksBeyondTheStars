@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Feel;
 using BlocksBeyondTheStars.Shared.Geometry;
 using UnityEngine;
 
@@ -34,7 +35,28 @@ namespace BlocksBeyondTheStars.Client
         private bool _impact;
         private Vector3 _spot;
 
-        private bool BeginTouchdown()
+        /// <summary>#4793: the ship hangs <paramref name="drop"/> blocks over its place after a flight over the planet; the touchdown
+        /// is played from there.</summary>
+        public void ClaimAirTouchdown(float drop) => Game.Views.Entry?.BeginGround(drop);
+
+        /// <summary>#4795: the parked ship stands in the scene, so <see cref="BeginAirTouchdown"/> can start.</summary>
+        internal bool AirTouchdownReady => Camera != null && _stage == Stage.Idle && OwnLandedShip() is { } model
+            && Game.Views.LandedShips != null && Game.Views.LandedShips.RootOf(model.StructureId) != null;
+
+        /// <summary>#4793: starts the touchdown out of the air, without a cover. False when it cannot start (yet).</summary>
+        internal bool BeginAirTouchdown(float drop)
+        {
+            if (_stage != Stage.Idle || !BeginTouchdown(drop))
+            {
+                return false;
+            }
+
+            HoldScreen(true);
+            return true;
+        }
+
+        /// <param name="drop">How high over its place the ship begins, 0 = as high as the shot wants it.</param>
+        private bool BeginTouchdown(float drop = 0f)
         {
             var model = OwnLandedShip();
             var root = model != null ? Game.Views.LandedShips?.RootOf(model.StructureId) : null;
@@ -57,7 +79,7 @@ namespace BlocksBeyondTheStars.Client
             _standDoor = DoorView.ShipDoorsFor(Game.Views.Doors, DoorBox(), _stand.transform, model);
             HideRealHatch(true);
             _restPos = root.transform.position;
-            _drop = TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
+            _drop = drop > 0f ? drop : TransitionFlightPath.TouchdownDrop(_hullBox.size.y);
             _stand.transform.position = _restPos + Vector3.up * _drop;
             PrepareShipFx(model);
             _impact = false;
@@ -112,6 +134,7 @@ namespace BlocksBeyondTheStars.Client
             var pose = TransitionFlightPath.Touchdown(_stageTime, _drop);
             _stand.transform.SetPositionAndRotation(_restPos + new Vector3(pose.X, pose.Y, pose.Z), Quaternion.Euler(pose.RotX, 0f, pose.RotZ));
             DescentFx(t, pose.Y);
+            Game.Views.LandingGear?.FollowTouchdown(_stand.transform, _stageTime, DescendSeconds); // #4796
             if (t >= 1f && !_impact)
             {
                 Impact();
@@ -175,10 +198,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 ShipCinematicFx.Steam(_hullBox, Mathf.Clamp01(1.4f - (_stageTime - DescendSeconds)));
             }
-            else
-            {
-                FxCamera.AddTrauma(0.15f * near * Time.deltaTime * 4f, rumble: false);
-            }
+
+            FxCamera.Hold(EngineTremble.Level(power, height, 14f)); // up to the thump, and out with the engines
         }
 
         private void Impact()
@@ -194,6 +215,7 @@ namespace BlocksBeyondTheStars.Client
             FxCamera.AddTrauma(0.32f);
             PadRumble.Landing(true);
             ClientAudio.Instance?.Cue("ship_touchdown", 0.95f);
+            Game.Views.LandingGear?.Touched();
         }
 
         private void FinishTouchdown()

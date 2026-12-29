@@ -97,19 +97,19 @@ public sealed partial class GameServer
     /// <summary>The boot stamp (one line right after the landmarks): replay every record of the body, or — on a body untouched
     /// at load that may carry one — roll, pick, seat and stamp. A record is replayed whatever the switches say now: a wreck a
     /// world already has stays.</summary>
-    private void StampGiantWrecks(bool restricted)
+    private IEnumerable<string> StampGiantWrecks(bool restricted, WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.GiantWrecksStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.GiantWrecksStamped = true;
         var planet = _world.Planet;
         if (planet is null || planet.Void)
         {
-            return;
+            yield break;
         }
 
         // Index 0 is the rolled wreck, higher ones an admin stamped by hand.
@@ -121,37 +121,51 @@ public sealed partial class GameServer
             {
                 if (rec.Placed && GiantWreckPlanFromRecord(rec) is { } pinned)
                 {
-                    CommitGiantWreck(pinned);
+                    foreach (string cut in CommitGiantWreck(pinned, pace))
+                    {
+                        yield return cut;
+                    }
                 }
             }
 
-            return;
+            yield break;
         }
 
         if (!GiantWrecksAllowed(planet, restricted))
         {
-            return; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
+            yield break; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
         }
 
-        var plan = loaded.VirginAtLoad && !CivilizationSuppresses(StructureTypeRules.GiantWreck) ? PlanGiantWreck(planet, restricted) : null; // #3639
-        if (plan is null)
+        var found = new Outcome<LandmarkPlan>();
+        if (loaded.VirginAtLoad && !CivilizationSuppresses(StructureTypeRules.GiantWreck)) // #3639
+        {
+            foreach (string cut in PlanGiantWreck(planet, restricted, found, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (found.Value is not { } plan)
         {
             RecordPlacementSkip(GiantShipRules.RecordKind, 0); // decided once: none here (no roll, no fit, or a visited body)
             SavePlacementRecords();
-            return;
+            yield break;
         }
 
-        CommitGiantWreck(plan);
+        foreach (string cut in CommitGiantWreck(plan, pace))
+        {
+            yield return cut;
+        }
     }
 
-    /// <summary>A fresh plan: the roll, the weighted pick among the ships that fit the body, the turn and the seat. Null when
-    /// the body carries none.</summary>
-    private LandmarkPlan? PlanGiantWreck(PlanetType planet, bool restricted)
+    /// <summary>A fresh plan: the roll, the weighted pick among the ships that fit the body, the turn and the seat. Nothing found
+    /// when the body carries none.</summary>
+    private IEnumerable<string> PlanGiantWreck(PlanetType planet, bool restricted, Outcome<LandmarkPlan> found, WorldLoadPace pace)
     {
         string body = _world.LocationId;
         if (!GiantWreckRolls(_meta.Seed, body, GiantWreckOdds()))
         {
-            return null;
+            yield break;
         }
 
         var candidates = _content.GiantShipsFor(_meta.Description.EnabledStructurePacks, planet.Key, namedTypeOnly: restricted,
@@ -159,11 +173,16 @@ public sealed partial class GameServer
             .Where(t => LandmarkFitsBody(t, _world.Circumference)).ToList();
         if (candidates.Count == 0)
         {
-            return null;
+            yield break;
         }
 
         for (int attempt = 0; attempt < LandmarkPickAttempts && candidates.Count > 0; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a giant wreck";
+            }
+
             string lane = attempt == 0 ? body : body + ":" + attempt.ToString(CultureInfo.InvariantCulture);
             var template = PickLandmark(candidates, "giantwreck:pick:" + lane);
             var plan = new LandmarkPlan
@@ -174,47 +193,68 @@ public sealed partial class GameServer
                 Revision = GiantShipGenerator.RuinRevision,
                 Fresh = true,
                 Trimmed = template.HullTrim,
+                Atmosphere = !planet.IsAirless,
             };
-            plan.Layout = BuildGiantWreckLayout(plan, !planet.IsAirless);
-            if (TrySeatGiantWreck(plan))
+            foreach (string cut in BuildGiantWreckLayout(plan, pace))
             {
-                return plan;
+                yield return cut;
+            }
+
+            foreach (string cut in SeatGiantWreck(plan, pace))
+            {
+                yield return cut;
+            }
+
+            if (plan.Seated)
+            {
+                found.Value = plan;
+                yield break;
             }
 
             candidates.Remove(template); // no seat for this one here: another ship may lie down where it could not
         }
 
         ReportStamp(GiantShipRules.RecordKind, 1, 0);
-        return null;
     }
 
     /// <summary>The wreck of the plan's ship lying on the active body: ruin revision 3, profile <c>crash</c>; plants only with
     /// air, water frozen without it; from terrain generation 45 its beds are the abandoned twin (no home, no rest, no settler);
     /// from generation 56 some of its lamps fail and it may carry alien slime (#4444, #4445). The world's generation never
     /// changes, so a record replays the wreck it stamped.</summary>
-    private LandmarkLayout BuildGiantWreckLayout(LandmarkPlan plan, bool atmosphere)
-        => GiantShipGenerator.BuildPlanet(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), atmosphere,
-            abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration),
+    private IEnumerable<string> BuildGiantWreckLayout(LandmarkPlan plan, WorldLoadPace pace)
+    {
+        var into = new LandmarkBuild();
+        var build = GiantShipGenerator.BuildPlanetInSlices(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), plan.Atmosphere,
+            into, abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration),
             wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: plan.Trimmed);
+        foreach (string cut in Raise(build, pace))
+        {
+            yield return cut;
+        }
+
+        plan.Layout = into.Layout;
+    }
 
     /// <summary>Seats the planned wreck with the guaranteed search (#586) and the footprint registry: dry ground of any
     /// relief the site grade can level, or partly in shallow water; never lava.</summary>
-    private bool TrySeatGiantWreck(LandmarkPlan plan)
+    private IEnumerable<string> SeatGiantWreck(LandmarkPlan plan, WorldLoadPace pace)
     {
         var s = plan.Layout!.Structure;
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
         bool SeatOk(Vector3i origin, string seat) => seat != "stilts" || GiantWreckWaterShallow(origin, s.Width, s.Length);
 
-        if (!TryPlaceStructureGuaranteed(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.GiantWreck, LandmarkReserved()),
-                wantIsland: false, policy, avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
-                seatOk: SeatOk, siteKind: StructureTypeRules.GiantWreck,
-                allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf | SeatStyles.Stilts))
+        var find = new SeatSearch(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.GiantWreck, LandmarkReserved()), policy)
         {
-            return false;
+            SeatOk = SeatOk,
+            SiteKind = StructureTypeRules.GiantWreck,
+            AllowedSeats = SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf | SeatStyles.Stilts,
+        };
+        foreach (string cut in SeekSeat(find, pace))
+        {
+            yield return cut;
         }
 
-        (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (origin.X, origin.Z, groundY, seatStyle);
-        return true;
+        TakeSeat(plan, find);
     }
 
     /// <summary>Whether a seat over water is shallow enough for a wreck: the ground under every sampled column of the
@@ -271,7 +311,7 @@ public sealed partial class GameServer
         long seed = long.TryParse(pin.Get("seed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long s)
             ? s
             : unchecked((long)StableHashing.Mixed("giantwreck:seed:" + _world.LocationId, _meta.Seed));
-        var plan = new LandmarkPlan
+        return new LandmarkPlan
         {
             Template = template,
             Seed = seed,
@@ -283,16 +323,27 @@ public sealed partial class GameServer
             Seat = rec.Seat,
             Index = rec.Index,
             Trimmed = pin.GetInt(WreckGenerator.TrimPin, 0) != 0,
+            Atmosphere = pin.GetInt(GiantWreckAirPin, _world.Planet.IsAirless ? 0 : 1) != 0,
         };
-        plan.Layout = BuildGiantWreckLayout(plan, pin.GetInt(GiantWreckAirPin, _world.Planet.IsAirless ? 0 : 1) != 0);
-        return plan;
     }
 
     /// <summary>Pins a fresh wreck, stamps its cells once as its structure overlay, then builds the runtime instance and what
     /// its markers become (the landmark's chests and emitters). A wreck is open: what players mine stays mined.</summary>
-    private void CommitGiantWreck(LandmarkPlan plan)
+    private IEnumerable<string> CommitGiantWreck(LandmarkPlan plan, WorldLoadPace pace)
     {
-        var layout = plan.Layout!;
+        if (plan.Layout is null) // a replayed record's plan: only now, so that the building of it can stop on its way too
+        {
+            foreach (string cut in BuildGiantWreckLayout(plan, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (plan.Layout is not { } layout)
+        {
+            yield break; // nothing was built
+        }
+
         string feature = GiantShipRules.FeatureKey(plan.Index);
         var origin = new Vector3i(plan.OriginX, plan.GroundY, plan.OriginZ);
         if (plan.Fresh)
@@ -316,14 +367,14 @@ public sealed partial class GameServer
             OverlayKey = feature, // always one structure overlay — never a block edit per cell, on any generation
         };
 
-        if (!FeatureStamped(feature))
+        foreach (string cut in StampLandmarkCells(instance, feature, "giant wreck", "seat " + plan.Seat, plan.Seat, pace))
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            int cells = 0;
-            _repo.RunInTransaction(() => cells = WriteLandmark(instance, plan.Seat));
-            MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
-            _log.Info($"Stamped giant wreck '{instance.Key}' ({layout.Structure.Width}×{layout.Structure.Height}×{layout.Structure.Length}, " +
-                      $"seat {plan.Seat}) on '{_world.LocationId}': {cells} cells in {clock.ElapsedMilliseconds} ms.");
+            yield return cut;
+        }
+
+        if (pace.Due)
+        {
+            yield return "a wreck's life";
         }
 
         _giantWrecks.Add(instance);

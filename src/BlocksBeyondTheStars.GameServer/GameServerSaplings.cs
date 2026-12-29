@@ -165,12 +165,17 @@ public sealed partial class GameServer
     {
         foreach (var (dx, dy, dz) in shape.Trunk)
         {
+            var c = new Vector3i(pos.X + dx, pos.Y + dy, pos.Z + dz);
+            if (GearKeepsFree(c))
+            {
+                return false; // #4796: it grows once the ship is gone
+            }
+
             if (dx == 0 && dy == 0 && dz == 0)
             {
                 continue;
             }
 
-            var c = new Vector3i(pos.X + dx, pos.Y + dy, pos.Z + dz);
             if (!_world.GetBlock(c).IsAir || ShipInteriorContains(new Vector3f(c.X, c.Y, c.Z))
                 || (dy == 0 && !IsValidFloraHost(saplingId, c)))
             {
@@ -192,7 +197,7 @@ public sealed partial class GameServer
     /// outside a ship's interior. True when it was written.</summary>
     private bool WriteTreeCellIntoAir(Vector3i c, BlockId block)
     {
-        if (!_world.GetBlock(c).IsAir || ShipInteriorContains(new Vector3f(c.X, c.Y, c.Z)))
+        if (!_world.GetBlock(c).IsAir || ShipInteriorContains(new Vector3f(c.X, c.Y, c.Z)) || GearKeepsFree(c))
         {
             return false;
         }
@@ -251,7 +256,7 @@ public sealed partial class GameServer
 
     private void HangFruitCell(Vector3i c, BlockId fruit, int tint, BlockId crown)
     {
-        if (fruit.IsAir || !_world.GetBlock(c).IsAir || ShipInteriorContains(new Vector3f(c.X, c.Y, c.Z))
+        if (fruit.IsAir || !_world.GetBlock(c).IsAir || ShipInteriorContains(new Vector3f(c.X, c.Y, c.Z)) || GearKeepsFree(c)
             || _world.GetBlock(new Vector3i(c.X, c.Y + 1, c.Z)).Value != crown.Value)
         {
             return; // fruit fills air only, under a leaf that really grew

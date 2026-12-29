@@ -118,7 +118,7 @@ namespace BlocksBeyondTheStars.Client
 
             // Situations where a raised optic makes no sense — a menu over the scope, the ship view, or the
             // player having died. Cheap to test and it keeps every caller from having to remember to lower it.
-            if (Game == null || Game.MenuOpen || Game.InSpace || Game.SpaceViewActive || Game.DrivenSpeeder != null)
+            if (Game == null || Game.MenuOpen || Game.InSpace || Game.SpaceViewActive || Game.DrivenSpeeder != null || Game.Airborne)
             {
                 Lower();
                 return;

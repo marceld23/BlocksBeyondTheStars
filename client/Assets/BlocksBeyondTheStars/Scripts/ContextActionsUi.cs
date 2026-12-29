@@ -105,13 +105,24 @@ namespace BlocksBeyondTheStars.Client
             // EVA.
             new Entry(InputAction.EvaDeployStation, u => u.Eva),
 
+            // Over a planet (#4794): everything a tablet and a pad reach there, and the two keys for up and down for whoever left
+            // them without a button (picked here, the ship rises or sinks for a moment — InputMap.AirRise).
+            new Entry(InputAction.Interact, u => u.Flying, "ui.air.act_land"),
+            new Entry(InputAction.FlightTargetNext, u => u.Flying),
+            new Entry(InputAction.FlightPadChooser, u => u.Flying),
+            new Entry(InputAction.PlanetMap, u => u.Flying),
+            new Entry(InputAction.ToggleThirdPerson, u => u.Flying),
+            new Entry(InputAction.AirAscend, u => u.Flying),
+            new Entry(InputAction.AirDescend, u => u.Flying),
+
             // Speeder.
             new Entry(InputAction.SpeederExit, u => u.Driving),
             new Entry(InputAction.SpeederRefuel, u => u.Driving && u.Game.DrivenSpeeder.FuelMax > 0.01f), // a boat has no cell (#1215)
         };
 
-        private bool OnFoot => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder == null && !Game.Spectating;
+        private bool OnFoot => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder == null && !Game.Airborne && !Game.Spectating;
         private bool Piloting => Game != null && Game.SpaceViewActive && !Game.InEva;
+        private bool Flying => Game != null && Game.Airborne;
         private bool Eva => Game != null && Game.SpaceViewActive && Game.InEva;
         private bool Driving => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder != null;
 
@@ -189,7 +200,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #3376: the pad's left-stick click runs while moving and opens the list only while standing.
             if (InputMap.Down(InputAction.ContextActions) && CanOpen && !InputMap.ContextPressIsSprint(Player != null && Player.SprintPossible)
-                && !InputMap.ContextPressIsBoost(Game != null && Game.SpaceViewActive && !Game.InEva)) // #3755: at the helm it boosts while thrusting
+                && !InputMap.ContextPressIsBoost(Piloting || Flying)) // #3755: at the helm it boosts while thrusting
             {
                 Open();
             }

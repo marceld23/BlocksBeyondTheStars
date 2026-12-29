@@ -122,4 +122,47 @@ public sealed class SpawnSettleGateTests
             }
         }
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ArrivingInTheAir_IsNeverHeld(bool spawned, bool settling)
+    {
+        var step = SpawnSettleGate.AirArrival(airborne: true, spawned, settling);
+        Assert.False(step.Hold);
+        Assert.Equal(!spawned, step.TakeFlightPose); // once in each world
+    }
+
+    [Fact]
+    public void TheLanding_IsHeldUntilTheFloorStands()
+    {
+        var step = SpawnSettleGate.AirArrival(airborne: false, spawned: true, settling: true);
+        Assert.True(step.Hold);
+        Assert.False(step.LeaveSnaps);
+        Assert.False(SpawnSettleGate.Decide(groundBelow: false, viewSettled: true, snapOntoFloor: true, worldReady: true,
+            awaitingConfirm: false, settleTimer: 3f).Release);
+        Assert.True(SpawnSettleGate.Decide(groundBelow: true, viewSettled: false, snapOntoFloor: true, worldReady: true,
+            awaitingConfirm: false, settleTimer: 1.1f).Release); // the land is there already: about a second
+    }
+
+    /// <summary>The flight ended elsewhere than it began: another world, or the old pad.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void APilotPutBackOnAPad_IsHeldAsEver(bool spawned, bool settling)
+    {
+        var step = SpawnSettleGate.AirArrival(airborne: false, spawned, settling);
+        Assert.False(step.TakeFlightPose);
+        Assert.False(step.LeaveSnaps); // his snap is taken now
+        Assert.Equal(settling, step.Hold);
+    }
+
+    [Fact]
+    public void ASnapInTheAir_WaitsForTheLanding()
+    {
+        Assert.True(SpawnSettleGate.AirArrival(airborne: true, spawned: true, settling: false).LeaveSnaps);
+        Assert.False(SpawnSettleGate.AirArrival(airborne: false, spawned: true, settling: false).LeaveSnaps);
+    }
 }

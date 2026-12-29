@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Feel;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -103,7 +104,7 @@ namespace BlocksBeyondTheStars.Client
 
             LiftoffBeats();
             HideRealHatch(true);
-            FlyHull(dt);
+            FlyHull();
             LiftoffShot();
             ShowPilot();
             if (_stageTime >= CloudsAt)
@@ -195,7 +196,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Moves the hull: still on the pad while the engines catch, a heavy rise and a hover with the nose coming
         /// up, then an accelerating climb along the nose.</summary>
-        private void FlyHull(float dt)
+        private void FlyHull()
         {
             float t = _stageTime;
             var pose = TransitionFlightPath.Liftoff(t); // #3258: the same path the shot plan sampled
@@ -211,10 +212,7 @@ namespace BlocksBeyondTheStars.Client
             var ground = new Vector3(_hullBox.center.x, _hullBox.min.y, _hullBox.center.z);
             float height = pose.Y;
             ShipCinematicFx.DustSwirl(ground, _hullBox.extents.magnitude + 3f, power * Mathf.Clamp01(1f - height / 18f), _dust);
-            if (power > 0.1f)
-            {
-                FxCamera.AddTrauma(0.1f * power * dt * Mathf.Clamp01(1f - height / 60f) * 4f, rumble: false);
-            }
+            FxCamera.Hold(EngineTremble.Level(power, height, 60f)); // held: a little trauma a frame fades before it is seen
         }
 
         /// <summary>The lift-off's camera. Outside it keeps the hull in frame: low beside it while it lifts, tilting up and

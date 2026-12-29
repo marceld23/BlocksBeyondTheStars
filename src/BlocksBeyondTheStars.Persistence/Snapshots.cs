@@ -151,6 +151,11 @@ public sealed class PlayerSnapshot
     /// older saves — the map then starts fogged, exactly as before, and nothing else is lost.</summary>
     public Dictionary<string, byte[]> ExploredCells { get; set; } = new();
 
+    /// <summary>#4800: the map cells seen from the air per body, on the grid of <see cref="ExploredCells"/>, and the places known
+    /// from there (1 seen, 2 been there). Absent in older saves ⇒ empty.</summary>
+    public Dictionary<string, byte[]> AirSeenCells { get; set; } = new();
+    public Dictionary<string, int>? PlaceSightings { get; set; }
+
     /// <summary>NPC radio-call preference (#1119): 0 All · 1 MissionsOnly · 2 Off. Absent in older saves ⇒ All.</summary>
     public int NpcCallsMode { get; set; }
 
@@ -192,6 +197,13 @@ public sealed class PlayerSnapshot
     /// pre-#848 saves, which then fall back to the first free pad exactly as before.</summary>
     public int LandingPadIndex { get; set; } = -1;
     public string LandingBasePad { get; set; } = string.Empty;
+
+    /// <summary>#4795: the open ground the ship stands on ("&lt;bodyId&gt;|x,y,z"), whether the player was in the air over a planet when
+    /// this was saved, and whether they have yet to land on the body they are at (#4790). Absent in older saves ⇒ none, on the
+    /// ground, landed.</summary>
+    public string LandingFreeSpot { get; set; } = string.Empty;
+    public bool InAirFlight { get; set; }
+    public bool BodyNotBooked { get; set; }
 
     /// <summary>The rune gate a player who is on the other side crossed through (#3904): its world, its centre (the
     /// marker) and where the player stood (the spot the next join puts them back on). Absent in older saves, and empty
@@ -336,6 +348,8 @@ public static class StateMapper
         KnownSystems = p.KnownSystems.ToList(),
         ChartedSystems = p.ChartedSystems.ToList(),
         ExploredCells = CloneExploredCells(p.ExploredCells),
+        AirSeenCells = CloneExploredCells(p.AirSeenCells),
+        PlaceSightings = p.PlaceSightings.Count > 0 ? new Dictionary<string, int>(p.PlaceSightings, System.StringComparer.Ordinal) : null,
         TamedCreatures = p.TamedCreatures.Select(CloneTamed).ToList(),
         TamedSpecies = p.TamedSpecies.ToList(),
         ScannedCreatureSites = p.ScannedCreatureSites.ToList(),
@@ -349,6 +363,9 @@ public static class StateMapper
         Notes = p.Notes.Select(CloneNote).ToList(),
         LandingPadIndex = p.LandingPadIndex,
         LandingBasePad = p.LandingBasePad ?? string.Empty,
+        LandingFreeSpot = p.LandingFreeSpot ?? string.Empty,
+        InAirFlight = p.InAirFlight,
+        BodyNotBooked = p.BodyNotBooked,
         OtherSideGateLocation = p.OtherSideGateLocation ?? string.Empty, // #3904
         OtherSideGateX = p.OtherSideGate.X,
         OtherSideGateY = p.OtherSideGate.Y,
@@ -694,6 +711,8 @@ public static class StateMapper
         KnownSystems = new HashSet<string>(s.KnownSystems ?? new List<string>()),
         ChartedSystems = new HashSet<string>(s.ChartedSystems ?? new List<string>()),
         ExploredCells = CloneExploredCells(s.ExploredCells),
+        AirSeenCells = CloneExploredCells(s.AirSeenCells),
+        PlaceSightings = new Dictionary<string, int>(s.PlaceSightings ?? new Dictionary<string, int>(), System.StringComparer.Ordinal),
         TamedCreatures = (s.TamedCreatures ?? new List<TamedCreature>()).Select(t => RepairRobotRecord(CloneTamed(t))).ToList(),
         TamedSpecies = new HashSet<string>(s.TamedSpecies ?? new List<string>()),
         ScannedCreatureSites = new HashSet<string>(s.ScannedCreatureSites ?? new List<string>()),
@@ -707,6 +726,9 @@ public static class StateMapper
         Notes = (s.Notes ?? new List<PlayerNote>()).Select(CloneNote).ToList(),
         LandingPadIndex = s.LandingPadIndex,
         LandingBasePad = s.LandingBasePad ?? string.Empty,
+        LandingFreeSpot = s.LandingFreeSpot ?? string.Empty,
+        InAirFlight = s.InAirFlight,
+        BodyNotBooked = s.BodyNotBooked,
         OtherSideGateLocation = s.OtherSideGateLocation ?? string.Empty, // #3904
         OtherSideGate = new Vector3f(s.OtherSideGateX, s.OtherSideGateY, s.OtherSideGateZ),
         OtherSideEntry = new Vector3f(s.OtherSideEntryX, s.OtherSideEntryY, s.OtherSideEntryZ),

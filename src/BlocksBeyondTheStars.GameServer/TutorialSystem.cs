@@ -205,7 +205,7 @@ internal sealed class TutorialSystem
             {
                 session.Tutorial.TutorialFarFromShip = false; // #2550: a walk only counts while the player's own step waits for it
             }
-            else if (landed.Placed && !_host.InSpace(p.PlayerId) && !_host.InStation(p.PlayerId))
+            else if (landed.Placed && !_host.OffGround(p.PlayerId) && !_host.InStation(p.PlayerId))
             {
                 // #2550: what the compass shows ("Ship N m", rounded — see TutorialShipFarEdge), not the heal tank in 3-D.
                 double d2 = ShipCompassDistSq(p.Position, landed);
@@ -318,7 +318,7 @@ internal sealed class TutorialSystem
     /// of the loaded blocks), or null — also when the player is in space or their world is not loaded.</summary>
     internal Vector3i? NearestBlockOf(PlayerSession who, HashSet<ushort> blocks)
     {
-        if (blocks.Count == 0 || _host.InSpace(who.State.PlayerId) || _host.Worlds.Find(who.CurrentLocationId)?.World is not { } world)
+        if (blocks.Count == 0 || _host.OffGround(who.State.PlayerId) || _host.Worlds.Find(who.CurrentLocationId)?.World is not { } world)
         {
             return null;
         }

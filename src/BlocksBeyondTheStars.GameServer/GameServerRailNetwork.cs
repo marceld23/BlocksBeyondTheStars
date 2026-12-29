@@ -49,21 +49,27 @@ public sealed partial class GameServer
     /// district map.</summary>
     private sealed record ListedRailCity(string Key, string Name, Vector3i Origin, CityLayoutSpec Spec);
 
-    /// <summary>The body's listed lines, in list order: replayed from their records, or planned and pinned now.</summary>
-    private List<IntercityPlan> ListedRailLines(PlanetType planet)
+    /// <summary>The body's listed lines, in list order: replayed from their records, or planned and pinned now — added to the
+    /// world's lines.</summary>
+    private IEnumerable<string> ListedRailLines(PlanetType planet, List<IntercityPlan> all, WorldLoadPace pace)
     {
-        var lines = new List<IntercityPlan>();
         if (_content.PlacesFor(planet.Key) is not { } list)
         {
-            return lines;
+            yield break;
         }
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var places = list.OfKind(PlaceListKinds.Rail).ToList();
         RetireOutdatedListedRailLines(list, places); // #4016: an older planner's lines go before any line is planned
         ListedRailObstacles? obstacles = null;
+        var lines = new List<IntercityPlan>(); // the listed ones alone: a line keeps clear of the earlier ones of its list
         for (int i = 0; i < places.Count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a rail line of the list";
+            }
+
             if (ListedRailLine(list, places[i], ListedRailLineIndexBase + i, lines, () => obstacles ??= ListedRailObstaclesOf(list)) is { } plan)
             {
                 plan.Listed = true;
@@ -73,7 +79,7 @@ public sealed partial class GameServer
         }
 
         _listedRailMillis = clock.ElapsedMilliseconds;
-        return lines;
+        all.AddRange(lines);
     }
 
     /// <summary>How long the last load took to plan or replay the listed lines (milliseconds).</summary>

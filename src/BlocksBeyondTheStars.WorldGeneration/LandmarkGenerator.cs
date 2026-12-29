@@ -24,7 +24,7 @@ public sealed class LandmarkLayout
         BitArray? air = null)
     {
         _air = air;
-        HasAirPockets = air != null && HasAny(air);
+        HasAirPockets = air != null && VoxelGrid.CountOf(air) > 0;
         Structure = structure;
         GroundRow = groundRow;
         _cavity = cavity;
@@ -56,18 +56,22 @@ public sealed class LandmarkLayout
     /// <summary>#3640: whether the cell is an AIR POCKET — a cavity that stays air even under water.</summary>
     public bool IsAirPocket(int x, int y, int z)
         => _air != null && Structure.InBounds(x, y, z) && _air[(((x * Structure.Height) + y) * Structure.Length) + z];
+}
 
-    private static bool HasAny(BitArray bits)
+/// <summary>A layout that is built in slices; it is there after the last one.</summary>
+public sealed class LandmarkBuild
+{
+    public LandmarkLayout? Layout { get; internal set; }
+
+    /// <summary>Runs a build to its end.</summary>
+    internal static LandmarkLayout Whole(Func<LandmarkBuild, IEnumerable<int>> build)
     {
-        foreach (bool b in bits)
+        var into = new LandmarkBuild();
+        foreach (int _ in build(into))
         {
-            if (b)
-            {
-                return true;
-            }
         }
 
-        return false;
+        return into.Layout!;
     }
 }
 
@@ -120,6 +124,14 @@ public static class LandmarkGenerator
     /// step that runs on the grid after the ruin pass (the props, #3641).</summary>
     public static LandmarkLayout Build(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
         bool? ruin, int revision, ModuleMaterials? materials, RuinOptions? options, LayoutDress? dress, bool look = false)
+        => LandmarkBuild.Whole(into => BuildInSlices(t, seed, turns, content, surfaceBlock, into, ruin, revision, materials, options, dress,
+            look));
+
+    /// <summary>The same build a slice at a time, for whoever must not wait for all of it at once (a giant of millions of cells takes
+    /// up to seconds).</summary>
+    public static IEnumerable<int> BuildInSlices(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
+        LandmarkBuild into, bool? ruin, int revision, ModuleMaterials? materials = null, RuinOptions? options = null, LayoutDress? dress = null,
+        bool look = false)
     {
         turns = ((turns % 4) + 4) % 4;
         bool swap = (turns & 1) == 1;
@@ -129,11 +141,18 @@ public static class LandmarkGenerator
         var grid = new VoxelGrid(w, h, l);
         materials ??= ModuleMaterials.ForSettlement("village", surfaceBlock, alien: false, content);
 
-        FillBlocks(t, turns, grid, content, materials);
+        foreach (int cut in FillInSlices(t, turns, grid, content, materials))
+        {
+            yield return cut;
+        }
+
         var markers = ReadMarkers(t, turns, grid, content);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, h - 1);
-        return Finish(t, grid, markers, groundRow, ruin ?? LandmarkRules.IsRuin(t), seed, content, surfaceBlock, revision, turns, options, dress,
-            look ? LookProfiles.OfLandmark(t) : null);
+        foreach (int cut in FinishInSlices(t, grid, markers, groundRow, ruin ?? LandmarkRules.IsRuin(t), seed, content, surfaceBlock, revision,
+                     turns, into, options, dress, look ? LookProfiles.OfLandmark(t) : null))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>
@@ -145,45 +164,46 @@ public static class LandmarkGenerator
     internal static LandmarkLayout Finish(StructureTemplate t, VoxelGrid grid, List<SettlementMarker> markers, int groundRow, bool ruined,
         long seed, GameContent content, string surfaceBlock, int revision, int turns, RuinOptions? options = null,
         LayoutDress? dress = null, LookProfile? look = null)
+        => LandmarkBuild.Whole(into => FinishInSlices(t, grid, markers, groundRow, ruined, seed, content, surfaceBlock, revision, turns, into,
+            options, dress, look));
+
+    private static IEnumerable<int> FinishInSlices(StructureTemplate t, VoxelGrid grid, List<SettlementMarker> markers, int groundRow,
+        bool ruined, long seed, GameContent content, string surfaceBlock, int revision, int turns, LandmarkBuild into,
+        RuinOptions? options, LayoutDress? dress, LookProfile? look)
     {
+        yield return 0; // the look is a slice of its own, before the fall and after it
         var trim = LandmarkLook.Plan(t, turns, grid, markers, groundRow, ruined, seed, content, look);
-        if (ruined && t.RuinZones is { Count: > 0 })
+        yield return 0;
+        if (ruined)
         {
-            // The school club's ruin zones (generation 39 content): a template that names none never comes here, so its
-            // ruin is byte-identical to the pass as it shipped.
+            // The school club's ruin zones (generation 39 content): a template that names none gets the pass as it shipped.
             var cells = new Vector3i[markers.Count];
             for (int i = 0; i < cells.Length; i++)
             {
                 cells[i] = markers[i].LocalPos;
             }
 
-            StructureRuiner.RunZoned(grid, content, seed, LandmarkRules.ProfileOf(t), t.RuinStrength, groundRow, cells, surfaceBlock,
-                revision, options, ZonesFor(t, turns));
-            LandmarkLights.DropUnheld(grid, groundRow, content); // #3626: a mounted light falls with its wall
-            RuinMarkerRules.KeepOnly(markers);
-            RuinMarkerRules.Seat(grid, markers, groundRow);
-        }
-        else if (ruined)
-        {
-            StructureRuiner.Run(grid, content, seed, LandmarkRules.ProfileOf(t), t.RuinStrength, groundRow, markers, surfaceBlock,
-                revision, options);
+            var zones = t.RuinZones is { Count: > 0 } ? ZonesFor(t, turns) : new List<RuinZoneBox>();
+            foreach (int cut in StructureRuiner.RunZonedInSlices(grid, content, seed, LandmarkRules.ProfileOf(t), t.RuinStrength, groundRow, cells,
+                         surfaceBlock, revision, options, zones))
+            {
+                yield return cut;
+            }
+
             LandmarkLights.DropUnheld(grid, groundRow, content); // #3626: a mounted light falls with its wall
             RuinMarkerRules.KeepOnly(markers);
             RuinMarkerRules.Seat(grid, markers, groundRow);
         }
 
+        yield return 0;
         LandmarkLook.Lay(trim, grid, markers, groundRow, ruined, dress);
-
+        yield return 0;
         dress?.Apply(grid, markers); // #3641: after the pass, on what is left
-        int cavities = 0;
-        foreach (bool c in grid.Cavity)
-        {
-            cavities += c ? 1 : 0;
-        }
-
+        yield return 0;
+        int cavities = VoxelGrid.CountOf(grid.Cavity);
         var structure = new SettlementStructure(grid.W, grid.H, grid.L, Tier, ruined, inhabitant: string.Empty, grid.Blocks, markers,
             buildingCount: 1, grid.Mods, grid.Shapes);
-        return new LandmarkLayout(structure, groundRow, grid.Cavity, ruined, turns, cavities, grid.Air);
+        into.Layout = new LandmarkLayout(structure, groundRow, grid.Cavity, ruined, turns, cavities, grid.Air);
     }
 
     /// <summary>The template's ruin zones in the grid's coordinates: each box turned with the structure (a generator entry, which
@@ -238,8 +258,15 @@ public static class LandmarkGenerator
 
     internal static void FillBlocks(StructureTemplate t, int turns, VoxelGrid grid, GameContent content, ModuleMaterials materials)
     {
+        foreach (int _ in FillInSlices(t, turns, grid, content, materials))
+        {
+        }
+    }
+
+    internal static IEnumerable<int> FillInSlices(StructureTemplate t, int turns, VoxelGrid grid, GameContent content, ModuleMaterials materials)
+    {
         var ids = new Dictionary<string, ushort>(System.StringComparer.Ordinal);
-        TemplateBody.ForEachPlain(t, p =>
+        return TemplateBody.PlainInSlices(t, p =>
         {
             var (x, z) = Turn(p.X, p.Z, t.Width, t.Length, turns);
             if (!grid.In(x, p.Y, z))
