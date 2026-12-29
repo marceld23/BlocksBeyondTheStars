@@ -85,6 +85,17 @@ public sealed class FlightCockpitWiringTests
         Assert.Contains("if (UiKit.ReducedMotion)", Sight);
     }
 
+    /// <summary>One cockpit for space and for the flight over a planet (#4794): it knows only the helm it stands at.</summary>
+    [Fact]
+    public void TheCockpit_ReadsAHelm_NotTheSpaceView()
+    {
+        Assert.Contains("internal void Show(IHelmSource", Model);
+        Assert.DoesNotContain("SpaceView view", Model);
+        Assert.Contains("_cockpit.Show(_air != null ? (IHelmSource)_air : _view);", View);
+        Assert.Contains("public sealed partial class SpaceView : IHelmSource", ClientTestPaths.ScriptPartsText("SpaceView"));
+        Assert.Contains("MonoBehaviour, IHelmSource", ClientTestPaths.ScriptPartsText("AtmosphereFlight"));
+    }
+
     /// <summary>Nothing on the Guardian display may change its brightness faster than three times a second.</summary>
     [Fact]
     public void TheScanLines_PassSlowly()

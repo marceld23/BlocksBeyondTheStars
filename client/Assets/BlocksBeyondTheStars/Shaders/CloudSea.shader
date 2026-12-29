@@ -38,6 +38,7 @@ Shader "BlocksBeyondTheStars/CloudSea"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl" // the terrain fade
             #include "AtmosphereCommon.hlsl" // the shared haze (#2408): the deck dissolves into the horizon
+            #include "FarBend.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             #include "DesktopSwitch.hlsl"
@@ -70,7 +71,7 @@ Shader "BlocksBeyondTheStars/CloudSea"
             {
                 Varyings o;
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(wp);
+                o.positionCS = TransformWorldToHClip(BbtsBend(wp)); // it sinks with the land under it; haze and noise ask the flat place
                 o.wp = wp;
                 o.haze = BbtsHaze(wp, 1.0, 1.0); // per vertex (the rings are dense where it matters), one evaluation
                 o.screenPos = ComputeScreenPos(o.positionCS);

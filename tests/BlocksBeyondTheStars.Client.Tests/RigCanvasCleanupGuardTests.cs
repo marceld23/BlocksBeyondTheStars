@@ -98,7 +98,7 @@ public sealed class RigCanvasCleanupGuardTests
 
         // The walk must actually reach the rig's prompts — an empty list would pass anything.
         foreach (string known in new[] { "LaunchPrompt", "VendorChoicePrompt", "RespawnPrompt", "MaintenanceUi", "DisconnectScreen",
-                     "BanditDemandUi", "NpcDialogUi", "DeathFx", "TouchControlsUi", "VendorTradeUI", "HudUi", "SpaceMap", "CraftingTechShipUI" })
+                     "BanditDemandUi", "NpcDialogUi", "DeathFx", "TouchControlsUi", "VendorTradeUI", "HudUi", "SpaceMap", "CraftingTechShipUI", "FlightHud" })
         {
             Assert.Contains(known, checkedTypes);
         }

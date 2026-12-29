@@ -40,6 +40,7 @@ namespace BlocksBeyondTheStars.Client
         private string _choosePadBody;   // body whose pads are shown (null = closed)
         private float _padRequestAt;     // when the pad list was requested — drives the no-reply timeout (#956)
         private bool _padRequestRetried; // one silent re-request before giving up
+        private NetworkClient _heard;    // while the list is open
         private GameObject _padLoadingGo; // #3151: the panel while the pad list is on its way
         private GameObject _landMapGo;   // the planet map with the pads
         private string _landMapBody;     // which body the currently-built land map is for
@@ -74,7 +75,21 @@ namespace BlocksBeyondTheStars.Client
             _padRequestAt = Time.time;
             _padRequestRetried = false;
             Game.LandingPadBook.ForgetSignals(_choosePadBody); // #4727: the answer brings the ones still unread
-            Game.Network?.SendRequestLandingPads(_choosePadBody);
+            _heard = Game.Network;
+            if (_heard != null)
+            {
+                _heard.WorldLoadProgressReceived += OnWorldLoad;
+                _heard.SendRequestLandingPads(_choosePadBody);
+            }
+        }
+
+        /// <summary>#4797: the server still builds the world whose pads were asked for, so it has not forgotten the list.</summary>
+        private void OnWorldLoad(WorldLoadProgress m)
+        {
+            if (PadListWait.StartsAnew(m.BodyId, m.Failed, _choosePadBody))
+            {
+                _padRequestAt = Time.time;
+            }
         }
 
         /// <summary>Closes the list without a choice.</summary>
@@ -185,6 +200,12 @@ namespace BlocksBeyondTheStars.Client
 
         private void Close()
         {
+            if (_heard != null)
+            {
+                _heard.WorldLoadProgressReceived -= OnWorldLoad;
+                _heard = null;
+            }
+
             _choosePadBody = null;
             _picked = null;
             _cancelled = null;

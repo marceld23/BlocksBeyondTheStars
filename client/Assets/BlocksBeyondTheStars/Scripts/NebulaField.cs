@@ -341,7 +341,7 @@ namespace BlocksBeyondTheStars.Client
                 // dusk/dawn fade so stars and nebula come and go together.
                 float night = NightFactor();
                 float air = Game.Environment != null ? Mathf.Clamp01((float)Game.Environment.AtmosphereDensity) : 0.4f;
-                target = night * Mathf.Lerp(0.55f, 0.12f, air);
+                target = Mathf.Max(night * Mathf.Lerp(0.55f, 0.12f, air), Game.Views.FarSight is { } sight ? sight.Space01 : 0f); // up in a ship it comes out
                 _brightness = Mathf.MoveTowards(_brightness, target, Time.deltaTime * 0.7f);
             }
 

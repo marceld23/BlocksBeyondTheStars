@@ -130,7 +130,7 @@ namespace BlocksBeyondTheStars.Client
         /// (ADR 0003, <see cref="Headlamp"/>), placed in <see cref="PublishLamp"/> once the camera has moved this frame.</summary>
         private void UpdateLamp()
         {
-            bool on = LampOn && Camera != null; // #3339: the Ressaw lamp shines too
+            bool on = LampOn && Camera != null && !(Game is { Airborne: true }); // #3339: the Ressaw lamp shines too; a pilot over a planet has the ship's light
             _lampLit = on && !(Game != null && Game.CinematicCameraActive);
             if (!_lampLit)
             {
@@ -158,6 +158,11 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         private void PublishLamp()
         {
+            if (_lampLit && Game is { Airborne: true })
+            {
+                UpdateLamp(); // the flight owns the frame, so nothing else asks: the lamp goes dark, and shines again after the landing
+            }
+
             if (!_lampLit || Camera == null)
             {
                 HeadlampScatter.Tick(null); // #4359: the scattered light eases out with the lamp

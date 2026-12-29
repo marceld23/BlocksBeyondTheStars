@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -542,6 +543,7 @@ namespace BlocksBeyondTheStars.Client
                 lookZenithBase = LuminousSky(lookZenithBase, seenDay, weatherIntensity, 1f, 0f);
                 cleanBase = LuminousSky(cleanBase, seenDay, weatherIntensity, blue, high);
             }
+            sky = Color.Lerp(sky, SpaceBlack, AirSkyRules.Horizon(AirToSpace)); // on the way up in a ship
             sky.a = 1f;
             // The shader global gets the linear value; the engine-managed consumers below (ambient, camera
             // background, fog) keep the sRGB-composed `sky` — Unity converts those itself.

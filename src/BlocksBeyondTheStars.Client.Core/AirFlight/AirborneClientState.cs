@@ -68,6 +68,10 @@ public sealed class AirborneClientState
 
     public string EntryReason { get; private set; } = string.Empty;
 
+    /// <summary>The server moves the player out of space into the air of a planet, and its word that he flies there has not come yet:
+    /// the messages of one tick may be read in two frames.</summary>
+    public bool AwaitsFlight => EntryPhase == EntryPhases.Switching && !Airborne;
+
     /// <summary>How much of the dive's world is loaded, 0 to 1.</summary>
     public float LoadShare => Airborne ? 1f : _loadShares.TryGetValue(EntryBodyId, out float share) ? share : 0f;
 

@@ -95,7 +95,7 @@ public sealed class FarLandWiringTests
         Assert.Contains("FarViewBlocksNow", Script("LandmarkSilhouetteView.cs"));
         Assert.Contains("FarViewRange.Effective(AirSight.FarView(RangeSetting, LandAsked), HighDetails.Active)", Script("FarTerrainView.Approach.cs"));
         Assert.Contains("ClientSettings.FarViewLightDevice && LandAsked", Script("FarTerrainView.Approach.cs"));
-        Assert.Contains("new Vector4(p.x, ring, p.z, Game.FarSightNow)", Script("FarTerrainView.cs"));
+        Assert.Contains("new Vector4(p.x, ring, p.z, Game.FarLandEndNow)", Script("FarTerrainView.cs"));
         Assert.Contains("geo.MinY - FarBend.MaxDrop", Script("FarTerrainView.cs"));
         Assert.Contains("nearPlayer && FarBend.NearChunkCovers(Game.Airborne, y, surface)", Script("FarTerrainView.Mask.cs"));
         InOrder(Method("UiSettings.Graphics.cs", "private void SetFarView("), "boot.FarView?.SetRange(", "boot.Views.FarLand?.SetRange(");
@@ -121,10 +121,15 @@ public sealed class FarLandWiringTests
     }
 
     [Fact]
-    public void TheGlobesTheApproachLooksFor_KeepTheirNames()
+    public void TheLandAhead_IsBuiltWhereTheDiveArrives()
     {
-        Assert.Contains("SpawnBody(\"HomePlanet\",", Script("SpaceView.Scene.cs"));
-        Assert.Contains("SpawnBody(\"SystemBody_\" + ids[k],", Script("SpaceView.Scene.cs"));
-        Assert.Contains("\"HomePlanet\" : \"SystemBody_\" + target.Id", Script("FarLandApproach.cs"));
+        Assert.Contains("Space.PlaceUnderNose(body, ship - target.Pos, nose, target.Radius, out _, out float x, out float z);", Method("FarLandApproach.cs", "private void Look()"));
+        Assert.Contains("view.PlaceUnderNose(body, offset, nose, target.Radius,", Method("DiveRing.cs", "private void Dive("));
+        InOrder(Method("SpaceView.Entry.cs", "internal bool PlaceUnderNose("), "BodyGlobe(body.Id)", "return false;", "DivePoint.UnderNose(",
+            "PlanetWeatherVisuals.MapPoint(globe, point,", "DivePoint.FromGlobe(");
+
+        // Every globe of the scene is found by its star map id, the one the ship started from too.
+        Assert.Contains("SpawnBody(\"HomePlanet\", current?.Id,", Script("SpaceView.Scene.cs"));
+        Assert.Contains("SpawnBody(\"SystemBody_\" + ids[k], ids[k],", Script("SpaceView.Scene.cs"));
     }
 }

@@ -27,6 +27,10 @@ namespace BlocksBeyondTheStars.Client
     /// and the ship's own nose, windscreen and wings are the frame of the view. Its hull stays drawn and the pilot's figure goes,
     /// because the player looks out of its eyes.
     /// </para>
+    /// <para>
+    /// Over a planet (#4794) the same cockpit hangs on the same camera and reads the helm of <see cref="AtmosphereFlight"/>, which
+    /// hides its own hull and shows its own pilot.
+    /// </para>
     /// </summary>
     internal sealed class FlightCockpitView : MonoBehaviour
     {
@@ -36,6 +40,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly List<MeshRenderer> _found = new List<MeshRenderer>();
         private readonly List<MeshRenderer> _hidden = new List<MeshRenderer>();
         private SpaceView _view;
+        private AtmosphereFlight _air; // the flight over a planet while its pilot looks out of the cockpit, else null
         private FlightCockpitModel _cockpit;
         private GuardianSightView _sight;
         private GameObject _hiddenShip;
@@ -74,8 +79,9 @@ namespace BlocksBeyondTheStars.Client
         private void LateUpdate()
         {
             var game = _view != null ? _view.Game : null;
+            _air = game != null && game.Views.AirFlight is { FirstPerson: true } air ? air : null;
             bool inside = game != null && FirstPersonFlight() && (game.Settings == null || game.Settings.FlightCockpit);
-            var seat = inside ? SeatOf(_view) : null;
+            var seat = !inside ? null : _air != null ? _air.Seat : SeatOf(_view);
             ShowPilot();
             HideHull(inside && seat == null);
             bool scene = inside && seat == null && !game.ScreenMenuOpen && !game.VegaPrologueActive && !game.CinematicCameraActive && !GameBootstrap.CutsceneActive;
@@ -85,7 +91,7 @@ namespace BlocksBeyondTheStars.Client
             if (CockpitShown)
             {
                 _cockpit ??= new FlightCockpitModel();
-                _cockpit.Show(_view);
+                _cockpit.Show(_air != null ? (IHelmSource)_air : _view);
             }
             else
             {
@@ -118,15 +124,15 @@ namespace BlocksBeyondTheStars.Client
 
         private float GlareFromTheSeat(Vector2 screen)
         {
-            var pilot = OpenCockpitPilot.On(_view._ship);
+            var pilot = _air != null ? _air.Seat : OpenCockpitPilot.On(_view._ship);
             return pilot == null || pilot.SeesPast(_view.Camera, screen) ? 1f : 0f;
         }
 
         /// <summary>At the helm in first person, with the camera where <c>SpaceView.PlaceCameraBase</c> puts it for that — the
-        /// other phases fly cinematic cameras of their own.</summary>
+        /// other phases fly cinematic cameras of their own. Or in the cockpit over a planet.</summary>
         private bool FirstPersonFlight()
-            => _view._active && _view._viewMode == 1 && !_view._eva && !_view._shipDestroyed && _view.Camera != null && _view._ship != null
-               && (_view._phase == SpaceView.Phase.Cruise || _view._phase == SpaceView.Phase.Transit);
+            => _air != null || (_view._active && _view._viewMode == 1 && !_view._eva && !_view._shipDestroyed && _view.Camera != null && _view._ship != null
+               && (_view._phase == SpaceView.Phase.Cruise || _view._phase == SpaceView.Phase.Transit));
 
         private static string ActiveShipType(GameBootstrap game)
         {

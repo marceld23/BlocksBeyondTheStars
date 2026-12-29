@@ -61,13 +61,38 @@ public static class FarBend
     /// <summary>The bend for a camera <paramref name="height"/> over the ground, with chunks drawn up to
     /// <paramref name="drawEdge"/> and land finished up to <paramref name="readyRadius"/>.</summary>
     public static FarBendState For(float height, float drawEdge, float readyRadius, float strength)
-        => new FarBendState(0f, 0f, 0f, 0f, Math.Max(readyRadius, LeastRadius));
+    {
+        float radius = Math.Max(readyRadius, LeastRadius);
+        if (!(height > 0f) || !(strength > 0f))
+        {
+            return new FarBendState(0f, 0f, 0f, 0f, radius);
+        }
 
-    /// <summary>How far a point at this distance from the camera sinks.</summary>
-    public static float Drop(in FarBendState s, float distance) => 0f;
+        // From this height the line of sight touches the sinking land at sqrt(start² + height / curve): the curve that puts this
+        // point at EdgeShare of the finished land.
+        float edge = EdgeShare * radius;
+        float start = Math.Min(Math.Max(drawEdge, 0f), 0.5f * edge);
+        float curve = height / ((edge * edge) - (start * start));
+        curve = Math.Min(curve, MaxDipSlope / (2f * (radius - start))) * Math.Min(strength, 1f);
+
+        float horizon = Math.Min(radius, (float)Math.Sqrt((start * start) + (height / curve)));
+        float slope = 2f * curve * (horizon - start);
+        return new FarBendState(start, curve, slope / (float)Math.Sqrt(1f + (slope * slope)), slope, horizon);
+    }
+
+    /// <summary>How far a point at this distance from the camera sinks; the shaders have the same rule (<c>FarBend.hlsl</c>).</summary>
+    public static float Drop(in FarBendState s, float distance)
+    {
+        float beyond = Math.Max(0f, distance - s.Start);
+        return Math.Min(s.Curve * beyond * beyond, MaxDrop);
+    }
 
     /// <summary>How much of the bend counts at this height, 0 to 1.</summary>
-    public static float Strength(float height) => 0f;
+    public static float Strength(float height)
+    {
+        float t = Math.Max(0f, Math.Min(1f, (height - FadeFrom) / (FadeTo - FadeFrom)));
+        return t * t * (3f - (2f * t));
+    }
 
     /// <summary>Whether a loaded chunk near the player hides the far land of its column: on foot always, in the air only when the
     /// ground is in it.</summary>
