@@ -85,7 +85,7 @@ public sealed class WorldLoadRunTests
     }
 
     /// <summary>What has to live from one step to the next belongs to the world, not to the server: a normal load of a third body in
-    /// the middle of the steps changes neither of the two, and a fourth one leaves the circuits alone that wait for the last steps.</summary>
+    /// the middle of the steps changes neither of the two.</summary>
     [Fact]
     public void AnotherWorldLoadedInBetween_ChangesNeither()
     {
@@ -102,20 +102,13 @@ public sealed class WorldLoadRunTests
         using var arena = new WorldLoadArena(Villages);
         Moon(arena, "varied");
         Moon(arena, "varied", 1);
-        string fourth = Moon(arena, "varied", 2);
         SortedDictionary<string, string>? seenOther = null;
         arena.LoadInSteps(body, arena.Server.AddLocalPlayer("Ada"), beforeTick: _ =>
         {
-            var run = arena.Loads.Find(body)!;
-            if (run.StepName == "ruins") // the villages stand, more buildings will still ask for their ground
+            if (arena.Loads.Find(body)!.StepName == "ruins") // the villages stand, more buildings will still ask for their ground
             {
                 Assert.True(arena.Server.VisitBodyForTest(other));
                 seenOther = arena.Look(other);
-            }
-            else if (run.StepName == "ground closed")
-            {
-                Assert.NotEmpty(run.World!.PendingWorldCircuits); // the premise
-                Assert.True(arena.Server.VisitBodyForTest(fourth));
             }
         });
 
@@ -125,6 +118,33 @@ public sealed class WorldLoadRunTests
         var seen = arena.Look(body);
         WithoutSharedCounts(seen);
         WorldLoadArena.AssertSame(expected, seen);
+    }
+
+    /// <summary>The two things that wait between steps: the permission to reserve ground, and the circuits of the buildings until the
+    /// net is loaded. A whole load of another body used to take both away.</summary>
+    [Fact]
+    public void WhatWaitsBetweenSteps_SurvivesAnotherLoad()
+    {
+        using var arena = new WorldLoadArena(c => c.Lean());
+        string body = Moon(arena, "varied"), other = Moon(arena, "varied", 1);
+        LoadedWorld? half = null;
+        arena.LoadInSteps(body, beforeTick: _ =>
+        {
+            var run = arena.Loads.Find(body)!;
+            if (run.StepName == "ground closed")
+            {
+                half = run.World!;
+                half.PendingWorldCircuits.Add((new Vector3i(1, 80, 1), string.Empty));
+                Assert.True(arena.Server.VisitBodyForTest(other));
+                Assert.True(half.SiteGroundOpen);
+                Assert.Single(half.PendingWorldCircuits);
+            }
+        });
+
+        Assert.NotNull(half);
+        Assert.False(half.SiteGroundOpen);
+        Assert.Empty(half.PendingWorldCircuits); // its own step has taken them
+        Assert.False(arena.Server.ResidentWorldForTest(other)!.SiteGroundOpen);
     }
 
     // ------------------------------------------------------------------ nobody sees a half world
@@ -355,4 +375,11 @@ public sealed class WorldLoadRunTests
         foreach (var look in looks)
         {
             look.Remove("metadata.GeneratedLoot");
-            look.Remov
+            look.Remove("world.NetFragments");
+            look.Remove("world.NextNetFragmentId");
+        }
+    }
+
+    private static string Moon(WorldLoadArena arena, string planetType, int index = 0, string? systemId = null)
+        => arena.Body(CelestialKind.Moon, planetType, index, systemId);
+}

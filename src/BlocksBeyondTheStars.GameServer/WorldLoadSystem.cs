@@ -425,11 +425,11 @@ internal sealed class WorldLoadSystem
         var idle = new List<LoadedWorld>();
         foreach (var world in worlds.Loaded)
         {
-            if (ReferenceEquals(world, worlds.Active) || !_host.MayDropWorld(world.LocationId) || SomebodyComes(world.LocationId))
+            if (ReferenceEquals(world, worlds.Active) || !_host.MayDropWorld(world.LocationId) || OnTheWay(world.LocationId))
             {
                 world.IdleSince = now;
             }
-            else
+            else if (!JustLoaded(world.LocationId))
             {
                 idle.Add(world);
             }
@@ -460,10 +460,13 @@ internal sealed class WorldLoadSystem
 
     /// <summary>Whether a pilot is on his way to a body, so its world must stay although nobody is there yet: he heads for it, dives
     /// into it, or it has just been loaded for him.</summary>
-    internal bool SomebodyComes(string bodyId)
-        => (_closed.TryGetValue(bodyId, out var run) && run.Ready && _host.Uptime - run.ReadyAt < FreshSeconds)
-           || AnybodyEnters(bodyId)
-           || _watches.Exists(w => w.Approaches && string.Equals(w.BodyId, bodyId, StringComparison.Ordinal));
+    internal bool SomebodyComes(string bodyId) => OnTheWay(bodyId) || JustLoaded(bodyId);
+
+    private bool OnTheWay(string bodyId)
+        => AnybodyEnters(bodyId) || _watches.Exists(w => w.Approaches && string.Equals(w.BodyId, bodyId, StringComparison.Ordinal));
+
+    private bool JustLoaded(string bodyId)
+        => _closed.TryGetValue(bodyId, out var run) && run.Ready && _host.Uptime - run.ReadyAt < FreshSeconds;
 
     private void ForgetOldRuns(double now)
     {
