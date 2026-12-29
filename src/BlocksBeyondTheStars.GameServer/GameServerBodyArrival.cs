@@ -104,6 +104,16 @@ public sealed partial class GameServer
         RaiseGameEvent(session, GameEventKeys.TravelLanded, context);
     }
 
+    /// <summary>The body a player is at: the one they stand on or fly at, and aboard a station or inside a ship in space the one the way
+    /// out leads to. A walk through either is no arrival (#4790).</summary>
+    private string BodyUnder(PlayerSession session)
+    {
+        string at = session.CurrentLocationId;
+        return at.StartsWith(StationLocationIdPrefix, System.StringComparison.Ordinal) && _boardedReturn.TryGetValue(session.State.PlayerId, out var back) ? back.Loc
+            : IsShipInteriorLoc(at) && _inShipInterior.TryGetValue(session.State.PlayerId, out var walk) ? walk.ReturnLoc
+            : at;
+    }
+
     /// <summary>Puts the player beside (or, with a parked ship, into) their ship at the place they hold, aboard and with the respawn
     /// point there. An observer (#487) gets the position only. Returns where the feet are.</summary>
     private Vector3f StandAtShip(PlayerSession session, bool clearSentChunks)

@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Missions;
@@ -60,11 +61,38 @@ public sealed class AtmosphereFlightSaveTests : IDisposable
         _arena.AssertAboardTheParkedShip(ada);
     }
 
-    [Fact]
-    public void AfterACrashOverANewBody_TheNextLandingThere_IsStillTheFirst()
+    [Theory]
+    [InlineData("left in the air", false)]
+    [InlineData("left in the air", true)] // the body was visited on an earlier trip
+    [InlineData("crash in the air", true)]
+    [InlineData("left in orbit", true)]
+    [InlineData("crash in orbit", true)]
+    [InlineData("crash in orbit", false)]
+    public void WhoeverHasYetToLandOnABody_StillHasToAfterComingBack(string how, bool visited)
     {
-        _arena.FlyOver(_arena.Ada, _arena.Near);
-        var ada = _arena.Restart(crash: true);
+        var ada = _arena.Ada;
+        if (visited)
+        {
+            ada.State.LandedBodies.Add(_arena.Near);
+        }
+
+        _arena.FlyOver(ada, _arena.Near);
+        if (how.EndsWith("orbit"))
+        {
+            Climb(ada);
+        }
+
+        if (how.StartsWith("crash"))
+        {
+            ada = _arena.Restart(crash: true);
+        }
+        else
+        {
+            _arena.Server.DisconnectLocalPlayerForTest("Ada");
+            ada = _arena.JoinAgain();
+        }
+
+        Assert.True(ada.Flight.BodyNotBooked);
         _arena.Server.AddMissionDefForTest(new MissionDefinition
         {
             Id = "test_travel",
@@ -81,19 +109,71 @@ public sealed class AtmosphereFlightSaveTests : IDisposable
     }
 
     [Fact]
+    public void WhoeverQuitsInsideTheShip_WakesUpAtHome_AndHasNothingToLandOnAnyMore()
+    {
+        _arena.FlyOver(_arena.Ada, _arena.Near);
+        Climb(_arena.Ada);
+        _arena.Server.EnterShipInterior("Ada");
+
+        var ada = _arena.Restart(crash: false);
+
+        Assert.Equal(_arena.Home, ada.CurrentLocationId);
+        Assert.False(ada.Flight.BodyNotBooked);
+    }
+
+    [Fact]
     public void AfterAClimb_TheSaveHoldsAPlaceOnTheGround()
     {
         var ada = _arena.Ada;
         _arena.FlyOver(ada, _arena.Near);
-        FlightArena.Lift(ada, ada.Flight.Ceiling);
-        float sky = ada.State.Position.Y;
-        _arena.Say(ada, new ClimbToOrbitIntent());
-        Assert.True(_arena.Server.InSpace("Ada"));
+        float sky = Climb(ada);
         Assert.True(ada.State.Position.Y < sky - 20f);
 
         ada = _arena.Restart(crash: true);
 
-        Assert.True(ada.State.Position.Y < sky - 20f);
+        _arena.AssertAboardTheParkedShip(ada);
         Assert.False(ada.State.InAirFlight);
+    }
+
+    [Theory]
+    [InlineData("climb")]
+    [InlineData("jump")]
+    public void WhoeverLeavesInOrbit_WhileAnotherShipStandsOnTheFirstPad_WakesUpAboardTheirOwn(string how)
+    {
+        var ada = _arena.Ada;
+        if (how == "climb")
+        {
+            _arena.FlyOver(ada, _arena.Near);
+            Climb(ada);
+        }
+        else
+        {
+            ada.Ships[ada.ActiveShipId].Modules.Add("jump_generator");
+            _arena.Bea.Ships[_arena.Bea.ActiveShipId].Modules.Add("jump_generator");
+            _arena.Launch(ada);
+            _arena.Server.HyperjumpToSystem("Ada", _arena.SystemOf(_arena.Far));
+        }
+
+        Assert.True(_arena.Server.InSpace("Ada"));
+        _arena.Server.Travel("Bea", ada.CurrentLocationId);
+        _arena.Launch(_arena.Bea);
+        _arena.Server.LandOnBody("Bea", string.Empty, 0);
+        Assert.Equal((0, ada.CurrentLocationId), (_arena.Bea.AssignedPadIndex, _arena.Bea.CurrentLocationId));
+
+        _arena.Server.DisconnectLocalPlayerForTest("Ada");
+        ada = _arena.JoinAgain();
+
+        Assert.NotEqual(0, ada.AssignedPadIndex);
+        _arena.AssertAboardTheParkedShip(ada);
+    }
+
+    /// <summary>From the top of the sky into orbit; returns how high that was.</summary>
+    private float Climb(PlayerSession who)
+    {
+        FlightArena.Lift(who, who.Flight.Ceiling);
+        float sky = who.State.Position.Y;
+        _arena.Say(who, new ClimbToOrbitIntent());
+        Assert.True(_arena.Server.InSpace(who.State.PlayerId));
+        return sky;
     }
 }

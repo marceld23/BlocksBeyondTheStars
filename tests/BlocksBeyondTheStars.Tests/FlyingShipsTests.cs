@@ -174,6 +174,58 @@ public sealed class FlyingShipsTests : IDisposable
     }
 
     [Fact]
+    public void ManyPosesAtOnce_ShareOneBudget()
+    {
+        _arena.FlyOver(_ada, _arena.Near);
+        var at = _ada.State.Position;
+
+        for (int i = 1; i <= 100; i++)
+        {
+            _arena.Pose(_ada, new Vector3f(at.X + (10f * i), at.Y, at.Z));
+        }
+
+        Assert.InRange(_ada.State.Position.X - at.X, 1f, AtmosphereFlightRules.PoseSlack);
+        Assert.Equal(AirborneSources.Correction, Assert.Single(_arena.Transport.To<AirborneState>(_ada)).Source);
+    }
+
+    [Fact]
+    public void APilotAtTopSpeed_IsNeverCorrected_AlsoAfterATickThatHung()
+    {
+        _arena.FlyOver(_ada, _arena.Near);
+        var at = _ada.State.Position;
+        const double step = 1 / AtmosphereFlightRules.PoseHz;
+        float speed = AtmosphereFlightRules.MaxSpeed(AtmosphereFlightRules.LimitsFor(FlightTier.Desktop, smallBody: false), at.Y - GroundAt(at), 1f);
+        Assert.True(speed > 60f, $"too low to be fast: {speed}");
+        float x = at.X;
+        for (int i = 0; i < 30; i++)
+        {
+            _arena.Tick(step, step);
+            Fly();
+        }
+
+        // The tick hangs: the poses of those seconds are read at the start of the next one, before the clock goes on.
+        const double hung = 5;
+        _arena.Transport.OnPoll = () =>
+        {
+            _arena.Transport.OnPoll = null;
+            for (double t = 0; t < hung; t += step)
+            {
+                Fly();
+            }
+        };
+        _arena.Tick(hung, hung);
+
+        Assert.Empty(_arena.Transport.To<AirborneState>(_ada));
+        Assert.Equal(x, _ada.State.Position.X, 1f);
+
+        void Fly()
+        {
+            x += (float)(speed * step);
+            _arena.Pose(_ada, new Vector3f(x, at.Y, at.Z), speed: speed);
+        }
+    }
+
+    [Fact]
     public void AnOlderPose_AndAPoseOfAnotherWorld_AreDropped()
     {
         _arena.FlyOver(_ada, _arena.Near);

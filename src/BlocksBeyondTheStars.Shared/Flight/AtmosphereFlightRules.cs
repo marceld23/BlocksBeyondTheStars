@@ -120,17 +120,14 @@ public static class AtmosphereFlightRules
     /// <summary>Lists of the flying ships per second.</summary>
     public const double FlyingShipsHz = 10;
 
-    /// <summary>A pose may be as far from the last one as the top speed times this times the time between them …</summary>
+    /// <summary>All the poses of a flight together may go as far as the top speed times this times the time …</summary>
     public const float PoseSpeedFactor = 1.5f;
 
     /// <summary>… plus this many blocks.</summary>
     public const float PoseSlack = 24f;
 
-    /// <summary>The shortest time between two poses the check counts with.</summary>
-    public const double PoseMinSeconds = 0.05;
-
-    /// <summary>The longest time between two poses the check counts with.</summary>
-    public const double PoseMaxSeconds = 2;
+    /// <summary>So many seconds of way a pilot can have left at the most: the poses of a server or a line that hung come at once.</summary>
+    public const double PoseMaxSeconds = 5;
 
     /// <summary>The server corrects a pilot at most once in this time.</summary>
     public const double CorrectionMinSeconds = 0.5;

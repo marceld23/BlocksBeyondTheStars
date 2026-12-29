@@ -152,7 +152,7 @@ public sealed partial class GameServer
         LeaveSpace(playerId);
         session.CurrentLocationId = anchor.Id;
         session.HoldNoPad(); // no pad claim carries across systems (#1679), like a hyperjump
-        session.Flight.BodyNotBooked = false; // #4790: a body the pilot only flew over stays behind too
+        session.Flight.BodyNotBooked = true; // #4790: the first landing here counts as the arrival, like after a hyperjump
         SetCurrent(session);
         _ship.CurrentLocationId = anchor.Id;
         session.State.AboardShip = true;

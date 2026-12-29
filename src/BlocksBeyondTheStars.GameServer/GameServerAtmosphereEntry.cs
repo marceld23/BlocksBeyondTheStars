@@ -100,9 +100,8 @@ public sealed partial class GameServer
     private void AirFlightOnLeave(PlayerSession session) => EndAtmosphereFlight(session, FlightEnd.Left);
 
     /// <summary>The last step of setting up a joining player's ship: who left or crashed in the air wakes up aboard the parked
-    /// ship. <paramref name="newBody"/>: they had flown over this body without ever landing on it — their next landing is the first.
-    /// </summary>
-    private void AirFlightOnLoad(PlayerSession session, bool newBody)
+    /// ship.</summary>
+    private void AirFlightOnLoad(PlayerSession session)
     {
         var p = session.State;
         if (!p.InAirFlight)
@@ -112,7 +111,6 @@ public sealed partial class GameServer
 
         p.InAirFlight = false;
         p.AboardShip = true;
-        session.Flight.BodyNotBooked = newBody;
         p.Position = _shipPlaced ? _healTank : GroundPlaceOf(session);
     }
 

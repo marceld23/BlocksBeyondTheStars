@@ -34,6 +34,9 @@ public sealed class RecordingTransport : IServerTransport
     /// <summary>#4404: called on every send and broadcast with the delivery mode — the channel the message rode.</summary>
     public Action<int, object, DeliveryMode>? OnSendWithMode { get; set; }
 
+    /// <summary>Called where the server reads what the clients sent: at the start of a tick, before its clock goes on.</summary>
+    public Action? OnPoll { get; set; }
+
     public void Start(int port) { }
 
     public void Send(int connectionId, byte[] payload, DeliveryMode mode)
@@ -58,7 +61,13 @@ public sealed class RecordingTransport : IServerTransport
     public void DisconnectClient(int connectionId) => Disconnected.Add(connectionId);
 
     // Reading the events keeps CS0067 ("never used") quiet under -warnaserror; the server subscribes to them.
-    public void Poll() { _ = ClientConnected; _ = ClientDisconnected; _ = PayloadReceived; }
+    public void Poll()
+    {
+        _ = ClientConnected;
+        _ = ClientDisconnected;
+        _ = PayloadReceived;
+        OnPoll?.Invoke();
+    }
 
     public void Stop() { }
 

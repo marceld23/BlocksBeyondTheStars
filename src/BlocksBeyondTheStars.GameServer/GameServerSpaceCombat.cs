@@ -3281,7 +3281,7 @@ public sealed partial class GameServer
         // stamping the first landing on a pad the pilot never claimed — including one a trader was parked on.
         // A pilot arriving in flight holds no pad; they claim one when they land, like every other arrival.
         session.HoldNoPad(); // #3069: a base pad claim stays behind with the body too
-        session.Flight.BodyNotBooked = false; // #4790: …and so does a body the pilot only flew over
+        session.Flight.BodyNotBooked = true; // #4790: the first landing on the anchor counts as the arrival, also out of its sky
         SetCurrent(session);
         if (_ship is not null)
         {

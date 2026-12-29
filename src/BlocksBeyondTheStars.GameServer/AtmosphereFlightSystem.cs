@@ -73,6 +73,10 @@ internal interface IAtmosphereFlightHost : IServerHost
 
     // ---- In the air ----
 
+    /// <summary>The server's clock with the running tick counted in. What the clients sent is read before <c>Uptime</c> goes on: after
+    /// a tick that hung, their messages of all that time come at once.</summary>
+    double TickEnd { get; }
+
     int HighestTerrainOf(LoadedWorld world);
 
     /// <summary>What the served ship makes of the top speed.</summary>
@@ -279,7 +283,8 @@ internal sealed class AtmosphereFlightSystem
         flight.Speed = speed;
         flight.Ceiling = CeilingOf(_host.Worlds.Active);
         flight.AirborneSince = _host.Uptime;
-        flight.LastPoseAt = _host.Uptime;
+        flight.PoseBudget = AtmosphereFlightRules.PoseSlack;
+        flight.PoseBudgetAt = _host.TickEnd;
         flight.LastCorrectionAt = double.NegativeInfinity;
 
         var state = session.State;
@@ -367,13 +372,10 @@ internal sealed class AtmosphereFlightSystem
         float ground = GroundUnder(world, at);
         at = new Vector3f(at.X, HeldHeight(session, at, ground), at.Z);
 
-        double now = _host.Uptime;
-        double seconds = Math.Clamp(now - flight.LastPoseAt, AtmosphereFlightRules.PoseMinSeconds, AtmosphereFlightRules.PoseMaxSeconds);
         var limits = AtmosphereFlightRules.LimitsFor(FlightTier.Desktop, AtmosphereFlightRules.IsSmallBody(circumference));
         float height = Math.Max(at.Y - ground, from.Y - GroundUnder(world, from)); // a dive to the ground begins fast
         float topSpeed = AtmosphereFlightRules.MaxSpeed(limits, height, _host.ShipFactor) * AtmosphereFlightRules.PoseSpeedFactor;
-        double allowed = (topSpeed * seconds) + AtmosphereFlightRules.PoseSlack;
-        if (WorldConstants.WrapDistanceSquared(from, at, circumference) > allowed * allowed)
+        if (!TakeFromBudget(flight, topSpeed, Math.Sqrt(WorldConstants.WrapDistanceSquared(from, at, circumference))))
         {
             Correct(session);
             return;
@@ -385,7 +387,23 @@ internal sealed class AtmosphereFlightSystem
         flight.Pitch = intent.Pitch;
         flight.Roll = intent.Roll;
         flight.Speed = Math.Clamp(intent.Speed, 0f, topSpeed);
-        flight.LastPoseAt = now;
+    }
+
+    /// <summary>One budget for all poses of a pilot, however many come and whenever: it grows with the time, not with their number.
+    /// False when the way is longer than what is left.</summary>
+    private bool TakeFromBudget(PlayerSessionFlight flight, float topSpeed, double distance)
+    {
+        double now = Math.Max(_host.TickEnd, flight.PoseBudgetAt);
+        double most = AtmosphereFlightRules.PoseSlack + (topSpeed * AtmosphereFlightRules.PoseMaxSeconds);
+        flight.PoseBudget = Math.Min(most, flight.PoseBudget + (topSpeed * (now - flight.PoseBudgetAt)));
+        flight.PoseBudgetAt = now;
+        if (distance > flight.PoseBudget)
+        {
+            return false;
+        }
+
+        flight.PoseBudget -= distance;
+        return true;
     }
 
     private static bool IsFinite(FlightPoseIntent pose)

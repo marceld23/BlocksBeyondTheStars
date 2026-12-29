@@ -119,7 +119,7 @@ public sealed partial class GameServer : IAtmosphereFlightHost
     private Vector3f GroundPlaceOf(PlayerSession session)
     {
         Serve(session);
-        if (!session.Flight.BodyNotBooked && session.Claim != new PadClaim(-1, string.Empty, string.Empty))
+        if (session.Claim != new PadClaim(-1, string.Empty, string.Empty)) // a dive into another body gives the old place up
         {
             return session.State.RespawnPoint;
         }
@@ -196,6 +196,7 @@ public sealed partial class GameServer : IAtmosphereFlightHost
         var origin = CurLanded.Origin;
         var hull = CurLanded.Structure;
         var at = new Vector3f(origin.X + (hull.Width / 2f), origin.Y, origin.Z + (hull.Length / 2f));
+        SendShipDesign(session, BuildShipStructure(session.State.PlayerId)); // first: the pilot's own hatch and doors are shut from the start
         _atmosphereFlightSystem.BeginFlight(session, at, yaw: 0f, speed: 0f, AirborneSources.LiftOff);
         BroadcastShipTransit(session, session.CurrentLocationId, at.X, at.Y - 1f, at.Z, landing: false, onlyWithoutFlight: true);
         RemoveLandedShip(session);
@@ -264,6 +265,8 @@ public sealed partial class GameServer : IAtmosphereFlightHost
     void IAtmosphereFlightHost.Serve(PlayerSession session) => Serve(session);
 
     int IAtmosphereFlightHost.WorldIdOf(string? locationId) => WorldIdOf(locationId);
+
+    double IAtmosphereFlightHost.TickEnd => SnapshotTime;
 
     IEnumerable<PlayerSession> IAtmosphereFlightHost.JoinedInActiveWorld() => JoinedInActiveWorld();
 

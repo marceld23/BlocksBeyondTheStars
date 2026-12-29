@@ -232,6 +232,6 @@ internal sealed class FlightArena : IDisposable
         return server;
     }
 
-    private static bool IsLandable(CelestialBody b)
+    public static bool IsLandable(CelestialBody b)
         => b.Kind == CelestialKind.Planet && AtmosphereFlightRules.CanDiveInto(b.Id, b.Kind.ToString(), TestContent.Shared.GetPlanet(b.PlanetType ?? string.Empty));
 }

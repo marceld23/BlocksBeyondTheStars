@@ -1137,12 +1137,12 @@ public sealed partial class GameServer
     {
         SetActiveWorld(session.CurrentLocationId);
         SetCurrent(session);
-        bool newBody = !session.State.LandedBodies.Contains(session.CurrentLocationId); // #4790: only flown over so far
         MarkArrivedOnBody(session, session.CurrentLocationId); // the home body is a quick-travel target from the start
         OnStarChartJoin(session); // #3997: a fresh view of this player's chart + the never-stuck check
         RestoreFleet(session);
         MigrateBaseSettlerMemory(session); // pre-#1262 saves: settler keyed by base NAME → duplicates per rename
         int restoredPad = session.AssignedPadIndex;
+        var restoredPlace = session.Claim;
         RestoreLandingPad(session);
         RecomputeShipCombatStats();
         if (_config.PlaceStarterShip)
@@ -1150,9 +1150,10 @@ public sealed partial class GameServer
             PlaceLandedShip(); // park this player's ship object on their world
             session.State.RespawnPoint = _healTank;
             LeaveMoltenPad(session, restoredPad);
+            WakeAboardElsewhere(session, restoredPlace);
         }
 
-        AirFlightOnLoad(session, newBody);
+        AirFlightOnLoad(session);
         PersistFleet(session);
     }
 
@@ -1287,6 +1288,18 @@ public sealed partial class GameServer
             session.State.Position = _healTank;
             session.State.AboardShip = true;
             _log.Info($"'{session.State.Name}': ship moved off lava pad {previousPad + 1} to pad {session.AssignedPadIndex + 1}.");
+        }
+    }
+
+    /// <summary>Whoever was saved aboard wakes up aboard (#4790), also when the ship was put down at another place than the save names:
+    /// a pilot who left in orbit after a dive or a jump holds no place, and a pad may have been taken meanwhile. The saved position is
+    /// then only a guess, and may lie inside somebody else's ship.</summary>
+    private void WakeAboardElsewhere(PlayerSession session, PadClaim restoredPlace)
+    {
+        var p = session.State;
+        if (p.AboardShip && _shipPlaced && session.Claim != restoredPlace && !WithinShipExtents(CurLanded, p.Position, 0.4f))
+        {
+            p.Position = _healTank;
         }
     }
 
@@ -2580,6 +2593,7 @@ public sealed partial class GameServer
         // still point at another player (#1020) — reading (or re-homing, below) _ship then targets the
         // wrong player's ship and recovers the victim to the world THAT ship is parked on.
         SetCurrent(session);
+        string below = BodyUnder(session);
         EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790: the ship is parked below
         string shipHome = !string.IsNullOrEmpty(_ship?.CurrentLocationId) ? _ship.CurrentLocationId : _meta.ActiveLocationId;
 
@@ -2606,7 +2620,7 @@ public sealed partial class GameServer
         }
 
         OnMarkerOwnerLeftWorld(session, session.CurrentLocationId, disconnected: false); // pings die with the clone (#1293)
-        session.Flight.BodyNotBooked &= session.CurrentLocationId == homeLoc; // #4790: a body only flown over, left behind for good
+        session.Flight.BodyNotBooked &= below == homeLoc; // #4790: a body only flown over, left behind for good
         session.CurrentLocationId = homeLoc;
         MarkArrivedOnBody(session, homeLoc); // respawned onto this body → keep it a quick-travel target
         p.Position = _shipPlaced ? _healTank : p.RespawnPoint;
@@ -3856,6 +3870,7 @@ public sealed partial class GameServer
             return StationReturnLocation(station.Id, station);
         }
 
+        state.BodyNotBooked = false; // #4790: the body they had yet to land on is not the one they wake up on
         return (_meta.ActiveLocationId, _meta.DefaultPlanetType);
     }
 

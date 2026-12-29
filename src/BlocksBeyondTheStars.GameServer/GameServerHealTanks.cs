@@ -283,8 +283,8 @@ public sealed partial class GameServer
             PlaceLandedShip();
         }
 
+        session.Flight.BodyNotBooked &= BodyUnder(session) == p.CustomSpawnBodyId; // #4790: a body only flown over stays behind
         session.CurrentLocationId = p.CustomSpawnBodyId;
-        session.Flight.BodyNotBooked = false; // #4790: a body the pilot only flew over stays behind
         MarkArrivedOnBody(session, p.CustomSpawnBodyId);
         p.Position = p.CustomSpawnPoint;
         p.RespawnPoint = _shipPlaced ? _healTank : p.RespawnPoint;
@@ -369,7 +369,7 @@ public sealed partial class GameServer
 
         _boardedStation.Remove(p.PlayerId);
         _dockedFromEva.Remove(p.PlayerId);
-        _boardedReturn[p.PlayerId] = StationReturnLocation(stationId, body);
+        SetStationReturn(session, StationReturnLocation(stationId, body));
         EnterBoardedStation(session, station);
 
         // Wake at the stored home spot instead of the arrivals pad.

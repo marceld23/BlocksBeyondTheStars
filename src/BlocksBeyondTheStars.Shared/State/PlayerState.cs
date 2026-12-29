@@ -56,6 +56,10 @@ public sealed class PlayerState
     /// air and never one to stand on — the next join puts them aboard their parked ship. Persisted.</summary>
     public bool InAirFlight { get; set; }
 
+    /// <summary>#4790: the player came to the body they are at without landing on it — by a dive into its sky or by a jump into its
+    /// system. Visit, missions and story count at the first landing there. Persisted.</summary>
+    public bool BodyNotBooked { get; set; }
+
     /// <summary>Where the player respawns — the heal-tank in their ship's Medbay.</summary>
     public Vector3f RespawnPoint { get; set; } = Vector3f.Zero;
 
