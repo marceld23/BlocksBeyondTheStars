@@ -1971,7 +1971,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Hedef",
   "ui.map.wish_target": "Dilek · {0}",
-  "ui.map.click_hint": "Rota ayarlamak için haritaya tıkla.",
   "ui.map.mapping_surface": "Yüzey haritalanıyor…",
   "ui.map.weather_on": "Hava durumu: açık",
   "ui.map.weather_off": "Hava durumu: kapalı",

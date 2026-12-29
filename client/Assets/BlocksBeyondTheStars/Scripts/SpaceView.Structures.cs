@@ -99,6 +99,10 @@ namespace BlocksBeyondTheStars.Client
             go.transform.localPosition = at;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            if (meshes == null)
+            {
+                go.AddComponent<OwnedProceduralMesh>(); // nobody else keeps the mesh: it goes with the ship
+            }
         }
 
         /// <summary>#685: remembers the server's mining progress on a structure cell (EVA asteroid mining), so

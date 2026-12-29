@@ -1971,7 +1971,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Doel",
   "ui.map.wish_target": "Wens · {0}",
-  "ui.map.click_hint": "Klik op de kaart om een wegpunt te zetten.",
   "ui.map.mapping_surface": "De oppervlakte in kaart brengen…",
   "ui.map.weather_on": "Weer: aan",
   "ui.map.weather_off": "Weer: uit",

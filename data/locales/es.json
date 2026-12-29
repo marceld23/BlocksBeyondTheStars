@@ -1971,7 +1971,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Objetivo",
   "ui.map.wish_target": "Deseo · {0}",
-  "ui.map.click_hint": "Haz clic en el mapa para colocar un marcador.",
   "ui.map.mapping_surface": "Mapeando la superficie…",
   "ui.map.weather_on": "Clima: activado",
   "ui.map.weather_off": "Clima: desactivado",

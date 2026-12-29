@@ -1971,7 +1971,6 @@
   "ui.map.ping": "ピング · {0}",
   "ui.map.story_target": "目標",
   "ui.map.wish_target": "願い · {0}",
-  "ui.map.click_hint": "地図をクリックしてウェイポイントを設定。",
   "ui.map.mapping_surface": "表面をマッピング中…",
   "ui.map.weather_on": "天気: オン",
   "ui.map.weather_off": "天気: オフ",

@@ -1973,7 +1973,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Ziel",
   "ui.map.wish_target": "Wunsch · {0}",
-  "ui.map.click_hint": "Klicke auf die Karte für einen Wegpunkt.",
   "ui.map.to_me": "Zu mir",
   "ui.map.to_ship": "Zu meinem Schiff",
   "ui.map.whole": "Ganzer Planet",

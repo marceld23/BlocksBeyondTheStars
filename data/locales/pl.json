@@ -1971,7 +1971,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Cel",
   "ui.map.wish_target": "Życzenie · {0}",
-  "ui.map.click_hint": "Kliknij mapę, by ustawić punkt.",
   "ui.map.mapping_surface": "Mapowanie powierzchni…",
   "ui.map.weather_on": "Pogoda: włączona",
   "ui.map.weather_off": "Pogoda: wyłączona",

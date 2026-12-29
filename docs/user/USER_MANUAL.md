@@ -1296,9 +1296,11 @@ round.
   waiting for. While not aboard,
   the Map's travel buttons are also disabled (the world is shown but you can't quick-travel from on foot), and
   the Inventory's **Cargo Hold** transfer controls are hidden (the hold is only reachable from aboard the ship).
-- **World map (M)** — the planet from above, with you, your ship and stations on it. **Drag** to move the map, turn the **mouse wheel**
-  (touch: pinch) to zoom, **click** to set a waypoint; on a controller the right stick moves the map and **(X)** sets a waypoint at the
-  cross in the middle. The buttons **To me**, **To my ship** and **Whole planet** bring you back quickly.
+- **World map (M)** — the planet from above, with you, your ship and stations on it. It opens around you and
+  follows you until you move it. **Drag** it or press **W A S D** or the arrow keys to move it, turn the **mouse wheel** (touch: pinch)
+  to zoom, **click** to set a waypoint; on a controller the right stick moves the map, the triggers and the D-pad (up and down) zoom,
+  and **(X)** sets a waypoint at the cross in the middle. The buttons **To me**, **To my ship** and **Whole planet** bring you back
+  quickly; while you fly, there is no own ship on the ground to jump to.
   - **Dark** means: not seen yet. **Bright**: you have seen it from the air. **Sharp**: you were there on foot. The map remembers
     all of it, also for the next time you play.
   - A **question mark** is a building you have only seen from the air: *"Unknown place – go there on foot"*. Once you have been there it

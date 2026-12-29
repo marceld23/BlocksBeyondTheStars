@@ -1973,7 +1973,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Goal",
   "ui.map.wish_target": "Wish · {0}",
-  "ui.map.click_hint": "Click the map to set a waypoint.",
   "ui.map.to_me": "To me",
   "ui.map.to_ship": "To my ship",
   "ui.map.whole": "Whole planet",

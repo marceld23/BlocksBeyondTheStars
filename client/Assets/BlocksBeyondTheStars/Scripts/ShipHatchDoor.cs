@@ -61,7 +61,12 @@ namespace BlocksBeyondTheStars.Client
             return ShipHatch.Find(places, design.Width, design.Height, design.Length, SpaceDoors.HatchOf(design), ownerDoors);
         }
 
-        /// <summary>All doors of a ship that flies over a planet (#4794), closed and in the look they have on the ground: the hatch
+        /// <summary><see cref="BuildAll(Transform, GameContent, SpaceShipDesign, Dictionary{Vector3i, BlockId}, Vector3)"/> for a hull
+        /// straight out of <see cref="ShipMeshBuilder"/>, which centres a design on its own middle.</summary>
+        public static GameObject BuildAll(Transform voxelShip, GameContent content, SpaceShipDesign design)
+            => BuildAll(voxelShip, content, design, SpaceView.CellsFromDesign(design, out var centre), centre);
+
+        /// <summary>All doors of a ship that is drawn from its design (#4794), closed and in the look they have on the ground: the hatch
         /// and the doors its owner built. A cell's corner is at <c>cell − <paramref name="origin"/></c> in the parent's space. Null
         /// when the ship has none.</summary>
         public static GameObject BuildAll(Transform parent, GameContent content, SpaceShipDesign design, Dictionary<Vector3i, BlockId> cells,
@@ -172,6 +177,7 @@ namespace BlocksBeyondTheStars.Client
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            go.AddComponent<OwnedProceduralMesh>(); // the mesh dies with the door, whoever takes the ship away
         }
     }
 }

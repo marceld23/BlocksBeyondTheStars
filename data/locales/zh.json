@@ -1971,7 +1971,6 @@
   "ui.map.ping": "标记 · {0}",
   "ui.map.story_target": "目标",
   "ui.map.wish_target": "愿望 · {0}",
-  "ui.map.click_hint": "点击地图以设置航点。",
   "ui.map.mapping_surface": "正在绘制地表…",
   "ui.map.weather_on": "天气：开",
   "ui.map.weather_off": "天气：关",

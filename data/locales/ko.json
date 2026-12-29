@@ -1971,7 +1971,6 @@
   "ui.map.ping": "핑 · {0}",
   "ui.map.story_target": "목표",
   "ui.map.wish_target": "소원 · {0}",
-  "ui.map.click_hint": "웨이포인트를 설정하려면 지도를 클릭하세요.",
   "ui.map.mapping_surface": "지형을 매핑하는 중…",
   "ui.map.weather_on": "날씨: 켬",
   "ui.map.weather_off": "날씨: 끔",

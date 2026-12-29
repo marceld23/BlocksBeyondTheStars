@@ -1971,7 +1971,6 @@
   "ui.map.ping": "Ping · {0}",
   "ui.map.story_target": "Obiettivo",
   "ui.map.wish_target": "Desiderio · {0}",
-  "ui.map.click_hint": "Clicca sulla mappa per impostare un waypoint.",
   "ui.map.mapping_surface": "Mappatura della superficie…",
   "ui.map.weather_on": "Meteo: attivo",
   "ui.map.weather_off": "Meteo: disattivo",
