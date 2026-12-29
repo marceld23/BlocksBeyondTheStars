@@ -1176,8 +1176,9 @@ public sealed partial class GameServer
         return free;
     }
 
-    /// <summary>The active world's pad for a player (their assigned one; auto-assigns the first free pad as a
-    /// safety net if somehow unassigned, e.g. an initial spawn). Used to stamp the ship + place the player.</summary>
+    /// <summary>The active world's place for a player's ship — the base pad, the free spot (#4795) or the old pad they hold;
+    /// auto-assigns the first free pad as a safety net if somehow unassigned, e.g. an initial spawn. Used to stamp the ship +
+    /// place the player.</summary>
     private LandingPad PlayerPad(PlayerSession session)
     {
         if (HeldBasePad(session) is { } basePad)
@@ -1185,15 +1186,20 @@ public sealed partial class GameServer
             return basePad; // #3069: the session holds a base pad on this body
         }
 
+        if (HeldFreeSpot(session) is { } spot)
+        {
+            return spot; // #4795: the ship stands on a free spot of this body
+        }
+
         if (_landingPads.Count == 0)
         {
             BuildLandingPads();
         }
 
-        if (session.AssignedBasePad is not null)
+        if (session.AssignedBasePad is not null || KeepsFreeSpotElsewhere(session))
         {
             // #3069: the ship is placed on another world than the pad's body (the interior in orbit) — that world's first
-            // pad carries it there, and the base pad claim on the body stays untouched.
+            // pad carries it there, and the claim on the body (a base pad or a free spot, #4795) stays untouched.
             return _landingPads[0];
         }
 
@@ -1290,23 +1296,12 @@ public sealed partial class GameServer
             PlaceLandedShip();
         }
 
-        var pad = PlayerPad(session);
-        int surfaceY = PadSurfaceY(pad.CenterX, pad.CenterZ); // the ship placement's height: median, raised over player builds (#1318)
-        var spawn = _shipPlaced ? _healTank : new Vector3f(pad.CenterX + 0.5f, surfaceY + 2f, pad.CenterZ + 0.5f);
-        session.State.Position = spawn;
-        if (!session.Spectating)
-        {
-            session.State.RespawnPoint = _shipPlaced ? _healTank : spawn;
-            session.State.AboardShip = true;
-        }
-
-        session.AwaitingSpawnAdopt = true; // #865: the client keeps streaming its pre-launch pose for a beat
-
         // While this player was away (space / a station world), block changes on THIS body were only
         // broadcast to the players present on it — their client's chunk view is stale now (the #957
         // "ghost blocks" / invisible-ship desync). Re-stream everything: chunk delivery is idempotent
-        // client-side, so this self-heals whatever drifted, exactly like the cross-body travel path.
-        session.Streaming.SentChunks.Clear();
+        // client-side, so this self-heals whatever drifted, exactly like the cross-body travel path. A pilot who
+        // flew above this world (#4790) missed nothing and keeps what they have.
+        var spawn = StandAtShip(session, clearSentChunks: !fromAir);
 
         // The touchdown must ride the RespawnNotice snap channel (Died=false → no death feedback): the
         // client DISCARDS a position that arrives on PlayerStateUpdate (same rule as the suit teleporter,
@@ -1328,7 +1323,7 @@ public sealed partial class GameServer
         SendDoors(session);
         QueueWorldPosters(session); // #4141: posters hung or taken down while this player was up in space
         SendShipRepairStatus(session); // the repair panel follows the ship, not the last console press (#1561)
-        BroadcastShipTransit(session, session.CurrentLocationId, pad.CenterX + 0.5f, surfaceY, pad.CenterZ + 0.5f, landing: true); // others see the descent
+        ShowTouchdownToOthers(session);
     }
 
     /// <summary>Sends the active body's pads + live occupancy to a player (on world entry) — drives the pad
