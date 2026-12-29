@@ -116,10 +116,15 @@ ruin_maze	-60	0	-60	60	25	60
 ruin_rail	-16	0	-5	16	6	6
 ruin_town	-12	0	-16	13	14	15
 sps_lab	-15	0	-14	11	5	0
+station_code	-14	-1	-14	15	15	15
 station_colossal	-43	-1	-39	44	18	39
 station_huge	-44	-1	-50	45	18	47
 station_large	-25	-1	-28	25	9	28
+station_large_mining	-52	-1	-39	50	9	36
+station_large_research	-52	-1	-22	53	16	23
+station_large_trade	-55	-1	-46	55	9	44
 station_medium	-27	-1	-13	27	8	14
 station_small	-21	-1	-23	22	8	24
+station_whole	-6	-1	-5	7	5	6
 text_tablet	-46	0	-2	47	80	2
 town_row	-24	0	-5	24	11	4
