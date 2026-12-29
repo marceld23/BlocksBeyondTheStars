@@ -23,6 +23,9 @@ namespace BlocksBeyondTheStars.Client
 
         private float _baseFov = 60f;
 
+        /// <summary>The field of view of the settings, without any kick or zoom.</summary>
+        internal float BaseFov => _baseFov;
+
         private Viewmodel _viewmodel;
 
         /// <summary>The first-person viewmodel (null until <c>Start</c>), for <see cref="PlayerVehicleDrive"/>.</summary>
@@ -55,7 +58,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (Camera != null)
             {
-                Camera.transform.localPosition = ThirdPerson ? ThirdPersonEyeLocal() : FirstPersonEye;
+                Camera.transform.localPosition = RestingEye;
                 _cameraBoomLength = -1f; // the spring arm re-measures from the full offset (#1460)
             }
 
@@ -63,6 +66,84 @@ namespace BlocksBeyondTheStars.Client
             // first-person viewmodel is the opposite.
             Avatar?.SetVisible(ThirdPerson);
             _viewmodel?.SetVisible(!ThirdPerson);
+        }
+
+        /// <summary>#4794: the player sits in a ship that flies over a planet. Whatever the body was doing ends here, and nothing moves
+        /// it but the ship until <see cref="LeaveShip"/>.</summary>
+        internal void BoardShip()
+        {
+            UpdateJetpack(false);
+            UpdateGlide(false);
+            EndClimb();
+            _sprint.Stop();
+            if (_seatCell.HasValue)
+            {
+                StandUp();
+            }
+
+            if (_lampOn)
+            {
+                _lampOn = false;
+                UpdateLamp();
+            }
+
+            if (_carryingBlock)
+            {
+                EndCarry(tellServer: true);
+            }
+
+            _optic?.Lower();
+            ClearAimReadouts();
+            _verticalVelocity = 0f;
+            _knock = Vector3.zero;
+            _cameraBoomLength = -1f;
+        }
+
+        /// <summary>#4794: the player in a ship: the body neither falls nor collides, and neither the figure nor the hands show. Asked
+        /// for every frame, because a setting or a change of view shows them again.</summary>
+        internal void RideShip()
+        {
+            if (_controller != null && _controller.enabled)
+            {
+                _controller.enabled = false;
+            }
+
+            if (Avatar != null && Avatar.IsVisible)
+            {
+                Avatar.SetVisible(false);
+            }
+
+            _viewmodel?.SetVisible(false);
+        }
+
+        /// <summary>The camera's place at the body, in its view.</summary>
+        internal Vector3 RestingEye => ThirdPerson ? ThirdPersonEyeLocal() : FirstPersonEye;
+
+        /// <summary>#4794: the flight is over: the body stands on its own feet again, with the view it had before.
+        /// <paramref name="intoSpace"/>: the space view has the camera, only the body is put right for the time after it.</summary>
+        internal void LeaveShip(bool intoSpace)
+        {
+            if (_controller != null)
+            {
+                _controller.enabled = true;
+            }
+
+            _pitch = 0f;
+            _fovEased = _baseFov;
+            if (intoSpace)
+            {
+                Avatar?.SetVisible(ThirdPerson);
+                _viewmodel?.SetVisible(!ThirdPerson);
+                return;
+            }
+
+            if (Camera != null)
+            {
+                Camera.transform.localRotation = Quaternion.identity;
+                Camera.fieldOfView = _baseFov;
+            }
+
+            ApplyCameraMode();
         }
 
         /// <summary>Plays the tool swing on both the third-person avatar and the first-person viewmodel. The glove weapons
@@ -212,10 +293,10 @@ namespace BlocksBeyondTheStars.Client
 
             float dt = Time.deltaTime;
             // #2152: trauma shake, weapon kick and FOV punch (scaled by Screen shake / Camera motion inside FxCamera).
-            // The flight view samples it itself while it owns the camera.
+            // The flight views, in space and over a planet, sample it themselves while they own the camera.
             var feel = Vector3.zero;
             float fovPunch = 0f;
-            if (Game == null || !Game.SpaceViewActive)
+            if (Game == null || (!Game.SpaceViewActive && !Game.Airborne))
             {
                 FxCamera.Sample(dt, out feel, out fovPunch);
             }

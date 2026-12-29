@@ -232,8 +232,10 @@ namespace BlocksBeyondTheStars.Client
                 {
                     (stale ??= new List<string>()).Add(kv.Key);
                 }
-                else if (age > StaleHideSeconds && !r.TimedOut)
+                else if (!r.TimedOut && (age > StaleHideSeconds || (Game != null && Game.Air.Ships.All.ContainsKey(kv.Key))))
                 {
+                    // #4794: … or they sit in a ship over this planet, which FlyingShipView draws. Their next presence after the
+                    // flight brings the figure back.
                     r.TimedOut = true;
                     r.Avatar.SetVisible(false);
                 }
@@ -288,7 +290,7 @@ namespace BlocksBeyondTheStars.Client
 
                 // Thrust flame under a jetpacking avatar: one persistent looping emitter per remote (#1511),
                 // switched on/off instead of a fresh particle burst per frame.
-                bool thrust = r.Jetpacking && !r.Hidden;
+                bool thrust = r.Jetpacking && !r.Hidden && !r.TimedOut;
                 if (thrust && r.Thrust == null && Weapons != null && r.Go != null)
                 {
                     r.Thrust = Weapons.CreateThrustFlame(r.Go.transform, new Vector3(0f, -0.1f, 0f), new Color(1f, 0.65f, 0.25f));
