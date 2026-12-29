@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Renders preview pictures of the ships, the strangers' hulls, the giants, the vehicles or the intro film with the game's own classes - no window.
+  Renders preview pictures of the ships, the strangers' hulls, the giants, the vehicles, the buildings or the intro film with the game's own classes - no window.
 
 .DESCRIPTION
   Copies unity/ into <Repo>/client/Assets/ZzPreviewTool, runs Unity in batch mode with a graphics device, and ALWAYS takes the folder
@@ -14,18 +14,20 @@
   pwsh -File preview.ps1 -Repo ... -Out ... -What ships -Only hauler,starter
   pwsh -File preview.ps1 -Repo ... -Out ... -What intro -Only 12-20 -Aspects 16:9
   pwsh -File preview.ps1 -Repo ... -Out ... -What intro -Ending short
+  pwsh -File preview.ps1 -Repo ... -Out ... -What buildings -Only town_row,ruin_town -Generation 63
   pwsh -File preview.ps1 -Clean
 #>
 param(
     [Parameter(Mandatory, ParameterSetName = 'Run')][string]$Repo,
     [Parameter(Mandatory, ParameterSetName = 'Run')][string]$Out,
-    [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('ships', 'npc', 'giants', 'intro', 'vehicles', 'figures', 'faces')][string]$What,
+    [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('ships', 'npc', 'giants', 'intro', 'vehicles', 'figures', 'faces', 'buildings')][string]$What,
     [Parameter(Mandatory, ParameterSetName = 'Clean')][switch]$Clean, # only take away what a killed run left behind
-    [string[]]$Only = @(),                     # ship keys, vehicle kinds and level=Low (ships also level=all), or seconds of the film: 7.5 or 12-20
+    [string[]]$Only = @(),                     # ship keys, vehicle kinds, building scenes and level=Low (ships also level=all), or seconds of the film: 7.5 or 12-20
     [string]$Aspects = '16:9,4:3,21:9',        # intro
     [ValidateSet('full', 'short')][string]$Ending = 'full',
     [string]$Quality = 'High',                 # intro
     [string]$Lang = 'de',
+    [int]$Generation = 0,                      # buildings: the terrain generation they are made with, 0 = the current one
     [int]$Timeout = 900,                       # seconds from play mode on
     [switch]$Sync,                             # build and copy the shared libraries and data first (after every change outside client/)
     [switch]$Queued                            # internal: this process already holds the queue
@@ -68,7 +70,7 @@ $Out = [IO.Path]::GetFullPath($Out).Replace('\', '/')
 
 if (-not $Queued) {
     $again = @('-NoProfile', '-File', $PSCommandPath, '-Repo', $Repo, '-Out', $Out, '-What', $What, '-Aspects', $Aspects, '-Ending', $Ending,
-        '-Quality', $Quality, '-Lang', $Lang, '-Timeout', $Timeout, '-Queued')
+        '-Quality', $Quality, '-Lang', $Lang, '-Generation', $Generation, '-Timeout', $Timeout, '-Queued')
     if ($Only.Count) { $again += @('-Only', ($Only -join ',')) }
     if ($Sync) { $again += '-Sync' }
     & uv run --no-project python $queue pictures preview -- pwsh @again
@@ -112,7 +114,7 @@ try {
     Copy-Item "$lab/unity" $tool -Recurse
     $arguments = @('-batchmode', '-projectPath', "$Repo/client", '-executeMethod', 'BlocksBeyondTheStars.Client.PreviewTool.PreviewEntry.Run',
         '-logFile', $log, '-dataDir', "$temp/data", '-bbtsPreview', $What, '-bbtsOut', $Out, '-bbtsAspects', $Aspects, '-bbtsEnding', $Ending,
-        '-bbtsQuality', $Quality, '-bbtsLang', $Lang, '-bbtsTimeout', $Timeout)
+        '-bbtsQuality', $Quality, '-bbtsLang', $Lang, '-bbtsGeneration', $Generation, '-bbtsTimeout', $Timeout)
     if ($Only.Count) { $arguments += @('-bbtsOnly', ($Only -join ',')) }
     $p = Start-Process -FilePath $editor -PassThru -ArgumentList ($arguments | ForEach-Object { if ("$_" -match '\s') { "`"$_`"" } else { "$_" } })
     if (-not $p.WaitForExit(1000 * ($Timeout + 900))) {

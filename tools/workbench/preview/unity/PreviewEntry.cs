@@ -122,6 +122,7 @@ namespace BlocksBeyondTheStars.Client.PreviewTool
                 case "figures": return PreviewFigures.Run(this);
                 case "faces": return PreviewFaces.Run(this);
                 case "intro": return PreviewFilm.Run(this);
+                case "buildings": return PreviewBuildings.Run(this);
                 default: throw new ArgumentException("unknown group " + what);
             }
         }
