@@ -160,6 +160,7 @@ namespace BlocksBeyondTheStars.Client
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
                 System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);
                 LowerSides.Clear();
+                FormRuns.Clear();
                 if (_bredLooks.Count > 0)
                 {
                     _bredLooks.Clear();

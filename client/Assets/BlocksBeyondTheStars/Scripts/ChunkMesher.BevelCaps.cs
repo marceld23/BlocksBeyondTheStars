@@ -107,9 +107,12 @@ namespace BlocksBeyondTheStars.Client
         {
             int nx = wx + (axisC == 0 ? sc : 0), ny = wy + (axisC == 1 ? sc : 0), nz = wz + (axisC == 2 ? sc : 0);
 
-            if (build.HullSlopeSeals(nx, ny, nz, FaceIndexFor(axisC, sc)))
+            // A slope or a slab closes this end (ChunkMesher.FormSides.cs): the cap fills in for the side it leaves out toward the
+            // cube, and stays away where the form draws that side.
+            int end = FaceIndexFor(axisC, sc);
+            if (build.FormSeals(nx, ny, nz, end))
             {
-                return false; // a hull slope draws its own side (ChunkMesher.HullForms.cs): a cap would lie in it
+                return build.SealingSideIsHidden(nx, ny, nz, end);
             }
 
             // One of the edge's two faces is covered on the neighbour: no convex edge there, so no chamfer — the ground
@@ -172,6 +175,6 @@ namespace BlocksBeyondTheStars.Client
         /// the face open.</summary>
         private static bool BevelFaceOpen(MeshBuild build, int x, int y, int z, int face)
             => build.Traits.ExposesOpaqueFace(build.World(x, y, z))
-               || (build.ShapedNeighbourOpens(x, y, z) && !build.HullSlopeSeals(x, y, z, face));
+               || (build.ShapedNeighbourOpens(x, y, z) && !build.FormSeals(x, y, z, face));
     }
 }
