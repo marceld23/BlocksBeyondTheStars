@@ -104,7 +104,7 @@ public sealed class RigCanvasCleanupGuardTests
         }
 
         // The flight over a planet (#4790) builds its screens in these; whichever has a canvas is checked above.
-        foreach (string known in new[] { "FlightHud", "DiveRing", "LandingPadChooser", "AtmosphereFlight" })
+        foreach (string known in new[] { "FlightHud", "DiveRing", "LandingPadChooser", "AtmosphereFlight", "PadMarksUi" })
         {
             Assert.Contains(known, rigTypes);
         }
