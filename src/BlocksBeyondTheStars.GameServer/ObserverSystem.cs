@@ -35,6 +35,8 @@ internal interface IObserverHost : IServerHost
 
     void PlaceLandedShip();
 
+    void EndAtmosphereFlight(PlayerSession session, FlightEnd reason, bool parkShip = false);
+
     // Messaging
     void BroadcastLandingPads(PlayerSession? always = null);
 
@@ -107,6 +109,7 @@ internal sealed class ObserverSystem
     internal void EnterSpectate(PlayerSession session, string notice = "@srv.obs.on", string logLine = "entered observer mode")
     {
         var p = session.State;
+        _host.EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: an observer flies no ship
 
         // Give up the world footprint FIRST, while broadcasts still reach the world.
         if (_host.SetActiveWorld(session.CurrentLocationId))

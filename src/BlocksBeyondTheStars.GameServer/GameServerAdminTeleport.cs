@@ -491,6 +491,7 @@ public sealed partial class GameServer
     private void SnapPlayerTo(PlayerSession session, Vector3f target, string reason)
     {
         OtherSideBeforeMove(session); // #3904: a teleport brings a player back from over there first
+        EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: …and out of the air
         session.State.Position = target;
         Send(session, new RespawnNotice { X = target.X, Y = target.Y, Z = target.Z, Reason = reason });
         SendPlayerState(session);

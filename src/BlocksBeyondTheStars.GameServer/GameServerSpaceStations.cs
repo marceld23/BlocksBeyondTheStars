@@ -685,7 +685,8 @@ public sealed partial class GameServer
             station = GetOrCreateStation(body.Id, body.Name, 0);
         }
 
-        // Tear down any current presence: a space instance, or another boarded station.
+        // Tear down any current presence: a flight, a space instance, or another boarded station.
+        EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790
         if (_playerInstance.TryGetValue(playerId, out var iid) && _spaceInstances.TryGetValue(iid, out var inst))
         {
             inst.Players.Remove(playerId);
@@ -697,6 +698,7 @@ public sealed partial class GameServer
 
         // Leaving the station later undocks into space flight around a real body in its system, so set that up.
         _boardedReturn[playerId] = StationReturnLocation(stationId, body);
+        session.Flight.BodyNotBooked &= _boardedReturn[playerId].Loc == session.CurrentLocationId; // #4790: the undock leads elsewhere
 
         EnterBoardedStation(session, station);
     }
