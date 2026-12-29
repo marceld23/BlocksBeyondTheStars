@@ -86,7 +86,7 @@ public sealed partial class GameServer
         var p = session.State;
         var mine = p.TamedCreatures.FirstOrDefault(t => t.Kind == TamedCreature.RobotKind && (companionId.Length == 0 || t.Id == companionId));
         string Say(string key) => mine is null ? string.Empty : RobotCompanion.Line(key) + ":" + CompanionDisplayName(mine);
-        if (session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || p.Health <= 0f)
+        if (session.CurrentLocationId != _world.LocationId || OffGround(p.PlayerId) || p.Health <= 0f)
         {
             return ($"the player is not on foot on this world (at '{session.CurrentLocationId}', world '{_world.LocationId}', health {p.Health.ToString("0", System.Globalization.CultureInfo.InvariantCulture)})", Say("talk_not_now"));
         }
@@ -120,7 +120,7 @@ public sealed partial class GameServer
     private TamedCreature? TalkableRobot(PlayerSession session, string companionId)
     {
         var p = session.State;
-        if (session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || p.Health <= 0f)
+        if (session.CurrentLocationId != _world.LocationId || OffGround(p.PlayerId) || p.Health <= 0f)
         {
             return null;
         }
@@ -208,7 +208,7 @@ public sealed partial class GameServer
     {
         var p = session.State;
         if (p.AboardShip || p.InEva || p.Health <= 0f || session.Respawn.ChoicePending || session.CurrentLocationId != _world.LocationId
-            || InSpace(p.PlayerId) || InStation(p.PlayerId) || ShipInteriorContains(p.Position)
+            || OffGround(p.PlayerId) || InStation(p.PlayerId) || ShipInteriorContains(p.Position)
             || GateClock - session.LastCombatAt < RobotAmbientQuietSeconds)
         {
             return null;

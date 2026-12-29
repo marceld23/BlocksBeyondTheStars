@@ -73,7 +73,7 @@ public sealed partial class GameServer
         var at = new Vector3f(door.Cell.X + 0.5f, door.Cell.Y + 0.5f, door.Cell.Z + 0.5f);
         foreach (var s in JoinedInActiveWorld())
         {
-            if (WrapDistSq(s.State.Position, at) <= 10 * 10)
+            if (!OffGround(s) && WrapDistSq(s.State.Position, at) <= 10 * 10)
             {
                 OnCrystalCircuitEvent(s.State.PlayerId, Shared.Missions.CircuitEvents.Vault);
             }

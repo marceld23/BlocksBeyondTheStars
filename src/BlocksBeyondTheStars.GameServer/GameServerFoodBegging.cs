@@ -332,7 +332,7 @@ public sealed partial class GameServer
     private void HandleThrowFood(PlayerSession session, ThrowFoodIntent intent)
     {
         var p = session.State;
-        if (p.AboardShip || InSpace(p.PlayerId))
+        if (p.AboardShip || OffGround(p.PlayerId))
         {
             return;
         }

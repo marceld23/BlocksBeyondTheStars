@@ -11,6 +11,7 @@ using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Geometry;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -266,6 +267,34 @@ public sealed class BumpTests : IDisposable
                 d.Dispose();
             }
         }
+    }
+
+    /// <summary>#4790: the position of a pilot over a planet lies in the open sky; the flight section says why.</summary>
+    [Fact]
+    public void BumpSnapshot_InTheAirOverAPlanet_SaysHowThePilotFlies_OnTheGroundNothing()
+    {
+        var (server, _, paths) = StartWorld();
+        var (connectionId, pilot) = server.Sessions.First(kv => kv.Value.Joined);
+        long clock = 60_000;
+        System.Text.Json.JsonElement Flight(string note)
+        {
+            server.SetChatClockForTest(clock += 60_000); // past the chat's own limit
+            var before = MyBumpFiles(paths, "*.json");
+            server.HandlePayloadForTest(connectionId, NetCodec.Encode(new ChatIntent { Text = "/bump " + note }));
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Assert.Single(MyBumpFiles(paths, "*.json").Except(before))));
+            return doc.RootElement.GetProperty("player").GetProperty("flight").Clone();
+        }
+
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, Flight("standing").ValueKind);
+
+        pilot.Flight.Phase = AirFlightPhase.Airborne;
+        pilot.Flight.Speed = 40f;
+        pilot.State.Position = new Vector3f(pilot.State.Position.X, pilot.State.Position.Y + 150f, pilot.State.Position.Z);
+        var flight = Flight("flying");
+        Assert.Equal("Airborne", flight.GetProperty("phase").GetString());
+        Assert.True(flight.GetProperty("airborne").GetBoolean());
+        Assert.Equal(40f, flight.GetProperty("speed").GetSingle());
+        Assert.InRange(flight.GetProperty("heightOverGround").GetSingle(), 100f, 200f);
     }
 
     [Fact]

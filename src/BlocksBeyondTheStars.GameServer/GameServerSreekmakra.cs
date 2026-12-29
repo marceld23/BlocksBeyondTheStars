@@ -117,7 +117,7 @@ public sealed partial class GameServer
         if (state.TargetPlayerId.Length > 0)
         {
             var target = JoinedInActiveWorld().FirstOrDefault(s => s.State.PlayerId == state.TargetPlayerId);
-            if (target is null || target.State.AboardShip || InSpace(target.State.PlayerId) || !PlanetEnemiesActive)
+            if (target is null || target.State.AboardShip || OffGround(target) || !PlanetEnemiesActive)
             {
                 // The player left the planet (or the rules turned peaceful): it melts back into the herd.
                 state.TargetPlayerId = string.Empty;
@@ -136,7 +136,7 @@ public sealed partial class GameServer
         }
 
         if (!state.Revealed && _uptime >= state.NextShiftAt
-            && !JoinedInActiveWorld().Any(s => WrapDistSq(s.State.Position, creature.Position) <= SreekmakraObservedRange * SreekmakraObservedRange))
+            && !JoinedInActiveWorld().Any(s => !OffGround(s) && WrapDistSq(s.State.Position, creature.Position) <= SreekmakraObservedRange * SreekmakraObservedRange))
         {
             ShiftSreekmakra(creature, state);
         }
@@ -148,7 +148,7 @@ public sealed partial class GameServer
     private bool TrySpawnSreekmakra(SreekmakraState state)
     {
         var shapes = SreekmakraShapes();
-        var players = JoinedInActiveWorld().Where(s => !s.State.AboardShip && !InSpace(s.State.PlayerId)).ToList();
+        var players = JoinedInActiveWorld().Where(s => !s.State.AboardShip && !OffGround(s)).ToList();
         if (shapes.Count == 0 || players.Count == 0)
         {
             return false;
@@ -321,7 +321,7 @@ public sealed partial class GameServer
 
         foreach (var s in JoinedInActiveWorld())
         {
-            if (WrapDistSq(s.State.Position, creature.Position) <= 64f * 64f)
+            if (!OffGround(s) && WrapDistSq(s.State.Position, creature.Position) <= 64f * 64f)
             {
                 SendVegaLine(s, fights ? "vega.sys.sreekmakra_revealed" : "vega.sys.sreekmakra_fled", 3);
             }
@@ -341,7 +341,7 @@ public sealed partial class GameServer
         // Everyone close enough to see it fall learns what it was: the Codex entry of its true form.
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s != killer && WrapDistSq(s.State.Position, dead.Position) > 64f * 64f)
+            if (s != killer && (OffGround(s) || WrapDistSq(s.State.Position, dead.Position) > 64f * 64f))
             {
                 continue;
             }
@@ -503,10 +503,10 @@ public sealed partial class GameServer
             && _generator.TerrainGeneration >= WorldDescription.ExtremePlanetsGeneration;
         foreach (var session in JoinedInActiveWorld())
         {
-            if (session.Hazards.MoodLocationId != _world.LocationId || InSpace(session.State.PlayerId))
+            if (session.Hazards.MoodLocationId != _world.LocationId || OffGround(session))
             {
                 ResetValumaMood(session);
-                session.Hazards.MoodLocationId = InSpace(session.State.PlayerId) ? string.Empty : _world.LocationId;
+                session.Hazards.MoodLocationId = OffGround(session) ? string.Empty : _world.LocationId;
             }
 
             if (!valuma || session.Hazards.MoodLocationId.Length == 0)

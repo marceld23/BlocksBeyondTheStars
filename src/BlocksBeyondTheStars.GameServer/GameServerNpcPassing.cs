@@ -89,7 +89,7 @@ public sealed partial class GameServer
         foreach (var session in JoinedInActiveWorld())
         {
             var p = session.State;
-            if (session.Spectating || session.OtherSide || (_shipPlaced && p.AboardShip) || InSpace(p.PlayerId) // #3905
+            if (session.Spectating || session.OtherSide || (_shipPlaced && p.AboardShip) || OffGround(p.PlayerId) // #3905
                 || _uptime < session.Npc.PassingGreetReadyAt || InConversationNearby(session))
             {
                 continue; // aboard / in flight / in a conversation already — nobody calls out across it

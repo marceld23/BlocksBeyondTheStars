@@ -95,7 +95,7 @@ public sealed partial class GameServer
     private bool NightOutside(PlayerSession who)
     {
         var p = who.State;
-        if (p.AboardShip || p.InEva || InSpace(p.PlayerId) || InStation(p.PlayerId)
+        if (p.AboardShip || p.InEva || OffGround(p.PlayerId) || InStation(p.PlayerId)
             || _worlds.Find(who.CurrentLocationId) is not { } loaded || loaded.World.Circumference <= 0
             || _content.GetPlanet(loaded.PlanetType)?.Void == true)
         {
@@ -136,7 +136,7 @@ public sealed partial class GameServer
     private void TutorialBaseStateEvents(PlayerSession session)
     {
         var p = session.State;
-        if (session.CurrentLocationId != _world.LocationId || InSpace(p.PlayerId) || _bases.Count == 0)
+        if (session.CurrentLocationId != _world.LocationId || OffGround(p.PlayerId) || _bases.Count == 0)
         {
             return;
         }

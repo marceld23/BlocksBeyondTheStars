@@ -75,7 +75,7 @@ public sealed partial class GameServer
         foreach (var other in _sessions.Values)
         {
             if (ReferenceEquals(other, session) || !other.Joined || other.Spectating
-                || other.CurrentLocationId != session.CurrentLocationId
+                || other.CurrentLocationId != session.CurrentLocationId || OffGround(other)
                 || !AreAllied(me.PlayerId, other.State.PlayerId))
             {
                 continue;

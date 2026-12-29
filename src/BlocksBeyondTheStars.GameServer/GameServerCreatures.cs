@@ -431,7 +431,7 @@ public sealed partial class GameServer
         _creatureReactors.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.State.AboardShip && !InSpace(s.State.PlayerId))
+            if (!s.State.AboardShip && !OffGround(s))
             {
                 _creatureTargets.Add(s);
                 if (!s.Watching && !RidesTrain(s) && !s.OtherSide) // #3905: no animal reacts to a player who is over there

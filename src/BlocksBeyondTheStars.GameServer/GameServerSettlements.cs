@@ -83,7 +83,11 @@ public sealed partial class GameServer
 
     /// <summary>Sends the planet's points of interest (settlements + ruins) for the world map.</summary>
     private void SendPlanetPois(PlayerSession session)
-        => Send(session, new PlanetPoiList { Pois = BuildPlanetPois(session).ToArray() });
+    {
+        session.AirMap.PoisDirty = false;
+        session.AirMap.PoisSentAt = _uptime;
+        Send(session, new PlanetPoiList { Pois = BuildPlanetPois(session).ToArray() });
+    }
 
     /// <summary>Re-sends the POI list to everyone on the world (per session — chest names are localized).</summary>
     private void BroadcastPlanetPois()
@@ -98,11 +102,12 @@ public sealed partial class GameServer
     public IReadOnlyList<NetPoi> PlanetPoisForTest(string playerId)
         => FindSessionByPlayerId(playerId) is { } s ? BuildPlanetPois(s) : new List<NetPoi>();
 
-    /// <summary>Builds the planet's POI list for one player (world map markers + info panel).</summary>
+    /// <summary>Builds the planet's POI list for one player (world map markers + info panel). #4800: a settlement, a factory, a
+    /// vault ruin, a station or the Guardian core is named only to a player who has walked there (<see cref="MapShows"/>).</summary>
     private List<NetPoi> BuildPlanetPois(PlayerSession session)
     {
         var pois = new List<NetPoi>();
-        foreach (var s in _settlements)
+        foreach (var s in _settlements.Where(s => MapShowsSettlement(session, s)))
         {
             pois.Add(new NetPoi
             {
@@ -115,7 +120,7 @@ public sealed partial class GameServer
 
         // Factories: industrial halls are landmarks you go back to (the production terminal is a workstation),
         // so unlike bandit camps and monuments they belong on the map rather than staying discovery content.
-        foreach (var f in _factories)
+        foreach (var f in _factories.Where(f => MapShows(session, (int)MathF.Floor(f.TerminalPos.X), (int)MathF.Floor(f.TerminalPos.Z))))
         {
             pois.Add(new NetPoi
             {
@@ -129,6 +134,11 @@ public sealed partial class GameServer
         // Buried vault ruins (W-R3): the surface pillar rings show on the map as discovery targets.
         for (int i = 0; i < _vaultEntrances.Count; i++)
         {
+            if (!MapShows(session, _vaultEntrances[i].X, _vaultEntrances[i].Z))
+            {
+                continue; // the letter still counts it
+            }
+
             pois.Add(new NetPoi
             {
                 Type = "vault_ruin",
@@ -139,7 +149,8 @@ public sealed partial class GameServer
         }
 
         // Finale (P6 Stage 2): the Guardian-core aperture is the navigation target on the finale body.
-        if (StoryActive && _worlds.Active.HasCoreChamber) // #2506: not while the story is switched off
+        if (StoryActive && _worlds.Active.HasCoreChamber // #2506: not while the story is switched off
+            && (FinaleOpen || MapShows(session, _worlds.Active.CoreChamberCenter.X, _worlds.Active.CoreChamberCenter.Z)))
         {
             var c = _worlds.Active.CoreChamberCenter;
             pois.Add(new NetPoi { Type = "guardian_core", Name = Localize(session.Locale, "poi.guardian_core"), X = c.X, Z = c.Z });
@@ -197,6 +208,7 @@ public sealed partial class GameServer
         AppendLandedTraderPoi(session, pois); // #1904: a trader ship parked here right now (live, never persisted)
         AppendHunterSitePoi(session, pois); // #3097: a hunter shuttle's robot camp, until its docks are gone
         AppendGuardianGiantPois(session, pois); // #3676: the guardian giants somebody found — lying, awake or defeated
+        pois.AddRange(_airMapSystem.PoisFor(session, pois).ToList()); // #4800: last, what this player saw from the air and nothing above names
 
         return pois;
     }

@@ -118,7 +118,7 @@ internal sealed class BioLabSystem
             return true;
         }
 
-        if (_host.InSpace(p.PlayerId))
+        if (_host.OffGround(p.PlayerId))
         {
             return false;
         }
@@ -134,7 +134,7 @@ internal sealed class BioLabSystem
     private bool ShipLabAboard(PlayerSession session)
     {
         var p = session.State;
-        if (p.InEva || _host.InSpace(p.PlayerId) || _host.IsVisitingShip(p.PlayerId) || !_host.ShipOf(session).HasModule(BioItems.LabModule))
+        if (p.InEva || _host.OffGround(p.PlayerId) || _host.IsVisitingShip(p.PlayerId) || !_host.ShipOf(session).HasModule(BioItems.LabModule))
         {
             return false;
         }

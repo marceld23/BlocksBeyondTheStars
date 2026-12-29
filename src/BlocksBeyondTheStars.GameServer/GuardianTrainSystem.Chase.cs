@@ -164,7 +164,7 @@ internal sealed partial class GuardianTrainSystem
             double best = GuardianTrainRules.CannonRange * GuardianTrainRules.CannonRange;
             foreach (string id in f.Chasers)
             {
-                if (_host.FindSessionByPlayerId(id) is { } s && _host.WrapDistSq(s.State.Position, muzzle) is var d && d <= best)
+                if (_host.FindSessionByPlayerId(id) is { } s && !_host.OffGround(id) && _host.WrapDistSq(s.State.Position, muzzle) is var d && d <= best)
                 {
                     best = d;
                     target = s;

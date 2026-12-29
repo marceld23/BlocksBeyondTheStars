@@ -90,7 +90,7 @@ public sealed partial class GameServer
 
         foreach (var s in _sessions.Values)
         {
-            if (s.Joined && s.CurrentLocationId == loc && !InSpace(s.State.PlayerId))
+            if (s.Joined && s.CurrentLocationId == loc && !OffGround(s))
             {
                 DiscoverBasesNear(s);
             }

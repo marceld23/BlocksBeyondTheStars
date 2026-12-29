@@ -180,7 +180,7 @@ public sealed partial class GameServer
     /// awake one where it stands, a fallen one where it fell), or null — none there, or the player is in flight.</summary>
     private GuardianGiantRecord? NearestGuardianGiantInFoundRange(PlayerSession s)
     {
-        if (_meta.GuardianGiants.Count == 0 || InSpace(s.State.PlayerId))
+        if (_meta.GuardianGiants.Count == 0 || OffGround(s))
         {
             return null;
         }

@@ -64,7 +64,7 @@ public sealed partial class GameServer
     {
         rec = null!;
         board = BlockId.Air;
-        if (InSpace(p.PlayerId) || IsVisitingShip(p.PlayerId) || _content.GetBlock(InteractionReach.MissionBoardBlock) is not { } def)
+        if (OffGround(p.PlayerId) || IsVisitingShip(p.PlayerId) || _content.GetBlock(InteractionReach.MissionBoardBlock) is not { } def)
         {
             return false;
         }

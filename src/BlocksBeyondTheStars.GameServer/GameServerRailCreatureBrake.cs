@@ -229,7 +229,7 @@ public sealed partial class GameServer
     private List<PlayerSession> TrainWatchers()
     {
         _intruderWatchers.Clear();
-        _intruderWatchers.AddRange(JoinedInActiveWorld().Where(s => !InSpace(s.State.PlayerId)));
+        _intruderWatchers.AddRange(JoinedInActiveWorld().Where(s => !OffGround(s)));
         return _intruderWatchers;
     }
 

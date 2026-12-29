@@ -44,7 +44,7 @@ public sealed partial class GameServer
     private void TickMelodyRun(PlayerSession session, MelodyRun run, double dt)
     {
         var spec = run.Puzzle.Spec;
-        if (session.CurrentLocationId != run.LocationId || InSpace(session.State.PlayerId)
+        if (session.CurrentLocationId != run.LocationId || OffGround(session)
             || (spec.LeaveDistance > 0
                 && DistSqOn(run.Circumference, session.State.Position, run.Anchor) > (double)spec.LeaveDistance * spec.LeaveDistance))
         {

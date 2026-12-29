@@ -362,7 +362,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (InSpace(kv.Key) || !TameTargetInReach(session.State.Position, kv.Value.CreatureId))
+            if (OffGround(kv.Key) || !TameTargetInReach(session.State.Position, kv.Value.CreatureId))
             {
                 _tameEndScratch.Add(kv.Key);
             }
@@ -618,7 +618,7 @@ public sealed partial class GameServer
         present.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.Spectating && !s.OtherSide && !InSpace(s.State.PlayerId)) // #3905: a pet with no owner in sight would give the place away
+            if (!s.Spectating && !s.OtherSide && !OffGround(s)) // #3905: a pet with no owner in sight would give the place away
             {
                 present.Add(s);
             }
@@ -686,7 +686,7 @@ public sealed partial class GameServer
     /// <see cref="ReconcileCompanions"/> on the next tick.</summary>
     private void SpawnCompanionsForSession(PlayerSession session)
     {
-        if (InSpace(session.State.PlayerId))
+        if (OffGround(session))
         {
             return;
         }
@@ -806,7 +806,7 @@ public sealed partial class GameServer
         var owner = FindSessionByPlayerId(c.OwnerId);
         // Owner not on this world — hold (reconciliation will despawn it); #3405/#3408: the robot listens to its owner, or
         // waits where it was told to.
-        if (owner is null || InSpace(c.OwnerId) || c.WaitHere || c.TalkHoldUntil > _uptime)
+        if (owner is null || OffGround(c.OwnerId) || c.WaitHere || c.TalkHoldUntil > _uptime)
         {
             return;
         }

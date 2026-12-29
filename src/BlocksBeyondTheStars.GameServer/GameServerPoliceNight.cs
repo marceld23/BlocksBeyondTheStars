@@ -52,7 +52,7 @@ public sealed partial class GameServer : IPoliceNightHost
     {
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!InSpace(s.State.PlayerId) && Math.Abs(s.State.Position.Y - npc.Work.Y) <= 3f
+            if (!OffGround(s) && Math.Abs(s.State.Position.Y - npc.Work.Y) <= 3f
                 && WrapDistSq(s.State.Position, npc.Work) <= ReportWaitRange * (double)ReportWaitRange
                 && CaughtPoliceMission(s.State) is not null)
             {

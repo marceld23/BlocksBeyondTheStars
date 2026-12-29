@@ -247,7 +247,7 @@ internal sealed class CoreGuardSystem
         foreach (var s in _host.JoinedInActiveWorld())
         {
             var p = s.State;
-            if (!s.Spectating && !p.AboardShip && !_host.InSpace(p.PlayerId)
+            if (!s.Spectating && !p.AboardShip && !_host.OffGround(p.PlayerId)
                 && _host.WrapDistSq(new Vector3f(p.Position.X, 0f, p.Position.Z), at) <= range * range)
             {
                 return true;

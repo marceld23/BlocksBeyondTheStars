@@ -222,7 +222,7 @@ internal sealed partial class VehicleSystem
         }
 
         bool boat = vehicle.Kind == "boat";
-        if (_host.InSpace(p.PlayerId))
+        if (_host.OffGround(p.PlayerId))
         {
             _host.Reject(session, "speeder", boat ? "@srv.boat.surface_only" : "@srv.speeder.surface_only");
             return false;

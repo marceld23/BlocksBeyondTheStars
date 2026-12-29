@@ -189,7 +189,7 @@ public sealed partial class GameServer
         _overChoirs.TryGetValue(location, out var choir);
         foreach (var s in JoinedInActiveWorld())
         {
-            if (s.Spectating || InSpace(s.State.PlayerId) || !InSoundersChapter(s, "s11"))
+            if (s.Spectating || OffGround(s) || !InSoundersChapter(s, "s11"))
             {
                 continue;
             }

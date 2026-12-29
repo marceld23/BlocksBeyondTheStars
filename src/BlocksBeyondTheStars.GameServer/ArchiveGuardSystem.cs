@@ -359,7 +359,7 @@ internal sealed class ArchiveGuardSystem
         foreach (var s in _host.JoinedInActiveWorld())
         {
             var p = s.State;
-            if (s.Spectating || _host.InSpace(p.PlayerId) || (onFoot && p.AboardShip))
+            if (s.Spectating || _host.OffGround(p.PlayerId) || (onFoot && p.AboardShip))
             {
                 continue;
             }

@@ -149,7 +149,7 @@ public sealed partial class GameServer
         bool aboard = p.AboardShip && _worlds.Active.LandedShips.TryGetValue(p.PlayerId, out var landed) && landed.Placed;
         return s.Joined && !s.Watching && s.CurrentLocationId == _world.LocationId && !_world.Planet.Void
                && !aboard && !p.InEva && p.Health > 0f
-               && !InSpace(p.PlayerId) && !InShipInterior(p.PlayerId) && !InStation(p.PlayerId);
+               && !OffGround(p.PlayerId) && !InShipInterior(p.PlayerId) && !InStation(p.PlayerId);
     }
 
     private void DeliverPendingOwnerCrates(PlayerSession s)
