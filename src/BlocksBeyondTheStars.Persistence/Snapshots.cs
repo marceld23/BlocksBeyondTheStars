@@ -198,10 +198,12 @@ public sealed class PlayerSnapshot
     public int LandingPadIndex { get; set; } = -1;
     public string LandingBasePad { get; set; } = string.Empty;
 
-    /// <summary>#4795: the open ground the ship stands on ("&lt;bodyId&gt;|x,y,z"), and whether the player was in the air over a
-    /// planet when this was saved (#4790). Absent in older saves ⇒ none, on the ground.</summary>
+    /// <summary>#4795: the open ground the ship stands on ("&lt;bodyId&gt;|x,y,z"), whether the player was in the air over a planet when
+    /// this was saved, and whether they have yet to land on the body they are at (#4790). Absent in older saves ⇒ none, on the
+    /// ground, landed.</summary>
     public string LandingFreeSpot { get; set; } = string.Empty;
     public bool InAirFlight { get; set; }
+    public bool BodyNotBooked { get; set; }
 
     /// <summary>The rune gate a player who is on the other side crossed through (#3904): its world, its centre (the
     /// marker) and where the player stood (the spot the next join puts them back on). Absent in older saves, and empty
@@ -363,6 +365,7 @@ public static class StateMapper
         LandingBasePad = p.LandingBasePad ?? string.Empty,
         LandingFreeSpot = p.LandingFreeSpot ?? string.Empty,
         InAirFlight = p.InAirFlight,
+        BodyNotBooked = p.BodyNotBooked,
         OtherSideGateLocation = p.OtherSideGateLocation ?? string.Empty, // #3904
         OtherSideGateX = p.OtherSideGate.X,
         OtherSideGateY = p.OtherSideGate.Y,
@@ -725,6 +728,7 @@ public static class StateMapper
         LandingBasePad = s.LandingBasePad ?? string.Empty,
         LandingFreeSpot = s.LandingFreeSpot ?? string.Empty,
         InAirFlight = s.InAirFlight,
+        BodyNotBooked = s.BodyNotBooked,
         OtherSideGateLocation = s.OtherSideGateLocation ?? string.Empty, // #3904
         OtherSideGate = new Vector3f(s.OtherSideGateX, s.OtherSideGateY, s.OtherSideGateZ),
         OtherSideEntry = new Vector3f(s.OtherSideEntryX, s.OtherSideEntryY, s.OtherSideEntryZ),

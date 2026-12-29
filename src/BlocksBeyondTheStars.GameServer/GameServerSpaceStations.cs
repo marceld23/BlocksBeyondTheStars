@@ -697,10 +697,17 @@ public sealed partial class GameServer
         _dockedFromEva.Remove(playerId);
 
         // Leaving the station later undocks into space flight around a real body in its system, so set that up.
-        _boardedReturn[playerId] = StationReturnLocation(stationId, body);
-        session.Flight.BodyNotBooked &= _boardedReturn[playerId].Loc == session.CurrentLocationId; // #4790: the undock leads elsewhere
+        SetStationReturn(session, StationReturnLocation(stationId, body));
 
         EnterBoardedStation(session, station);
+    }
+
+    /// <summary>Remembers the body leaving this station leads to. When that is another one than the player was at, they have yet to land
+    /// on it (#4790).</summary>
+    private void SetStationReturn(PlayerSession session, (string Loc, string Type) back)
+    {
+        session.Flight.BodyNotBooked |= back.Loc != BodyUnder(session);
+        _boardedReturn[session.State.PlayerId] = back;
     }
 
     /// <summary>Where leaving a menu-boarded station drops the player: the body the station or wreck belongs to if known, else the

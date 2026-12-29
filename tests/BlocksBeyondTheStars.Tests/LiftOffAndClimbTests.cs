@@ -27,6 +27,18 @@ public sealed class LiftOffAndClimbTests : IDisposable
     public void Dispose() => _arena.Dispose();
 
     [Fact]
+    public void ALiftOff_ShowsThePilotTheirOwnShip_BeforeItIsInTheAir()
+    {
+        _arena.LiftOff(_ada);
+
+        var told = _arena.Transport.To(_ada);
+        var own = Assert.Single(told.OfType<SpaceShipDesign>());
+        Assert.Equal(("ship:Ada", "ship", true), (own.Id, own.Kind, own.HatchKnown));
+        Assert.NotEmpty(own.HatchX);
+        Assert.True(told.IndexOf(own) < told.FindIndex(m => m is AirborneState));
+    }
+
+    [Fact]
     public void ALiftOff_TakesTheShipOffTheGround_AndKeepsItsPlace()
     {
         var place = _ada.Claim;

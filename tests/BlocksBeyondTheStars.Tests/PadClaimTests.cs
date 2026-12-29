@@ -43,6 +43,7 @@ public sealed class PadClaimTests : IDisposable
             Name = "Ada",
             LandingFreeSpot = "sys0-p1|12,64,-300",
             InAirFlight = true,
+            BodyNotBooked = true,
             AirSeenCells = { ["sys0-p1"] = new byte[] { 1, 0, 128 } },
             PlaceSightings = { ["sys0-p1|ruin#0"] = 1, ["sys0-p1|city#2"] = 2 },
         };
@@ -52,6 +53,7 @@ public sealed class PadClaimTests : IDisposable
 
         Assert.Equal("sys0-p1|12,64,-300", player.LandingFreeSpot);
         Assert.True(player.InAirFlight);
+        Assert.True(player.BodyNotBooked);
         Assert.Equal(new byte[] { 1, 0, 128 }, Assert.Single(player.AirSeenCells).Value);
         Assert.Equal(2, player.PlaceSightings.Count);
         Assert.Equal(1, player.PlaceSightings["sys0-p1|ruin#0"]);
@@ -137,6 +139,7 @@ public sealed class PadClaimTests : IDisposable
     {
         Assert.Equal(string.Empty, player.LandingFreeSpot);
         Assert.False(player.InAirFlight);
+        Assert.False(player.BodyNotBooked);
         Assert.Empty(player.AirSeenCells);
         Assert.Empty(player.PlaceSightings);
     }

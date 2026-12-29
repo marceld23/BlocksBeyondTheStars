@@ -95,6 +95,7 @@ of the hull, yaw 0 looks along +Z, a positive pitch points the nose down. No shi
 `AboardShip` stays true.
 
 Saved with the player: `LandingFreeSpot` (where a ship stands on open ground), `InAirFlight` (was flying when saved),
+`BodyNotBooked` (came here by a dive, a jump or a wormhole and has yet to land),
 `AirSeenCells` and `PlaceSightings` (the map). A save with `InAirFlight` never puts anybody into the sky: the next join wakes
 the player aboard the parked ship (`AirFlightOnLoad`).
 
@@ -244,7 +245,7 @@ Travel by the map and a hyperjump work from the air as well: `BeginTransit` ends
 | What | What happens |
 |---|---|
 | Death, `/kill`, admin teleport, observer mode | the ship is parked at the pilot's own place, else on a free pad; then the normal code runs. A salvage capsule lies there, not in the sky |
-| Disconnect, crash, server restart | `InAirFlight` stays in the save; the next join wakes the player aboard the parked ship |
+| Disconnect, crash, server restart | `InAirFlight` stays in the save; the next join wakes the player aboard the parked ship, also when that had to go to another pad |
 | Travel, hyperjump | the flight ends, the journey begins |
 | Pause in singleplayer | ship, clocks, clouds and waits stand still; everything in the flight counts `Game.WorldDeltaTime` |
 
@@ -293,7 +294,7 @@ All in `AtmosphereFlightRules` unless another class is named. Heights are blocks
 | Small body (circumference) and its top speed | below 2,000 / 25 | `SmallBodyCircumference`, `SmallBodyMaxSpeed` |
 | Ceiling | atmosphere line or highest land + 60 | `Ceiling`, `CeilingMargin` |
 | Lowest height | 3, not checked within 48 of the own place | `MinOverGround`, `FloorFreeRange` |
-| Allowed way between two poses | speed × 1.5 × time + 24 | `PoseSpeedFactor`, `PoseSlack` |
+| Allowed way of all poses together | speed × 1.5 × time + 24; at most 5 s of it are saved up | `PoseSpeedFactor`, `PoseSlack`, `PoseMaxSeconds` |
 | Landing ring shows | below 60, slower than 20, 4 × a second | `RingHeight`, `RingSpeed`, `RingHz` |
 | Distance allowed at touchdown | 24 to a spot, 48 to a pad, 160 above | `SpotTouchdownRange`, `PadTouchdownRange`, `TouchdownHeight` |
 | A held place, a reserved pad | 90 s, renewed every 30 s | `ReservationSeconds`, `ReservationRenewSeconds` |

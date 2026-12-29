@@ -47,6 +47,9 @@ internal interface ILandingSpotHost : IServerHost
     /// <summary>Reserves the nearest free landing pad for a pilot who found no spot; null when all are taken.</summary>
     LandingGuide? GuideToPad(PlayerSession session, LandingShip ship);
 
+    /// <summary>Shows everybody on this world which landing pads are free.</summary>
+    void BroadcastLandingPads();
+
     /// <summary>Puts the pilot's ship down on a spot of this world.</summary>
     void LandOnSpot(PlayerSession session, FreeLandingSpot spot);
 }
@@ -94,7 +97,8 @@ internal sealed partial class LandingSpotSystem
     /// <summary>So many entries of the search order are ranked per tick.</summary>
     private const int RankedPerTick = 150;
 
-    /// <summary>So many spots a search judges per tick, and how long (ms) it may load their ground before it goes on next tick.</summary>
+    /// <summary>So many spots a search judges per tick, and how long (ms) it may rank and load their ground before it goes on next tick.
+    /// One step of each is done whatever it takes.</summary>
     private const int ChecksPerTick = 3;
     private const double SearchBudgetMs = 6.0;
 
@@ -360,6 +364,13 @@ internal sealed partial class LandingSpotSystem
             return;
         }
 
+        var (x, z) = ColumnOf(session.State.Position);
+        if (Distance(x, z, at.X, at.Z) > AtmosphereFlightRules.SpotTouchdownRange)
+        {
+            LeadThereAgain(held?.DeckY); // before the ground is read: that may load it, and only the pilot's own surroundings may be
+            return;
+        }
+
         var ground = _host.ReadGround(CellKinds, load: true);
         var verdict = Judge(session, ground, ShipOf(session), at.X, at.Z, null);
         if (!verdict.Ok)
@@ -368,25 +379,28 @@ internal sealed partial class LandingSpotSystem
             return;
         }
 
-        var (x, z) = ColumnOf(session.State.Position);
-        if (Distance(x, z, at.X, at.Z) > AtmosphereFlightRules.SpotTouchdownRange
-            || session.State.Position.Y - (verdict.DeckY + 1) > AtmosphereFlightRules.TouchdownHeight)
+        if (session.State.Position.Y - (verdict.DeckY + 1) > AtmosphereFlightRules.TouchdownHeight)
         {
-            if (held is not null)
-            {
-                Hold(session, at.X, at.Z, verdict.DeckY, string.Empty); // not there yet: the way once more
-            }
-            else
-            {
-                Ask(session, at, string.Empty);
-            }
-
+            LeadThereAgain(held is null ? null : verdict.DeckY);
             return;
         }
 
         flight.ClearLanding();
         MemoryOf(session).Wish = null;
         _host.LandOnSpot(session, new FreeLandingSpot(_host.World.LocationId, at.X, verdict.DeckY, at.Z));
+
+        // Not there yet: the way once more, to the held spot of this deck height or to one that is looked for now.
+        void LeadThereAgain(int? heldDeckY)
+        {
+            if (heldDeckY is { } deckY)
+            {
+                Hold(session, at.X, at.Z, deckY, string.Empty);
+            }
+            else
+            {
+                Ask(session, at, string.Empty);
+            }
+        }
     }
 
     /// <summary>Keeps a spot for the pilot and leads the ship there.</summary>
@@ -421,18 +435,27 @@ internal sealed partial class LandingSpotSystem
         _host.Send(session, guide ?? new LandingGuide { Kind = LandingGuideKinds.None, Reason = "@srv.land.full" });
     }
 
-    /// <summary>Gives a held spot or a reserved pad back; the ring and a running search stay.</summary>
-    private static void LetGo(PlayerSessionFlight flight)
+    /// <summary>Gives a held spot or a reserved pad back; the ring and a running search stay. The others see at once that the pad is
+    /// free (#4797).</summary>
+    private void LetGo(PlayerSessionFlight flight)
     {
+        bool reserved = flight.ReservedPadIndex >= 0 || flight.ReservedBasePad is not null;
         flight.HeldSpot = null;
         flight.HeldSpotUntil = 0;
         flight.ReservedPadIndex = -1;
         flight.ReservedBasePad = null;
         flight.ReservedUntil = 0;
         flight.StreamTarget = null;
+        if (reserved)
+        {
+            _host.BroadcastLandingPads();
+        }
     }
 
     // ---------------- The search ----------------
+
+    /// <summary>Test seam: what a tick may spend on a search; 0 = one step per tick.</summary>
+    internal double? SearchBudgetMsForTest { get; set; }
 
     /// <summary>The next slice of a running search.</summary>
     public void TickSearch(PlayerSession session)
@@ -448,18 +471,18 @@ internal sealed partial class LandingSpotSystem
             return;
         }
 
-        var ship = ShipOf(session);
-        search.Next = Rank(ship, search.CentreX, search.CentreZ, search.Next, search.Next + RankedPerTick, search.Best);
         long started = Stopwatch.GetTimestamp();
+        var ship = ShipOf(session);
+        search.Next = Rank(ship, search.CentreX, search.CentreZ, search.Next, search.Next + RankedPerTick, search.Best, Spent);
         var ground = _host.ReadGround(CellKinds, load: false);
-        for (int judged = 0; judged < ChecksPerTick && NextOf(search) is { } index;)
+        for (int looked = 0, judged = 0; judged < ChecksPerTick && (looked == 0 || !Spent()) && NextOf(search) is { } index; looked++)
         {
             var (x, z, _) = search.Best[index];
             if (AroundIt(session, BoxAt(ship, x, z, 0), null) == LandingRefusal.None)
             {
                 while (LoadOne(ground, ship, x, z))
                 {
-                    if ((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency >= SearchBudgetMs)
+                    if (Spent())
                     {
                         return; // the ground of this one goes on loading in the next tick
                     }
@@ -483,6 +506,8 @@ internal sealed partial class LandingSpotSystem
         {
             LeadToPad(session);
         }
+
+        bool Spent() => (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency >= (SearchBudgetMsForTest ?? SearchBudgetMs);
     }
 
     /// <summary>The best candidate, once nothing better can come any more: what is not ranked yet is at least as far away as the next
@@ -504,8 +529,9 @@ internal sealed partial class LandingSpotSystem
     }
 
     /// <summary>Adds the entries of the search order from <paramref name="from"/> on whose generated ground is worth a look; returns
-    /// where to go on. The wish itself always is: somebody may have built a place there.</summary>
-    private int Rank(LandingShip ship, int cx, int cz, int from, int to, List<(int X, int Z, int Score)> into)
+    /// where to go on. The wish itself always is: somebody may have built a place there. Once <paramref name="spent"/> says so it stops,
+    /// but not before the first entry.</summary>
+    private int Rank(LandingShip ship, int cx, int cz, int from, int to, List<(int X, int Z, int Score)> into, Func<bool>? spent = null)
     {
         var order = LandingSpotRules.SearchOrder;
         int end = Math.Min(to, order.Count);
@@ -519,6 +545,11 @@ internal sealed partial class LandingSpotSystem
             else if (i == 0)
             {
                 into.Add((x, z, 0));
+            }
+
+            if (spent is not null && spent())
+            {
+                return i + 1;
             }
         }
 

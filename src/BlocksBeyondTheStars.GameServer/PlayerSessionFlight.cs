@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -17,10 +18,19 @@ public enum AirFlightPhase : byte
     Airborne,
 }
 
-/// <summary>A player's flight over a planet (#4790), part of <see cref="PlayerSession"/>. RAM only: the save knows just
-/// <c>PlayerState.InAirFlight</c>. While the ship flies, <c>PlayerState.Position</c> is the ship's position.</summary>
+/// <summary>A player's flight over a planet (#4790), part of <see cref="PlayerSession"/>. RAM only, except
+/// <see cref="BodyNotBooked"/>; that a player flew when they left is in <see cref="PlayerState.InAirFlight"/>. While the ship flies,
+/// <see cref="PlayerState.Position"/> is the ship's position.</summary>
 public sealed class PlayerSessionFlight
 {
+    private readonly PlayerState _state;
+
+    /// <param name="state">The player this flight belongs to; a flight without one keeps a state of its own.</param>
+    public PlayerSessionFlight(PlayerState? state = null)
+    {
+        _state = state ?? new PlayerState();
+    }
+
     public AirFlightPhase Phase { get; set; }
 
     public bool Airborne => Phase == AirFlightPhase.Airborne;
@@ -39,8 +49,13 @@ public sealed class PlayerSessionFlight
     /// <summary>The reason the client was last told while it waits; the same one is not sent twice.</summary>
     public string EntryReasonSent { get; set; } = string.Empty;
 
-    /// <summary>The player flew into this body but has not landed on it: visit, missions and story count at the first landing.</summary>
-    public bool BodyNotBooked { get; set; }
+    /// <summary>The player dived or jumped to the body they are at but has not landed on it: visit, missions and story count at the
+    /// first landing. In the save, so that it outlives leaving the server.</summary>
+    public bool BodyNotBooked
+    {
+        get => _state.BodyNotBooked;
+        set => _state.BodyNotBooked = value;
+    }
 
     // --- The pose (the position is PlayerState.Position) ---
 
@@ -53,7 +68,12 @@ public sealed class PlayerSessionFlight
     /// <summary>The highest <c>FlightPoseIntent.Sequence</c> taken so far; an older one is dropped.</summary>
     public int LastSequence { get; set; }
 
-    public double LastPoseAt { get; set; }
+    /// <summary>How far (blocks) the poses to come may move the ship: time fills it up, every pose takes its distance out.</summary>
+    public double PoseBudget { get; set; }
+
+    /// <summary>When <see cref="PoseBudget"/> was last filled up.</summary>
+    public double PoseBudgetAt { get; set; }
+
     public double LastCorrectionAt { get; set; }
     public double AirborneSince { get; set; }
 
@@ -114,7 +134,8 @@ public sealed class PlayerSessionFlight
         Roll = 0f;
         Speed = 0f;
         Ceiling = 0f;
-        LastPoseAt = 0;
+        PoseBudget = 0;
+        PoseBudgetAt = 0;
         LastCorrectionAt = 0;
         AirborneSince = 0;
     }

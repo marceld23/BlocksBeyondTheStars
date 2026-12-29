@@ -178,6 +178,56 @@ public sealed class FreeLandingTests
         Assert.NotNull(ada.Flight.HeldSpot);
     }
 
+    [Theory]
+    [InlineData(200, false)]
+    [InlineData(5000, false)]
+    [InlineData(200, true)]
+    public void ATouchDownFarFromTheShip_LoadsNoGround(int beside, bool held)
+    {
+        using var w = new LandingBench();
+        var ada = w.Server.AddLocalPlayer("Ada");
+        var (x, z) = w.Place;
+        w.Hover(ada, x, z, w.Server.SurfaceHeightForTest(x, z) + 30);
+        if (held)
+        {
+            ada.Flight.HeldSpot = new FreeLandingSpot(ada.CurrentLocationId, x + beside, w.Server.SurfaceHeightForTest(x + beside, z) + 1, z);
+            ada.Flight.HeldSpotUntil = double.MaxValue;
+        }
+
+        int before = w.Server.World.LoadedChunkCount;
+        for (int i = 0; i < 5; i++)
+        {
+            w.LandHere(ada, x + beside + (held ? 0 : 40 * i), z, touchDown: true);
+        }
+
+        Assert.Equal(before, w.Server.World.LoadedChunkCount);
+        Assert.True(ada.Flight.Airborne);
+        Assert.Equal(held, ada.Flight.HeldSpot is not null);
+    }
+
+    [Fact]
+    public void ASearch_KeepsToItsBudget_FromTheRankingOn_AndStillFindsAPlace()
+    {
+        using var w = new LandingBench();
+        var ada = w.Server.AddLocalPlayer("Ada");
+        var (x, z) = w.Place;
+        w.Hover(ada, x, z, w.Server.SurfaceHeightForTest(x, z) + 30);
+        w.LandHere(ada, x + 200, z);
+        var search = Assert.IsType<LandingSearch>(ada.Flight.Search);
+        w.Server.LandingSpotsForTest.SearchBudgetMsForTest = 0;
+
+        int most = 0, ticks = 0;
+        for (; ada.Flight.Search is not null && ticks < 20000; ticks++)
+        {
+            int before = search.Next;
+            w.Tick(1, 0.0001);
+            most = Math.Max(most, search.Next - before);
+        }
+
+        Assert.Equal(1, most);
+        Assert.Equal(LandingGuideKinds.Spot, Assert.Single(w.Told<LandingGuide>(ada)).Kind);
+    }
+
     [Fact]
     public void AWishTooFarFromTheShip_OrNoNumber_DoesNothingBad()
     {

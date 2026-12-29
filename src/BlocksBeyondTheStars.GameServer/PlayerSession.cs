@@ -361,7 +361,7 @@ public sealed class PlayerSession
     public PlayerSessionTransit Transit { get; } = new();
 
     /// <summary>The flight over a planet (#4790): dive, pose and landing.</summary>
-    public PlayerSessionFlight Flight { get; } = new();
+    public PlayerSessionFlight Flight { get; }
 
     /// <summary>What the planet map from the air still owes this client (#4800).</summary>
     public PlayerSessionAirMap AirMap { get; } = new();
@@ -421,5 +421,6 @@ public sealed class PlayerSession
     {
         ConnectionId = connectionId;
         State = state;
+        Flight = new PlayerSessionFlight(state);
     }
 }

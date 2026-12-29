@@ -331,6 +331,8 @@ public sealed partial class GameServer : ILandingSpotHost
         return null;
     }
 
+    void ILandingSpotHost.BroadcastLandingPads() => BroadcastLandingPads();
+
     void ILandingSpotHost.LandOnSpot(PlayerSession session, FreeLandingSpot spot)
     {
         session.HoldFreeSpot(spot);

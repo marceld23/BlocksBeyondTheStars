@@ -333,10 +333,11 @@ public sealed class WorldLoadSystemTests : IDisposable
     public void AtMostTwoWorlds_WaitIdle_TheOldestGoesFirst()
     {
         _arena.Server.AddLocalPlayer("Ada");
+        _arena.Loads.StepBudgetMsForTest = 60_000; // each load in a tick or two: on a busy machine the first world was old before the last one came
         var bodies = Enumerable.Range(0, 4).Select(Moon).ToArray();
         foreach (string body in bodies)
         {
-            _arena.LoadInSteps(body);
+            _arena.LoadInSteps(_arena.Calculated(body));
             _arena.Server.AdvanceUptimeForTest(1);
         }
 

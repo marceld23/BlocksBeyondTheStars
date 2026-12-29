@@ -135,6 +135,71 @@ public sealed class AtmosphereFlightEntryTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // with a walk through the ship in between
+    public void AfterAJump_ADiveOntoAVisitedBody_CountsTheLanding(bool walk)
+    {
+        var system = _arena.Server.Galaxy.Systems.First(s => s.Id != _arena.SystemOf(_arena.Home)
+            && s.Bodies.FirstOrDefault(b => !string.IsNullOrEmpty(b.PlanetType)) is { } first && FlightArena.IsLandable(first));
+        string anchor = system.Bodies.First(b => !string.IsNullOrEmpty(b.PlanetType)).Id;
+        _ada.State.LandedBodies.Add(anchor);
+        ExpectTravelTo(anchor);
+        _ada.Ships[_ada.ActiveShipId].Modules.Add("jump_generator");
+        _arena.Launch(_ada);
+
+        _arena.Server.HyperjumpToSystem("Ada", system.Id);
+        Assert.Equal(anchor, _ada.CurrentLocationId);
+        if (walk)
+        {
+            _arena.Server.EnterShipInterior("Ada");
+            _arena.Server.ExitShipToFlight("Ada");
+        }
+
+        _arena.FlyOver(_ada, anchor);
+        Assert.Equal(0, TravelProgress());
+        _arena.Server.LandFromAirForTest(_ada, GameEventKeys.AirLandedPad);
+
+        Assert.Equal(1, TravelProgress());
+        Assert.False(_ada.Flight.BodyNotBooked);
+    }
+
+    [Theory]
+    [InlineData("ship")]
+    [InlineData("station")]
+    public void AVisit_OverTheBodyOneIsAt_IsNoArrival(string where)
+    {
+        string station = _arena.Station;
+        if (where == "station")
+        {
+            _arena.Server.Travel("Ada", station);
+            _arena.Server.LeaveStation("Ada");
+            string back = _ada.CurrentLocationId;
+            Assert.Equal(back != _arena.Home, _ada.Flight.BodyNotBooked); // the way out may lead to another planet than the way in
+            _arena.Server.LandOnBody("Ada", string.Empty);
+            Assert.False(_ada.Flight.BodyNotBooked);
+        }
+
+        string body = _ada.CurrentLocationId;
+        _arena.Launch(_ada);
+        if (where == "station")
+        {
+            _arena.Server.Travel("Ada", station);
+            _arena.Server.LeaveStation("Ada");
+        }
+        else
+        {
+            _arena.Server.EnterShipInterior("Ada");
+            _arena.Server.ExitShipToFlight("Ada");
+        }
+
+        Assert.True(_arena.Server.InSpace("Ada"));
+        Assert.Equal(body, _ada.CurrentLocationId);
+        Assert.False(_ada.Flight.BodyNotBooked);
+        _arena.FlyOver(_ada, body);
+        Assert.False(_ada.Flight.BodyNotBooked);
+    }
+
+    [Theory]
     [InlineData("rule", "@srv.space.flight_disabled")]
     [InlineData("spacewalk", "@srv.space.board_first")]
     [InlineData("on the ground", "@srv.flight.no_dive_here")]
@@ -231,11 +296,13 @@ public sealed class AtmosphereFlightEntryTests : IDisposable
         _arena.Launch(cem);
         _arena.Launch(_ada);
         _arena.Dive(cem, other);
+        _arena.Server.WorldLoadsForTest.StepBudgetMsForTest = 0; // one step per tick: the other world is not there after three, on any machine
 
         _arena.Dive(_ada, _arena.Near);
         _arena.Tick(0.03, 0.01);
         Assert.Equal((EntryPhases.Loading, "@srv.flight.busy"), (Assert.Single(Entries()).Phase, Entries()[0].Reason));
 
+        _arena.Server.WorldLoadsForTest.StepBudgetMsForTest = null;
         _arena.Load(other);
         _arena.Load(_arena.Near);
         Assert.Equal(new[] { "@srv.flight.busy", string.Empty }, Entries().Select(e => e.Reason));
