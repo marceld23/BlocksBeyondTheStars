@@ -90,7 +90,7 @@ public sealed class SettlementLookTests
             n++;
             var changed = StructureLookProof.Changed(before, after);
             wrong.AddRange(Wrong(before, after, LookProfiles.Whole(t.Tier)).Select(w => $"{t.Key}: {w}"));
-            counts.Add(($"{t.Tier} {(t.IsAlienStyle ? "alien" : "human")}", $"{t.Key}({t.Function})", changed.Count, changed.Count(i => before.Grid.Blocks[i] == 0),
+            counts.Add(($"{t.Tier} {(t.IsAlienStyle ? "alien" : "human")}{(Current.Contains(t.Key) ? "" : ", older kits")}", $"{t.Key}({t.Function})", changed.Count, changed.Count(i => before.Grid.Blocks[i] == 0),
                 StructureLookProof.OuterCells(before)));
             if (changed.Count < LeastCells && Current.Contains(t.Key) && !MayStayPlain(t))
             {

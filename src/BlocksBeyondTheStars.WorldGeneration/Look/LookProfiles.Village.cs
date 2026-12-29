@@ -17,7 +17,7 @@ internal static partial class LookProfiles
     /// <summary>Crystal stands in the walls, crowns and spires of every alien house and is its whole roof.</summary>
     private static readonly string[] HouseBlocks = { "crystal" };
 
-    /// <summary>A village house: smooth gable, hip and shed roofs, sloped awnings, sills; a flat roof stays flat with a cut rim. Spires,
+    /// <summary>A village house: smooth gable, hip and shed roofs, sloped awnings; a flat roof stays flat with a cut rim. Spires,
     /// crowns, the stakes of an armory and the top of a bell tower end in a point.</summary>
     public static LookProfile Village { get; } = new()
     {
@@ -29,7 +29,6 @@ internal static partial class LookProfiles
         HouseRuns = true,
         Awnings = true,
         Battlements = true,
-        Sills = true,
         Bands = true,
         Tips = BlockShape.Pyramid,
         ExtraBlocks = HouseBlocks,
@@ -37,9 +36,6 @@ internal static partial class LookProfiles
         MaxCells = 120,
         MaxAdded = 60,
     };
-
-    /// <summary>The house a village builds from code: a box with a rim or a stepped roof over an empty attic.</summary>
-    public static LookProfile CodeHouse { get; } = Village with { Tips = BlockShape.Cube };
 
     /// <summary>A town house: a rim cut in the town's colour (one in three keeps a plain one with a coping), or a band of plates under a
     /// fence or battlements; a canopy over the street door, a dark base.</summary>
@@ -70,7 +66,7 @@ internal static partial class LookProfiles
 
     /// <summary>What a whole settlement with these <paramref name="modules"/> (null = a house from code) may have at most. The limits of a
     /// hamlet or village are meant for twelve buildings, those of a town for twenty; a larger one gets as much again for each further
-    /// building, so that its houses need not lose their sills. Fields, gardens and pens do not count.</summary>
+    /// building, so that no house needs to lose a band or a part. Fields, gardens and pens do not count.</summary>
     public static LookProfile Whole(string tier, IEnumerable<StructureTemplate?> modules)
     {
         var all = Whole(tier);
@@ -86,8 +82,7 @@ internal static partial class LookProfiles
     {
         if (tier is "village" or "hamlet")
         {
-            var profile = module is null ? CodeHouse : Village;
-            return surface.Length == 0 ? profile : profile with { ExtraBlocks = new[] { "crystal", "carbon", surface } };
+            return surface.Length == 0 ? Village : Village with { ExtraBlocks = new[] { "crystal", "carbon", surface } };
         }
 
         if (tier != "town")
