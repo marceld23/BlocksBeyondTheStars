@@ -56,6 +56,18 @@ public sealed partial class GameServer
                 : new Vector3i(WorldConstants.WrapX(x, _world.Circumference), y, z);
     }
 
+    /// <summary>#4819: whether this save builds its structures with their look (<see cref="StructureLook"/>). Always the generation the
+    /// save was made with, so an older one stays plain, also where it builds something late or for the first time.</summary>
+    private bool RefinedWorld => StructureLook.For(_meta.Description.TerrainGeneration);
+
+    /// <summary>#4819: a story place's sink, with the look in a save that has it; <see cref="FinishStoryLook"/> closes it.</summary>
+    private IStructureCellSink StorySink(IStructureCellSink inner) => StructureLookSink.For(inner, _meta.Description.TerrainGeneration);
+
+    /// <summary>Lays the look over what the builder wrote into <see cref="StorySink"/>. Its seed is a hash of the body, never a draw
+    /// from the stream a place shares with its loot. <paramref name="floorRow"/>: the row of the blocks a visitor walks on.</summary>
+    private void FinishStoryLook(IStructureCellSink sink, int floorRow)
+        => (sink as StructureLookSink)?.Finish("story", _content, WorldGenerator.StableHash("story-look:" + _world.LocationId), floorRow);
+
     /// <summary>The active world's natural surface row of a column, the seam wrapped east–west — the ground function the
     /// builders follow (a pillar ring, an aperture's plating).</summary>
     private Func<int, int, int> WrappedSurfaceHeight()

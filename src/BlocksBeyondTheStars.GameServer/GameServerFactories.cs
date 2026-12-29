@@ -211,7 +211,7 @@ public sealed partial class GameServer
             // #1299: a pinned roster wins over this load's roll (the recipe set may have grown since); a record
             // from before roster pinning freezes the current roll once. The machine count follows the roster.
             roster = ResolveFactoryRoster(rec, roster, knownRecipes);
-            var structure = FactoryGenerator.Generate(instSeed, roster.Count, _content);
+            var structure = FactoryGenerator.Generate(instSeed, roster.Count, _content, _generator.TerrainGeneration);
 
             Vector3i origin;
             int groundY;

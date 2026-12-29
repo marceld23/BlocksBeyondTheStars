@@ -680,7 +680,7 @@ public sealed partial class GameContent
         "moss_stone", "sandstone", "scree", "bone", // #1647 landscape-variety terrain set (tar keeps its fluid look)
         "iron_wall", "steel_wall", "bronze_block", "brass_block", "steel_floor", "metal_panel", "concrete",
         "cargo_floor", "medbay_panel", "lab_panel", "engine_panel",
-        "ancient_brick", "rune_stone", // #1834 ruin masonry: a mined pillar keeps its form, a mined rune its glow
+        "ancient_brick", "rune_stone", // #1834 ruin masonry: a pillar can be shaped from it, a mined rune keeps its glow
         // #3287: every other cube material — sawn wood (the planks keep their board look as stairs), the remaining
         // logs and giant-plant stems, the metal storage blocks, wall and scrap blocks, and the rest of the terrain.
         "wood_planks", "wood_planks_light", "wood_planks_mahogany", "giant_log", "tainted_log", "fifi_stem", "paul_stem",

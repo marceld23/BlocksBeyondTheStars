@@ -209,7 +209,7 @@ public sealed partial class GameServer
             var work = rec is not null && _content.LodgeProfession(rec.Template) is { } pinned
                 ? pinned
                 : PickPioneerWork(traits, RngFor(instSeed, "work"));
-            var outpost = PioneerOutpostGenerator.Generate(instSeed, surface, _content);
+            var outpost = PioneerOutpostGenerator.Generate(instSeed, surface, _content, terrainGeneration: _generator.TerrainGeneration);
 
             Vector3i origin;
             int groundY;
@@ -439,7 +439,7 @@ public sealed partial class GameServer
         }
 
         int circ = _world.Circumference;
-        foreach (var (local, block, shape) in PioneerOutpostGenerator.Boat(alongX, _content))
+        foreach (var (local, block, shape) in PioneerOutpostGenerator.Boat(alongX, _content, _generator.TerrainGeneration))
         {
             cells.Add((new Vector3i(WorldConstants.WrapX(bx + local.X, circ), by + local.Y, bz + local.Z), block, shape));
         }
@@ -1149,7 +1149,7 @@ public sealed partial class GameServer
         var job = _content.LodgeProfession(work) ?? throw new System.ArgumentException("unknown work " + work, nameof(work));
         var planet = _world.Planet;
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
-        var outpost = PioneerOutpostGenerator.Generate(seed, surface, _content, wallKind, hidden, chests);
+        var outpost = PioneerOutpostGenerator.Generate(seed, surface, _content, wallKind, hidden, chests, _generator.TerrainGeneration);
         var s = outpost.Structure;
         int circ = _world.Circumference;
         for (int lx = 0; lx < s.Width; lx++)

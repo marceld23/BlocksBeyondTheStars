@@ -277,10 +277,12 @@ public sealed partial class GameServer
         // so write/no-write walks the identical roll sequence. The builder's loot spots spawn their containers from the
         // same stream, in its order (salvage capsule ×2 + a data terminal — generated once via GeneratedLoot, persisted,
         // looted with G like wreck loot).
-        var sink = new WorldCellSink(_world, write,
+        IStructureCellSink sink = new WorldCellSink(_world, write,
             onMark: (type, x, y, z, _) => SpawnStructureLoot("vault", type, new Vector3f(x, y, z), rng));
+        sink = write ? StorySink(sink) : sink;
         VaultBuilder.Build(sink, _content, ax, az, surfaceY, waterTop == int.MinValue ? null : waterTop, rng, WrappedSurfaceHeight());
         int floorY = VaultBuilder.FloorY(surfaceY);
+        FinishStoryLook(sink, floorY); // before the puzzle, whose wires stay open to the room
 
         if (IsCrystalVault(ax, az))
         {

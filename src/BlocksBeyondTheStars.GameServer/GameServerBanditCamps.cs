@@ -109,7 +109,7 @@ public sealed partial class GameServer
 
             long instSeed = cSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
-            var structure = BanditCampGenerator.Generate(instSeed, surface, _content);
+            var structure = BanditCampGenerator.Generate(instSeed, surface, _content, _generator.TerrainGeneration);
 
             // #586: pinned record → legacy re-derive → guaranteed search (fresh worlds; camps prefer rugged
             // ground when the search escalates — they hide). Camp instances re-derive every load, so the

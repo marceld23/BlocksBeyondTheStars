@@ -222,7 +222,7 @@ public sealed partial class GameServer
             }
 
             bool alien = RngFor(instSeed, "alien").NextDouble() < 0.3;
-            var structure = LodgeGenerator.Generate(instSeed, profession.Yard, surface, ores, alien, _content);
+            var structure = LodgeGenerator.Generate(instSeed, profession.Yard, surface, ores, alien, _content, terrainGeneration: _generator.TerrainGeneration);
 
             Vector3i origin;
             int groundY;
@@ -763,7 +763,7 @@ public sealed partial class GameServer
         var planet = _world.Planet;
         var ores = Tier1OresOf(planet);
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
-        var s = LodgeGenerator.Generate(seed, prof.Yard, surface, ores, alien, _content, beds);
+        var s = LodgeGenerator.Generate(seed, prof.Yard, surface, ores, alien, _content, beds, _generator.TerrainGeneration);
         int circ = _world.Circumference;
         for (int lx = 0; lx < s.Width; lx++)
             for (int ly = 0; ly < s.Height; ly++)

@@ -162,7 +162,7 @@ public sealed partial class GameServer
             {
                 var into = new LandmarkBuild();
                 foreach (string cut in Raise(LandmarkGenerator.BuildInSlices(plan.Template, plan.Seed, turns, _content, LandmarkSurfaceBlock(), into,
-                             ruin: null, plan.Revision), pace))
+                             ruin: null, plan.Revision, look: BuildsLook(plan, LandmarkFeature(plan.Index))), pace))
                 {
                     yield return cut;
                 }

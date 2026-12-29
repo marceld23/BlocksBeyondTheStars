@@ -82,7 +82,7 @@ public sealed partial class GameServer
             }
 
             heading = RngFor(instSeed, "heading").Next(4);
-            var fresh = RailRuinGenerator.Generate(instSeed, heading, surface, _content);
+            var fresh = RailRuinGenerator.Generate(instSeed, heading, surface, _content, _generator.TerrainGeneration);
             var find = new SeatSearch(fresh, RngFor(instSeed, "search"),
                 KeepClearFor(StructureTypeRules.RailRuin, RailRuinReservedFootprints()), // #3514: generation 38: the registry
                 SeatPolicyOf(StructureTypeRules.RailRuin, SeatPolicy.Factory))
@@ -127,7 +127,7 @@ public sealed partial class GameServer
             seat = rec.Seat;
         }
 
-        var structure = RailRuinGenerator.Generate(instSeed, heading, surface, _content);
+        var structure = RailRuinGenerator.Generate(instSeed, heading, surface, _content, _generator.TerrainGeneration);
         var ruin = new RailRuinInstance
         {
             Origin = new Vector3i(origin.X, groundY, origin.Z),
