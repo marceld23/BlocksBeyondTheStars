@@ -26,6 +26,9 @@ public static class PlaytestEventVersions
     /// after <see cref="FirstClient"/>, whatever its number turns out to be.</summary>
     public const string FeelEvents = "2026.11.24";
 
+    /// <summary>The first release that can carry the events of flying over a planet (#4790).</summary>
+    public const string AirEvents = "2026.12.30";
+
     private static readonly Dictionary<string, string> Since = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [GameEventKeys.ShipRolled] = FeelEvents,
@@ -37,6 +40,10 @@ public static class PlaytestEventVersions
         [GameEventKeys.EmotePlayed] = FeelEvents,
         [GameEventKeys.PlayerFallen] = FeelEvents,
         [GameEventKeys.PlayerRevived] = FeelEvents,
+        [GameEventKeys.AirEntered] = AirEvents,
+        [GameEventKeys.AirLiftOff] = AirEvents,
+        [GameEventKeys.AirLanded] = AirEvents,
+        [GameEventKeys.AirClimbed] = AirEvents,
     };
 
     /// <summary>The release <paramref name="key"/> exists from, or null for an event the first client knows already.</summary>

@@ -70,23 +70,85 @@ public sealed class SpsTowerLifeTests : IDisposable
             Assert.True(server.UseSpsTowerConsoleForTest(p, tower));
         }
 
-        Assert.Equal(new[] { "tower_ships", "tower_recall", "tower_red_night", "tower_guard_log", "tower_echo_1" },
+        Assert.Equal(new[] { "tower_ships", "tower_pads", "tower_recall", "tower_red_night", "tower_guard_log", "tower_echo_1" },
             t.To<LoreTextRevealed>(p).Select(l => l.Key));
         Assert.All(t.To<LoreTextRevealed>(p), l => Assert.Equal("sps_tower", l.Site));
-        Assert.Equal(5, heard.Events.Count(e => e == (GameEventKeys.LoreRead, "sps_tower")));
+        Assert.Equal(6, heard.Events.Count(e => e == (GameEventKeys.LoreRead, "sps_tower")));
         Assert.Equal(7, t.TextsTo(p).Count(x => x == "@srv.sps_tower.console_locked")); // every use says what the console waits for
         Assert.Equal(1, t.LineKeys(p).Count(k => k == "story.vega.tower.read.puzzled")); // VEGA comments once per tower
         Assert.False(tower.Lit);
         Assert.DoesNotContain(heard.Events, e => e.Key == GameEventKeys.SpsTowerLit);
         Assert.All(tower.TowerLamps, l => Assert.Equal(Id(SpsTowerRules.LampBlock), server.World.GetBlock(l.ToVector()).Value));
 
-        // A second tower holds the NEXT piece of the call for this player (its four records are read already).
+        // A second tower holds the NEXT piece of the call for this player (its five records are read already).
         p.State.Position = new Vector3f(p.State.Position.X + 220, p.State.Position.Y, p.State.Position.Z);
         var second = SpsTowerLifeWorlds.Stamp(server, p, "sps_tower_broken nopost");
         Assert.True(server.UseSpsTowerConsoleForTest(p, second));
         Assert.True(server.UseSpsTowerConsoleForTest(p, second));
         Assert.Equal(new[] { "tower_echo_1", "tower_echo_2" }, t.To<LoreTextRevealed>(p).Select(l => l.Key).Where(k => k.StartsWith("tower_echo", StringComparison.Ordinal)));
     }
+
+    /// <summary>#4801: a save from before the record about the landing grounds, by a player who had read everything the towers held.
+    /// Any console shows them the new record once; nothing else of it is said, sent or paid again.</summary>
+    [Fact]
+    public void AnOldSaveWithEveryRecordRead_GetsTheNewOneOnce_AndNothingASecondTime()
+    {
+        const string NewRecord = "lore:tower_pads";
+        var (server, t) = _worlds.Start("life_old_save");
+        var p = SpsTowerLifeWorlds.Join(server, 1, "Pilot");
+        SpsTowerLifeWorlds.AdvanceTo(server, 2); // VEGA's memory of the sky-lights is told too
+        var towers = new List<string>();
+        foreach (string building in new[] { "sps_tower_stump nopost", "sps_tower_broken nopost", "sps_tower_leaning nopost" })
+        {
+            var tower = SpsTowerLifeWorlds.Stamp(server, p, building);
+            towers.Add(tower.SiteId);
+            for (int i = 0; i < 7; i++)
+            {
+                server.UseSpsTowerConsoleForTest(p, tower);
+            }
+
+            p.State.Position = new Vector3f(p.State.Position.X + 220, p.State.Position.Y, p.State.Position.Z);
+        }
+
+        Assert.Equal(8, t.To<LoreTextRevealed>(p).Select(l => l.Key).Distinct().Count()); // five records and the whole call
+        p.State.Milestones.Add(StoryPackKeys.ChapterDone(V, "m_sky_light"));
+        Assert.True(p.State.Milestones.Remove(NewRecord)); // as the older build left it
+        server.Stop();
+        _worlds.CloseLast();
+
+        for (int session = 0; session < 2; session++)
+        {
+            var (again, sent) = _worlds.Start("life_old_save");
+            var back = SpsTowerLifeWorlds.Join(again, 1, "Pilot");
+            Assert.Equal(session > 0, back.State.Milestones.Contains(NewRecord));
+            var heard = new SpsTowerLifeWorlds.Listener();
+            again.AddGameEventListener("*", heard);
+            var before = back.State.Milestones.ToHashSet();
+            string pack = Pockets(back);
+            sent.Sent.Clear();
+
+            foreach (string site in towers.Concat(towers))
+            {
+                again.UseSpsTowerConsoleForTest(back, again.Metadata.SpsTowers.Single(x => x.SiteId == site));
+            }
+
+            string[] expected = session == 0 ? new[] { "tower_pads" } : Array.Empty<string>();
+            Assert.Equal(expected, sent.To<LoreTextRevealed>(back).Select(l => l.Key));
+            Assert.Equal(expected.Length, heard.Events.Count);
+            Assert.All(heard.Events, e => Assert.Equal((GameEventKeys.LoreRead, "sps_tower"), e));
+            Assert.Equal(expected.Select(k => "lore:" + k), back.State.Milestones.Except(before));
+            Assert.Empty(before.Except(back.State.Milestones));
+            Assert.Empty(sent.LineKeys(back)); // neither VEGA's words about a console nor her memory comes again
+            Assert.Equal(pack, Pockets(back));
+            Assert.DoesNotContain("m_sky_light", again.RunningMissionsForTest(back));
+            again.Stop();
+            _worlds.CloseLast();
+        }
+    }
+
+    /// <summary>What a player owns, for comparing.</summary>
+    private static string Pockets(PlayerSession p)
+        => JsonSerializer.Serialize(new { p.State.Inventory, p.State.AchievementCounters, p.State.Achievements, p.State.KnowledgePoints, p.State.Credits });
 
     // ---------------------------------------------------------------- the chip
 
