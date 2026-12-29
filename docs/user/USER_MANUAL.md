@@ -620,15 +620,17 @@ the ground below you. You see the ships of the other players with their names, a
 
 **Landing where you like**
 
-Fly low and slowly. A **ring** on the ground shows where your ship would stand, and a line says what happens:
+Fly low and slowly. An **outline** on the ground shows where your ship would stand, and a line says what happens:
 
-| You see | It means |
-|---|---|
-| *land here* | good ground |
-| *land here – the legs level it out* | a little uneven; your ship puts out **legs** of different length |
-| a reason, such as *There is water here* | not here. Press the same key anyway: the ship flies to the next good spot by itself |
+| Outline | The line says | It means |
+|---|---|---|
+| full, green | *land here* | good ground |
+| full, yellow, with four feet | *land here – the legs level it out* | a little uneven; your ship puts out **legs** of different length |
+| broken, red, with a cross | a reason, such as *There is water here* | not here. Press the same key anyway: the ship flies to the next good spot by itself |
+| dots | nothing yet | the ground is still being looked at |
 
-Press **E** and lean back: your ship lands by itself. To stop it, just steer. You cannot land on water, lava, trees, rocks or
+Press **E** (controller **(X)**, touch **LAND**) and lean back: your ship lands by itself. To stop it, just steer, or press **Esc** (controller **(B)**).
+While you fly too high or too fast for the outline, the same key leads to the nearest landing pad in sight. You cannot land on water, lava, trees, rocks or
 buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
 **old landing pads**. On a gas planet you always land on the landing decks.
 
@@ -636,7 +638,8 @@ On open ground your ship stands on its **legs** and lets down a **ramp** or a la
 the way out free. Your ship is still there when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
 or to a landing pad, and the game tells you.
 
-**Landing on a pad:** signs in the sky show the landing pads near you. **T** picks one, **E** flies you there. Your base pads and
+**Landing on a pad:** signs in the sky show up to eight landing pads near you, and whether they are free, taken, locked or yours.
+**T** picks one, **E** flies you there. Your base pads and
 the spaceports you have found are in the list (**L**) too. A pad you fly to is kept free for you on the way.
 
 **Up again**

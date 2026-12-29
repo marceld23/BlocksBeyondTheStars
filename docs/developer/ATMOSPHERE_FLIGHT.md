@@ -201,10 +201,11 @@ Everybody in the world gets `FlyingShips` ten times a second. They see the real 
 ### Landing on open ground
 
 1. Below 60 blocks and slower than 20 the server sends `LandingSpotState`: the best place within 16 blocks, or the reason why there
-   is none. `LandingRingView` draws it on the ground.
-2. **E** sends `LandHereIntent`. A good place is held for the pilot and answered with `LandingGuide`; else `LandingSpotSystem` searches
+   is none. `LandingRingView` draws the outline of the hull there, each state with a shape of its own (`LandingRingLook`).
+2. **E** and the line about it ask one rule (`AtmosphereFlight.Wanted`): the chosen pad, else the place under the ring, else — without a
+   ring, or where only a deck can be stood on — the nearest pad in sight. For open ground it sends `LandHereIntent`. A good place is held for the pilot and answered with `LandingGuide`; else `LandingSpotSystem` searches
    up to 200 blocks around over several ticks, and after 10 s without a result it leads to the nearest free landing pad.
-3. The ship flies there by itself and renews the hold every 30 s. Steering, Esc or the pad's B button gives the ship back.
+3. The ship flies there by itself (`LandingRun` talks to the server, `LandingApproach` flies) and renews the hold every 30 s. Steering, Esc or the pad's B button gives the ship back.
 4. In the last pose the client claims the landing film (`TransitionDirector.ClaimAirTouchdown`) and sends the intent again with
    `TouchDown`. From here on it cannot be cancelled. The server checks the place once more; if it was lost, the answer is
    the next place and the reason.
