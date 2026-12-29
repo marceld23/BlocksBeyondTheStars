@@ -385,6 +385,11 @@ namespace BlocksBeyondTheStars.Client
             "structure_trims/city_town_hall_1.json",
             "structure_trims/city_town_hall_1_alien.json",
             "structure_trims/earth_civic_square_1.json",
+            "structure_trims/lively_village_depot_1.json",
+            "structure_trims/lively_village_market_1.json",
+            "structure_trims/lively_village_quarry_2.json",
+            "structure_trims/lively_village_stable_2.json",
+            "structure_trims/lively_village_workshop_2.json",
             "structure_types.json", // #3517
             "systems/sol.json", // #3970: the hand-made star systems
             "village_life.json",
