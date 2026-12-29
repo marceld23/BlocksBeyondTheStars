@@ -46,6 +46,23 @@ class Lanes(unittest.TestCase):
             self.assertEqual("calc", job_queue.lane_of("heavy", ["bash", str(script)]))
 
 
+class PictureRuns(unittest.TestCase):
+    """trial.py: one worktree for all picture runs. On 2026-12-29 a run waited two and a half hours because later ones got in first."""
+
+    def test_they_go_in_the_order_they_came_and_who_shows_them(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(unittest.mock.patch.object(job_queue, "HOME", pathlib.Path(folder)))
+        first = job_queue.draw_ticket("trial", "ruins", "trial", when=1000)
+        second = job_queue.draw_ticket("trial", "cities", "trial", when=2000)
+        self.assertEqual(([], [first]), (job_queue.ahead(first), job_queue.ahead(second)))
+        with unittest.mock.patch("builtins.print") as shown:
+            job_queue.show()
+        lines = [str(call.args[0]) for call in shown.call_args_list]
+        self.assertEqual(["ruins", "cities"], [line.rsplit(": ", 1)[1] for line in lines if "waits since" in line])
+        first.unlink()
+        self.assertEqual([], job_queue.ahead(second))
+
+
 class Programs(unittest.TestCase):
     def test_windows_names_the_running_programs_at_once(self):
         start = time.time()

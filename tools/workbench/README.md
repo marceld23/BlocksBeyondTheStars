@@ -112,6 +112,13 @@ uv run --no-project python tools/workbench/preview/trial.py my-look -What ships 
 | `faces` | the twelve moods and the talking mouth on nine kinds of people, each as large as it is 1.5, 3 and 8 m away on a 1080-line screen |
 | `intro` | the intro film, one picture per second (`-Only 12-20`, `-Aspects 16:9,4:3,21:9`, `-Ending short`) |
 
+**Several workers, one shared picture run.** Every change to another branch costs 7 to 14 minutes (libraries, import) before the first picture; the
+pictures themselves take about ten a minute. On 2026-12-29 eight builders took their own runs one after the other: 160 minutes of runs, 100 of
+them for the changes. So merge the finished branches into one, take all scenes in one run (`+` starts a second one on the same state for almost
+nothing), and let everybody look at their own pictures in the common folder. Runs that wait go in the order they came, and `job_queue.py who`
+shows them with the time they came. Before, the next one was whoever asked first when the place became free: one run waited two and a half hours
+while eight others went past it, and nobody saw it. A `trial.py` from before that change does not stand in the row.
+
 `-Quality` and `-Lang` choose the graphics level and the language. The pictures are drawn by the game's own classes, not by an imitation, and
 land in `artifacts/previews/<who>/` of the main checkout together with contact sheets. No window opens, no save is touched. If a run is killed
 from outside, `preview.ps1 -Clean` takes its leftovers away; the next run does it too.

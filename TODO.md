@@ -30,7 +30,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 ### 🛬 Flying over planets: dive in, fly over the real land, land anywhere (#4789–#4802, #4804) — ✅ 2026-12-29 (client + shaders + Client.Core + Shared + server + data + sounds + tests + docs + tools; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 How it is built: [ATMOSPHERE_FLIGHT.md](docs/developer/ATMOSPHERE_FLIGHT.md), why: [ADR 0025](docs/developer/adr/0025-flying-over-planets-in-the-real-world.md), how to play it: USER_MANUAL "Flying over a planet".
-OPEN for all of it: the owner's second test flight; frame times on every tier, the browser, tablets, Linux, macOS and a small server were never measured.
+OPEN for all of it: a look at the legs and the ramp on a landing pad in the game; frame times on every tier, the browser, tablets, Linux, macOS and a small server were never measured.
 
 - ✅ **Worlds are prepared ahead, in slices (#4789).** A body is calculated while the pilot heads for it and built in 43 steps of a few milliseconds per tick, and long steps stop on their way, so nobody
   else on the server waits. One list of steps serves both ways of loading; both give the same world, bit for bit. A first load that was cut off is taken back at the next start, and never on a body that
@@ -45,6 +45,7 @@ OPEN for all of it: the owner's second test flight; frame times on every tier, t
 - ✅ **Land on any suitable spot (#4795), on legs and with a ramp (#4796).** An outline on the ground says good, good with legs, or why not; the same key then leads to the next good place. The ship keeps its place
   over restarts and moves only when something is built into it.
 - ✅ **Old landing pads in sight (#4797)** are marked in the sky with their state, can be chosen and are flown to by themselves, base pads and known spaceports too. A pad somebody flies to is kept free.
+  A ship on a pad stands on its legs with a ramp of two steps, one block higher than before; it stays flat under a low roof, without a way out and for an older client. Tests: `PadLegsTests`.
 - ✅ **Take off yourself or straight into orbit (#4798)**, and climb into orbit by hand.
 - ✅ **The planet map scrolls and zooms over the whole planet (#4799)**; flying uncovers it (#4800). Places show as question marks until somebody has been there on foot, also on the compass and the station board.
 - ✅ **Old landing pads have a reason (#4801):** a line in the window, VEGA's words and one more tower record (canon C23, needs the owner's eye).
@@ -52,7 +53,8 @@ OPEN for all of it: the owner's second test flight; frame times on every tier, t
   shake and vibration. Four new sounds.
 - ✅ **Docs, checks and test tasks (#4802).** OPEN: the browser has no Test Pilot page, so its tasks are switched off.
 - Known: `arena_nigra` has slightly different ground on both sides of the north–south seam (older than this change).
-- ✅ **Workbench:** the shared job queue runs up to three test runs and two builds at once when told to, keeps Unity alone, and a picture run lets an older waiting build go first (`tools/workbench/README.md`).
+- ✅ **Workbench:** the shared job queue runs up to three test runs and two builds at once when told to, keeps Unity alone, and a picture run lets an older waiting build go first; picture runs go in the order
+  they came, and `who` shows since when somebody waits (`tools/workbench/README.md`).
 
 ### 🚀 Ships with slopes, vehicles made of blocks, a film before the title, figures with joints and faces, an open jet (#4754–#4786) — ✅ 2026-12-29 (client + Client.Core + Shared + WorldGeneration + server + data + tests + docs + tools; texts in 14 languages; no save, protocol or terrain generation bump)
 

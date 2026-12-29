@@ -138,6 +138,14 @@ def waiting(lane):
     return tickets
 
 
+def draw_ticket(lane, who, mark, when=None, where=""):
+    """Puts a job at the end of a row. trial.py uses it too: its picture runs share one worktree and wait for it in the row "trial"."""
+    (HOME / "tickets").mkdir(parents=True, exist_ok=True)
+    ticket = HOME / "tickets" / f"{lane}_{int((when or time.time()) * 1000)}_{os.getpid()}_{mark}"
+    ticket.write_text(who + where, encoding="utf-8")
+    return ticket
+
+
 def ahead(ticket):
     return [other for other in waiting(ticket.name.split("_")[0]) if other.name < ticket.name]
 
@@ -331,8 +339,8 @@ def show():
                 print(f"{'':9} {runs_now(place)}  ({name} test run)")
         if lane == "light" and (two_builds() or runs_now(SECOND_BUILD) != "free"):
             print(f"{'':9} {runs_now(SECOND_BUILD)}  (second build)")
-        for ticket in waiting(lane):
-            print(f"{'':9}   waits: {ticket.read_text(encoding='utf-8').splitlines()[0]}")
+        for ticket in waiting(lane) + (waiting("trial") if lane == "pictures" else []):
+            print(f"{'':9}   waits since {time.strftime('%H:%M', time.localtime(came(ticket) / 1000))}: {ticket.read_text(encoding='utf-8').splitlines()[0]}")
     print("open windows:", ", ".join(open_windows()) or "none")
     return 0
 
@@ -348,10 +356,8 @@ def run(asked, who, command):
     remind, start = Reminder(), time.time()
     folders = folders_of(command) if lane == "light" else set()
     mark = "unity" if lane == "heavy" and starts_unity else "test" if plain_test else "build" if lane == "light" and is_plain_build(command) else "alone"
-    (HOME / "tickets").mkdir(parents=True, exist_ok=True)
-    ticket = HOME / "tickets" / f"{lane}_{int(start * 1000)}_{os.getpid()}_{mark}"
     where = "\n" + "|".join(sorted(folders)) if folders else ""
-    ticket.write_text(who + where, encoding="utf-8")
+    ticket = draw_ticket(lane, who, mark, start, where)
     names = [lane, *PLACES.get(lane, ())]
     with contextlib.ExitStack() as opened:
         files = {name: opened.enter_context(open(HOME / f"{name}.lock", "a+")) for name in names}

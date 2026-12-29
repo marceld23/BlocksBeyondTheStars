@@ -13,7 +13,6 @@ whatever is changed there by hand may be overwritten.
 """
 import filecmp
 import json
-import msvcrt
 import os
 import pathlib
 import re
@@ -24,6 +23,9 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 SOURCE = HERE.parents[2]
+sys.path.insert(0, str(HERE.parent))
+import job_queue
+
 STATE_HOME = pathlib.Path(os.environ["LOCALAPPDATA"]) / "bbts-workbench"
 
 
@@ -124,23 +126,19 @@ def main():
     if not ready():
         return 3
     STATE_HOME.mkdir(parents=True, exist_ok=True)
-    with open(STATE_HOME / "trial.lock", "a+") as lock:
-        told = 0.0
-        while True:
-            try:
-                lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-                break
-            except OSError:
-                if time.time() - told > 60:
-                    told = time.time()
-                    say(f"{who} waits for another trial")
+    ticket, remind = job_queue.draw_ticket("trial", who, "trial"), job_queue.Reminder()  # first come, first served; "job_queue.py who" shows the row
+    try:
+        with open(STATE_HOME / "trial.lock", "a+") as lock:
+            while job_queue.ahead(ticket) or not job_queue.try_lock(lock):
+                remind(f"{who} waits for another trial, {len(job_queue.ahead(ticket))} before it in the row")
                 time.sleep(2)
-        try:
-            return take(who, runs)
-        finally:
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+            ticket.unlink(missing_ok=True)
+            try:
+                return take(who, runs)
+            finally:
+                job_queue.unlock(lock)
+    finally:
+        ticket.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
