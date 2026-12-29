@@ -393,7 +393,7 @@ public static partial class SettlementGenerator
         bool markerSettings = StructureDecay.Applies(terrainGeneration);
         var keepCells = new List<int>();
         void KeepCell(int x, int y, int z) => keepCells.Add((x * h + y) * l + z);
-        var looks = StructureLook.For(look, terrainGeneration) ? new List<LookRegion>() : null;
+        var looks = StructureLook.For(look, terrainGeneration) ? new List<GridHouse>() : null;
 
         // Street paths along the plot margins (a simple grid of lanes on the ground).
         if (path != 0)
@@ -507,7 +507,7 @@ public static partial class SettlementGenerator
                     ox = cxp * plot + 1 + (building - module.Width) / 2;
                     oz = czp * plot + 1 + (building - module.Length) / 2;
                     fp = System.Math.Max(module.Width, module.Length);
-                    looks?.Add(LookOf(module, ox, oz, h, ruined, plotHash, content));
+                    looks?.Add(new GridHouse(ox, oz, module.Width, module.Length, module, plotHash));
                     // #4341: a module without its role marker gets one over its centre below — the cosy pass leaves that column be.
                     (int X, int Z)? residentSpot = ruined || HasMarker(module, PlotRoleMarker(plotIndex)) ? null : (ox + fp / 2, oz + fp / 2);
                     StampModule(module, ox, 0, oz, content, Get, setCell, moduleMarkers, furniture, plotHash, materials,
@@ -528,7 +528,7 @@ public static partial class SettlementGenerator
                     var groundRole = plotIndex == 0 ? RoomFurnisher.RoomRole.Market
                         : plotIndex == 1 ? RoomFurnisher.RoomRole.Board
                         : RoomFurnisher.RoomRole.House;
-                    looks?.Add(LookOf(town ? LookProfiles.City : LookProfiles.CodeHouse, ox, oz, fp, h, ruined, plotHash));
+                    looks?.Add(new GridHouse(ox, oz, fp, fp, null, plotHash));
                     StampBuilding(Set, ox, oz, fp, storeys, wall, accent, glass, ladder, doorSide, roofStyle, rng, ruined,
                         furnish: furniture, setCell: setCell, furnishSeed: plotHash, groundRole: groundRole);
                 }
@@ -638,7 +638,7 @@ public static partial class SettlementGenerator
             var spared = SparedPlot(rng, cols, rows, plot, building);
             var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
             keepCells.ForEach(i => grid.Keep[i] = true); // #3519: the modules' keep cells stand
-            var plan = PlanLook(grid, looks, markers, tier, content);
+            var plan = PlanLook(grid, looks, markers, tier, biomeSurfaceBlock, ruined, content);
             RuinPass(grid, markers, spared, tier, seed, biomeSurfaceBlock, content);
             plan?.LayRuin(grid, markers, LookGround.Row(0));
         }
@@ -700,7 +700,7 @@ public static partial class SettlementGenerator
         {
             var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
             keepCells.ForEach(i => grid.Keep[i] = true);
-            PlanLook(grid, looks, markers, tier, content)?.Lay(grid);
+            PlanLook(grid, looks, markers, tier, biomeSurfaceBlock, ruined, content)?.Lay(grid);
         }
 
         return new SettlementStructure(w, h, l, tier, ruined, inhabitant, blocks, markers, buildings, mods, shapes);
