@@ -77,7 +77,8 @@ internal static partial class LookProfiles
 
     /// <summary>The look of one house of a settlement: <paramref name="module"/> is null for a house from code, <paramref name="seed"/>
     /// is the house's own. A village may build its walls of the block of its ground, <paramref name="surface"/>: laid as a wall it takes a
-    /// form even where it is grass, sand or snow, or the houses with a flat roof would stay as they are on most planets.</summary>
+    /// form even where it is grass, sand or snow, or the houses with a flat roof would stay as they are on most planets. In a town and a
+    /// city the seed picks what stands on the roof, so neighbours differ.</summary>
     public static LookProfile House(StructureTemplate? module, string tier, long seed, string surface = "")
     {
         if (tier is "village" or "hamlet")
@@ -87,7 +88,7 @@ internal static partial class LookProfiles
 
         if (tier != "town")
         {
-            return Settlement(tier);
+            return tier == "city" ? CityHouse(seed) : Settlement(tier);
         }
 
         return module is not null && StructureRoles.IsLandmark(module.Function) ? TownLandmark

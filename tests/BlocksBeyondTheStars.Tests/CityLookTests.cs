@@ -236,6 +236,16 @@ public sealed class CityLookTests
         AssertNone(wrong);
     }
 
+    /// <summary>The houses of a planned city carry different things on their roofs, each house picks by its own seed.</summary>
+    [Fact]
+    public void HousesOfAPlannedCity_DoNotAllCarryTheSame()
+    {
+        var roofs = Enumerable.Range(0, 40).Select(seed => LookProfiles.House(null, "city", seed)).ToList();
+        Assert.All(roofs, roof => Assert.Equal(LookProfiles.City, roof with { Parts = LookProfiles.City.Parts }));
+        Assert.True(roofs.GroupBy(roof => roof.Parts).Count(kind => kind.Count() >= 4) >= 3, "three kinds of roofs at least");
+        Assert.Equal(roofs[7], LookProfiles.House(null, "city", 7));
+    }
+
     /// <summary>The dials, and the whole head they sit in, are the same blocks with the same dye and glow, and nothing stands before them.</summary>
     [Theory]
     [InlineData("city_clock_tower_1")]
