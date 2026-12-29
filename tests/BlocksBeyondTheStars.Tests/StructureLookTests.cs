@@ -281,6 +281,29 @@ public sealed class StructureLookTests
     }
 
     [Fact]
+    public void CorniceOverPillars_IsCutOverItsWholeLength()
+    {
+        var site = new Site(15, 9, 9).Box(2, 1, 2, 12, 6, 6);
+        site.Box(3, 1, 2, 6, 4, 2, "air").Box(8, 1, 2, 11, 4, 2, "air"); // deep between the pillars: covered, but no room
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Ramp] = 24, [BlockShape.CornerRamp] = 4 }, Forms(site, Refined(site, Edges)));
+    }
+
+    /// <summary>The same deck over the same walls: a cut may lie over a hall that stands open, not over a room behind a door.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 16)]
+    public void DeckOverARoom_StaysWhole(bool door, int cut)
+    {
+        var site = new Site(9, 9, 9).Box(1, 1, 1, 7, 5, 7).Box(2, 1, 2, 6, 5, 6, "air").Box(2, 6, 2, 6, 6, 6).Box(4, 1, 1, 5, 3, 1, "air");
+        if (door)
+        {
+            site.Mark("door_slide", 4, 1, 1, DoorWall.AlongX);
+        }
+
+        Assert.Equal(cut, Forms(site, Refined(site, Edges)).Values.Sum());
+    }
+
+    [Fact]
     public void Merlons_KeepTheirCubes_AndGetSlabsBetween()
     {
         var site = new Site(11, 9, 11).Box(1, 1, 1, 9, 5, 9);
@@ -318,6 +341,27 @@ public sealed class StructureLookTests
         var after = Refined(site, Edges with { Bands = true }, symmetric: false); // a turned fence has its own yaw
         Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Panel] = 28 }, Forms(site, after));
         AssertForm(ShapeCode.Pack(BlockShape.Panel, 0, 3), after, 0, 5, 4); // against the wall
+    }
+
+    [Fact]
+    public void TurretWithACutCap_LeavesTheFencedRoofItsBand()
+    {
+        int fence = ShapeCode.Pack(BlockShape.Fence, 0);
+        var site = new Site(11, 11, 11).House(1, 1, 9, 9, 5).Box(1, 6, 1, 9, 6, 9, "bricks", fence).Box(2, 6, 2, 8, 6, 8, "air").Box(5, 6, 5, 6, 8, 6);
+        var after = Refined(site, Edges with { Bands = true }, symmetric: false);
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Panel] = 36, [BlockShape.CornerRamp] = 4 }, Forms(site, after));
+    }
+
+    /// <summary>The cut roof beside it, as high or higher, is another roof; and the band goes round no wall that rises past it.</summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void CutRoofBesideAFencedOne_LeavesItItsBand(int deck)
+    {
+        int fence = ShapeCode.Pack(BlockShape.Fence, 0);
+        var site = new Site(22, 10, 11).House(1, 1, 9, 9, 5).Box(1, 6, 1, 9, 6, 9, "bricks", fence).Box(2, 6, 2, 8, 6, 8, "air").House(13, 1, 19, 7, deck);
+        var after = Refined(site, Edges with { Bands = true }, symmetric: false);
+        Assert.Equal(new Dictionary<BlockShape, int> { [BlockShape.Panel] = 36, [BlockShape.Ramp] = 20, [BlockShape.CornerRamp] = 4 }, Forms(site, after));
     }
 
     [Fact]
