@@ -93,17 +93,15 @@ internal sealed partial class LookPlanner
     private void FindAwnings()
     {
         var slabs = new List<int>();
-        foreach (var shape in _g.Shapes)
+        foreach (int i in _f.Slabs)
         {
-            var p = _f.CellOf(shape.Key);
-            if (_g.Blocks[shape.Key] != 0 && ShapeCode.ShapeOf(shape.Value) == (int)BlockShape.Slab && ShapeCode.UpFaceOf(shape.Value) == 0
-                && ShapeCode.WithoutCell(ShapeCode.WithoutDesign(shape.Value)) == shape.Value && _region.Contains(p.X, p.Y, p.Z))
+            var p = _f.CellOf(i);
+            if (_region.Contains(p.X, p.Y, p.Z))
             {
-                slabs.Add(shape.Key);
+                slabs.Add(i);
             }
         }
 
-        slabs.Sort();
         foreach (int i in slabs)
         {
             for (int low = 2; low < 6; low++)
@@ -189,14 +187,16 @@ internal sealed partial class LookPlanner
     /// is no room, and the rim is cut like any other.</summary>
     private void FindCopings()
     {
-        bool Bare(int at) => PlainCube(at) && !_steps.Contains(at) && _f.Next(at, Up, out int over) && FreeSpot(over, _p.KeepRows);
+        bool Bare(int at) => _f.Next(at, Up, out int over) && _f.Is(over, LookField.Outside) && PlainCube(at) && !_steps.Contains(at) && FreeSpot(over, _p.KeepRows);
+        System.Func<int, bool> Rim(int side) => at => _f.LooksOut(at, side) && _f.LooksOut(at, side ^ 1) && Bare(at);
+        var rims = new[] { Rim(2), Rim(4) };
         _group++;
-        foreach (int i in _blocks)
+        for (int n = 0; n < _blocks.Count; n++)
         {
+            int i = _blocks[n], shows = _shows[n];
             for (int side = 2; side < 6; side += 2)
             {
-                bool Rim(int at) => Bare(at) && _f.LooksOut(at, side) && _f.LooksOut(at, side ^ 1);
-                if (Line(i, AlongOf(Up, side), Rim) is { Count: >= StepRun } rim)
+                if ((shows & Bits(side, side ^ 1)) == Bits(side, side ^ 1) && Line(i, AlongOf(Up, side), rims[(side / 2) - 1]) is { Count: >= StepRun } rim)
                 {
                     rim.ForEach(Cope);
                 }
@@ -222,14 +222,21 @@ internal sealed partial class LookPlanner
     /// <summary>One or two free cells between merlons of the same row.</summary>
     private void FindBattlements()
     {
-        foreach (int merlon in _blocks)
+        System.Func<int, bool> Gap(int along) => at => _f.Is(at, LookField.Outside) && _f.LooksOut(at, along ^ 6) && _f.LooksOut(at, along ^ 7) && _f.LooksOut(at, Up)
+            && _f.Next(at, Down, out int under) && PlainCube(under) && !_cells.ContainsKey(under) && FreeSpot(at, _p.KeepRows);
+        var gaps = new[] { Gap(2), Gap(4) };
+        for (int n = 0; n < _blocks.Count; n++)
         {
+            int merlon = _blocks[n], shows = _shows[n];
+            if ((shows & (1 << Up)) == 0 || (shows & Bits(2, 4)) == 0 || !PlainCube(merlon))
+            {
+                continue;
+            }
+
             for (int along = 2; along < 6; along += 2)
             {
-                bool Gap(int at) => FreeSpot(at, _p.KeepRows) && _f.LooksOut(at, Up) && _f.Next(at, Down, out int under) && PlainCube(under)
-                    && !_cells.ContainsKey(under) && _f.LooksOut(at, along ^ 6) && _f.LooksOut(at, along ^ 7);
-                if (!PlainCube(merlon) || !_f.LooksOut(merlon, Up) || !_f.Next(merlon, along, out int first)
-                    || Line(first, along, Gap) is not { Count: <= 2 } gap
+                if ((shows & (1 << along)) == 0 || !_f.Next(merlon, along, out int first)
+                    || Line(first, along, gaps[(along / 2) - 1]) is not { Count: <= 2 } gap
                     || !_f.Next(gap[^1], along, out int second) || !PlainCube(second) || !_f.LooksOut(second, Up))
                 {
                     continue;
@@ -273,13 +280,18 @@ internal sealed partial class LookPlanner
     /// <summary>The lowest wall course in a dark dye, where it is iron or steel.</summary>
     private void FindBase()
     {
-        foreach (int i in _blocks)
+        for (int n = 0; n < _blocks.Count; n++)
         {
+            int i = _blocks[n];
+            if ((_shows[n] & 0b111100) == 0 || !_f.Is(i, LookField.Full) || !_f.Blocks.Is(_g.Blocks[i], LookBlocks.Plating))
+            {
+                continue;
+            }
+
             var p = _f.CellOf(i);
             bool lowest = _f.Ground.Grounded ? p.Y == _f.Ground.FloorAt(p.X, p.Z) + 1 : _f.LooksOut(i, Down);
-            if (!lowest || _cells.ContainsKey(i) || _g.Keep[i] || Masked(p.X, p.Y, p.Z) || !_f.Is(i, LookField.Full)
-                || !_f.Blocks.Is(_g.Blocks[i], LookBlocks.Plating) || (_g.Mods.TryGetValue(i, out var mods) && mods.Glow != 0)
-                || !(_f.LooksOut(i, 2) || _f.LooksOut(i, 3) || _f.LooksOut(i, 4) || _f.LooksOut(i, 5)))
+            if (!lowest || _cells.ContainsKey(i) || _g.Keep[i] || Masked(p.X, p.Y, p.Z)
+                || (_g.Mods.TryGetValue(i, out var mods) && mods.Glow != 0))
             {
                 continue;
             }

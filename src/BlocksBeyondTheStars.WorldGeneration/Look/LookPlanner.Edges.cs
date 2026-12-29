@@ -21,7 +21,8 @@ internal sealed partial class LookPlanner
 
         foreach (int i in _blocks)
         {
-            if (!_steps.Contains(i) && !_cells.ContainsKey(i) && MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out int open, out int hollow, porches: true) && open != 0)
+            if (MayBeCut(i) && Allowed(i, _p.KeepRows) && !_steps.Contains(i) && !_cells.ContainsKey(i)
+                && _f.Sides(i, _p.HollowRoofs, out int open, out int hollow, porches: true) && open != 0)
             {
                 _f.Open[i] = (byte)open;
                 _f.Hollow[i] = (byte)hollow;
@@ -63,7 +64,7 @@ internal sealed partial class LookPlanner
 
     private bool MayBeCut(int i)
     {
-        if (!_f.Is(i, LookField.Full) || _g.Shapes.ContainsKey(i))
+        if (!_f.Is(i, LookField.Full) || _f.Is(i, LookField.Formed))
         {
             return false;
         }
@@ -73,7 +74,7 @@ internal sealed partial class LookPlanner
             return true;
         }
 
-        if (!_f.Blocks.Is(_g.Blocks[i], LookBlocks.Log) || !_f.LooksOut(i, Up) || _never.Contains(_g.Blocks[i]))
+        if (!_f.Blocks.Is(_g.Blocks[i], LookBlocks.Log) || !_f.LooksOut(i, Up) || Has(_never, _g.Blocks[i]))
         {
             return false;
         }

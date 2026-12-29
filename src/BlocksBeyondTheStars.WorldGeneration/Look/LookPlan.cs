@@ -150,7 +150,19 @@ internal sealed partial class LookPlan
     }
 
     private static HashSet<(int X, int Y, int Z)> FullChunks(List<LookCell> cells, int max, LookField field)
-        => new(cells.Where(c => c.Kind != LookKind.Base).GroupBy(c => ChunkOf(field, c.Index)).Where(g => g.Count() > max).Select(g => g.Key));
+    {
+        var counts = new Dictionary<(int X, int Y, int Z), int>();
+        foreach (var c in Seen(cells) > max ? cells : new List<LookCell>()) // most houses have fewer in all
+        {
+            if (c.Kind != LookKind.Base)
+            {
+                var chunk = ChunkOf(field, c.Index);
+                counts[chunk] = counts.TryGetValue(chunk, out int known) ? known + 1 : 1;
+            }
+        }
+
+        return new HashSet<(int X, int Y, int Z)>(counts.Where(c => c.Value > max).Select(c => c.Key));
+    }
 
     private static (int X, int Y, int Z) ChunkOf(LookField field, int i)
     {
