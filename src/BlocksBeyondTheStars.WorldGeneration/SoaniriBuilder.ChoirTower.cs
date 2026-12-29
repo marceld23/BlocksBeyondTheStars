@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.Sounders;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -16,6 +17,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// a spiral of steps around a central column inside, and on top a wide platform with a low rim and the <b>eight pipes</b> in
 /// a ring: pipe <c>i</c> is tone <c>i</c>, clockwise from north, the low tones the tall pipes, each crowned with a resonance
 /// crystal.
+/// <para>With the look the tower is an octagon from above the doorway on, a coved ring carries the platform, the platform's lower edge is
+/// cut and low stones close the gaps of the rim.</para>
 /// </summary>
 public sealed partial class SoaniriBuilder
 {
@@ -113,7 +116,7 @@ public sealed partial class SoaniriBuilder
                     bool band = (y == 8 || y == 16) && ((dx == 0) != (dz == 0)) && d2 == 16;
                     if (!doorway)
                     {
-                        Set(cx + dx, floorY + y, cz + dz, band ? _b.Crystal : _b.CarvedObsidian);
+                        Set(cx + dx, floorY + y, cz + dz, band ? _b.Crystal : _b.CarvedObsidian, _look && y > ChoirSocle ? ChoirFacet(dx, dz) : 0);
                     }
                 }
             }
@@ -124,11 +127,44 @@ public sealed partial class SoaniriBuilder
         }
     }
 
+    /// <summary>The rows of the tower that keep their corners: the doorway's and one more.</summary>
+    private const int ChoirSocle = 3;
+
+    private static bool InChoirTower(int dx, int dz) => (dx * dx) + (dz * dz) <= 20;
+
+    /// <summary>The upright cut of a block that looks out on two sides; the cuts of neighbours join to one flat face.</summary>
+    private static int ChoirFacet(int dx, int dz)
+        => !InChoirTower(dx + Math.Sign(dx), dz) && dz != 0 && !InChoirTower(dx, dz + Math.Sign(dz)) && dx != 0
+            ? HullEdgeForms.Slope(new Vector3i(Math.Sign(dx), 0, 0), new Vector3i(0, 0, Math.Sign(dz))) : 0;
+
+    /// <summary>The coved ring under the platform, all round the tower's head.</summary>
+    private void BuildChoirCorbel(int cx, int y, int cz)
+    {
+        static bool Wide(int dx, int dz) => InChoirTower(dx, dz) || InChoirTower(dx + 1, dz) || InChoirTower(dx - 1, dz) || InChoirTower(dx, dz + 1)
+            || InChoirTower(dx, dz - 1);
+        for (int dx = -5; dx <= 5; dx++)
+        {
+            for (int dz = -5; dz <= 5; dz++)
+            {
+                if (Wide(dx, dz) && !InChoirTower(dx, dz))
+                {
+                    Set(cx + dx, y, cz + dz, _b.CarvedObsidian, StoryForms.Edge(Wide, dx, dz, under: true));
+                }
+            }
+        }
+    }
+
     /// <summary>The top platform: a disc of carved obsidian with the stairwell open around the column and a one-high rim.</summary>
     private void BuildChoirPlatform(int cx, int platformY, int cz)
     {
         int r2Max = (ChoirPlatformRadius * ChoirPlatformRadius) + 1;
         int rimFrom = (ChoirPlatformRadius - 1) * (ChoirPlatformRadius - 1);
+        bool Platform(int dx, int dz) => (dx * dx) + (dz * dz) <= r2Max;
+        if (_look)
+        {
+            BuildChoirCorbel(cx, platformY - 1, cz);
+        }
+
         for (int dx = -ChoirPlatformRadius; dx <= ChoirPlatformRadius; dx++)
         {
             for (int dz = -ChoirPlatformRadius; dz <= ChoirPlatformRadius; dz++)
@@ -139,10 +175,15 @@ public sealed partial class SoaniriBuilder
                     continue; // outside, or the stairwell
                 }
 
-                Set(cx + dx, platformY, cz + dz, _b.CarvedObsidian);
+                int edge = _look ? StoryForms.Edge(Platform, dx, dz, under: true) : 0;
+                Set(cx + dx, platformY, cz + dz, _b.CarvedObsidian, edge);
                 if (d2 > rimFrom + 6)
                 {
                     Set(cx + dx, platformY + 1, cz + dz, _b.CarvedObsidian); // the rim keeps everyone up here
+                }
+                else if (edge != 0 && (!Platform(dx + 1, dz) || !Platform(dx - 1, dz) || !Platform(dx, dz + 1) || !Platform(dx, dz - 1)))
+                {
+                    Set(cx + dx, platformY + 1, cz + dz, _b.CarvedObsidian, ShapeCode.Pack(BlockShape.Slab, 0));
                 }
             }
         }

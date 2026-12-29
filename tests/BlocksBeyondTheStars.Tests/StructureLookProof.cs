@@ -304,12 +304,14 @@ internal static class StructureLookProof
 
     // ---------------------------------------------------------------- 6: nothing hangs free
 
-    /// <summary>Every added cell touches what stands, in eighths; every ladder, slim lamp and sign keeps the full cube behind it.</summary>
+    /// <summary>Every added cell touches what stands or lies on the ground, in eighths; every ladder, slim lamp and sign keeps the full cube behind it.</summary>
     public static List<string> NothingHangs(LookView before, LookView after)
     {
         var (a, b) = (before.Grid, after.Grid);
         var changed = Changed(before, after);
-        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0));
+        bool OnGround(int i) => CellOf(b, i) is var p && after.Ground.Grounded && p.Y == after.Ground.FloorAt(p.X, p.Z) + 1
+            && StructureLookForms.Contact(ShapeOf(b, i), 0, 0, -1, 0) > 0; // the ground itself is not always part of a building
+        var loose = new HashSet<int>(changed.Where(i => a.Blocks[i] == 0 && !OnGround(i)));
         for (bool found = true; found;)
         {
             var held = loose.Where(i => HullEdgeForms.Sides.Any(d => Next(b, i, d) is { } at && b.Blocks[at] != 0 && !loose.Contains(at)
