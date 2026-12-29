@@ -115,26 +115,35 @@ internal sealed partial class StructureRuiner
             }
         }
 
+        foreach (int cut in whole.AfterTheZones(owner, authorKeep))
+        {
+            yield return cut;
+        }
+    }
+
+    /// <summary>The cells of no zone decay, then the author's keep cells alone hold and the pass ends for the whole grid.</summary>
+    private IEnumerable<int> AfterTheZones(int[] owner, BitArray authorKeep)
+    {
         bool rest = false;
-        foreach (int cut in Parts(owner.Length, (from, to) => rest |= KeepZones(grid, owner, from, to)))
+        foreach (int cut in Parts(owner.Length, (from, to) => rest |= KeepZones(_g, owner, from, to)))
         {
             yield return cut;
         }
 
         if (rest)
         {
-            foreach (int cut in whole.Decay())
+            foreach (int cut in Decay())
             {
                 yield return cut;
             }
         }
 
-        foreach (int cut in Parts(authorKeep.Length, (from, to) => RestoreKeep(grid, authorKeep, from, to)))
+        foreach (int cut in Parts(authorKeep.Length, (from, to) => RestoreKeep(_g, authorKeep, from, to)))
         {
             yield return cut;
         }
 
-        foreach (int cut in whole.Finish())
+        foreach (int cut in Finish())
         {
             yield return cut;
         }
