@@ -248,7 +248,8 @@ public static class SpsLabGenerator
     }
 
     /// <summary>#4814: the look over what the decay left. A panel that rusted is still the panel its module was built with, so it is cut
-    /// like the clean one beside it; else only the few clean cells of a roof edge would get a slope.</summary>
+    /// like the clean one beside it; else only the few clean cells of a roof edge would get a slope. The dark base stays off the rust:
+    /// the paint turns its orange into a pale pink, lighter than the wall above.</summary>
     private static void LayLook(LookPlan? look, VoxelGrid grid, List<SettlementMarker> markers, GameContent content)
     {
         if (look is null || content.GetBlock(PanelBlock) is not { } panel || content.GetBlock(RustedPanelBlock) is not { } rust)
@@ -267,7 +268,12 @@ public static class SpsLabGenerator
         }
 
         look.LayRuin(grid, markers, LookGround.Row(0));
-        rusted.ForEach(i => grid.Blocks[i] = rust.NumericId.Value);
+        foreach (int i in rusted)
+        {
+            grid.Blocks[i] = rust.NumericId.Value;
+            grid.Mods.Remove(i);
+        }
+
         DropSingles(look, grid);
     }
 

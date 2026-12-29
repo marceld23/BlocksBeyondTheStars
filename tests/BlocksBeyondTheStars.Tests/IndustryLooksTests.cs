@@ -111,6 +111,9 @@ public sealed class IndustryLooksTests
                 Assert.True(Enumerable.Range(2, g.H - 2).All(y => !g.Solid(x, y, z)), $"something hangs over the open column {x} {z}");
             }
 
+            int rust = Content.GetBlock(SpsLabGenerator.RustedPanelBlock)!.NumericId.Value;
+            Assert.DoesNotContain(g.Mods, m => g.Blocks[m.Key] == rust); // paint turns the rust pink
+
             // The room of the data terminal keeps its whole roof, and its edge is cut without a gap.
             var (x0, z0, x1, z1) = SpsLabGenerator.LabModule;
             for (int x = x0; x <= x1; x++)
