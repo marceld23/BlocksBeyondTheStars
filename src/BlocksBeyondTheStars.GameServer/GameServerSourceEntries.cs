@@ -126,14 +126,16 @@ public sealed partial class GameServer
                 new TemplateStamp { Turns = turns, Ruined = ruined, Seed = instSeed, Surface = surface, TerrainGeneration = _meta.Description.TerrainGeneration });
         }
 
-        var built = SourceTemplates.Build(entry, _content, instSeed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration, out string failure);
+        // #4819: an entry that falls is built plain and gets what the fall leaves of its look from the converter.
+        var built = SourceTemplates.Build(entry, _content, instSeed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration, out string failure,
+            look: RefinedWorld && !ruined);
         if (built is null)
         {
             _log.Warn($"Generator entry '{entry.Key}' ({entry.Source}) cannot be built on '{_world.LocationId}': {failure} — nothing stands there.");
             return null;
         }
 
-        return BuiltConverters.ToSettlement(built, tier, _content, belowGround: false, ruined, entry.Key, instSeed, surface);
+        return BuiltConverters.ToSettlement(built, tier, _content, belowGround: false, ruined, entry.Key, instSeed, surface, RefinedWorld);
     }
 
     /// <summary>A whole template's quarter turns (#3519): the record's <c>turns=</c> (0 when it has none), or — fresh — a hash
@@ -162,7 +164,8 @@ public sealed partial class GameServer
     {
         var entry = _content.SourceTemplateByKey(StructureKit.KindStation, entryKey);
         string failure = "it is no longer in the content";
-        var built = entry is null ? null : SourceTemplates.Build(entry, _content, sSeed, "stone", null, _meta.Description.TerrainGeneration, out failure);
+        var built = entry is null ? null : SourceTemplates.Build(entry, _content, sSeed, "stone", null, _meta.Description.TerrainGeneration, out failure,
+            look: RefinedWorld);
         if (built is null)
         {
             _log.Warn($"Station '{station.Name}': generator entry '{entryKey}' cannot be built ({failure}) — the procedural interior instead.");
@@ -175,22 +178,23 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------- landmarks and underground
 
     /// <summary>A landmark built from a generator entry (unturned; a ruin when the entry says so) — null (warned) when its
-    /// source cannot build it.</summary>
-    private LandmarkLayout? BuildSourceLandmark(StructureTemplate entry, long seed, int revision)
+    /// source cannot build it. <paramref name="look"/>: with its look, or what the fall leaves of it.</summary>
+    private LandmarkLayout? BuildSourceLandmark(StructureTemplate entry, long seed, int revision, bool look)
     {
         string surface = LandmarkSurfaceBlock();
-        var built = SourceTemplates.Build(entry, _content, seed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration, out string failure);
+        var built = SourceTemplates.Build(entry, _content, seed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration, out string failure,
+            look: look && !LandmarkRules.IsRuin(entry));
         if (built is null)
         {
             _log.Warn($"Landmark entry '{entry.Key}' ({entry.Source}) cannot be built on '{_world.LocationId}': {failure}.");
             return null;
         }
 
-        return BuiltConverters.ToLandmarkLayout(built, entry, seed, _content, surface, revision);
+        return BuiltConverters.ToLandmarkLayout(built, entry, seed, _content, surface, revision, look: look);
     }
 
     /// <summary>An underground generator entry, every row kept (the enclosure lies underground) — null (warned) when it is gone
-    /// or its source cannot build it.</summary>
+    /// or its source cannot build it. Plain in every world, like everything an ancient ruin encloses.</summary>
     private SettlementStructure? BuildUndergroundSource(string entryKey, long seed, string surface)
     {
         var entry = _content.SourceTemplateByKey(StructureKit.KindSettlement, entryKey);

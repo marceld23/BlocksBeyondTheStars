@@ -1060,8 +1060,8 @@ public sealed partial class GameServer
             ?? sourceStructure
             ?? (template != null
                 ? StationGenerator.FromTemplate(template, _content, TemplatePipelineWorld ? ModuleMaterials.ForStation(_content) : null,
-                    markerSettings: TemplatePipelineWorld)
-                : StationGenerator.Generate(station.SizeTier, sSeed, _content));
+                    markerSettings: TemplatePipelineWorld, terrainGeneration: _meta.Description.TerrainGeneration)
+                : StationGenerator.Generate(station.SizeTier, sSeed, _content, _meta.Description.TerrainGeneration));
 
         station.Structure = structure;
         station.Kit = kitStructure != null ? composition : null;

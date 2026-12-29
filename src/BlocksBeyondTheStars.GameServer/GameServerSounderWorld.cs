@@ -123,8 +123,9 @@ public sealed partial class GameServer
     private void WriteSounderSite(string key, int cx, int floorY, int cz)
     {
         var planet = _world.Planet;
-        var sink = new WorldCellSink(_world, canonical: true);
+        var sink = StorySink(new WorldCellSink(_world, canonical: true)); // the builder reads its sink when it is made
         new SoaniriBuilder(sink, _content, _world.LocationId, (x, z) => _generator.SurfaceHeight(planet, x, z)).Build(key, cx, floorY, cz);
+        FinishStoryLook(sink, floorY);
     }
 
     /// <summary>Every load (and right after the stamp): what a site re-derives from its record.</summary>
