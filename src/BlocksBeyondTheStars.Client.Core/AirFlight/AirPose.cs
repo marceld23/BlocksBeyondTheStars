@@ -68,12 +68,13 @@ public readonly struct AirInput
 /// <summary>The ground a flying ship has to clear (world heights).</summary>
 public readonly struct AirGround
 {
-    public AirGround(float here, float ahead, float aheadSeconds, bool known)
+    public AirGround(float here, float ahead, float aheadSeconds, bool known, AirCorridor? corridor = null)
     {
         Here = here;
         Ahead = ahead;
         AheadSeconds = aheadSeconds;
         Known = known;
+        Corridor = corridor;
     }
 
     /// <summary>The ground under the ship.</summary>
@@ -87,6 +88,10 @@ public readonly struct AirGround
 
     /// <summary>False while the heights on the way are not there yet.</summary>
     public bool Known { get; }
+
+    /// <summary>The ground piece by piece along the course (<see cref="FlightHeights"/> fills it); null = only the two heights
+    /// above are known.</summary>
+    public AirCorridor? Corridor { get; }
 }
 
 /// <summary>A place and heading in the space scene.</summary>
