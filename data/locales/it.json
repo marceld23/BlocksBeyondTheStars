@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "lava!",
   "ui.space.pad_built_over": "edificata",
   "ui.launch.title": "Decollare nello spazio?",
-  "ui.launch.yes": "Decolla ({key:Interact})",
   "ui.launch.no": "Non ancora — mappa",
   "ui.vendor.choice_title": "Commerciare o parlare?",
   "ui.vendor.trade_choice": "Commercia ({key:Interact})",

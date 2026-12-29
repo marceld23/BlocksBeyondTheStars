@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "lava!",
   "ui.space.pad_built_over": "zabudowane",
   "ui.launch.title": "Wystartować w kosmos?",
-  "ui.launch.yes": "Start ({key:Interact})",
   "ui.launch.no": "Jeszcze nie — mapa",
   "ui.vendor.choice_title": "Handlować czy porozmawiać?",
   "ui.vendor.trade_choice": "Handluj ({key:Interact})",

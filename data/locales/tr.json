@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "lav!",
   "ui.space.pad_built_over": "üzerinde yapı var",
   "ui.launch.title": "Uzaya kalkılsın mı?",
-  "ui.launch.yes": "Kalkış ({key:Interact})",
   "ui.launch.no": "Henüz değil — harita",
   "ui.vendor.choice_title": "Ticaret mi, sohbet mi?",
   "ui.vendor.trade_choice": "Ticaret ({key:Interact})",

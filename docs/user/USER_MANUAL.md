@@ -487,8 +487,8 @@ cockpit asks "Where do you want to fly?"**:
 - **Fly yourself** takes off and stays over the planet: you steer (see *Flying over a planet* below).
 - **Not yet — map** opens the map.
 
-In a world where flying over planets is not possible the question is "Launch into space?" with **Launch** and
-**Not yet — map**. The Map tab has its own **Launch into space** button.
+On a controller **(A)** presses the chosen button and **(B)** closes the question. Where flying over planets is not possible the
+question is "Launch into space?" with **Into orbit** and **Not yet — map**. The Map tab has its own **Launch into space** button.
 
 **How the ship flies.** The ship has a little weight: it takes a moment to reach full speed and coasts to a stop when
 you let go, it leans into a turn, and the outside camera follows it softly instead of being bolted to it. It is still
@@ -641,8 +641,10 @@ the spaceports you have found are in the list (**L**) too. A pad you fly to is k
 
 **Up again**
 
-- From the ground: **E** at the cockpit, then **Fly yourself**. After a few seconds you have the controls.
-- Into space: keep climbing. High up the ring comes back — *"Keep climbing: into orbit"* — and works like the one for the dive.
+- From the ground: **E** at the cockpit, then **Fly yourself**. Your ship lifts off by itself; after about three seconds you can steer, and
+  if you do nothing it hovers above the place.
+- Into space: keep climbing. High up the ring comes back — *"Keep climbing: into orbit"* — and fills while you hold **Space**, or fly at
+  full speed with the nose up. You come out right above the place you left.
 - **Travel** and **Hyperjump** on the star map work from the air too.
 
 **How it feels.** Thick air glows for longer and shakes more, thin air is over quickly, and a moon without air is calm. In a storm

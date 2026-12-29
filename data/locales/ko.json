@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "용암!",
   "ui.space.pad_built_over": "건설로 막힘",
   "ui.launch.title": "우주로 발진할까요?",
-  "ui.launch.yes": "발진 ({key:Interact})",
   "ui.launch.no": "아직은 — 지도",
   "ui.vendor.choice_title": "거래할래, 아니면 얘기할래?",
   "ui.vendor.trade_choice": "거래 ({key:Interact})",

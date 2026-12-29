@@ -51,7 +51,7 @@ public sealed class VegaLineBudgetTests
         "ui.scan.use_hint", "ui.hud.hint", "ui.hud.hint_fly", "ui.hud.hint_swim", "ui.station.leave_hint", "ui.dock.undock_hint",
         "ui.interact.trade_dock", "ui.datacube.prompt", "ui.netfragment.prompt", "ui.chat.hidden", "ui.container_filter.hint",
         "ui.crate.stash_all", "ui.crate.take_all", "ui.arcade.empty_body", "ui.map.wreck_detail", "ui.map.debris_detail",
-        "ui.spacemap.autopilot_ready", "ui.launch.yes", "ui.vendor.trade_choice", "ui.bio.workshop_choice_craft",
+        "ui.spacemap.autopilot_ready", "ui.launch.orbit", "ui.vendor.trade_choice", "ui.bio.workshop_choice_craft",
         "ui.save.creative_flight", "ui.photos.empty", "ui.wiki.discoveries.empty",
         // #2502 — the flight and EVA lines (SpaceView)
         "ui.space.controls", "ui.space.eva_controls", "ui.vega.autopilot.hint", "ui.spacemap.key_hint",

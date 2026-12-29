@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "lave !",
   "ui.space.pad_built_over": "construit dessus",
   "ui.launch.title": "Décoller dans l'espace ?",
-  "ui.launch.yes": "Décoller ({key:Interact})",
   "ui.launch.no": "Pas encore — carte",
   "ui.vendor.choice_title": "Commercer ou parler ?",
   "ui.vendor.trade_choice": "Commercer ({key:Interact})",

@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "лава!",
   "ui.space.pad_built_over": "забудовано",
   "ui.launch.title": "Стартувати в космос?",
-  "ui.launch.yes": "Старт ({key:Interact})",
   "ui.launch.no": "Ще ні — карта",
   "ui.vendor.choice_title": "Торгувати чи поговорити?",
   "ui.vendor.trade_choice": "Торгувати ({key:Interact})",

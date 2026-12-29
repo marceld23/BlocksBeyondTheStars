@@ -117,7 +117,8 @@ public sealed class OpenCockpitWiringTests
     [Fact]
     public void AnOpenShip_ShowsItsSeatOnASpacewalk_ShootsFromItsWings_AndOffersNoVisit()
     {
-        Assert.Contains("? ShipHatch.ForOpenSeat(seat)", Script("SpaceView.Scene.cs"));
+        Assert.Contains("return ShipHatch.ForOpenSeat(seat);", Script("ShipHatchDoor.cs"));
+        Assert.Contains("ShipHatchDoor.PlanFor(Game.Content, d, cells, _shipShapes)", Script("SpaceView.Scene.cs"));
         Assert.Contains("open != null ? open.WingMuzzle(side)", Script("SpaceFx.cs"));
         Assert.Contains("oneSeat: HasOneSeat(dock?.Partner)", Script("SpaceView.Docking.cs"));
     }

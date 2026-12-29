@@ -52,7 +52,9 @@ the glow and the clouds of the dive.
 | Class | Role |
 |---|---|
 | `AtmosphereFlight` (`.Camera`, `.Landing`, `.Start`) | the own ship in the air: owns the player's frame, reads the pilot, moves ship and camera, sends the pose |
-| `DiveRing`, `RingWidget`, `PressRing` | the ring that fills while the pilot pushes on, for the dive and for the climb |
+| `DiveRing`, `ClimbRing`, `RingWidget`, `PressRing` | the ring that fills while the pilot pushes on, for the dive and for the climb |
+| `StartQuestion`, `SelfStart`, `LiftOffRun`, `DarkMoment` | the question at the cockpit and the lift-off into the air |
+| `OrbitPoint` | where a ship comes out in space: over the place it climbed from |
 | `AtmosphereEntry`, `AirRouteRun`, `EntryReadiness`, `EntryCloudBank` | the four ways between space, air and ground: glow, clouds, waiting, opening |
 | `FarLandApproach`, `FarUnderlayView`, `FarSightView`, `FarBend` | the land ahead, the ground under a fast ship, the horizon |
 | `FlightHud`, `LandingRingView`, `TouchControlsUi.Air.cs`, `InputMap.Air.cs` | display and controls |
@@ -222,14 +224,16 @@ reason, and the pilot flies on. Ships on pads have no legs.
 The cockpit offers three answers when the world allows flying (`Game.CanFlyOverPlanets` and `CanDiveInto`), else only the two
 about orbit and the map. "Fly yourself" sends `LiftOffIntent`. The server checks `LiftOffProblem`, sends a guest home, ends what the
 player was doing (`EndGroundDoings`) and answers with `AirborneState` (source `LiftOff`), then removes the parked ship. The client
-builds its flying ship before the parked one goes, so nothing blinks. The pilot steers from 2.8 s on. The old place stays reserved,
+builds its flying ship before the parked one goes, so nothing blinks. A short dark moment (`DarkMoment`) hides the cut from the seat to behind the ship. The ship rises to
+40 blocks in 4.5 s; any steering from 2.8 s on takes over, else the pilot gets it at the top. The old place stays reserved,
 as after any launch.
 
 ### Climbing into orbit
 
 From 10 blocks below the ceiling (`ClimbBand`) the same ring as for the dive appears. Full: the clouds close (0.6 s),
 then `ClimbToOrbitIntent`. The server ends the flight and opens the space scene over the same point of the globe
-(`SpaceState` with `SkipLaunch` and `FromAir`). It accepts a climb from 6 blocks below that band, since poses may be late. No
+(`SpaceState` with `SkipLaunch` and `FromAir`); `OrbitPoint` sets the ship 30 to 50 blocks above that point, by its size, with the
+planet behind it. It accepts a climb from 6 blocks below that band, since poses may be late. No
 answer for 8 s: the clouds open again and the flight goes on.
 
 Travel by the map and a hyperjump work from the air as well: `BeginTransit` ends the flight first, then the usual journey runs.

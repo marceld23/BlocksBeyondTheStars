@@ -4563,7 +4563,6 @@
   "ui.space.pad_lava": "Lava!",
   "ui.space.pad_built_over": "zugebaut",
   "ui.launch.title": "In den Weltraum starten?",
-  "ui.launch.yes": "Starten ({key:Interact})",
   "ui.launch.no": "Noch nicht – Karte",
   "ui.launch.title3": "Wohin soll es gehen?",
   "ui.launch.orbit": "In den Orbit ({key:Interact})",

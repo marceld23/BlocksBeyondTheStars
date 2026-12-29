@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "lava!",
   "ui.space.pad_built_over": "bebouwd",
   "ui.launch.title": "Lanceren de ruimte in?",
-  "ui.launch.yes": "Lanceren ({key:Interact})",
   "ui.launch.no": "Nog niet — kaart",
   "ui.vendor.choice_title": "Handelen of praten?",
   "ui.vendor.trade_choice": "Handelen ({key:Interact})",

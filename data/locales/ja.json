@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "溶岩！",
   "ui.space.pad_built_over": "建物あり",
   "ui.launch.title": "宇宙へ発進しますか？",
-  "ui.launch.yes": "発進 ({key:Interact})",
   "ui.launch.no": "まだ — マップ",
   "ui.vendor.choice_title": "取引する？それとも話す？",
   "ui.vendor.trade_choice": "取引する ({key:Interact})",

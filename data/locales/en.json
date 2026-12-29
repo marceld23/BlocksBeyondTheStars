@@ -4563,7 +4563,6 @@
   "ui.space.pad_lava": "lava!",
   "ui.space.pad_built_over": "built over",
   "ui.launch.title": "Launch into space?",
-  "ui.launch.yes": "Launch ({key:Interact})",
   "ui.launch.no": "Not yet — map",
   "ui.launch.title3": "Where do you want to fly?",
   "ui.launch.orbit": "Into orbit ({key:Interact})",

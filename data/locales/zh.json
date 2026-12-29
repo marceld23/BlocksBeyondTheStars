@@ -4531,7 +4531,6 @@
   "ui.space.pad_lava": "熔岩！",
   "ui.space.pad_built_over": "已被建筑占用",
   "ui.launch.title": "发射进入太空？",
-  "ui.launch.yes": "发射 ({key:Interact})",
   "ui.launch.no": "还不 — 地图",
   "ui.vendor.choice_title": "交易还是聊天？",
   "ui.vendor.trade_choice": "交易 ({key:Interact})",
