@@ -131,10 +131,12 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         // (seven and two) are there twice, for a view that goes down and one that goes up (19310 / 15411 -> 19366 / 15431 verts,
         // 296 / 134 -> 324 / 144 transparent tris). The opaque triangles (8744 / 6997), the collider triangles (3316 / 2886) and the
         // sky chunk are unchanged.
+        // Re-pinned 2026-12-29 (calm tiles and light on formed cells, merged colliders, #4808): hidden faces between equal forms
+        // are gone. Deep 19366 -> 18884 verts and 3316 -> 3224 collider tris, surface 15431 -> 15227 and 2886 -> 2854; sky unchanged.
         private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>
         {
-            ["deep (5,1,7)"] = 0x601584520e700959UL,
-            ["surface (5,2,7)"] = 0xfd63d11b3e6d4e38UL,
+            ["deep (5,1,7)"] = 0x4746ffc8c5fb4771UL,
+            ["surface (5,2,7)"] = 0xbe9215e429f2dcbfUL,
             ["sky (5,3,7)"] = 0xd6a8cf1a27eab505UL,
         };
 
