@@ -579,7 +579,8 @@ public sealed class StructureLookTests
 
         Assert.Empty(StructureLookProof.OnlyTheLookDiffers(site.View, after));
         Assert.Equal(BlockShape.Ramp, Form(after, 2, 5, 1));                       // the look where it stands
-        Assert.NotEqual(BlockShape.Cube, Form(after, 8, 2, 1));                    // a wall that broke off
+        Assert.NotEqual(BlockShape.Cube, Form(after, 5, 5, 1));                    // the end of a wall that broke off
+        Assert.Equal(BlockShape.Cube, Form(after, 8, 2, 1));                       // its flat rest stays a wall
         Assert.NotEqual(BlockShape.Cube, Form(after, 12, 1, 4));                   // rubble
         Assert.Equal(BlockShape.Cube, Form(after, 12, 1, 5));                      // but not under a find
         Assert.DoesNotContain(BlockShape.HullVent, Forms(site, after).Keys);
