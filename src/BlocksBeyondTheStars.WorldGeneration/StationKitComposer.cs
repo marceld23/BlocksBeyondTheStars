@@ -908,24 +908,26 @@ public static class StationKitComposer
             }
         }
 
+        var trim = StationTrim.For(look, content, () => MaskOf(placed, shift, content));
         if (composition.HasExterior)
         {
             var boxes = new List<(Vector3i Min, Vector3i Max)>(placed.Count);
             foreach (var p in placed)
             {
                 boxes.Add((p.Origin + shift, p.Max + shift));
+                trim?.Module(p.Origin + shift, p.Max + shift);
             }
 
             // A station with a purpose (the lively places) keeps every piece off its windows' sides too; a station from
             // before keeps the placement it has always had, piece for piece.
             composition.PurposeParts = StationKitExterior.Apply(Get, SetCell, w, h, l, boxes, composition.SolarWings, composition.Antennas, composition.Domes,
                 content, new Random(unchecked((int)WorldGenerator.StableHash($"kitexterior:{kitKey}:{seed}"))),
-                clearOfWindows: composition.Purpose.Length > 0, purpose: composition.Purpose);
+                clearOfWindows: composition.Purpose.Length > 0, purpose: composition.Purpose, trim: trim);
         }
 
         var station = new StationStructure(w, h, l, tier, startModule.Template.Width, startModule.Template.Height, startModule.Template.Length,
             blocks, markers, modules, mods, shapes);
-        return StructureLook.Dress(station, look, LookProfiles.Station, content, seed, look ? MaskOf(placed, shift, content) : null);
+        return StationTrim.Dress(station, trim, content, seed);
     }
 
     /// <summary>The hand lists of the station's modules, where each module lies.</summary>

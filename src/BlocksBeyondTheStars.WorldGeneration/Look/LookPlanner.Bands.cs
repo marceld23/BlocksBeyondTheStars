@@ -25,18 +25,28 @@ internal sealed partial class LookPlanner
     /// <summary>
     /// A fence, merlons or lamps on the rim leave a building without one slope. It then gets plates round the course its top deck lies
     /// in, and, when that is still less than the profile's minimum, a second row on the street side at the next deck below.
+    /// The cut cap of a turret is a roof of its own and takes nothing from the walls beside it.
     /// </summary>
     private void FindBands()
     {
         int top = TopCourse();
-        if (top < 0 || HasCutAt(top))
+        if (top < 0)
         {
             return;
         }
 
+        var cut = CutRoofs(top);
+        bool Bare(List<int> wall) => wall.Exists(EndsHere) && !wall.Exists(cut.Contains);
+        bool bare = false;
         for (int side = 2; side < 6; side++)
         {
-            Band(top, side, LookKind.Band);
+            bare |= _blocks.Exists(i => _f.CellOf(i).Y == top && WholeSide(i, side) is { } wall && Bare(wall));
+            Band(top, side, LookKind.Band, Bare);
+        }
+
+        if (!bare)
+        {
+            return;
         }
 
         int street = StreetSide();
@@ -54,17 +64,48 @@ internal sealed partial class LookPlanner
         }
     }
 
-    private bool HasCutAt(int row)
+    /// <summary>The blocks from <paramref name="row"/> up that share a roof with a cut: level with it, or one step up or down from block to
+    /// block. What stands on a block, a fence or a merlon, ends the way over it.</summary>
+    private HashSet<int> CutRoofs(int row)
     {
-        foreach (var cell in _cells.Values)
+        var roofs = new HashSet<int>();
+        var open = new Stack<int>();
+        bool Covered(int at) => _f.Next(at, Up, out int over) && _g.Blocks[over] != 0;
+        void Reach(int at)
         {
-            if (cell.Kind is LookKind.Edge or LookKind.Fill or LookKind.Coping && _f.CellOf(cell.Index).Y >= row)
+            if (_f.Is(at, LookField.Full) && _f.CellOf(at).Y >= row && roofs.Add(at) && !Covered(at))
             {
-                return true;
+                open.Push(at);
             }
         }
 
-        return false;
+        foreach (var cell in _cells.Values)
+        {
+            if (cell.Kind is LookKind.Edge or LookKind.Fill or LookKind.Coping)
+            {
+                Reach(cell.Added ? cell.Index + _f.Step(Down) : cell.Index); // a fill and a slab lie on the roof
+            }
+        }
+
+        while (open.TryPop(out int at))
+        {
+            for (int side = 2; side < 6; side++)
+            {
+                if (_f.Next(at, side, out int beside))
+                {
+                    Reach(beside);
+                    foreach (int way in new[] { Up, Down })
+                    {
+                        if (_f.Next(beside, way, out int step) && !Covered(step))
+                        {
+                            Reach(step);
+                        }
+                    }
+                }
+            }
+        }
+
+        return roofs;
     }
 
     /// <summary>The row in which most of the building's walls end; -1 = no whole side ends high enough.</summary>
@@ -78,7 +119,7 @@ internal sealed partial class LookPlanner
                 if (_f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
                 {
                     int y = _f.CellOf(i).Y;
-                    int open = wall.FindAll(at => !_f.Next(at, Up, out int over) || !_f.Is(over, LookField.Full)).Count;
+                    int open = wall.FindAll(EndsHere).Count;
                     if (open > 0)
                     {
                         ends[y] = (ends.TryGetValue(y, out int cells) ? cells : 0) + open;
@@ -96,6 +137,9 @@ internal sealed partial class LookPlanner
         return top;
     }
 
+    /// <summary>Whether a wall goes no higher than this block; a fence on it is no wall.</summary>
+    private bool EndsHere(int i) => !_f.Next(i, Up, out int over) || !_f.Is(over, LookField.Full);
+
     /// <summary>The blocks of one row of a wall from corner to corner, from its first one on; null when it is short, broken or low.</summary>
     private List<int>? WholeSide(int first, int side)
     {
@@ -106,12 +150,12 @@ internal sealed partial class LookPlanner
 
     private bool Continues(int i, int side) => _f.Next(i, side, out int next) && _g.Blocks[next] != 0;
 
-    private bool Band(int row, int side, LookKind kind)
+    private bool Band(int row, int side, LookKind kind, Predicate<List<int>>? fits = null)
     {
         bool laid = false;
         foreach (int i in _blocks)
         {
-            if (_f.CellOf(i).Y != row || WholeSide(i, side) is not { } wall)
+            if (_f.CellOf(i).Y != row || WholeSide(i, side) is not { } wall || fits?.Invoke(wall) == false)
             {
                 continue;
             }
