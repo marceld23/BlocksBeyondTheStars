@@ -49,8 +49,9 @@ public interface ILandingGround
     LandingCell CellAt(int x, int y, int z);
 }
 
-/// <summary>What of a ship matters to a landing spot: its design box (feet and legs) and its real extents with wings.</summary>
-public sealed record LandingShip(int Width, int Length, int MinX, int MaxX, int MinZ, int MaxZ, int MaxY);
+/// <summary>What of a ship matters to a landing spot: its design box (feet and legs) and its real extents with wings. A hull that was
+/// extended under its floor has a negative <paramref name="MinY"/>; it stands that much higher.</summary>
+public sealed record LandingShip(int Width, int Length, int MinX, int MaxX, int MinZ, int MaxZ, int MaxY, int MinY = 0);
 
 /// <summary>The answer about one spot: the reason against it, the deck height (as a pad's height) and the height difference of the
 /// ground under the ship.</summary>
@@ -109,19 +110,158 @@ public static class LandingSpotRules
     /// <summary>Free cells between a ship and the seam at the pole.</summary>
     public const int SeamMargin = 24;
 
-    /// <summary>The offsets of a search, nearest first.</summary>
-    public static IReadOnlyList<(int Dx, int Dz)> SearchOrder { get; } = Array.Empty<(int Dx, int Dz)>();
+    /// <summary>The search looks at every other column within <see cref="NearRadius"/> …</summary>
+    public const int NearStep = 2;
+
+    /// <summary>… and at every eighth from there to <see cref="FarRadius"/>.</summary>
+    public const int FarStep = 8;
+
+    /// <summary>So far down <see cref="GroundOf"/> looks for the ground under a crown.</summary>
+    private const int MaxDescent = 256;
+
+    /// <summary>The offsets of a search, nearest first: fine within <see cref="NearRadius"/>, coarse out to <see cref="FarRadius"/>.
+    /// The first one is the wish itself.</summary>
+    public static IReadOnlyList<(int Dx, int Dz)> SearchOrder { get; } = BuildSearchOrder();
 
     /// <summary>Judges the ground alone: heights, fluids, trunks and rock in the hull, thin roofs. <paramref name="cx"/> and
     /// <paramref name="cz"/> are the centre column, as for a pad.</summary>
     public static LandingVerdict CheckGround(ILandingGround ground, LandingShip ship, int cx, int cz)
-        => new(LandingRefusal.NoSpot, 0, 0);
+    {
+        if (ship.Width <= 0 || ship.Length <= 0)
+        {
+            return new LandingVerdict(LandingRefusal.NoGround, 0, 0); // a ship without a design has nothing to stand on
+        }
+
+        int x0 = cx - (ship.Width / 2), z0 = cz - (ship.Length / 2);
+        var heights = new int[ship.Width * ship.Length];
+        int min = int.MaxValue, max = int.MinValue;
+        for (int i = 0; i < heights.Length; i++)
+        {
+            int y = GroundOf(ground, x0 + (i % ship.Width), z0 + (i / ship.Width), out var kind);
+            if (AgainstGround(kind) is var refusal && refusal != LandingRefusal.None)
+            {
+                return new LandingVerdict(refusal, 0, 0);
+            }
+
+            heights[i] = y;
+            min = Math.Min(min, y);
+            max = Math.Max(max, y);
+        }
+
+        int deckY = DeckOver(max, ship), step = max - min;
+        if (step > MaxStep)
+        {
+            return new LandingVerdict(LandingRefusal.Uneven, deckY, step);
+        }
+
+        for (int i = 0; i < heights.Length; i++)
+        {
+            if (!Carries(ground, x0 + (i % ship.Width), heights[i], z0 + (i / ship.Width)))
+            {
+                return new LandingVerdict(LandingRefusal.ThinRoof, deckY, step);
+            }
+        }
+
+        return new LandingVerdict(InTheHull(ground, ship, x0, deckY + 1, z0), deckY, step);
+    }
+
+    /// <summary>The deck height over the highest ground under the ship.</summary>
+    public static int DeckOver(int highestGround, LandingShip ship) => highestGround + StrutClearance - Math.Min(0, ship.MinY);
 
     /// <summary>The ground cell of a column — from the top down over air and soft cells to the first other cell — and its kind;
     /// <see cref="int.MinValue"/> and <see cref="LandingCell.Air"/> when there is none.</summary>
     public static int GroundOf(ILandingGround ground, int x, int z, out LandingCell kind)
     {
+        int top = ground.TopY(x, z);
+        if (top != int.MinValue)
+        {
+            for (int y = top; y > top - MaxDescent; y--)
+            {
+                kind = ground.CellAt(x, y, z);
+                if (kind is not (LandingCell.Air or LandingCell.Soft))
+                {
+                    return y;
+                }
+            }
+        }
+
         kind = LandingCell.Air;
         return int.MinValue;
+    }
+
+    private static LandingRefusal AgainstGround(LandingCell kind) => kind switch
+    {
+        LandingCell.Water => LandingRefusal.Water,
+        LandingCell.Lava => LandingRefusal.Lava,
+        LandingCell.Trunk => LandingRefusal.Tree,
+        LandingCell.Air => LandingRefusal.NoGround,
+        _ => LandingRefusal.None,
+    };
+
+    /// <summary>Whether the ground is thick enough: <see cref="MinRoof"/> solid cells under its top.</summary>
+    private static bool Carries(ILandingGround ground, int x, int groundY, int z)
+    {
+        for (int below = 1; below <= MinRoof; below++)
+        {
+            if (ground.CellAt(x, groundY - below, z) is not (LandingCell.Solid or LandingCell.Built))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>What stands where the hull would be, wings included. A column whose top lies lower is not looked at.</summary>
+    private static LandingRefusal InTheHull(ILandingGround ground, LandingShip ship, int x0, int floorY, int z0)
+    {
+        for (int x = x0 + ship.MinX; x <= x0 + ship.MaxX; x++)
+        {
+            for (int z = z0 + ship.MinZ; z <= z0 + ship.MaxZ; z++)
+            {
+                int top = Math.Min(ground.TopY(x, z), floorY + ship.MaxY);
+                for (int y = floorY + ship.MinY; y <= top; y++)
+                {
+                    var kind = ground.CellAt(x, y, z);
+                    if (kind is LandingCell.Air or LandingCell.Soft)
+                    {
+                        continue;
+                    }
+
+                    return kind is LandingCell.Solid or LandingCell.Built ? LandingRefusal.Rock : AgainstGround(kind);
+                }
+            }
+        }
+
+        return LandingRefusal.None;
+    }
+
+    private static List<(int Dx, int Dz)> BuildSearchOrder()
+    {
+        var order = new List<(int Dx, int Dz)>();
+        Add(NearStep, -1, NearRadius);
+        Add(FarStep, NearRadius, FarRadius);
+        order.Sort((a, b) =>
+        {
+            int byDistance = ((a.Dx * a.Dx) + (a.Dz * a.Dz)).CompareTo((b.Dx * b.Dx) + (b.Dz * b.Dz));
+            return byDistance != 0 ? byDistance : a.Dx != b.Dx ? a.Dx.CompareTo(b.Dx) : a.Dz.CompareTo(b.Dz);
+        });
+        return order;
+
+        void Add(int step, int over, int upTo)
+        {
+            int reach = upTo / step * step;
+            for (int dx = -reach; dx <= reach; dx += step)
+            {
+                for (int dz = -reach; dz <= reach; dz += step)
+                {
+                    int sq = (dx * dx) + (dz * dz);
+                    if (sq <= upTo * upTo && (over < 0 || sq > over * over))
+                    {
+                        order.Add((dx, dz));
+                    }
+                }
+            }
+        }
     }
 }

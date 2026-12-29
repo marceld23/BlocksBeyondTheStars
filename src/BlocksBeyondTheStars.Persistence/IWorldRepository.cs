@@ -769,6 +769,10 @@ public interface IWorldRepository : IDisposable
     /// keeps the owner of a cell a player once mined or paved, so a snow drift on a paved pad read as built.</summary>
     bool HasPlayerBuiltBlocks(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable);
 
+    /// <summary>#4795: <see cref="HasPlayerBuiltBlocks"/> without what the players in <paramref name="ownPlayerIds"/> built — whether
+    /// somebody ELSE built in the box. A ship lands beside its pilot's own walls, never at a stranger's.</summary>
+    bool HasBlocksBuiltByOthers(string planet, Vector3i min, Vector3i max, IReadOnlyCollection<ushort> passable, IReadOnlyCollection<string> ownPlayerIds);
+
     /// <summary>The axis-aligned bounds (inclusive) of every block edit inside the box that carries a player
     /// <see cref="BlockEdit.Owner"/> — the footprint of what players built, dug or dyed there. False when there is
     /// none. One aggregate query, so a base can size its enclosure fill by what its players actually built (#1862)

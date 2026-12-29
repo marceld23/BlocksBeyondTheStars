@@ -61,11 +61,13 @@ public sealed partial class GameServer
             return;
         }
 
+        var before = rec.Placed ? LandingSpotSystem.BoxOf(rec) : default;
+
         // #1678: the stamp is authoritative about overlap, not just the pad bookkeeping. A pad reservation is
         // derived state (live sessions + the in-memory landed-trader map) and any desync used to put two hulls
         // on one origin — a player walled into someone else's ship with no way out. Re-home to a pad whose
         // FOOTPRINT is actually clear before writing anything.
-        pad = ClearFootprintPadFor(_current, pad, s.Width, s.Length);
+        pad = ClearFootprintPadFor(_current, SettleFreeSpot(_current, pad, s), s.Width, s.Length);
 
         rec.Structure = s;
 
@@ -85,6 +87,7 @@ public sealed partial class GameServer
         DeriveLandedAnchors(rec);
 
         rec.Placed = true;
+        PutOutGear(rec, playerId, before);
         _log.Info($"Ship parked at ({rec.Origin.X}, {rec.Origin.Y}, {rec.Origin.Z}) — {s.Cells.Count} cells, {rec.Stations.Count} stations.");
 
         EvictWildlifeFromShips(); // a creature the ship just parked on/over is pushed back out, not sealed in
@@ -238,6 +241,8 @@ public sealed partial class GameServer
 
                 i++;
             }
+
+            WriteGear(msg, GearToSend(ownerId, rec));
         }
 
         return msg;
