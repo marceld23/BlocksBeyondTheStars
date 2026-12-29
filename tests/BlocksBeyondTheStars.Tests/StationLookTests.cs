@@ -277,7 +277,6 @@ public sealed class StationLookTests
     {
         RoofEdges = true,
         UnderSides = true,
-        UprightEdges = true,
         MarkerRing = 0,
         EntranceRing = 0,
         ExtraBlocks = LookProfiles.Station.ExtraBlocks,

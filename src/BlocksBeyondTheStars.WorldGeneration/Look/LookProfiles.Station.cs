@@ -9,7 +9,8 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 internal static partial class LookProfiles
 {
     /// <summary>
-    /// A hull in space: every long edge of roof, belly and wall is cut. The markers need no ring, for all of them lie inside and a cut
+    /// A hull in space: every long edge of roof and belly is cut. The upright edges stay square: windows reach
+    /// close to most of them, so only some rows of an edge could be cut, and the corner piece over a cut one stands out like an ear. The markers need no ring, for all of them lie inside and a cut
     /// block never touches a room; the ways in are the hangar mouths, whose frame touches the field and so stays square. The small parts
     /// and the forms of domes, masts and dishes come from <see cref="StationTrim"/>, which knows the modules.
     /// </summary>
@@ -17,12 +18,11 @@ internal static partial class LookProfiles
     {
         RoofEdges = true,
         UnderSides = true,
-        UprightEdges = true,
         MarkerRing = 0,
         EntranceRing = 0,
         ExtraBlocks = new[] { "crystal_conduit" }, // a hub's circuit runs along its roof edge: a full block, which itself keeps its cube
         NeverBlocks = new[] { "crystal_conduit" },
-        MaxCells = 2400, // the largest have 16,000 cells outside; with fewer they would lose their upright edges, which the small ones keep
+        MaxCells = 2400, // the largest have 16,000 cells outside; with a lower limit they would lose every edge of the belly
         MaxAdded = 60,
     };
 }
