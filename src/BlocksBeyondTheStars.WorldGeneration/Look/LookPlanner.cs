@@ -38,7 +38,7 @@ internal sealed partial class LookPlanner
     }
 
     /// <summary>Whether a block may be cut at all, for the proof that a square corner between two slopes had to stay.</summary>
-    internal bool MayCut(int i) => MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out _, out _);
+    internal bool MayCut(int i) => MayBeCut(i) && Allowed(i, _p.KeepRows) && _f.Sides(i, _p.HollowRoofs, out _, out _, porches: true);
 
     public IEnumerable<LookCell> Find()
     {

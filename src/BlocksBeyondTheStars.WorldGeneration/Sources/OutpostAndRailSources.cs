@@ -43,7 +43,7 @@ internal sealed class PioneerOutpostSource : StructureSourceBase
         string wall = p.Get("wall");
         var outpost = PioneerOutpostGenerator.Generate(r.Seed, r.Surface, r.Content, wall == SourceOptions.Auto ? null : wall,
             p.Tri("hidden"), p.Int("chests"), r.LookGeneration);
-        return Convert(Key, outpost, p.Bool("boat") ? PioneerOutpostGenerator.Boat(alongX: true, r.Content) : null);
+        return Convert(Key, outpost, p.Bool("boat") ? PioneerOutpostGenerator.Boat(alongX: true, r.Content, r.LookGeneration) : null);
     }
 
     /// <summary>The outpost with its cellar (and the boat, when given) in one box.</summary>
