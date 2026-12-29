@@ -1,5 +1,5 @@
 {
-  "profile": "ruin",
+  "profile": "fallen_giant",
   "cells": [
     {"x":16,"y":6,"z":2,"expect":"blackened_sandstone","form":5,"up":3},
     {"x":17,"y":6,"z":2,"expect":"blackened_sandstone","form":5,"up":2},

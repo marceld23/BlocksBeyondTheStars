@@ -102,7 +102,7 @@ def porta_nigra() -> tuple[dict, Body]:
     b.steps(front, reach=9, pairs=upright)
     b.drop_short(4)
     b.steps([p for p in b.full - front if p[1] < gate.F[1]], reach=5, pairs=hanging, both=True, alone=True)
-    return RUIN, b
+    return {"profile": "fallen_giant"}, b
 
 
 def portasseum() -> tuple[dict, Body]:
