@@ -4026,6 +4026,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (session.Flight.Airborne && !AirborneAllows(session, message))
+        {
+            return; // #4790: a pilot over a planet flies, looks at maps and talks — the gate said the one line
+        }
+
         // #2723: a guest in a docked friend's ship looks only — building, mining and painting there (the void around the
         // hull included) is refused with a line that says so; travel and teleports wait until the guest is home, and the
         // pause menu's "Back to my ship" takes them home.
@@ -4867,6 +4872,11 @@ public sealed partial class GameServer
 
     private void HandleMove(PlayerSession session, MoveIntent move)
     {
+        if (session.Flight.Airborne)
+        {
+            return; // #4790: the ship is the body and FlightPoseIntent moves it; this is only a sign of life
+        }
+
         if (session.Respawn.RespawnChoiceDeadline > 0)
         {
             return; // lying dead awaiting the respawn choice — the corpse doesn't walk
@@ -6973,6 +6983,7 @@ public sealed partial class GameServer
             }
 
             SendExploredMap(session, body.Id);
+            SendSeenFromAirIfAny(session, body.Id);
             return;
         }
 
@@ -6997,6 +7008,7 @@ public sealed partial class GameServer
 
         ChartOnArrival(session, body.SystemId, firstEntry, jumped: false); // #3997: the hidden star map's neighbours
         SendExploredMap(session, body.Id); // #1113: the remembered fog for this body's planet map
+        SendSeenFromAirIfAny(session, body.Id); // #4800: and what was seen of it from the air
     }
 
     /// <summary>Records that a player has entered a star system in flight (a hyperjump arrival) — reveals

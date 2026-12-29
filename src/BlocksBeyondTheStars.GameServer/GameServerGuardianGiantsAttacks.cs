@@ -81,7 +81,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             var p = s.State;
-            if (!s.Spectating && !p.AboardShip && !InSpace(p.PlayerId) && p.Health > 0f && !HostilesIgnore(p))
+            if (!s.Spectating && !p.AboardShip && !OffGround(p.PlayerId) && p.Health > 0f && !HostilesIgnore(p))
             {
                 list.Add(s);
             }

@@ -56,7 +56,7 @@ public sealed partial class GameServer
             }
 
             s.FaunaSeedWaited += dt;
-            bool nothingToSeed = _world.Planet.Void || _speciesRoster.Length == 0 || InSpace(s.State.PlayerId);
+            bool nothingToSeed = _world.Planet.Void || _speciesRoster.Length == 0 || OffGround(s);
             if (!nothingToSeed && s.FaunaSeedWaited < FaunaSeedTimeout && !SpawnRingResident(s.State.Position))
             {
                 continue; // the ground around the player is still streaming in

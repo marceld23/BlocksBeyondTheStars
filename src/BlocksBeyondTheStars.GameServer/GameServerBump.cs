@@ -173,6 +173,43 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>What a report says about a flight over a planet (#4790), the reporter's world being the active one: the ship's
+    /// position is the player's. Null when the reporter neither flies there nor is on the way.</summary>
+    private object? BumpFlightSnapshot(PlayerSession session)
+    {
+        var f = session.Flight;
+        if (f.Phase == AirFlightPhase.None)
+        {
+            return null;
+        }
+
+        return new
+        {
+            phase = f.Phase.ToString(),
+            airborne = f.Airborne,
+            heightOverGround = f.Airborne ? HeightOverLand(session.State.Position) : (float?)null,
+            speed = f.Speed,
+            yaw = f.Yaw,
+            ceiling = f.Ceiling,
+            secondsInAir = f.Airborne ? Math.Round(_uptime - f.AirborneSince, 1) : 0,
+            entry = f.Phase != AirFlightPhase.Entering ? null : new
+            {
+                body = f.EntryBodyId,
+                x = f.EntryX,
+                z = f.EntryZ,
+                seconds = Math.Round(_uptime - f.EntryStartedAt, 1),
+                coverClosed = f.CoverClosed,
+                waitsFor = f.EntryReasonSent,
+                stepsDone = _worldLoadSystem.Find(f.EntryBodyId)?.StepsDone,
+                stepsTotal = _worldLoadSystem.Find(f.EntryBodyId)?.StepsTotal,
+            },
+            heldSpot = f.HeldSpot is null ? 0 : Math.Round(f.HeldSpotUntil - _uptime, 1), // seconds left
+            reservedPad = f.ReservedPadIndex,
+            reservedBasePad = f.ReservedBasePad is { } pad ? new { x = pad.X, y = pad.Y, z = pad.Z } : null,
+            reservationSecondsLeft = _uptime < f.ReservedUntil ? Math.Round(f.ReservedUntil - _uptime, 1) : 0,
+        };
+    }
+
     private void CaptureBump(PlayerSession session, string description, byte[]? image, string clientVersion, string replyKey)
     {
         var p = session.State;
@@ -395,6 +432,7 @@ public sealed partial class GameServer
                     inEva = p.InEva,
                     aboveAtmosphere = p.AboveAtmosphere,
                     inSpace,
+                    flight = BumpFlightSnapshot(session), // #4790: diving into or flying over a planet; null otherwise
                     role = p.Role.ToString(),
                     p.GodMode,
                     p.Fly,

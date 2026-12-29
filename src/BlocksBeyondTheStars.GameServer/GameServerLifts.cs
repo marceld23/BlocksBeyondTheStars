@@ -402,7 +402,7 @@ public sealed partial class GameServer
     {
         foreach (var s in JoinedInActiveWorld())
         {
-            if (OnLiftPlatform(s.State, lift))
+            if (!OffGround(s) && OnLiftPlatform(s.State, lift))
             {
                 s.MovingFallGraceUntil = _uptime + CrystalNetRules.MovingFallGraceSeconds;
                 if (lift.Riders.Add(s.State.PlayerId))

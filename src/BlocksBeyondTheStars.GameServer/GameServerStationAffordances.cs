@@ -150,7 +150,7 @@ public sealed partial class GameServer
     private bool ResearchAvailable(PlayerSession session)
     {
         var p = session.State;
-        if (InSpace(p.PlayerId))
+        if (OffGround(p.PlayerId))
         {
             return true;
         }

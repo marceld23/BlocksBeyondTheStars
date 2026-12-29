@@ -268,7 +268,7 @@ public sealed partial class GameServer
         // The base was dissolved, the owner left, or the rule was switched off mid-visit: nothing to see.
         var owner = FindSessionByPlayerId(bandit.BanditTargetId);
         if (home is null || !BaseVisitorsActive || owner is null || !owner.Joined
-            || owner.CurrentLocationId != _world.LocationId || InSpace(owner.State.PlayerId))
+            || owner.CurrentLocationId != _world.LocationId || OffGround(owner))
         {
             BeginBanditLeave(bandit);
             changed = true;
@@ -413,7 +413,7 @@ public sealed partial class GameServer
         var targets = new List<PlayerSession>();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.State.AboardShip && !InSpace(s.State.PlayerId) && !s.Spectating && !s.OtherSide) // #3905
+            if (!s.State.AboardShip && !OffGround(s) && !s.Spectating && !s.OtherSide) // #3905
             {
                 targets.Add(s);
             }

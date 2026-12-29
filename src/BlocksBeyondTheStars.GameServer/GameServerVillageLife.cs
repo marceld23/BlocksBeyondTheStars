@@ -256,7 +256,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>On the surface of the active world: not aboard the parked ship, not in space.</summary>
-    private bool OnFootHere(PlayerSession s) => (!_shipPlaced || !s.State.AboardShip) && !InSpace(s.State.PlayerId);
+    private bool OnFootHere(PlayerSession s) => (!_shipPlaced || !s.State.AboardShip) && !OffGround(s);
 
     /// <summary>Whether a player is talking to this NPC (an open dialogue panel) — #2616: that very NPC object, in a
     /// conversation the one validity rule still accepts (a stale talk from another world or a reused id never counts).</summary>

@@ -62,7 +62,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (InSpace(session.State.PlayerId))
+        if (OffGround(session))
         {
             return;
         }

@@ -135,7 +135,7 @@ public sealed partial class GameServer
     private string? AdminModeEntryRefusal(PlayerSession session)
     {
         var p = session.State;
-        bool away = InSpace(p.PlayerId) || _inShipInterior.ContainsKey(p.PlayerId) || InStation(p.PlayerId) || p.AboardShip
+        bool away = OffGround(p.PlayerId) || _inShipInterior.ContainsKey(p.PlayerId) || InStation(p.PlayerId) || p.AboardShip
             || p.InSpeeder.Length > 0 || p.InTrain.Length > 0 || p.InEva;
         if (away || session.Respawn.ChoicePending || p.Health <= 0f)
         {

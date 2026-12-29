@@ -129,6 +129,11 @@ public sealed partial class GameServer
             return AdminPlayerStates.Dead;
         }
 
+        if (IsAirborne(s))
+        {
+            return AdminPlayerStates.Airborne; // before the ship: a pilot in the air is aboard as well
+        }
+
         if (InSpace(p.PlayerId))
         {
             return AdminPlayerStates.InSpace;
@@ -216,6 +221,11 @@ public sealed partial class GameServer
     private Vector3f AdminJumpSpot(PlayerSession target)
     {
         var p = target.State;
+        if (IsAirborne(target) && SetActiveWorld(target.CurrentLocationId))
+        {
+            return SurfaceSpot((int)Math.Floor(p.Position.X), (int)Math.Floor(p.Position.Z)); // the ship moves on: the ground under it is where to look from
+        }
+
         double yaw = p.Yaw * Math.PI / 180.0; // 0 = +Z forward, 90 = +X (the client's convention)
         float x = p.Position.X - (float)(Math.Sin(yaw) * AdminJumpBehind);
         float z = p.Position.Z - (float)(Math.Cos(yaw) * AdminJumpBehind);

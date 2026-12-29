@@ -785,6 +785,11 @@ public sealed partial class GameServer
         int circ = _world.Circumference;
         foreach (var session in JoinedInActiveWorld())
         {
+            if (OffGround(session))
+            {
+                continue;
+            }
+
             var pos = session.State.Position;
             var feet = WorldConstants.CanonicalBlock(new Vector3i(
                 (int)System.Math.Floor(pos.X), (int)System.Math.Floor(pos.Y), (int)System.Math.Floor(pos.Z)), circ);

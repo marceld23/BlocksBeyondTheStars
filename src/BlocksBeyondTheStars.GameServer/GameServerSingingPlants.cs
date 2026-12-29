@@ -77,7 +77,7 @@ public sealed partial class GameServer
     internal void HearSingingPlants(PlayerSession session, int tone, int instrument)
     {
         if (!IsSounderWorld || tone < 0 || tone >= SounderAlphabet.ToneCount || session.Spectating || session.OtherSide
-            || InSpace(session.State.PlayerId))
+            || OffGround(session))
         {
             return;
         }

@@ -62,7 +62,7 @@ public sealed partial class GameServer
     /// not — null when the owner is elsewhere (a pet alone on its home world does nothing for anyone).</summary>
     private PlayerSession? CompanionOwnerHere(CombatEntity c)
         => c.IsCompanion && FindSessionByPlayerId(c.OwnerId) is { } owner
-           && owner.CurrentLocationId == _world.LocationId && !InSpace(c.OwnerId)
+           && owner.CurrentLocationId == _world.LocationId && !OffGround(c.OwnerId)
             ? owner
             : null;
 

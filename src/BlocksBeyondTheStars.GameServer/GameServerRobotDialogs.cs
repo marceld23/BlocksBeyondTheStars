@@ -278,7 +278,7 @@ public sealed partial class GameServer
     {
         var p = session.State;
         if (!session.Joined || session.CurrentLocationId != talk.LocationId || _world.LocationId != talk.LocationId
-            || InSpace(p.PlayerId) || p.Health <= 0f)
+            || OffGround(p.PlayerId) || p.Health <= 0f)
         {
             return null;
         }

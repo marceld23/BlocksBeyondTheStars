@@ -49,7 +49,7 @@ public sealed partial class GameServer
 
         session.Throttles.NextVehicleWorkshopAt = _uptime + VehicleWorkshopCooldown;
         var workshop = WorldConstants.CanonicalBlock(new Vector3i(intent.X, intent.Y, intent.Z), _world.Circumference);
-        if (session.OtherSide || p.AboardShip || InSpace(p.PlayerId) || !WithinBuildHeight(workshop.Y)
+        if (session.OtherSide || p.AboardShip || OffGround(p.PlayerId) || !WithinBuildHeight(workshop.Y)
             || !WithinReach(p, workshop) || _content.BlockById(_world.GetBlock(workshop))?.Key != VehicleWorkshopBlock)
         {
             Reject(session, "vehicle_workshop", "@srv.vehicle_workshop.away");

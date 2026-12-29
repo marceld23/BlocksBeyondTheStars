@@ -207,7 +207,7 @@ public sealed partial class GameServer
     {
         var p = session.State;
         return !session.Joined || session.Watching || session.OtherSide || p.Health <= 0f || session.Respawn.ChoicePending
-            || p.Seated || p.InSpeeder.Length > 0 || p.InTrain.Length > 0 || p.InEva || InSpace(p.PlayerId);
+            || p.Seated || p.InSpeeder.Length > 0 || p.InTrain.Length > 0 || p.InEva || OffGround(p.PlayerId);
     }
 
     /// <summary>One resolved tick: the hit on the claimed entity down the shot's own path, else the tick's energy for a

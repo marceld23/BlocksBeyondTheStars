@@ -347,7 +347,7 @@ public sealed partial class GameServer
         foreach (var t in Rails.Trains.Where(IsParkedTrain).ToList())
         {
             if (FindSessionByPlayerId(t.OwnerId) is { } owner && owner.CurrentLocationId == _world.LocationId
-                && !owner.InJoinPlacement && !owner.Watching && !InSpace(t.OwnerId))
+                && !owner.InJoinPlacement && !owner.Watching && !OffGround(t.OwnerId))
             {
                 ReturnTrain(t, t.LineTooShort ? "@srv.rail.line_short" : "@srv.rail.line_gone", owner);
             }

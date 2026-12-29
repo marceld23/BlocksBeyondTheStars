@@ -411,7 +411,7 @@ public sealed partial class GameServer
 
         // #3226: coordinates are a place on the world the admin stands on — in flight the snap would fight the flight
         // scene, the same guard as /tp <name> and /tpp.
-        if (InSpace(p.PlayerId))
+        if (OffGround(p.PlayerId))
         {
             Reject(session, "admin", "@srv.tp.no_surface_targets");
             return;
@@ -442,13 +442,13 @@ public sealed partial class GameServer
         // snap channel would fight the flight scene (same guard as /tp), and a target who is in
         // space or on another body has coordinates that mean nothing on the admin's body — copying
         // them raw dropped the admin at a spot picked from the wrong scene (#1030).
-        if (InSpace(p.PlayerId))
+        if (OffGround(p.PlayerId))
         {
             Reject(session, "admin", "@srv.tp.no_surface_targets");
             return;
         }
 
-        if (InSpace(target.State.PlayerId)
+        if (OffGround(target)
             || !string.Equals(target.CurrentLocationId, session.CurrentLocationId, System.StringComparison.Ordinal))
         {
             Reject(session, "admin", "@srv.tpp.not_here:" + target.State.Name);

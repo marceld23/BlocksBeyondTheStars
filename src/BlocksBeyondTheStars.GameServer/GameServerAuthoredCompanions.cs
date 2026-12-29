@@ -127,7 +127,7 @@ public sealed partial class GameServer
     private bool DeployAuthoredCompanion(PlayerSession session, AuthoredCompanion kind)
     {
         var p = session.State;
-        string? refusal = InSpace(p.PlayerId) || InStation(p.PlayerId) || _world.Planet.Void ? kind.Line("surface_only")
+        string? refusal = OffGround(p.PlayerId) || InStation(p.PlayerId) || _world.Planet.Void ? kind.Line("surface_only")
             : AboardParkedShip(p) || InShipInterior(p.PlayerId) ? kind.Line("step_outside")
             : p.TamedCreatures.Any(t => t.Kind == kind.Kind) ? kind.Line("already_active")
             : !p.Inventory.Has(kind.Item, 1) ? "@srv.gadget.missing"

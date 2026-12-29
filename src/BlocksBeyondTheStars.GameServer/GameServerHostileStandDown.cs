@@ -65,7 +65,7 @@ public sealed partial class GameServer : IHostileStandDownHost
         var onFoot = new List<PlayerSession>();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.State.AboardShip && !InSpace(s.State.PlayerId) && !s.Spectating && !s.OtherSide)
+            if (!s.State.AboardShip && !OffGround(s) && !s.Spectating && !s.OtherSide)
             {
                 onFoot.Add(s);
             }

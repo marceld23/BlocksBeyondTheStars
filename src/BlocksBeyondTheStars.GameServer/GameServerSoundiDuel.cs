@@ -332,7 +332,7 @@ public sealed partial class GameServer
     {
         var session = FindSessionByPlayerId(c.DuelWithId);
         DuelEnd? end = session is null ? DuelEnd.Quiet
-            : session.CurrentLocationId != _world.LocationId || InSpace(c.DuelWithId) ? DuelEnd.WalkedAway
+            : session.CurrentLocationId != _world.LocationId || OffGround(c.DuelWithId) ? DuelEnd.WalkedAway
             : session.Respawn.ChoicePending || session.State.Health <= 0f ? DuelEnd.Lost
             : WrapDistSq(session.State.Position, c.Position) > CreatureBehaviour.DuelWalkAwayRange * CreatureBehaviour.DuelWalkAwayRange
                 ? DuelEnd.WalkedAway

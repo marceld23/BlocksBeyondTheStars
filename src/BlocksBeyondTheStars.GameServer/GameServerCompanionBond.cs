@@ -78,7 +78,7 @@ public sealed partial class GameServer
     /// across the base is not in reach — the Companions tab lists it, but feeding is a thing you do beside it.</summary>
     private bool CompanionWithinFeedReach(PlayerSession session, TamedCreature tc)
     {
-        if (session.CurrentLocationId != _world.LocationId || InSpace(session.State.PlayerId))
+        if (session.CurrentLocationId != _world.LocationId || OffGround(session))
         {
             return false;
         }

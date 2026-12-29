@@ -119,7 +119,7 @@ public sealed partial class GameServer
         _enemyTargets.Clear();
         foreach (var s in JoinedInActiveWorld())
         {
-            if (!s.State.AboardShip && !InSpace(s.State.PlayerId))
+            if (!s.State.AboardShip && !OffGround(s))
             {
                 _enemyTargets.Add(s);
             }

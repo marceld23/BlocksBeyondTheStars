@@ -488,6 +488,11 @@ public sealed partial class GameServer
 
     private void CollectVegaTipCandidates(PlayerSession session, List<(VegaTipSpec, string, string)> outList)
     {
+        if (IsAirborne(session))
+        {
+            return; // every tip is about somebody on the ground, in a station or in space
+        }
+
         var p = session.State;
         void Add(string id, string arg = "", string mention = "")
         {
@@ -791,7 +796,7 @@ public sealed partial class GameServer
         foreach (var other in JoinedInActiveWorld())
         {
             // An invisible fleet-admin observer is never "a pilot nearby" (#2460, N2) — naming them would out them.
-            if (ReferenceEquals(other, session) || other.Spectating || HiddenFrom(session, other) || other.State.AboardShip || InSpace(other.State.PlayerId)
+            if (ReferenceEquals(other, session) || other.Spectating || HiddenFrom(session, other) || other.State.AboardShip || OffGround(other)
                 || WrapDistSq(p.Position, other.State.Position) > 60.0 * 60.0)
             {
                 continue;

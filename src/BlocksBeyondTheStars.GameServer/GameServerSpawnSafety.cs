@@ -371,7 +371,7 @@ public sealed partial class GameServer
     private void EnsureSafeSpawn(PlayerSession session, string savedLocation = "")
     {
         var p = session.State;
-        if (InSpace(p.PlayerId) || InStation(p.PlayerId))
+        if (OffGround(p.PlayerId) || InStation(p.PlayerId))
         {
             return; // floating in a space instance / aboard a station — "ground below" doesn't apply
         }
@@ -448,7 +448,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             var p = s.State;
-            if (InSpace(p.PlayerId) || s.Watching)
+            if (OffGround(p.PlayerId) || s.Watching)
             {
                 // A watcher (an observing admin, a fallen player — #3765) flies through rock on purpose: "rescuing" the
                 // camera would teleport it once a second and, for the fallen, wipe the banner that offers the restart.

@@ -292,7 +292,7 @@ public sealed partial class GameServer
 
     /// <summary>Whether the per-second story pass looks at this player (<see cref="TickSoundersStory"/>).</summary>
     private bool SoundersPassReaches(PlayerSession s)
-        => !s.Spectating && !InSpace(s.State.PlayerId) && IsStoryPackActive(s, SoundersIds.PackId);
+        => !s.Spectating && !OffGround(s) && IsStoryPackActive(s, SoundersIds.PackId);
 
     /// <summary>
     /// Once a second per world, after the players' own pass: a figure of this world whose player that pass no longer

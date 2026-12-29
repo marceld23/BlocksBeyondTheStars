@@ -189,7 +189,7 @@ public sealed partial class GameServer
     /// <item>In flight: the same space instance and their poses there — the ship, or the suit on a spacewalk (#2711).
     /// <c>State.Position</c> keeps the stale surface spot where the player last stood, so two ships side by side were
     /// refused and two far apart were "together".</item>
-    /// <item>One flying and one on foot are never together.</item>
+    /// <item>One flying and one on foot are never together — nor is a pilot over a planet with anybody (#4790).</item>
     /// </list></summary>
     private bool PlayersTogether(string a, string b, float range)
     {
@@ -212,7 +212,7 @@ public sealed partial class GameServer
                 && poseA.Pos.DistanceSquared(poseB.Pos) <= range * range;
         }
 
-        return sa.CurrentLocationId == sb.CurrentLocationId
+        return sa.CurrentLocationId == sb.CurrentLocationId && !IsAirborne(sa) && !IsAirborne(sb)
             && WrapDistSq(sa.State.Position, sb.State.Position) <= range * range;
     }
 

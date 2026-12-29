@@ -41,7 +41,7 @@ public sealed partial class GameServer
     /// Where the player is, as the incidents see it: piloting in a flight (not on a spacewalk), inside the own ship floating
     /// in space, aboard a station no player built (not a derelict, not a giant wreck's hull), or on a real planet or moon (a
     /// galaxy body of that kind whose world is not a void world) — with the village and base flags of that spot. Anything
-    /// else (a spacewalk, a visit aboard a friend's ship, a derelict, a wreck, a void or vault world) is
+    /// else (a flight over a planet, a spacewalk, a visit aboard a friend's ship, a derelict, a wreck, a void or vault world) is
     /// <see cref="IncidentPlace.Nowhere"/>.
     /// </summary>
     internal IncidentPlace IncidentPlaceOf(PlayerSession s)
@@ -53,7 +53,7 @@ public sealed partial class GameServer
             return s.State.InEva ? IncidentPlace.Nowhere : new IncidentPlace(IncidentPlaceKind.Flight, instanceId, false, false);
         }
 
-        if (IsVisitingShip(pid))
+        if (IsAirborne(s) || IsVisitingShip(pid))
         {
             return IncidentPlace.Nowhere;
         }

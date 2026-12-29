@@ -152,7 +152,7 @@ public sealed partial class GameServer
         foreach (var s in JoinedInActiveWorld())
         {
             var p = s.State;
-            if (p.AboardShip || InSpace(p.PlayerId) || HostilesIgnore(p) || WardedByCompanion(p))
+            if (p.AboardShip || OffGround(p.PlayerId) || HostilesIgnore(p) || WardedByCompanion(p))
             {
                 continue;
             }

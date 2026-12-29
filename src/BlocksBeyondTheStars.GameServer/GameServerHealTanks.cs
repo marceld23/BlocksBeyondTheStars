@@ -76,7 +76,7 @@ public sealed partial class GameServer
         foreach (var session in JoinedInActiveWorld())
         {
             var p = session.State;
-            if (InSpace(p.PlayerId))
+            if (OffGround(p.PlayerId))
             {
                 continue; // piloting in space, not on foot
             }
@@ -144,7 +144,7 @@ public sealed partial class GameServer
                 || (cellBlock == _bedBlockId && _bedBlockId != 0)
                 || (cellBlock == _crewBunkBlockId && _crewBunkBlockId != 0));
         if (!isAnchor
-            || InSpace(p.PlayerId)
+            || OffGround(p.PlayerId)
             || WrapDistSq(p.Position, cell) > HealTankInteractReach * HealTankInteractReach)
         {
             Reject(session, "spawn_point", "@srv.misc.no_heal_tank"); // locale text covers tank AND bed (#804)

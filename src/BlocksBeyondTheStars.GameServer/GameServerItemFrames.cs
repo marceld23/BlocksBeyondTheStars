@@ -253,7 +253,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (owner.CurrentLocationId == _worlds.Active.LocationId && !InSpace(owner.State.PlayerId))
+        if (owner.CurrentLocationId == _worlds.Active.LocationId && !OffGround(owner))
         {
             SpillToGround(owner.State.Position.ToBlock(), item, left);
         }
