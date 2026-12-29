@@ -139,7 +139,7 @@ namespace BlocksBeyondTheStars.Client
         private void Puff(Column c, Vector3 wind)
         {
             Vector2 spot = Random.insideUnitCircle * (c.Radius * 0.45f);
-            var at = c.Base + new Vector3(spot.x, Random.Range(0f, 1f), spot.y);
+            var at = FarSightView.Bent(c.Base) + new Vector3(spot.x, Random.Range(0f, 1f), spot.y);
             // Fast enough to clear the rim before the lift fades; a little of the wind from the start.
             float rise = Mathf.Max(RiseSpeed, Mathf.Sqrt(2f * Cooling * (c.RimAbove + 6f)) + 1f) * Random.Range(0.85f, 1.15f);
             var vel = new Vector3(Random.Range(-0.3f, 0.3f), rise, Random.Range(-0.3f, 0.3f)) + wind * 0.8f;

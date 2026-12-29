@@ -76,7 +76,7 @@ namespace BlocksBeyondTheStars.Client
                 {
                     // Bigger the farther away, so a lantern stays a point of light instead of vanishing below a pixel.
                     float size = Mathf.Clamp(light.Distance * 0.016f, 0.7f, 3.6f);
-                    FxKit.Emit(FxKit.Kind.Glow, light.At, Vector3.zero, size, GlowSeconds, new Color(1f, 0.74f, 0.36f, 0.55f * night));
+                    FxKit.Emit(FxKit.Kind.Glow, FarSightView.Bent(light.At), Vector3.zero, size, GlowSeconds, new Color(1f, 0.74f, 0.36f, 0.55f * night));
                 }
             }
         }
@@ -98,7 +98,7 @@ namespace BlocksBeyondTheStars.Client
                 while (c.Acc >= 1f)
                 {
                     c.Acc -= 1f;
-                    var at = c.At + new Vector3(Random.Range(-0.2f, 0.2f), 0f, Random.Range(-0.2f, 0.2f));
+                    var at = FarSightView.Bent(c.At) + new Vector3(Random.Range(-0.2f, 0.2f), 0f, Random.Range(-0.2f, 0.2f));
                     var vel = new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.9f, 1.4f), Random.Range(-0.1f, 0.1f)) + (wind * 0.35f);
                     FxKit.Emit(FxKit.Kind.Smoke, at, vel, Random.Range(0.9f, 1.6f), Random.Range(5f, 8f),
                         new Color(0.78f, 0.78f, 0.8f, 0.32f * Mathf.Lerp(0.5f, 1f, daylight)));

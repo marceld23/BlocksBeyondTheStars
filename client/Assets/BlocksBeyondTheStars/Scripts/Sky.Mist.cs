@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Networking.Messages;
 using UnityEngine;
 
@@ -147,6 +148,7 @@ namespace BlocksBeyondTheStars.Client
             // the streamed terrain instead of beyond it and softly hides the chunk pop-in at the boundary.
             float renderDist = Mathf.Max(32f, ViewChunks * 16f);
             float far = DistanceFogEnd(env, renderDist, airDensity, weatherIntensity, seenDay, tod);
+            far = PilotSight(far);
 
             // Where the haze begins, as a fraction of the far edge: thin/clear-air worlds stay CRISP across the near + mid
             // distance and only veil the far edge (high start), while soupy worlds haze from much closer in (low start).
@@ -192,7 +194,7 @@ namespace BlocksBeyondTheStars.Client
             // Neither the last world's mist may lie in it nor the hot mist of a lava lake, which goes by the exposure in w: at 0 there
             // is none, and a face takes the glow by its own skylight, so caves stay dark.
             Shader.SetGlobalVector(FogHeightId, new Vector4(0f, 1f, 0f, 0f));
-            float end = Mathf.Max(Mathf.Max(32f, ViewChunks * 16f), Game.FarView != null ? Game.FarView.ActiveRange : 0f);
+            float end = Mathf.Max(Mathf.Max(32f, ViewChunks * 16f), FarSight);
             return new Vector4(Mathf.Min(140f, 0.45f * end), end, 0.8f * (1f - Mathf.Clamp01(_indoor)), 1f);
         }
 
@@ -226,7 +228,7 @@ namespace BlocksBeyondTheStars.Client
             float fade = DistanceSoftLook.TextureFade(density, TextureSoftEnabled, FogEnabled) * open;
             DistanceBlur01 = DistanceSoftLook.BlurBlend(density, DistanceSoftEnabled, FogEnabled, ReducedEffects) * open * Mathf.Clamp01(aboveGround);
             int meanMip = DistanceSoftLook.TileMeanMip(BlockTextureAtlas.Tile, QualitySettings.globalTextureMipmapLimit);
-            int farView = Game?.FarView != null ? Game.FarView.ActiveRange : 0;
+            int farView = FarSight;
             float baseFar = BlocksBeyondTheStars.Client.FarTerrain.FarHaze.BaseFar(renderDist, farView, airDensity);
             var (clearStart, clearEnd) = DistanceSoftLook.ClearHaze(baseFar, renderDist, PersistentMist(env), airDensity);
             float band = DistanceSoftLook.BlurBandStart(clearStart, clearEnd, renderDist);
@@ -253,13 +255,13 @@ namespace BlocksBeyondTheStars.Client
             _airStorm = Mathf.MoveTowards(_airStorm, storm ? 1f : 0f, Time.deltaTime / 4f); // the air clears and thickens, it does not switch
             float clear = (1f - _airStorm) * above * (1f - Mathf.Clamp01(weatherIntensity)) * (1f - Mathf.Clamp01(PersistentMist(env))) * (1f - Mathf.Clamp01(_tintSky));
 
-            int farView = Game?.FarView != null ? Game.FarView.ActiveRange : 0;
+            int farView = FarSight;
             float density = Mathf.Clamp01(airDensity);
             float pulledIn = BlocksBeyondTheStars.Client.FarTerrain.FarHaze.BaseFar(renderDist, farView, airDensity) / Mathf.Max(far, 1f);
             float thick = 2.6f * Mathf.Lerp(0.7f, 1.2f, density) * Mathf.Clamp(pulledIn, 1f, 3f)
                           * Mathf.Lerp(0.35f, 1f, Ramp(0.05f, 0.3f, density)) * (1f + (1.5f * Ramp(0.6f, 1f, density)));
             float free = Mathf.Lerp(66f, 110f, DayWeight(seenDay, false));
-            Shader.SetGlobalVector(AirFarId, new Vector4(farView, free, thick, farView > renderDist ? clear : 0f));
+            Shader.SetGlobalVector(AirFarId, new Vector4(farView, free, thick, farView > renderDist ? clear * (Game.Views.FarSight is { } sight ? sight.VeilShare(renderDist) : 1f) : 0f));
 
             bool painted = PaintedSky(Game);
             float hides = Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(0.3f, 0.8f, mist));
@@ -293,7 +295,7 @@ namespace BlocksBeyondTheStars.Client
             // Per-world air thickness sets where the haze sits. The multiplier is capped so the haze never sits past the
             // streamed terrain edge (#388). #1822: with far terrain behind the chunks the haze no longer has to hide their
             // edge — it reaches out toward the far-view range, by how thin the air is (FarHaze).
-            int farView = Game?.FarView != null ? Game.FarView.ActiveRange : 0;
+            int farView = FarSight;
             float far = BlocksBeyondTheStars.Client.FarTerrain.FarHaze.BaseFar(renderDist, farView, airDensity);
 
             far *= Mathf.Lerp(1f, 0.8f, weatherIntensity); // storms haze in a bit more
@@ -328,6 +330,17 @@ namespace BlocksBeyondTheStars.Client
 
             // #3269 follow-up: a world that is never clear (the gas giants) keeps its view short, the haze swelling and thinning.
             return MistLook.PersistentFar(far, renderDist, PersistentMist(env));
+        }
+
+        /// <summary>How far the far land lets the haze reach (blocks); 0 without far land.</summary>
+        private int FarSight => Game != null ? Game.HazeSightNow : 0;
+
+        /// <summary>A pilot over a planet sees at least a little way through every weather, and never past the end of the land; on foot
+        /// <paramref name="far"/> stays as it is.</summary>
+        private float PilotSight(float far)
+        {
+            float aloft = Game != null && Game.Views.FarSight is { } sight ? sight.Aloft : 0f;
+            return aloft <= 0f ? far : Mathf.Lerp(far, AirSight.HazeEnd(far, FarSight > 0 ? FarSight : float.MaxValue, airborne: true), aloft);
         }
 
         /// <summary>The haze that never burns off on this world right now (0 on every world without a mist floor).</summary>

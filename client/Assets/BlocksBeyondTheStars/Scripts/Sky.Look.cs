@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -100,9 +101,22 @@ namespace BlocksBeyondTheStars.Client
             float gradient = plainSky
                 ? 0f
                 : GameLook.ZenithAmount * Mathf.Clamp01(seenDay * 1.6f) * (1f - 0.6f * weatherIntensity);
-            Shader.SetGlobalVector(SkyZenithId, new Vector4(zenith.r, zenith.g, zenith.b, gradient));
+            PublishZenith(zenith, gradient, Mathf.Clamp01(seenDay * 1.6f));
             return shade;
         }
+
+        /// <summary>Sends the colour overhead and how much of it lies over the sky; on the way up in a ship it turns black.</summary>
+        private void PublishZenith(Color zenith, float gradient, float day)
+        {
+            Color overhead = Color.Lerp(zenith, Color.black, AirSkyRules.Overhead(AirToSpace));
+            gradient = AirSkyRules.ZenithStrength(gradient, day, AirToSpace);
+            Shader.SetGlobalVector(SkyZenithId, new Vector4(overhead.r, overhead.g, overhead.b, gradient));
+        }
+
+        private static readonly Color SpaceBlack = new Color(0.01f, 0.01f, 0.03f); // the black of every sky without air (ApplyLighting)
+
+        /// <summary>How far a flying ship has left the sky of this world behind, 0 on foot (<see cref="FarSightView.Space01"/>).</summary>
+        private float AirToSpace => Game != null && Game.Views.FarSight is { } sight ? sight.Space01 : 0f;
 
         /// <summary>The sky by day as bright as a sky is against the land it lights: the same hue, lifted, with a soft shoulder that
         /// keeps the strongest channel below white. Night, heavy weather and a sky painted in the data stay as they are.

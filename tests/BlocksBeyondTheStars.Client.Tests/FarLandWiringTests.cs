@@ -95,7 +95,7 @@ public sealed class FarLandWiringTests
         Assert.Contains("FarViewBlocksNow", Script("LandmarkSilhouetteView.cs"));
         Assert.Contains("FarViewRange.Effective(AirSight.FarView(RangeSetting, LandAsked), HighDetails.Active)", Script("FarTerrainView.Approach.cs"));
         Assert.Contains("ClientSettings.FarViewLightDevice && LandAsked", Script("FarTerrainView.Approach.cs"));
-        Assert.Contains("new Vector4(p.x, ring, p.z, Game.FarSightNow)", Script("FarTerrainView.cs"));
+        Assert.Contains("new Vector4(p.x, ring, p.z, Game.FarLandEndNow)", Script("FarTerrainView.cs"));
         Assert.Contains("geo.MinY - FarBend.MaxDrop", Script("FarTerrainView.cs"));
         Assert.Contains("nearPlayer && FarBend.NearChunkCovers(Game.Airborne, y, surface)", Script("FarTerrainView.Mask.cs"));
         InOrder(Method("UiSettings.Graphics.cs", "private void SetFarView("), "boot.FarView?.SetRange(", "boot.Views.FarLand?.SetRange(");
