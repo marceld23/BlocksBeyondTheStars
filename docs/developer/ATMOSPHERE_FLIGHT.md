@@ -494,8 +494,6 @@ once, the fixed Earth.
 - A parked ship that must move finds open ground a little less often than a flying one, because its search stops after 16 chunks
   (55 of 80 places in a test instead of 65); otherwise it goes to a pad.
 - Water that was held back by the legs or the ramp does not start to flow by itself when the ship leaves, as with a hull.
-- When the server crashes while a pilot is in orbit after climbing from a body they never landed on, the next landing there misses its mission
-  booking.
 - `arena_nigra` has slightly different ground on the two sides of the north–south seam.
 
 ## When you add something
