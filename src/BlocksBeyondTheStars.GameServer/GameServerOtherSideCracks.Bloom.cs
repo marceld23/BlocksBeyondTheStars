@@ -148,7 +148,7 @@ public sealed partial class GameServer
     /// settlement, and neither the cell nor its ground was last touched by a player.</summary>
     private bool BloomAllowed(Vector3i cell, Vector3i ground)
         => !InAnyBaseZone(cell) && !IsProtectedStructureCell(cell) && !IsSettlementBlock(cell)
-           && !IsPlayerBuilt(cell) && !IsPlayerBuilt(ground);
+           && !GearKeepsFree(cell) && !IsPlayerBuilt(cell) && !IsPlayerBuilt(ground);
 
     private bool IsPlayerBuilt(Vector3i cell)
         => _repo.GetBlockAttribution(_world.LocationId, Shared.World.WorldConstants.CanonicalBlock(cell, _world.Circumference)) is { Owner.Length: > 0 };

@@ -387,7 +387,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        return !InShipInterior(cell) && !FluidDoorCells.Contains(WorldConstants.CanonicalBlock(cell, _world.Circumference))
+        return !InShipInterior(cell) && !GearKeepsFree(cell) && !FluidDoorCells.Contains(WorldConstants.CanonicalBlock(cell, _world.Circumference))
             && !CellOccupiedByBody(cell) && !RessawCrackProtected(cell, actor);
     }
 
