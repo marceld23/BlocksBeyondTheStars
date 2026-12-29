@@ -145,6 +145,16 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   faces and looks in a full village, the film in motion and its sound level); frame times, collider build times, Linux, macOS, browser and multiplayer are not checked; the speeder's item icon still
   shows a rounded blue pod.
 
+### 🌍 Turkish texts corrected by a contributor (#1417) — ✅ 2026-12-29, PR #4787 (locale texts, README and credits only)
+
+- ✅ **34 texts in `tr.json`** corrected by @sekkarous (#4787): wrong names ("mortar vine" for the harp vine, "potted plant" for the pitcher plant), words that do
+  not exist, "alien" written as "foreign", one formal address. Keys and placeholders are unchanged.
+- ✅ **Credits**: sekkarous stands in the README and on the in-game Credits screen in all 14 languages, under the GitHub name until another name is given.
+- Open: 17 older Turkish spots of the same kind (offered to the contributor in #4787) — the Guardian still called "Muhafız" (`npc.role.guardian`, `npc.role.police_guardian`,
+  `dlg.gds_settler.r_cool`, `srv.protect.core`, `ui.marker.guard_post`), alien still "yabancı" (`ui.worldopt.planet_enemies`, `minigame.glyph_decoder.title`, `minigame.glyph_decoder.card_desc`,
+  `ui.source.param.alien`, `ui.stamp.style.alien`), "Korolar Kulesi" in `planet.sounder_world.desc`, plain "köprü" for a ship's bridge (`ship.thunderbolt.desc`,
+  `blueprint.ship_thunderbolt.desc`), the tractor beam (`space.tractor.out_of_range`, `blueprint.tractor_beam.desc`), "radyoyla" in `ui.character.people_empty`, `item.ressaw_drill.name`.
+
 ### 🚀 Evening reports: a cruiser made of blocks, a harder Guardian giant, police at night, keys for every door, an own bed, own worlds online, giant trees and water from the side (#4728, #4729, #4731–#4750) — ✅ 2026-12-28 (PR #4751, `23aca5267`), released in v2026.12.29 (client + shaders + Client.Core + Shared + server + WorldHost + data + tests + docs; new and changed texts in 14 languages; optional save and message fields only, no block, terrain, save-version or protocol change, works in existing worlds)
 
 - ✅ **The open side of water is closed over its whole depth (#4728, 2026-12-28)**: where water ends at air, a dry plant or a dry form, every layer has its side now, also with sea grass, kelp, a lily

@@ -306,6 +306,7 @@ Community contributions we're grateful for:
 - **Mathias** ([@maTzko13](https://github.com/maTzko13)) — found why the Linux AppImage could not start at all (the launcher lost its execute bit in the release pipeline), with cause, fix and a player workaround ([#3451](https://github.com/marceld23/BlocksBeyondTheStars/issues/3451))
 - **[@ChrissiD](https://github.com/ChrissiD)** — macOS development: found why pressing Play in the Unity Editor on a Mac ended in a fatal dialog instead of the game (the working-directory pin that only player builds need), with cause and fix ([#4390](https://github.com/marceld23/BlocksBeyondTheStars/issues/4390), [#4391](https://github.com/marceld23/BlocksBeyondTheStars/pull/4391))
 - **Джон Сандей** — Russian localization: polished the main menu texts ([#4691](https://github.com/marceld23/BlocksBeyondTheStars/issues/4691))
+- **[@sekkarous](https://github.com/sekkarous)** — Turkish localization: corrected 34 texts, from names that meant something else entirely (the harp vine was a "mortar vine") to words that do not exist ([#4787](https://github.com/marceld23/BlocksBeyondTheStars/pull/4787))
 
 **Playtesters** — hands-on testers whose feedback shaped the game:
 
