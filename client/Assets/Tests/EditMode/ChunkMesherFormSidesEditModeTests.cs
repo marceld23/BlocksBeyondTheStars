@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Client;
+using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -121,26 +122,80 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             second.Release();
         }
 
-        /// <summary>Heaps of cubes, glass and forms in every orientation, half of them over a chunk border: from outside one never sees
-        /// the back of a face, not even along the cut edges.</summary>
+        /// <summary>A painted form is its own surface and closes nothing: the cubes around it and the slab itself keep their faces.</summary>
         [Test]
-        public void NoHeap_HasAHoleToLookThrough()
+        public void APaintedSlab_ClosesNothing()
+        {
+            int painted = ShapeCode.WithDesign(Form(BlockShape.Slab), DesignId);
+            var data = new Scene().Put(5, 4, 5, "stone").Put(5, 5, 5, "bricks", painted).Put(6, 5, 5, "stone").Build();
+            Assert.That(AreaInPlane(Drawn(data), 1, 5f, 5, 5), Is.GreaterThan(0.7f), "the top of the cube below it");
+            Assert.That(AreaInPlane(Drawn(data), 0, 6f, 5, 5), Is.GreaterThan(0.7f), "the side of the cube beside it");
+            Assert.That(AreaInPlane(Painted(data), 1, 5f, 5, 5), Is.EqualTo(1f).Within(1e-4f), "its own underside");
+            Assert.That(AreaInPlane(Painted(data), 0, 6f, 5, 5), Is.EqualTo(0.5f).Within(1e-4f), "its own side");
+            data.Release();
+        }
+
+        /// <summary>Natural ground is drawn in steps on a planet: a slope or a slab closes the step beside it like a cube.</summary>
+        [Test]
+        public void ASlabOnNaturalGround_LeavesNothingBetweenThem()
+        {
+            using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.High, true))
+            {
+                var data = new Scene().Put(5, 4, 5, "stone").Put(5, 5, 5, "bricks", Form(BlockShape.Slab)).Build(0, terrainForms: true);
+                Assert.That(AreaInPlane(Drawn(data), 1, 5f, 5, 5), Is.EqualTo(0f).Within(0.02f));
+                Assert.That(AreaInPlane(Collider(data), 1, 5f, 5, 5), Is.Zero);
+                data.Release();
+            }
+        }
+
+        /// <summary>Heaps of cubes, glass and forms in every orientation, half of them over a chunk border: from outside one never sees
+        /// the back of a face, not even along the cut edges. The same as a ship is built (<paramref name="painted"/>).</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NoHeap_HasAHoleToLookThrough(bool painted)
         {
             var random = new System.Random(4808);
             for (int i = 0; i < 20; i++)
             {
                 int x0 = i % 2 == 0 ? 5 : 13;
-                var scene = Heap(random, x0);
-                var mesh = new List<Triangle>();
-                for (int chunk = 0; chunk < 2; chunk++)
-                {
-                    var data = scene.Build(chunk);
-                    mesh.AddRange(Drawn(data, chunk * 16f));
-                    data.Release();
-                }
-
+                var scene = Heap(random, x0, painted ? "steel_wall" : "iron_wall"); // painted iron wears raised panels that are open below
+                var mesh = BothChunks(scene, false, painted ? _ => new Color(0.2f, 0.4f, 0.8f) : (System.Func<BlockId, Color>)null);
                 Assert.That(RaysIntoABack(mesh, random, x0, 300), Is.Zero, $"heap {i}");
             }
+        }
+
+        /// <summary>The same with natural ground, which is drawn in steps with cut edges of their own.</summary>
+        [Test]
+        public void FormsOnNaturalGround_LeaveNoHoleToLookThrough()
+        {
+            var random = new System.Random(4808);
+            using (new ChunkMesherTierGoldenEditModeTests.TierScope(QualityPreset.High, true))
+            {
+                int stepped = 0;
+                for (int i = 0; i < 30; i++)
+                {
+                    int x0 = i % 2 == 0 ? 5 : 13;
+                    var scene = Ground(random, x0);
+                    var mesh = BothChunks(scene, true, null);
+                    stepped += mesh.Count != BothChunks(scene, false, null).Count ? 1 : 0;
+                    Assert.That(RaysIntoABack(mesh, random, x0, 300), Is.Zero, $"ground {i}");
+                }
+
+                Assert.That(stepped, Is.GreaterThan(10), "the ground is drawn in steps");
+            }
+        }
+
+        private static List<Triangle> BothChunks(Scene scene, bool terrainForms, System.Func<BlockId, Color> paintTint)
+        {
+            var mesh = new List<Triangle>();
+            for (int chunk = 0; chunk < 2; chunk++)
+            {
+                var data = scene.Build(chunk, terrainForms, paintTint);
+                mesh.AddRange(Drawn(data, chunk * 16f));
+                data.Release();
+            }
+
+            return mesh;
         }
     }
 }

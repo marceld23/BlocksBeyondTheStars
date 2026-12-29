@@ -309,7 +309,7 @@ namespace BlocksBeyondTheStars.Client
             Rect designRect, bool isWood, bool transparent, float leafFlag, Color paint)
         {
             int wx = cell.Wx, wy = cell.Wy, wz = cell.Wz;
-            FormLight(ctx, in cell, out float shSky, out Vector3 shBl, out Vector3 shBlDir); // ChunkMesher.FormSides.cs
+            FormLight(ctx, in cell, out float shSky, out Vector3 shBl, out Vector3 shBlDir, out int openSides); // ChunkMesher.FormSides.cs
             int formKey = FormSides.KeyOf(shapeDesc), hiddenSides = 0;
             if (formKey >= 0)
             {
@@ -321,8 +321,9 @@ namespace BlocksBeyondTheStars.Client
             float shTintMode = designId != 0 ? 0f : cell.Dyed ? 3f : isWood ? 4f : cell.FloraTinted ? 1f : painted ? 2f : 0f; // matches the cubes
             // #3287: a shaped see-through block (a glass stair or sphere) goes to the transparent submesh like a glass cube
             // does, and clear glass keeps its clear-pane code — otherwise it would be drawn opaque.
-            int firstPane = data.TransparentTris.Count, firstVert = data.Verts.Count;
-            AddShapedBlock(data.Verts, designId != 0 ? data.PaintTris : transparent ? data.TransparentTris : data.OpaqueTris, data.ColliderTris,
+            var tris = designId != 0 ? data.PaintTris : transparent ? data.TransparentTris : data.OpaqueTris;
+            int firstPane = data.TransparentTris.Count, firstVert = data.Verts.Count, firstTri = tris.Count;
+            AddShapedBlock(data.Verts, tris, data.ColliderTris,
                 data.ColliderVerts, data.Colors, data.Uvs, data.Tangents, data.SkyUv, data.LeafUv, data.BlockLight, data.BlockLightDir,
                 ShapeCode.ShapeOf(shapeDesc), ShapeCode.OrientationOf(shapeDesc), ShapeCode.UpFaceOf(shapeDesc), cell.Local,
                 designId != 0 ? designRect : cell.Uv,
@@ -333,6 +334,11 @@ namespace BlocksBeyondTheStars.Client
                 colourSlots: designId == 0 && !transparent, // Painted and see-through forms as today
                 softEdges: ctx.SoftEdges, // #4304: the build's tier, not the preset of the moment
                 hiddenSides: hiddenSides, collides: formKey < 0);
+            if (openSides != 0)
+            {
+                LightCoveredForm(data, ctx.Light, in cell, tris, firstTri, openSides, lamps: !transparent || designId != 0);
+            }
+
             LightShapedPane(data, ctx.Light, in cell, firstPane);
             if (!transparent || designId != 0)
             {

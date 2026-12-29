@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using UnityEngine;
 
@@ -119,17 +120,19 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>
-        /// The light of a building form: that of the cell above it. Under a closed cell that one is dark, and a slope under an eave
-        /// or a slab under a floor stood there black: such a form takes the brightest daylight and the brightest lamp light of the
-        /// open cells beside and below it.
+        /// The light of a building form: that of the cell above it. Under a closed cell that one is dark, and a slope under an eave or
+        /// a slab under a floor stood there black. <paramref name="open"/> then names the open neighbours (one bit per index of
+        /// <see cref="Faces"/>; 0 = the cell above is open, or no cell is), <see cref="LightCoveredForm"/> gives each face its own light, and what
+        /// comes out here is for what looks at no open side: the brightest lamp light, and daylight up to the shade's.
         /// </summary>
-        private static void FormLight(MeshBuild ctx, in MeshCell cell, out float sky, out Vector3 bl, out Vector3 blDir)
+        private static void FormLight(MeshBuild ctx, in MeshCell cell, out float sky, out Vector3 bl, out Vector3 blDir, out int open)
         {
             var light = ctx.Light;
             int wx = cell.Wx, wy = cell.Wy, wz = cell.Wz;
             sky = light.Skylight(wx, wy + 1, wz);
             bl = light.BlockLightAt(wx, wy + 1, wz);
             blDir = light.BlockLightDirAt(wx, wy + 1, wz);
+            open = 0;
             if (ctx.Traits.ExposesOpaqueFace(ctx.World(wx, wy + 1, wz)))
             {
                 return;
@@ -138,22 +141,62 @@ namespace BlocksBeyondTheStars.Client
             for (int f = 1; f < Faces.Length; f++)
             {
                 var dir = Faces[f];
-                int nx = wx + dir.X, ny = wy + dir.Y, nz = wz + dir.Z;
-                if (!ctx.Traits.ExposesOpaqueFace(ctx.World(nx, ny, nz)))
-                {
-                    continue;
-                }
+                open |= ctx.Traits.ExposesOpaqueFace(ctx.World(wx + dir.X, wy + dir.Y, wz + dir.Z)) ? 1 << f : 0;
+            }
 
-                sky = Mathf.Max(sky, light.Skylight(nx, ny, nz));
-                Vector3 lamp = light.BlockLightAt(nx, ny, nz);
-                if (lamp.sqrMagnitude > bl.sqrMagnitude)
-                {
-                    bl = lamp;
-                    blDir = light.BlockLightDirAt(nx, ny, nz);
-                }
+            ChamferLight(light, open, new Vector3i(wx, wy, wz), out float brightest, out Vector3 lamp, out Vector3 lampDir);
+            sky = Mathf.Max(sky, Mathf.Min(brightest, SkylightRules.ShadeFloor));
+            if (lamp.sqrMagnitude > bl.sqrMagnitude)
+            {
+                bl = lamp;
+                blDir = lampDir;
             }
         }
 
+        /// <summary>
+        /// Gives each face of a covered form the light of the <paramref name="open"/> neighbours it looks toward (<see cref="ChamferLight"/>):
+        /// one light for the whole form would carry the lamps of a room to the outside of its wall. A face that looks at none, as
+        /// the top of a slab under a floor, takes the brightest. A face that looks up borrows no more daylight than shade has: rain
+        /// and snow lie where the skylight is above <see cref="SkylightRules.ShadeFloor"/>. <paramref name="lamps"/> false = the lamp
+        /// light comes from elsewhere (a pane).
+        /// </summary>
+        private static void LightCoveredForm(ChunkMeshData data, MeshLight light, in MeshCell cell, List<int> tris, int firstIndex, int open,
+            bool lamps)
+        {
+            var at = new Vector3i(cell.Wx, cell.Wy, cell.Wz);
+            float above = light.Skylight(at.X, at.Y + 1, at.Z);
+            for (int t = firstIndex; t + 2 < tris.Count; t += 3)
+            {
+                Vector3 a = data.Verts[tris[t]];
+                Vector3 n = Vector3.Cross(data.Verts[tris[t + 1]] - a, data.Verts[tris[t + 2]] - a).normalized;
+                int toward = 0;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    toward |= Mathf.Abs(n[axis]) > 0.01f ? 1 << FaceIndexFor(axis, n[axis] > 0f ? 1 : -1) : 0;
+                }
+
+                toward &= open;
+                ChamferLight(light, toward != 0 ? toward : open, at, out float sky, out Vector3 bl, out Vector3 blDir);
+                if (n.y > 0.01f)
+                {
+                    sky = Mathf.Max(above, Mathf.Min(sky, SkylightRules.ShadeFloor));
+                }
+                else if (toward == 0)
+                {
+                    sky = Mathf.Max(above, sky);
+                }
+
+                for (int k = t; k < t + 3; k++)
+                {
+                    data.SkyUv[tris[k]] = new Vector2(sky, data.SkyUv[tris[k]].y);
+                    if (lamps && toward != 0)
+                    {
+                        data.BlockLight[tris[k]] = bl;
+                        data.BlockLightDir[tris[k]] = blDir;
+                    }
+                }
+            }
+        }
         /// <summary>Puts the joined collision faces of the building forms into the collision mesh.</summary>
         private static void EmitFormColliderRuns(FormColliderRuns runs, List<Vector3> colliderVerts, List<int> colliderTris)
         {

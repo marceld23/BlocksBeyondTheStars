@@ -54,6 +54,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             s_content = null;
         }
 
+        /// <summary>The one painted design the scenes know (#819).</summary>
+        protected const int DesignId = 5;
+
         protected static int Form(BlockShape shape, int yaw = 0, int up = 0) => ShapeCode.Pack(shape, yaw, up);
 
         /// <summary>Two chunks side by side; everything else is not loaded and reads as air.</summary>
@@ -80,9 +83,12 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             private ChunkData At(int x, int y, int z)
                 => x < 0 || x > 31 || y < 0 || y > 15 || z < 0 || z > 15 || (SecondMissing && x > 15) ? null : _chunks[x >> 4];
 
-            public ChunkMeshData Build(int chunk = 0)
+            /// <summary><paramref name="terrainForms"/> = as a planet is streamed (the steps of the natural ground, inside a TierScope);
+            /// <paramref name="paintTint"/> = as a ship is built.</summary>
+            public ChunkMeshData Build(int chunk = 0, bool terrainForms = false, System.Func<BlockId, Color> paintTint = null)
                 => ChunkMesher.BuildGeometry(_chunks[chunk], Content, (x, y, z) => At(x, y, z)?.Get(x & 15, y, z) ?? BlockId.Air, Atlas,
-                    worldShape: (x, y, z) => At(x, y, z)?.GetShape(x & 15, y, z) ?? 0);
+                    worldShape: (x, y, z) => At(x, y, z)?.GetShape(x & 15, y, z) ?? 0, paintTint: paintTint,
+                    designUv: id => id == DesignId ? new Rect(0.25f, 0.5f, 0.125f, 0.125f) : (Rect?)null, terrainForms: terrainForms);
         }
 
         protected struct Triangle
@@ -94,6 +100,8 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         }
 
         protected static List<Triangle> Drawn(ChunkMeshData data, float shift = 0f) => Triangles(data.Verts, data.OpaqueTris, shift);
+
+        protected static List<Triangle> Painted(ChunkMeshData data) => Triangles(data.Verts, data.PaintTris, 0f);
 
         protected static List<Triangle> Collider(ChunkMeshData data, float shift = 0f) => Triangles(data.ColliderVerts, data.ColliderTris, shift);
 
@@ -178,9 +186,9 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         };
 
         /// <summary>A heap of cubes and forms in every orientation, 6 × 6 × 6 cells from (x0, 5, 5).</summary>
-        protected static Scene Heap(System.Random random, int x0)
+        protected static Scene Heap(System.Random random, int x0, string metal = "iron_wall")
         {
-            string[] blocks = { "stone", "wood_planks", "bricks", "iron_wall" };
+            string[] blocks = { "stone", "wood_planks", "bricks", metal };
             var scene = new Scene();
             for (int x = x0; x < x0 + 6; x++)
             for (int y = 5; y < 11; y++)
@@ -196,6 +204,29 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 else if (roll < 74)
                 {
                     scene.Put(x, y, z, "glass");
+                }
+            }
+
+            return scene;
+        }
+
+        /// <summary>Natural stone in terraces, with slopes, slabs and panels on it and beside it, in the cells of a
+        /// <see cref="Heap"/>.</summary>
+        protected static Scene Ground(System.Random random, int x0)
+        {
+            var scene = new Scene();
+            for (int x = 0; x < 6; x++)
+            for (int z = 0; z < 6; z++)
+            {
+                int top = 1 + ((x / 2) + (z / 3) + random.Next(2));
+                for (int y = 0; y < 6; y++)
+                {
+                    bool natural = y < top && random.Next(8) != 0;
+                    if (natural || (y < top + 2 && random.Next(3) == 0))
+                    {
+                        int form = Form(Forms[random.Next(6)], random.Next(4), random.Next(6));
+                        scene.Put(x0 + x, 5 + y, 5 + z, natural || random.Next(2) == 0 ? "stone" : "bricks", natural ? 0 : form);
+                    }
                 }
             }
 
