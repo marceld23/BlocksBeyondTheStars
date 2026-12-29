@@ -165,10 +165,7 @@ public sealed partial class GameServer
             yield break;
         }
 
-        // Every record of this body is replayed: index 0 is the rolled landmark, higher ones an admin stamped by hand. #3980: the
-        // given places' records (GivenLandmarkIndexBase on) are the structures stage's first stamper's (GameServerGivenPlaces.cs).
-        var records = _meta.Placements.Where(r => r.LocationId == _world.LocationId && r.Kind == LandmarkRules.RecordKind && !IsGivenLandmarkIndex(r.Index))
-            .OrderBy(r => r.Index).ToList();
+        var records = LandmarkRecordsHere();
         if (records.Count > 0)
         {
             foreach (string cut in ReplayLandmarks(planet, records, pace))
@@ -211,6 +208,13 @@ public sealed partial class GameServer
             yield return cut;
         }
     }
+
+    /// <summary>The body's landmark records, every one of which is replayed: index 0 is the rolled landmark, higher ones an admin
+    /// stamped by hand. #3980: the given places' records (GivenLandmarkIndexBase on) are the structures stage's first stamper's
+    /// (GameServerGivenPlaces.cs).</summary>
+    private List<StructurePlacementRecord> LandmarkRecordsHere()
+        => _meta.Placements.Where(r => r.LocationId == _world.LocationId && r.Kind == LandmarkRules.RecordKind && !IsGivenLandmarkIndex(r.Index))
+            .OrderBy(r => r.Index).ToList();
 
     /// <summary>Puts back every landmark the body has a record of, and plans what a crash left unrecorded.</summary>
     private IEnumerable<string> ReplayLandmarks(PlanetType planet, List<StructurePlacementRecord> records, WorldLoadPace pace)
@@ -261,13 +265,7 @@ public sealed partial class GameServer
 
             var template = PickLandmark(candidates, attempt == 0 ? "landmark:pick:" + body
                 : "landmark:pick:" + body + ":" + attempt.ToString(CultureInfo.InvariantCulture));
-            var plan = new LandmarkPlan
-            {
-                Template = template,
-                Seed = unchecked((long)StableHashing.Mixed("landmark:" + body, _meta.Seed)),
-                Turns = template.IsSource ? 0 : StableHashing.Index("landmark:turn:" + body, _meta.Seed, 4), // #3518: an entry stands as built
-                Fresh = true,
-            };
+            var plan = FreshLandmarkPlan(body, template);
             foreach (string cut in BuildLandmarkLayout(plan, pace))
             {
                 yield return cut;
@@ -299,6 +297,15 @@ public sealed partial class GameServer
 
         ReportStamp(LandmarkRules.RecordKind, 1, 0);
     }
+
+    /// <summary>The plan of a landmark picked now, with the body's own seed and turn; it has no layout and no seat yet.</summary>
+    private LandmarkPlan FreshLandmarkPlan(string body, StructureTemplate template) => new()
+    {
+        Template = template,
+        Seed = unchecked((long)StableHashing.Mixed("landmark:" + body, _meta.Seed)),
+        Turns = template.IsSource ? 0 : StableHashing.Index("landmark:turn:" + body, _meta.Seed, 4), // #3518: an entry stands as built
+        Fresh = true,
+    };
 
     /// <summary>The landmarks the body may carry: those of its type that fit it, then the generator entries.</summary>
     private List<StructureTemplate> LandmarkCandidates(PlanetType planet, bool restricted)

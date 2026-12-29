@@ -204,6 +204,66 @@ public sealed class WorldLoadSystemTests : IDisposable
         Assert.Equal(anotherHeadsThere, ReferenceEquals(job, arena.Loads.Find(body)!.Preparation));
     }
 
+    /// <summary>A pilot dives at one body, turns away and dives at another: the second is calculated now, although somebody else still
+    /// heads for the first.</summary>
+    [Fact]
+    public void TurnedAway_AndDivedAtAnotherBody_ThatOneIsCalculatedFirst()
+    {
+        using var arena = Uncalculated(47894031, workers: 0);
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string first = BodyNearby(arena, 0), second = BodyNearby(arena, 1);
+        arena.Server.BodyPrewarmForTest.Wish(ben.State.PlayerId, first);
+        Enter(ada, first);
+        Assert.True(arena.Loads.Begin(first));
+        arena.Tick();
+        var left = arena.Loads.Find(first)!.Preparation!;
+        Assert.False(left.Done);
+
+        ada.Flight.Clear();
+        arena.Loads.Cancel(first);
+        Enter(ada, second);
+        Assert.True(arena.Loads.Begin(second));
+        var wanted = arena.Loads.Find(second)!.Preparation!;
+        (int leftSlices, int wantedSlices) = (left.Slices, wanted.Slices);
+        arena.Tick();
+        Assert.Equal(leftSlices, left.Slices);
+        Assert.True(wanted.Slices > wantedSlices);
+        Assert.False(left.Cancelled); // the other pilot still heads there
+    }
+
+    /// <summary>Another pilot dives into the same body, or waits for its pad list: the calculation goes on for them.</summary>
+    [Theory]
+    [InlineData(47894041, true)]
+    [InlineData(47894042, false)]
+    public void TurnedAway_TheCalculationGoesOn_ForWhoeverStillWaits(long seed, bool dives)
+    {
+        using var arena = Uncalculated(seed, workers: 0);
+        var ada = Pilot("Ada", arena);
+        var ben = Pilot("Ben", arena);
+        string body = BodyNearby(arena, 0);
+        Enter(ada, body);
+        Assert.True(arena.Loads.Begin(body));
+        if (dives)
+        {
+            Enter(ben, body);
+        }
+        else
+        {
+            Assert.True(arena.Server.BodyPrewarmForTest.Park(ben, body, body));
+        }
+
+        arena.Tick();
+        var job = arena.Loads.Find(body)!.Preparation!;
+        ada.Flight.Clear();
+        arena.Loads.Cancel(body);
+        int slices = job.Slices;
+        arena.Tick();
+        Assert.Equal(dives, job.Waiting);
+        Assert.False(job.Cancelled);
+        Assert.True(job.Slices > slices);
+    }
+
     [Fact]
     public void ALoadNobodyEnters_GivesWayToTheNext_AndItsCalculationWaitsForNobody()
     {
