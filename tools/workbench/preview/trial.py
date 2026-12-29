@@ -4,9 +4,10 @@
   uv run --no-project python tools/workbench/preview/trial.py my-look -What ships -Only scout,courier + -What npc
   uv run --no-project python tools/workbench/preview/trial.py my-film -What intro -Only 17-24 -Aspects 16:9
 
-This worktree is only read. Before the run its changed and new files are mirrored into the preview worktree (only what differs, so Unity
-imports little). -Sync is added by itself when something outside client/ changed. One trial at a time (file lock); the Unity run waits in the
-shared queue by itself. Pictures and contact sheets: artifacts/previews/<who>/ of the main checkout (git-ignored).
+This worktree is only read. Before the run the preview worktree goes to its commit, and its changed and new files are mirrored there (only
+what differs, so Unity imports little). -Sync is added by itself when the commit or something outside client/ changed. One trial at a time
+(file lock), so workers with different worktrees take turns; the Unity run waits in the shared queue by itself (BBTS_QUEUE names another copy of job_queue.py).
+Pictures and contact sheets: artifacts/previews/<who>/ of the main checkout (git-ignored).
 
 The preview worktree is <main checkout>-preview beside the main checkout (BBTS_PREVIEW_WORKTREE overrides it). It belongs to this tool:
 whatever is changed there by hand may be overwritten.
@@ -42,24 +43,42 @@ def say(text):
 
 
 def ready():
-    """The preview worktree exists and stands on the same commit; otherwise says what to do."""
-    head = git(SOURCE, "rev-parse", "HEAD")[0]
+    """The preview worktree exists; otherwise says what to do."""
     if not PREVIEW.exists():
         print(f"There is no preview worktree yet. Create it once (its first Unity import takes a while):\n"
-              f"  git worktree add --detach {PREVIEW.as_posix()} {head}\n"
+              f"  git worktree add --detach {PREVIEW.as_posix()} {git(SOURCE, 'rev-parse', 'HEAD')[0]}\n"
               f"Copying client/Library from a worktree that has one saves most of the import.")
-        return False
-    if git(PREVIEW, "rev-parse", "HEAD")[0] != head:
-        print(f"The preview worktree stands on another commit. It belongs to this tool; bring it over with\n"
-              f"  git -C {PREVIEW.as_posix()} checkout --detach {head}\n"
-              f"(files of the last trial that stand in the way can be restored or deleted there first).")
         return False
     return True
 
 
+def take_back(files):
+    """Files of an earlier trial go back to the commit of the preview worktree; those it does not have are deleted."""
+    known = set(git(PREVIEW, "ls-files"))
+    back = [f for f in files if f in known]
+    if back:
+        subprocess.run(["git", "-C", str(PREVIEW), "checkout", "-q", "HEAD", "--pathspec-from-file=-"], check=True, input="\n".join(back),
+                       text=True, encoding="utf-8")
+    for f in set(files) - known:
+        (PREVIEW / f).unlink(missing_ok=True)
+
+
+def same_commit(state):
+    """The preview worktree goes to the commit of this one, whoever took the last trial."""
+    head = git(SOURCE, "rev-parse", "HEAD")[0]
+    if git(PREVIEW, "rev-parse", "HEAD")[0] == head:
+        return state
+    take_back(state["files"])
+    subprocess.run(["git", "-C", str(PREVIEW), "checkout", "-q", "--detach", head], check=True)
+    say(f"preview worktree now on {head[:9]}")
+    state = {"files": [], "sync": True}
+    STATE.write_text(json.dumps(state), encoding="utf-8")
+    return state
+
+
 def mirror():
     """Brings the preview worktree to the state of this one; returns True when something outside client/ changed since the last sync."""
-    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"files": [], "sync": True}
+    state = same_commit(json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"files": [], "sync": True})
     want = set(git(SOURCE, "diff", "--name-only", "--diff-filter=AMT", "HEAD")) | set(git(SOURCE, "ls-files", "-o", "--exclude-standard"))
     want = {f for f in want if "ZzPreviewTool" not in f and not f.startswith("tools/workbench/")}
     gone = set(git(SOURCE, "diff", "--name-only", "--diff-filter=D", "HEAD"))
@@ -76,12 +95,9 @@ def mirror():
         if (PREVIEW / f).exists():
             (PREVIEW / f).unlink()
             changed.append(f)
-    for f in sorted(set(state["files"]) - want - gone):  # taken back since the last trial
-        if git(PREVIEW, "ls-files", "--", f):
-            subprocess.run(["git", "-C", str(PREVIEW), "checkout", "-q", "HEAD", "--", f], check=True)
-        else:
-            (PREVIEW / f).unlink(missing_ok=True)
-        changed.append(f)
+    old = sorted(set(state["files"]) - want - gone)  # taken back here since the last trial
+    take_back(old)
+    changed += old
     sync = state["sync"] or any(not f.startswith("client/Assets/") for f in changed)
     STATE.write_text(json.dumps({"files": sorted(want | gone), "sync": sync}), encoding="utf-8")
     say(f"mirrored: {len(changed)} of {len(want) + len(gone)} files differed, sync {'yes' if sync else 'no'}")
