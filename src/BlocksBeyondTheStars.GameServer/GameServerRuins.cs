@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
@@ -25,7 +26,7 @@ public sealed partial class GameServer
 {
     private bool _ruinsStamped { get => _worlds.Active.RuinsStamped; set => _worlds.Active.RuinsStamped = value; }
 
-    private void StampRuins()
+    private IEnumerable<string> StampRuins(WorldLoadPace pace)
     {
         if (_ruinsStamped || FeatureStamped("ruins"))
         {
@@ -39,7 +40,7 @@ public sealed partial class GameServer
             }
 
             _ruinsStamped = true;
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
@@ -48,7 +49,7 @@ public sealed partial class GameServer
         // shipped condition (#3517, data/structure_types.json).
         if (!StructureConditionsHold(StructureTypeRules.Ruin, planet))
         {
-            return;
+            yield break;
         }
 
         // Ruins ride the same "structures frequency" world option as settlements (Off ⇒ none), but unlike
@@ -56,7 +57,7 @@ public sealed partial class GameServer
         double factor = _meta.Description.Settlements.StructureFactor();
         if (factor <= 0)
         {
-            return;
+            yield break;
         }
 
         _ruinsStamped = true;
@@ -75,7 +76,7 @@ public sealed partial class GameServer
         count = PinnedCount(RuinRecordKind, System.Math.Min(rules.Cap, (int)System.Math.Round(count * System.Math.Clamp(factor, 0.0, 2.0))));
         if (count <= 0)
         {
-            return;
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -108,6 +109,11 @@ public sealed partial class GameServer
 
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a ruin";
+            }
+
             long instSeed = rSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
 
@@ -126,13 +132,22 @@ public sealed partial class GameServer
             string seat = "legacy";
             if (_worlds.Active.VirginAtLoad)
             {
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
-                        wantIsland: false, SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin), avoidPlayerEdits: false,
-                        out origin, out groundY, out onIsland, out seat, siteKind: StructureTypeRules.Ruin))
+                var find = new SeatSearch(structure, RngFor(instSeed, "search"), reserved, SeatPolicyOf(StructureTypeRules.Ruin, SeatPolicy.Ruin))
+                {
+                    SiteKind = StructureTypeRules.Ruin,
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
                 {
                     RecordPlacementSkip(RuinRecordKind, i);
                     continue;
                 }
+
+                (origin, groundY, onIsland, seat) = find;
 
                 ReserveSiteGround(StructureTypeRules.Ruin, structure.Width, structure.Length, origin, groundY, seat); // #3569
             }
@@ -168,17 +183,14 @@ public sealed partial class GameServer
         ReportStamp("ruin", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
-        // Stamp every ruin's voxels in one transaction (same path as settlements).
-        _repo.RunInTransaction(() =>
+        // Every ruin's voxels (same path as settlements).
+        foreach (string cut in InTransactions(placed.SelectMany(p => StampSettlementBlocks(p, surface, pace))))
         {
-            foreach (var p in placed)
-            {
-                StampSettlementBlocks(p, surface);
-            }
-        });
+            yield return cut;
+        }
 
         // Ruins are NOT registered as structures — they are just terrain now. Only their loot caches need
         // recording (idempotent via GeneratedLoot), so the rubble can be scavenged.

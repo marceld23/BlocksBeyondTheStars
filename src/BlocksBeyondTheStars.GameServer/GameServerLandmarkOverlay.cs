@@ -136,30 +136,49 @@ public sealed partial class GameServer
 
     private readonly HashSet<string> _warnedOverlays = new(System.StringComparer.Ordinal);
 
-    /// <summary>Stamps a landmark as its structure overlay (inside the caller's transaction): collect, store, apply, then the
-    /// rows for the cells that carried an edit. Returns the overlay's cells — 0 when a blob is already stored under the key
-    /// (stored before a crash cut the feature mark short: its cells already load with every chunk).</summary>
-    private int StampLandmarkOverlay(LandmarkInstance lm, string seat, string key)
+    /// <summary>Stamps a landmark as its structure overlay (inside the caller's transactions): collect, then store and apply. Counts
+    /// the overlay's cells — none when a blob is already stored under the key (stored before a crash cut the feature mark short:
+    /// its cells already load with every chunk).</summary>
+    private IEnumerable<string> StampLandmarkOverlay(LandmarkInstance lm, string seat, string key, Outcome<int> cells, WorldLoadPace pace)
     {
         if (_world.HasStructureOverlay(key))
         {
-            return 0;
+            yield break;
         }
 
         var sink = new OverlayCellSink(_world);
-        WriteLandmarkCells(sink, lm, seat);
-        return StoreStructureOverlay(key, sink);
+        foreach (string cut in WriteLandmarkCells(sink, lm, seat, new Outcome<int>(), pace))
+        {
+            yield return cut;
+        }
+
+        foreach (string cut in StoreStructureOverlay(key, sink, cells, pace))
+        {
+            yield return cut;
+        }
     }
 
-    /// <summary>Stores what an overlay sink collected under <paramref name="key"/> (inside the caller's transaction), hands it to
-    /// the world (the resident chunks get its cells at once and are re-streamed) and gives the cells that carried an edit their
-    /// row. Returns the overlay's cells. Shared by the landmarks and the metropolises (#3983).</summary>
-    private int StoreStructureOverlay(string key, OverlayCellSink sink)
+    /// <summary>Stores what an overlay sink collected under <paramref name="key"/> (inside the caller's transactions): gives the cells
+    /// that carried an edit their row, then stores the blob and hands it to the world (the resident chunks get its cells at once
+    /// and are re-streamed). The blob comes last: whoever finds it finds everything. Counts the overlay's cells. Shared by the
+    /// landmarks and the metropolises (#3983).</summary>
+    private IEnumerable<string> StoreStructureOverlay(string key, OverlayCellSink sink, Outcome<int> cells, WorldLoadPace pace)
     {
-        var overlay = sink.Cells.Build();
+        var chunks = new List<StructureOverlayChunk>();
+        foreach (var chunk in sink.Cells.BuildChunks())
+        {
+            chunks.Add(chunk);
+            OverrideEditsUnder(chunk);
+            if (pace.Due)
+            {
+                yield return "packing a big building";
+            }
+        }
+
+        var overlay = new StructureOverlay(chunks);
         _repo.SaveStructureOverlay(new StoredStructureOverlay { Planet = _world.LocationId, Key = key, Data = overlay.Encode() });
         var resident = _world.AddStructureOverlay(key, overlay);
-        OverrideEditsUnderOverlay(overlay);
+
         foreach (var session in JoinedInActiveWorld())
         {
             foreach (var coord in resident)
@@ -168,32 +187,29 @@ public sealed partial class GameServer
             }
         }
 
-        return overlay.CellCount;
+        cells.Value = overlay.CellCount;
     }
 
     /// <summary>A cell of the overlay that already carries a block edit — an admin's stamp over something built — gets a row
     /// with the overlay's cell: the edits apply over the overlay, and the cell-by-cell stamp overwrote that edit. A row that
     /// already holds the cell's block, dye, glow and shape is left as it is, like <see cref="ServerWorld.SetBlock"/> leaves
     /// it. One edit query per chunk of the overlay; on a fresh body every one comes back empty.</summary>
-    private void OverrideEditsUnderOverlay(StructureOverlay overlay)
+    private void OverrideEditsUnder(StructureOverlayChunk chunk)
     {
-        foreach (var chunk in overlay.Chunks)
+        foreach (var edit in _repo.LoadChunkEdits(_world.LocationId, chunk.Coord))
         {
-            foreach (var edit in _repo.LoadChunkEdits(_world.LocationId, chunk.Coord))
+            var l = WorldConstants.WorldToLocal(edit.WorldPosition);
+            int run = chunk.FindRun(WorldConstants.LocalIndex(l.X, l.Y, l.Z));
+            if (run < 0)
             {
-                var l = WorldConstants.WorldToLocal(edit.WorldPosition);
-                int run = chunk.FindRun(WorldConstants.LocalIndex(l.X, l.Y, l.Z));
-                if (run < 0)
-                {
-                    continue; // not a cell of the landmark
-                }
+                continue; // not a cell of the landmark
+            }
 
-                ushort block = chunk.RunBlock(run);
-                var (tint, glow, shape) = chunk.RunExtras(run);
-                if (edit.Block != block || (edit.Tint & 0xFFFFFF) != tint || (edit.Glow & 0xFFFFFF) != glow || edit.Shape != shape)
-                {
-                    _repo.SetBlock(_world.LocationId, edit.WorldPosition, block, tint, glow, shape);
-                }
+            ushort block = chunk.RunBlock(run);
+            var (tint, glow, shape) = chunk.RunExtras(run);
+            if (edit.Block != block || (edit.Tint & 0xFFFFFF) != tint || (edit.Glow & 0xFFFFFF) != glow || edit.Shape != shape)
+            {
+                _repo.SetBlock(_world.LocationId, edit.WorldPosition, block, tint, glow, shape);
             }
         }
     }

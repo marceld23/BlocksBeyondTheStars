@@ -83,19 +83,19 @@ public sealed partial class GameServer
     /// <summary>The boot stamp (one line right after the guardian giants): replay every record of the body, or — on a body
     /// untouched at load that may carry one — roll (or take the save's guarantee), pick, seat and stamp. A record is replayed
     /// whatever the switches say now: a tower a world already has stays.</summary>
-    private void StampSpsTowers(bool restricted)
+    private IEnumerable<string> StampSpsTowers(bool restricted, WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.SpsTowersStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.SpsTowersStamped = true;
         var planet = _world.Planet;
         if (planet is null || planet.Void)
         {
-            return;
+            yield break;
         }
 
         var records = _meta.Placements.Where(r => r.LocationId == _world.LocationId && r.Kind == SpsTowerRules.RecordKind)
@@ -106,41 +106,58 @@ public sealed partial class GameServer
             {
                 if (rec.Placed && SpsTowerPlanFromRecord(rec) is { } pinned)
                 {
-                    CommitSpsTower(pinned);
+                    foreach (string cut in CommitSpsTower(pinned, pace))
+                    {
+                        yield return cut;
+                    }
                 }
             }
 
-            return;
+            yield break;
         }
 
         if (!SpsTowersAllowed(planet, restricted))
         {
-            return; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
+            yield break; // nothing decided: a world that switches them on later asks again (and a visited body then records a skip)
         }
 
         // A tower stands only where people live: the body carries an inhabited settlement, and no lost civilization is at home.
         bool eligible = loaded.VirginAtLoad && InhabitedSettlementCount > 0 && HomeCivilizations().Count == 0;
-        var plan = eligible ? PlanSpsTower(planet, restricted) : null;
-        if (plan is null)
+        var found = new Outcome<LandmarkPlan>();
+        bool spent = !_meta.SpsTowerGuaranteeSpent;
+        while (eligible && spent != _meta.SpsTowerGuaranteeSpent) // again when another body has taken the save's tower meanwhile
+        {
+            spent = _meta.SpsTowerGuaranteeSpent;
+            found.Value = null;
+            foreach (string cut in PlanSpsTower(planet, restricted, found, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (found.Value is not { } plan)
         {
             RecordPlacementSkip(SpsTowerRules.RecordKind, 0); // decided once: none here (no roll, no seat, nobody home, or a visited body)
             SavePlacementRecords();
-            return;
+            yield break;
         }
 
-        CommitSpsTower(plan);
+        foreach (string cut in CommitSpsTower(plan, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>A fresh plan: the guarantee or the roll, the weighted pick among the templates that fit the body, the turn,
-    /// the guard post and the seat. Null when the body carries none.</summary>
-    private LandmarkPlan? PlanSpsTower(PlanetType planet, bool restricted)
+    /// the guard post and the seat. Nothing found when the body carries none.</summary>
+    private IEnumerable<string> PlanSpsTower(PlanetType planet, bool restricted, Outcome<LandmarkPlan> found, WorldLoadPace pace)
     {
         string body = _world.LocationId;
         double odds = SpsTowerOdds();
         bool guaranteed = !_meta.SpsTowerGuaranteeSpent && odds > 0; // the save's first eligible body carries one for sure
         if (!guaranteed && !SpsTowerRolls(_meta.Seed, body, odds))
         {
-            return null;
+            yield break;
         }
 
         var candidates = _content.SpsTowersFor(_meta.Description.EnabledStructurePacks, planet.Key, namedTypeOnly: restricted,
@@ -148,6 +165,11 @@ public sealed partial class GameServer
             .Where(t => LandmarkFitsBody(t, _world.Circumference)).ToList();
         for (int attempt = 0; attempt < LandmarkPickAttempts && candidates.Count > 0; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a guide tower";
+            }
+
             string lane = attempt == 0 ? body : body + ":" + attempt.ToString(CultureInfo.InvariantCulture);
             var template = PickLandmark(candidates, "spstower:pick:" + lane);
             long seed = unchecked((long)StableHashing.Mixed("spstower:seed:" + body, _meta.Seed));
@@ -164,16 +186,21 @@ public sealed partial class GameServer
                 Fresh = true,
             };
             plan.Layout = BuildSpsTowerLayout(plan, !planet.IsAirless);
-            if (TrySeatSpsTower(plan))
+            foreach (string cut in SeatSpsTower(plan, pace))
             {
-                return plan;
+                yield return cut;
+            }
+
+            if (plan.Seated)
+            {
+                found.Value = plan;
+                yield break;
             }
 
             candidates.Remove(template); // no seat for this one here (too tall for this sky, no room): a lower ruin may fit
         }
 
         ReportStamp(SpsTowerRules.RecordKind, 1, 0);
-        return null;
     }
 
     /// <summary>The ruin of the plan's template on the active body: with or without its guard post, the lattice ruin at the
@@ -184,22 +211,24 @@ public sealed partial class GameServer
 
     /// <summary>Seats the planned tower with the guaranteed search (#586) and the footprint registry: dry ground of any relief
     /// the site grade can level — and only where its top stays below the body's atmosphere line (an absolute world row).</summary>
-    private bool TrySeatSpsTower(LandmarkPlan plan)
+    private IEnumerable<string> SeatSpsTower(LandmarkPlan plan, WorldLoadPace pace)
     {
         var s = plan.Layout!.Structure;
         var policy = new SeatPolicy(AllowStilts: false, AllowLava: false, PreferRugged: false);
         int rise = SpsTowerRules.HeightAboveGround(plan.Template);
         double line = _world.Planet.AtmosphereHeight;
-        if (!TryPlaceStructureGuaranteed(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.SpsTower, LandmarkReserved()),
-                wantIsland: false, policy, avoidPlayerEdits: false, out var origin, out int groundY, out _, out string seatStyle,
-                seatOk: (o, _) => SpsTowerFitsUnderSky(o.Y, rise, line), siteKind: StructureTypeRules.SpsTower,
-                allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf))
+        var find = new SeatSearch(s, RngFor(plan.Seed, "search"), KeepClearFor(StructureTypeRules.SpsTower, LandmarkReserved()), policy)
         {
-            return false;
+            SeatOk = (o, _) => SpsTowerFitsUnderSky(o.Y, rise, line),
+            SiteKind = StructureTypeRules.SpsTower,
+            AllowedSeats = SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf,
+        };
+        foreach (string cut in SeekSeat(find, pace))
+        {
+            yield return cut;
         }
 
-        (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (origin.X, origin.Z, groundY, seatStyle);
-        return true;
+        TakeSeat(plan, find);
     }
 
     /// <summary>Whether a tower that stands <paramref name="rise"/> rows above its seat at world row <paramref name="groundY"/>
@@ -263,13 +292,21 @@ public sealed partial class GameServer
 
     /// <summary>Pins a fresh tower, stamps its cells once as its structure overlay, protects its box, then builds the runtime
     /// instance, what its markers become (the landmark's chests and emitters) and — once — its tower record.</summary>
-    private void CommitSpsTower(LandmarkPlan plan)
+    private IEnumerable<string> CommitSpsTower(LandmarkPlan plan, WorldLoadPace pace)
     {
         var layout = plan.Layout!;
         string feature = SpsTowerRules.FeatureKey(plan.Index);
         var origin = new Vector3i(plan.OriginX, plan.GroundY, plan.OriginZ);
         if (plan.Fresh)
         {
+            if (plan.Rolled && !_meta.SpsTowerGuaranteeSpent)
+            {
+                // The save has its tower: every later body rolls the normal chance. Said before the first block, so a body that
+                // loads while this one is still being built does not take the promise as well.
+                _meta.SpsTowerGuaranteeSpent = true;
+                _repo.SaveMetadata(_meta);
+            }
+
             RecordPlacement(SpsTowerRules.RecordKind, plan.Index, origin, plan.GroundY, false, plan.Seat, plan.Template.Name,
                 plan.Template.Key, kitLayout: SpsTowerPin(plan, !_world.Planet.IsAirless), hashRevision: StructurePlacementRecord.MixedHashRevision);
             SavePlacementRecords();
@@ -294,11 +331,20 @@ public sealed partial class GameServer
         if (!FeatureStamped(feature))
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            int cells = 0;
-            _repo.RunInTransaction(() => cells = WriteLandmark(instance, plan.Seat));
+            var cells = new Outcome<int>();
+            foreach (string cut in InTransactions(WriteLandmark(instance, plan.Seat, cells, pace)))
+            {
+                yield return cut;
+            }
+
             MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
             _log.Info($"Stamped guide tower '{instance.Key}' ({layout.Structure.Width}×{layout.Structure.Height}×{layout.Structure.Length}, " +
-                      $"{(plan.GuardPost ? "with" : "without")} a guard post, seat {plan.Seat}) on '{_world.LocationId}': {cells} cells in {clock.ElapsedMilliseconds} ms.");
+                      $"{(plan.GuardPost ? "with" : "without")} a guard post, seat {plan.Seat}) on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
+        }
+
+        if (pace.Due)
+        {
+            yield return "a tower's life";
         }
 
         _spsTowers.Add(instance);
@@ -310,12 +356,6 @@ public sealed partial class GameServer
         EnsureSpsTowerRecord(plan, instance);
         if (plan.Fresh)
         {
-            if (plan.Rolled && !_meta.SpsTowerGuaranteeSpent)
-            {
-                _meta.SpsTowerGuaranteeSpent = true; // the save has its tower: every later body rolls the normal chance
-                _repo.SaveMetadata(_meta);
-            }
-
             ReportStamp(SpsTowerRules.RecordKind, 1, 1);
         }
     }

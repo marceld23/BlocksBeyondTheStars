@@ -107,6 +107,9 @@ public sealed partial class GameServer
         public bool Fresh;
         public LandmarkLayout? Layout;
 
+        /// <summary>The seat search found a place (the origin, the ground and the seat above are it).</summary>
+        public bool Seated;
+
         /// <summary>The ruin-pass revision the landmark is built with (#3515): its world's for a fresh one
         /// (<see cref="LandmarkGenerator.RuinRevisionFor"/>), the pinned <c>rev</c> for a record (1 when a record carries none).</summary>
         public int Revision = LandmarkGenerator.RuinRevision;
@@ -118,6 +121,9 @@ public sealed partial class GameServer
 
         /// <summary>#4766: a giant wreck built with its ship's trim (its record's <c>trim=1</c>).</summary>
         public bool Trimmed;
+
+        /// <summary>Whether a giant wreck lies under a sky with air (its record's <c>air</c>): plants, no ice.</summary>
+        public bool Atmosphere;
     }
 
     private List<LandmarkInstance> _landmarks => _worlds.Active.Landmarks;
@@ -144,19 +150,19 @@ public sealed partial class GameServer
     /// <summary>The boot stamp (one line in the structure chain, before the buried ruins so the vaults, cubes, chests and
     /// unique sites stamped after it keep clear): replay the record, or — on a body untouched at load — roll, pick, seat and
     /// stamp.</summary>
-    private void StampLandmarks(bool restricted)
+    private IEnumerable<string> StampLandmarks(bool restricted, WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.LandmarksStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.LandmarksStamped = true;
         var planet = _world.Planet;
         if (planet is null || !LandmarksAllowed(planet, restricted))
         {
-            return;
+            yield break;
         }
 
         // Every record of this body is replayed: index 0 is the rolled landmark, higher ones an admin stamped by hand. #3980: the
@@ -169,44 +175,65 @@ public sealed partial class GameServer
             {
                 if (rec.Placed && LandmarkPlanFromRecord(rec) is { } pinned)
                 {
-                    CommitLandmark(pinned);
+                    foreach (string cut in CommitLandmark(pinned, pace))
+                    {
+                        yield return cut;
+                    }
                 }
             }
 
             if (SchoolClubLandmarkWorld && FixedLandmarksHere(planet) is { Count: > 0 } pending)
             {
-                StampMissingFixedLandmarks(pending, records); // generation 39: a fixed one a crash left unrecorded
+                foreach (string cut in StampMissingFixedLandmarks(pending, records, pace)) // generation 39: a fixed one a crash left unrecorded
+                {
+                    yield return cut;
+                }
             }
 
-            return;
+            yield break;
         }
 
         // The school club's landmarks (generation 39): a type with fixed landmarks gets every one of them, never a roll.
         if (SchoolClubLandmarkWorld && FixedLandmarksHere(planet) is { Count: > 0 } fixedOnes)
         {
-            StampFixedLandmarks(fixedOnes);
-            return;
+            foreach (string cut in StampFixedLandmarks(fixedOnes, pace))
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
-        var plan = loaded.VirginAtLoad && !CivilizationSuppresses(StructureTypeRules.Landmark) ? PlanLandmark(planet, restricted) : null; // #3639
-        if (plan is null)
+        var found = new Outcome<LandmarkPlan>();
+        if (loaded.VirginAtLoad && !CivilizationSuppresses(StructureTypeRules.Landmark)) // #3639
+        {
+            foreach (string cut in PlanLandmark(planet, restricted, found, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (found.Value is not { } plan)
         {
             RecordPlacementSkip(LandmarkRules.RecordKind, 0); // decided once: none here (no roll, no fit, or a visited body)
             SavePlacementRecords();
-            return;
+            yield break;
         }
 
-        CommitLandmark(plan);
+        foreach (string cut in CommitLandmark(plan, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>A fresh plan: the roll, the weighted pick among the planet's candidates that fit the body, the turn and the
-    /// seat. Null when the body carries none.</summary>
-    private LandmarkPlan? PlanLandmark(PlanetType planet, bool restricted)
+    /// seat. Nothing found when the body carries none.</summary>
+    private IEnumerable<string> PlanLandmark(PlanetType planet, bool restricted, Outcome<LandmarkPlan> found, WorldLoadPace pace)
     {
         double factor = System.Math.Clamp(_meta.Description.Settlements.StructureFactor(), 0.0, 2.0);
         if (factor <= 0 || !LandmarkRolls(_meta.Seed, _world.LocationId, StructureChance(StructureTypeRules.Landmark, _config.LandmarkChance) * factor))
         {
-            return null;
+            yield break;
         }
 
         var candidates = _content.LandmarksFor(_meta.Description.EnabledStructurePacks, planet.Key, atmosphere: !planet.IsAirless,
@@ -225,12 +252,17 @@ public sealed partial class GameServer
         RemoveYoungerLandmarks(candidates, _generator.TerrainGeneration); // GameServerLandmarkGate.cs (#4216: the restaurant is 52)
         if (candidates.Count == 0)
         {
-            return null;
+            yield break;
         }
 
         string body = _world.LocationId;
         for (int attempt = 0; candidates.Count > 0; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a landmark";
+            }
+
             var template = PickLandmark(candidates, attempt == 0 ? "landmark:pick:" + body
                 : "landmark:pick:" + body + ":" + attempt.ToString(CultureInfo.InvariantCulture));
             var plan = new LandmarkPlan
@@ -240,10 +272,23 @@ public sealed partial class GameServer
                 Turns = template.IsSource ? 0 : StableHashing.Index("landmark:turn:" + body, _meta.Seed, 4), // #3518: an entry stands as built
                 Fresh = true,
             };
-            plan.Layout = BuildLandmarkLayout(plan);
-            if (plan.Layout is not null && TrySeatLandmark(plan))
+            foreach (string cut in BuildLandmarkLayout(plan, pace))
             {
-                return plan;
+                yield return cut;
+            }
+
+            if (plan.Layout is not null)
+            {
+                foreach (string cut in TrySeatLandmark(plan, avoidPlayerEdits: false, pace))
+                {
+                    yield return cut;
+                }
+            }
+
+            if (plan.Seated)
+            {
+                found.Value = plan;
+                yield break;
             }
 
             // Generation 39: a candidate with no seat on this body (a bridge without a river) gives way to another one; an
@@ -257,7 +302,6 @@ public sealed partial class GameServer
         }
 
         ReportStamp(LandmarkRules.RecordKind, 1, 0);
-        return null;
     }
 
     /// <summary>How many candidates a generation-39 body tries before it carries none (each try is a full seat search).</summary>
@@ -295,19 +339,30 @@ public sealed partial class GameServer
         return planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
     }
 
-    /// <summary>The plan's layout: the authored body, or (#3518) a generator entry's build — null (warned) when its source can
+    /// <summary>Builds the plan's layout: the authored body, or (#3518) a generator entry's build — none (warned) when its source can
     /// no longer build it. A fresh plan first takes its world's ruin revision (generation 39: revision 2, the lattice breaks;
     /// an older world: revision 1, as it always stamped; a map world at least its pipeline generation's, #3981).</summary>
-    private LandmarkLayout? BuildLandmarkLayout(LandmarkPlan plan)
+    private IEnumerable<string> BuildLandmarkLayout(LandmarkPlan plan, WorldLoadPace pace)
     {
         if (plan.Fresh)
         {
             plan.Revision = LandmarkGenerator.RuinRevisionFor(PipelineGeneration(_generator.TerrainGeneration));
         }
 
-        return plan.Template.IsSource
-            ? BuildSourceLandmark(plan.Template, plan.Seed, plan.Revision)
-            : LandmarkGenerator.Build(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), ruin: null, plan.Revision);
+        if (plan.Template.IsSource)
+        {
+            plan.Layout = BuildSourceLandmark(plan.Template, plan.Seed, plan.Revision);
+            yield break;
+        }
+
+        var into = new LandmarkBuild();
+        foreach (string cut in Raise(LandmarkGenerator.BuildInSlices(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), into,
+                     ruin: null, plan.Revision), pace))
+        {
+            yield return cut;
+        }
+
+        plan.Layout = into.Layout;
     }
 
     /// <summary>What a landmark keeps clear of: every pad (with a wide margin), the wreck site, the settlements, the rail
@@ -338,28 +393,46 @@ public sealed partial class GameServer
 
     /// <summary>Seats the planned landmark with the guaranteed search (#586). A landmark that only stands on the ground may
     /// stand in water on its piers (a bridge, a drowned gate); one with an underground part needs dry, even ground for its
-    /// way in, and nothing may stand in lava.</summary>
-    private bool TrySeatLandmark(LandmarkPlan plan, bool avoidPlayerEdits = false)
+    /// way in, and nothing may stand in lava. The plan says whether it is seated.</summary>
+    private IEnumerable<string> TrySeatLandmark(LandmarkPlan plan, bool avoidPlayerEdits, WorldLoadPace pace)
     {
         if (SchoolClubLandmarkWorld && LandmarkRules.IsSpanSeat(plan.Template))
         {
-            return TrySeatLandmarkSpan(plan); // generation 39: a span across water or a valley (GameServerLandmarkSeats.cs)
+            foreach (string cut in TrySeatLandmarkSpan(plan, pace)) // generation 39: a span across water or a valley (GameServerLandmarkSeats.cs)
+            {
+                yield return cut;
+            }
+
+            yield break;
         }
 
         var layout = plan.Layout!;
         bool buried = layout.GroundRow > 0;
         var policy = new SeatPolicy(AllowStilts: !buried, AllowLava: false, PreferRugged: false);
         var seats = buried ? SeatStyles.Flat | SeatStyles.Slope : SeatStyles.Any;
-        if (!TryPlaceStructureGuaranteed(layout.Structure, RngFor(plan.Seed, "search"),
-                KeepClearFor(StructureTypeRules.Landmark, LandmarkReserved()), wantIsland: false, policy, // #3514: generation 38: the registry
-                avoidPlayerEdits, out var origin, out int groundY, out _, out string seat, siteKind: StructureTypeRules.Landmark,
-                allowedSeats: seats))
+        var find = new SeatSearch(layout.Structure, RngFor(plan.Seed, "search"),
+            KeepClearFor(StructureTypeRules.Landmark, LandmarkReserved()), policy) // #3514: generation 38: the registry
         {
-            return false;
+            AvoidPlayerEdits = avoidPlayerEdits,
+            SiteKind = StructureTypeRules.Landmark,
+            AllowedSeats = seats,
+        };
+        foreach (string cut in SeekSeat(find, pace))
+        {
+            yield return cut;
         }
 
-        (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (origin.X, origin.Z, groundY, seat);
-        return true;
+        TakeSeat(plan, find);
+    }
+
+    /// <summary>Gives a plan the seat its search found, if it found one.</summary>
+    private static void TakeSeat(LandmarkPlan plan, SeatSearch find)
+    {
+        if (find.Found)
+        {
+            plan.Seated = true;
+            (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (find.Origin.X, find.Origin.Z, find.GroundY, find.Seat);
+        }
     }
 
     // ---------------------------------------------------------------- the record
@@ -385,7 +458,7 @@ public sealed partial class GameServer
 
     /// <summary>The plan a placed record pins — null when its template is gone (the blocks stay, nothing is re-derived). #3518:
     /// a record pinned to a generator entry (<c>src=…</c>) replays only through that entry's source, an authored record only
-    /// through an authored landmark — a key that changed sides is gone too.</summary>
+    /// through an authored landmark — a key that changed sides is gone too. Its layout is built by the commit.</summary>
     private LandmarkPlan? LandmarkPlanFromRecord(StructurePlacementRecord rec)
     {
         var template = _content.LandmarkByKey(rec.Template);
@@ -407,7 +480,7 @@ public sealed partial class GameServer
         long seed = long.TryParse(pin.Get("seed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long s)
             ? s
             : unchecked((long)StableHashing.Mixed("landmark:" + _world.LocationId, _meta.Seed));
-        var plan = new LandmarkPlan
+        return new LandmarkPlan
         {
             Template = template,
             Seed = seed,
@@ -419,14 +492,24 @@ public sealed partial class GameServer
             Seat = rec.Seat,
             Index = rec.Index,
         };
-        plan.Layout = BuildLandmarkLayout(plan);
-        return plan.Layout is null ? null : plan; // #3518: an entry whose source no longer builds — its blocks stay
     }
 
     /// <summary>Pins a fresh landmark, stamps its blocks once, then builds the runtime instance and what its markers become.</summary>
-    private void CommitLandmark(LandmarkPlan plan)
+    private IEnumerable<string> CommitLandmark(LandmarkPlan plan, WorldLoadPace pace)
     {
-        var layout = plan.Layout!;
+        if (plan.Layout is null) // a replayed record's plan: only now, so that the building of it can stop on its way too
+        {
+            foreach (string cut in BuildLandmarkLayout(plan, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (plan.Layout is not { } layout)
+        {
+            yield break; // its source no longer builds it: its blocks stay, nothing else is restored
+        }
+
         if (plan.Fresh)
         {
             RecordPlacement(LandmarkRules.RecordKind, plan.Index, new Vector3i(plan.OriginX, plan.GroundY, plan.OriginZ), plan.GroundY, false, plan.Seat,
@@ -454,11 +537,20 @@ public sealed partial class GameServer
         if (!FeatureStamped(LandmarkFeature(plan.Index)))
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            int cells = 0;
-            _repo.RunInTransaction(() => cells = WriteLandmark(instance, plan.Seat));
+            var cells = new Outcome<int>();
+            foreach (string cut in InTransactions(WriteLandmark(instance, plan.Seat, cells, pace)))
+            {
+                yield return cut;
+            }
+
             MarkFeatureStamped(LandmarkFeature(plan.Index)); // after the commit: a crash mid-stamp re-stamps, never half-marks
             _log.Info($"Stamped landmark '{instance.Key}' ({layout.Structure.Width}×{layout.Structure.Height}×{layout.Structure.Length}, " +
-                      $"{(layout.Ruined ? "ruin" : "intact")}, seat {plan.Seat}) on '{_world.LocationId}': {cells} cells in {clock.ElapsedMilliseconds} ms.");
+                      $"{(layout.Ruined ? "ruin" : "intact")}, seat {plan.Seat}) on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
+        }
+
+        if (pace.Due)
+        {
+            yield return "a landmark's life";
         }
 
         _landmarks.Add(instance);

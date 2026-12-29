@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Reflection;
@@ -62,13 +63,29 @@ internal sealed class WorldLoadArena : IDisposable
         return body.Id;
     }
 
+    /// <summary>The calculation of a body, done at once: its load then begins with the steps, whichever test runs first.</summary>
+    public string Calculated(string bodyId)
+    {
+        Server.BodyPrewarmForTest.Ensure(bodyId, waiting: false);
+        Server.BodyPrewarmForTest.FinishNow(bodyId);
+        return bodyId;
+    }
+
     public string HomeSystem => Server.Galaxy.FindBody(Home)!.SystemId;
+
+    /// <summary>From here on every step stops wherever it can, and a tick runs as many of the pieces as fit into this time.</summary>
+    public void CutEverywhere(double tickMs)
+    {
+        Loads.SliceMsForTest = 0;
+        Loads.StepBudgetMsForTest = tickMs;
+    }
 
     /// <summary>Ticks until the load of a body is through, a player walking on meanwhile; returns the number of ticks.</summary>
     public int LoadInSteps(string bodyId, PlayerSession? walker = null, Action<int>? beforeTick = null)
     {
         Assert.True(Loads.Begin(bodyId));
-        for (int tick = 0; tick < 400; tick++)
+        var clock = Stopwatch.StartNew();
+        for (int tick = 0; clock.Elapsed < TimeSpan.FromMinutes(3); tick++)
         {
             if (Loads.Find(bodyId) is { Ready: true })
             {

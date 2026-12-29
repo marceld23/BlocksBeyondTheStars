@@ -72,12 +72,6 @@ internal sealed class WorldLoadSystem
     private const double ProgressMaxSeconds = 5;
     private const double SlowStepMs = 100;
 
-    // What a tick may spend on steps, in milliseconds. At least one step runs whatever it takes.
-    private const double BudgetWithWorkers = 10;
-    private const double BudgetWaiting = 30;
-    private const double BudgetQuiet = 6;
-    private const double WaitingFactor = 5; // of ServerConfig.ChunkStreamBudgetMs, where the picture thread runs the server
-
     private readonly IWorldLoadHost _host;
     private readonly ServerConfig _config;
     private readonly IGameLogger _log;
@@ -123,8 +117,11 @@ internal sealed class WorldLoadSystem
         public bool GroundSent { get; set; }
     }
 
-    /// <summary>Test seam: what a tick may spend on steps; 0 = exactly one step per tick.</summary>
+    /// <summary>Test seam: what a tick may spend on steps, none of which stops on its way; 0 = exactly one step per tick.</summary>
     internal double? StepBudgetMsForTest { get; set; }
+
+    /// <summary>Test seam: how long a step goes on at a stretch; 0 = it stops wherever it can.</summary>
+    internal double? SliceMsForTest { get; set; }
 
     /// <summary>Test seam: the step of this index throws instead of running, in whichever way the world is loaded; -1 = none.</summary>
     internal int FailWorldLoadAtStepForTest { get; set; } = -1;
@@ -160,7 +157,7 @@ internal sealed class WorldLoadSystem
                 return false;
             }
 
-            _open = null; // it still calculates, and nobody waits for it
+            Drop(open); // it still calculates, and nobody waits for it
         }
 
         if (!_host.CanLoadInSteps(bodyId))
@@ -287,7 +284,8 @@ internal sealed class WorldLoadSystem
             : run.World is null ? $"calculating {run.LocationId} {run.StepsDone} %"
             : $"loading {run.LocationId} {run.StepIndex + 1}/{run.StepCount} {run.StepName}";
 
-    /// <summary>Runs the next step of a load, for both ways to load a world, with the active cursor on that world.</summary>
+    /// <summary>Runs the next step of a load — or the rest of one that stopped on its way — for both ways to load a world, with the
+    /// active cursor on that world.</summary>
     internal void RunStep(WorldLoadRun run)
     {
         _host.Worlds.Active = run.World!;
@@ -331,8 +329,19 @@ internal sealed class WorldLoadSystem
             return false;
         }
 
-        _open = null;
+        Drop(run);
         return true;
+    }
+
+    /// <summary>Ends a load that still calculates. The calculation itself may go on for whoever comes next, but no longer before
+    /// everything else.</summary>
+    private void Drop(WorldLoadRun run)
+    {
+        _open = null;
+        if (run.Preparation is { } preparation)
+        {
+            preparation.Waiting = false;
+        }
     }
 
     private void Close(WorldLoadRun run)
@@ -389,33 +398,34 @@ internal sealed class WorldLoadSystem
         {
             string name = run.StepName;
             double before = clock.Elapsed.TotalMilliseconds;
+            SetPace(run.Pace, budget - before);
             RunStep(run);
             double ms = clock.Elapsed.TotalMilliseconds - before;
             if (ms > SlowStepMs)
             {
-                _log.Info($"[world] '{run.LocationId}' step '{name}' {ms:F0} ms");
+                _log.Info($"[world] '{run.LocationId}' step '{name}' {ms:F0} ms, until '{run.LastCut}'");
             }
         }
         while (run.StepsLeft && clock.Elapsed.TotalMilliseconds < budget);
     }
 
-    private double StepBudgetMs(WorldLoadRun run)
+    /// <summary>A step goes on until the budget of the tick is spent, and for a moment at least.</summary>
+    private void SetPace(WorldLoadPace pace, double left)
     {
-        if (StepBudgetMsForTest is { } forced)
+        if (SliceMsForTest is null && StepBudgetMsForTest is not null)
         {
-            return forced;
+            pace.RunThrough();
         }
-
-        if (_config.ChunkGenWorkers > 0)
+        else
         {
-            return BudgetWithWorkers;
+            pace.Begin(SliceMsForTest ?? Math.Max(PrepareBudgets.ShortestSlice, left));
         }
-
-        double given = _config.ChunkStreamBudgetMs;
-        return AnybodyEnters(run.LocationId)
-            ? given > 0 ? given * WaitingFactor : BudgetWaiting
-            : given > 0 ? given : BudgetQuiet;
     }
+
+    private double StepBudgetMs(WorldLoadRun run)
+        => StepBudgetMsForTest
+           ?? (_config.ChunkGenWorkers > 0 ? PrepareBudgets.StepsWithWorkers
+               : AnybodyEnters(run.LocationId) ? PrepareBudgets.Waiting(_config) : PrepareBudgets.Quiet(_config));
 
     // ------------------------------------------------------------------ worlds nobody uses
 

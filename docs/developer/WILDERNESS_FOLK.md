@@ -32,7 +32,7 @@ records a skip (the unique-site rule), never a late stamp next to a player's bui
 - **Profession** — weighted by the planet's traits (each 0..1): fauna = huntable land species / 3, only when
   `WorldHasHuntableSpecies()`; flora = FloraDensity / 0.15; ores = tier-1 ores / 3; trees = TreeDensity / 0.03. One world's
   professions are spread before one repeats; the placement record's `Template` pins each lodge's profession.
-- **Placement** — `TryPlaceStructureGuaranteed` with the camp seat policy (no stilts, no lava), records `lodge/i`. Reserved
+- **Placement** — `SeekSeat` with the camp seat policy (no stilts, no lava), records `lodge/i`. Reserved
   ground (on top of each footprint's half-size): pads + 12, the wreck zone + 8, settlements and camps + 40 (a hut stands
   clearly *outside*), ruins + 24, other lodges + 24, the intercity line and the rail ruin. Monuments and factories reserve
   the lodges in turn (`AppendLodgeReservations`). Voxels are stamped once (`FeatureStamped("lodges")`); instances,

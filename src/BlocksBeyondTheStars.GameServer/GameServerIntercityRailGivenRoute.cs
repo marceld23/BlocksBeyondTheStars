@@ -289,7 +289,7 @@ public sealed partial class GameServer
 
         PinIntercityPlan(plan);
         SavePlacementRecords();
-        StampIntercityRail(rolled: true);
+        Finish(StampIntercityRail(rolled: true, WorldLoadPace.Whole));
         bool generated = EnsureIntercityGraph();
         RebuildRailLines();
         if (EnsureIntercityTrain() || generated)

@@ -36,7 +36,7 @@ public sealed partial class GameServer
 
     private List<MonumentInstance> _monuments => _worlds.Active.Monuments;
 
-    private void StampMonuments()
+    private IEnumerable<string> StampMonuments(WorldLoadPace pace)
     {
         // Monuments ride the same "structures frequency" world option as settlements and ruins (Off ⇒ none),
         // but they are NOT gated by hospitability or air: whoever raised them is long gone, and a relic on a
@@ -44,7 +44,7 @@ public sealed partial class GameServer
         double factor = _meta.Description.Settlements.StructureFactor();
         if (factor <= 0)
         {
-            return;
+            yield break;
         }
 
         long mSeed = _meta.Seed ^ WorldGenerator.StableHash("monument:" + _world.LocationId); // per body (#478)
@@ -57,12 +57,12 @@ public sealed partial class GameServer
         if (recorded.Count > 0)
         {
             RederiveMonuments(recorded, mSeed);
-            return;
+            yield break;
         }
 
         if (FeatureStamped("monuments"))
         {
-            return; // decided before, and the roll said "none here"
+            yield break; // decided before, and the roll said "none here"
         }
 
         var rng = new System.Random(unchecked((int)(mSeed ^ (mSeed >> 32))));
@@ -99,7 +99,7 @@ public sealed partial class GameServer
             // case). Without the mark a zero-count world re-rolled on every load; harmless while the roll
             // was deterministic, but a contract violation the #576-#580 galaxy shift finally surfaced.
             MarkFeatureStamped("monuments");
-            return;
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -145,6 +145,11 @@ public sealed partial class GameServer
         var placed = new List<(PlacedSettlement Placement, string Archetype, int Index)>();
         for (int i = 0; i < count && i < pool.Count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a monument";
+            }
+
             string archetype = pool[i];
             var (structure, ir) = BuildMonument(archetype, MonumentSeed(mSeed, i), surface);
 
@@ -158,13 +163,24 @@ public sealed partial class GameServer
             string seat = "legacy";
             if (_worlds.Active.VirginAtLoad)
             {
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(MonumentSeed(mSeed, i), "search"), reserved,
-                        wantIsland: false, SeatPolicyOf(StructureTypeRules.Monument, SeatPolicy.Monument), avoidPlayerEdits: true,
-                        out origin, out groundY, out onIsland, out seat, siteKind: StructureTypeRules.Monument))
+                var find = new SeatSearch(structure, RngFor(MonumentSeed(mSeed, i), "search"), reserved,
+                    SeatPolicyOf(StructureTypeRules.Monument, SeatPolicy.Monument))
+                {
+                    AvoidPlayerEdits = true,
+                    SiteKind = StructureTypeRules.Monument,
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
                 {
                     RecordPlacementSkip(MonumentRecordKind, i); // #3513: "no spot" is a record too
                     continue;
                 }
+
+                (origin, groundY, onIsland, seat) = find;
 
                 ReserveSiteGround(StructureTypeRules.Monument, structure.Width, structure.Length, origin, groundY, seat); // #3569
             }
@@ -196,17 +212,14 @@ public sealed partial class GameServer
         MarkFeatureStamped("monuments");
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         // Voxels: written once, here (a mined-out relic must stay mined out — the ruins rule).
-        _repo.RunInTransaction(() =>
+        foreach (string cut in InTransactions(placed.SelectMany(e => StampMonumentBlocks(e.Placement, pace))))
         {
-            foreach (var (p, _, _) in placed)
-            {
-                StampMonumentBlocks(p);
-            }
-        });
+            yield return cut;
+        }
 
         foreach (var (p, archetype, index) in placed)
         {
@@ -303,7 +316,7 @@ public sealed partial class GameServer
     /// lays NO foundation plate: only the columns that actually carry stone are cleared above and filled
     /// below, so the relic sits in the landscape instead of on a paved square. Must run inside a repo
     /// transaction.</summary>
-    private void StampMonumentBlocks(PlacedSettlement p)
+    private IEnumerable<string> StampMonumentBlocks(PlacedSettlement p, WorldLoadPace pace)
     {
         var s = p.Structure;
         var planet = _world.Planet;
@@ -312,6 +325,11 @@ public sealed partial class GameServer
 
         for (int x = 0; x < s.Width; x++)
         {
+            if (pace.Due)
+            {
+                yield return "a monument";
+            }
+
             for (int z = 0; z < s.Length; z++)
             {
                 int top = -1;

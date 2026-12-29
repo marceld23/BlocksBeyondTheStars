@@ -120,6 +120,24 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>What <see cref="InitGiants"/> has to know about the sea, measured in slices: the generator keeps the answer.</summary>
+    private IEnumerable<string> SurveyDeepSea(WorldLoadPace pace)
+    {
+        var planet = _world.Planet;
+        if (planet is null || planet.Void || !GiantRules.AllowsLeviathan(planet, _meta.Description.TerrainGeneration))
+        {
+            yield break;
+        }
+
+        foreach (int _ in _generator.SurveyDeepSea(planet))
+        {
+            if (pace.Due)
+            {
+                yield return "the depth of the sea";
+            }
+        }
+    }
+
     /// <summary>The two giants that hide in a medium and come for what shakes it: the sandworm (sand), the leviathan (water).</summary>
     private static bool IsBurrower(CreatureBodyPlan kind) => kind is CreatureBodyPlan.Sandworm or CreatureBodyPlan.Leviathan;
 

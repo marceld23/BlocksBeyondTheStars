@@ -29,8 +29,8 @@ public sealed partial class GameServer
     private const int GuardianPartnerTries = 4;
 
     /// <summary>The Guardian line of the active world: replayed from its record, or — on a world that never decided —
-    /// decided now and pinned (a skip when it rolls none or nothing fits). Null when the world has none.</summary>
-    private IntercityPlan? GuardianRailPlan(PlanetType planet, IReadOnlyList<IntercityPlan> others)
+    /// decided now and pinned (a skip when it rolls none or nothing fits) — added to the world's lines. None when the world has none.</summary>
+    private IEnumerable<string> GuardianRailPlan(PlanetType planet, List<IntercityPlan> lines, WorldLoadPace pace)
     {
         var rec = FindPlacementRecord(IntercityLineKind, GuardianTrainRules.LineIndex);
         if (rec is not null)
@@ -41,25 +41,35 @@ public sealed partial class GameServer
                 _log.Warn($"The Guardian line record of '{_world.LocationId}' could not be replayed — the line stays off this load.");
             }
 
-            return replayed;
+            if (replayed is not null)
+            {
+                lines.Add(replayed);
+            }
+
+            yield break;
         }
 
         if (!_config.PlaceIntercityRail || !StructureKindDue(StructureTypeRules.GuardianRail))
         {
-            return null; // an older world never grows one; a server that switched the lines off decides nothing
+            yield break; // an older world never grows one; a server that switched the lines off decides nothing
         }
 
-        var plan = DecideGuardianRail(planet, others);
-        if (plan is null)
+        var decided = new Outcome<IntercityPlan>();
+        foreach (string cut in DecideGuardianRail(planet, lines, decided, pace))
+        {
+            yield return cut;
+        }
+
+        if (decided.Value is not { } plan)
         {
             RecordPlacementSkip(IntercityLineKind, GuardianTrainRules.LineIndex);
             SavePlacementRecords();
-            return null;
+            yield break;
         }
 
         PinIntercityPlan(plan);
         SavePlacementRecords();
-        return plan;
+        lines.Add(plan);
     }
 
     /// <summary>The world's roll for its Guardian line (see <see cref="LaneRoll"/>).</summary>
@@ -67,18 +77,18 @@ public sealed partial class GameServer
 
     /// <summary>The fresh decision: the kind's conditions, the chance on the line's own lane, then station A on rings round
     /// the pad and station B a few hundred blocks off it, until a route fits under the rolled limits and keeps clear of every
-    /// structure and line. Null when there is none.</summary>
-    private IntercityPlan? DecideGuardianRail(PlanetType planet, IReadOnlyList<IntercityPlan> others)
+    /// structure and line. Nothing decided when there is none.</summary>
+    private IEnumerable<string> DecideGuardianRail(PlanetType planet, IReadOnlyList<IntercityPlan> others, Outcome<IntercityPlan> decided, WorldLoadPace pace)
     {
         if (!StructureConditionsHold(StructureTypeRules.GuardianRail, planet) || planet.RestrictStructures)
         {
-            return null;
+            yield break;
         }
 
         double roll = GuardianRailRoll(_meta.Seed, _world.LocationId);
         if (roll >= StructureChance(StructureTypeRules.GuardianRail, null))
         {
-            return null;
+            yield break;
         }
 
         var keep = GuardianRailKeepClear(others);
@@ -91,21 +101,25 @@ public sealed partial class GameServer
             {
                 double bearing = turn + (a * 2.0 * Math.PI / GuardianStationBearings);
                 int ax = padX + (int)Math.Round(Math.Cos(bearing) * ring), az = padZ + (int)Math.Round(Math.Sin(bearing) * ring);
-                if (TryGuardianPartner(ax, az, bearing, keep, limits, padX, padZ) is { } plan)
+                foreach (string cut in TryGuardianPartner(ax, az, bearing, keep, limits, padX, padZ, decided, pace))
                 {
-                    return plan;
+                    yield return cut;
+                }
+
+                if (decided.Value is not null)
+                {
+                    yield break;
                 }
             }
         }
 
         _log.Info($"Guardian line on '{_world.LocationId}': no room found.");
-        return null;
     }
 
     /// <summary>Station B for station A at (<paramref name="ax"/>, <paramref name="az"/>): outward from the pad first, then
     /// to either side, at the far and the near end of the distance band.</summary>
-    private IntercityPlan? TryGuardianPartner(int ax, int az, double outward, List<(int Cx, int Cz, int Hw, int Hl)> keep,
-        IntercityLimits limits, int padX, int padZ)
+    private IEnumerable<string> TryGuardianPartner(int ax, int az, double outward, List<(int Cx, int Cz, int Hw, int Hl)> keep,
+        IntercityLimits limits, int padX, int padZ, Outcome<IntercityPlan> decided, WorldLoadPace pace)
     {
         for (int b = 0; b < GuardianPartnerTries; b++)
         {
@@ -117,18 +131,22 @@ public sealed partial class GameServer
                 continue;
             }
 
+            if (pace.Due)
+            {
+                yield return "planning the Guardian line";
+            }
+
             var route = new IntercityGivenRoute(GuardianTrainRules.LineIndex) { Guardian = true };
             route.Stops.Add(new IntercityGivenStop(GuardianStationName(0), ax, az));
             route.Stops.Add(new IntercityGivenStop(GuardianStationName(1), bx, bz));
             if (PlanGivenIntercityRoute(route, limits, out string why) is { } plan && GuardianRouteClear(plan, keep))
             {
-                return plan;
+                decided.Value = plan;
+                yield break;
             }
 
             _log.Info($"Guardian line on '{_world.LocationId}': ({ax},{az}) ↔ ({bx},{bz}) does not fit ({(why.Length > 0 ? why : "it crosses a structure")}).");
         }
-
-        return null;
     }
 
     /// <summary>The station records' names (the map shows the localized "Guardian Station" for both).</summary>

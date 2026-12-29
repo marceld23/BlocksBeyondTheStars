@@ -20,21 +20,26 @@ namespace BlocksBeyondTheStars.GameServer;
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>Writes the crater rim of a sunken site into the site's overlay. Returns the cells written.</summary>
-    private int WriteSunkenRim(IStructureCellSink sink, LandmarkInstance lm, int waterTop, BlockId water)
+    /// <summary>Writes the crater rim of a sunken site into the site's overlay. Counts the cells written.</summary>
+    private IEnumerable<string> WriteSunkenRim(IStructureCellSink sink, LandmarkInstance lm, int waterTop, BlockId water, Outcome<int> cells,
+        WorldLoadPace pace)
     {
         int rim = lm.SunkenRim;
         if (rim <= 0)
         {
-            return 0;
+            yield break;
         }
 
         var others = RimKeepClear(lm);
         int x0 = lm.Origin.X, z0 = lm.Origin.Z;
         int x1 = x0 + lm.Structure.Width - 1, z1 = z0 + lm.Structure.Length - 1;
-        int n = 0;
         for (int wx = x0 - rim; wx <= x1 + rim; wx++)
         {
+            if (pace.Due)
+            {
+                yield return "a sunken site's rim";
+            }
+
             int dx = System.Math.Max(System.Math.Max(x0 - wx, wx - x1), 0);
             for (int wz = z0 - rim; wz <= z1 + rim; wz++)
             {
@@ -52,11 +57,9 @@ public sealed partial class GameServer
                 }
 
                 int slope = lm.GroundY + (int)System.Math.Ceiling(d) + RimJitter(x, wz, lm.Seed);
-                n += LowerRimColumn(sink, x, wz, slope, waterTop, water);
+                cells.Value += LowerRimColumn(sink, x, wz, slope, waterTop, water);
             }
         }
-
-        return n;
     }
 
     /// <summary>The registered footprints the rim keeps off: every one but the site's own (its box and its rim share its

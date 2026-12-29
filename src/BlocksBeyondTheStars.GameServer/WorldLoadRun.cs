@@ -6,8 +6,19 @@ using System.Collections.Generic;
 
 namespace BlocksBeyondTheStars.GameServer;
 
-/// <summary>One step of a world load. <c>Structure</c>: it may set blocks of a building.</summary>
-internal readonly record struct WorldLoadStep(string Name, bool Structure, Action Run);
+/// <summary>One step of a world load. <c>Structure</c>: it may set blocks of a building. <c>Walk</c> does the work: null when it is done
+/// with the call, else the places where it stopped because its time was up (<see cref="WorldLoadPace"/>).</summary>
+internal readonly record struct WorldLoadStep(string Name, bool Structure, Func<WorldLoadPace, IEnumerable<string>?> Walk)
+{
+    internal WorldLoadStep(string name, bool structure, Action run)
+        : this(name, structure, _ =>
+        {
+            run();
+            return null;
+        })
+    {
+    }
+}
 
 /// <summary>One world load (#4789): first the calculation of the body, then the steps that build its world.</summary>
 internal sealed class WorldLoadRun
@@ -20,6 +31,9 @@ internal sealed class WorldLoadRun
 
     private IReadOnlyList<WorldLoadStep> _steps = Array.Empty<WorldLoadStep>();
     private double _preparedMs;
+
+    /// <summary>The step that runs, when it stopped on its way.</summary>
+    private IEnumerator<string>? _walk;
 
     internal WorldLoadRun(string locationId, BodyPreparation? preparation, double now)
     {
@@ -56,6 +70,12 @@ internal sealed class WorldLoadRun
     internal int StepIndex { get; private set; }
 
     internal int StepCount => _steps.Count;
+
+    /// <summary>How long the steps of this run may go on at a stretch; without anybody setting it, to their end.</summary>
+    internal WorldLoadPace Pace { get; } = new();
+
+    /// <summary>Where in the step the last slice stopped; empty when it reached the end of the step.</summary>
+    internal string LastCut { get; private set; } = string.Empty;
 
     internal BodyPreparation? Preparation { get; }
 
@@ -96,13 +116,28 @@ internal sealed class WorldLoadRun
         StepsDone = PrepareParts;
     }
 
-    /// <summary>Runs one step; the progress moves only when it did not throw.</summary>
+    /// <summary>Runs the next step, or goes on with the one that stopped, as long as <see cref="Pace"/> allows; the progress moves only
+    /// when it did not throw.</summary>
     internal void RunNext(double now)
     {
-        _steps[StepIndex].Run();
+        LastProgressAt = now;
+        _walk ??= _steps[StepIndex].Walk(Pace)?.GetEnumerator();
+        if (_walk is not null && _walk.MoveNext())
+        {
+            LastCut = _walk.Current;
+            return;
+        }
+
+        EndWalk();
         StepIndex++;
         StepsDone = PrepareParts + (StepParts * StepIndex / _steps.Count);
-        LastProgressAt = now;
+    }
+
+    private void EndWalk()
+    {
+        _walk?.Dispose();
+        _walk = null;
+        LastCut = string.Empty;
     }
 
     /// <summary>The world is there. (A run that finds the world resident already is ready from the start.)</summary>
@@ -116,6 +151,7 @@ internal sealed class WorldLoadRun
 
     internal void MarkFailed(double now)
     {
+        EndWalk();
         Failed = true;
         LastProgressAt = now;
     }
