@@ -22,7 +22,8 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class RigCanvasCleanupGuardTests
 {
-    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+    /// <summary>Wall time, not work: on a machine with other test runs beside it two seconds were over once before a search was through.</summary>
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(20);
 
     private static readonly Regex ClassDeclaration = new(
         @"^[ \t]*(?:(?:public|internal|private|protected|sealed|static|abstract|partial)\s+)*class\s+(?<name>\w+)(?<head>[^{;]*)\{",
