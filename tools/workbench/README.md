@@ -59,6 +59,7 @@ uv run --no-project python tools/workbench/preview/trial.py my-look -What ships 
 | `vehicles` | speeder, boat and Guardian speeder, with a driver, and the miniatures in the hand |
 | `figures` | villagers and players in six poses, and a colour card that shows how a colour from the data arrives on a figure |
 | `faces` | the twelve moods and the talking mouth on nine kinds of people, each as large as it is 1.5, 3 and 8 m away on a 1080-line screen |
+| `buildings` | houses, streets, districts, stations, camps, monuments, ruins and every landmark on the ground of a planet: from eye height at 8, 15 and 30 m (large ones 30, 60 and 150 m) and from above; stations from outside and from where one arrives |
 | `intro` | the intro film, one picture per second (`-Only 12-20`, `-Aspects 16:9,4:3,21:9`, `-Ending short`) |
 
 `-Quality` and `-Lang` choose the graphics level and the language. The pictures are drawn by the game's own classes, not by an imitation, and
@@ -67,6 +68,12 @@ from outside, `preview.ps1 -Clean` takes its leftovers away; the next run does i
 
 A ship that is not in the game yet can be looked at too: put its `ships.json` entry and its `<layout>.json` into a folder, set the
 environment variable `BBTS_PREVIEW_DRAFT` to that folder and take `-What ships -Only <key>`.
+
+The scenes of `buildings` are pinned (`PreviewBuildingScenes.cs`): same seed, ground, place and camera on every run, so two runs can be laid side
+by side. `-Only town_row,station_*` picks some, `-Only level=Low` takes the pictures on another graphics level, `-Generation 63` makes the
+buildings of an older terrain generation. Every run also writes `counts.tsv`: vertices, triangles and collider triangles of each building on High,
+Medium, Low and Potato, without the ground it stands on. The camera goes by the boxes in `buildings_boxes.tsv`, not by today's building; a new
+scene takes its line from the `boxes.tsv` of its first run. All scenes: add `-Timeout 5400`.
 
 A new group is a `Preview<Name>.cs` beside the others plus a line in `PreviewEntry.cs` and in the `-What` list.
 
