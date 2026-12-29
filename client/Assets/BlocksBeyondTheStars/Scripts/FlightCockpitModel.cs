@@ -53,7 +53,7 @@ namespace BlocksBeyondTheStars.Client
         private float _nextLook, _yaw, _pitch;
         private bool _shown;
 
-        internal void Show(SpaceView view)
+        internal void Show(IHelmSource view)
         {
             EnsureBuilt();
             var camera = view.Camera;
@@ -67,12 +67,12 @@ namespace BlocksBeyondTheStars.Client
             {
                 _shown = true;
                 _holder.SetActive(true);
-                _yaw = view._yaw;
-                _pitch = view._pitch;
+                _yaw = view.HelmYaw;
+                _pitch = view.HelmPitch;
             }
 
             FollowPicture(view);
-            Light(camera.transform);
+            Light(camera.transform, view.SunDirection);
             Lean(view, camera);
 
             // F10: the cockpit is part of the ship and stays, its displays go dark with the rest of the HUD.
@@ -171,7 +171,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Lays the cockpit out again when the window, the UI scale, the touch controls or the hull's paint changed.</summary>
-        private void FollowPicture(SpaceView view)
+        private void FollowPicture(IHelmSource view)
         {
             float w = Mathf.Max(1f, Screen.width), h = Mathf.Max(1f, Screen.height), aspect = view.Camera.aspect;
             float unit = Mathf.Min(w / UiKit.HudRefW, h / UiKit.HudRefH) * UiKit.UserScale; // pixels per HUD unit (CreateCanvas)
@@ -234,9 +234,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The star's light on the cockpit, per face, whenever the ship has turned far enough to see it.</summary>
-        private void Light(Transform eye)
+        private void Light(Transform eye, Vector3 to)
         {
-            var to = Sky.SpaceSunDir;
             to = to.sqrMagnitude > 1e-6f ? eye.InverseTransformDirection(to.normalized) : Vector3.zero;
             bool same = to == Vector3.zero ? _litFrom == Vector3.zero : Vector3.Dot(to, _litFrom) > RelightDot && _litFrom.sqrMagnitude < 2f;
             if (same)
@@ -260,18 +259,18 @@ namespace BlocksBeyondTheStars.Client
             _bodyMesh.SetColors(_colours);
         }
 
-        private void Lean(SpaceView view, Camera camera)
+        private void Lean(IHelmSource view, Camera camera)
         {
             float dt = Time.deltaTime;
             if (dt > 1e-4f)
             {
-                float turn = Mathf.DeltaAngle(_yaw, view._yaw) / dt, nod = Mathf.DeltaAngle(_pitch, view._pitch) / dt;
-                float thrust = view.EngineFx.HelmThrottle * (view._boost.Active ? 1.5f : 1f);
+                float turn = Mathf.DeltaAngle(_yaw, view.HelmYaw) / dt, nod = Mathf.DeltaAngle(_pitch, view.HelmPitch) / dt;
+                float thrust = view.HelmThrottle * (view.BoostActive ? 1.5f : 1f);
                 _lean.Step(dt, turn, nod, thrust, _picture, still: UiKit.ReducedMotion || !FxKit.CameraMotion);
             }
 
-            _yaw = view._yaw;
-            _pitch = view._pitch;
+            _yaw = view.HelmYaw;
+            _pitch = view.HelmPitch;
             float tan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
             var holder = _holder.transform;
             holder.localPosition = new Vector3(_lean.X * tan, _lean.Y * tan, _lean.Z);
@@ -279,13 +278,13 @@ namespace BlocksBeyondTheStars.Client
             holder.localScale = new Vector3(tan, tan, 1f);
         }
 
-        private void RefreshDisplays(SpaceView view, bool force)
+        private void RefreshDisplays(IHelmSource view, bool force)
         {
             var status = view.Game.ShipCombat;
-            var now = CockpitReadout.Of(view.ShownSpeed, view.EngineFx.HelmThrottle,
+            var now = CockpitReadout.Of(view.ShownSpeed, view.HelmThrottle,
                 status != null ? status.Hull : 0f, status != null ? status.HullMax : 0f,
                 status != null ? status.Shield : 0f, status != null ? status.ShieldMax : 0f,
-                view._boost.Charge, view.BoostSeconds, view._boost.Active, -view._pitch);
+                view.BoostCharge, view.BoostSeconds, view.BoostActive, -view.HelmPitch);
             if (!force && _displayQuads >= 0 && now == _readout)
             {
                 return;

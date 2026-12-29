@@ -19,6 +19,10 @@ namespace BlocksBeyondTheStars.Client
         internal int PilotGear(string playerId)
             => playerId != null && _remotes.TryGetValue(playerId, out var r) && r.Gear > 0 ? r.Gear : 0;
 
+        /// <summary>The name of a player seen here, or null.</summary>
+        internal string NameOf(string playerId)
+            => playerId != null && _remotes.TryGetValue(playerId, out var r) ? r.Name : null;
+
         internal bool TryPilotColours(string playerId, out int skin, out int torso, out int arms, out int legs)
         {
             skin = torso = arms = legs = 0;
