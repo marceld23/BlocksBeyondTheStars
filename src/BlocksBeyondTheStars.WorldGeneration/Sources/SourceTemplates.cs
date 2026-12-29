@@ -127,9 +127,11 @@ public static class SourceTemplates
     /// entry (<see cref="StructureBuildRequest.AsEntry"/>: from seed and parameters alone, never from the live pools). Null —
     /// with the reason in <paramref name="failure"/> — when the source is gone, may not stand as an entry or cannot build.
     /// Never throws for a bad entry: whatever its source throws is reported here, so one entry can never stop a world loading.
+    /// <paramref name="look"/>: with its look (<see cref="StructureBuildRequest.Look"/>) — only for an entry that stands intact; one that
+    /// is to fall is built plain and gets it from the converter.
     /// </summary>
     public static BuiltStructure? Build(StructureTemplate entry, GameContent content, long seed, string surface, string? planetType,
-        int generation, out string failure)
+        int generation, out string failure, bool look = false)
     {
         if (entry is null)
         {
@@ -155,6 +157,7 @@ public static class SourceTemplates
                 Generation = generation,
                 AsInWorld = true,
                 AsEntry = true,
+                Look = look,
             };
             return source.Build(request);
         }
@@ -185,10 +188,11 @@ public static class BuiltConverters
     /// A settlement-shaped structure of <paramref name="tier"/>. The rows below the built structure's ground row lie in the
     /// ground and are left out unless <paramref name="belowGround"/> (an underground enclosure keeps every row); a marker in a
     /// row left out goes with it. <paramref name="ruined"/> brings it down through the shared ruin pass exactly like a fallen
-    /// whole template (<c>SettlementGenerator.Fall</c>: masonry, the instance seed on the lane <c>ruin:source:&lt;key&gt;</c>).
+    /// whole template (<c>SettlementGenerator.Fall</c>: masonry, the instance seed on the lane <c>ruin:source:&lt;key&gt;</c>),
+    /// with <paramref name="look"/> wearing what is left of its look; a structure that stands brings its look from its source.
     /// </summary>
     public static SettlementStructure ToSettlement(BuiltStructure b, string tier, GameContent content, bool belowGround = false,
-        bool ruined = false, string entryKey = "", long seed = 0, string surface = "stone")
+        bool ruined = false, string entryKey = "", long seed = 0, string surface = "stone", bool look = false)
     {
         if (b is null)
         {
@@ -215,8 +219,13 @@ public static class BuiltConverters
 
         if (ruined)
         {
-            return SettlementGenerator.Fall(grid, markers, tier, "source:" + entryKey, seed, surface, LandmarkRules.ProfileMasonry,
+            var ground = LookGround.Row(0);
+            var trim = look ? StructureLook.Plan(grid, markers, content,
+                LookProfiles.Fallen(LookProfiles.OfSource(b.SourceKey, LookProfiles.Settlement(tier))), ground, seed) : null;
+            var fallen = SettlementGenerator.Fall(grid, markers, tier, "source:" + entryKey, seed, surface, LandmarkRules.ProfileMasonry,
                 StructureRuiner.DefaultStrength(LandmarkRules.ProfileMasonry), content);
+            trim?.LayRuin(grid, markers, ground);
+            return fallen;
         }
 
         return new SettlementStructure(w, h, l, tier, ruined: false, inhabitant: "human", grid.Blocks, markers, Math.Max(1, buildings),
@@ -248,10 +257,11 @@ public static class BuiltConverters
     /// <summary>
     /// A landmark layout of the entry <paramref name="entry"/>: the built structure unturned with its ground row and cavity,
     /// and — when the entry stands as a ruin (<see cref="LandmarkRules.IsRuin"/>) — the shared ruin pass with the entry's
-    /// profile and strength and <paramref name="revision"/>, exactly as an authored landmark falls.
+    /// profile and strength and <paramref name="revision"/>, exactly as an authored landmark falls, with <paramref name="look"/>
+    /// wearing what is left of its look; an entry that stands brings its look from its source.
     /// </summary>
     public static LandmarkLayout ToLandmarkLayout(BuiltStructure b, StructureTemplate entry, long seed, GameContent content,
-        string surfaceBlock, int revision, RuinOptions? options = null, LayoutDress? dress = null)
+        string surfaceBlock, int revision, RuinOptions? options = null, LayoutDress? dress = null, bool look = false)
     {
         if (b is null)
         {
@@ -273,7 +283,7 @@ public static class BuiltConverters
         }
 
         return LandmarkGenerator.Finish(entry, grid, markers, b.GroundRow, LandmarkRules.IsRuin(entry), seed, content, surfaceBlock,
-            revision, turns: 0, options, dress);
+            revision, turns: 0, options, dress, look && LandmarkRules.IsRuin(entry) ? LookProfiles.OfSource(b.SourceKey, LookProfiles.Landmark) : null);
     }
 
     /// <summary>#3645: the built structure's kept cells (<see cref="BuiltStructure.Keep"/>) from row <paramref name="y0"/> up

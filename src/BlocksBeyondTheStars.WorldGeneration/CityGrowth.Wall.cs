@@ -109,10 +109,12 @@ internal static partial class CityGrowth
     /// markers left out — the city has its own). <paramref name="plans"/> pins them like the districts' composition: a
     /// non-empty list replays (one entry per gate, "" = none), an empty one records. Returns the buildings it added. The
     /// suburbs' rooms take the city's <paramref name="furnishingLevel"/> (#4341) — their plans keep the classic revision.
+    /// <paramref name="looks"/>: the regions of a city with the look (null = without): the suburbs are baked with it too and
+    /// their squares added, so the city leaves them alone.
     /// </summary>
     internal static int Suburbs(CityLayoutSpec spec, List<Gate> gates, long seed, GameContent content, StructureKit? cityKit,
         IReadOnlyList<StructureTemplate>? pool, IList<string>? plans, System.Action<string>? warn, RoomFurnisher.CellSink setCell,
-        List<SettlementMarker> markers, int furnishingLevel = RoomFurnisher.ClassicLevel)
+        List<SettlementMarker> markers, int furnishingLevel = RoomFurnisher.ClassicLevel, List<LookRegion>? looks = null)
     {
         if (pool is null || content.KitByKey(spec.SuburbKit) is not { } kit)
         {
@@ -149,8 +151,9 @@ internal static partial class CityGrowth
             plans?.Add(replay ? plans[g] : plan?.Serialize() ?? string.Empty);
             if (plan is not null && box is { } at)
             {
-                buildings += Merge(SettlementPlanBaker.Bake(plan, kit.Tier, false, SuburbSeed(seed, g), "sand", content, pool, warn, furnishingLevel), at.X, at.Z,
-                    setCell, markers);
+                buildings += Merge(SettlementPlanBaker.Bake(plan, kit.Tier, false, SuburbSeed(seed, g), "sand", content, pool, warn, furnishingLevel, looks is not null),
+                    at.X, at.Z, setCell, markers);
+                looks?.Add(LookRegion.Reserved(at.X, at.Z, at.Size));
             }
         }
 

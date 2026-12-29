@@ -69,8 +69,9 @@ public static class GuardianStationGenerator
         _ => (u, v),
     };
 
-    /// <summary>The Guardian station for a heading (the direction from it toward the partner station).</summary>
-    public static SettlementStructure Generate(int heading, GameContent content)
+    /// <summary>The Guardian station for a heading (the direction from it toward the partner station); from terrain generation 64
+    /// (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(int heading, GameContent content, int terrainGeneration = 0)
     {
         var (w, l) = Footprint(heading);
         int h = Height;
@@ -104,8 +105,9 @@ public static class GuardianStationGenerator
         }
 
         Mark(ArchiveMarker, ArchivePost.U, ArchivePost.V);
-        return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: new Dictionary<int, int>());
+        return StructureLook.Dress(new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
+            blocks, markers, buildingCount: 1, mods: null, shapes: new Dictionary<int, int>()),
+            StructureLook.For(terrainGeneration), LookProfiles.Rail, content, seed: 0);
     }
 
     /// <summary>The hall's ground plan in station-local coordinates: the floor, the posts, the roof, the lamps, the pylons

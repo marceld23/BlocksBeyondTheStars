@@ -103,6 +103,7 @@ public static partial class ContentLoader
         // The hull trims (#4762): one file per hull under data/ship_trims, checked in Validate against the layouts. Optional:
         // no folder → plain hulls.
         content.SetShipTrims(LoadShipTrims(Path.Combine(dataDir, "ship_trims")));
+        content.SetStructureTrims(LoadStructureTrims(Path.Combine(dataDir, "structure_trims"))); // #4806: the hand lists of refined structures
 
         // Optional hand-designed structure template pools (empty when the files are absent).
         var stationTemplates = LoadArray<StructureTemplate>(Path.Combine(dataDir, "station_templates.json"));
@@ -335,6 +336,23 @@ public static partial class ContentLoader
         {
             var trim = ReadJson<ShipTrim>(file);
             if (trim != null)
+            {
+                trim.Key = Path.GetFileNameWithoutExtension(file);
+                result.Add(trim);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Loads the hand lists of the refined structures (#4806), one <see cref="StructureTrim"/> per file; the key is the file
+    /// name. No folder → every structure is refined by rule alone.</summary>
+    private static List<StructureTrim> LoadStructureTrims(string dir)
+    {
+        var result = new List<StructureTrim>();
+        foreach (var file in Directory.Exists(dir) ? Directory.GetFiles(dir, "*.json") : System.Array.Empty<string>())
+        {
+            if (ReadJson<StructureTrim>(file) is { } trim)
             {
                 trim.Key = Path.GetFileNameWithoutExtension(file);
                 result.Add(trim);

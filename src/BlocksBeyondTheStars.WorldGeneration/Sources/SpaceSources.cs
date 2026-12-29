@@ -25,7 +25,7 @@ internal sealed class StationSource : StructureSourceBase
     };
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromStation(Key, StationGenerator.Generate(p.Get("tier"), r.Seed, r.Content));
+        => BuiltConvert.FromStation(Key, StationGenerator.Generate(p.Get("tier"), r.Seed, r.Content, r.LookGeneration));
 }
 
 /// <summary>A space station composed from a station kit (<see cref="StationKitComposer.Compose"/>), its modules looked up
@@ -47,7 +47,7 @@ internal sealed class StationKitSource : StructureSourceBase
         var content = r.Content;
         var kit = content.KitByKey(p.Get("kit")) ?? throw new InvalidOperationException("The content holds no station kit.");
         var s = StationKitComposer.Compose(kit, key => content.TemplateByKey(StructureKit.KindStation, key), r.Seed, content, out _,
-                    out string? failure, terrainGeneration: r.Generation) // #4341: the cosy rooms of generation 54
+                    out string? failure, terrainGeneration: r.Generation, look: r.Refined) // #4341: the cosy rooms of generation 54
                 ?? throw new InvalidOperationException($"Station kit '{kit.Key}' cannot be assembled: {failure}");
         return BuiltConvert.FromStation(Key, s);
     }

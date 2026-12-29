@@ -46,7 +46,7 @@ internal sealed class SettlementSource : StructureSourceBase
         {
             // An entry depends on its seed and parameters alone: no plot modules and no kit from the live pools.
             return BuiltConvert.FromSettlement(Key, SettlementGenerator.Generate(tier, p.Bool("ruined"), r.Seed, r.Surface, content,
-                terrainGeneration: r.Generation));
+                terrainGeneration: r.Generation, look: r.Refined));
         }
 
         string kitKey = p.Get("kit");
@@ -66,7 +66,7 @@ internal sealed class SettlementSource : StructureSourceBase
         SettlementLayoutSpec? layout = kit != null ? SettlementLayoutSpec.FromKit(kit, tier, LaneRng(r.Seed, "kitlayout")) : null;
         var s = SettlementGenerator.Generate(tier, p.Bool("ruined"), r.Seed, r.Surface, content, modules, moduleChance,
             new List<string>(), null, layout, kit, kit != null ? DefaultWorld.KitModulePool(content) : null,
-            terrainGeneration: r.Generation);
+            terrainGeneration: r.Generation, look: r.Refined);
         return BuiltConvert.FromSettlement(Key, s);
     }
 
@@ -98,7 +98,7 @@ internal sealed class SettlementSource : StructureSourceBase
             WaterSide = form == "bank" ? 0 : -1,
         });
         // The editor stands the preview on flat ground: the terraces get their plinths as cells (the stamper lays them in a world).
-        return SettlementPlanBaker.Bake(plan, tier, p.Bool("ruined"), r.Seed, r.Surface, r.Content, pool, plinths: ground != null);
+        return SettlementPlanBaker.Bake(plan, tier, p.Bool("ruined"), r.Seed, r.Surface, r.Content, pool, plinths: ground != null, look: r.Refined);
     }
 }
 
@@ -118,7 +118,7 @@ internal sealed class FallenRuinSource : StructureSourceBase
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
         => BuiltConvert.FromSettlement(Key, SettlementGenerator.Generate(p.Get("tier"), ruined: true, r.Seed, r.Surface, r.Content,
-            terrainGeneration: r.Generation));
+            terrainGeneration: r.Generation, look: r.Refined));
 }
 
 /// <summary>
@@ -156,7 +156,8 @@ internal sealed class CitySource : StructureSourceBase
         double moduleChance = modules is null ? 0.0 : DefaultWorld.ModuleChance(modules.Count);
         var s = CityGenerator.Generate(r.Seed, content, OpenZones(spec.Footprint), modules, moduleChance,
             modules is null ? null : new List<string>(), null,
-            kit != null ? spec : null, kit, kit != null ? DefaultWorld.KitModulePool(content) : null, legacyModuleRoll: false);
+            kit != null ? spec : null, kit, kit != null ? DefaultWorld.KitModulePool(content) : null, legacyModuleRoll: false,
+            look: r.Refined);
         return BuiltConvert.FromSettlement(Key, s);
     }
 

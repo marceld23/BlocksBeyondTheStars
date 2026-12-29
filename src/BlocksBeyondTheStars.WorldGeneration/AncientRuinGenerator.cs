@@ -209,15 +209,17 @@ public static class AncientRuinGenerator
     /// replays, an empty one records the picks, null does neither. The entrance stands on crossing
     /// (<paramref name="crossI"/>, <paramref name="crossJ"/>) — see <see cref="EntranceCrossings"/>. From terrain generation 38
     /// (<paramref name="terrainGeneration"/>, #3516) the walls break and the roofs fall through the shared ruin pass
-    /// (<see cref="AncientRuinBuilder.RuinPass"/>); every older world (and the default 0) keeps the ruin's own decay.</summary>
+    /// (<see cref="AncientRuinBuilder.RuinPass"/>); every older world (and the default 0) keeps the ruin's own decay.
+    /// <paramref name="look"/>: with what the ruin left of its look (null = from generation 64); the city inside is built plain.</summary>
     public static AncientRuinLayout Compose(long seed, GameContent content, CityLayoutSpec spec, StructureKit? kit,
         IReadOnlyList<StructureTemplate>? pool, IList<string>? composition, int crossI, int crossJ, System.Action<string>? warn = null,
-        int terrainGeneration = 0)
+        int terrainGeneration = 0, bool? look = null)
     {
         var city = CityGenerator.Generate(seed, content, System.Array.Empty<CityGenerator.OpenZone>(), null, 0.0, composition, warn,
             spec, kit, pool);
         var ruin = new AncientRuinBuilder(seed, content, city, spec.Height + Headroom, ShaftAt(spec, crossI, crossJ));
         IReadOnlyList<SettlementMarker> crates = city.Markers;
+        var trim = StructureLook.For(look, terrainGeneration) ? ruin.PlanLook(city.Markers, seed) : null;
         if (StructureDecay.Applies(terrainGeneration))
         {
             crates = ruin.RuinPass(city.Markers);
@@ -251,6 +253,7 @@ public static class AncientRuinGenerator
             Layout = spec,
             IsGdsRuin = true,
         };
+        ruin.LayLook(trim, features);
         return ruin.Build(features);
     }
 

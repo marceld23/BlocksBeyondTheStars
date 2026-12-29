@@ -33,7 +33,7 @@ public sealed class TemplateStamp
 
     /// <summary>The terrain generation of the world the template stands in (#4341): from generation 54 an intact template's
     /// marked rooms get the cosy furnishing (<see cref="RoomFurnisher.LevelFor"/>); 0 (the default) furnishes as every older
-    /// world does.</summary>
+    /// world does. From generation 64 the template has its look (<see cref="StructureLook"/>).</summary>
     public int TerrainGeneration { get; set; }
 }
 
@@ -45,7 +45,8 @@ public static partial class SettlementGenerator
     /// terrain generation 38 builds it (intact, unturned, markers without settings). With one (#3519): the template turned by
     /// <see cref="TemplateStamp.Turns"/>, every marker carrying its settings, and — for a <see cref="TemplateStamp.Ruined"/>
     /// stamp — the fallen settlement of the shared ruin pass (the template's profile and strength, masonry by default; its keep
-    /// cells stand; only the markers a ruin keeps are left, seated on the rubble).
+    /// cells stand; only the markers a ruin keeps are left, seated on the rubble). From generation 64 with its look, or with what
+    /// is left of it.
     /// </summary>
     public static SettlementStructure FromTemplate(StructureTemplate t, GameContent content, ModuleMaterials? materials, TemplateStamp? stamp)
     {
@@ -73,16 +74,24 @@ public static partial class SettlementGenerator
             RoomFurnisher.PaletteFor(RoomFurnisher.StyleFor(t.Tier, alien: false), content, furnishing, materials?.AccentTint ?? 0),
             (long)WorldGenerator.StableHash("furnish:" + t.Key), SinkFor(blocks, w, h, l, mods, shapes), beside, keepAsIs)); // #2986: + guest beds
 
+        var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
+        keep.ForEach(i => grid.Keep[i] = true);
         if (stamp is { Ruined: true })
         {
-            var grid = VoxelGrid.Over(w, h, l, blocks, mods, shapes);
-            keep.ForEach(i => grid.Keep[i] = true);
+            var look = StructureLook.For(stamp.TerrainGeneration) ? PlanLook(grid, authored, stamp.Turns, ruined: true, markers, content) : null;
             string profile = LandmarkRules.ProfileOf(authored);
             double strength = authored.RuinStrength > 0 ? System.Math.Min(1.0, authored.RuinStrength) : StructureRuiner.DefaultStrength(profile);
-            return Fall(grid, markers, t.Tier, "template:" + authored.Key, stamp.Seed, stamp.Surface, profile, strength, content);
+            var fallen = Fall(grid, markers, t.Tier, "template:" + authored.Key, stamp.Seed, stamp.Surface, profile, strength, content);
+            look?.LayRuin(grid, markers, LookGround.Row(0));
+            return fallen;
         }
 
         AddFallbackVendor(blocks, w, h, l, markers);
+        if (stamp is not null && StructureLook.For(stamp.TerrainGeneration))
+        {
+            PlanLook(grid, authored, stamp.Turns, ruined: false, markers, content).Lay(grid);
+        }
+
         return new SettlementStructure(w, h, l, t.Tier, ruined: false, inhabitant: "human", blocks, markers, System.Math.Max(1, buildings), mods, shapes);
     }
 

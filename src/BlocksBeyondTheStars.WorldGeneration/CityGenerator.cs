@@ -197,13 +197,14 @@ public static partial class CityGenerator
     /// furnished cosily; the default 0 composes as every older world does.
     /// <paramref name="theme"/> (#3980): the city place's theme key — the composer's rng lane <c>city:&lt;theme&gt;</c>; the
     /// G.D.S. theme composes every existing city exactly as before. <paramref name="materials"/> (#3983): what the district
-    /// modules' material tokens resolve to — a metropolis's theme palette; null = the G.D.S. city's (<see cref="ModuleMaterials.ForCity"/>).</summary>
+    /// modules' material tokens resolve to — a metropolis's theme palette; null = the G.D.S. city's (<see cref="ModuleMaterials.ForCity"/>).
+    /// <paramref name="look"/>: with the look of refined structures, suburbs included (null = from generation 64).</summary>
     public static SettlementStructure Generate(long seed, GameContent content, IReadOnlyList<OpenZone> openZones,
         IReadOnlyList<StructureTemplate>? modules = null, double moduleChance = 0.0,
         IList<string>? composition = null, System.Action<string>? warn = null,
         CityLayoutSpec? layout = null, StructureKit? kit = null, IReadOnlyList<StructureTemplate>? kitModules = null,
         bool legacyModuleRoll = false, int terrainGeneration = 0, IList<string>? suburbPlans = null,
-        string theme = CityPlace.DefaultTheme, ModuleMaterials? materials = null)
+        string theme = CityPlace.DefaultTheme, ModuleMaterials? materials = null, bool? look = null)
     {
         // #1876: a kit city takes its grid from the layout spec (districts per side, district size, street width, height, map).
         var spec = layout ?? CityLayoutSpec.Default;
@@ -237,6 +238,7 @@ public static partial class CityGenerator
         var shapes = new Dictionary<int, int>();
         var markers = new List<SettlementMarker>();
         int buildings = 0;
+        var looks = StructureLook.For(look, terrainGeneration) ? new List<LookRegion>() : null;
         int tint = 0; // the tint the Set closure applies to wall/accent cells while a building is stamped
 
         // Interiors (#1828): town-style furniture; the houses light their rooms from the deck (#1808), so no
@@ -400,6 +402,7 @@ public static partial class CityGenerator
                 if (authored != null)
                 {
                     var moduleMarkers = new List<SettlementMarker>();
+                    looks?.Add(LookOf(authored, mx + (size - authored.Width) / 2, mz + (size - authored.Length) / 2, h, seed, content));
                     SettlementGenerator.StampModule(authored, mx + (size - authored.Width) / 2, 0, mz + (size - authored.Length) / 2,
                         content, Get, SetCell, moduleMarkers, furniture, WorldGenerator.StableHash($"furnish:city:{seed}:{gx}:{gz}"), materials,
                         markerSettings: StructureDecay.Applies(terrainGeneration)); // #3519
@@ -448,7 +451,7 @@ public static partial class CityGenerator
         {
             var gates = CityGrowth.Gates(spec);
             CityGrowth.Wall(spec, gates, (x, y, z, b, t) => { tint = t; Set(x, y, z, b); tint = 0; }, wall, lamp, markers);
-            buildings += CityGrowth.Suburbs(spec, gates, seed, content, kit, kitModules ?? modules, suburbPlans, warn, SetCell, markers, furnishing);
+            buildings += CityGrowth.Suburbs(spec, gates, seed, content, kit, kitModules ?? modules, suburbPlans, warn, SetCell, markers, furnishing, looks);
         }
         else if (!spec.Metro)
         {
@@ -456,9 +459,15 @@ public static partial class CityGenerator
         }
 
         tint = 0;
+        var floors = spec.Metro ? MetropolisPlanner.ColumnFloors(spec) : null; // #3983: the districts left to the land stay unclaimed
+        if (looks is not null)
+        {
+            LayLook(VoxelGrid.Over(w, h, l, blocks, mods, shapes), looks, markers, floors is null ? LookGround.Row(0) : LookGround.Columns(floors, w, l), openZones, seed, content);
+        }
+
         return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: "human", blocks, markers, System.Math.Max(1, buildings), mods, shapes)
         {
-            ColumnFloors = spec.Metro ? MetropolisPlanner.ColumnFloors(spec) : null, // #3983: the districts left to the land stay unclaimed
+            ColumnFloors = floors,
         };
 
         // ------------------------------------------------------------------ modules
@@ -466,6 +475,7 @@ public static partial class CityGenerator
         void House(int ox, int oz, int fp, int storeys, int doorSide, bool red, RoomFurnisher.RoomRole groundRole = RoomFurnisher.RoomRole.House)
         {
             tint = red ? Red : Purple;
+            looks?.Add(LookOf(ox, oz, fp, h, seed));
             SettlementGenerator.StampBuilding(Set, ox, oz, fp, storeys, wall, wall, glass, ladder, doorSide, 0, rng, ruined: false, ceilingLight: lamp,
                 furnish: furniture, setCell: SetCell, furnishSeed: WorldGenerator.StableHash($"furnish:city:{seed}:{ox}:{oz}"), groundRole: groundRole);
             tint = 0;
@@ -653,6 +663,7 @@ public static partial class CityGenerator
             int fp = 7, height = 14;
             int ox = west ? mx + 2 : mx + size - 2 - fp;
             int oz = north ? mz + 2 : mz + size - 2 - fp;
+            looks?.Add(LookOf(ox, oz, fp, h, seed));
             tint = Purple;
             for (int y = 1; y <= height; y++)
             {

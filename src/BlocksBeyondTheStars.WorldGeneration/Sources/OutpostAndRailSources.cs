@@ -42,7 +42,7 @@ internal sealed class PioneerOutpostSource : StructureSourceBase
     {
         string wall = p.Get("wall");
         var outpost = PioneerOutpostGenerator.Generate(r.Seed, r.Surface, r.Content, wall == SourceOptions.Auto ? null : wall,
-            p.Tri("hidden"), p.Int("chests"));
+            p.Tri("hidden"), p.Int("chests"), r.LookGeneration);
         return Convert(Key, outpost, p.Bool("boat") ? PioneerOutpostGenerator.Boat(alongX: true, r.Content) : null);
     }
 
@@ -107,7 +107,7 @@ internal sealed class RailStationSource : StructureSourceBase
     };
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromSettlement(Key, RailStationGenerator.Generate(p.Int("heading"), r.Content));
+        => BuiltConvert.FromSettlement(Key, RailStationGenerator.Generate(p.Int("heading"), r.Content, r.LookGeneration));
 }
 
 /// <summary>The abandoned monorail station (<see cref="RailRuinGenerator.Generate"/>), turned to its heading.</summary>
@@ -124,5 +124,5 @@ internal sealed class RailRuinSource : StructureSourceBase
     };
 
     protected override BuiltStructure BuildCore(StructureBuildRequest r, SourceParams p)
-        => BuiltConvert.FromSettlement(Key, RailRuinGenerator.Generate(r.Seed, p.Int("heading"), r.Surface, r.Content));
+        => BuiltConvert.FromSettlement(Key, RailRuinGenerator.Generate(r.Seed, p.Int("heading"), r.Surface, r.Content, r.LookGeneration));
 }

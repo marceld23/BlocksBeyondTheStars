@@ -70,7 +70,8 @@ public static class RailRuinGenerator
         _ => (u, v),
     };
 
-    public static SettlementStructure Generate(long seed, int heading, string groundBlock, GameContent content)
+    /// <summary>Builds the ruin; from terrain generation 64 (<paramref name="terrainGeneration"/>) with what is left of the hall's look.</summary>
+    public static SettlementStructure Generate(long seed, int heading, string groundBlock, GameContent content, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32)) ^ 0x7A11));
         var (w, l) = Footprint(heading);
@@ -144,6 +145,9 @@ public static class RailRuinGenerator
 
         // ---- The hall as it was built ------------------------------------------------------------------------------
         RailStationGenerator.LayHall(heading, content, Set);
+        var grid = VoxelGrid.Over(w, h, l, blocks, mods: null, shapes);
+        var look = StructureLook.For(terrainGeneration)
+            ? StructureLook.Plan(grid, markers, content, LookProfiles.RailRuin, LookGround.Row(0), seed) : null;
 
         // ---- The power died: nothing glows, nothing is a working rail part ----------------------------------------
         for (int u = 0; u < hall; u++)
@@ -412,8 +416,9 @@ public static class RailRuinGenerator
             }
         }
 
+        look?.LayRuin(grid, markers, LookGround.Row(0));
         return new SettlementStructure(w, h, l, Tier, ruined: true, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
+            blocks, markers, buildingCount: 1, mods: look is null ? null : grid.Mods, shapes: shapes);
 
         bool IsMarker(int u, int y, int v)
         {
