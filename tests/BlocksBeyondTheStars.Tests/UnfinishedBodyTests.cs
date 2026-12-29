@@ -481,7 +481,7 @@ public sealed class UnfinishedBodyTests
         switch (value)
         {
             case JsonArray list:
-                lines.AddRange(list.Select(entry => name + " " + entry?.ToJsonString()));
+                lines.AddRange(list.Select(entry => name + " " + WithoutPenProducts(entry?.ToJsonString())));
                 break;
             case JsonObject map:
                 lines.AddRange(map.Select(entry => name + " " + entry.Key + "=" + entry.Value?.ToJsonString()));
@@ -490,6 +490,17 @@ public sealed class UnfinishedBodyTests
                 lines.Add(name + " " + value?.ToJsonString());
                 break;
         }
+    }
+
+    /// <summary>The animals of a village go on laying while its world is in memory, so how full a pen's crate is depends on how
+    /// many ticks the load took. The crate itself has to be there.</summary>
+    private static string? WithoutPenProducts(string? row)
+    {
+        int items = row?.IndexOf("\"Items\":", StringComparison.Ordinal) ?? -1;
+        int filter = row?.IndexOf("\"Filter\":", StringComparison.Ordinal) ?? -1;
+        return row is not null && row.Contains("\"Id\":\"penbox_", StringComparison.Ordinal) && items >= 0 && filter > items
+            ? row.Remove(items, filter - items)
+            : row;
     }
 
     /// <summary>Whatever the save held about bodies, blocks and things is still in it.</summary>
