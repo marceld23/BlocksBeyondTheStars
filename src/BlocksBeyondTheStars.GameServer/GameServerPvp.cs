@@ -99,7 +99,7 @@ public sealed partial class GameServer
     private bool PvpGuarded(PlayerSession session)
     {
         var p = session.State;
-        return !session.Joined || session.Spectating || p.AboardShip || p.InEva || InSpace(p.PlayerId) || InStation(p.PlayerId)
+        return !session.Joined || session.Spectating || p.AboardShip || p.InEva || OffGround(p.PlayerId) || InStation(p.PlayerId)
             || _inShipInterior.ContainsKey(p.PlayerId) || p.InSpeeder.Length > 0 || p.InTrain.Length > 0
             || !PlayerTakesDamage(p) || p.Health <= 0f || session.Respawn.RespawnChoiceDeadline > 0
             || (_pvpProtectedUntil.TryGetValue(p.PlayerId, out var until) && _uptime < until);

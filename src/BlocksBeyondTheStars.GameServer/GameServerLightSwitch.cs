@@ -64,7 +64,7 @@ public sealed partial class GameServer : ILightSwitchHost
         => CrystalNet.Cells.TryGetValue(cell, out var c) && c.Kind == CrystalDeviceKind.Light && !c.Inert;
 
     bool ILightSwitchHost.InReach(PlayerSession session, Vector3i cell)
-        => (_crystalFrame is not null || !InSpace(session.State.PlayerId)) && WithinReach(session.State, CrystalToWorld(cell));
+        => (_crystalFrame is not null || !OffGround(session)) && WithinReach(session.State, CrystalToWorld(cell));
 
     /// <summary>A ship is its owner's to build in; on a world the rules of a hand placement there decide.</summary>
     string? ILightSwitchHost.BuildRefusal(PlayerSession session, Vector3i cell)

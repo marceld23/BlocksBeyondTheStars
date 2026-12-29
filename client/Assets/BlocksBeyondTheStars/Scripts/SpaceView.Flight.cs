@@ -93,7 +93,7 @@ namespace BlocksBeyondTheStars.Client
         // VEGA autopilot (Mk2+ AI core): hands-off cruise toward the nearest station / landable body.
         private bool _autopilot;
 
-        private void SetAutopilot(bool on)
+        internal void SetAutopilot(bool on)
         {
             if (_autopilot == on)
             {
@@ -179,6 +179,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             CruiseBeforeTheGates(); // the keep-alive, the visit and the target lock — behind a menu too
+            if (Game.Views.Entry is { OwnsFlight: true }) // #4793: the dive flies the ship down
+            {
+                EntryFly();
+                return;
+            }
+
             if (!FlightInputAllowed || _visitWait >= 0f)
             {
                 return;
@@ -186,7 +192,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (_confirmLand)
             {
-                UpdatePadChooser();
+                Game.Views.PadChooser.Tick();
                 return; // hold position while choosing
             }
 
@@ -205,17 +211,14 @@ namespace BlocksBeyondTheStars.Client
             }
             else
             {
-                _yaw += InputMap.LookX() * LookSpeed * _shipTurnMul;
-                _pitch = Mathf.Clamp(_pitch - InputMap.LookY() * LookSpeed * _shipTurnMul, -80f, 80f);
+                TurnByHand();
                 fwd = CaptureForward();
                 strafe = InputMap.MoveXRaw(); // raw: the ship's own spool-up shapes the motion (SpaceView.Feel.cs)
             }
 
             if (driveDown)
             {
-                // #4155: no thrust and no boost (it needs thrust) — the ship drifts: the thrust it had runs down as for a
-                // let-go stick, and it may still turn.
-                fwd = 0f;
+                fwd = 0f; // #4155: no thrust and no boost (it needs thrust); the ship drifts, slows down and may still turn
                 strafe = 0f;
             }
 
@@ -227,6 +230,12 @@ namespace BlocksBeyondTheStars.Client
             CruiseInteractKey();
             SelectShipSystem();
             UseShipSystem();
+        }
+
+        private void TurnByHand()
+        {
+            _yaw += InputMap.LookX() * LookSpeed * _shipTurnMul;
+            _pitch = Mathf.Clamp(_pitch - InputMap.LookY() * LookSpeed * _shipTurnMul, -80f, 80f);
         }
 
         /// <summary>The part of the cruise frame that runs before the input gates, behind a menu, the chooser or a prompt too.</summary>
@@ -256,72 +265,41 @@ namespace BlocksBeyondTheStars.Client
             TargetLock.UpdateTargetLock(Time.deltaTime, FlightInputAllowed && !_confirmLand);
         }
 
-        /// <summary>The pad chooser's frame (item 38): Esc or pad B backs out, the list (or its spinner while it comes),
-        /// the re-request and the give-up when no list arrives, the map with the pads, and the number keys. The ship holds
-        /// position meanwhile.</summary>
-        private void UpdatePadChooser()
+        /// <summary>The landing-pad chooser is up (item 38): the ship holds position under it.</summary>
+        internal bool _confirmLand => Game != null && Game.Views.PadChooser is { IsOpen: true };
+
+        /// <summary>Opens the landing-pad chooser for a body (item 38). An empty body id means the current body (land back where
+        /// you launched): released servers silently drop an empty-id request, and the reply echoes the id the chooser gates on (#956).</summary>
+        private void OpenPadChooser(string bodyId)
         {
-            // Esc — or pad B (#1043): the land map is stick-navigable, so the pad needs a back-out too.
-            if (InputMap.Down(InputAction.UiCancel))
-            {
-                Game.MarkMenuInputHandled(); // this Esc is consumed — don't also pop the quit prompt (#413 N1)
-                if (!CloseBasePadList()) // #3070: an open base's pad list closes first, back to the map
-                {
-                    CancelLandChooser();
-                }
-
-                return;
-            }
-
-            var pads = Game.LandingPadsBody == _choosePadBody ? Game.LandingPads : null;
-            if (pads == null)
-            {
-                ShowPadLoading(); // #3151: the chooser is there at once, with a spinner, while the list comes
-            }
-
-            // #3151: a first approach makes the server search the body's pads first — the waits are PadListWait's.
-            // No reply — one silent re-request, then give control back instead of freezing the flight on "Reading
-            // landing pads…" forever (#956).
-            var wait = pads == null ? PadListWait.Next(Time.time - _padRequestAt, _padRequestRetried) : PadListWaitStep.Wait;
-            if (wait == PadListWaitStep.Retry)
-            {
-                _padRequestRetried = true;
-                _padRequestAt = Time.time;
-                Game.Network?.SendRequestLandingPads(_choosePadBody);
-            }
-            else if (wait == PadListWaitStep.GiveUp)
-            {
-                Game.ShowMessage(Loc("ui.space.pad_timeout", "No landing data from the server - please try again."));
-                CancelLandChooser();
-                return;
-            }
-
-            if (pads != null)
-            {
-                ShowPadMapKeys(pads);
-            }
+            EnsureUi();
+            string id = StarMapIdOf(bodyId);
+            Game.Views.PadChooser.Open(id, _landTargetName, _ui.transform, LandOnPicked, ForgetLandChoice, Game.Views.DiveRing?.WayDown(this, id));
         }
 
-        /// <summary>Shows the planet map with the landing pads on it; the player clicks a free pad to touch down there.
-        /// Number keys 1–9 mirror clicking, for keyboard players.</summary>
-        private void ShowPadMapKeys(BlocksBeyondTheStars.Networking.Messages.NetLandingPad[] pads)
+        /// <summary>Touches down on the chosen pad. The destination is noted first: the descent (BeginDescent) reads it at once
+        /// (#3152), and again if the flight closes without the early start — without it the ship would fly back to the home body.</summary>
+        private void LandOnPicked(PadPick p)
         {
-            ShowLandMap(pads);
-            RefreshLandWeather(force: false); // #2176: the weather layer follows the server's snapshots
-            for (int i = 0; i < pads.Length && i < 9; i++)
+            _landDestBody = p.BodyId;
+            NoteDescentPad(p.BodyId, p.X); // #3635
+            if (p.IsBase)
             {
-                // #999: key N selects the pad LABELLED N (Index + 1), not array slot N — today the
-                // server sends pads in index order so both agree, but any reordered/filtered list
-                // would silently land the ship on the wrong pad.
-                // #3070: base pads (Index -1, addressed by their cell) never take a number key.
-                var pad = System.Array.Find(pads, p => !p.Base && p.Index == i);
-                if (pad != null && _basePadListGo == null
-                    && (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) && !pad.Occupied)
-                {
-                    LandOnPad(pad.Index);
-                    break;
-                }
+                Game.Network?.SendLeaveSpaceToBasePad(p.BodyId, p.CellX, p.CellY, p.CellZ);
             }
+            else
+            {
+                Game.Network?.SendLeaveSpace(p.BodyId, p.PadIndex);
+            }
+
+            BeginEarlyDescent(); // #3152: the descent starts now, while the server builds the destination
+        }
+
+        /// <summary>No landing is chosen any more: the chooser closed without a pad, or the flight is over.</summary>
+        private void ForgetLandChoice()
+        {
+            _landDestBody = null;
+            _descentPadTime = double.NaN;
         }
 
         /// <summary>The helm keys that leave the cruise frame: L opens the pad chooser, M the system chart, F steps inside.
@@ -331,7 +309,7 @@ namespace BlocksBeyondTheStars.Client
             // L opens the pad chooser for the body you launched from (landing on a nearby body is E).
             if (InputMap.Down(InputAction.FlightPadChooser))
             {
-                OpenPadChooser(Game.StarMap != null ? Game.StarMap.ActiveLocationId : string.Empty);
+                OpenPadChooser(string.Empty);
                 return true;
             }
 
@@ -432,6 +410,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 pos = pos.normalized * FlightClamp;
             }
+
+            Game.Views.DiveRing?.Note(this, pos, fwd); // #4797: pushing on against a planet leads into it
 
             // Keep-out: never let the ship penetrate a body — push it back out to the sphere surface, so it
             // slides around the planet instead of flying in. This is the "auto-adjust the flight direction"

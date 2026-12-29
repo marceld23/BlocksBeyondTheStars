@@ -167,7 +167,11 @@ public sealed partial class GameServer
     /// pillars, a humming green beacon — and glowing strip-light "voices" between the stones. Its relic cache spawns in
     /// <see cref="AfterShrine"/> on every load, so the builder's loot spot is not acted on here.</summary>
     private void WriteShrine(int cx, int groundY, int cz)
-        => UniqueSiteBuilder.BuildShrine(new WorldCellSink(_world), _content, cx, groundY, cz);
+    {
+        var sink = StorySink(new WorldCellSink(_world));
+        UniqueSiteBuilder.BuildShrine(sink, _content, cx, groundY, cz);
+        FinishStoryLook(sink, groundY);
+    }
 
     /// <summary>Runs every load on the shrine world: the relic cache (idempotent) + the keepers.</summary>
     private void AfterShrine(int cx, int groundY, int cz)
@@ -206,7 +210,11 @@ public sealed partial class GameServer
     /// glass dome, one narrow entrance, and the old Service's survey terminal still blinking inside. Its cache spawns in
     /// <see cref="AfterObservatory"/> on every load, so the builder's loot spot is not acted on here.</summary>
     private void WriteObservatory(int cx, int groundY, int cz)
-        => UniqueSiteBuilder.BuildObservatory(new WorldCellSink(_world), _content, cx, groundY, cz);
+    {
+        var sink = StorySink(new WorldCellSink(_world));
+        UniqueSiteBuilder.BuildObservatory(sink, _content, cx, groundY, cz);
+        FinishStoryLook(sink, groundY);
+    }
 
     /// <summary>Runs every load on the observatory world: the survey terminal's cache (idempotent).</summary>
     private void AfterObservatory(int cx, int groundY, int cz)

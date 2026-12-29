@@ -128,8 +128,9 @@ public sealed class IntercityRailTests : IDisposable
                 }
             }
 
-            // Both stations are on the world map, named after their towns.
+            // Both stations are on the world map of who has been there, named after their towns.
             var p = server.AddLocalPlayer("Mapper");
+            server.UncoverMapForTest(p.State.PlayerId);
             var pois = server.PlanetPoisForTest(p.State.PlayerId).Where(x => x.Type == "rail_station").ToList();
             Assert.Equal(2, pois.Count);
             foreach (var st in ic.Stations)
@@ -497,6 +498,7 @@ public sealed class IntercityRailTests : IDisposable
             }
 
             var p = server.AddLocalPlayer("Mapper");
+            server.UncoverMapForTest(p.State.PlayerId);
             Assert.Equal(2, server.PlanetPoisForTest(p.State.PlayerId).Count(x => x.Type == "rail_station"));
 
             // The public train runs the fastest setting and halts at the other station for the public halt.

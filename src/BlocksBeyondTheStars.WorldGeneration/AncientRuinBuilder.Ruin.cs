@@ -28,7 +28,7 @@ internal sealed partial class AncientRuinBuilder
     /// marker's cell. Returns the crate markers (<c>loot</c> / <c>chest</c>) whose cell is free, seated on what is left — a
     /// crate whose floor fell lies on the floor below (a marker inside a block never held a crate and is left out).
     /// </summary>
-    public List<SettlementMarker> RuinPass(IReadOnlyList<SettlementMarker> markers)
+    public List<SettlementMarker> RuinPass(IReadOnlyList<SettlementMarker> markers, int terrainGeneration = 0)
     {
         var crates = new List<SettlementMarker>();
         var free = new List<Vector3i>();
@@ -43,7 +43,7 @@ internal sealed partial class AncientRuinBuilder
         }
 
         var grid = VoxelGrid.Over(_w, _h, _l, _blocks, _mods, _shapes);
-        grid.KeepWhere((x, y, z, b) => Protected(x, z) || (b != 0 && (b == _ressaw || b == _ressawBlock)) || (_ressaw != 0 && TouchesRessaw(x, y, z)));
+        KeepPools(grid);
         AddPoolSurfaces(free);
         var options = new RuinOptions
         {
@@ -53,7 +53,7 @@ internal sealed partial class AncientRuinBuilder
         };
         long seed = StructureDecay.Seed("gds", unchecked((long)_seedMix));
         StructureRuiner.Run(grid, _content, seed, LandmarkRules.ProfileMasonry, RuinStrength, groundRow: 0, free, "stone",
-            StructureDecay.Revision, options);
+            StructureDecay.RevisionFor(terrainGeneration), options);
         for (int i = 0; i < crates.Count; i++)
         {
             crates[i] = Drop(crates[i]);
@@ -61,6 +61,35 @@ internal sealed partial class AncientRuinBuilder
 
         return crates;
     }
+
+    /// <summary>The look of the city before it falls; the pools and what touches them stay as they are.</summary>
+    public LookPlan PlanLook(IReadOnlyList<SettlementMarker> markers, long seed)
+    {
+        var grid = VoxelGrid.Over(_w, _h, _l, _blocks, _mods, _shapes);
+        KeepPools(grid);
+        return StructureLook.Plan(grid, markers, _content, LookProfiles.Ruin, LookGround.Row(0), seed);
+    }
+
+    /// <summary>Lays what the ruin left of it, clear of the entrance, the crates, the props and the ore.</summary>
+    public void LayLook(LookPlan? plan, AncientRuinFeatures features)
+    {
+        if (plan is null)
+        {
+            return;
+        }
+
+        var grid = VoxelGrid.Over(_w, _h, _l, _blocks, _mods, _shapes);
+        KeepPools(grid);
+        var seated = new List<SettlementMarker>();
+        void Seat(Vector3i p) => seated.Add(new SettlementMarker(AncientRuinGenerator.CacheMarker, p));
+        features.Caches.ForEach(Seat);
+        features.Ore.ForEach(Seat);
+        features.Props.ForEach(p => Seat(p.Cell));
+        plan.LayRuin(grid, seated, LookGround.Row(0));
+    }
+
+    private void KeepPools(VoxelGrid grid)
+        => grid.KeepWhere((x, y, z, b) => Protected(x, z) || (b != 0 && (b == _ressaw || b == _ressawBlock)) || (_ressaw != 0 && TouchesRessaw(x, y, z)));
 
     /// <summary>A crate marker whose floor fell drops to the next block below (its cell and every cell it falls through are
     /// free — the pass writes nothing into a marker's cell or the one above, and what fell is gone). Unlike

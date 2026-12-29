@@ -338,7 +338,7 @@ namespace BlocksBeyondTheStars.Client
         private bool RestInterrupted(Vector3Int bed)
             => Game == null || Game.WorldEpoch != _restEpoch || !_spawned || _settling
                || Game.Health <= 0f || Game.AwaitingRespawnConfirm
-               || Game.SpaceViewActive || !string.IsNullOrEmpty(Game.InSpeeder) || !string.IsNullOrEmpty(Game.InTrain)
+               || Game.SpaceViewActive || Game.InVehicle || !string.IsNullOrEmpty(Game.InTrain)
                || Game.CinematicCameraActive || GameBootstrap.CutsceneActive
                || !RestPose(bed, _restOnShip, out _, out _);
 

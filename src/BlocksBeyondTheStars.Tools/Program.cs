@@ -44,6 +44,9 @@ try
         case "giantship":
             return BlocksBeyondTheStars.Tools.GiantShipTool.Run(args);
 
+        case "plain-structure":
+            return BlocksBeyondTheStars.Tools.PlainStructureTool.Run(args);
+
         case "filmset":
             return BlocksBeyondTheStars.Tools.FilmSetTool.Run(args);
 
@@ -71,6 +74,8 @@ static void PrintUsage()
     Console.WriteLine("                                                         Write a body's terrain layers as PNG images (developer view)");
     Console.WriteLine("  BlocksBeyondTheStars.Tools giantship <key|file.json> [--data dir] [--check] [--setting intact|planet|space] [--seed N] [--airless] [--turns N] [--out file.json]");
     Console.WriteLine("                                                         Check a giant ship; write it intact or as a wreck (a template preview.py renders)");
+    Console.WriteLine("  BlocksBeyondTheStars.Tools plain-structure <bundle dir> [--data dir] [--based-on key] [--out file.json]");
+    Console.WriteLine("                                                         Is the look of new worlds in an exported building? Write its plain plan");
     Console.WriteLine("  BlocksBeyondTheStars.Tools filmset bake|check|view ...");
     Console.WriteLine("                                                         The landscape of the first-start film: bake it, check every camera, look through one");
     Console.WriteLine("Set BBS_DATABASE_PROVIDER=postgresql and BBS_POSTGRES_CONNECTION_STRING for hosted PostgreSQL worlds.");

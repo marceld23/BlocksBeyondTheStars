@@ -21,6 +21,16 @@ namespace BlocksBeyondTheStars.Client
         public Vector3i Origin;       // world cell of the structure-local origin (0,0,0)
         public int Hull;              // owner hull paint (0xRRGGBB; 0 = default steel)
         public int Width, Height, Length;
+
+        /// <summary>#4796: the struts, four numbers a leg in ship-local cells: x, z, top y, length.</summary>
+        public int[] GearLegs = System.Array.Empty<int>();
+
+        /// <summary>#4796: the ramp or the ladder, five numbers a cell in ship-local cells: x, y, z, shape, yaw.</summary>
+        public int[] GearCells = System.Array.Empty<int>();
+
+        /// <summary>#4796: <see cref="GearCells"/> is a ladder, not a ramp.</summary>
+        public bool GearLadder;
+
         public readonly Dictionary<Vector3i, BlockId> Cells = new();
 
         /// <summary>Authored per-voxel dye/glow (0xRRGGBB each) + packed shape+orientation, parallel to
@@ -118,7 +128,7 @@ namespace BlocksBeyondTheStars.Client
             var stale = new List<string>();
             foreach (var kv in _roots)
             {
-                if (!Game.LandedShips.ContainsKey(kv.Key))
+                if (!Game.LandedShips.ContainsKey(kv.Key) && !WaitsForItsFlight(kv.Key))
                 {
                     stale.Add(kv.Key);
                 }
@@ -171,6 +181,16 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>#4794: the own ship lifts off, and the flight has not drawn it yet: the parked hull stands one frame longer, so the
+        /// pad is never empty.</summary>
+        private bool WaitsForItsFlight(string id)
+        {
+            bool waits = Game.Airborne && Game.Views.AirFlight is { ShipTransform: null }
+                && _built.TryGetValue(id, out var model) && model.OwnerId == Game.LocalPlayerId;
+            _dirty |= waits;
+            return waits;
+        }
+
         /// <summary>#4764: a poster on the outside of a parked ship takes the raised plates off its place, and gives them back when it
         /// comes down.</summary>
         private void RenewDetailsOfPosters()
@@ -215,7 +235,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var transitions = Game.Views.Transitions;
-            if (transitions == null)
+            if (transitions == null || Game.Air.Airborne) // #4794: the flight has built its own hull there already
             {
                 return false;
             }

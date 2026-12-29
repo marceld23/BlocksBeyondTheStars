@@ -410,7 +410,7 @@ public sealed partial class GameServer
         }
 
         // #3226: coordinates are a place on the world the admin stands on — in flight the snap would fight the flight
-        // scene, the same guard as /tp <name> and /tpp.
+        // scene, the same guard as /tp <name> and /tpp. #4790: a flight over this world is no obstacle, it ends below.
         if (InSpace(p.PlayerId))
         {
             Reject(session, "admin", "@srv.tp.no_surface_targets");
@@ -418,6 +418,7 @@ public sealed partial class GameServer
         }
 
         OtherSideBeforeMove(session); // #3904: a teleport brings a player back from over there first
+        EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: …and out of the air
         p.Position = new Vector3f(cmd.X, cmd.Y, cmd.Z);
         // A plain PlayerStateUpdate position is ignored by the client and then reverted by its
         // client-authoritative move stream — every server-side teleport must go through the
@@ -441,14 +442,15 @@ public sealed partial class GameServer
         // A position is only meaningful inside its own scene: while flying a space instance the
         // snap channel would fight the flight scene (same guard as /tp), and a target who is in
         // space or on another body has coordinates that mean nothing on the admin's body — copying
-        // them raw dropped the admin at a spot picked from the wrong scene (#1030).
+        // them raw dropped the admin at a spot picked from the wrong scene (#1030). #4790: the admin's own flight ends
+        // below; a target in the air is no place to stand beside.
         if (InSpace(p.PlayerId))
         {
             Reject(session, "admin", "@srv.tp.no_surface_targets");
             return;
         }
 
-        if (InSpace(target.State.PlayerId)
+        if (OffGround(target)
             || !string.Equals(target.CurrentLocationId, session.CurrentLocationId, System.StringComparison.Ordinal))
         {
             Reject(session, "admin", "@srv.tpp.not_here:" + target.State.Name);
@@ -457,6 +459,7 @@ public sealed partial class GameServer
 
         // Beside the target, not inside their capsule (#1055).
         OtherSideBeforeMove(session); // #3904: a teleport brings a player back from over there first
+        EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: …and out of the air
         p.Position = LandingSpotNear(target.State.Position, target.State.Yaw);
         // Same snap-channel rule as teleport_to_location (#414 M7).
         Send(session, new RespawnNotice { X = p.Position.X, Y = p.Position.Y, Z = p.Position.Z, Reason = "@srv.tp.to:" + target.State.Name });

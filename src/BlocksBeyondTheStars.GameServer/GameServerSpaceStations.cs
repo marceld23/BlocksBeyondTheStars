@@ -685,7 +685,8 @@ public sealed partial class GameServer
             station = GetOrCreateStation(body.Id, body.Name, 0);
         }
 
-        // Tear down any current presence: a space instance, or another boarded station.
+        // Tear down any current presence: a flight, a space instance, or another boarded station.
+        EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790
         if (_playerInstance.TryGetValue(playerId, out var iid) && _spaceInstances.TryGetValue(iid, out var inst))
         {
             inst.Players.Remove(playerId);
@@ -696,9 +697,17 @@ public sealed partial class GameServer
         _dockedFromEva.Remove(playerId);
 
         // Leaving the station later undocks into space flight around a real body in its system, so set that up.
-        _boardedReturn[playerId] = StationReturnLocation(stationId, body);
+        SetStationReturn(session, StationReturnLocation(stationId, body));
 
         EnterBoardedStation(session, station);
+    }
+
+    /// <summary>Remembers the body leaving this station leads to. When that is another one than the player was at, they have yet to land
+    /// on it (#4790).</summary>
+    private void SetStationReturn(PlayerSession session, (string Loc, string Type) back)
+    {
+        session.Flight.BodyNotBooked |= back.Loc != BodyUnder(session);
+        _boardedReturn[session.State.PlayerId] = back;
     }
 
     /// <summary>Where leaving a menu-boarded station drops the player: the body the station or wreck belongs to if known, else the
@@ -1051,8 +1060,8 @@ public sealed partial class GameServer
             ?? sourceStructure
             ?? (template != null
                 ? StationGenerator.FromTemplate(template, _content, TemplatePipelineWorld ? ModuleMaterials.ForStation(_content) : null,
-                    markerSettings: TemplatePipelineWorld)
-                : StationGenerator.Generate(station.SizeTier, sSeed, _content));
+                    markerSettings: TemplatePipelineWorld, terrainGeneration: _meta.Description.TerrainGeneration)
+                : StationGenerator.Generate(station.SizeTier, sSeed, _content, _meta.Description.TerrainGeneration));
 
         station.Structure = structure;
         station.Kit = kitStructure != null ? composition : null;

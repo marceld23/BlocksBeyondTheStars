@@ -155,8 +155,8 @@ namespace BlocksBeyondTheStars.Client
             return y + 6f + hintH + 8f;
         }
 
-        /// <summary>Name, size, where it stands (a whole village), "Show as a ruin" (where the target can fall), the block's form
-        /// and turn, and the count.</summary>
+        /// <summary>Name, size, where it stands (a whole village), "Show as a ruin" (where the target can fall), "As in a new world"
+        /// (where it gets a look), the block's form and turn, and the count.</summary>
         private float BuildKidRows(Transform p, float y)
         {
             y = KidLabel(p, y, "ui.struct.name");
@@ -185,17 +185,12 @@ namespace BlocksBeyondTheStars.Client
 
             if (CanPreviewRuin())
             {
-                y = KidSwitchRow(p, y, "ui.ed.landmark.preview_on", _previewOn && _previewKind == PreviewKind.Ruin, on =>
-                {
-                    if (on)
-                    {
-                        ShowRuinPreview();
-                    }
-                    else
-                    {
-                        BackToDesign();
-                    }
-                });
+                y = KidSwitchRow(p, y, "ui.ed.landmark.preview_on", RuinShown(), SwitchRuin);
+            }
+
+            if (NewWorldLook.Shows(_target, _moduleMode ? FindKit(Slug(_kit)) : null))
+            {
+                y = KidSwitchRow(p, y, "ui.ed.new_world", NewWorldShown(), SwitchNewWorld);
             }
 
             return BuildKidBrushRows(p, y);

@@ -584,7 +584,7 @@ public sealed partial class GameServer
                     continue; // other still water: a wall
                 }
 
-                if (!flowing && (!b.IsAir || InShipInterior(n)))
+                if (!flowing && (!b.IsAir || InShipInterior(n) || GearKeepsFree(n)))
                 {
                     continue; // solid — walls never count toward the cap, so a sealed winding body is not judged open
                 }
@@ -701,7 +701,7 @@ public sealed partial class GameServer
                         break;
                     }
 
-                    if (!_world.GetBlock(a).IsAir || InShipInterior(a) || FluidDoorCells.Contains(a))
+                    if (!_world.GetBlock(a).IsAir || InShipInterior(a) || GearKeepsFree(a) || FluidDoorCells.Contains(a))
                     {
                         // The cell filled up (or a door was hung in it, #2561) meanwhile: re-plan rather than lose the
                         // matching water.

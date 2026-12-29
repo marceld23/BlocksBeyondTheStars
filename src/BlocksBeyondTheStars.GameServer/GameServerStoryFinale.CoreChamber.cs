@@ -70,12 +70,20 @@ public sealed partial class GameServer
             return;
         }
 
-        // The geometry is GuardianCoreBuilder's (#3522): the chamber, then the aperture's shaft and the plating ring on the
-        // natural surface of each column; its core marker is the runtime state above.
-        // One transaction: a crash mid-stamp leaves no edit behind, so the next load stamps again instead of taking a half
-        // chamber for an older save's.
-        _repo.RunInTransaction(() => GuardianCoreBuilder.Build(new WorldCellSink(_world), _content, ax, az, floorY, surfaceY, WrappedSurfaceHeight()));
+        WriteGuardianCoreChamber(ax, az, floorY, surfaceY);
         MarkFeatureStamped(GuardianCoreFeature); // after the writes: never half-marks (saves the record too)
         _log.Info($"Stamped the Guardian core chamber on '{_world.LocationId}' at ({ax},{floorY},{az}).");
     }
+
+    /// <summary>The geometry is GuardianCoreBuilder's (#3522): the chamber, then the aperture's shaft and the plating ring on the
+    /// natural surface of each column; its core marker is the runtime state of the stamp. All in one transaction, the look of the
+    /// chamber too: a crash mid-stamp leaves no edit behind, so the next load stamps again instead of taking a half chamber for an
+    /// older save's.</summary>
+    private void WriteGuardianCoreChamber(int ax, int az, int floorY, int surfaceY)
+        => _repo.RunInTransaction(() =>
+        {
+            var sink = StorySink(new WorldCellSink(_world));
+            GuardianCoreBuilder.Build(sink, _content, ax, az, floorY, surfaceY, WrappedSurfaceHeight());
+            FinishStoryLook(sink, floorY);
+        });
 }

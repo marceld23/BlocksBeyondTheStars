@@ -53,7 +53,35 @@ public sealed partial class GameServer
             cells[bodyId] = map;
         }
 
-        ExploredMap.SetBit(map, index);
+        if (ExploredMap.SetBit(map, index) && MapCellHoldsPlace(index))
+        {
+            session.AirMap.PoisDirty = true; // #4800: a place in it has its name on the map from now on
+        }
+    }
+
+    /// <summary>#4791: marks the ground around a player who has just landed out of the air as walked — nothing counted while they
+    /// flew — and sends the map. It is the ground somebody who comes on foot gets. What was sent beyond it is forgotten: it would
+    /// never be sent again, and so never be marked, when the player walks there.</summary>
+    private void MarkWalkedAround(PlayerSession session)
+    {
+        int circumference = _world.Circumference;
+        int streamRadius = EffectiveViewRadius(session) + LoadAheadRings;
+        var here = WorldConstants.WorldToChunk(session.State.Position.ToBlock());
+        session.Streaming.SentChunks.RemoveWhere(BeyondTheView);
+        foreach (var sent in session.Streaming.SentChunks)
+        {
+            MarkExploredCell(session, sent);
+        }
+
+        SendExploredMap(session, _world.LocationId);
+        SendSeenFromAirIfAny(session, _world.LocationId);
+
+        bool BeyondTheView(ChunkCoord c)
+        {
+            int dx = WorldConstants.WrapChunkDelta(c.X - here.X, WorldConstants.ChunksAroundOf(circumference));
+            int dz = WorldConstants.WrapChunkDelta(c.Z - here.Z, WorldConstants.LatitudePeriodFor(circumference) / WorldConstants.ChunkSize);
+            return Math.Abs(dx) > streamRadius || Math.Abs(dz) > streamRadius || !IsColumnInStreamDisc(dx, dz, streamRadius);
+        }
     }
 
     /// <summary>Sends the receiver's persisted explored cells for the body they just arrived on. The grid

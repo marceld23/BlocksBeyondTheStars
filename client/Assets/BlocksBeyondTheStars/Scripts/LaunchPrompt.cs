@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
+using BlocksBeyondTheStars.Client.AirFlight;
+using BlocksBeyondTheStars.Shared.Flight;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// "Launch into space?" — the question E at the cockpit of a LANDED ship asks (#1455). The only way off a
     /// planet used to be a button at the top of the Map tab, and a first-time player standing at the cockpit
-    /// never found it ("wie komme ich vom Planeten weg?"). Confirm with the button, E or Enter; "Not yet"
+    /// never found it ("wie komme ich vom Planeten weg?"). Where the ship can also be flown over the land by hand, the
+    /// question has a third answer (#4798, <see cref="StartQuestion"/>). E and Enter go into orbit; "Not yet"
     /// opens the map as the cockpit always did. Inert in space and inside the floating ship interior, where
     /// the cockpit is the helm and the server handles E itself.
     /// </summary>
@@ -25,7 +30,9 @@ namespace BlocksBeyondTheStars.Client
 
         private Canvas _canvas;
         private GameObject _overlay;
-        private UnityEngine.UI.Text _yesLabel; // re-set per offer: the label names the live Interact glyph (#2502)
+        private StartQuestion _question; // what the overlay asks
+        private Button _orbit;
+        private Text _orbitLabel; // re-set per offer: the label names the live Interact glyph (#2502)
         private bool _shown;
         private float _openedAt;
         private Action _onDecline;
@@ -40,14 +47,17 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
-            EnsureUi();
-            _onDecline = onDecline;
-            if (_yesLabel != null)
+            if (Game.Views.Entry is { Route: AirRoute.PadToAir })
             {
-                // #2502: "Launch ({key:Interact})" — named per offer, so a rebind or a switch to the pad or a tablet since the
-                // first offer reads right ("Launch (E)", "Launch (X)", "Launch (USE)").
-                _yesLabel.text = HudUi.ExpandKeyTokens(Game.Localizer, Tr("ui.launch.yes"));
+                return true; // "fly yourself" was the answer a moment ago: the server is about to say yes or no
             }
+
+            EnsureUi(StartQuestion.Of(Game.CanFlyOverPlanets, BodyAllowsFlight()));
+            _onDecline = onDecline;
+
+            // #2502: "Into orbit ({key:Interact})" — named per offer, so a rebind or a switch to the pad or a tablet since the
+            // first offer reads right ("Into orbit (E)", "Into orbit (X)", "Into orbit (USE)").
+            _orbitLabel.text = HudUi.ExpandKeyTokens(Game.Localizer, Tr(StartQuestion.TextKey(StartChoice.Orbit)));
 
             _overlay.SetActive(true);
             UiKit.OpenModal(_overlay); // #2302: the scrim fades in place, the question rises (TryOffer refuses while shown)
@@ -66,7 +76,8 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || InputMap.Down(InputAction.Interact))
+            bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            if (InputMap.Down(InputAction.Interact) || (enter && !AnotherButtonIsSelected()))
             {
                 Confirm();
             }
@@ -77,46 +88,131 @@ namespace BlocksBeyondTheStars.Client
                 Game?.MarkMenuInputHandled();
                 Close();
             }
+            else
+            {
+                TakeArrowKeys();
+            }
+        }
+
+        /// <summary>Enter presses the button the arrow keys went to; that one hears it by itself.</summary>
+        private bool AnotherButtonIsSelected() => Selected() is { } button && button != _orbit.gameObject;
+
+        /// <summary>The button of this question that is selected, or null.</summary>
+        private GameObject Selected()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            return selected != null && selected.transform.IsChildOf(_overlay.transform) ? selected : null;
+        }
+
+        /// <summary>The first arrow key selects a button, and from there on the keys walk along them. A pad has its own way in
+        /// (<see cref="UiNav"/>), and before the first arrow key the space bar must not start anything.</summary>
+        private void TakeArrowKeys()
+        {
+            bool arrow = Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow);
+            if (arrow && EventSystem.current != null && Selected() == null)
+            {
+                EventSystem.current.SetSelectedGameObject(_orbit.gameObject);
+            }
         }
 
         private void Confirm()
         {
+            TakeKeyPress();
             Close();
             Game?.Network?.SendEnterSpace(); // the server answers with the flight view (or "board your ship first")
         }
 
+        private void FlySelf()
+        {
+            TakeKeyPress();
+            Close();
+            if (Game != null && Game.Views.AirFlight != null)
+            {
+                Game.Views.AirFlight.AskLiftOff();
+            }
+        }
+
+        /// <summary>The Enter that pressed a button must not open the chat as well: that would hold the ship's controls.</summary>
+        private void TakeKeyPress() => Game?.MarkMenuInputHandled();
+
         private void Decline()
         {
+            TakeKeyPress();
             Close();
             _onDecline?.Invoke();
         }
 
         private void Close()
         {
+            if (_overlay != null && Selected() != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+
             _overlay?.SetActive(false);
             _shown = false;
             Game?.SetMenuOwner(this, false);
         }
 
-        private void EnsureUi()
+        /// <summary>The flight over the land is only offered where the server would allow it: over a body with a sky.</summary>
+        private bool BodyAllowsFlight()
+            => LandingPadChooser.FindStarMapBody(Game, Game.StarMap?.ActiveLocationId, out _) is { } body
+               && AtmosphereFlightRules.CanDiveInto(body.Id, body.Kind, Game.Content?.GetPlanet(body.PlanetType ?? string.Empty));
+
+        private void EnsureUi(StartQuestion question)
         {
-            if (_canvas != null)
+            if (_canvas == null)
+            {
+                _canvas = UiKit.CreateCanvas("LaunchPrompt");
+                _canvas.sortingOrder = 84; // above the HUD (60), below the death prompt (85)
+                UiNav.Enable(_canvas.gameObject); // gamepad: the stick picks a button, A presses it, B puts the question away
+            }
+
+            if (ReferenceEquals(_question, question))
             {
                 return;
             }
 
-            _canvas = UiKit.CreateCanvas("LaunchPrompt");
-            _canvas.sortingOrder = 84; // above the HUD (60), below the death prompt (85)
-            UiNav.Enable(_canvas.gameObject); // gamepad: the stick picks a button, A presses it, B puts the question away
+            if (_overlay != null)
+            {
+                Destroy(_overlay);
+            }
 
-            const float w = 640f, h = 250f;
+            _question = question;
+            bool three = question.Buttons.Count > 2;
+            float w = three ? 940f : 640f, h = three ? 270f : 250f;
             var (overlay, panel) = UiKit.AddModalOverlay(_canvas.transform, (1920f - w) / 2f, (1080f - h) / 2f, w, h);
             _overlay = overlay;
-            UiKit.AddText(panel, 0, 34, w, 60, Tr("ui.launch.title"), 34, new Color(0.96f, 0.97f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
-            // #3662: Launch is the question's primary answer; "Not yet — map" the secondary one.
-            _yesLabel = UiKit.AddTierButton(panel, 60, 140, 240, 64, string.Empty, Confirm, ButtonTier.Primary, "btn_join").GetComponentInChildren<UnityEngine.UI.Text>();
-            UiKit.AddTierButton(panel, 340, 140, 240, 64, Tr("ui.launch.no"), Decline, ButtonTier.Secondary, "btn_close");
+            UiKit.AddText(panel, 0, 34, w, 60, Tr(question.TitleKey), 34, new Color(0.96f, 0.97f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            float x = three ? 60f : 45f;
+            foreach (var choice in question.Buttons)
+            {
+                float width = choice == StartChoice.Self ? 250f : 270f;
+                AddChoice(panel, choice, x, three ? 150f : 140f, width);
+                x += width + (three ? 15f : 10f);
+            }
+
             _overlay.SetActive(false);
+        }
+
+        /// <summary>#3662: the way into orbit is the question's primary answer, every other one is secondary.</summary>
+        private void AddChoice(Transform panel, StartChoice choice, float x, float y, float width)
+        {
+            const float h = 72f;
+            string text = Tr(StartQuestion.TextKey(choice));
+            switch (choice)
+            {
+                case StartChoice.Orbit:
+                    _orbit = UiKit.AddTierButton(panel, x, y, width, h, text, Confirm, ButtonTier.Primary, "btn_join");
+                    _orbitLabel = _orbit.GetComponentInChildren<Text>();
+                    break;
+                case StartChoice.Self:
+                    UiKit.AddTierButton(panel, x, y, width, h, text, FlySelf, ButtonTier.Secondary, "btn_singleplayer");
+                    break;
+                default:
+                    UiKit.AddTierButton(panel, x, y, width, h, text, Decline, ButtonTier.Secondary, "btn_close");
+                    break;
+            }
         }
 
         private string Tr(string key) => UiKit.Tr(Game?.Localizer, key, Fallback);
@@ -125,7 +221,9 @@ namespace BlocksBeyondTheStars.Client
         private static readonly System.Func<string, string> Fallback = key => key switch
         {
             "ui.launch.title" => "Launch into space?",
-            "ui.launch.yes" => "Launch ({key:Interact})",
+            "ui.launch.title3" => "Where do you want to fly?",
+            "ui.launch.orbit" => "Into orbit ({key:Interact})",
+            "ui.launch.self" => "Fly yourself",
             "ui.launch.no" => "Not yet — map",
             _ => key,
         };

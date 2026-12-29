@@ -351,7 +351,7 @@ namespace BlocksBeyondTheStars.Client
             _prompt.text = Game.SpaceViewActive || chatOpen ? string.Empty : OnFootPrompt(loc);
             // Only actionable on foot (#751): PlayerController never polls the loot key while the
             // flight view is up or a speeder is driven, so showing the prompt there was a dead key.
-            _loot.text = Game.SpaceViewActive || chatOpen || !string.IsNullOrEmpty(Game.InSpeeder) ? string.Empty : FeedOrLootText(loc);
+            _loot.text = Game.SpaceViewActive || chatOpen || Game.InVehicle ? string.Empty : FeedOrLootText(loc);
 
             // The right column's context cards stack top to bottom (#3668): each one that shows takes the next free place.
             _contextY = HudZones.ContextTop;

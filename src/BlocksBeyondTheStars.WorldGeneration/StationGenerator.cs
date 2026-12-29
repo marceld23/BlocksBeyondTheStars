@@ -93,6 +93,13 @@ public sealed class StationStructure
         Modules = modules;
     }
 
+    /// <summary>The cells on a grid of their own (a copy: this structure stays as it is).</summary>
+    internal VoxelGrid ToGrid() => VoxelGrid.CopyOf(Width, Height, Length, _blocks, _mods, _shapes);
+
+    /// <summary>This station with the cells of <paramref name="grid"/> (<see cref="ToGrid"/> after a change).</summary>
+    internal StationStructure WithCells(VoxelGrid grid)
+        => new(Width, Height, Length, SizeTier, RoomW, RoomH, RoomL, grid.Blocks, Markers, Modules, grid.Mods, grid.Shapes) { ModuleShift = ModuleShift };
+
     public ushort Get(int x, int y, int z) => _blocks[(x * Height + y) * Length + z];
 
     /// <summary>Per-cell dye/glow (0xRRGGBB each; 0 = none). Authored templates may set these.</summary>
@@ -138,9 +145,9 @@ public static class StationGenerator
     /// <para>#3519 (terrain generation 38, the server passes both): <paramref name="materials"/> resolves the material tokens
     /// (<see cref="ModuleMaterials.ForStation"/>) — without it a token cell stays air, as before — and
     /// <paramref name="markerSettings"/> hands every marker its settings line as data (a chest's content, a sound, a den),
-    /// like a landmark's.</para></summary>
+    /// like a landmark's.</para> <paramref name="terrainGeneration"/>: from generation 64 with the look of its hull.</summary>
     public static StationStructure FromTemplate(StructureTemplate t, GameContent content, ModuleMaterials? materials = null,
-        bool markerSettings = false)
+        bool markerSettings = false, int terrainGeneration = 0)
     {
         int w = System.Math.Max(1, t.Width), h = System.Math.Max(1, t.Height), l = System.Math.Max(1, t.Length);
         var blocks = new ushort[w * h * l];
@@ -179,7 +186,10 @@ public static class StationGenerator
         }
 
         AddServiceMarkers(markers, w, l);
-        return new StationStructure(w, h, l, t.Tier, 7, 6, 7, blocks, markers, new List<StationModule>(), mods, shapes);
+        var mask = LookMask.For(t, 0, content);
+        return StationTrim.Dress(new StationStructure(w, h, l, t.Tier, 7, 6, 7, blocks, markers, new List<StationModule>(), mods, shapes),
+            StationTrim.For(StructureLook.For(terrainGeneration), content, () => mask), content, (long)WorldGenerator.StableHash("look:" + t.Key),
+            LookProfiles.Of(mask, LookProfiles.Station));
     }
 
     /// <summary>The services a station must offer, at its centre when the structure has none of its own: a vendor, a mission
@@ -192,7 +202,8 @@ public static class StationGenerator
         if (!markers.Exists(m => m.Type == "hangar")) markers.Add(new StationMarker("hangar", centre));
     }
 
-    public static StationStructure Generate(string sizeTier, long seed, GameContent content)
+    /// <summary>A procedural station; from terrain generation 64 (<paramref name="terrainGeneration"/>) with the look of its hull.</summary>
+    public static StationStructure Generate(string sizeTier, long seed, GameContent content, int terrainGeneration = 0)
     {
         var (moduleCount, floors, rw, rh, rl) = Layout(sizeTier);
         // Stable hash (string.GetHashCode is randomized per process) → deterministic across runs.
@@ -452,7 +463,8 @@ public static class StationGenerator
 
         // 9) Exterior detail on exposed module faces — solar-panel wings, antennae, docking arms, and a
         //    command dome on the hub — so the hull reads as a real station, not stacked boxes.
-        StampExterior(Set, placed, occupied, shapeByCell, rw, rh, rl, hull, glass, dark, light, rng);
+        var trim = StationTrim.For(StructureLook.For(terrainGeneration), content);
+        StampExterior(Set, placed, occupied, shapeByCell, rw, rh, rl, hull, glass, dark, light, rng, trim);
 
         // Guarantee the essentials exist even on a tiny station (place them in the hub).
         var hub = placed[0];
@@ -461,7 +473,7 @@ public static class StationGenerator
         if (!markers.Exists(mk => mk.Type == "mission_board"))
             markers.Add(new StationMarker("mission_board", new Vector3i(hub.Origin.X + rw - 3, hub.Origin.Y + 1, hub.Origin.Z + 2)));
 
-        return new StationStructure(w, h, l, sizeTier, rw, rh, rl, blocks, markers, placed);
+        return StationTrim.Dress(new StationStructure(w, h, l, sizeTier, rw, rh, rl, blocks, markers, placed), trim, content, seed);
     }
 
     /// <summary>Merges a room with one horizontal neighbour into a double hall: the partner cell is
@@ -734,7 +746,7 @@ public static class StationGenerator
     /// </summary>
     private static void StampExterior(System.Action<int, int, int, ushort> set, List<StationModule> placed,
         HashSet<Vector3i> occupied, Dictionary<Vector3i, string> shapeByCell, int rw, int rh, int rl,
-        ushort hull, ushort glass, ushort dark, ushort light, System.Random rng)
+        ushort hull, ushort glass, ushort dark, ushort light, System.Random rng, StationTrim? trim)
     {
         var originByGrid = new Dictionary<Vector3i, Vector3i>();
         foreach (var m in placed)
@@ -773,18 +785,23 @@ public static class StationGenerator
             }
 
             bool top = !occupied.Contains(new Vector3i(g.X, g.Y + 1, g.Z));
+            if (top)
+            {
+                trim?.Module(o, new Vector3i(o.X + rw - 1, o.Y + rh - 1, o.Z + rl - 1));
+            }
+
             string shape = shapeByCell.TryGetValue(g, out var s) ? s : "box";
             if (top && m.Type == "hub")
             {
-                Dome(set, o, rw, rh, rl, hull, light, glass: 0);  // solid command cupola
+                Dome(set, o, rw, rh, rl, hull, light, glass: 0, trim);  // solid command cupola
             }
             else if (top && shape == "round")
             {
-                Dome(set, o, rw, rh, rl, hull, light, glass);     // glass observation dome
+                Dome(set, o, rw, rh, rl, hull, light, glass, trim);     // glass observation dome
             }
             else if (top && rng.NextDouble() < 0.6)
             {
-                Antenna(set, o.X + 1 + rng.Next(rw - 2), o.Y + rh, o.Z + 1 + rng.Next(rl - 2), dark, light);
+                Antenna(set, o.X + 1 + rng.Next(rw - 2), o.Y + rh, o.Z + 1 + rng.Next(rl - 2), dark, light, trim);
             }
 
             // Connector conduits: a pipe along the roof to a +X / +Z neighbour, when both are top modules
@@ -835,7 +852,7 @@ public static class StationGenerator
     }
 
     /// <summary>A short antenna mast with a beacon tip on a module roof.</summary>
-    private static void Antenna(System.Action<int, int, int, ushort> set, int x, int baseY, int z, ushort dark, ushort light)
+    private static void Antenna(System.Action<int, int, int, ushort> set, int x, int baseY, int z, ushort dark, ushort light, StationTrim? trim)
     {
         for (int y = baseY; y < baseY + MarginTop; y++)
         {
@@ -843,12 +860,13 @@ public static class StationGenerator
         }
 
         set(x, baseY + MarginTop - 1, z, light); // beacon tip
+        trim?.Mast(x, z, baseY, baseY + MarginTop - 2, dark);
     }
 
     /// <summary>A stepped dome above a module's ceiling. <paramref name="glass"/> = 0 → a solid hull
     /// command cupola; otherwise a see-through glass observation dome. The apex is a glowing block.</summary>
     private static void Dome(System.Action<int, int, int, ushort> set, Vector3i o, int rw, int rh, int rl,
-        ushort hull, ushort light, ushort glass)
+        ushort hull, ushort light, ushort glass, StationTrim? trim)
     {
         ushort shell = glass != 0 ? glass : hull;
         for (int r = 0; r < MarginTop; r++)
@@ -860,6 +878,7 @@ public static class StationGenerator
                 break;
             }
 
+            trim?.Ring(x0, x1, z0, z1, y, shell);
             for (int x = x0; x <= x1; x++)
                 for (int z = z0; z <= z1; z++)
                 {

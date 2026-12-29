@@ -1876,7 +1876,7 @@ lava *sea*; lava rivers, caldera / shield lakes and gen-3 flows counted as dry. 
 walls until the first mined block wakes it. A probe over twelve `ashen_ocean` seeds found 1–10 of 12–16 pads per world in
 lava.
 
-- **Dry test (`LandingFootprintWetGen8`).** Thirteen samples (centre, 4 rim, 4 diagonal rim, 4 half-way) against water
+- **Dry test (`LandingPadSearch.FootprintWetGen8`).** Thirteen samples (centre, 4 rim, 4 diagonal rim, 4 half-way) against water
   (`IsSurfaceWater`, `SurfaceGen1WaterDepth`) and every lava body (`TryGetLavaSurface`).
 - **Decision (`DecidePad`).** A pad still over lava after the nudge (`FootprintLava`: any sample, highest melt top)
   becomes a **lava islet** at `max(lavaTop + IsletRise, ground median)`, whatever the depth — never a shaft.
@@ -1938,7 +1938,7 @@ machines. The type (`titas`, `minTerrainGeneration` 8, exotic, spawn weight 1) i
   **Dry land under the open sky (#2696).** The frozen sea's ice sheet (≥ 3 thick) reads as land to the classic wet gate
   (`IsSurfaceWater` — a ship may land on it), so the search used to seat many labs on the seabed under the ice: the pad
   lay under ice and water, `RoofedAt` saw a roof (no air, −90 °C on the open pad) and the compound was hard to reach.
-  The lab search now passes `TryPlaceStructureGuaranteed` a `seatOk` test (`SpsLabSeatOpen`), asked of ring 1's
+  The lab search now passes `SeekSeat` a `seatOk` test (`SpsLabSeatOpen`), asked of ring 1's
   first-fit hit and of every would-be winner of the ranked rings: a ground seat only (flat / slope / shelf — never
   stilts, lava or island), the floor at or above the sea level (the ice top), no water, ice or lava on any footprint
   sample or open column (`SpsLabGenerator.OpenColumns`: both pads and the cell before each doorway), no band over an
@@ -1999,9 +1999,9 @@ its animals. Justus' text was cut at 1500 characters; this is the known part (th
 
 ## 22. Pinned landing pads (#1989, 2026-09-23)
 
-Finding a body's landing pads is a search, not a formula: `ComputeLandingPadsUncached` walks rings of
+Finding a body's landing pads is a search, not a formula: `LandingPadSearch` walks rings of
 candidate columns around each planned pad (up to `PadSearchBudget` / `PadSearchBudgetOcean` blocks out,
-step 3) and asks two questions per candidate — `LandingFootprintWet` (13 samples) and `PadFootprintSpread`
+step 3) and asks two questions per candidate — `FootprintWet` (13 samples) and `FootprintSpread`
 (9 columns). A planet plans 8–16 pads, so a body costs tens of thousands of terrain-column queries. Measured
 on the boot timings (§ `[boot]` lines, #1988): **2.7 s on a meadow world, 7.9 s on a dune world**, paid on
 *every* load, because the result only ever lived in `_padCache` (memory, cleared with the galaxy).
@@ -2050,6 +2050,10 @@ after it took 6.8 s, after a 10 s pause 4.1 s, with the same 583 000 uncached he
 same burst before them, or pause between the phases. The net result on that laptop: 14.8 s → ~10 s; a cooled server keeps
 the whole 5–6 s of the river grid.
 
+**Ahead of time (#4789).** The search is a class of its own, `LandingPadSearch`: it reads a generator and writes nothing, so any thread may run
+it, one slice at a time. While a pilot heads for a body, `BodyPreparation` runs calibration, rivers and this search in the background; the
+pads are the same as from a search in one go (`LandingPadSearchTests`). See [ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#loading-a-world-while-the-pilot-is-on-the-way).
+
 **One search per process (#4300, 2026-12).** The pins and `_padCache` only help the same save and the same server; a test
 process starts hundreds of servers on fresh saves, many on the same seed and start planet, and each one searched the same
 pads again (0.3–3 s). `ComputeLandingPadsShared` (`GameServerPadResults.cs`) keeps the searched pads per `GameContent`
@@ -2063,7 +2067,7 @@ copies. A type whose place list names pads (#3981) is not cached (decided, not s
 process creates its world once. `SharedPadResultsTests` prove the sharing and its boundaries.
 
 **The structure search is bounded too (#4299, 2026-12).** On a wet start world the first ring of
-`TryPlaceStructureGuaranteed` fails its wet test and the wider rings measured every candidate in full — up to 100 sample
+`SeekSeat` fails its wet test and the wider rings measured every candidate in full — up to 100 sample
 columns, each with a lava, an ice and a water test, and the water test on a sealed pond is a flood fill over up to 4 096
 columns (`PondLevelAt`). The first ring now runs its three pure gates cheapest first (spread, band/void, wet). The wider
 rings use `EvaluateFootprintBounded` (`GameServerSeatBound.cs`): heights first (spread, median and maximum exact), then the
@@ -2368,7 +2372,7 @@ food. The wire carries `NetCreature.EyeRgb` / `NetCompanion.EyeRgb` (additive, n
 it, `CreatureBuilder` paints the iris self-lit. The scan reads `ui.scan.threat.contaminated` on such a world.
 
 **Factories (#2070).** `PlanetType.FactoryCount` [min, max] replaces the 0 / 1 / 2 roll with the same first draw; the
-world option still scales it, never past max; the first hall asks `TryPlaceStructureGuaranteed` for the near ring
+world option still scales it, never past max; the first hall asks `SeekSeat` for the near ring
 (`nearDistance` 80). `InFactoryAir` (the hall's box under a roof, the `InCityShelter` shape) is life support on EVERY
 world: source 4 on the wire, "factory life support" in the HUD, corrosive air and acid rain stop under it,
 `BreathableAirAt` counts it.
@@ -2810,7 +2814,7 @@ pure function of the cell hash, memoised in a `CellCache<T>` (the #712 lesson of
   Tests: `FarTerrainFloatTests`.
 - **Pads and structures read bands and voids (#2334).** `WorldGenerator.Placement.cs`: `ColumnHasBandAbove`,
   `ColumnHasVoidBelow` (mega-caverns, tunnels, daylight halls within a depth), `FootprintClear` (centre + corners).
-  The pad nudge (`NudgePadToDryAndFlat`) skips covered columns (`PadFootprintCovered`); `TryPlaceStructureGuaranteed`
+  The pad search (`LandingPadSearch`) skips covered columns (`FootprintCovered`); `SeekSeat`
   rejects a footprint under a band or over a void shallower than `StructureFoundationDepth` (10) in every ring. Both
   probes answer nothing below generation 21, so pinned pads and frozen placements never move — and the last resort
   stays what it was: `FlattenLandingPads` shears everything above a pad. This closes the 09-09 audit's open item
@@ -3111,7 +3115,7 @@ to new saves.
   piles run through the sheet to the seabed, over a body frozen through they only bridge the gap above the ice (the sheet
   carries the deck and is never dug out for a foundation). The slope/shelf apron leaves iced columns alone, the unique
   sites (their centre column) and the loot chests skip them, and a chest's terminal fallback rests on the ice. This covers
-  every kind seated by `TryPlaceSettlement` / `TryPlaceStructureGuaranteed` — settlements, bandit camps, factories,
+  every kind seated by `TryPlaceSettlement` / `SeekSeat` — settlements, bandit camps, factories,
   lodges, pioneer outposts, monuments, ruins, rail ruins and the SPS labs (which keep their stricter `seatOk` test of §20);
   an intercity station over a frozen sea is now classified as stilts. The candidates are drawn before the gates, so a
   world whose candidate footprints touch no ice places exactly as before — note that even a warm world can freeze a pond
@@ -3863,6 +3867,18 @@ every decay pass runs the old code byte for byte (`StructureGeneratorGoldenTests
 - The SPS lab's lab module stands as built (keep cells), roof and walls whole.
 - Fresh procedural settlements are recorded as `procedural`; only a generation-38 world reads that marker back, and no
   template may be keyed `procedural`, `kit:…` or `source:…` (the loader drops one).
+
+**A stamper stops on its way (#4789).** A world somebody flies down to is loaded in steps while the others play on, and one
+step may not hold the server for longer than about 100 ms. So whatever searches a seat or writes blocks takes a
+`WorldLoadPace` and returns `IEnumerable<string>`: it asks `pace.Due` wherever it can stop and yields there what it is at.
+A load at once walks the same code with a pace that is never due, so both ways give the same world. Rules for a new one:
+- Its progress lives in its own locals, in the run or in the `LoadedWorld`, never in a field of `GameServer`: another world may
+  be loaded between two pieces.
+- It never yields inside `RunInTransaction` (one piece, one transaction) or while it walks a list the running tick may change.
+- The mark that something stands is set after the last piece.
+- A function that is called outside a load (an admin command) is run through with `Finish(…, WorldLoadPace.Whole)`.
+
+`WorldLoadRunTests` compares both ways, cut at every place a step can stop.
 
 What changed for **every** world (not gated, bug fixes): counts per kind, a settlement's tier and verdict and the wreck
 design are written down on the next load and read back from then on; the guardian-core chamber is written once (an older
@@ -5420,3 +5436,33 @@ The modules, their markers and the numbers are in [CITY_BUILDINGS.md](CITY_BUILD
 
 **Tests.** `TownLifeModuleTests`, `TownLifePlanTests` (the shares and the children's beds per kit), `TownLifeWorldTests` (a real world
 and a real Earth), `TownLifeGenerationPinTests` (generation 62 bit for bit), `CityBuildingsPlanTests`, `EarthCityBuildingsTests`.
+
+## 83. Generation 64 — refined structures (#4806–#4822)
+
+`WorldDescription.RefinedStructuresGeneration`. Built structures get finer shapes and ruins break differently. Terrain, chunks of
+generation 63 and older, and every structure of an older world stay bit-identical.
+
+**Finer structures.** Each generator lays a look over its finished, unchanged plan: cut roof edges, stepped roofs as slopes,
+awnings, canopies, bands and small parts outside. Rooms, ways, doors, markers, loot and random draws are those of generation 63.
+Planned settlements take plan revision 5; landmark, civilization and guide-tower records pin `look=1`. How it works, the profiles
+and the hand lists: [STRUCTURE_LOOK.md](STRUCTURE_LOOK.md).
+
+**Big bites.** Fallen buildings run the ruin pass at revision 4 (`StructureRuiner.BiteRevision`, `StructureRuiner.Bites.cs`,
+`.Heaps.cs`, `.Ways.cs`) for the profiles `masonry`, `underground` and `lattice`. It takes about as much as revision 1's erosion
+would, but breaks it out as a few connected bites with a ragged outline; the rest stands whole.
+
+- A thin strip left over a bite and a tooth at its edge fall with it; shafts through roofs and floors are cut clean; panes break
+  window by window.
+- What fell lies in larger heaps (at most one per stretch of 7 × 7 columns), never in a narrow way, on a road or beside a marker,
+  ladder or stair.
+- The way to every marker upstairs is spared, and nothing is left hanging.
+- A labyrinth keeps its lowest eight rows whole and gets no heaps, so its walls cannot be climbed.
+- Wrecks, abandoned stations and The Long Quiet are untouched.
+
+`StructureDecay.RevisionFor`, `LandmarkGenerator.RuinRevisionFor` and `SpsTowerGenerator.RuinRevisionFor` pick the revision; a
+placement record pins its own. A test that compares generations 63 and 64 on a ruin must give both the same decay
+(`StructureRuiner.Swap`).
+
+**Mining shaped blocks (all worlds, not tied to the generation).** A form the world placed — the slope of a roof, a pillar of a
+ruin — gives the plain block when mined, so it counts and stacks as material. A cell a player has worked on keeps its form, and a
+prop's stamped form (bed, ladder, lamp mount) drops plain as before (`DroppedForm`, `GameServerHullFurniture.cs`).

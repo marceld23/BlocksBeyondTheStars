@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Zbadaj schemat",
   "story.tutorial.b5.research.hint": "Najtańsze jest Narzędzie Malarskie: 4 jagody i 1 płyta żelazna. Zbadaj je w swoim kokpicie.",
   "story.tutorial.b5.fragments.start": "Większe schematy potrzebują też fragmentów danych. Znajdziesz je w pamięciach danych, wrakach i ruinach.",
-  "story.tutorial.b6.launch.start": "Czas lecieć! Idź do kokpitu statku, naciśnij {key:Interact} i wybierz „Start”.",
+  "story.tutorial.b6.launch.start": "Czas lecieć! Idź do kokpitu statku, naciśnij {key:Interact} i wybierz „Na orbitę”.",
   "story.tutorial.b6.launch.chip": "Wystartuj w kosmos",
   "story.tutorial.b6.fly.start": "Steruj ({key:Move} i {key:Look}). Mapa układu ({key:FlightMap}) ustawia punkty trasy. Przeleć kawałek.",
   "story.tutorial.b6.fly.chip": "Przeleć kawałek",

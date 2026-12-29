@@ -296,7 +296,10 @@ namespace BlocksBeyondTheStars.Client
             var structure = new Color(0.95f, 0.45f, 1f);
             foreach (var p in Game.PlanetPois)
             {
-                Add(new Vector3(p.X, eye.y, p.Z), new Vector2(7f, 30f), structure, p.Name);
+                if (p.Type != WorldMap.UnknownPoi) // only seen from the air (#4799): a question mark on the map, nothing here
+                {
+                    Add(new Vector3(p.X, eye.y, p.Z), new Vector2(7f, 30f), structure, p.Name);
+                }
             }
 
             foreach (var b in Game.Bases)

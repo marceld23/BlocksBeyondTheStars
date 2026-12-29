@@ -55,4 +55,14 @@ public sealed class StructureBuildRequest
     /// modules, no kit — and a later module or kit in the content never changes what an existing world replays. False (the
     /// editor's "generate"): the default world's module pool and the chosen kit, like a fresh instance.</summary>
     public bool AsEntry { get; set; }
+
+    /// <summary>Whether the structure is built with its look (<see cref="StructureLook"/>; only from generation 64 on). False (the
+    /// default) builds it plain: for the editor, whose design gets its look where it stands, for an entry that falls (the look is laid
+    /// after the fall, <see cref="BuiltConverters"/>) and for one inside an ancient ruin.</summary>
+    public bool Look { get; set; }
+
+    internal bool Refined => Look && StructureLook.For(Generation);
+
+    /// <summary>The generation for a generator that knows it for the look alone.</summary>
+    internal int LookGeneration => Refined ? Generation : 0;
 }

@@ -263,6 +263,34 @@ public sealed class FarTerrainTests
     }
 
     [Fact]
+    public void CoarseOnly_CoversTheWholeDisc_WithoutAHole()
+    {
+        // #4792: a browser sees the land from the air in the far level's cells alone, and nothing is cut out of its middle.
+        foreach (int range in new[] { 256, 512, 1024 })
+        {
+            var keys = FarTerrainLayout.Desired(500f, -300f, range, coarseOnly: true);
+            Assert.All(keys, k => Assert.Equal(FarTerrainLayout.CoarseLevel, k.Level));
+            for (int x = -range; x <= range; x += 32)
+                for (int z = -range; z <= range; z += 32)
+                {
+                    if ((x * x) + (z * z) <= range * range)
+                    {
+                        Assert.Contains(keys, k => k.OriginX <= 500 + x && k.OriginX + 256 > 500 + x && k.OriginZ <= -300 + z && k.OriginZ + 256 > -300 + z);
+                    }
+                }
+
+            Assert.True(range < 1024 || keys.Count < FarTerrainLayout.Desired(500f, -300f, range).Count, "the coarse layout is the cheaper one");
+        }
+
+        Assert.Equal(0f, FarTerrainLayout.InnerRadius(FarTerrainLayout.CoarseLevel, 1024));
+        Assert.Equal(0f, FarTerrainLayout.FloatInnerRadius(FarTerrainLayout.CoarseLevel, 1024));
+        Assert.Equal(384f, FarTerrainLayout.FloatInnerRadius(1, 1024));
+        Assert.Equal(FarTerrainLayout.PatchSize(1), FarTerrainLayout.PatchSize(FarTerrainLayout.CoarseLevel)); // FarTerrainView.Shown counts on
+        Assert.Equal(2 * FarTerrainLayout.PatchSize(0), FarTerrainLayout.PatchSize(1));                       // the shared grid
+        Assert.Equal(FarTerrainLayout.Desired(500f, -300f, 1024), FarTerrainLayout.Desired(500f, -300f, 1024, coarseOnly: false));
+    }
+
+    [Fact]
     public void APatch_IsAClosedGridWithSkirts_AndABuildRaisesItsVertex()
     {
         var content = LoadContent();

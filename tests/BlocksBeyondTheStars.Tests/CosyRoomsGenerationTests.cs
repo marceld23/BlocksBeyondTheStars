@@ -113,13 +113,15 @@ public sealed partial class CosyRoomsGenerationTests
         Assert.Equal(61, WorldDescription.ImplantShopGeneration); // #4619: the implant shop in the cities
         Assert.Equal(62, WorldDescription.GrowthFormsGeneration); // the growth forms
         Assert.Equal(63, WorldDescription.TownLifeGeneration); // the town life
-        Assert.Equal(WorldDescription.TownLifeGeneration, WorldDescription.CurrentTerrainGeneration);
+        Assert.Equal(64, WorldDescription.RefinedStructuresGeneration); // #4805: the refined structures
+        Assert.Equal(WorldDescription.RefinedStructuresGeneration, WorldDescription.CurrentTerrainGeneration);
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CurrentTerrainGeneration));
         Assert.Equal(RoomFurnisher.ClassicLevel, RoomFurnisher.LevelFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(RoomFurnisher.CosyLevel, RoomFurnisher.LevelFor(WorldDescription.CosyRoomsGeneration));
         Assert.Equal(SettlementPlan.ApiaryRevision, SettlementPlan.RevisionFor(WorldDescription.HivesAndGemsGeneration));
         Assert.Equal(SettlementPlan.CosyRevision, SettlementPlan.RevisionFor(WorldDescription.CosyRoomsGeneration));
-        Assert.Equal(SettlementPlan.CosyRevision, SettlementPlan.CurrentRevision);
+        Assert.Equal(SettlementPlan.CosyRevision, SettlementPlan.RevisionFor(WorldDescription.TownLifeGeneration));
+        Assert.Equal(SettlementPlan.RefinedRevision, SettlementPlan.CurrentRevision);
     }
 
     [Fact]

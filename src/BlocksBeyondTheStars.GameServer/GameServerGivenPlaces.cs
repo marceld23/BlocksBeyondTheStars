@@ -59,7 +59,7 @@ public sealed partial class GameServer
 
     /// <summary>The structures stage's first stamper: replays every given landmark of the body, then plans the listed places
     /// that carry no record yet.</summary>
-    private void StampGivenPlaces()
+    private IEnumerable<string> StampGivenPlaces(WorldLoadPace pace)
     {
         var records = _meta.Placements
             .Where(r => r.LocationId == _world.LocationId && r.Kind == LandmarkRules.RecordKind && IsGivenLandmarkIndex(r.Index))
@@ -68,7 +68,10 @@ public sealed partial class GameServer
         {
             if (rec.Placed && LandmarkPlanFromRecord(rec) is { } pinned)
             {
-                CommitLandmark(pinned);
+                foreach (string cut in CommitLandmark(pinned, pace))
+                {
+                    yield return cut;
+                }
             }
         }
 
@@ -81,9 +84,24 @@ public sealed partial class GameServer
                 continue; // decided before: placed (replayed above) or skipped
             }
 
-            if (PlanGivenLandmark(places[i], index) is { } plan)
+            if (pace.Due)
             {
-                CommitLandmark(plan);
+                yield return "a given place";
+            }
+
+            var found = new Outcome<LandmarkPlan>();
+            foreach (string cut in PlanGivenLandmark(places[i], index, found, pace))
+            {
+                yield return cut;
+            }
+
+            if (found.Value is { } plan)
+            {
+                foreach (string cut in CommitLandmark(plan, pace))
+                {
+                    yield return cut;
+                }
+
                 continue;
             }
 
@@ -93,9 +111,9 @@ public sealed partial class GameServer
     }
 
     /// <summary>A given landmark's plan: its seed hashed from its key and the body, the place's turn (a generator entry stands
-    /// as built), its seat on the given centre. Null (warned) when the template is unknown or cannot be built, or when the body
+    /// as built), its seat on the given centre. Nothing found (warned) when the template is unknown or cannot be built, or when the body
     /// was played on and somebody built where it would stand.</summary>
-    private LandmarkPlan? PlanGivenLandmark(GivenLandmarkPlace place, int index)
+    private IEnumerable<string> PlanGivenLandmark(GivenLandmarkPlace place, int index, Outcome<LandmarkPlan> found, WorldLoadPace pace)
     {
         var template = _content.LandmarkByKey(place.Template);
         string lane = "landmark:given:" + place.Template + ":" + _world.LocationId;
@@ -109,7 +127,10 @@ public sealed partial class GameServer
         };
         if (plan is not null)
         {
-            plan.Layout = BuildLandmarkLayout(plan);
+            foreach (string cut in BuildLandmarkLayout(plan, pace))
+            {
+                yield return cut;
+            }
         }
 
         var s = plan?.Layout?.Structure;
@@ -118,11 +139,11 @@ public sealed partial class GameServer
             _log.Warn($"The given landmark '{place.Template}' (record {index.ToString(CultureInfo.InvariantCulture)}) cannot stand at " +
                       $"{place.Seat.X},{place.Seat.Z} on '{_world.LocationId}'.");
             ReportStamp(LandmarkRules.RecordKind, 1, 0);
-            return null;
+            yield break;
         }
 
         (plan.OriginX, plan.OriginZ, plan.GroundY, plan.Seat) = (origin.X, origin.Z, origin.Y, GivenSeat.SeatName);
-        return plan;
+        found.Value = plan;
     }
 
     /// <summary>The given seat of a footprint (<see cref="GivenOrigin"/>), null when the body was played on and the footprint

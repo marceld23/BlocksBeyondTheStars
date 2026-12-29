@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 using BlocksBeyondTheStars.WorldGeneration;
@@ -144,6 +145,10 @@ internal sealed class FarTerrainTileState
     public int Version;
     public bool Dirty = true;
     public BlocksBeyondTheStars.Networking.Messages.FarTerrainTile? Message;
+
+    /// <summary>#4791: the highest edited block per chunk column of the tile (4×4), <see cref="short.MinValue"/> = none; null until
+    /// the tile was built.</summary>
+    public short[]? ColumnTops;
 }
 
 /// <summary>An abandoned SPS research station on the active world (2026-09, Titas) — re-derived every load.</summary>
@@ -198,6 +203,24 @@ internal sealed class LoadedWorld
     public required ServerWorld World { get; init; }
     public required string LocationId { get; init; }
     public required string PlanetType { get; init; }
+
+    /// <summary>#4789: the ground of the building sites is open to the stampers of this world's load.</summary>
+    public bool SiteGroundOpen { get; set; }
+
+    /// <summary>#4789: circuits a stamped building asked for, placed once this world's load gets to them.</summary>
+    public List<(Vector3i Cell, string Data)> PendingWorldCircuits { get; } = new();
+
+    /// <summary>#4789: the server's uptime since which nobody needs this world.</summary>
+    public double IdleSince { get; set; }
+
+    /// <summary>#4800: the places of this body that can be seen from the air, and how many placement records there were when the
+    /// list was made; null until somebody flies.</summary>
+    public List<AirPlace>? AirPlaces { get; set; }
+    public int AirPlacesStamp { get; set; }
+
+    /// <summary>#4790: the last list of flying ships sent here had a ship in it — one empty list is still owed.</summary>
+    public bool FlyingShipsSent { get; set; }
+    public double FlyingShipsAt { get; set; }
 
     // Per-world runtime state (was scattered across the GameServer partials).
     public List<CombatEntity> Creatures { get; } = new();
@@ -652,6 +675,7 @@ internal sealed class LandedShip
     public Vector3f HealTank { get; set; }            // medbay respawn point (world coords)
     public List<(string Type, Vector3f Pos)> Stations { get; } = new(); // world coords
     public List<(string Kind, Vector3f Pos)> Doors { get; } = new(); // door kind + doorway base centre (world coords)
+    public LandingGear? Gear { get; set; }            // #4796: struts and ramp, ship-local; worked out when the ship is placed
 
     /// <summary>Maps a world cell into the structure-local grid (longitude wrap-aware on X).</summary>
     public Vector3i ToLocal(Vector3i world, int circumference)
@@ -679,6 +703,9 @@ internal sealed class WorldManager
 
     private readonly Dictionary<string, LoadedWorld> _loaded = new();
 
+    /// <summary>The worlds whose load has not come to its end yet: one that loads in steps, and now and then one that loads at once.</summary>
+    private readonly Dictionary<string, LoadedWorld> _loading = new();
+
     /// <summary>The world the server is currently operating on (the "Active cursor"). In the multi-world
     /// tick it is set to each occupied world in turn, and to a player's world before handling their
     /// messages. Settable within the assembly so the tick can move the cursor.</summary>
@@ -696,41 +723,34 @@ internal sealed class WorldManager
     /// <summary>How many worlds are currently resident.</summary>
     public int Count => _loaded.Count;
 
-    /// <summary>(Re)builds the world for a body and makes it active, NOT caching it — the single-world
-    /// path (Start + travel today). Multi-world uses <see cref="GetOrCreate"/> instead.</summary>
-    public LoadedWorld Activate(PlanetType planet, string locationId, int circumference)
+    /// <summary>Creates the world of a body whose load begins and makes it active WITHOUT listing it (#4789): until
+    /// <see cref="Adopt"/>, <see cref="Loaded"/>, <see cref="IsLoaded"/>, <see cref="Find"/> and <see cref="Count"/> do not know it.</summary>
+    public LoadedWorld CreateLoading(PlanetType planet, string locationId, int circumference)
     {
-        Active = new LoadedWorld
+        var world = new LoadedWorld
         {
             World = new ServerWorld(_content, _generator, _repo, planet, locationId, circumference),
             LocationId = locationId,
             PlanetType = planet.Key,
         };
-        return Active;
+        _loading[locationId] = world;
+        Active = world;
+        return world;
     }
 
-    /// <summary>Returns the resident world for a body, creating (and caching) a fresh one if absent. Sets
-    /// it active. <paramref name="isNew"/> tells the caller to run the one-time world init/stamp.</summary>
-    public LoadedWorld GetOrCreate(PlanetType planet, string locationId, int circumference, out bool isNew)
+    /// <summary>The last step of its load is done: from here on everybody sees this world.</summary>
+    public void Adopt(LoadedWorld world)
     {
-        if (_loaded.TryGetValue(locationId, out var w))
-        {
-            isNew = false;
-            Active = w;
-            return w;
-        }
-
-        w = new LoadedWorld
-        {
-            World = new ServerWorld(_content, _generator, _repo, planet, locationId, circumference),
-            LocationId = locationId,
-            PlanetType = planet.Key,
-        };
-        _loaded[locationId] = w;
-        isNew = true;
-        Active = w;
-        return w;
+        _loading.Remove(world.LocationId);
+        _loaded[world.LocationId] = world;
     }
+
+    /// <summary>The load of a body broke off: its half world is gone.</summary>
+    public void DropLoading(string locationId) => _loading.Remove(locationId);
+
+    /// <summary>Whether a body's world is resident or being built. Clean-ups of what worlds keep outside of themselves ask this,
+    /// not <see cref="IsLoaded"/>: a half world still needs what its first steps have written.</summary>
+    public bool IsLoadedOrLoading(string locationId) => _loaded.ContainsKey(locationId) || _loading.ContainsKey(locationId);
 
     /// <summary>Points the Active cursor at an already-resident world. Returns false if it isn't loaded.</summary>
     public bool SetActive(string locationId)

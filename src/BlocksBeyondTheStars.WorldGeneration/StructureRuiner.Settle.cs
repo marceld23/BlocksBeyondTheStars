@@ -105,19 +105,15 @@ internal sealed partial class StructureRuiner
     /// block at or below the ground row (it sits in the rock), in a protected row and every kept cell; for a hull, which
     /// has no ground, also the largest piece that is left (at revision 3 every piece of at least <see cref="MinPieceCells"/>
     /// too) — through touching blocks; the rest falls.</summary>
-    private void Settle()
+    private IEnumerable<int> Settle()
     {
         var held = new BitArray(_g.Blocks.Length);
         var open = new Stack<int>();
         int layer = _g.H * _g.L;
         int anchoredUpTo = System.Math.Max(_ground, _t.ProtectRows);
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        foreach (int cut in Parts(_g.Blocks.Length, Anchor))
         {
-            if (_g.Blocks[i] != 0 && ((i % layer) / _g.L <= anchoredUpTo || _g.Keep[i]))
-            {
-                held[i] = true;
-                open.Push(i);
-            }
+            yield return cut;
         }
 
         if (_hull && _giant)
@@ -129,22 +125,50 @@ internal sealed partial class StructureRuiner
             AnchorLargestPiece(held, open);
         }
 
-        Spread(held, open);
-        for (int i = 0; i < _g.Blocks.Length; i++)
+        while (open.Count > 0)
         {
-            if (_g.Blocks[i] != 0 && !held[i])
+            Spread(held, open, SpreadPart);
+            yield return open.Count;
+        }
+
+        foreach (int cut in Parts(_g.Blocks.Length, Drop))
+        {
+            yield return cut;
+        }
+
+        void Anchor(int from, int to)
+        {
+            for (int i = from; i < to; i++)
             {
-                Fell(i / layer, (i % layer) / _g.L, i % _g.L);
+                if (_g.Blocks[i] != 0 && ((i % layer) / _g.L <= anchoredUpTo || _g.Keep[i]))
+                {
+                    held[i] = true;
+                    open.Push(i);
+                }
+            }
+        }
+
+        void Drop(int from, int to)
+        {
+            for (int i = from; i < to; i++)
+            {
+                if (_g.Blocks[i] != 0 && !held[i])
+                {
+                    Fell(i / layer, (i % layer) / _g.L, i % _g.L);
+                }
             }
         }
     }
 
+    /// <summary>How many cells one slice of the flood takes from the stack.</summary>
+    private const int SpreadPart = 1 << 14;
+
     /// <summary>Marks every block that touches a marked one (faces and edges), from the cells on the stack, until
-    /// nothing is left to mark. Returns how many it marked.</summary>
-    private int Spread(BitArray marked, Stack<int> open)
+    /// nothing is left to mark or <paramref name="most"/> cells are done. Returns how many it marked.</summary>
+    private int Spread(BitArray marked, Stack<int> open, int most = int.MaxValue)
     {
         int layer = _g.H * _g.L, count = 0;
-        while (open.Count > 0)
+        for (int done = 0; done < most && open.Count > 0; done++)
         {
             int i = open.Pop();
             int x = i / layer, y = (i % layer) / _g.L, z = i % _g.L;
@@ -157,7 +181,7 @@ internal sealed partial class StructureRuiner
                 }
 
                 int n = _g.Index(nx, ny, nz);
-                if (_g.Blocks[n] != 0 && !marked[n])
+                if (_g.Blocks[n] != 0 && !marked[n] && !TornApart(x, y, z, dx, dy, dz))
                 {
                     marked[n] = true;
                     open.Push(n);

@@ -22,7 +22,8 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// </summary>
 public sealed class RigCanvasCleanupGuardTests
 {
-    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+    /// <summary>Wall time, not work: on a machine with other test runs beside it two seconds were over once before a search was through.</summary>
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(20);
 
     private static readonly Regex ClassDeclaration = new(
         @"^[ \t]*(?:(?:public|internal|private|protected|sealed|static|abstract|partial)\s+)*class\s+(?<name>\w+)(?<head>[^{;]*)\{",
@@ -98,9 +99,15 @@ public sealed class RigCanvasCleanupGuardTests
 
         // The walk must actually reach the rig's prompts — an empty list would pass anything.
         foreach (string known in new[] { "LaunchPrompt", "VendorChoicePrompt", "RespawnPrompt", "MaintenanceUi", "DisconnectScreen",
-                     "BanditDemandUi", "NpcDialogUi", "DeathFx", "TouchControlsUi", "VendorTradeUI", "HudUi", "SpaceMap", "CraftingTechShipUI" })
+                     "BanditDemandUi", "NpcDialogUi", "DeathFx", "TouchControlsUi", "VendorTradeUI", "HudUi", "SpaceMap", "CraftingTechShipUI", "FlightHud" })
         {
             Assert.Contains(known, checkedTypes);
+        }
+
+        // The flight over a planet (#4790) builds its screens in these; whichever has a canvas is checked above.
+        foreach (string known in new[] { "FlightHud", "DiveRing", "LandingPadChooser", "AtmosphereFlight", "PadMarksUi" })
+        {
+            Assert.Contains(known, rigTypes);
         }
 
         Assert.True(failures.Count == 0, "Rig canvases that outlive the rig (#2936):\n" + string.Join("\n", failures));

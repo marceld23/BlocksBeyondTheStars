@@ -167,15 +167,19 @@ namespace BlocksBeyondTheStars.Client
         /// direction from the body to the star in the sphere's PARENT space.</summary>
         public static void Spin(Transform sphere, double timeOfDay, Vector3 sunLocal)
         {
-            if (sphere == null)
+            if (sphere != null)
             {
-                return;
+                sphere.localRotation = Turn(timeOfDay, sunLocal);
             }
+        }
 
+        /// <summary>How a body sphere stands at that hour, see <see cref="Spin"/>.</summary>
+        public static Quaternion Turn(double timeOfDay, Vector3 sunLocal)
+        {
             MeasureMapping();
             float sunAz = Mathf.Atan2(sunLocal.z, sunLocal.x) * Mathf.Rad2Deg;
             float yaw = (float)PlanetSpin.YawDegrees(timeOfDay, sunAz, _seamDeg, _uvDirection);
-            sphere.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return Quaternion.Euler(0f, yaw, 0f);
         }
 
         /// <summary>The point on the globe (<see cref="FxKit.GlobeMesh"/>, radius 0.5, unrotated local space) at map
@@ -186,6 +190,33 @@ namespace BlocksBeyondTheStars.Client
             float az = (_seamDeg + _uvDirection * u * 360f) * Mathf.Deg2Rad;
             float el = (v - 0.5f) * Mathf.PI;
             return new Vector3(Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)) * 0.5f;
+        }
+
+        /// <summary>The inverse of <see cref="LocalPoint"/>: the map coordinates of the point of a turned globe that lies in this
+        /// direction from its middle.</summary>
+        public static void MapPoint(Transform sphere, Vector3 worldDirection, out float u, out float v)
+        {
+            MeasureMapping();
+            var local = sphere != null ? sphere.InverseTransformDirection(worldDirection) : worldDirection;
+            PlanetSpin.MapPointOf(local.x, local.y, local.z, _seamDeg, _uvDirection, out double mapU, out double mapV);
+            u = (float)mapU;
+            v = (float)mapV;
+            if (u >= 1f)
+            {
+                u = 0f; // the double just below the seam rounds up to it
+            }
+        }
+
+        /// <summary>Which way on the map (degrees, 0 = north = +Z) <paramref name="worldLook"/> runs over the point of a turned
+        /// globe that lies in <paramref name="worldDirection"/> from its middle; false when it points straight down or up there.</summary>
+        public static bool TryMapHeading(Transform sphere, Vector3 worldDirection, Vector3 worldLook, out float heading)
+        {
+            MeasureMapping();
+            var at = sphere != null ? sphere.InverseTransformDirection(worldDirection) : worldDirection;
+            var look = sphere != null ? sphere.InverseTransformDirection(worldLook) : worldLook;
+            bool found = PlanetSpin.TryMapHeading(at.x, at.y, at.z, look.x, look.y, look.z, _uvDirection, out double degrees);
+            heading = (float)degrees;
+            return found;
         }
 
         /// <summary>Measures once where the globe mesh every body wears (<see cref="FxKit.GlobeMesh"/>, #3127) puts

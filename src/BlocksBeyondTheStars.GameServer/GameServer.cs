@@ -340,6 +340,7 @@ public sealed partial class GameServer
             _log.Info("Safe chat mode enabled for this world by server launch rules.");
         }
 
+        _unfinishedBodySystem.ForgetAll(); // #4789: before anything reads a body
         RepairLegacyShipHulls(); // #2751: once per save — self-built hulls an earlier update left in old block ids (marker saved below)
         _repo.SaveMetadata(_meta);
 
@@ -744,237 +745,6 @@ public sealed partial class GameServer
         _repo.SaveMetadata(_meta);
     }
 
-    /// <summary>Ensures the world for a body is resident (creating + initialising it the first time) and
-    /// makes it the active cursor. Cached: a revisited world keeps its in-memory state. Returns the world.</summary>
-    private LoadedWorld LoadWorld(string planetTypeKey, string locationId)
-    {
-        var planet = _content.GetPlanet(planetTypeKey)
-                     ?? throw new InvalidOperationException($"Unknown planet type '{planetTypeKey}'.");
-
-        // The walkable circumference varies by body: asteroids are tiny, moons small, planets large
-        // (deterministic from the body id + its size class), and the noise/wrap/chunk keys all use it.
-        var worldBody = _galaxy?.FindBody(locationId);
-        var sizeClass = WorldConstants.SizeClassFor(worldBody?.Kind ?? CelestialKind.Planet, planet.Key);
-        // #549: the archetype's size bias stretches the band (lone giant up to 16000, swarm dwarf down to
-        // 4000); bodies outside the galaxy (station interiors, ship worlds) carry no bias.
-        // #2691: from terrain generation 26 the size is seeded by the world as well (older saves keep their classic sizes).
-        int circumference = WorldCircumferenceOf(locationId, sizeClass, worldBody?.SizeBias ?? 0f);
-
-        var world = _worlds.GetOrCreate(planet, locationId, circumference, out bool isNew);
-        world.SizeClass = sizeClass; // remembered for the per-world gravity band seeded in InitWeather
-        // Airless MOONS get cratered regolith too (item 33) — even when their planet type normally has air on a
-        // full planet. The asteroid type carries Cratered in data, so it's handled by the planet type itself.
-        world.World.Cratered = IsAirlessMoon(worldBody, planet); // stamped on the world so chunk gen re-configures fully (#424 S13)
-        // Frontier scaling (#1122): outer systems generate richer rare-tier veins. Stamped like Cratered,
-        // so every chunk generation re-configures the shared generator with it.
-        world.World.FrontierOreBoost = FrontierOreBoostFor(FrontierTierForBody(locationId));
-        // Configure this world's own generator (#2235) with the stamps just set (size, cratering, pads —
-        // LandingPadFlats is still empty for a brand-new world; BuildLandingPads below refills it).
-        // The location id salts the per-body identity (#478): terrain character, rosters, structures.
-        world.World.ApplyGeneratorMode();
-        if (!isNew)
-        {
-            return world; // already resident — keep its fauna/structures/edits
-        }
-
-        // Fresh world: GetOrCreate set it active. Build its per-world state + structures. The player's own
-        // ship is stamped per-player on join/travel (not here), so each player gets their ship in their world.
-        ResetWorldRuntimeState();
-        BootStage("weather", InitWeather);
-
-        // #586: decide the placement mode BEFORE anything writes blocks. No persisted edits at all ⇒ the
-        // world was never materialised ⇒ the guaranteed (escalating) placement search may run; otherwise the
-        // frozen legacy search re-derives positions so structures stay attached to their stamped blocks.
-        world.VirginAtLoad = !_repo.HasAnyBlockEdits(locationId);
-        world.StampReport.Clear();
-
-        // The flora registry is built on EVERY world, void or not (#628). A station grows nothing of its own,
-        // but its hydroponics bay holds real crops — and without the registry the server would not recognise
-        // them as flora at all, so harvesting one would not schedule a regrow and no seed could be planted
-        // aboard. What keeps plants out of open space is the enclosure test in the regrow/plant paths, not
-        // this registry. On a void world the species roster comes out empty, which is exactly right: crops
-        // are cultivated, so they carry no world identity anyway.
-        BootStage("flora", () =>
-        {
-            InitFlora();
-            LoadFloraRegrow(); // restore persisted harvest regrowths so a restart doesn't strand bare cells
-            LoadWeatherDeposits(); // #900: restore settled snow so a restart doesn't strand cells that can never melt
-        });
-        var resident = world.World;
-        resident.BlockSet += cell => MarkBaseWallsDirty(resident, cell); // #1367: a build inside a base's box refreshes its wall fill
-        resident.BlockSet += cell => MarkBaseAirDirty(resident, cell); // #2543: ...and its sealed-room air
-        resident.PlayerBlockSet += cell => GrowBaseWallReach(resident, cell); // #1862: what a player builds sizes the base's fill box
-        resident.PlayerBlockSet += cell => GrowBaseAirTop(resident, cell); // #2651: ...and lifts its sky line over the tallest build
-        resident.PlayerBlockSet += cell => NoteBaseAnchorEdit(resident, cell); // #3211: ...and joins the base's anchored chunks
-        resident.BlockSet += cell => MarkBaseIndexDirty(resident, cell); // #1865: a bed, a post or a crop changed near a base
-        resident.BlockSet += cell => OnSentryChainCellSet(resident, cell); // #2879: a sentry post or power relay came or went
-        var npcWorld = world;
-        resident.BlockSet += cell => MarkNpcPathsDirty(npcWorld, cell); // #1866: a wall built across a walking NPC's route
-        resident.BlockSet += cell => OnFurnitureCellSet(npcWorld, cell); // #2655: a bed or seat went (its claim is released) or came
-        var farWorld = world;
-        resident.BlockSet += cell => MarkFarTileDirty(farWorld, cell); // #1821: a far view sees builds change
-        resident.BlockSet += cell => OnRealBlockSetOverSound(farWorld, cell); // #3907: a real block hides the sound block in its cell, air shows it again
-        resident.PlayerBlockSet += cell => OnPlayerBlockSetOverSound(farWorld, cell); // #3907: the real side wins — a block a player built dissolves it
-        resident.ShapedBlockReplaced += (cell, was, wasShape) => OnShapedBlockReplaced(resident, cell, was, wasShape); // #1961: a form over several blocks falls as one piece
-        resident.BlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: false); // #4141: a poster whose wall went comes off
-        resident.PlayerBlockSet += cell => OnPosterCellSet(farWorld, cell, byPlayer: true); // … and one a player built in front of
-        resident.BlockSet += cell => OnHiveCellSet(resident, cell); // #4270: an empty hive (placed or just harvested) starts gathering
-        resident.BlockSet += cell => OnWeatherSnowCellSet(farWorld, cell); // #4351: a shovelled drift leaves the thaw table
-        resident.BlockSet += cell => OnSandDriftCellSet(farWorld, cell, byPlayer: false); // #4677: … and so does a sand drift
-        resident.PlayerBlockSet += cell => OnSandDriftCellSet(farWorld, cell, byPlayer: true); // … or one a player dyed or painted: it is theirs now
-        BootStage("containers", LoadContainers); // every world, void ones included: a station's placed crates persist like a planet's (#1562)
-
-        // A void world (an orbital station) has no terrain, so it gets none of the OTHER planet-surface
-        // content — no fauna/fluids, no settlements/wrecks/landing zones. Only its stamped structure lives
-        // there (the caller stamps it). Weather is initialised above so the env reads its space-sky settings.
-        if (!planet.Void)
-        {
-            BootStage("landing pads", BuildLandingPads); // FIRST: the pads must reach worldgen before any pad-area chunk generates
-            BootStage("fluids", () =>
-            {
-                InitFluids();
-                LoadFluidState(); // #657: restore flowing cells so a restart doesn't promote them to sources
-            });
-            BootStage("fire", () =>
-            {
-                InitFire();
-                LoadFireState(); // #784: restore burn timers so a restart doesn't strand permanent, inert flames
-            });
-            BootStage("creatures", InitCreatures);
-
-            BootStage("structures", () => WithSiteGround(world.VirginAtLoad, () => // #3569: fresh stamps reserve their ground
-            {
-                if (locationId == GuardianCoreBodyId)
-                {
-                    // The finale body is special: ONLY the Guardian-core chamber + its aperture are placed here.
-                    // No random settlements / wrecks / vaults / data cubes / net fragments — the procedural
-                    // structure generator never touches the finale area (by design), so nothing collides with it.
-                    StampGuardianCoreChamber();
-                }
-                else
-                {
-                    // 2026-09 (generation 8): a type with a structure whitelist (Titas, Valuma) stamps only what it names.
-                    // #3358: Soaniri on any save — the pack appends it to old galaxies too, and no town may stamp over Mirun.
-                    bool restricted = StructuresRestricted(planet); // #3421: shared with the /ressaw prediction
-                    // #3517: a kind's whitelist key and its data switch come from data/structure_types.json (the switch is read
-                    // here for the kinds whose server switch is read here; the others read it beside theirs).
-                    bool Allowed(string kind) => StructureKindAllowed(kind, planet, restricted);
-                    bool Stamps(string kind) => StructureType(kind).Enabled && Allowed(kind);
-                    RegisterBootFootprints(); // #3514: the pads and the planned crash site, before any stamper
-                    BootDetail("given places", StampGivenPlaces); // #3980: structures at given seats — before every rolled kind, which keeps clear of them
-
-                    // #3310 (generation 33): a type's stone text tablets (KuBa-W) — first, in front of their pads, on every
-                    // world of the type whatever the structure options say (self-skips on every other type).
-                    BootDetail("text monuments", StampTextMonuments);
-
-                    // #3358 (the Sounders pack): Soaniri's village Mirun, the ruin city Ornasa and the Choir Tower — on the
-                    // sounder_world type only, right after the tablets and before the monuments (they reserve around them).
-                    BootDetail("sounder world", StampSounderWorld);
-                    BootDetail("civilizations", StampCivilizations); // #3639 (generation 43): a lost civilization on its home body — before the settlements, which keep clear of it
-                    bool settles = _config.PlaceSettlements && Stamps(StructureTypeRules.Settlement);
-                    if (settles)
-                    {
-                        BootDetail("settlements", StampSettlement);
-                    }
-
-                    // #2125 (generation 19): right after the towns, before anything else reserves ground — the rolled line only
-                    // where the towns were stamped; #3985: a place list's lines on its cities' records whatever the options say.
-                    BootDetail("intercity rail", () => StampIntercityRail(rolled: settles));
-
-                    if (_config.PlaceRuins && Stamps(StructureTypeRules.Ruin))
-                    {
-                        BootDetail("ruins", StampRuins); // standalone fallen-city ruins (unprotected) — after settlements so they avoid them
-                    }
-
-                    if (Allowed(StructureTypeRules.RailRuin))
-                    {
-                        BootDetail("rail ruins", StampRailRuins); // #2166 (generation 20): an abandoned monorail station on some worlds — after the ruins, before every later structure
-                    }
-
-                    if (Allowed(StructureTypeRules.BanditCamp))
-                    {
-                        BootDetail("bandit camps", StampBanditCamps); // small hostile outposts (unprotected; self-skips per config + Bandits rule)
-                    }
-
-                    if (Allowed(StructureTypeRules.Lodge))
-                    {
-                        BootDetail("lodges", StampLodges); // #2640: wilderness huts and their residents (generation 25+; after the camps so it avoids them)
-                    }
-
-                    if (Allowed(StructureTypeRules.Outpost))
-                    {
-                        BootDetail("pioneer outposts", StampPioneerOutposts); // #2681: the lodge variant a pioneer lives in (after the huts so it avoids them)
-                    }
-
-                    BootDetail("sps labs", StampSpsLabs); // 2026-09: abandoned SPS research stations — only on a type that allows them (Titas)
-
-                    if (_config.PlaceMonuments && Stamps(StructureTypeRules.Monument)) // #3358: a restricted type may keep its rune relics (Soaniri)
-                    {
-                        BootDetail("monuments", StampMonuments); // eroded rune relics (unprotected) — the only surface feature airless bodies get
-                    }
-
-                    if (_config.PlaceFactories && Stamps(StructureTypeRules.Factory))
-                    {
-                        BootDetail("factories", StampFactories); // rare industrial factories (protected until claimed) — avoid settlements
-                    }
-
-                    if (_config.PlaceWrecks && Stamps(StructureTypeRules.Wreck))
-                    {
-                        BootDetail("wreck", StampWreck);
-                    }
-
-                    BootDetail("landmarks", () => StampLandmarks(restricted)); // #3486 (generation 37): one giant authored building — after everything that stands on the ground, before what is buried
-                    BootDetail("giant wrecks", () => StampGiantWrecks(restricted)); // #3610 (generation 42): a giant ship wreck — right after the landmark, which it keeps clear of
-                    BootDetail("guardian giants", () => StampGuardianGiants(restricted)); // #3680 (generation 44): fallen guardian giants — after every surface structure, which they keep clear of
-                    BootDetail("sps towers", () => StampSpsTowers(restricted)); // #3893 (generation 47): the ruin of a guide tower where people live — after every surface structure, which it keeps clear of
-                    BootDetail("ancient ruins", () => StampAncientRuins(restricted)); // #3334 (generation 35): the buried G.D.S. ruin — before the vaults, which keep clear of it
-
-                    if (_config.PlaceVaults && Stamps(StructureTypeRules.Vault))
-                    {
-                        BootDetail("vaults", StampVaults); // buried vault ruins ("Welten reicher" W-R3) — 0-2 per world, loot via containers
-                    }
-
-                    if (_config.PlaceDataCubes && Stamps(StructureTypeRules.DataCube))
-                    {
-                        BootDetail("data cubes", StampDataCubes); // minigame download cubes — 0-N per world (many bodies get none)
-                    }
-
-                    if (NetFragmentsLieOn(planet, locationId)) // #4727: shared with the landing map
-                    {
-                        BootDetail("net fragments", StampNetFragments); // story net fragments scattered on the surface (P2; self-skips when story off / Void)
-                    }
-
-                    if (_config.PlaceChests && Stamps(StructureTypeRules.Chest))
-                    {
-                        BootDetail("chests", StampChests); // rare standalone treasure caches (0-N per body)
-                    }
-
-                    if (Stamps(StructureTypeRules.UniqueSite))
-                    {
-                        BootDetail("unique sites", StampUniqueSites); // #1129: this body may carry one of the galaxy's one-of-a-kind places
-                    }
-                }
-            }));
-        }
-
-        LoadPlayerDoors(); // persisted player-built doors load on every world (void or not, settlement or not)
-        LoadBeacons();     // placed radio beacons restore their label/owner entities (the blocks come back via edits)
-        LoadPosters();     // #4141: the photos hung on this world's walls
-        LoadBeams();       // placed beam blocks restore their name/owner entities (the blocks come back via edits)
-        LoadCrystalNet();  // #2046: conduits + devices rebuild their networks from their rows
-        RegisterPendingWorldCircuits(); // #2260: the settlements' pre-built circuits (a reload finds their rows already)
-        LoadBredPlants();  // #2209: which species stands in which cell of this world
-        LoadRails();       // #2113: the monorail's pylons, links and trains from the metadata
-
-        MarkBodyVisited(locationId); // #1856: resolves a station world's `station:` id to its body, so stations chart too
-
-        // P3: if a peaceful trader landed on this body while its world was unloaded, re-create its parked ship
-        // + pilot now that the world is resident again (the registry is the source of truth, not world state).
-        MaterializeLandedTraderHere();
-
-        return world;
-    }
-
     /// <summary>Clears all per-world runtime state so a freshly switched world doesn't keep the old
     /// planet's entities/structures. Persistent collections (landing zones, containers) are reloaded by
     /// their Load* methods; fauna/enemies/NPCs/fluids/flora re-populate from the new world.</summary>
@@ -1135,36 +905,15 @@ public sealed partial class GameServer
 
         // Per-player travel: only THIS player moves. Other players stay on their own worlds.
         string oldLoc = session.CurrentLocationId;
-
-        // #3139: build the destination FIRST, then close the flight. SpaceClosed goes out at once, the WorldReset only after
-        // this; a cold world takes seconds to build, and with the flight closed first the client finished its landing
-        // descent and stood on the OLD world's still-loaded chunks for those seconds. Leaving the flight can send a docked
-        // visitor home (another world load), so the destination is made the active world again afterwards.
-        LoadWorld(body.PlanetType!, body.Id); // loads/initialises the destination + sets the Active cursor
-        LeaveSpace(session.State.PlayerId);
-        SetActiveWorld(body.Id);
-        session.CurrentLocationId = body.Id;
-        OnMarkerOwnerLeftWorld(session, oldLoc, disconnected: false); // the players left behind lose this player's pings (#1293)
+        MoveSessionToBody(session, body);
 
         // #2493: a fleet admin's /goto is a teleport, not a voyage — booked like an observer's arrival: no jump achievement,
         // no story milestone, no frontier growth, no explorer credit. (The admin's finale shortcut, which drives the arc on
         // purpose, keeps the full arrival.)
-        bool silentArrival = session.Spectating || adminTeleport;
-        if (hyperjump && !silentArrival)
-        {
-            OnAchievementHyperjump(session);        // "Jump Pilot" (#1102)
-            RecordStoryMilestone("hyperjump:first"); // the save's first jump between stars advances the arc (#1105)
-            RaiseGameEvent(session, GameEventKeys.HyperjumpAny, body.SystemId); // #2465
-        }
-
-        MarkArrivedOnBody(session, body.Id, silent: silentArrival); // landed here → a quick-travel target + its system now known
+        BookHyperjumpAndVisit(session, body, hyperjump, silent: session.Spectating || adminTeleport);
 
         // Park this player's own ship object on the destination world before placing them.
         SetCurrent(session);
-        if (_ship is not null)
-        {
-            _ship.CurrentLocationId = body.Id; // keep the ship's body in sync so a later launch rises off THIS body (B48)
-        }
 
         // An observer arrives with no ship and no announcement (issue #487).
         if (_config.PlaceStarterShip && !session.Spectating)
@@ -1173,82 +922,15 @@ public sealed partial class GameServer
         }
 
         var (systemName, planetName) = ActiveLocationNames();
+        BookLanding(session, body, LandingContext(quickTravel, adminBypass));
+        var feet = StandAtShip(session, clearSentChunks: true);
         if (!session.Spectating)
         {
-            OnPlayerTravelled(session, body.Id, body.Name); // complete any "travel to a place" mission objective (item 31) — #3502: not by watching
-
-            if (IsGuardianSystemLocation(body.Id))
-            {
-                TryStartStoryTrack(session); // #2470: never leave a player in the finale without its story
-            }
-
-            ShipAiOnTravelled(session); // VEGA onboarding: a landing after the first launch + world-type flavour
-            RaiseGameEvent(session, GameEventKeys.TravelLanded, LandingContext(quickTravel, adminBypass)); // #2465
-        }
-
-        var pad = PlayerPad(session); // the pad claimed above (item 38)
-        int surfaceY = PadSurfaceY(pad.CenterX, pad.CenterZ); // the ship placement's height: median, raised over player builds (#1318)
-        var spawn = _shipPlaced ? _healTank : new Vector3f(pad.CenterX + 0.5f, surfaceY + 2f, pad.CenterZ + 0.5f);
-        session.State.Position = spawn;
-        session.AwaitingSpawnAdopt = true; // #865: the client still streams its pre-landing pose for a beat
-        session.Streaming.SentChunks.Clear();
-        if (!session.Spectating)
-        {
-            session.State.RespawnPoint = _shipPlaced ? _healTank : spawn;
-            session.State.AboardShip = true;
-            BroadcastShipTransit(session, body.Id, pad.CenterX + 0.5f, surfaceY, pad.CenterZ + 0.5f, landing: true); // others see the descent (item 38)
+            ShowTouchdownToOthers(session);
         }
 
         Send(session, new WorldReset { PlanetType = body.PlanetType!, PlanetName = planetName, SystemName = systemName, Hyperjump = hyperjump, LocationId = session.CurrentLocationId });
-        // The parked ship objects and the ground go out BEFORE the position (#1450): the client settles the
-        // moment it knows where it is, and the deck it is meant to stand on has to exist by then — with the
-        // ship arriving after the snap, the terrain under the pad answered the ground check and the player
-        // sank through the deck. The RespawnNotice puts the landing on the strict "feet on a floor" settle
-        // (the same channel the touchdown from flight uses, #971) instead of the loose world-spawn one.
-        SendLandedShips(session); // every parked ship object on this world (incl. the player's own)
-        StreamFootingNow(session, spawn);
-        SendPlayerState(session);
-        Send(session, new RespawnNotice { X = spawn.X, Y = spawn.Y, Z = spawn.Z, Reason = "@srv.land.touchdown" });
-        SendShipCombatStatus(session);
-        SendShipPlacement(session);
-        SendShipStations(session);
-        SendStationsInReach(session); // #1070: the Tab-menu gates start from the server truth, not a guess
-        SendPlanetPois(session);
-        SendEnvironment(session);
-        if (!session.Spectating)
-        {
-            // Observers watch the world as it is: they neither seed fauna around themselves nor bring pets
-            // along, both of which would be visible changes made by an invisible person (issue #487).
-            QueueFaunaSeed(session); // arrive to a living world, once its ground has streamed in (#2960)
-            SpawnCompanionsForSession(session); // re-materialise the player's pets if this is their companions' home world
-        }
-
-        SendCreatures(session);
-        SendCompanions(session); // the player's full companion roster (for the Companions menu tab)
-        SendDoors(session);
-        SendDataCubes(session); // minigame download cubes on this body
-        SendNetFragments(session); // story net fragments on this body (P2)
-        SendVegaObjective(session); // the story objective is per body — "a fragment is HERE" (#1110)
-        SendFactories(session); // factories on this body (animated machines + production terminals)
-        SendLandmarks(session); // #3494/#3497: the landmark's far silhouette and its sound emitters
-        SendBeacons(session);
-        SendMarkers(session); // the new body's markers (#1217) — the old world's set is stale now
-        SendBeams(session); // placed beam blocks (teleporter pads) on this body
-        SendCrystalNet(session); // #2046: the Crystal Net lists of this world
-        SendRails(session);      // #2113: the rail lines and trains of this world
-        SendBases(session); // player-founded bases on this body (Grundstein markers)
-        MigrateSettlementMemory(session); // #2598: this body's old shared villager entries become people (once)
-        BroadcastLandingPads(session); // the arrival claimed a pad — everyone's map must show it (#1020)
-        SendContainers(session);
-        SendStarMap(session);
-        SendSystemWeather(session); // #2173: the live weather of the system's bodies (sky bodies, maps)
-        SendShipRepairStatus(session); // the repair panel follows the ship, not the last console press (#1561)
-        SyncAppearance(session); // faces + body paintings both ways — appearance is per-world state (#982)
-        if (body.Id == GuardianCoreBodyId)
-        {
-            SendDuelNodeTo(session); // #2478: a duel running at the core shows its current node to whoever lands there
-        }
-
+        SendWorldSnapshot(session, feet, airborne: false);
         Send(session, new ServerMessage
         {
             Text = hyperjump
@@ -1258,7 +940,7 @@ public sealed partial class GameServer
         CheckpointSave($"landed on {planetName}"); // auto-save when landing on a body
 
         // Drop the old world from memory if this was the last player there (edits are already persisted).
-        if (!string.IsNullOrEmpty(oldLoc) && oldLoc != body.Id && !OccupiedLocations().Contains(oldLoc))
+        if (!string.IsNullOrEmpty(oldLoc) && oldLoc != body.Id && !OccupiedLocations().Contains(oldLoc) && !_worldLoadSystem.SomebodyComes(oldLoc))
         {
             _worlds.Unload(oldLoc);
         }
@@ -1284,21 +966,14 @@ public sealed partial class GameServer
                 return;
             }
 
-            int heldPad = session.AssignedPadIndex; // AllowNormalTravel claims the destination's pad up front
-            var heldBasePad = session.AssignedBasePad; // … or a base pad (#3069)
+            var held = session.Claim; // AllowNormalTravel claims the destination's pad up front
             if (!AllowNormalTravel(session, intent, quickTravel))
             {
                 return;
             }
 
-            BeginTransit(session, body.Id, crossSystem ? body.SystemId : null, intent.PadIndex,
+            BeginTransit(session, held, body.Id, crossSystem ? body.SystemId : null, intent.PadIndex,
                 PadCellOf(intent.HasPadCell, intent.PadCellX, intent.PadCellY, intent.PadCellZ));
-            if (!session.Transit.AutomaticTransit)
-            {
-                session.AssignedPadIndex = heldPad; // the take-off was refused — the ship still stands on its old pad
-                session.AssignedBasePad = heldBasePad;
-            }
-
             return; // the transit path handles the travel, so the caller must not continue to land on it
         }
 
@@ -1312,8 +987,9 @@ public sealed partial class GameServer
     /// (the players on the body see it rise), the client plays the take-off and reports it with
     /// <see cref="TransitLaunchDoneIntent"/>, and <see cref="AdvanceTransit"/> takes it from there: a warp into
     /// <paramref name="systemId"/> when the trip leaves the system, then the landing on <paramref name="destinationBodyId"/>
-    /// — or free flight in the new system when there is no destination ("Hyperjump to this system").</summary>
-    private void BeginTransit(PlayerSession session, string? destinationBodyId, string? systemId, int padIndex, Vector3i? basePad = null)
+    /// — or free flight in the new system when there is no destination ("Hyperjump to this system"). A pilot who flies over the body
+    /// (#4790) needs no take-off. When the launch is refused, the ship keeps its old place, <paramref name="held"/>.</summary>
+    private void BeginTransit(PlayerSession session, PadClaim held, string? destinationBodyId, string? systemId, int padIndex, Vector3i? basePad = null)
     {
         session.Transit.PendingTransitBodyId = destinationBodyId;
         session.Transit.PendingTransitSystemId = systemId;
@@ -1323,10 +999,20 @@ public sealed partial class GameServer
         session.Transit.TransitLaunchTimer = 0;
 
         // No warp flag here: the warp belongs between the take-off and the arrival, not over the take-off.
-        EnterSpace(session.State.PlayerId, skipLaunch: false);
+        bool fromAir = IsAirborne(session);
+        var goal = session.Claim;
+        session.Claim = held; // while the flight ends, the pilot's place is still the one here and not the one they are off to
+        EndAtmosphereFlight(session, FlightEnd.Climbed);
+        session.Claim = goal;
+        EnterSpace(session.State.PlayerId, skipLaunch: fromAir, fromAir: fromAir);
         if (!InSpace(session.State.PlayerId))
         {
             ClearTransit(session); // the launch was refused (not aboard, a ship that can't fly …) — its reject says why
+            session.Claim = held; // the ship still stands at its old place
+            if (fromAir)
+            {
+                ParkFromAir(session); // …or stands there again
+            }
         }
     }
 
@@ -1467,8 +1153,10 @@ public sealed partial class GameServer
             PlaceLandedShip(); // park this player's ship object on their world
             session.State.RespawnPoint = _healTank;
             LeaveMoltenPad(session, restoredPad);
+            WakeAboardElsewhere(session);
         }
 
+        AirFlightOnLoad(session);
         PersistFleet(session);
     }
 
@@ -1531,16 +1219,21 @@ public sealed partial class GameServer
     /// released — the next <c>PlayerPad</c> call then hands out the first free one, as before this existed.</summary>
     private void RestoreLandingPad(PlayerSession session)
     {
+        if (session.AssignedFreeSpot is { } spot && string.Equals(spot.BodyId, session.CurrentLocationId, System.StringComparison.Ordinal))
+        {
+            return; // #4795: a free spot is no pad to validate — placing the ship checks it again
+        }
+
         if (session.AssignedBasePad is { } baseCell)
         {
             // #3069: a base pad held when the player left — kept while it still stands and nobody else holds it.
             if (BasePadAt(session.CurrentLocationId, baseCell) is null || BasePadHolderName(session.CurrentLocationId, baseCell, session.State.PlayerId) is not null)
             {
-                session.AssignedBasePad = null;
+                session.HoldNoPad();
             }
             else
             {
-                session.AssignedPadIndex = -1;
+                session.HoldBasePad(baseCell);
                 return;
             }
         }
@@ -1558,7 +1251,7 @@ public sealed partial class GameServer
 
         if (idx >= _landingPads.Count || PadOccupiedByOther(session.CurrentLocationId, idx, session.State.PlayerId))
         {
-            session.AssignedPadIndex = -1;
+            session.HoldNoPad();
             return;
         }
 
@@ -1569,7 +1262,7 @@ public sealed partial class GameServer
             int better = PreferredFreePadIndex(session.CurrentLocationId, _landingPads, session.State.PlayerId);
             if (better >= 0 && !_landingPads[better].Molten)
             {
-                session.AssignedPadIndex = -1;
+                session.HoldNoPad();
             }
         }
     }
@@ -1598,6 +1291,19 @@ public sealed partial class GameServer
             session.State.Position = _healTank;
             session.State.AboardShip = true;
             _log.Info($"'{session.State.Name}': ship moved off lava pad {previousPad + 1} to pad {session.AssignedPadIndex + 1}.");
+        }
+    }
+
+    /// <summary>Whoever was saved aboard wakes up aboard (#4790), also when the ship was put down at another place than the save names:
+    /// a pilot who left in orbit after a dive or a jump holds no place, one who had just set out on a trip holds the pad they were off
+    /// to, and a pad may have been taken meanwhile. The saved position is then only a guess, and may lie inside somebody else's ship.
+    /// In the same place the ship may stand higher or lower than it did (#4797).</summary>
+    private void WakeAboardElsewhere(PlayerSession session)
+    {
+        var p = session.State;
+        if (_shipPlaced)
+        {
+            p.Position = p.AboardShip && !WithinShipExtents(CurLanded, p.Position, 0.4f) ? _healTank : OnTheSameDeck(CurLanded, p);
         }
     }
 
@@ -1770,6 +1476,7 @@ public sealed partial class GameServer
         SaveAll();
         FinishBackups(); // #2223: a backup still being written gets a moment to complete (it reads; the flush below wants no reader)
         _repo.Flush();
+        _bodyPrewarmSystem.Dispose(); // #4789: its background thread stops
         _chunkGenPool?.Dispose(); // #1817: release the worker threads
         _transport.Stop();
         _log.Info("Server stopped and world saved.");
@@ -2160,8 +1867,11 @@ public sealed partial class GameServer
             }
 
             // Built/climbed a tower above the atmosphere → float in space on foot (item 10).
-            UpdateAboveAtmosphere(session);
-            TickReentryFallGrace(session, dt); // #2276: the way back below the line ends at the first landing
+            if (!IsAirborne(session)) // #4790: a flying ship may well be above that line
+            {
+                UpdateAboveAtmosphere(session);
+                TickReentryFallGrace(session, dt); // #2276: the way back below the line ends at the first landing
+            }
 
             DecayTeleportCooldown(p.PlayerId, dt);
             DecayBeamCooldown(p.PlayerId, dt);
@@ -2196,6 +1906,12 @@ public sealed partial class GameServer
             if (session.OtherSide)
             {
                 HoldVitalsOverThere(session, dt); // #3904: no hunger, no air, no cold and no harm on the other side
+                continue;
+            }
+
+            if (IsAirborne(session))
+            {
+                HoldVitalsInFlight(session, dt); // #4790: at the helm of a flying ship nothing hurts
                 continue;
             }
 
@@ -2683,6 +2399,8 @@ public sealed partial class GameServer
         // _healTank) would resolve to THAT player's ship, respawning the victim inside someone else's hull
         // (#1020, same class as #997). Pin the cursor to the dying player before any of it is read.
         SetCurrent(session);
+        // #4790: a death in the air parks the ship first — the salvage capsule lies beside it, not somewhere in the sky.
+        EndAtmosphereFlight(session, FlightEnd.Respawn, parkShip: true);
         // #2723: a death ends a docking visit on both sides — a dying guest's visit is forgotten (the respawn moves them),
         // a dying host's guest goes home before the respawn takes the ship away.
         EndShipVisitsOf(session);
@@ -2778,6 +2496,7 @@ public sealed partial class GameServer
     private void CompleteRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld, bool useCustomSpawn)
     {
         var p = session.State;
+        string below = BodyUnder(session); // #4790: asked now — the way out of the ship is forgotten next
         RaiseGameEvent(session, GameEventKeys.PlayerRespawned); // #2469: the tutorial's "you only fainted" reaction
         ResetVegaAboardWelcome(session); // #2595: waking up in the ship after a death is no homecoming
         p.Health = 100f;
@@ -2795,7 +2514,7 @@ public sealed partial class GameServer
         ReleaseDrivenVehicle(p);            // and the seat of a speeder/boat — the bond used to survive (#1661)
         LeaveTrainSilently(p);              // #2113: and the train — the respawn places the body
 
-        if (useCustomSpawn && TryCustomRespawn(session, reason, salvaged, sameWorld))
+        if (useCustomSpawn && TryCustomRespawn(session, reason, salvaged, sameWorld, below))
         {
             _repo.SavePlayer(p);
             _log.Info($"Player '{p.Name}' respawned at their home spawn '{p.CustomSpawnLabel}' (salvage={salvaged}).");
@@ -2838,7 +2557,7 @@ public sealed partial class GameServer
             // Died on a spacewalk, in the flight view, inside the ship, or on another body — recover with a
             // proper world transition to the ship's planet + heal-tank, so you always come back WITH the ship
             // and are never left stuck in the flight view or a stale world.
-            RecoverToShip(session, reason, salvaged);
+            RecoverToShip(session, reason, salvaged, below: below);
         }
 
         _repo.SavePlayer(p);
@@ -2871,14 +2590,17 @@ public sealed partial class GameServer
     /// which is a world change just the same: without it the client keeps the world it was last told about
     /// (the ship interior, say), drops every chunk of the world it now stands on and hangs in the air.
     /// <paramref name="parkShip"/> places the hull even in a world that does not place ships at all: a wreck has to
-    /// stand on the pad to be repairable, which is what the ship-loss path always did.</summary>
-    private void RecoverToShip(PlayerSession session, string reason, bool salvaged, bool died = true, bool parkShip = false)
+    /// stand on the pad to be repairable, which is what the ship-loss path always did. <paramref name="below"/> is the body the
+    /// player was at, when the caller has already forgotten the way out of the ship.</summary>
+    private void RecoverToShip(PlayerSession session, string reason, bool salvaged, bool died = true, bool parkShip = false, string? below = null)
     {
         var p = session.State;
         // Pin the ship cursor BEFORE the first _ship read: this runs from death paths where the cursor may
         // still point at another player (#1020) — reading (or re-homing, below) _ship then targets the
         // wrong player's ship and recovers the victim to the world THAT ship is parked on.
         SetCurrent(session);
+        below ??= BodyUnder(session);
+        EndAtmosphereFlight(session, FlightEnd.WorldChange); // #4790: the ship is parked below
         string shipHome = !string.IsNullOrEmpty(_ship?.CurrentLocationId) ? _ship.CurrentLocationId : _meta.ActiveLocationId;
 
         // Finale rule (P6): a death inside the Guardian system must not respawn the clone in the boss arena —
@@ -2904,6 +2626,7 @@ public sealed partial class GameServer
         }
 
         OnMarkerOwnerLeftWorld(session, session.CurrentLocationId, disconnected: false); // pings die with the clone (#1293)
+        session.Flight.BodyNotBooked &= below == homeLoc; // #4790: a body only flown over, left behind for good
         session.CurrentLocationId = homeLoc;
         MarkArrivedOnBody(session, homeLoc); // respawned onto this body → keep it a quick-travel target
         p.Position = _shipPlaced ? _healTank : p.RespawnPoint;
@@ -2935,6 +2658,10 @@ public sealed partial class GameServer
         SendNpcs(session);
         SendDoors(session); // the client drops all doors on WorldReset (#1429) — restock the home world's
         SendWorldScopedLists(session); // …and every other per-world list it drops (#1560)
+        if (session.Flight.BodyNotBooked)
+        {
+            BookTouchdown(session); // #4790: the pilot had only flown over this body — this is the first landing on it
+        }
     }
 
     /// <summary>Every per-world list the client wipes on a <see cref="WorldReset"/> besides doors and the ship
@@ -2962,6 +2689,7 @@ public sealed partial class GameServer
         SendVehicleDesigns(session); // #4260: the player's own speeder / boat designs (the held miniature, the workshop window)
         BroadcastLandingPads(session); // #2740: the arrival body's pads — and a ship re-parked on one shows for the others
         SendStarMap(session);          // #2740: "you are here" — the world map reads the pads of the star map's active body
+        SendFlyingShipDesigns(session); // #4790
     }
 
     /// <summary>Upper bound on a client-requested render distance (matches the in-game slider's max), so a
@@ -3192,7 +2920,7 @@ public sealed partial class GameServer
 
     /// <summary>How far (chunks, measured chunk to chunk in 3-D) a sent chunk may lie from the player before the sweep drops it
     /// from the sent-set — the view radius plus four, at most 20. The client unloads one chunk further out (#3208).</summary>
-    private int SentSetPruneRadius(PlayerSession session) => System.Math.Min(EffectiveViewRadius(session) + 4, 20);
+    private int SentSetPruneRadius(PlayerSession session) => ChunkKeepRules.KeepRadius(EffectiveViewRadius(session));
 
     private void StreamChunks() => StreamChunks(spectatorsOnly: false);
 
@@ -3250,6 +2978,7 @@ public sealed partial class GameServer
                 continue; // paused-world streaming (#996) serves only the observers
             }
 
+            SyncStreamMeasure(session); // #4791: first forget what the measure of this moment no longer keeps
             SampleStreamVelocity(session); // #1818: every pass, so the look-ahead is current when the view unsettles
             if (session.Streaming.FarInfoDue)
             {
@@ -3259,6 +2988,8 @@ public sealed partial class GameServer
 
             int radius = EffectiveViewRadius(session); // per-player: honour the client's View Distance slider
             int streamRadius = radius + LoadAheadRings; // load one hazed ring past the fog edge so it fades in, not pops (#388)
+            var band = FlightBandOf(session); // #4791
+            streamRadius = band == FlightBand.OnFoot ? streamRadius : FlyerStreamRadius(session, streamRadius);
             var center = WorldConstants.WorldToChunk(session.State.Position.ToBlock());
             center = new ChunkCoord(center.X, System.Math.Clamp(center.Y, minChunkY, maxChunkY), center.Z);
 
@@ -3272,6 +3003,8 @@ public sealed partial class GameServer
                 && session.Streaming.StreamSettledCenter == center
                 && session.Streaming.StreamSettledRadius == streamRadius
                 && session.Streaming.StreamSettledSentCount == sentCount
+                && session.Streaming.StreamSettledBand == (int)band
+                && session.Streaming.StreamSettledTarget == StreamTargetOf(session)
                 && ++session.Streaming.StreamSettledTicks < StreamSettledRecheckTicks)
             {
                 continue;
@@ -3286,8 +3019,9 @@ public sealed partial class GameServer
             float forwardX = (float)System.Math.Sin(yawRad);
             float forwardZ = (float)System.Math.Cos(yawRad);
             float aheadMax = streamRadius * 0.5f;
-            float aheadDx = System.Math.Clamp(session.Streaming.StreamVelX * StreamLookAheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
-            float aheadDz = System.Math.Clamp(session.Streaming.StreamVelZ * StreamLookAheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
+            float aheadSeconds = band == FlightBand.OnFoot ? StreamLookAheadSeconds : FlyerLookAheadSeconds;
+            float aheadDx = System.Math.Clamp(session.Streaming.StreamVelX * aheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
+            float aheadDz = System.Math.Clamp(session.Streaming.StreamVelZ * aheadSeconds / WorldConstants.ChunkSize, -aheadMax, aheadMax);
 
             // Collect the not-yet-sent chunks in the view column and stream them NEAREST-FIRST. The player's
             // own chunk (its floor) then loads before everything else, so a freshly spawned/teleported player
@@ -3301,39 +3035,18 @@ public sealed partial class GameServer
             // never seen, so skipping them roughly halves the chunk count at a large view distance (faster fill,
             // lighter client). Surface-relative (not player-relative) so a distant valley or peak well off the
             // player's own altitude still streams its visible shell. See StreamColumnSpan.
-            int seaLevel = _generator.SeaLevel(_world.Planet); // int.MinValue on a dry world; cached per world
-            int nearRadius = NearFullColumnRadius; // #3208: the host's knob, read once per pass
-            int liftRadius = LandmarkLiftRadius(session); // #3489: how high a landmark's columns stream for this player
-            int floraLift = FloraLiftRadius(session); // #3859: how high a tall tree's columns stream for this player
+            //
+            // #4791: a pilot gets the ground however high the ship is — CollectFlyerChunks. On foot nothing of that counts.
             var pending = new List<(ChunkCoord Coord, int Key)>();
-            for (int dx = -streamRadius; dx <= streamRadius; dx++)
-                for (int dz = -streamRadius; dz <= streamRadius; dz++)
-                {
-                    if (!IsColumnInStreamDisc(dx, dz, streamRadius))
-                    {
-                        continue; // a square corner past the round fog edge — never visible, and outside the sweep's keep radius
-                    }
-
-                    var (loDy, hiDy) = StreamColumnSpan(center, dx, dz, nearRadius, seaLevel, liftRadius, floraLift);
-                    for (int dy = loDy; dy <= hiDy; dy++)
-                    {
-                        int cy = center.Y + dy;
-                        if (cy < minChunkY || cy > maxChunkY)
-                        {
-                            continue; // never stream/generate outside the build-height band
-                        }
-
-                        // Canonicalize longitude so chunks just west of the seam (center.X+dx < 0) stream as the
-                        // wrapped chunk from the far side — the player can see across X = 0 ≡ X = Circumference.
-                        var coord = WorldConstants.CanonicalChunk(new ChunkCoord(center.X + dx, cy, center.Z + dz), _world.Circumference);
-                        if (session.Streaming.SentChunks.Contains(coord))
-                        {
-                            continue;
-                        }
-
-                        pending.Add((coord, StreamPriorityKey(dx, dy, dz, forwardX, forwardZ, aheadDx, aheadDz)));
-                    }
-                }
+            var aim = new StreamAim(forwardX, forwardZ, aheadDx, aheadDz);
+            if (band == FlightBand.OnFoot)
+            {
+                CollectWalkerChunks(session, center, streamRadius, aim, pending);
+            }
+            else if (!CollectFlyerChunks(session, band, center, streamRadius, aim, pending) && pending.Count == 0)
+            {
+                continue; // how high something is built is not known yet: the view cannot be settled
+            }
 
             if (pending.Count == 0)
             {
@@ -3342,6 +3055,8 @@ public sealed partial class GameServer
                 session.Streaming.StreamSettledCenter = center;
                 session.Streaming.StreamSettledRadius = streamRadius;
                 session.Streaming.StreamSettledSentCount = sentCount;
+                session.Streaming.StreamSettledBand = (int)band;
+                session.Streaming.StreamSettledTarget = StreamTargetOf(session);
                 session.Streaming.StreamSettledTicks = 0;
                 continue;
             }
@@ -3406,6 +3121,45 @@ public sealed partial class GameServer
         {
             pool.Speculate(_world, _streamSpeculate);
         }
+    }
+
+    /// <summary>The unsent chunks of a walker's view, with their streaming order.</summary>
+    private void CollectWalkerChunks(PlayerSession session, ChunkCoord center, int streamRadius, StreamAim aim, List<(ChunkCoord Coord, int Key)> pending)
+    {
+        int minChunkY = WorldConstants.WorldToChunk(MinBuildY);
+        int maxChunkY = WorldConstants.WorldToChunk(MaxBuildY);
+        int seaLevel = _generator.SeaLevel(_world.Planet); // int.MinValue on a dry world; cached per world
+        int nearRadius = NearFullColumnRadius; // #3208: the host's knob, read once per pass
+        int liftRadius = LandmarkLiftRadius(session); // #3489: how high a landmark's columns stream for this player
+        int floraLift = FloraLiftRadius(session); // #3859: how high a tall tree's columns stream for this player
+        for (int dx = -streamRadius; dx <= streamRadius; dx++)
+            for (int dz = -streamRadius; dz <= streamRadius; dz++)
+            {
+                if (!IsColumnInStreamDisc(dx, dz, streamRadius))
+                {
+                    continue; // a square corner past the round fog edge — never visible, and outside the sweep's keep radius
+                }
+
+                var (loDy, hiDy) = StreamColumnSpan(center, dx, dz, nearRadius, seaLevel, liftRadius, floraLift);
+                for (int dy = loDy; dy <= hiDy; dy++)
+                {
+                    int cy = center.Y + dy;
+                    if (cy < minChunkY || cy > maxChunkY)
+                    {
+                        continue; // never stream/generate outside the build-height band
+                    }
+
+                    // Canonicalize longitude so chunks just west of the seam (center.X+dx < 0) stream as the
+                    // wrapped chunk from the far side — the player can see across X = 0 ≡ X = Circumference.
+                    var coord = WorldConstants.CanonicalChunk(new ChunkCoord(center.X + dx, cy, center.Z + dz), _world.Circumference);
+                    if (session.Streaming.SentChunks.Contains(coord))
+                    {
+                        continue;
+                    }
+
+                    pending.Add((coord, StreamPriorityKey(dx, dy, dz, aim.ForwardX, aim.ForwardZ, aim.AheadDx, aim.AheadDz)));
+                }
+            }
     }
 
     /// <summary>The chunk-Y span (relative to the player's chunk <paramref name="center"/>) that column (dx, dz) streams:
@@ -3498,7 +3252,10 @@ public sealed partial class GameServer
             SendEncoded(session.ConnectionId, payload, DeliveryMode.ReliableOrderedBulk); // #1534: the world-stream channel
         }
         session.Streaming.SentChunks.Add(coord);
-        MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
+        if (!session.Flight.Airborne) // #4791: what is only flown over is not walked — MarkWalkedAround at the touchdown
+        {
+            MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
+        }
     }
 
     /// <summary>Diagnostics for #1532: chunk payloads encoded vs served from the per-version cache.</summary>
@@ -3622,16 +3379,9 @@ public sealed partial class GameServer
     /// proportional to the view, not the distance travelled (the never-read MaxLoadedChunksPerPlayer knob is gone, #1824).</summary>
     private void SweepFarChunks()
     {
-        var anchors = new List<ChunkCoord>();
-        int maxViewRadius = 1;
-        foreach (var session in JoinedInActiveWorld())
-        {
-            // Canonical like the cache keys (X in [0, ChunksAround), Z in the latitude band) — see #1502.
-            anchors.Add(WorldConstants.CanonicalChunk(WorldConstants.WorldToChunk(session.State.Position.ToBlock()), _world.Circumference));
-            maxViewRadius = System.Math.Max(maxViewRadius, EffectiveViewRadius(session));
-        }
-
-        if (anchors.Count == 0)
+        var viewers = new List<ChunkViewer>();
+        CollectChunkViewers(viewers);
+        if (viewers.Count == 0)
         {
             return; // nobody here — leave the cache as-is (an idle world isn't growing it)
         }
@@ -3640,9 +3390,8 @@ public sealed partial class GameServer
         // the streamed column (dy -3..+3, #3208) is never evicted while still in view. A single shared keep radius (the
         // max across players) is safe: it can only keep MORE than any one player needs, never less. #3211: the
         // anchored chunks (Crystal Nets, base builds) stay resident wherever they are — refreshed here, at the sweep's pace.
-        int keepRadius = maxViewRadius + 4;
         RefreshChunkAnchors();
-        var removed = _world.UnloadFarChunks(anchors, keepRadius, PinnedChunks(_worlds.Active.ChunkAnchors.Anchored)); // #3985: + a rail section being stamped
+        var removed = _world.UnloadFarChunks(viewers, PinnedChunks(_worlds.Active.ChunkAnchors.Anchored)); // #3985: + a rail section being stamped
 
         // Also drop the evicted coords from every player's sent-set. A swept chunk is far from EVERY anchor (that
         // is the sweep's condition), so this is safe for all sessions — and it lets the client unload the same far
@@ -3659,7 +3408,7 @@ public sealed partial class GameServer
         }
 
         // The eviction above only forgets chunks that are far from EVERY player — but the client unloads by its
-        // own distance alone (RepositionChunks, ~384 blocks = 24 chunks). So while another player camped in an
+        // own distance alone (RepositionChunks, ~384 blocks = 24 chunks; in the air on the map, #4791). So while another player camped in an
         // area, its chunks stayed cached AND stayed in a departed player's sent-set even though that player's
         // client had long discarded them; on return, StreamChunks skipped them as "already sent" and the
         // returner stood in void terrain the server actually had ("/tpp … I only see space", #1030). Prune each
@@ -3672,11 +3421,7 @@ public sealed partial class GameServer
         // (the spawn pad is at x = 0 on every world) would re-stream half their view every sweep (#1502).
         foreach (var session in JoinedInActiveWorld())
         {
-            var anchor = WorldConstants.CanonicalChunk(WorldConstants.WorldToChunk(session.State.Position.ToBlock()), _world.Circumference);
-            int pruneRadius = SentSetPruneRadius(session);
-            int pruneSq = pruneRadius * pruneRadius;
-            int circumference = _world.Circumference;
-            session.Streaming.SentChunks.RemoveWhere(c => WorldConstants.WrappedChunkDistanceSquared(c, anchor, circumference) > pruneSq);
+            PruneSentChunks(session, ViewerOf(session));
         }
     }
 
@@ -4093,6 +3838,11 @@ public sealed partial class GameServer
             return;
         }
 
+        if (session.Flight.Airborne && !AirborneAllows(session, message))
+        {
+            return; // #4790: a pilot over a planet flies, looks at maps and talks — the gate said the one line
+        }
+
         // #2723: a guest in a docked friend's ship looks only — building, mining and painting there (the void around the
         // hull included) is refused with a line that says so; travel and teleports wait until the guest is home, and the
         // pause menu's "Back to my ship" takes them home.
@@ -4126,6 +3876,7 @@ public sealed partial class GameServer
             return StationReturnLocation(station.Id, station);
         }
 
+        state.BodyNotBooked = false; // #4790: the body they had yet to land on is not the one they wake up on
         return (_meta.ActiveLocationId, _meta.DefaultPlanetType);
     }
 
@@ -4368,6 +4119,7 @@ public sealed partial class GameServer
             TerrainStartBody = _startBodyId, // #4550: its landscape rolls differently
             ContentFingerprint = _content.BlockFingerprint, // #2222: the client checks it against its own
             AdminCallSupported = !SinglePlayerServer, // #3508: the client offers "Call an admin" only then — never in singleplayer (#3638)
+            AtmosphereFlightSupported = Rules.FreeSpaceFlight, // #4790: the client offers the dive and the own take-off only then
             LocationId = state.CurrentLocationId, // generation 48: the client builds the world's colour harmony from the body's id
         });
         session.AnnouncedWorldId = WorldIdOf(state.CurrentLocationId); // #2117
@@ -4388,6 +4140,7 @@ public sealed partial class GameServer
 
         SendShipCombatStatus(session);
         SendLandedShips(session); // every parked ship object on the join world
+        SendFlyingShipDesigns(session); // #4790: …and every ship in its sky
         SendShipPlacement(session);
         SendShipStations(session);
         SendStationsInReach(session); // #1070
@@ -4933,6 +4686,11 @@ public sealed partial class GameServer
 
     private void HandleMove(PlayerSession session, MoveIntent move)
     {
+        if (session.Flight.Airborne)
+        {
+            return; // #4790: the ship is the body and FlightPoseIntent moves it; this is only a sign of life
+        }
+
         if (session.Respawn.RespawnChoiceDeadline > 0)
         {
             return; // lying dead awaiting the respawn choice — the corpse doesn't walk
@@ -5410,24 +5168,13 @@ public sealed partial class GameServer
         var current = _world.GetBlock(pos);
         var (dropTint, dropGlow) = _world.GetModifier(pos); // read the dye/glow BEFORE clearing, to recover it into the drop
         int dropDescriptor = _world.GetShape(pos);
-        int dropShape = ShapeCode.ShapeOf(dropDescriptor); // recover the FORM (orientation is re-derived on re-place)
+        int dropShape = DroppedForm(def, pos, dropDescriptor); // recover the FORM (orientation is re-derived on re-place)
         // Recover the paint design into the drop too — the same round trip dye and form make. Only a LIVE
         // design travels; a wiped one is dropped here so the tombstoned id never rides an item into a stack.
         int dropDesign = ShapeCode.DesignOf(dropDescriptor);
         if (!IsLivePaintDesign(dropDesign))
         {
             dropDesign = 0;
-        }
-
-        if (PropShapes.IsStampedForm(def.Key, dropShape))
-        {
-            // A prop's server-stamped form is not player data — dropping it plain keeps the mined item
-            // stacking with crafted ones (a "bed#s01" would never merge with a "bed"). Asking the shared
-            // helper rather than comparing against the ONE default matters for the ladder (#909), which is
-            // stamped as a wall plate OR a free-standing pole: the pole form would otherwise drop as its own
-            // item key, split the stack, and then place as a plate anyway (the ladder item is not shapeable,
-            // so a shape suffix on it is ignored at place time).
-            dropShape = 0;
         }
 
         // Work out exactly what this break yields. Nothing here can fail any more: what the player cannot
@@ -7022,6 +6769,8 @@ public sealed partial class GameServer
             return;
         }
 
+        MarkBodyVisited(bodyId); // charted for everyone by every arrival, whoever arrives; a world that only loads is not visited (#4789)
+
         // An invisible observer (#2460, N1) — or an admin's /goto (#2493) — is booked as having been there, so a later
         // rejoin or a real landing on this body counts nothing either, but leaves no trace in the shared world: no story
         // points, no frontier growth, no achievements, no knowledge.
@@ -7039,6 +6788,7 @@ public sealed partial class GameServer
             }
 
             SendExploredMap(session, body.Id);
+            SendSeenFromAirIfAny(session, body.Id);
             return;
         }
 
@@ -7063,6 +6813,7 @@ public sealed partial class GameServer
 
         ChartOnArrival(session, body.SystemId, firstEntry, jumped: false); // #3997: the hidden star map's neighbours
         SendExploredMap(session, body.Id); // #1113: the remembered fog for this body's planet map
+        SendSeenFromAirIfAny(session, body.Id); // #4800: and what was seen of it from the air
     }
 
     /// <summary>Records that a player has entered a star system in flight (a hyperjump arrival) — reveals

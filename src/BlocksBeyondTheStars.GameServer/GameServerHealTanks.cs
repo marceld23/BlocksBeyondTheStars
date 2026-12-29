@@ -76,7 +76,7 @@ public sealed partial class GameServer
         foreach (var session in JoinedInActiveWorld())
         {
             var p = session.State;
-            if (InSpace(p.PlayerId))
+            if (OffGround(p.PlayerId))
             {
                 continue; // piloting in space, not on foot
             }
@@ -144,7 +144,7 @@ public sealed partial class GameServer
                 || (cellBlock == _bedBlockId && _bedBlockId != 0)
                 || (cellBlock == _crewBunkBlockId && _crewBunkBlockId != 0));
         if (!isAnchor
-            || InSpace(p.PlayerId)
+            || OffGround(p.PlayerId)
             || WrapDistSq(p.Position, cell) > HealTankInteractReach * HealTankInteractReach)
         {
             Reject(session, "spawn_point", "@srv.misc.no_heal_tank"); // locale text covers tank AND bed (#804)
@@ -216,8 +216,9 @@ public sealed partial class GameServer
 
     /// <summary>Attempts the home-spawn relocation after a death. Returns false when the home is gone or
     /// unreachable (station decommissioned, heal tank mined, body unknown) — the caller then runs the ship
-    /// respawn, which always works. Vitals are already reset by <c>CompleteRespawn</c>.</summary>
-    private bool TryCustomRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld)
+    /// respawn, which always works. Vitals are already reset by <c>CompleteRespawn</c>; <paramref name="below"/> is the body the
+    /// player was at.</summary>
+    private bool TryCustomRespawn(PlayerSession session, string reason, bool salvaged, bool sameWorld, string below)
     {
         var p = session.State;
         if (string.IsNullOrEmpty(p.CustomSpawnBodyId))
@@ -283,6 +284,7 @@ public sealed partial class GameServer
             PlaceLandedShip();
         }
 
+        session.Flight.BodyNotBooked &= below == p.CustomSpawnBodyId; // #4790: a body only flown over stays behind
         session.CurrentLocationId = p.CustomSpawnBodyId;
         MarkArrivedOnBody(session, p.CustomSpawnBodyId);
         p.Position = p.CustomSpawnPoint;
@@ -368,7 +370,7 @@ public sealed partial class GameServer
 
         _boardedStation.Remove(p.PlayerId);
         _dockedFromEva.Remove(p.PlayerId);
-        _boardedReturn[p.PlayerId] = StationReturnLocation(stationId, body);
+        SetStationReturn(session, StationReturnLocation(stationId, body));
         EnterBoardedStation(session, station);
 
         // Wake at the stored home spot instead of the arrivals pad.

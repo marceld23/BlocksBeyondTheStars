@@ -71,6 +71,37 @@ public static partial class NetCodec
         RegisterAdminViewMessages();
     }
 
+    /// <summary>Flying over a planet (#4790, ids 386 to 399 and 403): dive, lift-off, the pose, landing and climb. No protocol bump:
+    /// the client sends them only when the server said that it knows them (<see cref="JoinAccepted.AtmosphereFlightSupported"/>), the
+    /// server only to a client with the word <see cref="ClientFeatures.AtmosphereFlight1"/>.</summary>
+    private static void RegisterAtmosphereFlightMessages()
+    {
+        Register(386, typeof(EnterAtmosphereIntent));       // Client -> Server
+        Register(387, typeof(CancelEntryIntent));           // Client -> Server
+        Register(388, typeof(LiftOffIntent));               // Client -> Server
+        Register(389, typeof(FlightPoseIntent));            // Client -> Server (unreliable)
+        Register(390, typeof(LandHereIntent));              // Client -> Server
+        Register(391, typeof(PadApproachIntent));           // Client -> Server
+        Register(392, typeof(ClimbToOrbitIntent));          // Client -> Server
+        Register(393, typeof(AtmosphereEntryState));        // Server -> Client
+        Register(394, typeof(AirborneState));               // Server -> Client
+        Register(395, typeof(FlyingShips));                 // Server -> Client
+        Register(396, typeof(LandingSpotState));            // Server -> Client
+        Register(397, typeof(LandingGuide));                // Server -> Client
+        Register(398, typeof(PadReservation));              // Server -> Client
+        Register(399, typeof(SeenFromAirData));             // Server -> Client
+        Register(403, typeof(EntryCoverClosedIntent));      // Client -> Server
+    }
+
+    /// <summary>Preparing the world of a body ahead of time (#4789, ids 400 to 402). No protocol bump: they go with the messages of
+    /// <see cref="RegisterAtmosphereFlightMessages"/>. The next message after these takes 404.</summary>
+    private static void RegisterWorldPrepareMessages()
+    {
+        Register(400, typeof(AtmosphereApproachIntent));    // Client -> Server
+        Register(401, typeof(BodyLandInfo));                // Server -> Client
+        Register(402, typeof(WorldLoadProgress));           // Server -> Client
+    }
+
     /// <summary>#3502 the in-game admin view (ids 336–347): admin mode, the roster, the event log, the direct chat and the world's
     /// reports. No protocol bump — an older server drops the intents (no admin view), an older client the state. The next
     /// message after these takes 348.</summary>
@@ -174,6 +205,8 @@ public static partial class NetCodec
         RegisterLightSwitchMessages();
         RegisterPinboardMessages();
         RegisterDoorKeyMessages();
+        RegisterAtmosphereFlightMessages();
+        RegisterWorldPrepareMessages();
     }
 
     /// <summary>Door keys (#4620, ids 384 and 385): linking a blank key, and the names of the locks. What a door says about

@@ -35,6 +35,8 @@ internal interface IObserverHost : IServerHost
 
     void PlaceLandedShip();
 
+    void EndAtmosphereFlight(PlayerSession session, FlightEnd reason, bool parkShip = false);
+
     // Messaging
     void BroadcastLandingPads(PlayerSession? always = null);
 
@@ -107,6 +109,7 @@ internal sealed class ObserverSystem
     internal void EnterSpectate(PlayerSession session, string notice = "@srv.obs.on", string logLine = "entered observer mode")
     {
         var p = session.State;
+        _host.EndAtmosphereFlight(session, FlightEnd.AdminMove, parkShip: true); // #4790: an observer flies no ship
 
         // Give up the world footprint FIRST, while broadcasts still reach the world.
         if (_host.SetActiveWorld(session.CurrentLocationId))
@@ -115,8 +118,7 @@ internal sealed class ObserverSystem
             _host.RemoveLandedShip(session);        // the parked ship object leaves with its (now invisible) owner
         }
 
-        session.AssignedPadIndex = -1;        // release the landing pad: pads are communal and finite
-        session.AssignedBasePad = null;       // #3069: and a base pad
+        session.HoldNoPad();                  // release the landing pad: pads are communal and finite (#3069: a base pad too)
         _host.BroadcastToWorld(new PlayerLeft { PlayerId = p.PlayerId }); // clients drop the avatar they can see
         _host.BroadcastLandingPads(); // the released pad is free again — everyone's map must show it (#1020)
         // Pets and deployed speeders despawn on the next reconcile tick — ReconcileCompanions/ReconcileSpeeders

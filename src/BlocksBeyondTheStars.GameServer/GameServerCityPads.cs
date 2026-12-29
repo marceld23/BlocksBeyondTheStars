@@ -201,7 +201,7 @@ public sealed partial class GameServer
 
         foreach (var s in _sessions.Values)
         {
-            if (s.Joined && !s.Spectating && s.CurrentLocationId == loc && !InSpace(s.State.PlayerId))
+            if (s.Joined && !s.Spectating && s.CurrentLocationId == loc && !OffGround(s))
             {
                 FindSpaceportsAt(s);
             }
@@ -260,7 +260,7 @@ public sealed partial class GameServer
             }
 
             string holder = BasePadHolderName(body, pad.Cell, string.Empty) ?? string.Empty;
-            bool mine = receiver.AssignedBasePad is { } held && held == pad.Cell && receiver.CurrentLocationId == body;
+            bool mine = HoldsBasePad(receiver, body, pad.Cell) || (ReservesBasePad(receiver, pad.Cell) && receiver.CurrentLocationId == body);
             var entry = new NetLandingPad
             {
                 Index = -1,

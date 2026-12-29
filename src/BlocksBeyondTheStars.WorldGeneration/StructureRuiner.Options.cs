@@ -15,30 +15,22 @@ internal sealed partial class StructureRuiner
     /// <summary>Each weathering rule turns its block into another with its chance, per cell (the first rule of a block
     /// that hits wins). The cell keeps its shape and loses tint and glow; an empty target takes the block away. Never in
     /// a kept cell or a protected row.</summary>
-    private void Weather()
+    private void Weather(int x)
     {
-        if (_t.Weathering.Count == 0)
+        for (int y = 0; y < _g.H; y++)
         {
-            return;
-        }
-
-        for (int x = 0; x < _g.W; x++)
-        {
-            for (int y = 0; y < _g.H; y++)
+            if (Protected(y))
             {
-                if (Protected(y))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                for (int z = 0; z < _g.L; z++)
+            for (int z = 0; z < _g.L; z++)
+            {
+                int i = _g.Index(x, y, z);
+                ushort b = _g.Blocks[i];
+                if (b != 0 && !_g.Keep[i])
                 {
-                    int i = _g.Index(x, y, z);
-                    ushort b = _g.Blocks[i];
-                    if (b != 0 && !_g.Keep[i])
-                    {
-                        WeatherCell(x, y, z, b);
-                    }
+                    WeatherCell(x, y, z, b);
                 }
             }
         }
@@ -61,43 +53,29 @@ internal sealed partial class StructureRuiner
 
     /// <summary>Scorch or rust marks: a plain block (no glass, light or ladder) that touches a cell the decay took out is
     /// marked with the near chance, any other with the far one. Never in a kept cell or a protected row.</summary>
-    private void ScorchMarks()
+    private void ScorchMarks(int x, (ushort Block, int Tint, double Near, double Far) scorch)
     {
-        if (_t.Scorch is not { } scorch || _breach is null)
+        for (int y = 0; y < _g.H; y++)
         {
-            return;
-        }
-
-        if (_giant)
-        {
-            GiantScorch(scorch); // revision 3: patches round the breaches, never a sprinkle (StructureRuiner.GiantDecay.cs)
-            return;
-        }
-
-        for (int x = 0; x < _g.W; x++)
-        {
-            for (int y = 0; y < _g.H; y++)
+            if (Protected(y))
             {
-                if (Protected(y))
+                continue;
+            }
+
+            for (int z = 0; z < _g.L; z++)
+            {
+                int i = _g.Index(x, y, z);
+                ushort b = _g.Blocks[i];
+                if (b == 0 || _g.Keep[i] || KindOf(b) != 0)
                 {
                     continue;
                 }
 
-                for (int z = 0; z < _g.L; z++)
+                double chance = NearBreach(x, y, z) ? scorch.Near : scorch.Far;
+                if (chance > 0 && U(LaneScorch, x, y, z) < chance)
                 {
-                    int i = _g.Index(x, y, z);
-                    ushort b = _g.Blocks[i];
-                    if (b == 0 || _g.Keep[i] || KindOf(b) != 0)
-                    {
-                        continue;
-                    }
-
-                    double chance = NearBreach(x, y, z) ? scorch.Near : scorch.Far;
-                    if (chance > 0 && U(LaneScorch, x, y, z) < chance)
-                    {
-                        int glow = scorch.Block == 0 && _g.Mods.TryGetValue(i, out var m) ? m.Glow : 0;
-                        _g.Set(x, y, z, scorch.Block != 0 ? scorch.Block : b, scorch.Tint, glow, _g.ShapeAt(x, y, z));
-                    }
+                    int glow = scorch.Block == 0 && _g.Mods.TryGetValue(i, out var m) ? m.Glow : 0;
+                    _g.Set(x, y, z, scorch.Block != 0 ? scorch.Block : b, scorch.Tint, glow, _g.ShapeAt(x, y, z));
                 }
             }
         }
@@ -184,6 +162,10 @@ internal sealed partial class StructureRuiner
         public Func<int, int, double>? StrengthAt;
         public int ProtectRows = -1;
         public int MaxSpotRadius; // 0 = no cap
+        public int HeapRows;
+        public int WholeRows;
+        public Func<int, int, bool>? WayAt;
+        public Func<int, int, int>? GroundAt;
         public bool ErodeShaped;
         public ushort Flora;
         public ushort LightOff;
@@ -203,6 +185,10 @@ internal sealed partial class StructureRuiner
                 StrengthAt = o.StrengthAt,
                 ProtectRows = System.Math.Max(-1, o.ProtectRowsUpTo),
                 MaxSpotRadius = System.Math.Max(0, o.MaxSpotRadius),
+                HeapRows = System.Math.Max(0, o.MaxHeapRows),
+                WholeRows = System.Math.Max(1, o.WholeRows),
+                WayAt = o.WayAt,
+                GroundAt = o.GroundAt,
                 ErodeShaped = o.ErodeShaped,
                 LightOff = B(o.LightOffBlock),
                 FailingShare = System.Math.Clamp(o.FailingLampShare, 0.0, 1.0),

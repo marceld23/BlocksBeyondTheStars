@@ -126,7 +126,7 @@ public sealed partial class GameServer
     /// body, or null — none there, or the player is in flight.</summary>
     private SpsTowerRecord? SpsTowerInFoundRange(PlayerSession s)
     {
-        if (_meta.SpsTowers.Count == 0 || InSpace(s.State.PlayerId))
+        if (_meta.SpsTowers.Count == 0 || OffGround(s))
         {
             return null;
         }

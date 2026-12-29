@@ -72,7 +72,8 @@ RULES: list[tuple[str, str]] = [
     ("machine", r"^(engine_idle|engine_boost|drill_loop|auto_drill_loop|vehicle_engine_loop|"
                 r"boat_engine_loop|rope_reel|lift_motor|factory_hum|data_cube_hum|anomaly_hum|wormhole_hum|"
                 r"pod_beacon|beam_idle|clone_tank_bubble|reactor_hum|ship_exterior_idle|alarm_siren_\d|"
-                r"guardian_beam_loop)$"),  # #3898: the Guardian laser's held beam
+                r"guardian_beam_loop|"  # #3898: the Guardian laser's held beam
+                r"entry_rumble_loop|hull_rattle_loop)$"),  # #4804: a ship in a dive, a hull in gusts
 ]
 SLACK = 1.5       # dB — closer than this counts as levelled; the guard test allows TOLERANCE
 TOLERANCE = 3.0   # dB — the guard's allowance (re-encoding moves a level by a fraction of a dB)

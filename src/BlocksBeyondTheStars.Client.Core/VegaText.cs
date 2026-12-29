@@ -102,6 +102,8 @@ namespace BlocksBeyondTheStars.Client
                 "EvaDeployStation" => "ui.touch.deploy",
                 "SpeederBoost" or "FlightBoost" => "ui.touch.boost", // #3755: the helm's BOOST button reads the same
                 "FlightRoll" => "ui.touch.roll",
+                "AirAscend" => "ui.touch.up", // #4794
+                "AirDescend" => "ui.touch.down",
                 "Sprint" => "ui.touch.run", // #3376: the on-foot RUN switch
                 "SpeederExit" => "ui.touch.exit",
                 "SpeederRefuel" => "ui.touch.fuel",

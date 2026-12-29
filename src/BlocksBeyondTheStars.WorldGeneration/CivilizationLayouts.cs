@@ -74,13 +74,19 @@ public static class CivilizationLayouts
         return options;
     }
 
-    /// <summary>An authored site of the civilization: the landmark build with the civilization's materials, ruin look and props.</summary>
+    /// <summary>An authored site of the civilization: the landmark build with the civilization's materials, ruin look and props;
+    /// <paramref name="look"/> as for a landmark.</summary>
     public static LandmarkLayout Build(StructureTemplate t, CivilizationDefinition civ, long seed, int turns, GameContent content,
-        string surfaceBlock, int revision, bool airless, bool underwater)
+        string surfaceBlock, int revision, bool airless, bool underwater, bool look = false)
+        => LandmarkBuild.Whole(into => BuildInSlices(t, civ, seed, turns, content, surfaceBlock, into, revision, airless, underwater, look));
+
+    /// <summary>The same site a slice at a time (<see cref="LandmarkGenerator.BuildInSlices"/>).</summary>
+    public static IEnumerable<int> BuildInSlices(StructureTemplate t, CivilizationDefinition civ, long seed, int turns, GameContent content,
+        string surfaceBlock, LandmarkBuild into, int revision, bool airless, bool underwater, bool look = false)
     {
         var materials = MaterialsOf(civ, surfaceBlock, content);
-        return LandmarkGenerator.Build(t, seed, turns, content, surfaceBlock, ruin: null, revision, materials,
-            RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, seed, content, materials));
+        return LandmarkGenerator.BuildInSlices(t, seed, turns, content, surfaceBlock, into, ruin: null, revision, materials,
+            RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, seed, content, materials), look);
     }
 
     /// <summary>The prop a marker cell places, or null: <c>template=&lt;key&gt;</c> names one of the civilization's props, else

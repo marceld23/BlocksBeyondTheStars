@@ -171,6 +171,7 @@ public sealed class WormholeTests : IDisposable
 
             Assert.True(server.InSpace("Pilot"));
             Assert.Equal(twin.SystemId, server.Galaxy.FindBody(pilot.CurrentLocationId)!.SystemId);
+            Assert.True(pilot.Flight.BodyNotBooked); // the first landing in this system is an arrival, also out of the sky
             Assert.Contains(twin.SystemId, pilot.State.KnownSystems);
             Assert.Contains("wormhole:" + end.Id, pilot.State.Scanned);
             Assert.Contains("wormhole:" + twin.Id, pilot.State.Scanned);

@@ -20,6 +20,9 @@ namespace BlocksBeyondTheStars.Client
         public void Tick(bool held, bool pressed, bool menuOwnsInput)
             => Owned = pressed ? menuOwnsInput : held && Owned;
 
+        /// <summary>The press that is down now has done something else already: it means nothing more until it comes up.</summary>
+        public void Take() => Owned = true;
+
         /// <summary>Forgets the press (the world is torn down).</summary>
         public void Clear() => Owned = false;
     }

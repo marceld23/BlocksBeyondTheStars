@@ -33,11 +33,11 @@ public sealed partial class GameServer
             && StructureConditionsHold(StructureTypeRules.SpsLab, planet)
             && _generator.TerrainGeneration >= rules.MinGeneration;
 
-    private void StampSpsLabs()
+    private IEnumerable<string> StampSpsLabs(WorldLoadPace pace)
     {
         if (!SpsLabWorld())
         {
-            return;
+            yield break;
         }
 
         var planet = _world.Planet;
@@ -62,6 +62,11 @@ public sealed partial class GameServer
         var placed = new List<PlacedSettlement>();
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a station";
+            }
+
             long instSeed = lSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
             var structure = SpsLabGenerator.Generate(instSeed, surface, _content, _generator.TerrainGeneration); // #3516: intact + weak ruin pass from 38
@@ -83,17 +88,27 @@ public sealed partial class GameServer
                 onIsland = rec.OnIsland;
                 seat = rec.Seat;
             }
-            else if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
-                         wantIsland: false, SeatPolicyOf(StructureTypeRules.SpsLab, SeatPolicy.Camp), avoidPlayerEdits: !_worlds.Active.VirginAtLoad,
-                         out origin, out groundY, out onIsland, out seat,
-                         seatOk: (o, style) => SpsLabSeatOpen(structure, o, style), siteKind: StructureTypeRules.SpsLab,
-                         allowedSeats: SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf)) // dry ground only (#4307)
-            {
-                RecordPlacementSkip("spslab", i); // #2696: no dry site under the open sky — the world has one lab fewer
-                continue;
-            }
             else
             {
+                var find = new SeatSearch(structure, RngFor(instSeed, "search"), reserved, SeatPolicyOf(StructureTypeRules.SpsLab, SeatPolicy.Camp))
+                {
+                    AvoidPlayerEdits = !_worlds.Active.VirginAtLoad,
+                    SeatOk = (o, style) => SpsLabSeatOpen(structure, o, style),
+                    SiteKind = StructureTypeRules.SpsLab,
+                    AllowedSeats = SeatStyles.Flat | SeatStyles.Slope | SeatStyles.Shelf, // dry ground only (#4307)
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
+                {
+                    RecordPlacementSkip("spslab", i); // #2696: no dry site under the open sky — the world has one lab fewer
+                    continue;
+                }
+
+                (origin, groundY, onIsland, seat) = find;
                 RecordPlacement("spslab", i, origin, groundY, onIsland, seat, "sps_lab_" + i);
                 ReserveSiteGround(StructureTypeRules.SpsLab, structure.Width, structure.Length, origin, groundY, seat); // #3569
             }
@@ -118,18 +133,16 @@ public sealed partial class GameServer
         ReportStamp("spslab", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         if (!blocksAlreadyStamped)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(placed.SelectMany(p => StampSettlementBlocks(p, surface, pace))))
             {
-                foreach (var p in placed)
-                {
-                    StampSettlementBlocks(p, surface);
-                }
-            });
+                yield return cut;
+            }
+
             MarkFeatureStamped("spslabs");
         }
 

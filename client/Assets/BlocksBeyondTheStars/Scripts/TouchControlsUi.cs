@@ -266,6 +266,7 @@ namespace BlocksBeyondTheStars.Client
             SetActive(_flightCluster, cluster == TouchCluster.Flight);
             SetActive(_speederCluster, cluster == TouchCluster.Speeder);
             SetActive(_onFootCluster, cluster == TouchCluster.OnFoot);
+            _air.Show(cluster == TouchCluster.Air);
             ShowContextualButtons(cluster);
             PassTapsToOpenChat();
 
@@ -402,6 +403,7 @@ namespace BlocksBeyondTheStars.Client
             BuildOnFoot(MakeCluster(canvas.transform, "OnFoot"));
             BuildFlight(MakeCluster(canvas.transform, "Flight"));
             BuildSpeeder(MakeCluster(canvas.transform, "Speeder"));
+            BuildAir(MakeCluster(canvas.transform, "Air"));
 
             // Only the on-foot cluster starts visible; Update swaps clusters with the control context. The
             // contextual buttons start hidden too — Update shows each while its verb applies.

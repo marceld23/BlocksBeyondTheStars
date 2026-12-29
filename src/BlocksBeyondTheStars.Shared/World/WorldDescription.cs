@@ -285,8 +285,15 @@ public sealed class WorldDescription
     /// village — has one, kept by a cyborg trader, and so may Earth's metropolises, the growth forms: crystal groups, ball
     /// plants and thick grass tufts stand in the middle of the plant groups, corals at the sea, vines before walls and under crowns,
     /// #4688 the town life: crater lakes that end at their rim, oil on every living world, children in every settlement with
-    /// houses, and a school, a scrapyard and a fire station).</summary>
-    public const int CurrentTerrainGeneration = TownLifeGeneration;
+    /// houses, and a school, a scrapyard and a fire station, #4805 the refined structures: slopes, finer edges and small parts on
+    /// every building, and ruins that lose whole pieces).</summary>
+    public const int CurrentTerrainGeneration = RefinedStructuresGeneration;
+
+    /// <summary>The generation of the refined structures: in a world of this generation or later the generators lay a look over
+    /// what they build — cut roof edges, stepped roofs filled to slopes, awnings, sills, small parts — as their last step
+    /// (<c>WorldGeneration.StructureLook</c>). Markers, rooms and ways come out as without it, and every older generation stays
+    /// bit-identical.</summary>
+    public const int RefinedStructuresGeneration = 64;
 
     /// <summary>The generation of the town life (#4688, docs/developer/WORLD_GENERATION.md "Generation 63"). In the chunks: the
     /// water of a crater lake stands at the lowest point of its rim (#4672), and a living world always has at least one oil pocket

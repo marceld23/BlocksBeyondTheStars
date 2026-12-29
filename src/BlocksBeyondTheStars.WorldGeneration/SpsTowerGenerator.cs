@@ -29,8 +29,12 @@ namespace BlocksBeyondTheStars.WorldGeneration;
 /// </summary>
 public static class SpsTowerGenerator
 {
-    /// <summary>The ruin revision a fresh tower is built with (pinned with the record).</summary>
+    /// <summary>The ruin revision a tower was built with before generation 64 (pinned with the record).</summary>
     public const int RuinRevision = LandmarkGenerator.RuinRevision;
+
+    /// <summary>The ruin revision a fresh tower of a world of <paramref name="terrainGeneration"/> is built with.</summary>
+    public static int RuinRevisionFor(int terrainGeneration)
+        => StructureLook.For(terrainGeneration) ? LandmarkGenerator.RuinRevisionFor(terrainGeneration) : RuinRevision;
 
     /// <summary>The rubble of a fallen tower: scrap, rusted panels, a little iron.</summary>
     private static readonly RuinWeightedBlock[] Rubble =
@@ -52,10 +56,10 @@ public static class SpsTowerGenerator
     /// The ruin of <paramref name="t"/> as it stands on a planet: turned by <paramref name="turns"/> quarter turns, with or
     /// without its guard post, ruined at <paramref name="revision"/> from <paramref name="seed"/>, then dressed (console,
     /// lamps, tank). <paramref name="surfaceBlock"/> is the biome surface the overgrowth follows;
-    /// <paramref name="atmosphere"/> says whether the body has air (plants only then).
+    /// <paramref name="atmosphere"/> says whether the body has air (plants only then). <paramref name="look"/> as for a landmark.
     /// </summary>
     public static LandmarkLayout Build(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool atmosphere, bool guardPost, int revision = RuinRevision)
+        bool atmosphere, bool guardPost, int revision = RuinRevision, bool look = false)
     {
         turns = ((turns % 4) + 4) % 4;
         bool swap = (turns & 1) == 1;
@@ -72,7 +76,7 @@ public static class SpsTowerGenerator
         var options = new RuinOptions { Overgrowth = atmosphere, RubblePalette = Rubble };
         long ruinSeed = unchecked((long)StableHashing.Mixed("ruin:spstower:" + t.Key, seed));
         return LandmarkGenerator.Finish(t, grid, markers, groundRow, ruined: true, ruinSeed, content, surfaceBlock, revision, turns,
-            options, new TowerDress(content));
+            options, new TowerDress(content), look ? LookProfiles.GuideTower : null);
     }
 
     /// <summary>Drops the guard post's marker — and, unless the post is kept, every cell and marker of its box.</summary>

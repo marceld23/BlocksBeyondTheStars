@@ -34,6 +34,9 @@ public static class PioneerOutpostGenerator
     /// <summary>The structure height (the floor row, three rows of wall, the roof and one row of headroom).</summary>
     public const int Height = 6;
 
+    /// <summary>The same with its look: two rows more for the rim and the parts on the roof.</summary>
+    public const int RefinedHeight = Height + 2;
+
     /// <summary>How far below the floor row the cellar's own floor lies.</summary>
     public const int CellarDepth = 5;
 
@@ -138,10 +141,10 @@ public static class PioneerOutpostGenerator
     /// <summary>
     /// Builds one outpost. <paramref name="surface"/> is the biome's surface block. <paramref name="wallKind"/>,
     /// <paramref name="hidden"/> and <paramref name="chests"/> force what the seed would roll (tests); every roll is drawn
-    /// anyway, so a forced value never shifts the others.
+    /// anyway, so a forced value never shifts the others. From terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.
     /// </summary>
     public static Outpost Generate(long seed, string surface, GameContent content, string? wallKind = null, bool? hidden = null,
-        int chests = 0)
+        int chests = 0, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int wallRoll = rng.Next(WallKinds.Count);
@@ -151,7 +154,8 @@ public static class PioneerOutpostGenerator
         bool hiddenShaft = hidden ?? hiddenRoll;
         int chestCount = chests is >= MinChests and <= MaxChests ? chests : chestRoll;
 
-        int w = Size, h = Height, l = Size;
+        bool refined = WildLooks.On(terrainGeneration);
+        int w = Size, h = refined ? RefinedHeight : Height, l = Size;
         var blocks = new ushort[w * h * l];
         var shapes = new Dictionary<int, int>();
         var markers = new List<SettlementMarker>();
@@ -340,6 +344,8 @@ public static class PioneerOutpostGenerator
 
         var structure = new SettlementStructure(w, h, l, "outpost", ruined: false, inhabitant: "human",
             blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
+        structure = StructureLook.Dress(structure, StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed,
+            refined ? WildLooks.Outpost(seed, wall, content) : null);
         return new Outpost(structure, below, belowMarkers, kind, wall, hiddenShaft, crate != 0 ? chestCount : 0);
     }
 
@@ -361,9 +367,9 @@ public static class PioneerOutpostGenerator
     /// A small rowboat of logs (#2681), as cells relative to its corner at the water's top row (y 0 = the topmost water
     /// cell, so the hull sits in the water and rises one row above it): log sides, a pointed bow and a stern post, a deck of
     /// log slabs with a bench across, a lantern on the stern. <paramref name="alongX"/> lays it along X (else along Z, the
-    /// bow at the low end). Decoration only — no vehicle.
+    /// bow at the low end). Decoration only — no vehicle. From terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.
     /// </summary>
-    public static IReadOnlyList<(Vector3i Local, ushort Block, int Shape)> Boat(bool alongX, GameContent content)
+    public static IReadOnlyList<(Vector3i Local, ushort Block, int Shape)> Boat(bool alongX, GameContent content, int terrainGeneration = 0)
     {
         ushort log = content.GetBlock("wood_log")?.NumericId.Value ?? 0;
         ushort lantern = content.GetBlock("lantern")?.NumericId.Value ?? 0;
@@ -375,8 +381,12 @@ public static class PioneerOutpostGenerator
 
         int slab = ShapeCode.Pack(BlockShape.Slab, 0);
         int bench = ShapeCode.Pack(BlockShape.Bench, alongX ? ShapeCode.YawToward(1, 0) : 0);
+        bool refined = WildLooks.On(terrainGeneration);
         void Add(int across, int y, int along, ushort id, int shape = 0)
-            => cells.Add((alongX ? new Vector3i(along, y, across) : new Vector3i(across, y, along), id, shape));
+        {
+            shape = refined && y == 1 && id == log ? WildLooks.BoatForm(alongX, across, along, BoatLength) : shape;
+            cells.Add((alongX ? new Vector3i(along, y, across) : new Vector3i(across, y, along), id, shape));
+        }
 
         for (int along = 0; along < BoatLength; along++)
         {

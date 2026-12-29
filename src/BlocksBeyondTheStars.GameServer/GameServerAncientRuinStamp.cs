@@ -219,14 +219,28 @@ public sealed partial class GameServer
 
     // ---------------------------------------------------------------- the stamp
 
-    /// <summary>Writes the whole ruin (inside the caller's transaction). Returns the cells written.</summary>
-    private int WriteAncientRuin(AncientRuinPlan plan, AncientRuinLayout layout)
+    /// <summary>Writes the whole ruin (inside the caller's transactions) and counts the cells written.</summary>
+    private IEnumerable<string> WriteAncientRuin(AncientRuinPlan plan, AncientRuinLayout layout, Outcome<int> cells, WorldLoadPace pace)
     {
-        int cells = WriteAncientRuinBox(plan, layout);
-        cells += WriteAncientRuinBasins(plan, layout);
-        cells += SealAncientRuinShell(plan, layout);
-        cells += WriteAncientRuinShaft(plan, layout);
-        return cells;
+        foreach (string cut in WriteAncientRuinBox(plan, layout, pace))
+        {
+            yield return cut;
+        }
+
+        cells.Value += layout.Width * layout.Height * layout.Length;
+        if (pace.Due)
+        {
+            yield return "an underground place's basins";
+        }
+
+        cells.Value += WriteAncientRuinBasins(plan, layout);
+        if (pace.Due)
+        {
+            yield return "an underground place's shell";
+        }
+
+        cells.Value += SealAncientRuinShell(plan, layout);
+        cells.Value += WriteAncientRuinShaft(plan, layout);
     }
 
     private Vector3i AncientRuinCell(AncientRuinPlan plan, int x, int y, int z) => new(plan.OriginX + x, plan.GroundY + y, plan.OriginZ + z);
@@ -236,17 +250,22 @@ public sealed partial class GameServer
 
     /// <summary>The box: every cell from the floor row to the last row under the ceiling, air included (the carve), with
     /// its tint, glow and shape.</summary>
-    private int WriteAncientRuinBox(AncientRuinPlan plan, AncientRuinLayout layout)
+    private IEnumerable<string> WriteAncientRuinBox(AncientRuinPlan plan, AncientRuinLayout layout, WorldLoadPace pace)
     {
         for (int x = 0; x < layout.Width; x++)
             for (int y = 0; y < layout.Height; y++)
+            {
+                if (pace.Due)
+                {
+                    yield return "an underground place's rooms";
+                }
+
                 for (int z = 0; z < layout.Length; z++)
                 {
                     var (tint, glow) = layout.GetModifier(x, y, z);
                     _world.SetBlock(AncientRuinCell(plan, x, y, z), new BlockId(layout.Get(x, y, z)), tint, glow, layout.GetShape(x, y, z));
                 }
-
-        return layout.Width * layout.Height * layout.Length;
+            }
     }
 
     /// <summary>The flooded undercroft: still Ressaw from the floor row down <see cref="AncientRuinGenerator.BasinDepth"/> rows,

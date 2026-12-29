@@ -223,7 +223,7 @@
         // #4578: the start size next to the peak says whether the device gave the larger block or fell back.
         var sizes = (window.bbsHeapStartMB ? " start=" + window.bbsHeapStartMB + "MB" : "")
           + (window.bbsHeapPeakMB ? " peak=" + window.bbsHeapPeakMB + "MB" : "");
-        bbsShowMemPanel(BBS_T[4], BBS_T[5], function () { location.reload(); }, sizes ? "[BBS-Heap]" + sizes : "");
+        bbsShowMemPanel(BBS_T[4], BBS_T[5], function () { window.bbtsInWorld = false; location.reload(); }, sizes ? "[BBS-Heap]" + sizes : "");
       }
 
       var bbsNativeAlert = window.alert.bind(window);
@@ -238,6 +238,14 @@
         }
         bbsNativeAlert(msg);
       };
+      // The browser asks before it closes the page in a world (PageCloseGuard.cs). It takes its own words and, on its own
+      // terms, only asks somebody who clicked into the page before.
+      window.addEventListener("beforeunload", function (e) {
+        if (window.bbtsInWorld) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
       window.addEventListener("unhandledrejection", function (e) {
         var reason = e && e.reason;
         var msg = String(reason && reason.message ? reason.message : reason);

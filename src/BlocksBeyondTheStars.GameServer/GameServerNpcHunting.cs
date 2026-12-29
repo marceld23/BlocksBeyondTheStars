@@ -370,7 +370,7 @@ public sealed partial class GameServer
         double lineSq = (double)NpcHuntLineClearance * NpcHuntLineClearance;
         foreach (var s in JoinedInActiveWorld())
         {
-            if (InSpace(s.State.PlayerId))
+            if (OffGround(s))
             {
                 continue;
             }

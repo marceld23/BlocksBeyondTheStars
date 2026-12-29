@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.AirFlight;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -77,7 +78,7 @@ namespace BlocksBeyondTheStars.Client
             // bodies and inside an orbital station (those show the nebula/stars instead).
             bool spaceSky = Game.SpaceViewActive || !string.IsNullOrEmpty(Game.StationName)
                             || (Game.Environment != null && Game.Environment.SpaceSky) || Game.OnFootInSpace;
-            float target = spaceSky ? 0f : 1f;
+            float target = spaceSky ? 0f : AirSkyRules.Air(Game.Views.FarSight is { } sight ? sight.Space01 : 0f); // up in a ship the air ends
             _brightness = Mathf.MoveTowards(_brightness, target, Time.deltaTime * 0.9f);
             ApplyBrightness(_brightness);
         }

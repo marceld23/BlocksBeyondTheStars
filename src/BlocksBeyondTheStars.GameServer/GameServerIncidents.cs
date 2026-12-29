@@ -703,7 +703,7 @@ public sealed partial class GameServer
             return _playerInstance.TryGetValue(pid, out var iid) && string.Equals(iid, inc.LocationId, StringComparison.Ordinal);
         }
 
-        return string.Equals(s.CurrentLocationId, inc.LocationId, StringComparison.Ordinal) && !InSpace(pid);
+        return string.Equals(s.CurrentLocationId, inc.LocationId, StringComparison.Ordinal) && !OffGround(pid);
     }
 
     /// <summary>The joined, non-observing players at the incident's place.</summary>

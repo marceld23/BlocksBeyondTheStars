@@ -56,6 +56,7 @@ public static class AdminPlayerStates
     public const string Train = "train";
     public const string Eva = "eva";
     public const string Flying = "flying";
+    public const string Airborne = "airborne"; // #4790: flies a ship over the planet
     public const string Dead = "dead";
     public const string Observer = "observer";
 }

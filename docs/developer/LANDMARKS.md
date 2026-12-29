@@ -108,7 +108,9 @@ streams are in saved worlds.
 `LandmarkGenerator.Build(template, seed, turns, content, surface)` reads the body into a voxel grid, turns it by
 quarter turns, resolves the material tokens (`@wall` … follow the planet) and — for a ruin — runs `StructureRuiner`.
 Every choice is a stateless function of seed, lane and cell (hashes and value noise), so the same seed gives the same
-ruin and no step moves another:
+ruin and no step moves another. A giant of millions of cells takes up to seconds, so a world loaded while others play builds it
+with `LandmarkGenerator.BuildInSlices` (a giant wreck: `GiantShipGenerator.BuildPlanetInSlices`), which stops after every slab of
+the grid; `Build` is the same code run through. The steps:
 
 1. **Crumbled patches** — in coherent patches of columns (2-D value noise) everything above a cut height falls: a
    tower loses one flank of its top.
@@ -179,7 +181,7 @@ another generator's block, tint and shape arrays, `KeepWhere` / `KeepBox` mark k
 step right after the scorch marks) turns every `water` cell into `ice` with its tint and glow, kept cells included.
 
 **Revision 3 — the giant wrecks (#3609, terrain generation 42).** Revision 3 (`StructureRuiner.GiantRevision`, the newest
-revision the pass knows; `StructureRuiner.Revision`, what a fresh landmark takes, stays 2) changes only the profiles `hull`
+revision for wrecks; `StructureRuiner.Revision`, what a fresh landmark takes before generation 64, stays 2) changes only the profiles `hull`
 and `crash` — a landmark profile builds exactly what revision 2 builds. `crash` is new: a giant ship wreck lying on a
 planet, the hull decay anchored on its buried keel (the rows up to the ground row) and its kept cells, with a rubble
 palette and overgrowth only where the body has air. At revision 3 neither profile erodes cell by cell: the holes are
@@ -187,7 +189,13 @@ noise-shaped collapse balls that scale with the hull and take a share of its blo
 breaches, and — for a long hull — breaks into two or three sections; glass goes in patches, every light is switched off,
 scorch lies in patches (a soot tint on a metal hull, crystal on an alien one), and in space every piece of at least 400
 touching blocks stays. Details in [GIANT_SHIPS.md](GIANT_SHIPS.md) §4 (`StructureRuiner.Giant.cs`,
-`StructureRuiner.GiantDecay.cs`). A record of a revision newer than the build knows runs revision 3.
+`StructureRuiner.GiantDecay.cs`). A record of a revision newer than the build knows runs the newest one it knows.
+
+**Revision 4 — big bites (#4822, terrain generation 64).** `masonry`, `underground` and `lattice` lose whole connected pieces
+instead of single stones, and the rubble lies in a few heaps; `hull` and `crash` build what revision 3 builds. A fresh landmark
+or guide tower of such a world takes revision 4 (`RuinRevisionFor`) and pins `look=1`: its finer edges are planned on the
+intact building and laid after the pass. See [WORLD_GENERATION.md](WORLD_GENERATION.md) §83 and
+[STRUCTURE_LOOK.md](STRUCTURE_LOOK.md).
 
 **Ruin zones (the school club's landmarks).** A template's `ruinZones` give parts of one landmark their own decay (the
 lattice tower on the masonry pyramid). `LandmarkGenerator` turns the boxes with the structure and calls

@@ -32,12 +32,6 @@ namespace BlocksBeyondTheStars.Client
         private const int MaskSize = 64;                 // chunk columns per side of the column mask
         private const float PlanMoveBlocks = 24f;        // re-plan the patch set after this much movement
         private const float MaskRefreshSeconds = 0.25f;
-
-        /// <summary>#1991: how many chunk columns around the player count as covered as soon as a real chunk is
-        /// drawn there, whatever height that chunk sits at. A far patch has no texture and no collider, so one
-        /// standing in the near field reads as a white surface you can walk through — which is exactly how a
-        /// player reported it from the browser build, at a landing pad.</summary>
-        private const int NearCoverChunks = 6;
         private const float TileRequestSeconds = 0.5f;
         private const int MaxPatches = 480; // #3059: a 2048-block far view needs under 300
 
@@ -140,7 +134,11 @@ namespace BlocksBeyondTheStars.Client
 
         private void Start()
         {
-            gameObject.AddComponent<GiantTreeEdgeView>().Game = Game; // the giant trees where the real chunks end
+            if (!_standby)
+            {
+                gameObject.AddComponent<GiantTreeEdgeView>().Game = Game; // the giant trees where the real chunks end
+            }
+
             var shader = Shader.Find("BlocksBeyondTheStars/FarTerrain");
             if (shader == null)
             {
@@ -156,9 +154,13 @@ namespace BlocksBeyondTheStars.Client
                 wrapMode = TextureWrapMode.Clamp,
                 name = "FarTerrainMask",
             };
-            Shader.SetGlobalTexture(MaskTexId, _mask);
             _root = new GameObject("FarTerrain").transform;
             _root.SetParent(transform, false);
+            _root.gameObject.SetActive(!_standby);
+            if (!_standby)
+            {
+                Shader.SetGlobalTexture(MaskTexId, _mask);
+            }
 
             if (!Inline)
             {
@@ -177,6 +179,11 @@ namespace BlocksBeyondTheStars.Client
 
             // #3059: switching the preset into or out of High turns "Maximum" (2048) on or back to 1024 at once.
             HighDetails.Changed += ApplyInfo;
+            if (_info != null)
+            {
+                _source = null; // told its world before the threads stood: they need sources of their own
+                ApplyInfo();
+            }
         }
 
         /// <summary>Forgets the current world (GameBootstrap.OnWorldReset) — the next world's info and tiles follow.</summary>
@@ -188,30 +195,42 @@ namespace BlocksBeyondTheStars.Client
             _maskSource = null;
             _mapWait.Clear();
             ActiveRange = 0;
-            _inlineJob = null;
-            lock (_lock)
-            {
-                System.Array.Clear(_workerJob, 0, _workerJob.Length);
-                System.Array.Clear(_workerDone, 0, _workerDone.Length);
-            }
-
+            DropJobs();
             _seaLook = Vector4.zero;
-            _inFlight.Clear();
+            _prebuilt = false;
+            _aimed = false;
+            _place = default;
             System.Array.Clear(_workerSources, 0, _workerSources.Length);
             ClearPatches();
             _overlay.Reset(WorldConstants.Circumference);
             _plannedRange = -1;
         }
 
+        private void DropJobs()
+        {
+            _inlineJob = null;
+            _inFlight.Clear();
+            lock (_lock)
+            {
+                System.Array.Clear(_workerJob, 0, _workerJob.Length);
+                System.Array.Clear(_workerDone, 0, _workerDone.Length);
+            }
+        }
+
         /// <summary>The block atlas repainted tiles (#1952): the far patches bake each block's average colour into
-        /// their vertices, so forget the colours and rebuild the patches for the same world.</summary>
+        /// their vertices, so forget the colours and rebuild the patches for the same world. The old ones stay until their
+        /// successors stand: a new world repaints its plants just when its land, built ahead, comes into sight.</summary>
         public void InvalidateBlockColors()
         {
             _blockColors.Clear();
             PrepareFloraWash(); // whether the ice is painted now
             PrepareTrees(); // crown and trunk colours from the repainted tiles
             _epoch++;
-            ClearPatches();
+            foreach (var patch in _patches.Values)
+            {
+                patch.Dirty = true;
+            }
+
             _plannedRange = -1;
             ReadSeaLook();
         }
@@ -238,6 +257,23 @@ namespace BlocksBeyondTheStars.Client
 
         private void OnWorldInfo(FarTerrainWorldInfo info)
         {
+            _prebuilt = false;
+            if (!FarLandMatch.SameLand(_info, info))
+            {
+                _place.LocationName = null; // another land than the one built ahead: its colours go by the game's own names
+            }
+
+            TakeInfo(info);
+        }
+
+        private void TakeInfo(FarTerrainWorldInfo info)
+        {
+            if (FarLandMatch.SameLand(_info, info))
+            {
+                Adopt(info); // the land stands already
+                return;
+            }
+
             _info = info;
             _epoch++;
             ClearPatches();
@@ -277,11 +313,14 @@ namespace BlocksBeyondTheStars.Client
                 PrepareTrees();
             }
 
-            int range = FarViewRange.Effective(RangeSetting, HighDetails.Active); // #3059: 2048 on desktop High only
-            ActiveRange = _source == null ? 0 : FarViewRange.ClampToWorld(range, _source.Circumference, _source.LatitudePeriod);
+            ActiveRange = WantedRange();
             // #2415: the shader tells a water sea (recoloured from the world's tint, vertex alpha 0.5) from a lava sea
             // (the old continuous glow in the alpha) by this global, not by the interpolated alpha itself.
-            Shader.SetGlobalFloat(SeaWaterId, _source != null && _source.SeaIsWater ? 1f : 0f);
+            if (!_standby)
+            {
+                PublishSeaKind();
+            }
+
             ReadSeaLook();
             _plannedRange = -1;
             if (ActiveRange == 0)
@@ -304,6 +343,12 @@ namespace BlocksBeyondTheStars.Client
             var (r, g, b) = FloraTints.For(Game.WorldSeed, Game.LocationName ?? string.Empty,
                 planet.SurfaceBlock == "mycelium" ? "mushroom_cap" : "tree_leaves", planet, Game.FloraHarmony); // #3423: the type's flora palette; generation 48: the world's harmony
             _floraWash = new Color(r, g, b);
+            if (_place.LocationName != null)
+            {
+                (r, g, b) = FloraTints.For(Game.WorldSeed, _place.LocationName, // built ahead: the game still names the old world
+                    planet.SurfaceBlock == "mycelium" ? "mushroom_cap" : "tree_leaves", planet, _place.Harmony);
+                _floraWash = new Color(r, g, b);
+            }
         }
 
         private FarTreePlan _trees;
@@ -377,7 +422,7 @@ namespace BlocksBeyondTheStars.Client
 
         private void Subscribe()
         {
-            if (_subscribed || Game?.Network == null)
+            if (_subscribed || _standby || Game?.Network == null)
             {
                 return;
             }
@@ -403,6 +448,13 @@ namespace BlocksBeyondTheStars.Client
                 ApplyInfo();
             }
 
+            if (_standby)
+            {
+                BuildAhead();
+                return;
+            }
+
+            FollowRange();
             bool show = ActiveRange > 0 && _source != null && Game != null && !Game.SpaceViewActive;
             if (_root != null && _root.gameObject.activeSelf != Drawn(show))
             {
@@ -416,20 +468,26 @@ namespace BlocksBeyondTheStars.Client
             if (!show)
             {
                 ForgetRange();
+                if (_aimed)
+                {
+                    BuildAhead();
+                }
+
                 return;
             }
 
             FollowPreset();
             var p = Game.PlayerPosition;
             // y = where the streamed chunks end: from there on the far shader lets the air thicken.
-            Shader.SetGlobalVector(CenterId, new Vector4(p.x, ring, p.z, ActiveRange));
+            Shader.SetGlobalVector(CenterId, new Vector4(p.x, ring, p.z, Game.FarLandEndNow));
             Shader.SetGlobalFloat(FarAirId, FarHaze.EdgeAir(Game.Environment?.AtmosphereDensity ?? 0.4f) * FarAirShare);
             EnsureFarClip();
-            Plan(p);
+            StayInLap(p);
+            Plan(p - _sceneOffset);
             MarkChangedTiles();
             RefreshMask(p);
             RequestTiles(p);
-            Build(p);
+            Build();
         }
 
         private void EnsureFarClip()
@@ -451,17 +509,19 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Which patches a place in the land's own frame needs (<see cref="_sceneOffset"/>).</summary>
         private void Plan(Vector3 p)
         {
+            bool coarse = CoarseNow;
             float dx = p.x - _plannedAt.x, dz = p.z - _plannedAt.z;
-            if (_plannedRange == ActiveRange && dx * dx + dz * dz < PlanMoveBlocks * PlanMoveBlocks)
+            if (_plannedRange == ActiveRange && coarse == PlannedCoarse && dx * dx + dz * dz < PlanMoveBlocks * PlanMoveBlocks)
             {
                 return;
             }
 
             _plannedAt = p;
             _plannedRange = ActiveRange;
-            _desired = FarTerrainLayout.Desired(p.x, p.z, ActiveRange);
+            _desired = FarTerrainLayout.Desired(p.x, p.z, ActiveRange, coarse);
             _desiredSet.Clear();
             foreach (var k in _desired)
             {
@@ -471,12 +531,17 @@ namespace BlocksBeyondTheStars.Client
             _dropScratch.Clear();
             foreach (var k in _patches.Keys)
             {
-                if (!_desiredSet.Contains(k))
+                if (!_desiredSet.Contains(k) && IsCoarse(k) == coarse) // the other kind stays until this one stands: DropOldLayout
                 {
                     _dropScratch.Add(k);
                 }
             }
 
+            DropScratch();
+        }
+
+        private void DropScratch()
+        {
             foreach (var k in _dropScratch)
             {
                 DestroyPatch(_patches[k]);
@@ -518,7 +583,7 @@ namespace BlocksBeyondTheStars.Client
         private void RequestTiles(Vector3 p)
         {
             _requestTimer -= Time.deltaTime;
-            if (_requestTimer > 0f || Game.Network == null)
+            if (_requestTimer > 0f || _prebuilt || Game.Network == null)
             {
                 return;
             }
@@ -531,89 +596,10 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Marks every chunk column where a real chunk holding the surface is drawn.</summary>
-        private void RefreshMask(Vector3 p)
-        {
-            _maskTimer -= Time.deltaTime;
-            int originCx = Mathf.FloorToInt(p.x / WorldConstants.ChunkSize) - MaskSize / 2;
-            int originCz = Mathf.FloorToInt(p.z / WorldConstants.ChunkSize) - MaskSize / 2;
-            Shader.SetGlobalVector(MaskParamsId, new Vector4(originCx * WorldConstants.ChunkSize, originCz * WorldConstants.ChunkSize,
-                1f / (MaskSize * WorldConstants.ChunkSize), 1f));
-            if (_maskTimer > 0f && _maskOriginCx == originCx && _maskOriginCz == originCz)
-            {
-                return;
-            }
-
-            _maskTimer = MaskRefreshSeconds;
-            _maskOriginCx = originCx;
-            _maskOriginCz = originCz;
-            System.Array.Clear(_maskBytes, 0, _maskBytes.Length);
-            var src = _maskSource;
-            Game.ForEachDrawnChunk((sceneX, sceneZ, y) =>
-            {
-                int cx = Mathf.FloorToInt(sceneX / WorldConstants.ChunkSize) - originCx;
-                int cz = Mathf.FloorToInt(sceneZ / WorldConstants.ChunkSize) - originCz;
-                if ((uint)cx >= MaskSize || (uint)cz >= MaskSize || src == null)
-                {
-                    return;
-                }
-
-                // The column counts as covered when this chunk holds its visible surface (terrain or sea top)…
-                int surface = ColumnSurface(src, Mathf.FloorToInt(sceneX) + 8, Mathf.FloorToInt(sceneZ) + 8);
-                bool holdsSurface = surface >= y && surface < y + WorldConstants.ChunkSize;
-
-                // …or when it is one of the columns right around the player (#1991). That surface comes from the
-                // sampler, which knows the terrain the seed makes — not the levelled landing pad or the stamped
-                // settlement standing on it. Where the two disagree the column stayed unmasked and the far patch
-                // was drawn over ground the player is standing on. Near the player a drawn chunk is proof enough
-                // that the real world is there; far away the surface test keeps deep cave chunks from punching
-                // holes in the horizon.
-                // (The mask window is centred on the player, so "near" is a box around its centre — which also
-                // keeps the test honest across the longitude wrap.)
-                const int centre = MaskSize / 2;
-                bool nearPlayer = Mathf.Abs(cx - centre) <= NearCoverChunks && Mathf.Abs(cz - centre) <= NearCoverChunks;
-                if (holdsSurface || nearPlayer)
-                {
-                    _maskBytes[cz * MaskSize + cx] = 255;
-                }
-            });
-            _mask.SetPixelData(_maskBytes, 0);
-            _mask.Apply(false);
-        }
-
-        private int _maskOriginCx = int.MinValue;
-        private int _maskOriginCz = int.MinValue;
-
-        // #4052: the mask is rebuilt four times a second from every drawn chunk, and each asked the generator for its
-        // column's surface again — about 1200 samples per rebuild at view distance 8, on the main thread (the browser's
-        // only one). The surface of a column never changes within a world, so it is asked once and remembered.
-        private const int MaxColumnSurfaces = 16384;
-        private readonly Dictionary<long, int> _columnSurface = new Dictionary<long, int>();
-        private FarTerrainSource _columnSurfaceSource;
-
-        /// <summary>The Y of the surface block of the column at a scene position (the terrain's or the sea's top), as
-        /// <paramref name="src"/> samples it; remembered per column until the world's source changes.</summary>
-        private int ColumnSurface(FarTerrainSource src, int x, int z)
-        {
-            if (!ReferenceEquals(src, _columnSurfaceSource) || _columnSurface.Count >= MaxColumnSurfaces)
-            {
-                _columnSurface.Clear();
-                _columnSurfaceSource = src;
-            }
-
-            long key = ((long)x << 32) | (uint)z;
-            if (!_columnSurface.TryGetValue(key, out int surface))
-            {
-                surface = src.Sample(x, z, detail: false).Top - 1;
-                _columnSurface[key] = surface;
-            }
-
-            return surface;
-        }
-
-        private void Build(Vector3 p)
+        private void Build()
         {
             _budget.Restart();
+            DropOldLayout();
             if (Inline)
             {
                 while (_budget.Elapsed.TotalMilliseconds < BudgetMs)
@@ -800,7 +786,7 @@ namespace BlocksBeyondTheStars.Client
                 _patches[job.Key] = patch;
             }
 
-            patch.Go.transform.position = new Vector3(job.Key.OriginX, 0f, job.Key.OriginZ);
+            patch.Go.transform.position = _sceneOffset + new Vector3(job.Key.OriginX, 0f, job.Key.OriginZ);
             patch.Dirty = false; // an edit that arrives before the upload marks it again
             if (Inline || !geo.Stepped)
             {
@@ -854,7 +840,8 @@ namespace BlocksBeyondTheStars.Client
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(geo.Indices, 0, calculateBounds: false);
             int size = FarTerrainLayout.PatchSize(key.Level);
-            float minY = geo.MinY, maxY = Mathf.Max(geo.MaxY, geo.MinY + 1f), wide = size + (2f * geo.Overhang);
+            // From the air the land sinks behind the horizon in the shader (FarBend): the box reaches down to there.
+            float minY = geo.MinY - FarBend.MaxDrop, maxY = Mathf.Max(geo.MaxY, geo.MinY + 1f), wide = size + (2f * geo.Overhang);
             mesh.bounds = new Bounds(new Vector3(size * 0.5f, (minY + maxY) * 0.5f, size * 0.5f), new Vector3(wide, maxY - minY, wide));
             mesh.UploadMeshData(true);
             return mesh;
@@ -939,6 +926,11 @@ namespace BlocksBeyondTheStars.Client
             _desired.Clear();
             _desiredSet.Clear();
             _upload = default;
+            _sceneOffset = Vector3.zero;
+            if (_root != null)
+            {
+                _root.position = Vector3.zero;
+            }
         }
 
         private static void DestroyPatch(Patch patch)
@@ -969,12 +961,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             HighDetails.Changed -= ApplyInfo;
-            if (_subscribed && Game?.Network != null)
-            {
-                Game.Network.FarTerrainWorldInfoReceived -= OnWorldInfo;
-                Game.Network.FarTerrainTileReceived -= OnTile;
-            }
-
+            Unsubscribe();
             ClearPatches();
             if (_material != null)
             {
@@ -984,6 +971,11 @@ namespace BlocksBeyondTheStars.Client
             if (_mask != null)
             {
                 Destroy(_mask);
+            }
+
+            if (_standby)
+            {
+                return; // the shaders and the camera belong to the other view
             }
 
             Shader.SetGlobalVector(MaskParamsId, Vector4.zero);

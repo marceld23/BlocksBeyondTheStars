@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.WorldGeneration;
 
@@ -23,11 +24,13 @@ public static class FactoryGenerator
 {
     private const int BayStride = 5; // X spacing between machine bays
     private const int Height = 8;    // hall height incl. roof
+    private const int StackRows = 3; // the look's room over the roof, for the chimneys
 
     /// <summary>The machine archetypes the client knows how to animate (piston press, rotary mill, conveyor).</summary>
     public static readonly string[] Archetypes = { "press", "rotor", "conveyor" };
 
-    public static SettlementStructure Generate(long seed, int machineCount, GameContent content)
+    /// <summary>Builds a hall; from terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(long seed, int machineCount, GameContent content, int terrainGeneration = 0)
     {
         machineCount = System.Math.Clamp(machineCount, 1, 6);
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32)) ^ 0x4AC7));
@@ -45,7 +48,8 @@ public static class FactoryGenerator
 
         int w = machineCount * BayStride + 3;
         int l = 9 + rng.Next(0, 2) * 2; // 9 or 11 deep
-        int h = Height;
+        bool refined = Refined(terrainGeneration);
+        int h = refined ? Height + StackRows : Height;
         var blocks = new ushort[w * h * l];
         void Set(int x, int y, int z, ushort b)
         {
@@ -56,7 +60,7 @@ public static class FactoryGenerator
         }
 
         var markers = new List<SettlementMarker>();
-        int wallTop = h - 2; // interior ceiling height; roof sits at wallTop+1
+        int wallTop = Height - 2; // interior ceiling height; roof sits at wallTop+1
 
         // Floor + flat roof slab.
         for (int x = 0; x < w; x++)
@@ -145,6 +149,55 @@ public static class FactoryGenerator
         // A scavenge cache in a back corner.
         markers.Add(new SettlementMarker("loot", new Vector3i(1, 1, l - 2)));
 
-        return new SettlementStructure(w, h, l, "factory", ruined: false, inhabitant: string.Empty, blocks, markers, machineCount);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, "factory", ruined: false, inhabitant: string.Empty, blocks, markers, machineCount),
+            StructureLook.For(terrainGeneration), LookProfiles.Industry, content, seed, refined ? Roof(seed, machineCount, l, content) : null);
+    }
+
+    /// <summary>Whether a hall gets its look and the room for it: with an emptied profile (tests) it stays plain.</summary>
+    private static bool Refined(int terrainGeneration)
+        => StructureLook.For(terrainGeneration) && !(LookProfiles.Swap?.Invoke(LookProfiles.Industry) ?? LookProfiles.Industry).IsEmpty;
+
+    /// <summary>
+    /// #4814: what stands on the roof. Over every machine a chimney with a cap, where its two exhaust pipes meet under the ceiling; a pipe
+    /// joins the two chimneys at either end of the row. In front of them, near one end, two fan boxes with a pipe between them — seen from
+    /// the street they stand beside the chimneys, not before them. The roof itself stays whole, and nothing is added lower down.
+    /// </summary>
+    private static LookMask Roof(long seed, int machines, int l, GameContent content)
+    {
+        ushort steel = (content.GetBlock("engine_panel") ?? content.GetBlock("iron_wall"))?.NumericId.Value ?? 0;
+        var list = new LookMask();
+        void Put(int x, int y, int z, BlockShape form) => list.Cells.Add(new LookMask.HandCell(x, y, z, 0, ShapeCode.Pack(form, 0), steel, null));
+        void Pipe(int from, int to, int z)
+        {
+            for (int x = from + 1; x < to; x++)
+            {
+                Put(x, Height, z, BlockShape.PipeRun);
+            }
+        }
+
+        const int firstStack = 3;
+        int back = (l / 2) + 1, front = (l / 2) - 2;
+        for (int i = 0; i < machines; i++)
+        {
+            int x = firstStack + (i * BayStride);
+            Put(x, Height, back, BlockShape.Cylinder);
+            Put(x, Height + 1, back, BlockShape.Cylinder);
+            Put(x, Height + 2, back, BlockShape.Slab);
+            if (i + 1 < machines && (i == 0 || i == machines - 2))
+            {
+                Pipe(x, x + BayStride, back);
+            }
+        }
+
+        int gap = machines > 2 && StableHashing.Index("look:fans", seed, 2) == 1 ? machines - 2 : 0;
+        int fan = firstStack + (gap * BayStride) + 1, other = fan + (machines > 1 ? 3 : 2);
+        foreach (int x in new[] { fan, other })
+        {
+            Put(x, Height, front, BlockShape.Cube);
+            Put(x, Height + 1, front, BlockShape.HullVent);
+        }
+
+        Pipe(fan, other, front);
+        return list;
     }
 }

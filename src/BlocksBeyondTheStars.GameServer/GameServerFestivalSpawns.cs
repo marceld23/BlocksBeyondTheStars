@@ -254,7 +254,7 @@ public sealed partial class GameServer
             }
 
             var above = new Vector3i(x, y + 1, z);
-            if (_world.GetBlockIfLoaded(above).Value != 0 || !SkyExposed(above) || InAnyBaseZone(above) || InShipInterior(above)
+            if (_world.GetBlockIfLoaded(above).Value != 0 || !SkyExposed(above) || InAnyBaseZone(above) || InShipInterior(above) || GearKeepsFree(above)
                 || NpcCellStrictlyProtected(above) || FestivalCellNearBody(above) || FestivalCellTouchesEdits(above))
             {
                 return false;

@@ -1,0 +1,19 @@
+{
+  "masks": [[24, 24, 1, 37, 33, 9]],
+  "cells": [
+    {"x": 10, "y": 22, "z": 8, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 10, "y": 22, "z": 9, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 10, "y": 22, "z": 10, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 10, "y": 22, "z": 11, "expect": "travertine", "form": 246, "yaw": 3},
+    {"x": 11, "y": 22, "z": 11, "expect": "travertine", "form": 5, "yaw": 2},
+    {"x": 7, "y": 19, "z": 8, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 7, "y": 19, "z": 9, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 7, "y": 19, "z": 10, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 7, "y": 19, "z": 11, "expect": "travertine", "form": 5, "yaw": 3},
+    {"x": 7, "y": 19, "z": 12, "expect": "travertine", "form": 246, "yaw": 3},
+    {"x": 8, "y": 19, "z": 12, "expect": "travertine", "form": 5, "yaw": 2},
+    {"x": 9, "y": 19, "z": 12, "expect": "travertine", "form": 5, "yaw": 2},
+    {"x": 10, "y": 19, "z": 12, "expect": "travertine", "form": 5, "yaw": 2},
+    {"x": 11, "y": 19, "z": 12, "expect": "travertine", "form": 5, "yaw": 2}
+  ]
+}

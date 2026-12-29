@@ -59,7 +59,7 @@ public sealed partial class GameServer
         }
 
         // A ruin right where the admin stands: straight in, nothing to predict.
-        if (arg.Length == 0 && !InSpace(session.State.PlayerId) && TrySnapIntoAncientRuin(session, UndergroundCitySlot))
+        if (arg.Length == 0 && !OffGround(session) && TrySnapIntoAncientRuin(session, UndergroundCitySlot))
         {
             CheatLog(session.State, $"went into the G.D.S. ruin on {_world.LocationId}");
             return;
@@ -89,14 +89,14 @@ public sealed partial class GameServer
     {
         var p = session.State;
         bool here = string.Equals(target.Body.Id, session.CurrentLocationId, StringComparison.Ordinal);
-        if (!here || InSpace(p.PlayerId))
+        if (!here || OffGround(p.PlayerId))
         {
             // The /gotocore path: the normal landing (it stamps the ruin as the world boots) with the jump gate bypassed. A
             // teleport, not a voyage (#2493): no jump achievement, no story milestone, no frontier, no explorer credit.
             ClearTransit(session);
             HandleTravel(session, new TravelIntent { DestinationBodyId = target.Body.Id }, quickTravel: false, adminBypass: true,
                 allowCurrentBody: here, adminTeleport: true);
-            if (!string.Equals(session.CurrentLocationId, target.Body.Id, StringComparison.Ordinal) || InSpace(p.PlayerId))
+            if (!string.Equals(session.CurrentLocationId, target.Body.Id, StringComparison.Ordinal) || OffGround(p.PlayerId))
             {
                 return; // the travel was refused, and the refusal already went out
             }

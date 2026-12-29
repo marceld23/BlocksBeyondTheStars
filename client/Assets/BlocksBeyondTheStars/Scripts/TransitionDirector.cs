@@ -245,7 +245,7 @@ namespace BlocksBeyondTheStars.Client
         /// </summary>
         public bool ClaimDeparture()
         {
-            if (Game == null || Cover == null)
+            if (Game == null || Cover == null || Game.Views.Entry is { OwnsWorldChange: true })
             {
                 return false;
             }

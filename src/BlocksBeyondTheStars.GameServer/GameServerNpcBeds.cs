@@ -87,7 +87,7 @@ public sealed partial class GameServer
         return ledger;
     }
 
-    /// <summary>Drops the ledger of every world that is no longer loaded: a ledger holds references to its world's NPCs, and a
+    /// <summary>Drops the ledger of every world that is neither loaded nor loading (#4789): a ledger holds references to its world's NPCs, and a
     /// long session visits station after station. A world loaded again starts a fresh ledger — its NPCs respawn with their
     /// furniture, and a crew looks around anew. Called from every world's routine pass, at most every few seconds.</summary>
     private void PruneFurnitureLedgers()
@@ -101,7 +101,7 @@ public sealed partial class GameServer
         List<string>? gone = null;
         foreach (var locationId in _furniture.Keys)
         {
-            if (_worlds.Find(locationId) is null)
+            if (!_worlds.IsLoadedOrLoading(locationId))
             {
                 (gone ??= new List<string>()).Add(locationId);
             }

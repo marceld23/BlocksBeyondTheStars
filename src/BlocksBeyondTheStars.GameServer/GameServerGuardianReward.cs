@@ -149,7 +149,7 @@ public sealed partial class GameServer
         bool aboard = p.AboardShip && _worlds.Active.LandedShips.TryGetValue(p.PlayerId, out var landed) && landed.Placed;
         return s.Joined && !s.Watching && s.CurrentLocationId == _world.LocationId && !_world.Planet.Void
                && !aboard && !p.InEva && p.Health > 0f
-               && !InSpace(p.PlayerId) && !InShipInterior(p.PlayerId) && !InStation(p.PlayerId);
+               && !OffGround(p.PlayerId) && !InShipInterior(p.PlayerId) && !InStation(p.PlayerId);
     }
 
     private void DeliverPendingOwnerCrates(PlayerSession s)
@@ -257,7 +257,7 @@ public sealed partial class GameServer
         }
 
         var centre = new Vector3f(c.X + 0.5f, c.Y + 0.5f, c.Z + 0.5f);
-        if (IsShipBlock(c) || EntityBlockedByShip(centre) || IsSettlementBlock(c) || IsStationBlock(c) || IsOnLandingPad(c)
+        if (IsShipBlock(c) || GearKeepsFree(c) || EntityBlockedByShip(centre) || IsSettlementBlock(c) || IsStationBlock(c) || IsOnLandingPad(c)
             || IsProtectedStructureCell(c) // generation 39: a structure its template protects
             || BasePadBusy(c) || IsGuardianCoreProtected(c) || IsTextMonumentProtected(c) // #3311
             || IsBaseProtected(c, ownerId, false) || IsFactoryProtected(c, ownerId, false))

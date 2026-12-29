@@ -18,10 +18,11 @@ Shader "BlocksBeyondTheStars/FarTerrain"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "FarBend.hlsl" // seen from a ship the land sinks behind the horizon; what is asked of wp stays the flat place
 
         TEXTURE2D(_Sc_FarMask); SAMPLER(sampler_Sc_FarMask);
         float4 _Sc_FarMaskParams; // xy = mask origin (scene blocks), z = 1 / mask size in blocks, w = on
-        float4 _Sc_FarCenter;     // xz = player, y = where the streamed chunks end (m from the player), w = far-view range
+        float4 _Sc_FarCenter;     // xz = player, y = where the streamed chunks end (m from the player), w = where the last of it ends
         float4 _Sc_LandmarkClip;  // #3497: xyz = player, w = the radius inside which a landmark's real blocks are drawn
 
         // Discards far-terrain fragments that real chunks or the finer level cover.
@@ -172,7 +173,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             {
                 Varyings o = (Varyings)0;
                 o.wp = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.wp);
+                o.positionCS = TransformWorldToHClip(BbtsBend(o.wp));
                 o.wn = TransformObjectToWorldNormal(v.normal);
                 o.color = v.color;
                 o.inner = v.uv.x;
@@ -332,6 +333,12 @@ Shader "BlocksBeyondTheStars/FarTerrain"
                     col = lerp(col, hz.rgb, haze);
                     col += albedo * lava * haze; // a lava glow still reads at the edge of the view
                 }
+                else if (_Sc_FarBend.y > 0.0)
+                {
+                    // Without any haze the finished land would end in a line before the ship: from the air its last stretch melts all the same.
+                    float last = 0.95 * smoothstep(0.80, 1.0, distance(i.wp.xz, _WorldSpaceCameraPos.xz) / FarEnd(i.inner));
+                    [branch] if (last > 0.0) { col = lerp(col, BbtsHorizon(Vw, _Sc_FogSky.rgb), last); }
+                }
 
                 if (water > 0.001 && _Sc_Underwater.x < 0.5)
                 {
@@ -386,7 +393,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             {
                 DVary o;
                 o.wp = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.wp);
+                o.positionCS = TransformWorldToHClip(BbtsBend(o.wp));
                 o.inner = v.uv.x;
                 return o;
             }
@@ -418,7 +425,7 @@ Shader "BlocksBeyondTheStars/FarTerrain"
             {
                 DVary o;
                 o.wp = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.wp);
+                o.positionCS = TransformWorldToHClip(BbtsBend(o.wp));
                 o.inner = v.uv.x;
                 return o;
             }

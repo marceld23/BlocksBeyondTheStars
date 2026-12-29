@@ -129,7 +129,7 @@ public sealed partial class GameServer
     /// (never in space or on a void world; it appears at the next landing otherwise).</summary>
     private void SpawnStoryCompanion(PlayerSession session, TamedCreature tc)
     {
-        if (session.CurrentLocationId != _world.LocationId || InSpace(session.State.PlayerId) || !CompanionLivesOn(tc, _world.LocationId))
+        if (session.CurrentLocationId != _world.LocationId || OffGround(session) || !CompanionLivesOn(tc, _world.LocationId))
         {
             return;
         }

@@ -43,7 +43,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (id.IsAir || game.Content.BlockById(id)?.Key != "ladder")
             {
-                return -1;
+                return game.Views.LandingGear?.LadderFaceAt(x, y, z) ?? -1; // #4796: the ladder a ship let down
             }
 
             int shape = ShapeCode.ShapeOf(form);

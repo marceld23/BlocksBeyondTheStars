@@ -221,7 +221,7 @@ public sealed partial class GameServer
 
     /// <summary>Test seam: spawns the people of every inhabited settlement of the active world again, as a boot does, from
     /// a world generator seeded with <paramref name="seed"/> (so two calls with one seed spawn the same people).</summary>
-    internal void RespawnSettlementNpcsForTest(int seed) => SpawnSettlementNpcs(new System.Random(seed));
+    internal void RespawnSettlementNpcsForTest(int seed) => Finish(SpawnSettlementNpcs(new System.Random(seed), WorldLoadPace.Whole));
 
     /// <summary>Test seam: the settlements of the active world — name, tier, whether ruined, and their markers.</summary>
     internal IReadOnlyList<(string Name, string Tier, bool Ruined, IReadOnlyList<(string Type, Vector3f Pos)> Markers)> SettlementInstancesForTest

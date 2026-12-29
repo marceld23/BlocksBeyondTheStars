@@ -58,6 +58,9 @@ public static class RailStationGenerator
     /// and posts — the full hall cut along the track bed's far edge.</summary>
     public const int SidePlatformWidth = TrackV + 2;
 
+    /// <summary>Where the posts of both outer rows stand along the track.</summary>
+    internal static readonly int[] PostsU = { 0, 6, 12, Length - 1 };
+
     /// <summary>The structure tier the stamper sees.</summary>
     public const string Tier = "rail_station";
 
@@ -103,11 +106,13 @@ public static class RailStationGenerator
     };
 
     /// <summary>The station hall (#2125): both platforms, the stop four blocks from the line's end.</summary>
-    public static SettlementStructure Generate(int heading, GameContent content) => Generate(heading, content, RailHallPlatforms.Both, through: false);
+    public static SettlementStructure Generate(int heading, GameContent content, int terrainGeneration = 0)
+        => Generate(heading, content, RailHallPlatforms.Both, through: false, terrainGeneration);
 
     /// <summary>A station hall with the given platforms (#3985: a city's hall beside a street keeps one) — a
-    /// <paramref name="through"/> station with its stop in the hall's middle (<see cref="ThroughStopU"/>).</summary>
-    public static SettlementStructure Generate(int heading, GameContent content, RailHallPlatforms platforms, bool through)
+    /// <paramref name="through"/> station with its stop in the hall's middle (<see cref="ThroughStopU"/>). From terrain generation 64
+    /// (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(int heading, GameContent content, RailHallPlatforms platforms, bool through, int terrainGeneration = 0)
     {
         var (w, l) = Footprint(heading, platforms);
         int across = AcrossWidth(platforms), v0 = FirstV(platforms);
@@ -151,9 +156,13 @@ public static class RailStationGenerator
         markers.Add(new SettlementMarker(EndPylonMarker, new Vector3i(ex, 0, ez)));
         markers.Add(new SettlementMarker(ExitPylonMarker, new Vector3i(xx, 0, xz)));
         markers.Add(new SettlementMarker(StopMarker, new Vector3i(sx, 0, sz)));
+        if (StructureLook.For(terrainGeneration))
+        {
+            new RailHallLook(VoxelGrid.Over(w, h, l, blocks, mods: null, shapes), content, (u, v) => ToStructure(heading, u, v - v0)).DressHall(v0, v0 + across - 1);
+        }
 
-        return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: shapes);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
+            blocks, markers, buildingCount: 1, mods: null, shapes: shapes), StructureLook.For(terrainGeneration), LookProfiles.Rail, content, seed: 0);
     }
 
     /// <summary>
@@ -194,7 +203,7 @@ public static class RailStationGenerator
 
         // The posts along both outer sides and the roof with a skylight over the track (the wagon's top is 4.9 over the
         // floor row; the roof row is 6).
-        foreach (int u in new[] { 0, 6, 12, Length - 1 })
+        foreach (int u in PostsU)
         {
             for (int y = 1; y < h - 1; y++)
             {

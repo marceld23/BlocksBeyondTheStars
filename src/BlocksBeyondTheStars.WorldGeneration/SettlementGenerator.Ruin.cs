@@ -31,16 +31,20 @@ public static partial class SettlementGenerator
     /// masonry, ground row 0): crumbled wall tops, bites and shafts that rise with height, smashed glass and dead lamps, a
     /// settle that brings down every storey left hanging, rubble of the building material (the planet's stone where only
     /// fittings fell) and the biome's flora on the ground. One plot is spared (<see cref="SparedPlotFactor"/>) so a
-    /// half-standing tower keeps reading from afar. The loot markers' cells stay free.
+    /// half-standing tower keeps reading from afar. The loot markers' cells stay free, and from revision 4 on the roads
+    /// (<paramref name="wayAt"/>) and the terraces (<paramref name="groundAt"/>).
     /// </summary>
     internal static void RuinPass(VoxelGrid grid, List<SettlementMarker> markers, (int MinX, int MinZ, int MaxX, int MaxZ) spared,
-        string tier, long seed, string biomeSurfaceBlock, GameContent content)
+        string tier, long seed, string biomeSurfaceBlock, GameContent content, int revision = StructureDecay.Revision,
+        System.Func<int, int, bool>? wayAt = null, System.Func<int, int, int>? groundAt = null)
     {
         var options = new RuinOptions
         {
             StrengthAt = RuinOptions.SpareBox(spared.MinX, spared.MinZ, spared.MaxX, spared.MaxZ, SparedPlotFactor),
+            WayAt = wayAt,
+            GroundAt = groundAt,
         };
         StructureRuiner.Run(grid, content, StructureDecay.Seed("settlement:" + tier, seed), LandmarkRules.ProfileMasonry,
-            RuinStrength, groundRow: 0, markers, biomeSurfaceBlock, StructureDecay.Revision, options);
+            RuinStrength, groundRow: 0, markers, biomeSurfaceBlock, revision, options);
     }
 }

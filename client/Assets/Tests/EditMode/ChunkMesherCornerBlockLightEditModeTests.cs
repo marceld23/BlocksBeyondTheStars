@@ -289,7 +289,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         /// <summary>
         /// A slab read one cell for all its vertices, so an awning under a lit window changed its colour from block to block. On
         /// Medium and High every vertex takes the light between the corners a plain cube has at that place; a slab with a block on
-        /// top stays as dark as it was.
+        /// top takes the lamp's light on the side that looks at it, and stays darker behind.
         /// </summary>
         [Test]
         public void ALitFloorOfSlabs_TakesTheCornerLightOfPlainCubes()
@@ -344,16 +344,21 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
                 Assert.That(lit, Is.GreaterThan(50), "the lamp must light the slab floor");
 
                 int below = 0;
+                float toward = 0f, away = 0f;
                 for (int i = 0; i < under.Verts.Count; i++)
                 {
                     if (under.Verts[i].y < FloorY + 0.9f)
                     {
                         below++;
-                        Assert.That(under.BlockLight[i].magnitude, Is.LessThan(1e-6f), "no light from beyond the block that stands on the slab");
+                        float light = under.BlockLight[i].magnitude, side = under.Normals[i].x;
+                        toward = side > 0.9f ? Mathf.Max(toward, light) : toward;
+                        away = side < -0.9f ? Mathf.Max(away, light) : away;
                     }
                 }
 
                 Assert.That(below, Is.GreaterThan(0), "the covered slab must be meshed");
+                Assert.That(toward, Is.GreaterThan(0.05f), "the lamp beside the covered slab must light the side that looks at it (#4808)");
+                Assert.That(away, Is.LessThan(toward), "the block on the slab keeps the far side darker");
             }
             finally
             {

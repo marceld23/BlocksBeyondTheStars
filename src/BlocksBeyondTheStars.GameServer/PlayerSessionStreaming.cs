@@ -23,6 +23,19 @@ public sealed class PlayerSessionStreaming
     public int StreamSettledSentCount { get; set; }
     public int StreamSettledTicks { get; set; }
 
+    /// <summary>#4791: what a settled view in the air was true for besides: the height band (0 on foot) and the landing target.</summary>
+    public int StreamSettledBand { get; set; }
+    public ChunkCoord? StreamSettledTarget { get; set; }
+
+    /// <summary>#4791: the player flew at the last pass, and the landing target's chunk with the uptime it was set at — a change
+    /// of either measures the sent chunks anew.</summary>
+    public bool WasFlying { get; set; }
+    public ChunkCoord? TargetChunk { get; set; }
+    public double TargetSince { get; set; }
+
+    /// <summary>#4791: the chunk column a flying player's sent chunks were last measured from.</summary>
+    public ChunkCoord? MeasuredFrom { get; set; }
+
     /// <summary>#1818: the player's horizontal velocity (blocks/s) as the streamer sees it — sampled from successive
     /// positions, smoothed, zeroed on a teleport-sized jump. Drives the streaming look-ahead.</summary>
     public float StreamVelX { get; set; }

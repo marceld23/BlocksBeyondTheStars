@@ -13,9 +13,14 @@ its base — with up-face -Y (`UP_NY`) it hangs from the ceiling, which is how a
 
 Besides packing, this module knows every one of the 24 orientations as a rotation matrix, so a cell can be turned or
 mirrored together with the building it belongs to (`rotate_descriptor`, `mirror_descriptor`), and it carries a coarse
-4 x 4 x 4 occupancy of every built-in form for the preview renderer (`occupancy`).
+occupancy of every built-in form for the preview renderer (`occupancy`): 4 x 4 x 4 sub-cells, or the 8 x 8 x 8 of a form
+that the game draws from a bitmap (read from `BuiltInBitmapForms.cs`).
 """
 from __future__ import annotations
+
+import functools
+import pathlib
+import re
 
 # --- the BlockShape enum --------------------------------------------------------------------------------------------
 CUBE = 0
@@ -40,12 +45,33 @@ POT = 18
 BED_FOOT = 61
 BED_HEAD = 62
 BENCH = 63        # backrest toward local +Z
+RUNNING_LIGHT = 239      # 239..244 and 247..255 are drawn from the 8^3 bitmaps of BuiltInBitmapForms.cs
+PIPE_RUN = 240           # along local X, on two feet
+ANTENNA = 241
+GUN_MUZZLE = 242         # points along local +Z
+GUN_BARREL = 243         # along local Z
+HULL_VENT = 244
+INNER_CORNER_RAMP = 245  # the inside corner of two ramps: high along local +X and +Z
+CORNER_RAMP = 246        # the outside corner of two ramps: high only where local +X and +Z meet
+WINDOW_FRAME = 247       # in the plane across local Z
+TROUGH = 248             # open at both ends, along local X
+COUNTER = 249
+BOOKCASE = 250
+SHELF = 251
+STOOL = 252
+SOFA_RIGHT = 253
+SOFA_LEFT = 254
+ARMCHAIR = 255
 
 SHAPES: dict[str, int] = {
     "cube": CUBE, "slab": SLAB, "pyramid": PYRAMID, "dome": DOME, "sphere": SPHERE, "ramp": RAMP, "stairs": STAIRS,
     "cone": CONE, "cylinder": CYLINDER, "panel": PANEL, "post": POST, "beam": BEAM, "low_ramp": LOW_RAMP,
     "quarter_cube": QUARTER_CUBE, "table": TABLE, "chair": CHAIR, "fence": FENCE, "sheet": SHEET, "pot": POT,
-    "bed_foot": BED_FOOT, "bed_head": BED_HEAD, "bench": BENCH,
+    "bed_foot": BED_FOOT, "bed_head": BED_HEAD, "bench": BENCH, "running_light": RUNNING_LIGHT, "pipe_run": PIPE_RUN,
+    "antenna": ANTENNA, "gun_muzzle": GUN_MUZZLE, "gun_barrel": GUN_BARREL, "hull_vent": HULL_VENT,
+    "inner_corner_ramp": INNER_CORNER_RAMP, "corner_ramp": CORNER_RAMP, "window_frame": WINDOW_FRAME, "trough": TROUGH,
+    "counter": COUNTER, "bookcase": BOOKCASE, "shelf": SHELF, "stool": STOOL, "sofa_right": SOFA_RIGHT,
+    "sofa_left": SOFA_LEFT, "armchair": ARMCHAIR,
 }
 
 # --- up-faces (ShapeCode.FaceDirection order) -----------------------------------------------------------------------
@@ -257,12 +283,42 @@ def mirror_descriptor(descriptor: int, axis: str) -> int:
     if shape_of(descriptor) == CUBE:
         return descriptor
     m = _mul(_mul(_MIRROR[axis], matrix(yaw_of(descriptor), up_of(descriptor))), _MIRROR["x"])
+    shape = shape_of(descriptor)
+    if shape in (CORNER_RAMP, INNER_CORNER_RAMP):
+        m = _mul(m, _YAW1)  # its high corner lies at +X +Z: the mirrored form is the same one a quarter turn on
+    elif shape in (SOFA_LEFT, SOFA_RIGHT):
+        descriptor = _int32((descriptor & ~ORIENTED_FORM_MASK) | pack(SOFA_LEFT + SOFA_RIGHT - shape))
     yaw, up = orientation_of(m)
     return _with_orientation(descriptor, yaw, up)
 
 
 # --- a coarse occupancy for the preview ------------------------------------------------------------------------------
-N = 4  # sub-cells per axis
+N = 4  # sub-cells per axis of a hand-written form
+BITMAP_N = 8  # ... and of a bitmap form
+
+_BITMAP_SOURCE = pathlib.Path(__file__).resolve().parents[2] / "src/BlocksBeyondTheStars.Shared/World/BuiltInBitmapForms.cs"
+_BITMAP_SHAPES = frozenset(range(RUNNING_LIGHT, 256)) - {INNER_CORNER_RAMP, CORNER_RAMP}
+
+
+@functools.cache
+def bitmap_forms() -> dict[int, frozenset[tuple[int, int, int]]]:
+    """The filled micro cells of every bitmap form, read from the C# table: eight lines per form, the back row (local
+    z7) first, on each the layers y0..y7 of eight characters x0..x7."""
+    text = _BITMAP_SOURCE.read_text(encoding="utf-8")
+    forms = {}
+    for name, body in re.findall(r"string (\w+)Voxels = Layers\((.*?)\);", text, re.DOTALL):
+        cells = {(x, y, 7 - row) for row, line in enumerate(re.findall(r'"([^"]+)"', body))
+                 for y, layer in enumerate(line.split()) for x, c in enumerate(layer) if c != "."}
+        forms[SHAPES[re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()]] = frozenset(cells)
+    forms[SOFA_RIGHT] = frozenset((7 - x, y, z) for x, y, z in forms[SOFA_LEFT])
+    if forms.keys() != _BITMAP_SHAPES:
+        raise ValueError(f"{_BITMAP_SOURCE.name}: unexpected bitmap forms {sorted(forms.keys() ^ _BITMAP_SHAPES)}")
+    return forms
+
+
+def sub_cells(descriptor: int) -> int:
+    """Sub-cells per axis in the `occupancy` of a cell: 8 for the bitmap forms, else 4."""
+    return BITMAP_N if shape_of(descriptor) in _BITMAP_SHAPES else N
 
 
 def _local_occupied(shape: int, x: float, y: float, z: float) -> bool:
@@ -310,6 +366,12 @@ def _local_occupied(shape: int, x: float, y: float, z: float) -> bool:
         return inside(0.25, 0, 0.25, 0.75, 0.5, 0.75)
     if shape in (BED_HEAD, BED_FOOT):
         return y <= 0.5
+    if shape == INNER_CORNER_RAMP:
+        return y <= max(x, z)
+    if shape == CORNER_RAMP:
+        return y <= min(x, z)
+    if shape in _BITMAP_SHAPES:
+        return (int(x * BITMAP_N), int(y * BITMAP_N), int(z * BITMAP_N)) in bitmap_forms()[shape]
     return True  # the cube, and player-designed forms the preview cannot know
 
 
@@ -317,7 +379,7 @@ _OCC_CACHE: dict[int, frozenset[tuple[int, int, int]]] = {}
 
 
 def occupancy(descriptor: int) -> frozenset[tuple[int, int, int]]:
-    """The occupied sub-cells (i, j, k in 0..N-1, world-aligned) of a shaped cell: the form's local occupancy turned by
+    """The occupied sub-cells (i, j, k in 0..sub_cells-1, world-aligned) of a shaped cell: the form's local occupancy turned by
     its yaw and up-face about the cell centre. A cube is every sub-cell."""
     key = descriptor & ORIENTED_FORM_MASK
     hit = _OCC_CACHE.get(key)
@@ -325,12 +387,13 @@ def occupancy(descriptor: int) -> frozenset[tuple[int, int, int]]:
         return hit
     shape = shape_of(key)
     m = matrix(yaw_of(key), up_of(key))
-    half = (N - 1) / 2
+    n = sub_cells(key)
+    half = (n - 1) / 2
     cells = set()
-    for i in range(N):
-        for j in range(N):
-            for k in range(N):
-                lx, ly, lz = (i + 0.5) / N, (j + 0.5) / N, (k + 0.5) / N
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                lx, ly, lz = (i + 0.5) / n, (j + 0.5) / n, (k + 0.5) / n
                 if not _local_occupied(shape, lx, ly, lz):
                     continue
                 wx, wy, wz = _apply(m, (i - half, j - half, k - half))

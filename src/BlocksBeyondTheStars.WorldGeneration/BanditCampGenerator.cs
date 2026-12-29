@@ -20,7 +20,8 @@ public static class BanditCampGenerator
     private const int Height = 7;
     private const int Hut = 6;   // hut footprint (Hut×Hut, hollow)
 
-    public static SettlementStructure Generate(long seed, string biomeSurfaceBlock, GameContent content)
+    /// <summary>Builds a camp; from terrain generation 64 (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(long seed, string biomeSurfaceBlock, GameContent content, int terrainGeneration = 0)
     {
         var rng = new System.Random(unchecked((int)(seed ^ (seed >> 32))));
         int w = Size, h = Height, l = Size;
@@ -92,6 +93,7 @@ public static class BanditCampGenerator
         var corners = new (int X, int Z)[] { (2, 2), (w - 2 - Hut, 2), (2, l - 2 - Hut), (w - 2 - Hut, l - 2 - Hut) };
         int huts = 3 + (rng.NextDouble() < 0.5 ? 1 : 0);
         int lootPlaced = 0;
+        var built = new List<(int X, int Z, bool DoorEast)>();
         for (int i = 0; i < huts && i < corners.Length; i++)
         {
             var (ox, oz) = corners[i];
@@ -116,6 +118,7 @@ public static class BanditCampGenerator
             bool west = ox < cx;   // hut sits west of the fire → door on its east wall, and vice versa
             bool north = oz < cz;
             int doorX = west ? ox + Hut - 1 : ox;
+            built.Add((ox, oz, west));
             int doorZ0 = oz + Hut / 2 - 1;
             for (int y = 1; y <= 3; y++)
             {
@@ -160,7 +163,8 @@ public static class BanditCampGenerator
         // One patrol guard near the gate.
         markers.Add(new SettlementMarker("bandit", new Vector3i(gate, 1, 3)));
 
-        return new SettlementStructure(w, h, l, "camp", ruined: false, inhabitant: "bandit",
-            blocks, markers, buildingCount: huts);
+        return StructureLook.Dress(new SettlementStructure(w, h, l, "camp", ruined: false, inhabitant: "bandit",
+            blocks, markers, buildingCount: huts), StructureLook.For(terrainGeneration), LookProfiles.Wild, content, seed,
+            WildLooks.On(terrainGeneration) ? WildLooks.Camp(seed, Size, Hut, built, log, B("wood_planks", log)) : null);
     }
 }

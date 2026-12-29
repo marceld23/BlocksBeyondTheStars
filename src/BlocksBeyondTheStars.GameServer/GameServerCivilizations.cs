@@ -179,18 +179,18 @@ public sealed partial class GameServer
     /// <summary>The boot stamp (right after the Sounder world): replay every record of every civilization on this body, or — on a
     /// home body untouched at load — plan, seat and stamp the civilization's sites. A record is replayed whatever the content
     /// says now: a site a world already has stays.</summary>
-    private void StampCivilizations()
+    private IEnumerable<string> StampCivilizations(WorldLoadPace pace)
     {
         var loaded = _worlds.Active;
         if (loaded.CivilizationsStamped)
         {
-            return;
+            yield break;
         }
 
         loaded.CivilizationsStamped = true;
         if (_world.Planet is null || _world.Planet.Void)
         {
-            return;
+            yield break;
         }
 
         EnsureCivilizationHomes();
@@ -198,12 +198,15 @@ public sealed partial class GameServer
         {
             if (civ.IsFramework)
             {
-                StampCivilization(civ, loaded.VirginAtLoad);
+                foreach (string cut in StampCivilization(civ, loaded.VirginAtLoad, pace))
+                {
+                    yield return cut;
+                }
             }
         }
     }
 
-    private void StampCivilization(CivilizationDefinition civ, bool virgin)
+    private IEnumerable<string> StampCivilization(CivilizationDefinition civ, bool virgin, WorldLoadPace pace)
     {
         string kind = CivilizationRules.RecordKind(civ.Key);
         var records = _meta.Placements.Where(r => r.LocationId == _world.LocationId && r.Kind == kind).OrderBy(r => r.Index).ToList();
@@ -213,22 +216,33 @@ public sealed partial class GameServer
             {
                 if (rec.Placed && CivilizationPlanFromRecord(civ, rec) is { } pinned)
                 {
-                    CommitCivilizationSite(civ, pinned);
+                    foreach (string cut in CommitCivilizationSite(civ, pinned, pace))
+                    {
+                        yield return cut;
+                    }
                 }
             }
 
-            return;
+            yield break;
         }
 
         bool home = _meta.CivilizationHomes.TryGetValue(civ.Key, out var homes) && homes.Contains(_world.LocationId);
         if (!home || _generator.TerrainGeneration < civ.MinTerrainGeneration
             || !CivilizationKindOn())
         {
-            return; // nothing decided: the kind switched off in data/structure_types.json asks again once it is on
+            yield break; // nothing decided: the kind switched off in data/structure_types.json asks again once it is on
         }
 
-        int placed = virgin ? PlanAndCommitCivilizationSites(civ) : 0;
-        if (placed == 0)
+        var placed = new Outcome<int>();
+        if (virgin)
+        {
+            foreach (string cut in PlanAndCommitCivilizationSites(civ, placed, pace))
+            {
+                yield return cut;
+            }
+        }
+
+        if (placed.Value == 0)
         {
             RecordPlacementSkip(kind, 0); // decided once: none here (no site fits, or a visited body)
             SavePlacementRecords();
@@ -236,8 +250,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>Plans and stamps every site of the civilization on the active home body, in the order of its pools; each
-    /// committed site reserves its footprint before the next one is seated. Returns how many stand.</summary>
-    private int PlanAndCommitCivilizationSites(CivilizationDefinition civ)
+    /// committed site reserves its footprint before the next one is seated. Counts how many stand.</summary>
+    private IEnumerable<string> PlanAndCommitCivilizationSites(CivilizationDefinition civ, Outcome<int> placed, WorldLoadPace pace)
     {
         int index = 0;
         string body = _world.LocationId;
@@ -248,7 +262,13 @@ public sealed partial class GameServer
             int count = min + StableHashing.Index($"civ:{civ.Key}:{pool.Pool}:count:{body}", _meta.Seed, max - min + 1);
             for (int k = 0; k < count; k++, index++)
             {
-                if (PlanCivilizationSite(civ, pool, index) is { } plan)
+                var found = new Outcome<LandmarkPlan>();
+                foreach (string cut in PlanCivilizationSite(civ, pool, index, found, pace))
+                {
+                    yield return cut;
+                }
+
+                if (found.Value is { } plan)
                 {
                     var site = CivilizationInstance(civ, plan);
                     RecordFreshCivilizationSite(civ, plan, site);
@@ -264,22 +284,31 @@ public sealed partial class GameServer
 
         foreach (var (plan, site) in fresh)
         {
-            StampCivilizationSite(civ, plan, site);
+            foreach (string cut in StampCivilizationSite(civ, plan, site, pace))
+            {
+                yield return cut;
+            }
         }
 
         _log.Info($"Civilization '{civ.Key}' on '{body}': {fresh.Count} of {index} sites stand.");
-        return fresh.Count;
+        placed.Value = fresh.Count;
     }
 
-    /// <summary>A fresh plan for one site: a weighted pick of the pool's templates, its turn, seed, layout and seat — null when
-    /// none of the pool's templates finds a seat (after up to four tries).</summary>
-    private LandmarkPlan? PlanCivilizationSite(CivilizationDefinition civ, CivilizationSitePool site, int index)
+    /// <summary>A fresh plan for one site: a weighted pick of the pool's templates, its turn, seed, layout and seat — nothing found
+    /// when none of the pool's templates finds a seat (after up to four tries).</summary>
+    private IEnumerable<string> PlanCivilizationSite(CivilizationDefinition civ, CivilizationSitePool site, int index, Outcome<LandmarkPlan> found,
+        WorldLoadPace pace)
     {
         var candidates = _content.CivilizationTemplatesFor(civ.Key, site.Pool, _meta.Description.EnabledStructurePacks, _generator.TerrainGeneration)
             .ToList();
         string lane = $"civ:{civ.Key}:{_world.LocationId}:{index.ToString(CultureInfo.InvariantCulture)}";
         for (int attempt = 0; attempt < LandmarkPickAttempts && candidates.Count > 0; attempt++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a lost site";
+            }
+
             string tryLane = attempt == 0 ? lane : lane + ":" + attempt.ToString(CultureInfo.InvariantCulture);
             var template = PickLandmark(candidates, tryLane + ":pick");
             var plan = new LandmarkPlan
@@ -288,45 +317,67 @@ public sealed partial class GameServer
                 Seed = unchecked((long)StableHashing.Mixed(tryLane + ":seed", _meta.Seed)),
                 Turns = template.IsSource ? 0 : StableHashing.Index(tryLane + ":turn", _meta.Seed, 4),
                 Revision = LandmarkGenerator.RuinRevisionFor(_generator.TerrainGeneration),
+                Look = RefinedWorld,
                 Index = index,
                 Fresh = true,
                 SiteNameKey = site.NameKey,
             };
-            plan.Layout = BuildCivilizationLayout(civ, plan);
-            if (plan.Layout is not null && TrySeatCivilizationSite(civ, plan))
+            foreach (string cut in BuildCivilizationLayout(civ, plan, pace))
             {
-                return plan;
+                yield return cut;
+            }
+
+            if (plan.Layout is not null)
+            {
+                foreach (string cut in SeatCivilizationSite(civ, plan, pace))
+                {
+                    yield return cut;
+                }
+            }
+
+            if (plan.Seated)
+            {
+                found.Value = plan;
+                yield break;
             }
 
             candidates.Remove(template); // no seat for this one here: another of the pool may fit where it could not
         }
 
         ReportStamp(CivilizationRules.RecordKind(civ.Key), 1, 0);
-        return null;
     }
 
-    /// <summary>A site's layout: the authored template with the civilization's materials, ruin look and props, or a generator
-    /// entry built by its source and run through the same pass — null (warned) when the source cannot build it.</summary>
-    private LandmarkLayout? BuildCivilizationLayout(CivilizationDefinition civ, LandmarkPlan plan)
+    /// <summary>Builds a site's layout: the authored template with the civilization's materials, ruin look and props, or a generator
+    /// entry built by its source and run through the same pass — none (warned) when the source cannot build it.</summary>
+    private IEnumerable<string> BuildCivilizationLayout(CivilizationDefinition civ, LandmarkPlan plan, WorldLoadPace pace)
     {
         string surface = LandmarkSurfaceBlock();
         bool airless = _world.Planet.IsAirless, underwater = civ.Scope.Underwater;
+        bool look = BuildsLook(plan, CivilizationRules.FeatureKey(civ.Key, plan.Index));
         if (!plan.Template.IsSource)
         {
-            return CivilizationLayouts.Build(plan.Template, civ, plan.Seed, plan.Turns, _content, surface, plan.Revision, airless, underwater);
+            var into = new LandmarkBuild();
+            foreach (string cut in Raise(CivilizationLayouts.BuildInSlices(plan.Template, civ, plan.Seed, plan.Turns, _content, surface, into,
+                         plan.Revision, airless, underwater, look), pace))
+            {
+                yield return cut;
+            }
+
+            plan.Layout = into.Layout;
+            yield break;
         }
 
         var built = SourceTemplates.Build(plan.Template, _content, plan.Seed, surface, _world.Planet.Key, _meta.Description.TerrainGeneration,
-            out string failure);
+            out string failure, look: look && !LandmarkRules.IsRuin(plan.Template));
         if (built is null)
         {
             _log.Warn($"Civilization entry '{plan.Template.Key}' ({plan.Template.Source}) cannot be built on '{_world.LocationId}': {failure}.");
-            return null;
+            yield break;
         }
 
         var materials = CivilizationLayouts.MaterialsOf(civ, surface, _content);
-        return BuiltConverters.ToLandmarkLayout(built, plan.Template, plan.Seed, _content, surface, plan.Revision,
-            CivilizationLayouts.RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, plan.Seed, _content, materials));
+        plan.Layout = BuiltConverters.ToLandmarkLayout(built, plan.Template, plan.Seed, _content, surface, plan.Revision,
+            CivilizationLayouts.RuinOptionsOf(civ, airless, underwater), new CivilizationPropDress(civ, plan.Seed, _content, materials), look);
     }
 
     // ---------------------------------------------------------------- the record
@@ -341,6 +392,11 @@ public sealed partial class GameServer
         if (plan.Template.IsSource)
         {
             pin.Set(SourceTemplates.PinKey, plan.Template.Source);
+        }
+
+        if (plan.Look)
+        {
+            pin.Set(LandmarkLookPin, 1);
         }
 
         if (plan.WaterTop is int top)
@@ -377,12 +433,13 @@ public sealed partial class GameServer
         }
 
         long seed = long.TryParse(pin.Get("seed"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long s) ? s : 0;
-        var plan = new LandmarkPlan
+        return new LandmarkPlan
         {
             Template = template,
             Seed = seed,
             Turns = pin.GetInt("turns", 0),
             Revision = pin.GetInt("rev", LandmarkGenerator.RuinRevision),
+            Look = pin.GetInt(LandmarkLookPin, 0) != 0,
             OriginX = rec.X,
             OriginZ = rec.Z,
             GroundY = rec.GroundY,
@@ -392,17 +449,28 @@ public sealed partial class GameServer
             SiteNameKey = pin.Get("name"),
             SunkenRim = pin.GetInt(CivilizationRimPin, 0),
         };
-        plan.Layout = BuildCivilizationLayout(civ, plan);
-        return plan.Layout is null ? null : plan;
     }
 
     /// <summary>A placed record's site (a replay): its footprint, then its stamp — the overlay is written only when a crash left
     /// it unwritten.</summary>
-    private void CommitCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan)
+    private IEnumerable<string> CommitCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan, WorldLoadPace pace)
     {
+        foreach (string cut in BuildCivilizationLayout(civ, plan, pace))
+        {
+            yield return cut;
+        }
+
+        if (plan.Layout is null)
+        {
+            yield break; // its source no longer builds it: its blocks stay, nothing else is restored
+        }
+
         var site = CivilizationInstance(civ, plan);
         RegisterCivilizationFootprint(site);
-        StampCivilizationSite(civ, plan, site);
+        foreach (string cut in StampCivilizationSite(civ, plan, site, pace))
+        {
+            yield return cut;
+        }
     }
 
     /// <summary>A site's footprint in the registry — and (#3700) the reach of a sunken site's crater rim around it, so what is
@@ -457,18 +525,22 @@ public sealed partial class GameServer
 
     /// <summary>Stamps a site's cells once as its structure overlay, then what its markers become (the chests, the sound
     /// emitters). A ruin is open: what players mine stays mined.</summary>
-    private void StampCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan, LandmarkInstance site)
+    private IEnumerable<string> StampCivilizationSite(CivilizationDefinition civ, LandmarkPlan plan, LandmarkInstance site, WorldLoadPace pace)
     {
         string feature = site.OverlayKey!;
         if (!FeatureStamped(feature))
         {
             var s = site.Structure;
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            int cells = 0;
-            _repo.RunInTransaction(() => cells = WriteLandmark(site, plan.Seat));
+            var cells = new Outcome<int>();
+            foreach (string cut in InTransactions(WriteLandmark(site, plan.Seat, cells, pace)))
+            {
+                yield return cut;
+            }
+
             MarkFeatureStamped(feature); // after the commit: a crash mid-stamp re-stamps, never half-marks
             _log.Info($"Stamped civilization site '{site.Key}' of '{civ.Key}' ({s.Width}×{s.Height}×{s.Length}, seat {plan.Seat}) " +
-                      $"on '{_world.LocationId}': {cells} cells in {clock.ElapsedMilliseconds} ms.");
+                      $"on '{_world.LocationId}': {cells.Value} cells in {clock.ElapsedMilliseconds} ms.");
         }
 
         _civSites.Add(site);

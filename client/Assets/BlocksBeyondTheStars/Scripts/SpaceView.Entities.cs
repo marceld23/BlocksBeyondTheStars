@@ -109,7 +109,9 @@ namespace BlocksBeyondTheStars.Client
                                     av.Plume = exPlume;
                                 }
                             }
-                            ShipNavLights.Attach(vox.transform, CellsFromDesign(rd, out var pivot), ShipMeshBuilder.ShapesOf(rd), pivot, Game.Content);
+                            var blocks = CellsFromDesign(rd, out var pivot);
+                            ShipNavLights.Attach(vox.transform, blocks, ShipMeshBuilder.ShapesOf(rd), pivot, Game.Content);
+                            CloseDoors(vox.transform, rd, blocks, pivot);
                             OpenCockpitPilot.Attach(vox, Game.Content, rd); // #4785: its pilot, where the cockpit is open
                             av.Design = rd;
                             av.HullMat = null; // a voxel ship carries its real block textures — paint is meshed in

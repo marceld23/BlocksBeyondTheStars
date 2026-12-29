@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <c>data/structure_types.json</c>, #3517) × the world's "Settlements" factor, drawn in Bernoulli slots, at most the kind's
 /// cap (<see cref="LodgeRules.HardCap"/>): lush worlds have one to four, harsh ones none or one.</item>
 /// <item><b>Where.</b> The camps' mechanics: placement records <c>lodge/i</c> (the record's template pins the
-/// profession), <c>TryPlaceStructureGuaranteed</c> with the camp seat policy, the voxels stamped once
+/// profession), <c>SeekSeat</c> with the camp seat policy, the voxels stamped once
 /// (<c>FeatureStamped("lodges")</c>), the instances re-derived on every load. Reserved: the pads, the wreck zone, the
 /// settlements and camps with <see cref="LodgeReserveMargin"/> blocks round them (a hut stands clearly outside), the
 /// intercity line, the rail ruin and the other lodges.</item>
@@ -126,25 +126,25 @@ public sealed partial class GameServer
 
     /// <summary>Boot stage "structures", after the bandit camps: stamps this body's lodges once (generation 25+) and
     /// re-derives their instances and residents on every load.</summary>
-    private void StampLodges()
+    private IEnumerable<string> StampLodges(WorldLoadPace pace)
     {
         var rules = StructureType(StructureTypeRules.Lodge); // #3517: generation 25, density 2.2, cap 6, the camp seat as shipped
         if (!_config.PlaceLodges || !_config.PlaceSettlements || !rules.Enabled || _content.Lodges.Count == 0
             || _generator.TerrainGeneration < rules.MinGeneration)
         {
-            return; // never on an older world; switched off; or no lodge data
+            yield break; // never on an older world; switched off; or no lodge data
         }
 
         var planet = _world.Planet;
         if (planet is null || !StructureConditionsHold(StructureTypeRules.Lodge, planet))
         {
-            return; // nobody lives out in the open on a station, an airless rock, a toxic ruin world, a gas giant or the city world
+            yield break; // nobody lives out in the open on a station, an airless rock, a toxic ruin world, a gas giant or the city world
         }
 
         double factor = _meta.Description.Settlements.StructureFactor();
         if (factor <= 0)
         {
-            return; // "Settlements: Off" — no huts either
+            yield break; // "Settlements: Off" — no huts either
         }
 
         long lSeed = _meta.Seed ^ WorldGenerator.StableHash("lodge:" + _world.LocationId);
@@ -154,7 +154,7 @@ public sealed partial class GameServer
         int count = PinnedCount("lodge", DrawCount(rng, h * sizeFactor * rules.Density * factor, rules.Cap)); // #3513
         if (count <= 0)
         {
-            return;
+            yield break;
         }
 
         var surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
@@ -194,6 +194,11 @@ public sealed partial class GameServer
         var placed = new List<(PlacedSettlement P, LodgeProfessionDefinition Profession, int Index)>();
         for (int i = 0; i < count; i++)
         {
+            if (pace.Due)
+            {
+                yield return "planning a hut";
+            }
+
             long instSeed = lSeed ^ unchecked((long)(i + 1) * (long)0x9E3779B97F4A7C15);
             var ir = new System.Random(unchecked((int)(instSeed ^ (instSeed >> 32))));
             var rec = FindPlacementRecord("lodge", i);
@@ -217,7 +222,7 @@ public sealed partial class GameServer
             }
 
             bool alien = RngFor(instSeed, "alien").NextDouble() < 0.3;
-            var structure = LodgeGenerator.Generate(instSeed, profession.Yard, surface, ores, alien, _content);
+            var structure = LodgeGenerator.Generate(instSeed, profession.Yard, surface, ores, alien, _content, terrainGeneration: _generator.TerrainGeneration);
 
             Vector3i origin;
             int groundY;
@@ -239,13 +244,22 @@ public sealed partial class GameServer
             }
             else
             {
-                if (!TryPlaceStructureGuaranteed(structure, RngFor(instSeed, "search"), reserved,
-                        wantIsland: false, SeatPolicyOf(StructureTypeRules.Lodge, SeatPolicy.Camp), avoidPlayerEdits: false,
-                        out origin, out groundY, out onIsland, out seat, siteKind: StructureTypeRules.Lodge))
+                var find = new SeatSearch(structure, RngFor(instSeed, "search"), reserved, SeatPolicyOf(StructureTypeRules.Lodge, SeatPolicy.Camp))
+                {
+                    SiteKind = StructureTypeRules.Lodge,
+                };
+                foreach (string cut in SeekSeat(find, pace))
+                {
+                    yield return cut;
+                }
+
+                if (!find.Found)
                 {
                     RecordPlacementSkip("lodge", i);
                     continue;
                 }
+
+                (origin, groundY, onIsland, seat) = find;
 
                 RecordPlacement("lodge", i, origin, groundY, onIsland, seat, "lodge_" + i, template: profession.Key);
                 ReserveSiteGround(StructureTypeRules.Lodge, structure.Width, structure.Length, origin, groundY, seat); // #3569
@@ -272,19 +286,17 @@ public sealed partial class GameServer
         ReportStamp("lodge", count, placed.Count);
         if (placed.Count == 0)
         {
-            return;
+            yield break;
         }
 
         // Voxels: one-time only. A lodge is protected, so nobody but its residents changes it — and their work refills.
         if (!blocksAlreadyStamped)
         {
-            _repo.RunInTransaction(() =>
+            foreach (string cut in InTransactions(placed.SelectMany(e => StampSettlementBlocks(e.P, surface, pace))))
             {
-                foreach (var (p, _, _) in placed)
-                {
-                    StampSettlementBlocks(p, surface);
-                }
-            });
+                yield return cut;
+            }
+
             MarkFeatureStamped("lodges");
         }
 
@@ -751,7 +763,7 @@ public sealed partial class GameServer
         var planet = _world.Planet;
         var ores = Tier1OresOf(planet);
         string surface = planet.Biomes.Count > 0 ? planet.Biomes[0].SurfaceBlock : planet.SurfaceBlock;
-        var s = LodgeGenerator.Generate(seed, prof.Yard, surface, ores, alien, _content, beds);
+        var s = LodgeGenerator.Generate(seed, prof.Yard, surface, ores, alien, _content, beds, _generator.TerrainGeneration);
         int circ = _world.Circumference;
         for (int lx = 0; lx < s.Width; lx++)
             for (int ly = 0; ly < s.Height; ly++)

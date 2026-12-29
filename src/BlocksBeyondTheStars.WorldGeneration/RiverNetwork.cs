@@ -117,10 +117,19 @@ public sealed class RiverNetwork
     /// (#3068), each with its own sampler, and hand the result to <see cref="Build"/>.</summary>
     public static void SampleRow(int gz, int circumference, int latitudePeriod, int cellSize, System.Func<int, int, int> height, int[] into)
     {
+        var (gridW, _) = GridSize(circumference, latitudePeriod, cellSize);
+        SampleCells(gz, 0, gridW, circumference, latitudePeriod, cellSize, height, into);
+    }
+
+    /// <summary>Samples <paramref name="count"/> cells of one grid row from <paramref name="gxFrom"/> on (#4789) — a piece of
+    /// <see cref="SampleRow"/>.</summary>
+    public static void SampleCells(int gz, int gxFrom, int count, int circumference, int latitudePeriod, int cellSize,
+        System.Func<int, int, int> height, int[] into)
+    {
         if (cellSize < 1) cellSize = 1;
         var (gridW, _) = GridSize(circumference, latitudePeriod, cellSize);
         int worldZ = gz * cellSize - latitudePeriod / 2 + cellSize / 2; // centre of the cell in latitude domain
-        for (int gx = 0; gx < gridW; gx++)
+        for (int gx = gxFrom; gx < gxFrom + count; gx++)
         {
             into[gz * gridW + gx] = height(gx * cellSize + cellSize / 2, worldZ);
         }

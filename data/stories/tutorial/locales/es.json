@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Investiga un plano",
   "story.tutorial.b5.research.hint": "El más barato es la Herramienta de pintura: 4 bayas y 1 placa de hierro. Investígalo en tu propia cabina.",
   "story.tutorial.b5.fragments.start": "Los planos más grandes también necesitan fragmentos de datos. Los encuentras en depósitos de datos, naufragios y ruinas.",
-  "story.tutorial.b6.launch.start": "¡Hora de volar! Ve a la cabina de tu nave, pulsa {key:Interact} y elige Despegar.",
+  "story.tutorial.b6.launch.start": "¡Hora de volar! Ve a la cabina de tu nave, pulsa {key:Interact} y elige «A la órbita».",
   "story.tutorial.b6.launch.chip": "Despega al espacio",
   "story.tutorial.b6.fly.start": "Pilota con {key:Move} y {key:Look}. El mapa ({key:FlightMap}) fija puntos de ruta. Vuela un poco.",
   "story.tutorial.b6.fly.chip": "Vuela un poco",

@@ -438,9 +438,9 @@ public sealed partial class GameServer
             Torso = s.TorsoColor,
             Arms = s.ArmColor,
             Legs = s.LegColor,
-            // A player flying up in SPACE keeps their world id but must not keep standing on the pad
+            // A player flying up in SPACE or over the land keeps their world id but must not keep standing on the pad
             // as a frozen ghost — mark them stealthed (clients hide stealthed avatars + nameplates).
-            Stealthed = p.Stealthed || InSpace(p.PlayerId) || s.Respawn.Fallen, // #3765: nobody sees the fallen
+            Stealthed = p.Stealthed || OffGround(s) || s.Respawn.Fallen, // #3765: nobody sees the fallen
             Jetpacking = p.Jetpacking,
             Gliding = p.Gliding, // #2296
             Roped = p.RopeAnchor.HasValue, // #2319: the energy rope other players see

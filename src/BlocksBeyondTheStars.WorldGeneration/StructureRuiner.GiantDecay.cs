@@ -77,22 +77,24 @@ internal sealed partial class StructureRuiner
     /// <summary>The erosion of a giant wreck: noise-shaped balls of radius 2–3 (at least four cells across), one after another
     /// until they took <see cref="BiteShareStrength"/> × strength of the takeable blocks; most of them centred on a block at the
     /// edge of a breach (the balls and breaks before), the rest anywhere — each only with the thickness of its slice.</summary>
-    private void GiantBites()
+    private IEnumerable<int> GiantBites()
     {
-        var all = TakeableBlocks();
+        var all = new List<int>();
+        foreach (int cut in Parts(_g.Blocks.Length, (from, to) => TakeableBlocks(from, to, all)))
+        {
+            yield return cut;
+        }
+
         if (all.Count == 0)
         {
-            return;
+            yield break;
         }
 
         var edge = new List<int>();
         int layer = _g.H * _g.L;
-        foreach (int i in all)
+        foreach (int cut in Parts(all.Count, (from, to) => EdgeBlocks(from, to, all, edge)))
         {
-            if (NearBreach(i / layer, (i % layer) / _g.L, i % _g.L))
-            {
-                edge.Add(i);
-            }
+            yield return cut;
         }
 
         long target = (long)(BiteShareStrength * _s * all.Count), taken = 0;
@@ -104,6 +106,21 @@ internal sealed partial class StructureRuiner
             if (U(LaneGiantBite, k, 2, 0) < Thickness(x, z))
             {
                 taken += ShapedBall(x, y, z, U(LaneGiantBite, k, 3, 0) < 0.5 ? 2 : 3);
+                yield return k;
+            }
+        }
+    }
+
+    /// <summary>Adds those of a part of <paramref name="all"/> that lie at the edge of a breach.</summary>
+    private void EdgeBlocks(int from, int to, List<int> all, List<int> edge)
+    {
+        int layer = _g.H * _g.L;
+        for (int k = from; k < to; k++)
+        {
+            int i = all[k];
+            if (NearBreach(i / layer, (i % layer) / _g.L, i % _g.L))
+            {
+                edge.Add(i);
             }
         }
     }
@@ -115,40 +132,46 @@ internal sealed partial class StructureRuiner
     /// the marks are blackened patches and streaks hugging the breaches and the break faces, thinning out away from them; when
     /// the options' far chance is above 0, a few large burn zones elsewhere too. A mark is what the options say (a block and/or
     /// a tint), as in every revision.</summary>
-    private void GiantScorch((ushort Block, int Tint, double Near, double Far) scorch)
+    private IEnumerable<int> GiantScorch((ushort Block, int Tint, double Near, double Far) scorch)
     {
         byte[] dist = BreachDistance(ScorchReach);
-        double scale = scorch.Near / 0.3;
-        for (int x = 0; x < _g.W; x++)
+        yield return 0;
+        foreach (int cut in Slabs(x => GiantScorch(x, scorch, dist)))
         {
-            for (int y = 0; y < _g.H; y++)
+            yield return cut;
+        }
+    }
+
+    private void GiantScorch(int x, (ushort Block, int Tint, double Near, double Far) scorch, byte[] dist)
+    {
+        double scale = scorch.Near / 0.3;
+        for (int y = 0; y < _g.H; y++)
+        {
+            if (Protected(y))
             {
-                if (Protected(y))
+                continue;
+            }
+
+            for (int z = 0; z < _g.L; z++)
+            {
+                int i = _g.Index(x, y, z);
+                ushort b = _g.Blocks[i];
+                if (b == 0 || _g.Keep[i] || KindOf(b) != 0 || Soft(b))
                 {
                     continue;
                 }
 
-                for (int z = 0; z < _g.L; z++)
+                double limit = dist[i] <= ScorchReach ? ScorchLimit[dist[i]] * scale : 0.0;
+                if (scorch.Far > 0 && limit < BurnZoneLimit
+                    && Noise.Value3D(_seed + LaneBurnZone, x / BurnZoneScale, y / BurnZoneScale, z / BurnZoneScale) > BurnZoneLevel)
                 {
-                    int i = _g.Index(x, y, z);
-                    ushort b = _g.Blocks[i];
-                    if (b == 0 || _g.Keep[i] || KindOf(b) != 0 || Soft(b))
-                    {
-                        continue;
-                    }
+                    limit = BurnZoneLimit;
+                }
 
-                    double limit = dist[i] <= ScorchReach ? ScorchLimit[dist[i]] * scale : 0.0;
-                    if (scorch.Far > 0 && limit < BurnZoneLimit
-                        && Noise.Value3D(_seed + LaneBurnZone, x / BurnZoneScale, y / BurnZoneScale, z / BurnZoneScale) > BurnZoneLevel)
-                    {
-                        limit = BurnZoneLimit;
-                    }
-
-                    if (limit > 0 && Noise.Value3D(_seed + LaneScorchPatch, x / ScorchPatchScale, y / ScorchPatchScale, z / ScorchPatchScale) < limit)
-                    {
-                        int glow = scorch.Block == 0 && _g.Mods.TryGetValue(i, out var m) ? m.Glow : 0;
-                        _g.Set(x, y, z, scorch.Block != 0 ? scorch.Block : b, scorch.Tint, glow, _g.ShapeAt(x, y, z));
-                    }
+                if (limit > 0 && Noise.Value3D(_seed + LaneScorchPatch, x / ScorchPatchScale, y / ScorchPatchScale, z / ScorchPatchScale) < limit)
+                {
+                    int glow = scorch.Block == 0 && _g.Mods.TryGetValue(i, out var m) ? m.Glow : 0;
+                    _g.Set(x, y, z, scorch.Block != 0 ? scorch.Block : b, scorch.Tint, glow, _g.ShapeAt(x, y, z));
                 }
             }
         }

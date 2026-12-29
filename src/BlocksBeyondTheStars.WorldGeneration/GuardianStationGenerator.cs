@@ -69,12 +69,14 @@ public static class GuardianStationGenerator
         _ => (u, v),
     };
 
-    /// <summary>The Guardian station for a heading (the direction from it toward the partner station).</summary>
-    public static SettlementStructure Generate(int heading, GameContent content)
+    /// <summary>The Guardian station for a heading (the direction from it toward the partner station); from terrain generation 64
+    /// (<paramref name="terrainGeneration"/>) with its look.</summary>
+    public static SettlementStructure Generate(int heading, GameContent content, int terrainGeneration = 0)
     {
         var (w, l) = Footprint(heading);
         int h = Height;
         var blocks = new ushort[w * h * l];
+        var shapes = new Dictionary<int, int>();
         var markers = new List<SettlementMarker>();
 
         void Set(int u, int y, int v, ushort id)
@@ -89,6 +91,11 @@ public static class GuardianStationGenerator
         }
 
         LayHall(content, Set);
+        if (StructureLook.For(terrainGeneration))
+        {
+            new RailHallLook(VoxelGrid.Over(w, h, l, blocks, mods: null, shapes), content, (u, v) => ToStructure(heading, u, v)).DressGuardianHall();
+        }
+
         void Mark(string type, int u, int v)
         {
             var (x, z) = ToStructure(heading, u, v);
@@ -104,8 +111,9 @@ public static class GuardianStationGenerator
         }
 
         Mark(ArchiveMarker, ArchivePost.U, ArchivePost.V);
-        return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
-            blocks, markers, buildingCount: 1, mods: null, shapes: new Dictionary<int, int>());
+        return StructureLook.Dress(new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: string.Empty,
+            blocks, markers, buildingCount: 1, mods: null, shapes: shapes),
+            StructureLook.For(terrainGeneration), LookProfiles.GuardianHall, content, seed: 0);
     }
 
     /// <summary>The hall's ground plan in station-local coordinates: the floor, the posts, the roof, the lamps, the pylons

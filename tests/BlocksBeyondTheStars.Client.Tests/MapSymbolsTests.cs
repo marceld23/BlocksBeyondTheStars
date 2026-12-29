@@ -50,10 +50,11 @@ public sealed class MapSymbolsTests
         // The pad's ring was pinned there and the ship was not drawn at all: the ring without a rocket once more.
         string top = Script("WorldMap.OnTop.cs");
         string ship = top[At(top, "private void DrawOwnShip()")..];
-        Assert.Contains("MapEdge.Pin(ref u, ref v);", ship);
-        Assert.Contains("OwnShipCol, \"▣\", MapSymbols.OwnShipIcon);", ship);
-        string map = Script("WorldMap.cs");
-        Assert.Contains("MapEdge.Pin(ref u, ref v);", map[At(map, "private void PadMarker(")..]);
+        Assert.Contains("OwnShipCol, \"▣\", MapSymbols.OwnShipIcon, pinned: 28f);", ship);
+        string marks = Script("WorldMap.Marks.cs");
+        Assert.Contains("pinned: 22f);", marks[At(marks, "private void PadMarker(")..]);
+        string view = Script("PlanetMapView.cs"); // #4799: the map moves its marks itself
+        Assert.Contains("mark.PinnedScale > 0f && MapEdge.Pin(ref u, ref v);", view[At(view, "private void MoveMark(")..]);
     }
 
     [Theory]

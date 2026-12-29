@@ -19,8 +19,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The most pulses kept at once; a new one beyond it replaces the weakest.</summary>
         public const int MaxPulses = 16;
 
-        /// <summary>Trauma below this does not rumble (#2746: the continuous heat shimmer of a hot hull adds ~0.02 a frame
-        /// and must not make the pad buzz).</summary>
+        /// <summary>Trauma below this does not rumble (#2746: a tiny knock that is added every frame must
+        /// not make the pad buzz; what lasts is held, <see cref="Hold"/>).</summary>
         public const float MinTrauma = 0.05f;
 
         /// <summary>The longest a pulse may last, seconds.</summary>
@@ -28,6 +28,7 @@ namespace BlocksBeyondTheStars.Client
 
         private readonly ActivePulse[] _pulses = new ActivePulse[MaxPulses];
         private int _count;
+        private float _heldLow, _heldHigh;
 
         private struct ActivePulse
         {
@@ -37,8 +38,20 @@ namespace BlocksBeyondTheStars.Client
             public float Remaining;
         }
 
-        /// <summary>Whether any pulse is still running.</summary>
-        public bool Active => _count > 0;
+        /// <summary>Whether any pulse is still running or a level is held.</summary>
+        public bool Active => _count > 0 || _heldLow > 0f || _heldHigh > 0f;
+
+        /// <summary>Holds the motors at least at these levels (0..1, clamped) for the next step only (#4804): an effect that lasts
+        /// calls it every frame, and the motors stop with the first frame it does not. The strongest of several wins, and a
+        /// stronger pulse is felt through it.</summary>
+        public void Hold(float low, float high)
+        {
+            if (IsFinite(low) && IsFinite(high))
+            {
+                _heldLow = Math.Max(_heldLow, Clamp01(low));
+                _heldHigh = Math.Max(_heldHigh, Clamp01(high));
+            }
+        }
 
         /// <summary>Adds a pulse: <paramref name="low"/> and <paramref name="high"/> (0..1, clamped) fade linearly to zero
         /// over <paramref name="seconds"/> (clamped to <see cref="MaxSeconds"/>). A non-finite value, a pulse of no
@@ -114,7 +127,8 @@ namespace BlocksBeyondTheStars.Client
                 dt = 0f;
             }
 
-            float low = 0f, high = 0f;
+            float low = _heldLow, high = _heldHigh;
+            _heldLow = _heldHigh = 0f;
             int kept = 0;
             for (int i = 0; i < _count; i++)
             {
@@ -134,10 +148,11 @@ namespace BlocksBeyondTheStars.Client
             return (low, high);
         }
 
-        /// <summary>Drops every pulse at once (the motors stop on the next step).</summary>
+        /// <summary>Drops every pulse and what is held at once (the motors stop on the next step).</summary>
         public void Clear()
         {
             _count = 0;
+            _heldLow = _heldHigh = 0f;
         }
 
         private static float LevelOf(float strength, ActivePulse p) => strength * (p.Remaining / p.Duration);

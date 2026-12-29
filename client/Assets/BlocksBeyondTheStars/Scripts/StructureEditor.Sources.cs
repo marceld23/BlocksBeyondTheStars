@@ -336,8 +336,9 @@ namespace BlocksBeyondTheStars.Client
 
         // ---------------------------------------------------------------- the build
 
-        /// <summary>Runs the source for the form's parameters and seed on the client; null (logged) when it cannot build.</summary>
-        private BuiltStructure BuildSource(IStructureSource source, bool asInWorld)
+        /// <summary>Runs the source for the form's parameters and seed on the client; null (logged) when it cannot build. Plain, so that
+        /// Generate bakes a plan; <paramref name="newWorld"/>: with the look of a new world, for the preview only.</summary>
+        private BuiltStructure BuildSource(IStructureSource source, bool asInWorld, bool newWorld = false)
         {
             if (Shell?.Content == null)
             {
@@ -348,7 +349,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 Params = ParamValues(source),
                 Surface = PreviewSurface(),
-                Generation = WorldDescription.CurrentTerrainGeneration,
+                Generation = newWorld ? NewWorldLook.Generation : WorldDescription.CurrentTerrainGeneration,
+                Look = newWorld,
                 AsInWorld = asInWorld,
             };
             try

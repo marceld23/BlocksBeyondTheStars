@@ -72,5 +72,14 @@ public sealed partial class EditorTextFitTests
         Label("Planet map legend: guardian giant (104 px at 15, #3676)", 104f, 15, "ui.map.kind_guardian_giant"),
         Label("Planet map legend: guide tower (104 px at 15, #3893)", 104f, 15, "ui.map.kind_sps_tower"),
         Label("Planet map legend: your ship, trader ship, robot camp (104 px at 15, #4667)", 104f, 15, "ui.map.your_ship", "ui.map.kind_trader_ship", "ui.map.kind_hunter_camp"),
+        // #4799: the legend's last entry runs over the three free slots of its row; the button row under the panel.
+        Label("Planet map legend: unknown place (384 px at 15)", 384f, 15, "ui.map.unknown_place"),
+        Button("Planet map: to me (150 × 50)", 150f, 50f, "ui.map.to_me", "ui.action.close"),
+        Button("Planet map: to my ship (200 × 50)", 200f, 50f, "ui.map.to_ship"),
+        Button("Planet map: whole planet (170 × 50)", 170f, 50f, "ui.map.whole"),
+        Button("Planet map: clear waypoint (230 × 36)", 230f, 36f, "ui.map.clear_waypoint"),
+        // #4797: the bottom row of the pad list, narrower while the pads are being read.
+        Button("Pad list: fly down yourself (316 × 40)", 316f, 40f, "ui.space.fly_down", "ui.space.fly_down_land"),
+        Button("Pad list: cancel (180 × 40)", 180f, 40f, "ui.action.close"),
     };
 }

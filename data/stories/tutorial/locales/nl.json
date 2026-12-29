@@ -150,7 +150,7 @@
   "story.tutorial.b5.research.chip": "Onderzoek een blauwdruk",
   "story.tutorial.b5.research.hint": "De goedkoopste is het Verfgereedschap: 4 bessen en 1 ijzerplaat. Onderzoek het bij je eigen cockpit.",
   "story.tutorial.b5.fragments.start": "Grotere blauwdrukken hebben ook datafragmenten nodig. Die vind je in datacaches, wrakken en ruïnes.",
-  "story.tutorial.b6.launch.start": "Tijd om te vliegen! Ga naar de cockpit van je schip, druk op {key:Interact} en kies Lanceren.",
+  "story.tutorial.b6.launch.start": "Tijd om te vliegen! Ga naar de cockpit van je schip, druk op {key:Interact} en kies “Naar de omloopbaan”.",
   "story.tutorial.b6.launch.chip": "Lanceer de ruimte in",
   "story.tutorial.b6.fly.start": "Stuur met {key:Move} en {key:Look}. Op de kaart ({key:FlightMap}) zet je wegpunten. Vlieg een stukje.",
   "story.tutorial.b6.fly.chip": "Vlieg een stukje",

@@ -59,7 +59,7 @@ public sealed class PlanLot
 public sealed class SettlementPlan
 {
     /// <summary>The plan format a fresh plan is written with.</summary>
-    public const int CurrentRevision = CosyRevision;
+    public const int CurrentRevision = RefinedRevision;
 
     /// <summary>The first plan format (terrain generation 41 … 45): a lot is eight fields, the baker dresses the plan with
     /// a well, lamp posts of two glowing blocks and a few flowers.</summary>
@@ -81,9 +81,15 @@ public sealed class SettlementPlan
     /// revision 3 — its text differs in the revision number only; the revision is the baker's furnishing switch.</summary>
     public const int CosyRevision = 4;
 
+    /// <summary>The refined structures (terrain generation 64): the baker lays the look (<see cref="StructureLook"/>) over the
+    /// baked settlement. The plan plans, reads and writes exactly as revision 4 — its text differs in the revision number
+    /// only.</summary>
+    public const int RefinedRevision = 5;
+
     /// <summary>The revision a world of <paramref name="terrainGeneration"/> plans its fresh settlements with.</summary>
     public static int RevisionFor(int terrainGeneration)
-        => terrainGeneration >= WorldDescription.CosyRoomsGeneration ? CosyRevision
+        => terrainGeneration >= WorldDescription.RefinedStructuresGeneration ? RefinedRevision
+            : terrainGeneration >= WorldDescription.CosyRoomsGeneration ? CosyRevision
             : terrainGeneration >= WorldDescription.HivesAndGemsGeneration ? ApiaryRevision
             : terrainGeneration >= WorldDescription.LivelyPlacesGeneration ? LivelyRevision
             : ClassicRevision;
@@ -112,6 +118,9 @@ public sealed class SettlementPlan
 
     /// <summary>Whether this plan is baked as a lively place (<see cref="LivelyRevision"/> or later).</summary>
     public bool IsLively => Revision >= LivelyRevision;
+
+    /// <summary>Whether the baker lays the look over this plan (<see cref="RefinedRevision"/> or later).</summary>
+    public bool IsRefined => Revision >= RefinedRevision;
 
     /// <summary><c>grid</c> or <c>grown</c> (<see cref="Shared.Definitions.StructureKit.Layout"/>).</summary>
     public string Layout { get; set; } = string.Empty;

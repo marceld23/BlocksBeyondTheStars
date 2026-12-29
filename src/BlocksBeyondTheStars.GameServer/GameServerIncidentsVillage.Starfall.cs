@@ -48,7 +48,7 @@ public sealed partial class GameServer
 
     private bool StarfallStart(PlayerSession lead, Incident inc)
     {
-        if (lead.State.AboardShip || InSpace(lead.State.PlayerId))
+        if (lead.State.AboardShip || OffGround(lead))
         {
             return false;
         }
@@ -141,7 +141,7 @@ public sealed partial class GameServer
     {
         string pid = s.State.PlayerId;
         double d2 = WrapDistSq(s.State.Position, plaza);
-        bool under = d2 <= (double)StarfallSkyRange * StarfallSkyRange && !InSpace(pid);
+        bool under = d2 <= (double)StarfallSkyRange * StarfallSkyRange && !OffGround(pid);
         bool on = inc.Effects.TryGetValue(pid, out var kinds) && kinds.Contains(IncidentEffects.Starfall);
         if (under != on)
         {
