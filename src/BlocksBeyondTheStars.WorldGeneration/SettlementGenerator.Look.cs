@@ -29,7 +29,7 @@ public static partial class SettlementGenerator
             var mask = house.Module is { } module ? LookMask.For(module, 0, content) : null;
             regions.Add(new LookRegion(house.X, 0, house.Z, house.X + house.Width - 1, grid.H - 1, house.Z + house.Length - 1,
                 LookProfiles.Of(mask, LookProfiles.House(house.Module, tier, house.Seed, surface), ruined), house.Seed, mask ?? new LookMask()));
-            if (house.Module is null && tier != "city")
+            if (house.Module is null && tier != "city" && !regions[^1].Profile.IsEmpty)
             {
                 PointTheRoof(regions[^1], regions[^1].Mask!, grid);
             }
