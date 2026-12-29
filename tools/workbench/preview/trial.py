@@ -6,7 +6,8 @@
 
 This worktree is only read. Before the run the preview worktree goes to its commit, and its changed and new files are mirrored there (only
 what differs, so Unity imports little). -Sync is added by itself when the commit or something outside client/ changed. One trial at a time
-(file lock), so workers with different worktrees take turns; the Unity run waits in the shared queue by itself. Pictures and contact sheets: artifacts/previews/<who>/ of the main checkout (git-ignored).
+(file lock), so workers with different worktrees take turns; the Unity run waits in the shared queue by itself (BBTS_QUEUE names another copy of job_queue.py).
+Pictures and contact sheets: artifacts/previews/<who>/ of the main checkout (git-ignored).
 
 The preview worktree is <main checkout>-preview beside the main checkout (BBTS_PREVIEW_WORKTREE overrides it). It belongs to this tool:
 whatever is changed there by hand may be overwritten.
