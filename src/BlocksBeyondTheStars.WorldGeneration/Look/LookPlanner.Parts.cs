@@ -21,11 +21,12 @@ internal sealed partial class LookPlanner
             onWalls |= part.Walls;
         }
 
-        foreach (int i in _blocks)
+        for (int n = 0; n < _blocks.Count; n++)
         {
+            int i = _blocks[n], shows = _shows[n];
             for (int side = 0; side < (onWalls ? 6 : 1); side++)
             {
-                if (side != Down && _f.LooksOut(i, side) && _f.Next(i, side, out int spot) && FlatPlate(i, side)) // nothing hangs from a belly
+                if (side != Down && (shows & (1 << side)) != 0 && _f.Next(i, side, out int spot) && FlatPlate(i, side)) // nothing hangs from a belly
                 {
                     (side == Up ? roof : walls).Add((spot, side));
                 }

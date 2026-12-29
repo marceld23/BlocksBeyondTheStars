@@ -334,18 +334,16 @@ internal sealed class LookField
         }
     }
 
-    /// <summary>Whether anything of a block shows.</summary>
-    public bool LooksOut(int i)
+    /// <summary>The sides of a block that look outside; 0 = nothing of it shows.</summary>
+    public int Shows(int i)
     {
+        int sides = 0;
         for (int side = 0; side < 6; side++)
         {
-            if (LooksOut(i, side))
-            {
-                return true;
-            }
+            sides |= LooksOut(i, side) ? 1 << side : 0;
         }
 
-        return false;
+        return sides;
     }
 
     public static bool IsWayIn(string marker) => marker == "entrance" || RoomFurnisher.IsDoorMarker(marker);
@@ -403,7 +401,7 @@ internal sealed class LookField
         for (int a = 0; a < g.W; a++)
             for (int b = 0; b < g.H; b++)
             {
-                int first = g.Index(a, b, 0);
+                int first = g.Index(a, b, 0), column = a * g.L;
                 if (sky && b > highest)
                 {
                     Array.Fill(State, Outside, first, g.L);
@@ -417,7 +415,7 @@ internal sealed class LookField
                     {
                         State[first + c] = Blocks.Is(block, LookBlocks.Full) ? Full : (byte)0;
                     }
-                    else if (b >= floors[(a * g.L) + c] && ((sky && b > y.Last[(a * g.L) + c]) || WaysOut(a, b, c, x, y, z) >= OutsideWays))
+                    else if (b >= floors[column + c] && ((sky && b > y.Last[column + c]) || WaysOut(a, b, c, x, y, z) >= OutsideWays))
                     {
                         State[first + c] = Outside;
                     }
@@ -434,7 +432,7 @@ internal sealed class LookField
     }
 
     /// <summary>The next block of a line of cells from <paramref name="at"/> on, or its end. Air is passed four cells at once.</summary>
-    private static int NextBlock(ReadOnlySpan<ushort> line, int at)
+    public static int NextBlock(ReadOnlySpan<ushort> line, int at)
     {
         var fours = MemoryMarshal.Cast<ushort, ulong>(line);
         while (at < line.Length && line[at] == 0)
@@ -493,10 +491,15 @@ internal sealed class LookField
 
         public int[] Last { get; }
 
+        /// <summary>Takes the next block of a line; they come in order.</summary>
         public void Take(int line, int at)
         {
-            First[line] = Math.Min(First[line], at);
-            Last[line] = Math.Max(Last[line], at);
+            if (Last[line] < 0)
+            {
+                First[line] = at;
+            }
+
+            Last[line] = at;
         }
     }
 }

@@ -23,9 +23,10 @@ internal sealed partial class LookPlanner
         }
 
         var spots = new Dictionary<int, int>(); // free cell -> the low sides its ramps would have
-        foreach (int i in _blocks)
+        for (int n = 0; n < _blocks.Count; n++)
         {
-            bool top = PlainCube(i) && _f.LooksOut(i, Up);
+            int i = _blocks[n];
+            bool top = (_shows[n] & (1 << Up)) != 0 && PlainCube(i);
             for (int low = 2; top && low < 6; low++)
             {
                 if (IsStep(i, low, out int spot))

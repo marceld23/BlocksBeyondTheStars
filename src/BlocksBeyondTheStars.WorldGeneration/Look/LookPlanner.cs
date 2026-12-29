@@ -20,6 +20,7 @@ internal sealed partial class LookPlanner
     private readonly ushort[] _extra;
     private readonly ushort[] _never;
     private readonly List<int> _blocks = new(); // the region's blocks that show, in index order
+    private readonly List<int> _shows = new();  // the sides each of them looks outside with
     private readonly List<int> _edges = new();  // those that may take a cut
     private readonly Dictionary<int, LookCell> _cells = new();
     private int _group;
@@ -140,23 +141,35 @@ internal sealed partial class LookPlanner
 
     private void FindBlocks()
     {
-        for (int x = System.Math.Max(0, _region.X0); x <= System.Math.Min(_g.W - 1, _region.X1); x++)
+        int z0 = System.Math.Max(0, _region.Z0), length = System.Math.Min(_g.L - 1, _region.Z1) - z0 + 1;
+        for (int x = System.Math.Max(0, _region.X0); length > 0 && x <= System.Math.Min(_g.W - 1, _region.X1); x++)
             for (int y = System.Math.Max(0, _region.Y0); y <= System.Math.Min(_f.Top, _region.Y1); y++)
-                for (int i = _g.Index(x, y, System.Math.Max(0, _region.Z0)), z = System.Math.Max(0, _region.Z0); z <= System.Math.Min(_g.L - 1, _region.Z1); z++, i++)
+            {
+                int first = _g.Index(x, y, z0);
+                var line = new System.ReadOnlySpan<ushort>(_g.Blocks, first, length);
+                for (int c = LookField.NextBlock(line, 0); c < length; c = LookField.NextBlock(line, c + 1))
                 {
-                    if (_g.Blocks[i] != 0 && _region.Owns(x, z))
+                    if (_region.Owns(x, z0 + c))
                     {
-                        if (_f.LooksOut(i))
-                        {
-                            _blocks.Add(i);
-                        }
-
-                        if (Has(_extra, _g.Blocks[i]) && !_f.Is(i, LookField.Formed)) // it is this building's wall, so it closes a side
-                        {
-                            _f.State[i] |= LookField.Full;
-                        }
+                        FindBlock(first + c);
                     }
                 }
+            }
+    }
+
+    private void FindBlock(int i)
+    {
+        int shows = _f.Shows(i);
+        if (shows != 0)
+        {
+            _blocks.Add(i);
+            _shows.Add(shows);
+        }
+
+        if (Has(_extra, _g.Blocks[i]) && !_f.Is(i, LookField.Formed)) // it is this building's wall, so it closes a side
+        {
+            _f.State[i] |= LookField.Full;
+        }
     }
 
     private void Clear()

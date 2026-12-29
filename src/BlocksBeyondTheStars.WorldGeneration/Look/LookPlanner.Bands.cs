@@ -97,7 +97,7 @@ internal sealed partial class LookPlanner
                 if (_f.Next(at, side, out int beside))
                 {
                     Reach(beside);
-                    foreach (int way in new[] { Up, Down })
+                    for (int way = Up; way <= Down; way++)
                     {
                         if (_f.Next(beside, way, out int step) && !Covered(step))
                         {
@@ -115,11 +115,12 @@ internal sealed partial class LookPlanner
     private int TopCourse()
     {
         var ends = new SortedDictionary<int, int>();
-        foreach (int i in _blocks)
+        for (int n = 0; n < _blocks.Count; n++)
         {
+            int i = _blocks[n], shows = _shows[n];
             for (int side = 2; side < 6; side++)
             {
-                if (_f.LooksOut(i, side) && WholeSide(i, side) is { } wall)
+                if ((shows & (1 << side)) != 0 && WholeSide(i, side) is { } wall)
                 {
                     int y = _f.RowOf(i);
                     int open = wall.FindAll(EndsHere).Count;
@@ -146,9 +147,14 @@ internal sealed partial class LookPlanner
     /// <summary>The blocks of one row of a wall from corner to corner, from its first one on; null when it is short, broken or low.</summary>
     private List<int>? WholeSide(int first, int side)
     {
-        var fits = _walls[side] ??= at => _f.Is(at, LookField.Full) && _f.LooksOut(at, side) && HighEnough(at, UpperRow);
         int along = AlongOf(Up, side);
-        return Line(first, along, fits) is { Count: >= StepRun } wall && !Continues(wall[0], along ^ 1) && !Continues(wall[^1], along) ? wall : null;
+        if (Continues(first, along ^ 1))
+        {
+            return null;
+        }
+
+        var fits = _walls[side] ??= at => _f.Is(at, LookField.Full) && _f.LooksOut(at, side) && HighEnough(at, UpperRow);
+        return Line(first, along, fits) is { Count: >= StepRun } wall && !Continues(wall[^1], along) ? wall : null;
     }
 
     /// <summary>The blocks of one row, in index order.</summary>
