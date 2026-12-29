@@ -38,6 +38,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ **Drawing (#4808):** formed cells use calm tiles without the groove, take light from both sides, and equal pieces in a row share one collider.
 - ✅ **Worlds (#4819):** a save keeps the generation it was made with, so existing worlds stay block for block, also in places nobody has visited yet. A shaped stone the world placed gives the plain block in
   every world; what a player shaped keeps its form.
+- ✅ **Older fault fixed on the way:** the last wall row of a factory with an even footprint could be mined although the factory was protected; now every corner is.
 - ✅ **Editor and tools (#4820):** a shipped building loads as its plain plan, "As in a new world" shows the look, submissions and merges take the look out again and check the hand list. Two older faults went
   with it: ten shipped buildings opened with walls instead of windows, and "send my work along" could send the preview.
 - ✅ **Workbench (#4807):** the preview tool takes before and after pictures of every kind of building without a window.
