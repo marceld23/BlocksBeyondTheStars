@@ -88,6 +88,6 @@ public sealed class DetailPassWiringTests
         string far = Script("FarTerrainView.cs");
         Assert.Contains("FarPatchWorkers.For(System.Environment.ProcessorCount, SystemInfo.systemMemorySize)", far);
         Assert.Contains("private void WorkerLoop(int slot)", far);
-        Assert.Contains("int surface = ColumnSurface(src,", far); // #4052: the mask asks the generator once per column
+        Assert.Contains("int surface = ColumnSurface(src,", Script("FarTerrainView.Mask.cs")); // #4052: the mask asks the generator once per column
     }
 }

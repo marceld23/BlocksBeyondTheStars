@@ -230,7 +230,7 @@ namespace BlocksBeyondTheStars.Client.FarTerrain
                 Colors = new uint[count],
                 Indices = new int[_n * _n * 6 + 4 * _n * 6],
                 InnerRadius = FarTerrainLayout.InnerRadius(Key.Level, Range),
-                FloatInnerRadius = Key.Level == 0 ? 0f : FarTerrainLayout.NearReach(Range),
+                FloatInnerRadius = FarTerrainLayout.FloatInnerRadius(Key.Level, Range),
                 MinY = float.MaxValue,
                 MaxY = float.MinValue,
             };
