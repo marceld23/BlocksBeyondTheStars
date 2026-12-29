@@ -415,6 +415,7 @@ namespace BlocksBeyondTheStars.Client
             "structure_trims/sample_store.json",
             "structure_trims/sample_tower.json",
             "structure_trims/singer_statue.json",
+            "structure_trims/soaniri_castle.json",
             "structure_trims/soundi_statue.json",
             "structure_trims/sps_garage.json",
             "structure_types.json", // #3517
