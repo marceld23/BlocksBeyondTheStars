@@ -92,7 +92,7 @@ public sealed class PlaytestCatalogEventRulesTests
             Assert.True(PlaytestVersion.Compare(version, first) > 0, key);
         }
 
-        Assert.Equal(9, versioned); // #3831 + #3832 — a new event a playtest may wait for gets its row in the table
+        Assert.Equal(13, versioned); // #3831 + #3832 + #4790 — a new event a playtest may wait for gets its row in the table
     }
 
     // ---- #3837: a step the test world cannot bring about ----------------------------------------------------------

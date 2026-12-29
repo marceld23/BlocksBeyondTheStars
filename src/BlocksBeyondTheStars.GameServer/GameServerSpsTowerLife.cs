@@ -61,12 +61,13 @@ public sealed partial class GameServer
     /// <summary>How far the lighting of a tower is told (blocks from the console): the line and VEGA's words for bystanders.</summary>
     internal const float SpsTowerWitnessRange = 64f;
 
-    /// <summary>The console's four records, in the order it shows them (lore keys of the site <see cref="SpsTowerLoreSite"/>):
-    /// the colony ships led in, the recall order, the night the lamps turned red, a guard's last entry.</summary>
-    internal static readonly string[] SpsTowerRecordTexts = { "tower_ships", "tower_recall", "tower_red_night", "tower_guard_log" };
+    /// <summary>The console's five records, in the order it shows them (lore keys of the site <see cref="SpsTowerLoreSite"/>):
+    /// the colony ships led in, a landing ground reported clear, the recall order, the night the lamps turned red, a guard's last
+    /// entry.</summary>
+    internal static readonly string[] SpsTowerRecordTexts = { "tower_ships", "tower_pads", "tower_recall", "tower_red_night", "tower_guard_log" };
 
     /// <summary>ECHO's last call in three pieces (lore keys). A tower holds ONE piece for a player — the next one they have
-    /// not heard — and gives it once its four records are read, or as the tower's message when it is lit.</summary>
+    /// not heard — and gives it once its five records are read, or as the tower's message when it is lit.</summary>
     internal static readonly string[] SpsTowerEchoTexts = { "tower_echo_1", "tower_echo_2", "tower_echo_3" };
 
     /// <summary>Lamp changes still to be told to the clients (the blue running up a tower): due uptime, body, cell, block.</summary>
@@ -136,8 +137,8 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Shows the next record of a console the player has not read: the four records in their order, then this tower's
-    /// piece of ECHO's call (once the four are read, or at once at a lit tower). False when the console has nothing new for
+    /// <summary>Shows the next record of a console the player has not read: the five records in their order, then this tower's
+    /// piece of ECHO's call (once the five are read, or at once at a lit tower). False when the console has nothing new for
     /// them — or the world's story holds no tower texts.</summary>
     private bool ReadSpsTowerConsole(PlayerSession s, SpsTowerRecord tower)
     {
