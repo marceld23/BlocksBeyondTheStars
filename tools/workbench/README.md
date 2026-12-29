@@ -24,7 +24,7 @@ You need Windows, [uv](https://docs.astral.sh/uv/), PowerShell 7 and the Unity e
 uv run --no-project python tools/workbench/job_queue.py light <who> -- dotnet build tests/BlocksBeyondTheStars.Tests -c Release -v q '-nodeReuse:false'
 uv run --no-project python tools/workbench/job_queue.py heavy <who> -- dotnet test tests/BlocksBeyondTheStars.Tests -c Release --no-build --filter "FullyQualifiedName~ShipTrim"
 uv run --no-project python tools/workbench/job_queue.py who
-uv run --no-project python tools/workbench/job_queue.py tests 2     # two plain test runs at once, until "tests 1"
+uv run --no-project python tools/workbench/job_queue.py tests 3     # two or three plain test runs at once, until "tests 1"
 uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain builds at once, until "builds 1"
 ```
 
@@ -39,9 +39,9 @@ uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain 
 - **Compile in `light`, test in `heavy` with `--no-build`.** The heavy lane is the bottleneck of a team: a build in it makes everybody wait for
   somebody else's tests. Always build first; `--no-build` tests whatever was built last.
 - One test run at a time, and never two jobs that start Unity, whatever their lane.
-- **When many builders queue for tests, `tests 2` opens a second place for plain test runs** (ask the owner of the machine first, and put it back
-  with `tests 1` at the end). It pays because one run of the server suite uses four threads at most (`xunit.runner.json`); on 2026-12-29 a run held
-  up twelve others while using less than one core. The second place stays closed while less than 10 GB of memory are free. Unity, the player build
+- **When many builders queue for tests, `tests 2` or `tests 3` opens more places for plain test runs** (ask the owner of the machine first, for
+  each number, and put it back with `tests 1` at the end). It pays because one run of the server suite uses four threads at most (`xunit.runner.json`); on 2026-12-29 a run held
+  up twelve others while using less than one core. No further place opens while less than 10 GB of memory are free. Unity, the player build
   and the game still get the lane alone. A test with a time limit that fails beside another run is run alone once before anybody looks for a bug.
 - **Then compiling becomes the next bottleneck, and `builds 2` opens a second place in `light`** (ask the owner first here too, and end with
   `builds 1`). Measured on 2026-12-29 with eleven workers: a build took one minute and waited five to ten for its turn, while the machine used 8
@@ -50,6 +50,8 @@ uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain 
   is about. The second place stays closed while Unity, a player build or the game has the heavy lane, and below 6 GB of free memory.
 - A job that needs Unity waits in the queue until no other Unity runs, and tests pass it meanwhile. Before, it took the heavy lane first and
   held up every test while it waited for the pictures.
+- Changing the queue while it is in use: try the new version as a copy with `BBTS_QUEUE_DIR` set to an empty folder and short stand-in jobs
+  (`python -c "…" dotnet test` counts as a test run). Jobs that already wait keep the old rules until they are through.
 - Workers with older branches start the lead's copy of `job_queue.py` by its full path, for every lane. All copies share the queue, but an older
   one does not know the second places, and nothing is built beside a job of an older copy because it does not say where it works.
 - One job per worker in the heavy lane. Do not rebuild a test project while an own run of it waits: the run would test something else, and a build
