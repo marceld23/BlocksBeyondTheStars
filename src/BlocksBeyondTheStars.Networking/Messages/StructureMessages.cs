@@ -172,6 +172,18 @@ public sealed class LandedShipState
     public int[] Tint { get; set; } = System.Array.Empty<int>();
     public int[] Glow { get; set; } = System.Array.Empty<int>();
     public int[] Shape { get; set; } = System.Array.Empty<int>();
+
+    // --- #4796: what the parked ship puts out, in structure-local cells. Not part of the hull. Additive: an older client draws
+    // none, an older server sends none. ---
+
+    /// <summary>The landing legs, 4 ints each: x, z, topY, length (cells down from topY).</summary>
+    public int[] GearLegs { get; set; } = System.Array.Empty<int>();
+
+    /// <summary>The ramp or ladder to the hatch, 5 ints per cell: x, y, z, shape, yaw (quarter turns).</summary>
+    public int[] GearCells { get; set; } = System.Array.Empty<int>();
+
+    /// <summary><see cref="GearCells"/> is a ladder, not a ramp.</summary>
+    public bool GearLadder { get; set; }
 }
 
 /// <summary>Client → server: place or mine one block on a voxel <see cref="SpaceShipDesign"/> structure while

@@ -757,9 +757,10 @@ public sealed partial class GameServer
     /// a resume pose) opens the flight on an EVA with the suit at that pose instead of beside the ship — a derelict's
     /// boarder who fell out through its hull; the flight view is told that spot too. <paramref name="airlock"/> (#2723): the
     /// pilot only steps out through the airlock of the floating ship onto a spacewalk — the ship stays parked where it is,
-    /// so a docked friend visiting it may stay aboard (every other entry flies the ship and sends that visitor home).</summary>
+    /// so a docked friend visiting it may stay aboard (every other entry flies the ship and sends that visitor home).
+    /// <paramref name="fromAir"/> (#4790): the pilot climbs out of a planet's sky.</summary>
     public void EnterSpace(string playerId, bool skipLaunch = false, bool hyperjump = false, SpacePlayerPose? resume = null, bool wormhole = false,
-        SpacePlayerPose? evaStart = null, bool airlock = false)
+        SpacePlayerPose? evaStart = null, bool airlock = false, bool fromAir = false)
     {
         var session = FindSessionByPlayerId(playerId);
 
@@ -3266,8 +3267,7 @@ public sealed partial class GameServer
         // index on the ANCHOR body (PadOccupiedByOther matches index + location) and PlayerPad then trusted it,
         // stamping the first landing on a pad the pilot never claimed — including one a trader was parked on.
         // A pilot arriving in flight holds no pad; they claim one when they land, like every other arrival.
-        session.AssignedPadIndex = -1;
-        session.AssignedBasePad = null; // #3069: a base pad claim stays behind with the body too
+        session.HoldNoPad(); // #3069: a base pad claim stays behind with the body too
         SetCurrent(session);
         if (_ship is not null)
         {

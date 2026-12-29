@@ -34,6 +34,13 @@ namespace BlocksBeyondTheStars.Client
         private bool _impact;
         private Vector3 _spot;
 
+        /// <summary>#4793: the ship hangs <paramref name="drop"/> blocks over its place after a flight over the planet; the touchdown
+        /// is played from there.</summary>
+        public void ClaimAirTouchdown(float drop) => Game.Views.Entry?.BeginGround(drop);
+
+        /// <summary>#4793: starts the touchdown out of the air, without a cover. False when it cannot start (yet).</summary>
+        internal bool BeginAirTouchdown(float drop) => false;
+
         private bool BeginTouchdown()
         {
             var model = OwnLandedShip();
@@ -112,6 +119,7 @@ namespace BlocksBeyondTheStars.Client
             var pose = TransitionFlightPath.Touchdown(_stageTime, _drop);
             _stand.transform.SetPositionAndRotation(_restPos + new Vector3(pose.X, pose.Y, pose.Z), Quaternion.Euler(pose.RotX, 0f, pose.RotZ));
             DescentFx(t, pose.Y);
+            Game.Views.LandingGear?.FollowTouchdown(_stand.transform, _stageTime, DescendSeconds); // #4796
             if (t >= 1f && !_impact)
             {
                 Impact();
@@ -194,6 +202,7 @@ namespace BlocksBeyondTheStars.Client
             FxCamera.AddTrauma(0.32f);
             PadRumble.Landing(true);
             ClientAudio.Instance?.Cue("ship_touchdown", 0.95f);
+            Game.Views.LandingGear?.Touched();
         }
 
         private void FinishTouchdown()

@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[Бочка]",
   "ui.vega.act.EmoteWheel": "[Емоції]",
   "ui.vega.act.AdminMode": "[Панель адміна]",
+  "ui.vega.act.AirAscend": "[Вгору]",
+  "ui.vega.act.AirDescend": "[Вниз]",
   "ui.vega.next_key": "Продовжити · [{0}]",
   "ui.vega.next_pad": "Продовжити · {0}",
   "ui.vega.next_touch": "Продовжити · ДАЛІ ▶",

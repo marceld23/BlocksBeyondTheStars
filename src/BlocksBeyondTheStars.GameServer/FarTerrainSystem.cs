@@ -39,7 +39,7 @@ internal interface IFarTerrainHost : IServerHost
 /// Bounded three ways: tiles are built lazily and cached per world, a client may only ask for tiles within the far-view
 /// range of its own position, and a token bucket caps how many it gets per second.
 /// </summary>
-internal sealed class FarTerrainSystem
+internal sealed partial class FarTerrainSystem
 {
     /// <summary>The farthest tile centre (blocks, wrap-aware) a client may ask about: the largest far-view setting
     /// ("Maximum", 2048 since #3059) plus the streamed view (16 chunks) and a tile of slack — sent to the client as

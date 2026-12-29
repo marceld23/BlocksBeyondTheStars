@@ -227,8 +227,33 @@ public sealed partial class GameServer
         On<AdminReportAction>(map, (gs, s, m) => gs.HandleAdminReportAction(s, m)); // #3508
         On<CallAdminIntent>(map, (gs, s, m) => gs.HandleCallAdmin(s, m.Text)); // #3508 "Call an admin"
         On<PlayerReportIntent>(map, (gs, s, m) => gs.HandlePlayerReportIntent(s, m)); // #3508 (also the portal mirror)
+        AddFlightIntents(map);
         return map;
     }
+
+    /// <summary>Flying over a planet (#4790). A client that has not said the word for it is not heard.</summary>
+    private static void AddFlightIntents(Dictionary<Type, Action<GameServer, PlayerSession, object>> map)
+    {
+        OnFlight<EnterAtmosphereIntent>(map, (gs, s, m) => gs.HandleEnterAtmosphere(s, m));
+        OnFlight<CancelEntryIntent>(map, (gs, s, _) => gs.HandleCancelEntry(s));
+        OnFlight<EntryCoverClosedIntent>(map, (gs, s, _) => gs.HandleEntryCoverClosed(s));
+        OnFlight<LiftOffIntent>(map, (gs, s, _) => gs.HandleLiftOff(s));
+        OnFlight<FlightPoseIntent>(map, (gs, s, m) => gs.HandleFlightPose(s, m));
+        OnFlight<LandHereIntent>(map, (gs, s, m) => gs.HandleLandHere(s, m));
+        OnFlight<PadApproachIntent>(map, (gs, s, m) => gs.HandlePadApproach(s, m));
+        OnFlight<ClimbToOrbitIntent>(map, (gs, s, m) => gs.HandleClimbToOrbit(s, m));
+        OnFlight<AtmosphereApproachIntent>(map, (gs, s, m) => gs.HandleAtmosphereApproach(s, m));
+    }
+
+    private static void OnFlight<T>(Dictionary<Type, Action<GameServer, PlayerSession, object>> map, Action<GameServer, PlayerSession, T> handler)
+        where T : class
+        => On<T>(map, (server, session, message) =>
+        {
+            if (session.SupportsAtmosphereFlight)
+            {
+                handler(server, session, message);
+            }
+        });
 
     private void HandleSelectHotbar(PlayerSession session, SelectHotbarIntent hotbar)
     {

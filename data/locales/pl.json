@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[Beczka]",
   "ui.vega.act.EmoteWheel": "[Emocje]",
   "ui.vega.act.AdminMode": "[Widok admina]",
+  "ui.vega.act.AirAscend": "[Góra]",
+  "ui.vega.act.AirDescend": "[Dół]",
   "ui.vega.next_key": "Kontynuuj · [{0}]",
   "ui.vega.next_pad": "Kontynuuj · {0}",
   "ui.vega.next_touch": "Kontynuuj · DALEJ ▶",

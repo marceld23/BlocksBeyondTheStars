@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[バレルロール]",
   "ui.vega.act.EmoteWheel": "[エモート]",
   "ui.vega.act.AdminMode": "[管理者ビュー]",
+  "ui.vega.act.AirAscend": "[上]",
+  "ui.vega.act.AirDescend": "[下]",
   "ui.vega.next_key": "続ける · [{0}]",
   "ui.vega.next_pad": "続ける · {0}",
   "ui.vega.next_touch": "続ける · 次 ▶",

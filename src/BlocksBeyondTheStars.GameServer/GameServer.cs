@@ -1284,8 +1284,7 @@ public sealed partial class GameServer
                 return;
             }
 
-            int heldPad = session.AssignedPadIndex; // AllowNormalTravel claims the destination's pad up front
-            var heldBasePad = session.AssignedBasePad; // … or a base pad (#3069)
+            var held = session.Claim; // AllowNormalTravel claims the destination's pad up front
             if (!AllowNormalTravel(session, intent, quickTravel))
             {
                 return;
@@ -1295,8 +1294,7 @@ public sealed partial class GameServer
                 PadCellOf(intent.HasPadCell, intent.PadCellX, intent.PadCellY, intent.PadCellZ));
             if (!session.Transit.AutomaticTransit)
             {
-                session.AssignedPadIndex = heldPad; // the take-off was refused — the ship still stands on its old pad
-                session.AssignedBasePad = heldBasePad;
+                session.Claim = held; // the take-off was refused — the ship still stands at its old place
             }
 
             return; // the transit path handles the travel, so the caller must not continue to land on it
@@ -1531,16 +1529,21 @@ public sealed partial class GameServer
     /// released — the next <c>PlayerPad</c> call then hands out the first free one, as before this existed.</summary>
     private void RestoreLandingPad(PlayerSession session)
     {
+        if (session.AssignedFreeSpot is { } spot && string.Equals(spot.BodyId, session.CurrentLocationId, System.StringComparison.Ordinal))
+        {
+            return; // #4795: a free spot is no pad to validate — placing the ship checks it again
+        }
+
         if (session.AssignedBasePad is { } baseCell)
         {
             // #3069: a base pad held when the player left — kept while it still stands and nobody else holds it.
             if (BasePadAt(session.CurrentLocationId, baseCell) is null || BasePadHolderName(session.CurrentLocationId, baseCell, session.State.PlayerId) is not null)
             {
-                session.AssignedBasePad = null;
+                session.HoldNoPad();
             }
             else
             {
-                session.AssignedPadIndex = -1;
+                session.HoldBasePad(baseCell);
                 return;
             }
         }
@@ -1558,7 +1561,7 @@ public sealed partial class GameServer
 
         if (idx >= _landingPads.Count || PadOccupiedByOther(session.CurrentLocationId, idx, session.State.PlayerId))
         {
-            session.AssignedPadIndex = -1;
+            session.HoldNoPad();
             return;
         }
 
@@ -1569,7 +1572,7 @@ public sealed partial class GameServer
             int better = PreferredFreePadIndex(session.CurrentLocationId, _landingPads, session.State.PlayerId);
             if (better >= 0 && !_landingPads[better].Molten)
             {
-                session.AssignedPadIndex = -1;
+                session.HoldNoPad();
             }
         }
     }
@@ -1770,6 +1773,7 @@ public sealed partial class GameServer
         SaveAll();
         FinishBackups(); // #2223: a backup still being written gets a moment to complete (it reads; the flush below wants no reader)
         _repo.Flush();
+        _bodyPrewarmSystem.Dispose(); // #4789: its background thread stops
         _chunkGenPool?.Dispose(); // #1817: release the worker threads
         _transport.Stop();
         _log.Info("Server stopped and world saved.");
@@ -4368,6 +4372,7 @@ public sealed partial class GameServer
             TerrainStartBody = _startBodyId, // #4550: its landscape rolls differently
             ContentFingerprint = _content.BlockFingerprint, // #2222: the client checks it against its own
             AdminCallSupported = !SinglePlayerServer, // #3508: the client offers "Call an admin" only then — never in singleplayer (#3638)
+            AtmosphereFlightSupported = Rules.FreeSpaceFlight, // #4790: the client offers the dive and the own take-off only then
             LocationId = state.CurrentLocationId, // generation 48: the client builds the world's colour harmony from the body's id
         });
         session.AnnouncedWorldId = WorldIdOf(state.CurrentLocationId); // #2117

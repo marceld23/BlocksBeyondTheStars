@@ -383,6 +383,11 @@ namespace BlocksBeyondTheStars.Client
 
             if (Game.InSpace && !_active)
             {
+                if (Game.Views.Entry is { HoldsSpaceView: true }) // #4793: a climb opens the view once its clouds are closed
+                {
+                    return;
+                }
+
                 // #3141/#3142: a launch first lifts off on the real surface (or closes the station's hangar doors); the
                 // flight view opens behind the cover once that has played.
                 if (Transitions != null && Transitions.ClaimDeparture())
@@ -459,9 +464,10 @@ namespace BlocksBeyondTheStars.Client
             if (!Game.InSpace && !Game.AwaitingRespawnConfirm)
             {
                 _descentAwaitingServer = false; // #3152: a descent started on the pad pick may finish now
-                if (_hyperjumping || _phase == Phase.Boarding || _enteringInterior || _shipDestroyed)
+                if (_hyperjumping || _phase == Phase.Boarding || _enteringInterior || _shipDestroyed
+                    || Game.Views.Entry is { OwnsSpaceExit: true })
                 {
-                    Exit(); // jump / station dock / stepping inside the ship / ship blown up: no landing descent
+                    Exit(); // jump / station dock / stepping inside the ship / ship blown up / a dive (#4793): no landing descent
                     return;
                 }
 

@@ -158,7 +158,7 @@
   "story.tutorial.b5.research.hint": "Am günstigsten ist das Malwerkzeug: 4 Beeren und 1 Eisenplatte. Erforsche es an deinem eigenen Cockpit.",
   "story.tutorial.b5.fragments.start": "Größere Baupläne brauchen auch Datenfragmente. Du findest sie in Datenspeichern, Wracks und Ruinen.",
 
-  "story.tutorial.b6.launch.start": "Zeit zum Fliegen! Geh ins Cockpit deines Schiffs, drück {key:Interact} und wähl „Starten“.",
+  "story.tutorial.b6.launch.start": "Zeit zum Fliegen! Geh ins Cockpit deines Schiffs, drück {key:Interact} und wähl „In den Orbit“.",
   "story.tutorial.b6.launch.chip": "Starte ins All",
   "story.tutorial.b6.fly.start": "Steuern: {key:Move} und {key:Look}. Die Karte ({key:FlightMap}) setzt Wegpunkte. Flieg ein Stück.",
   "story.tutorial.b6.fly.chip": "Flieg ein Stück",

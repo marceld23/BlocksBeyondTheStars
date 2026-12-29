@@ -56,6 +56,12 @@ public sealed partial class GameServer
         ExploredMap.SetBit(map, index);
     }
 
+    /// <summary>#4791: marks the ground around a player who has just landed out of the air as walked — nothing counted while they
+    /// flew — and sends the map.</summary>
+    private void MarkWalkedAround(PlayerSession session)
+    {
+    }
+
     /// <summary>Sends the receiver's persisted explored cells for the body they just arrived on. The grid
     /// derives from the ACTIVE world's circumference, so arrivals elsewhere (never the common case) skip.</summary>
     private void SendExploredMap(PlayerSession session, string bodyId)

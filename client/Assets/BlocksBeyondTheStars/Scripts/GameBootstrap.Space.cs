@@ -114,8 +114,9 @@ namespace BlocksBeyondTheStars.Client
             && LandedShipBoundsAt(Mathf.FloorToInt(PlayerPosition.x), Mathf.FloorToInt(PlayerPosition.y), Mathf.FloorToInt(PlayerPosition.z), out _) is { } hull
             && hull.OpenCockpit(Content);
 
-        /// <summary>#4784: aboard and under a roof. What light, weather and sound ask; who gives the air is <see cref="Aboard"/>.</summary>
-        public bool InCabin => ShipShelter.InCabin(Aboard, InOpenCockpit);
+        /// <summary>#4784: aboard and under a roof. What light, weather and sound ask; who gives the air is <see cref="Aboard"/>.
+        /// A pilot over a planet is out in its light and weather.</summary>
+        public bool InCabin => ShipShelter.InCabin(Aboard, InOpenCockpit || Airborne);
 
         /// <summary>True when a parked ship's bounding box roofs this column above the given height — a cheap
         /// cover test so weather treats ship roofs like solid cover without scanning cells. A ship with an open cockpit
@@ -316,6 +317,7 @@ namespace BlocksBeyondTheStars.Client
                         Origin = new Vector3i(m.OriginX, m.OriginY, m.OriginZ),
                         Hull = m.Hull,
                         Width = m.Width, Height = m.Height, Length = m.Length,
+                        GearLegs = m.GearLegs, GearCells = m.GearCells, GearLadder = m.GearLadder,
                     };
                     bool hasTint = m.Tint != null && m.Tint.Length == m.Block.Length;
                     bool hasGlow = m.Glow != null && m.Glow.Length == m.Block.Length;

@@ -158,7 +158,7 @@
   "story.tutorial.b5.research.hint": "The cheapest is the Paint Tool: 4 berries and 1 iron plate. Research it at your own cockpit.",
   "story.tutorial.b5.fragments.start": "Bigger blueprints also need data fragments. You find them in data caches, wrecks and ruins.",
 
-  "story.tutorial.b6.launch.start": "Time to fly! Go to your ship's cockpit, press {key:Interact} and choose Launch.",
+  "story.tutorial.b6.launch.start": "Time to fly! Go to your ship's cockpit, press {key:Interact} and choose “Into orbit”.",
   "story.tutorial.b6.launch.chip": "Launch into space",
   "story.tutorial.b6.fly.start": "Steer with {key:Move} and {key:Look}. The chart ({key:FlightMap}) sets waypoints. Fly a little way.",
   "story.tutorial.b6.fly.chip": "Fly a little way",

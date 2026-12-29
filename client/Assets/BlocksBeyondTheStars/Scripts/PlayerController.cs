@@ -255,6 +255,12 @@ namespace BlocksBeyondTheStars.Client
             TakeServerSnaps(); // travel, the first spawn, a respawn, a set-down off a train
             TickRest(); // #2823: before any early return — a snap above, the flight view or a cutscene ends the rest
 
+            // #4794: over a planet the ship owns the frame; it stands before the holds below, so no change of world stops it.
+            if (Game != null && Game.Views.AirFlight is { } air && air.RunFrame())
+            {
+                return;
+            }
+
             if (!_spawned && Game != null) // the server has not told us where we are yet
             {
                 HoldBeforeSpawn();
@@ -274,15 +280,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            // #2129: aboard a train the body is a child of the moving wagon. Physics.autoSyncTransforms is off in this
-            // project, so CharacterController.Move starts from the last SIMULATED position and would throw away the
-            // wagon's motion since the last physics step — the rider drifted to the rear and fell out. Sync the moved
-            // wagon (its floor collider and our body) into physics before anything below moves us, the menu branch
-            // (the cab panel) included. TrainView runs earlier in the frame, so the wagons are already posed.
-            if (_train.Frame != null)
-            {
-                Physics.SyncTransforms();
-            }
+            SyncWagonIntoPhysics(); // before anything below moves us, the menu branch (the cab panel) included
 
             if (ControlModeOwnsFrame()) // a menu, the speeder, a train seat or its interact, a chair, a bed
             {
@@ -304,6 +302,18 @@ namespace BlocksBeyondTheStars.Client
             OnFootFrame();
         }
 
+        /// <summary>#2129: aboard a train the body is a child of the moving wagon. Physics.autoSyncTransforms is off in this
+        /// project, so CharacterController.Move starts from the last SIMULATED position and would throw away the wagon's motion
+        /// since the last physics step — the rider drifted to the rear and fell out. TrainView runs earlier in the frame, so
+        /// the wagons are already posed.</summary>
+        private void SyncWagonIntoPhysics()
+        {
+            if (_train.Frame != null)
+            {
+                Physics.SyncTransforms();
+            }
+        }
+
         /// <summary>The server's snaps, read once a frame before anything else moves the body: a travel re-runs the spawn
         /// snap, the first spawn and a respawn start the settle freeze, and a set-down off a train moves the body plainly.</summary>
         private void TakeServerSnaps()
@@ -315,6 +325,11 @@ namespace BlocksBeyondTheStars.Client
                 _spawned = false;
                 _settling = false;
                 _awaitingFloor = false;
+            }
+
+            if (TakeAirArrival())
+            {
+                return;
             }
 
             // Snap to the server's authoritative spawn once it is known, then take over.
@@ -522,7 +537,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A panel, the chat, a cinematic, a cutscene or the on-screen keyboard freezes on-foot control this frame
         /// (<see cref="ControlFreeze"/>). Callers check <c>Game</c> first.</summary>
-        private bool ControlFrozenByUi
+        internal bool ControlFrozenByUi
             => ControlFreeze.Frozen(Game.MenuOpen, Game.ChatTyping, Game.CinematicCameraActive, GameBootstrap.CutsceneActive,
                 OnScreenKeyboardUi.IsOpen);
 
@@ -541,7 +556,7 @@ namespace BlocksBeyondTheStars.Client
             UpdateJetpack(false);
             // #3509: an observer (the invisible admin mode with its panel open) hovers — its controller is off for the
             // noclip flight, and gravity has nothing to move.
-            if (string.IsNullOrEmpty(Game.InSpeeder) && _seatCell is null && _restCell is null && !Game.Spectating)
+            if (!Game.InVehicle && _seatCell is null && _restCell is null && !Game.Spectating)
             {
                 StepGiantRide(); // #3467: a giant's back keeps carrying you while the inventory is open
                 ApplyGravityOnly(); // seated: the controller is disabled and the chair holds us anyway; resting: we stand still

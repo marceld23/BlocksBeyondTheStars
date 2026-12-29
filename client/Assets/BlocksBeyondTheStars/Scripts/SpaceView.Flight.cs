@@ -179,6 +179,12 @@ namespace BlocksBeyondTheStars.Client
             }
 
             CruiseBeforeTheGates(); // the keep-alive, the visit and the target lock — behind a menu too
+            if (Game.Views.Entry is { OwnsFlight: true }) // #4793: the dive flies the ship down
+            {
+                EntryFly();
+                return;
+            }
+
             if (!FlightInputAllowed || _visitWait >= 0f)
             {
                 return;
@@ -205,17 +211,14 @@ namespace BlocksBeyondTheStars.Client
             }
             else
             {
-                _yaw += InputMap.LookX() * LookSpeed * _shipTurnMul;
-                _pitch = Mathf.Clamp(_pitch - InputMap.LookY() * LookSpeed * _shipTurnMul, -80f, 80f);
+                TurnByHand();
                 fwd = CaptureForward();
                 strafe = InputMap.MoveXRaw(); // raw: the ship's own spool-up shapes the motion (SpaceView.Feel.cs)
             }
 
             if (driveDown)
             {
-                // #4155: no thrust and no boost (it needs thrust) — the ship drifts: the thrust it had runs down as for a
-                // let-go stick, and it may still turn.
-                fwd = 0f;
+                fwd = 0f; // #4155: no thrust and no boost (it needs thrust); the ship drifts, slows down and may still turn
                 strafe = 0f;
             }
 
@@ -227,6 +230,12 @@ namespace BlocksBeyondTheStars.Client
             CruiseInteractKey();
             SelectShipSystem();
             UseShipSystem();
+        }
+
+        private void TurnByHand()
+        {
+            _yaw += InputMap.LookX() * LookSpeed * _shipTurnMul;
+            _pitch = Mathf.Clamp(_pitch - InputMap.LookY() * LookSpeed * _shipTurnMul, -80f, 80f);
         }
 
         /// <summary>The part of the cruise frame that runs before the input gates, behind a menu, the chooser or a prompt too.</summary>
@@ -432,6 +441,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 pos = pos.normalized * FlightClamp;
             }
+
+            Game.Views.DiveRing?.Note(this, pos, fwd); // #4797: pushing on against a planet leads into it
 
             // Keep-out: never let the ship penetrate a body — push it back out to the sphere surface, so it
             // slides around the planet instead of flying in. This is the "auto-adjust the flight direction"

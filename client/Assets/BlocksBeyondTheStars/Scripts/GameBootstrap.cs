@@ -598,6 +598,7 @@ namespace BlocksBeyondTheStars.Client
                         Network.TalksWithRobot = true;
                         // #3904: this client can show the other side (the grey grade, the gate, the sound layer) — otherside1.
                         Network.ShowsOtherSide = true;
+                        Network.FliesOverPlanets = true; // #4790: dives, flies over planets and draws the others who do — atmosflight1
                         // #3021 "My festivals": the selection rides on the join, so the join's own greeting already follows it.
                         Network.FestivalPreset = (int)FestivalMood.Preset(Settings);
                         Network.FestivalCustom = FestivalMood.Custom(Settings);
@@ -679,6 +680,8 @@ namespace BlocksBeyondTheStars.Client
         {
             LocationName = string.IsNullOrEmpty(m.SystemName) ? m.PlanetName : $"{m.SystemName} · {m.PlanetName}";
             LocationId = m.LocationId ?? string.Empty; // generation 48: the colour harmony hashes the body's id
+            Air.OnWorldReset(m.Airborne);
+            World.Measure.Reset(m.Airborne);
             // #2725: a docked friend's ship interior names its owner — we walk in it as a guest; every other world clears it.
             _space.OnWorldReset(m.ShipOwnerId);
             EntityClock.Reset(); // #2665: a world change may mean another server clock (a hosted world, a reconnect)
@@ -750,7 +753,20 @@ namespace BlocksBeyondTheStars.Client
             _connectivity.Clear(); // #1823
             _walkVisible.Clear();
             _visibilityDirty = true;
-            FarView?.ResetWorld(); // #1820: the new world's info + tiles arrive after this reset
+            if (Views.FarLand is { } land)
+            {
+                land.OnWorldReset(LocationId); // #4792: the land built ahead during the approach takes over, or the far view starts anew
+            }
+            else
+            {
+                FarView?.ResetWorld(); // #1820: the new world's info + tiles arrive after this reset
+            }
+
+            if (!m.Airborne)
+            {
+                Views.Entry?.TurnBack();
+            }
+
             World.Clear();
             GameLook.LatchWorldTier(); // #3946: the new world's light index takes the emitters' reach of the current preset
             RetireAllChunkArrays(); // #3579: the old world's block arrays go back to the pool, not stay referenced until the menu

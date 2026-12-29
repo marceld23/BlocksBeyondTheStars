@@ -94,6 +94,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickFestivals", TickFestivals), // #3001: the real-world calendar, checked every 30 s; a change re-sends the rules
             TickStep.Dt("TickSpace", TickSpace), // space instances are keyed by location and handle their own players
             TickStep.Dt("Transits", TickTransits), // #1614: per player, wherever they fly
+            TickStep.Dt("AtmosphereEntries", TickAtmosphereEntries), // #4790: pilots in space whose world below is loading
             TickStep.Dt("SpaceEnemyEncounters", TickSpaceEnemyEncounters), // #2971: the Codex's enemies met in space (1 Hz; sets the ground beat)
         };
     }
@@ -115,6 +116,8 @@ public sealed partial class GameServer
             TickStep.Dt("TickGuardianGiants", TickGuardianGiants), // #3676: found, stir, wake (1–4 Hz); an awake giant's fight at full rate
             TickStep.Dt("TickBandits", TickBandits),
             TickStep.Plain("TickEnemyEncounters", TickEnemyEncounters), // #2971: the Codex's enemies met on the ground (1 Hz)
+            TickStep.Dt("TickAtmosphereFlight", TickAtmosphereFlight), // #4790: who flies over this world, the landing ring, reserved pads
+            TickStep.Dt("TickAirMap", TickAirMap), // #4800: the map uncovers under a flying ship (1 Hz)
             TickStep.Dt("TickPresence", TickPresence),
             TickStep.Dt("TickMarkerPings", TickMarkerPings), // expire "look here" pings (#1217)
             TickStep.Dt("TickFluids", TickFluids),
@@ -193,6 +196,8 @@ public sealed partial class GameServer
         return new TickStep[]
         {
             TickStep.Plain("DerelictSpacewalks", TickDerelictSpacewalks), // #2636: boarders the void check found outside a derelict's hull step out (a world change, so after the loop)
+            TickStep.Dt("BodyPrewarm", TickBodyPrewarm), // #4789: bodies calculated ahead of time, in slices
+            TickStep.Dt("WorldLoad", TickWorldLoad), // #4789: one world loads in steps — after the loop, so no world is in the middle of its tick
             TickStep.Dt("DerivedDeltas", TickDerivedDeltas), // #3613: the giant wrecks' changes, written coalesced (at most once a second)
             TickStep.Dt("TickPvp", TickPvp), // #2972: whom each player may hit, duel timeouts, spawn protection (1 Hz)
             TickStep.Dt("ShipVisits", TickShipVisits), // #2723: guests who walked out go home; the 1 Hz check of every docking visit

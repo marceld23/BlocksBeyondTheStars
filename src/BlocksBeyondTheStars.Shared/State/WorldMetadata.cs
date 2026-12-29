@@ -444,6 +444,11 @@ public sealed class WorldMetadata
     /// Written when one falls, never removed. Additive: an older build drops it, a missing list means "every post is
     /// guarded".</summary>
     public System.Collections.Generic.List<string> ArchiveGuardsDefeated { get; set; } = new();
+
+    /// <summary>#4789: the bodies whose world is being built for the first time right now — a record found at the start of the
+    /// server means that load was cut off, and what it wrote is removed again. Null or empty = none. Additive: an older build drops
+    /// it.</summary>
+    public System.Collections.Generic.List<UnfinishedBodyRecord>? UnfinishedBodies { get; set; }
 }
 
 /// <summary>#2716: a base resident who left (<see cref="WorldMetadata.RetiredBaseResidents"/>): where they lived and who they

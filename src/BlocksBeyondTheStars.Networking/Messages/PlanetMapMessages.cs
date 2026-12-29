@@ -18,7 +18,10 @@ public sealed class ExploredMapData
 /// <summary>A point of interest on the current planet (for the world map): settlement, wreck, …</summary>
 public sealed class NetPoi
 {
-    public string Type { get; set; } = string.Empty; // settlement / settlement_ruin / wreck / landing
+    /// <summary>settlement / settlement_ruin / wreck / landing … #4800, only to clients that know flights over planets: <c>unknown</c>
+    /// = a place seen from the air (<see cref="Name"/> is empty), <c>place</c> = one the player has been to (<see cref="Name"/> = its
+    /// kind in the player's language, <see cref="State"/> = the kind).</summary>
+    public string Type { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public float X { get; set; }
     public float Z { get; set; }

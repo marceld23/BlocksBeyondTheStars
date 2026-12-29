@@ -110,7 +110,7 @@ namespace BlocksBeyondTheStars.Client
             new Entry(InputAction.SpeederRefuel, u => u.Driving && u.Game.DrivenSpeeder.FuelMax > 0.01f), // a boat has no cell (#1215)
         };
 
-        private bool OnFoot => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder == null && !Game.Spectating;
+        private bool OnFoot => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder == null && !Game.Airborne && !Game.Spectating;
         private bool Piloting => Game != null && Game.SpaceViewActive && !Game.InEva;
         private bool Eva => Game != null && Game.SpaceViewActive && Game.InEva;
         private bool Driving => Game != null && !Game.SpaceViewActive && Game.DrivenSpeeder != null;

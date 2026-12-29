@@ -1241,7 +1241,7 @@ namespace BlocksBeyondTheStars.Client
             s.Falling = Game.PlayerVerticalVelocity < FallingSpeed && !Game.Aboard;
             s.Climbing = Player != null && Player.ClimbingWall;
             s.HeadUnderwater = Player != null && Player.IsHeadUnderwater();
-            s.InVehicle = !string.IsNullOrEmpty(Game.InSpeeder) || !string.IsNullOrEmpty(Game.InTrain);
+            s.InVehicle = Game.InVehicle || !string.IsNullOrEmpty(Game.InTrain);
             s.InEva = Game.InEva;
             s.PilotingInSpace = Game.SpaceViewActive && !Game.SpaceAutomaticTransit;
             s.Warping = WormholeTransitFx.Busy || Game.SpaceAutomaticTransit;

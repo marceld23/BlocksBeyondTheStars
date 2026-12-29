@@ -115,8 +115,7 @@ internal sealed class ObserverSystem
             _host.RemoveLandedShip(session);        // the parked ship object leaves with its (now invisible) owner
         }
 
-        session.AssignedPadIndex = -1;        // release the landing pad: pads are communal and finite
-        session.AssignedBasePad = null;       // #3069: and a base pad
+        session.HoldNoPad();                  // release the landing pad: pads are communal and finite (#3069: a base pad too)
         _host.BroadcastToWorld(new PlayerLeft { PlayerId = p.PlayerId }); // clients drop the avatar they can see
         _host.BroadcastLandingPads(); // the released pad is free again — everyone's map must show it (#1020)
         // Pets and deployed speeders despawn on the next reconcile tick — ReconcileCompanions/ReconcileSpeeders

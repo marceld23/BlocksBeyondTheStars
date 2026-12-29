@@ -18,6 +18,9 @@ public static class FixedSystemRules
     /// <summary>The Guardian finale's system id — reserved, never a fixed system's.</summary>
     public const string GuardianSystemId = "guardian_finale";
 
+    /// <summary>The one landable body of the Guardian finale's system: the Guardian core.</summary>
+    public const string GuardianCoreBodyId = "guardian_finale-core";
+
     /// <summary>The smallest fixed circumference (a small rock).</summary>
     public const int MinCircumference = 256;
 

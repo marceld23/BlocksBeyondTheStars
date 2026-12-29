@@ -21,6 +21,16 @@ namespace BlocksBeyondTheStars.Client
         public Vector3i Origin;       // world cell of the structure-local origin (0,0,0)
         public int Hull;              // owner hull paint (0xRRGGBB; 0 = default steel)
         public int Width, Height, Length;
+
+        /// <summary>#4796: the struts, four numbers a leg in ship-local cells: x, z, top y, length.</summary>
+        public int[] GearLegs = System.Array.Empty<int>();
+
+        /// <summary>#4796: the ramp or the ladder, five numbers a cell in ship-local cells: x, y, z, shape, yaw.</summary>
+        public int[] GearCells = System.Array.Empty<int>();
+
+        /// <summary>#4796: <see cref="GearCells"/> is a ladder, not a ramp.</summary>
+        public bool GearLadder;
+
         public readonly Dictionary<Vector3i, BlockId> Cells = new();
 
         /// <summary>Authored per-voxel dye/glow (0xRRGGBB each) + packed shape+orientation, parallel to

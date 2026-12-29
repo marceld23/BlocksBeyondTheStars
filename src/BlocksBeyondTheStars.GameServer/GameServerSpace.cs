@@ -69,6 +69,10 @@ public sealed partial class GameServer
         /// centre is the pad block's cell and <see cref="CenterY"/> its height (the ship's floor stands one above).</summary>
         public bool BasePad;
 
+        /// <summary>A spot a pilot chose in open land (#4795): <see cref="Index"/> is -1 and <see cref="CenterY"/> the deck
+        /// height, one below the hull — the ship stands on legs there.</summary>
+        public bool FreeSpot;
+
         /// <summary>A field-for-field copy (#4300): the process-wide pad results hand every server pads of its own.</summary>
         public LandingPad Copy() => (LandingPad)MemberwiseClone();
     }
@@ -612,6 +616,11 @@ public sealed partial class GameServer
             return baseGround; // #3069: a base pad's ground is the pad block the player set
         }
 
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: a free spot's deck height was settled when the ship was placed
+        }
+
         // An islet pad's ground is the raised mound the generator built, not the noise seabed under it (#1453).
         foreach (var pad in _landingPads)
         {
@@ -640,6 +649,11 @@ public sealed partial class GameServer
         if (BasePadGroundAt(cx, cz) is int baseGround)
         {
             return baseGround; // #3069: the ship stands on the pad block — the square above it is kept clear
+        }
+
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: nothing to look for — the legs carry the ship over its ground
         }
 
         const int r = 4;
@@ -1195,7 +1209,7 @@ public sealed partial class GameServer
                 idx = 0; // overflow: the body is full but an initial spawn must still place the player
             }
 
-            session.AssignedPadIndex = idx;
+            session.HoldPad(idx);
         }
 
         return _landingPads[idx];
@@ -1252,14 +1266,14 @@ public sealed partial class GameServer
             return false;
         }
 
-        session.AssignedPadIndex = chosen;
-        session.AssignedBasePad = null; // a communal pad replaces a base pad held before (#3069)
+        session.HoldPad(chosen); // a communal pad replaces a base pad held before (#3069)
         return true;
     }
 
     /// <summary>Sets a player (and re-stamps their ship) down on the pad they claimed, on the body they're already
-    /// on — used when landing back on the current body (the cross-body case goes through travel).</summary>
-    private void RelocateToAssignedPad(PlayerSession session)
+    /// on — used when landing back on the current body (the cross-body case goes through travel).
+    /// <paramref name="fromAir"/> (#4790): the pilot lands out of this world's sky.</summary>
+    private void RelocateToAssignedPad(PlayerSession session, bool fromAir = false)
     {
         SetActiveWorld(session.CurrentLocationId);
         SetCurrent(session);

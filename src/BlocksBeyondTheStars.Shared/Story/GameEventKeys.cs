@@ -607,6 +607,28 @@ public static class GameEventKeys
     /// gate and world. Arg: the crack's id.</summary>
     public const string CrackMended = "crack:mended";
 
+    /// <summary>#4790: the player dived from space into the atmosphere of a body and flies over it now. Arg: the body id.</summary>
+    public const string AirEntered = "air:entered";
+
+    /// <summary>#4790: the player took off with the parked ship and flies it by hand over the planet. Arg: the body id.</summary>
+    public const string AirLiftOff = "air:liftoff";
+
+    /// <summary>#4790: the player landed the ship from a flight over a planet. Arg: <see cref="AirLandedFree"/> (open ground),
+    /// <see cref="AirLandedPad"/> (a landing pad) or <see cref="AirLandedBase"/> (the pad of a base).</summary>
+    public const string AirLanded = "air:landed";
+
+    /// <summary>The <see cref="AirLanded"/> argument of a landing on open ground.</summary>
+    public const string AirLandedFree = "free";
+
+    /// <summary>The <see cref="AirLanded"/> argument of a landing on one of the body's landing pads.</summary>
+    public const string AirLandedPad = "pad";
+
+    /// <summary>The <see cref="AirLanded"/> argument of a landing on a player-built base pad.</summary>
+    public const string AirLandedBase = "base";
+
+    /// <summary>#4790: the player climbed from a flight over a planet into orbit. Arg: the body id.</summary>
+    public const string AirClimbed = "air:climbed";
+
     /// <summary>Prefix of a client teaching flag (<c>ui:menu_open</c>, synthesis §3.6). Allowed only in a player pack's
     /// step objective — never in a condition — and never persisted. Raised by the server when the client reports a UI
     /// moment (<c>UiTutorialEvent</c>, #2469; the ids are <see cref="UiEvents"/>).</summary>
@@ -711,6 +733,7 @@ public static class GameEventKeys
             RunePlayed, MelodySolved, DiscDecoded, DiscInserted, ChamberOpened, EchoQuestioned, DialogDone,
             SpsTowerFound, SpsTowerLit, CapsuleOpened, CruiserDefeated, CruiserBoarded, EchoFreed,
             OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended, IncidentDone, ArrestAny,
+            AirEntered, AirLiftOff, AirLanded, AirClimbed,
         };
         foreach (string circuitEvent in new[]
                  {

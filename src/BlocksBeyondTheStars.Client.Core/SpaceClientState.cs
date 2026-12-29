@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.AirFlight;
 using BlocksBeyondTheStars.Networking.Messages;
 
 namespace BlocksBeyondTheStars.Client
@@ -22,6 +23,9 @@ namespace BlocksBeyondTheStars.Client
 
         // OTHER players' voxel ship designs (Kind "ship_remote", Id "ship:<playerId>"), cached per pilot.
         private readonly Dictionary<string, SpaceShipDesign> _remoteShipDesigns = new Dictionary<string, SpaceShipDesign>();
+
+        /// <summary>#4794: the flight over a planet. It is no space flight, but it begins and ends in one, and it lives as long.</summary>
+        public AirborneClientState Air { get; } = new AirborneClientState();
 
         public ShipCombatStatus? ShipCombat { get; private set; }
 

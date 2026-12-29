@@ -344,8 +344,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        session.AssignedBasePad = cell;
-        session.AssignedPadIndex = -1;
+        session.HoldBasePad(cell);
         return true;
     }
 
@@ -381,7 +380,7 @@ public sealed partial class GameServer
         var pad = BasePadAt(_world.LocationId, cell);
         if (pad is null || BasePadHolderName(pad.Planet, cell, session.State.PlayerId) is not null)
         {
-            session.AssignedBasePad = null;
+            session.HoldNoPad();
             return null;
         }
 

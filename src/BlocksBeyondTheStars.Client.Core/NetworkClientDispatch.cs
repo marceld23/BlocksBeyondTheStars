@@ -304,6 +304,7 @@ namespace BlocksBeyondTheStars.Client
             On<PosterList>(map, (c, m) => c.PosterListReceived?.Invoke(m)); // #4143 photo posters
             On<PosterAdded>(map, (c, m) => c.PosterAddedReceived?.Invoke(m));
             On<PosterRemoved>(map, (c, m) => c.PosterRemovedReceived?.Invoke(m));
+            AddAirFlightHandlers(map); // #4790 flying over planets
             return map;
         }
 

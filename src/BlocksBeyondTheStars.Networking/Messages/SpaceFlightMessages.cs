@@ -176,6 +176,10 @@ public sealed class SpaceState
     /// space (e.g. taking the helm again from inside the ship), so there is no launch from a surface.</summary>
     public bool SkipLaunch { get; set; }
 
+    /// <summary>#4790: this flight was opened by a climb from a flight over the planet; always together with
+    /// <see cref="SkipLaunch"/>. Additive; an older client ignores it.</summary>
+    public bool FromAir { get; set; }
+
     /// <summary>True when the player arrived in this flight via a hyperjump into a new star system — the
     /// client plays the warp VFX as the view opens (there is no surface take-off).</summary>
     public bool Hyperjump { get; set; }

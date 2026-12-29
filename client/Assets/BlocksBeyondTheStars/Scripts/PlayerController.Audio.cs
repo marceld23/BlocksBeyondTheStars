@@ -208,7 +208,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool atHead = Game != null && (ThirdPerson || !string.IsNullOrEmpty(Game.InSpeeder))
+            bool atHead = Game != null && (ThirdPerson || Game.InVehicle)
                 && !Game.SpaceViewActive && !Game.CinematicCameraActive && !GameBootstrap.CutsceneActive
                 && Camera.transform.parent == transform;
             if (atHead)

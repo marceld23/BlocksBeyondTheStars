@@ -238,7 +238,7 @@ namespace BlocksBeyondTheStars.Client
         /// solid block (a wall in front hides them). A trader in trading reach offers "trade or talk?".</summary>
         private void GatherAimedNpcFact()
         {
-            if (Camera == null || !string.IsNullOrEmpty(Game.InSpeeder))
+            if (Camera == null || Game.InVehicle)
             {
                 return;
             }
@@ -268,7 +268,7 @@ namespace BlocksBeyondTheStars.Client
         /// before any solid block (like a person, <see cref="GatherAimedNpcFact"/>). Another player's robot is no target.</summary>
         private void GatherAimedCompanionFact()
         {
-            if (Camera == null || !string.IsNullOrEmpty(Game.InSpeeder))
+            if (Camera == null || Game.InVehicle)
             {
                 return;
             }

@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[Yuvarlanma]",
   "ui.vega.act.EmoteWheel": "[İfadeler]",
   "ui.vega.act.AdminMode": "[Yönetici görünümü]",
+  "ui.vega.act.AirAscend": "[Yukarı]",
+  "ui.vega.act.AirDescend": "[Aşağı]",
   "ui.vega.next_key": "Devam et · [{0}]",
   "ui.vega.next_pad": "Devam et · {0}",
   "ui.vega.next_touch": "Devam et · İLERİ ▶",

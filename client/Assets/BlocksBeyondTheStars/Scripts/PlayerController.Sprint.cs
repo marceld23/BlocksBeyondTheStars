@@ -80,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
         private bool SprintAllowedHere(bool inWater, bool onLadder)
             => Game != null && !Game.Spectating && !onLadder && !_crouched && !_flying && !_climbing && !_pullingUp
                && !_rope.Attached && !Gliding && !_jetpackActive && !Game.OnFootInSpace && !Game.StationZeroG && !Game.InEva
-               && string.IsNullOrEmpty(Game.InSpeeder) && _train.Frame == null && _seatCell is null && !Resting;
+               && !Game.InVehicle && _train.Frame == null && _seatCell is null && !Resting;
 
         /// <summary>A strained breath while a run has worn the stamina down (the climbing clip, #2189). The long exhale after
         /// the run is the body layer's own (#3240, it hears the run gait).</summary>
@@ -153,7 +153,7 @@ namespace BlocksBeyondTheStars.Client
 
             bool frozen = ControlFrozenByUi;
             bool still = _seatCell is not null || _restCell is not null || Game.TrainSeat >= 0 || Game.SpaceViewActive
-                         || !string.IsNullOrEmpty(Game.InSpeeder)
+                         || Game.InVehicle
                          || (frozen && !_climbing && _controller != null && _controller.isGrounded);
             if (!still)
             {

@@ -198,6 +198,7 @@ namespace BlocksBeyondTheStars.Client
             WireCalendar(); // #3315: the festival day calendars and the cosmetics their doors unlock
             WireMelody(); // #3345/#3346: the server's melodies and the melody bar
             WireSoundersItems(); // #3352: the note-key minigame of a Song Disc
+            WireAirFlight(); // #4790: flying over planets — the dive, the flight, the landing
             WireOtherSide(); // #3906/#3908: the other side — where the player stands, the gates, the sound blocks
             Network.CrewListReceived += m => _knowledge.OnCrew(m);
             Network.CrewInviteReceived += m =>

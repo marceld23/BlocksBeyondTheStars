@@ -158,13 +158,15 @@ public sealed partial class GameServer
     }
 
     /// <summary>What the client of a local player (<see cref="AddLocalPlayer"/>) understands: it runs in this build, so it
-    /// knows story packs (<c>packs1</c>, #2466), takes the dialogue panel's close (<c>dialogclose1</c>, #2616) and can show
-    /// the other side (<c>otherside1</c>, #3904). A network client says so itself in its join request.</summary>
+    /// knows story packs (<c>packs1</c>, #2466), takes the dialogue panel's close (<c>dialogclose1</c>, #2616), can show
+    /// the other side (<c>otherside1</c>, #3904) and flies over planets (<c>atmosflight1</c>, #4790). A network client says
+    /// so itself in its join request.</summary>
     private static void AddLocalClientFeatures(PlayerSession session)
     {
         session.ClientFeatures.Add(ClientFeatures.Packs1);
         session.ClientFeatures.Add(ClientFeatures.DialogClose1);
         session.ClientFeatures.Add(ClientFeatures.OtherSide1);
+        session.ClientFeatures.Add(ClientFeatures.AtmosphereFlight1);
     }
 
     /// <summary>The network join's <see cref="LoadJoiningPlayer"/>: false after a corrupted record, which is kept untouched for

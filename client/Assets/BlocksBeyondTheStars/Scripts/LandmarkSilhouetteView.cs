@@ -63,7 +63,7 @@ namespace BlocksBeyondTheStars.Client
             var p = Game.PlayerPosition;
             float cut = LandmarkSilhouetteMesh.NearCut(Game.ChunkDrawDistanceNow, Game.StreamViewDistanceChunks, Shared.World.WorldConstants.ChunkSize);
             Shader.SetGlobalVector(ClipId, new Vector4(p.x, p.y, p.z, cut));
-            float range = Mathf.Max(RangeWithoutFarView, Game.FarViewBlocks);
+            float range = Mathf.Max(RangeWithoutFarView, Game.FarViewBlocksNow);
             foreach (var e in _entries)
             {
                 // The copy nearest the player across the world's seam, like every other world object.

@@ -179,7 +179,7 @@ namespace BlocksBeyondTheStars.Client
                 // #1822: with the far view off the haze is at full strength by vd × 16 on every world that has fog —
                 // chunks beyond (vd + 2) × 16 were drawn only to be painted over in the sky colour. Airless worlds
                 // (no fog) and a far view (haze pushed out, real chunks preferred over the far terrain) keep the reach.
-                if (FarViewBlocks <= 0 && FogActive)
+                if (FarViewBlocksNow <= 0 && FogActive)
                 {
                     desktopCull = (vd + 2) * WorldConstants.ChunkSize;
                 }
@@ -426,7 +426,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Re-places every loaded chunk GameObject at the seam-aware scene position for the player's
         /// current longitude AND latitude (see <see cref="SceneX"/>/<see cref="SceneZ"/>), and distance-culls
         /// far chunks' renderers (A4).</summary>
-        private void RepositionChunks()
+        internal void RepositionChunks()
         {
             var pp = PlayerPosition;
             var (cull, collider, unload) = EffectiveChunkDistances();

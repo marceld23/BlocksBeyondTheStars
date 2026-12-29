@@ -74,9 +74,9 @@ public sealed partial class GameServer
         // kind of "built over the pad" block PadSurfaceY honours, and reading it first lifted a months-old save's
         // ship onto its own ghost hull for one session.
         rec.Origin = new Vector3i(pad.CenterX - s.Width / 2, PadGroundY(pad.CenterX, pad.CenterZ) + 1, pad.CenterZ - s.Length / 2);
-        if (!pad.BasePad)
+        if (!pad.BasePad && !pad.FreeSpot)
         {
-            CleanLegacyStampResidueOnce(rec, pad); // #3069: never on a base pad — it would wipe what the player built there
+            CleanLegacyStampResidueOnce(rec, pad); // #3069: never on a base pad or a free spot — it would wipe what the player built there
         }
 
         int y0 = HullSurfaceY(pad.CenterX, pad.CenterZ, s.Width, s.Length); // median, raised only over what was built UNDER the hull (#1318, #3286)
@@ -112,6 +112,11 @@ public sealed partial class GameServer
         if (BasePadGroundAt(cx, cz) is int baseGround)
         {
             return baseGround; // #3069: the ship stands on the pad block — the square above it is kept clear
+        }
+
+        if (FreeSpotGroundAt(cx, cz) is int deck)
+        {
+            return deck; // #4795: nothing to look for — the legs carry the ship over its ground
         }
 
         int median = PadGroundY(cx, cz);
@@ -618,8 +623,7 @@ public sealed partial class GameServer
             }
 
             _log.Warn($"Pad {pad.Index} on '{_world.LocationId}' already carries another hull — parking '{session.State.Name}' on pad {candidate.Index} instead.");
-            session.AssignedPadIndex = candidate.Index;
-            session.AssignedBasePad = null; // #3069: re-homed off a base pad onto a communal one
+            session.HoldPad(candidate.Index); // #3069: re-homed off a base pad onto a communal one
             return candidate;
         }
 

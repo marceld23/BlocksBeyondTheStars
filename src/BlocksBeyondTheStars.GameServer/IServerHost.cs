@@ -58,6 +58,10 @@ internal interface IServerHost
     /// <summary>Whether the player flies in a space instance (the server's <c>InSpace</c>).</summary>
     bool InSpace(string playerId);
 
+    /// <summary>Whether the player is not on the ground: in space, or flying a ship over a planet (the server's
+    /// <c>OffGround</c>). What only happens to people on the ground asks this, not <see cref="InSpace"/>.</summary>
+    bool OffGround(string playerId);
+
     /// <summary>Sends a world-local message to the joined players of the active world only (the server's
     /// <c>BroadcastToWorld</c>).</summary>
     void BroadcastToWorld(object message);

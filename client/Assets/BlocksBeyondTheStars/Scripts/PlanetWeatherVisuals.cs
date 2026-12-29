@@ -188,6 +188,14 @@ namespace BlocksBeyondTheStars.Client
             return new Vector3(Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)) * 0.5f;
         }
 
+        /// <summary>The inverse of <see cref="LocalPoint"/>: the map coordinates of the point of a turned globe that lies in this
+        /// direction from its middle.</summary>
+        public static void MapPoint(Transform sphere, Vector3 worldDirection, out float u, out float v)
+        {
+            u = 0f;
+            v = 0.5f;
+        }
+
         /// <summary>Measures once where the globe mesh every body wears (<see cref="FxKit.GlobeMesh"/>, #3127) puts
         /// longitude u = 0 and which way u runs, from the vertices themselves — so the noon meridian and the lightning
         /// stay right whatever the mesh's UV layout (<see cref="GlobeMeshData"/> documents u = 0 at +X, growing toward

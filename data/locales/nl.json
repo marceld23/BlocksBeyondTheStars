@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[Barrel roll]",
   "ui.vega.act.EmoteWheel": "[Emotes]",
   "ui.vega.act.AdminMode": "[Adminweergave]",
+  "ui.vega.act.AirAscend": "[Omhoog]",
+  "ui.vega.act.AirDescend": "[Omlaag]",
   "ui.vega.next_key": "Doorgaan · [{0}]",
   "ui.vega.next_pad": "Doorgaan · {0}",
   "ui.vega.next_touch": "Doorgaan · VOLGENDE ▶",

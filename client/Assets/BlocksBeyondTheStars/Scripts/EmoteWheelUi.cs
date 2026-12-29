@@ -57,7 +57,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>On foot, alive, with no menu or scene in the way.</summary>
         public bool CanOpen
             => Game != null && !Game.MenuOpen && !GameBootstrap.CutsceneActive && !Game.SpaceViewActive && !Game.InSpace
-               && string.IsNullOrEmpty(Game.InSpeeder) && !Game.Spectating && Game.Health > 0f;
+               && !Game.InVehicle && !Game.Spectating && Game.Health > 0f;
 
         protected override void OnDestroy()
         {

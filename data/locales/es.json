@@ -5974,6 +5974,8 @@
   "ui.vega.act.FlightRoll": "[Tonel]",
   "ui.vega.act.EmoteWheel": "[Gestos]",
   "ui.vega.act.AdminMode": "[Vista de admin]",
+  "ui.vega.act.AirAscend": "[Arriba]",
+  "ui.vega.act.AirDescend": "[Abajo]",
   "ui.vega.next_key": "Continuar · [{0}]",
   "ui.vega.next_pad": "Continuar · {0}",
   "ui.vega.next_touch": "Continuar · SIGUIENTE ▶",
