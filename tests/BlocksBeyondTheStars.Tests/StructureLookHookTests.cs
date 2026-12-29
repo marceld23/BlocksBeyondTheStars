@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.World;
@@ -121,6 +122,9 @@ public sealed class StructureLookHookTests
         {
             if (Content.Landmarks.FirstOrDefault(t => t.Key.Contains(key, StringComparison.Ordinal)) is { } landmark)
             {
+                // A hand list is laid whatever the profile says: these cases are about the rules, so the building goes without its list.
+                landmark = JsonSerializer.Deserialize<StructureTemplate>(JsonSerializer.Serialize(landmark, ContentLoader.JsonOptions), ContentLoader.JsonOptions)!;
+                landmark.Key = "test_" + key;
                 cases.Add("landmark " + key, new Case(g => OfLandmark(LandmarkGenerator.Build(landmark, 9, 1, Content, "grass", null,
                     LandmarkGenerator.RuinRevision, g >= Refined)), LandmarkRules.IsRuin(landmark)));
             }
@@ -219,7 +223,7 @@ public sealed class StructureLookHookTests
             Assert.Empty(StructureLookProof.WaysStay(before, after));
             Assert.Empty(StructureLookProof.DoorsStay(before, after));
             Assert.Empty(StructureLookProof.AirStays(before, after));
-            Assert.Empty(StructureLookProof.NothingHangs(before, after));
+            Assert.Empty(StructureLookProof.NothingHangs(before, after, buried: name == "vault"));
             Assert.Empty(StructureLookProof.NoLonelySlope(before, after));
         }
     }
