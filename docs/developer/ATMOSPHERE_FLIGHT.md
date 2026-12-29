@@ -427,7 +427,10 @@ else the reason. That keeps the ring still.
 
 **Legs and ramp** (`LandingGearLayout`): four legs, six from 14 blocks of length on; a ramp from the rear hatch or a side door, up to 3 wide
 and 8 long, else a ladder of up to 32. They are no blocks and are not saved: the server works them out when the ship is
-placed and again 1 s after a change of the hull. Nobody can build into them (`IsGearCell`).
+placed and again 1 s after a change of the hull. Nobody can build into them (`IsGearCell`). What places blocks by itself asks
+`GearKeepsFree`, which also covers two cells of headroom over each step: growing trees and plants, water and lava, falling sand,
+snow, fire, workers, building sites. A tree or a picked plant waits until the ship is gone. Anything new that places blocks
+by itself asks it too.
 
 **A parked ship stays where it stands.** After a load it moves only when something is in its hull, there is no solid ground within 9
 blocks, lava lies under it, another ship or a building site is in its room, or a landing pad is in its place. It then goes to the best
@@ -464,7 +467,7 @@ Measured on one loaded laptop, single runs, server only. Take them as orders of 
 | Judging one landing place | 0.02–0.06 ms (median) |
 | One answer for the ring | 0.04–0.17 ms |
 | One tick of a search | 0.4–8.7 ms (median, by world) |
-| A whole search at once (a parked ship that must move) | ocean 11 ms, varied 22 ms, highland 108 ms, jungle 753 ms |
+| A whole search at once (a parked ship that must move; it reads at most 16 chunks, `AtOnceChunks`), 16 places each, median / worst | varied 68 / 121 ms, ocean 53 / 186 ms, highland 45 / 109 ms, jungle 52 / 135 ms, skylands 21 / 45 ms |
 
 **Not measured:** frame times and graphics card on any level, the browser, phones and tablets, a Raspberry Pi as server, several pilots at
 once, the fixed Earth.
@@ -476,7 +479,9 @@ once, the fixed Earth.
 - Other pilots' ships have no engine sound, and a pilot whose ship nobody saw parked gets a hull in the plain colour.
 - While the landing light is on, the suit lamps of other players on that client share its colour and shape.
 - Clouds (`Cloud.shader`) do not bend with the horizon.
-- Plants and growing building sites can grow into a ramp.
+- A parked ship that must move finds open ground a little less often than a flying one, because its search stops after 16 chunks
+  (55 of 80 places in a test instead of 65); otherwise it goes to a pad.
+- Water that was held back by the legs or the ramp does not start to flow by itself when the ship leaves, as with a hull.
 - When the server crashes while a pilot is in orbit after climbing from a body they never landed on, the next landing there misses its mission
   booking.
 - `arena_nigra` has slightly different ground on the two sides of the north–south seam.

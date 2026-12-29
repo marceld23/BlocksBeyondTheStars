@@ -627,8 +627,8 @@ Press **E** and lean back: your ship lands by itself. To stop it, just steer. Yo
 buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
 **old landing pads**. On a gas planet you always land on the landing decks.
 
-On open ground your ship stands on its **legs** and lets down a **ramp** or a ladder, so you can always get out and back in. Your ship is still there
-when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
+On open ground your ship stands on its **legs** and lets down a **ramp** or a ladder, so you can always get out and back in. Trees, water and snow leave
+the way out free. Your ship is still there when you come back. Only when something gets in its way — say, somebody built there — does it move to a good spot nearby
 or to a landing pad, and the game tells you.
 
 **Landing on a pad:** signs in the sky show the landing pads near you. **T** picks one, **E** flies you there. Your base pads and
