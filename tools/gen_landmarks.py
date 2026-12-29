@@ -36,7 +36,7 @@ Design = _geom.Design
 OUT = _geom.OUT
 
 # Modules of the toolkit itself — every other tools/landmarks/<key>.py is a landmark script.
-TOOLKIT = {"__init__", "geom", "solids", "shapecode", "blockfont", "templatefile", "preview", "selftest", "ships",
+TOOLKIT = {"__init__", "geom", "solids", "shapecode", "blockfont", "templatefile", "preview", "selftest", "structure_trims", "ships",
            "shipgeom", "lightmount", "civ"}
 
 
