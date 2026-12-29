@@ -26,6 +26,17 @@ public static partial class CityGenerator
         return new LookRegion(x, 0, z, x + fp - 1, height - 1, z + fp - 1, LookProfiles.CityHouse(own), own);
     }
 
+    /// <summary>The streets a rail line may ride through this city, from one edge of its box to the other: its wagons pass close to the
+    /// houses, so nothing the look adds, no canopy over a door, may hang into them.</summary>
+    internal static IEnumerable<OpenZone> RailStreets(CityLayoutSpec spec)
+    {
+        foreach (var hall in MetroRailHalls.Candidates(spec, through: false))
+        {
+            var (a, b) = (hall.ExitStreet, hall.EntryStreet);
+            yield return new OpenZone(Math.Min(a.X0, b.X0), Math.Min(a.Z0, b.Z0), Math.Max(a.X1, b.X1), Math.Max(a.Z1, b.Z1));
+        }
+    }
+
     internal static void LayLook(VoxelGrid grid, List<LookRegion> looks, IReadOnlyList<(StructureTemplate Module, int X, int Z)> districts,
         IReadOnlyList<SettlementMarker> markers, LookGround ground, IReadOnlyList<OpenZone> openZones, long seed, GameContent content)
     {

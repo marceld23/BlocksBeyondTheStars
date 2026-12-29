@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
@@ -463,7 +464,8 @@ public static partial class CityGenerator
         var floors = spec.Metro ? MetropolisPlanner.ColumnFloors(spec) : null; // #3983: the districts left to the land stay unclaimed
         if (looks is not null)
         {
-            LayLook(VoxelGrid.Over(w, h, l, blocks, mods, shapes), looks, districts, markers, floors is null ? LookGround.Row(0) : LookGround.Columns(floors, w, l), openZones, seed, content);
+            LayLook(VoxelGrid.Over(w, h, l, blocks, mods, shapes), looks, districts, markers, floors is null ? LookGround.Row(0) : LookGround.Columns(floors, w, l),
+                openZones.Concat(RailStreets(spec)).ToList(), seed, content);
         }
 
         return new SettlementStructure(w, h, l, Tier, ruined: false, inhabitant: "human", blocks, markers, System.Math.Max(1, buildings), mods, shapes)
