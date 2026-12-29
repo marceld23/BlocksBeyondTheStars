@@ -432,31 +432,36 @@ public sealed partial class ServerWorld
     /// resident however far it is from every anchor.</summary>
     public IReadOnlyList<ChunkCoord> UnloadFarChunks(IReadOnlyCollection<ChunkCoord> anchors, int keepRadius, ISet<ChunkCoord>? pinned)
     {
-        if (anchors.Count == 0)
+        var viewers = new List<ChunkViewer>(anchors.Count);
+        foreach (var anchor in anchors)
+        {
+            viewers.Add(new ChunkViewer(anchor, keepRadius - ChunkKeepRules.KeepMargin));
+        }
+
+        return UnloadFarChunks(viewers, pinned);
+    }
+
+    /// <summary>Unloads every cached chunk that <see cref="ChunkKeepRules"/> keeps for none of the <paramref name="viewers"/> (#4791:
+    /// somebody in the air keeps the ground below, however high) and that is not <paramref name="pinned"/>.</summary>
+    public IReadOnlyList<ChunkCoord> UnloadFarChunks(IReadOnlyCollection<ChunkViewer> viewers, ISet<ChunkCoord>? pinned)
+    {
+        if (viewers.Count == 0)
         {
             return System.Array.Empty<ChunkCoord>();
         }
 
-        int keepSq = keepRadius * keepRadius;
-
         // #1502: the cache keys are canonical (X in [0, ChunksAround), Z in the latitude band) while a raw player
-        // anchor may sit anywhere, and the world is a torus — measure the short way round BOTH seams. The old
+        // anchor may sit anywhere, and the world is a torus — the rule measures the short way round BOTH seams. The old
         // unwrapped DistanceSquared read every chunk across a seam as a world away, so a player standing on the
         // spawn pad (x = 0 on every world) had half their view evicted, regenerated and re-streamed on EVERY sweep
         // (228 chunks per 10 s at view distance 4, 603 at 8 — 21–42 % of the tick thread while standing still).
-        var canonicalAnchors = new List<ChunkCoord>(anchors.Count);
-        foreach (var anchor in anchors)
-        {
-            canonicalAnchors.Add(WorldConstants.CanonicalChunk(anchor, Circumference));
-        }
-
         var toRemove = new List<ChunkCoord>();
         foreach (var coord in _loaded.Keys)
         {
             bool near = pinned is not null && pinned.Contains(coord);
-            foreach (var anchor in canonicalAnchors)
+            foreach (var viewer in viewers)
             {
-                if (near || WorldConstants.WrappedChunkDistanceSquared(coord, anchor, Circumference) <= keepSq)
+                if (near || ChunkKeepRules.KeepsInMemory(coord, viewer, Circumference))
                 {
                     near = true;
                     break;

@@ -67,8 +67,21 @@ public static class ChunkKeepRules
     /// <summary>Whether <paramref name="chunk"/> stays for this viewer: the server's answer. The client keeps at least everything this
     /// says yes to.</summary>
     public static bool Keeps(ChunkCoord chunk, in ChunkViewer viewer, int circumference)
+        => Within(chunk, viewer, KeepRadius(viewer.ViewRadius), circumference);
+
+    /// <summary>The same question for the server's memory. It is not held down to <see cref="MaxKeepRadius"/>: a host whose own view
+    /// is wider than the slider goes keeps all of that view.</summary>
+    public static bool KeepsInMemory(ChunkCoord chunk, in ChunkViewer viewer, int circumference)
+        => Within(chunk, viewer, viewer.ViewRadius + KeepMargin, circumference);
+
+    /// <summary>In the air heights do not count, so a flyer keeps everything a walker at the same place keeps: a lift-off drops
+    /// nothing.</summary>
+    private static bool Within(ChunkCoord chunk, in ChunkViewer viewer, int keepRadius, int circumference)
     {
-        int keep = KeepRadius(viewer.ViewRadius);
-        return WorldConstants.WrappedChunkDistanceSquared(chunk, viewer.Chunk, circumference) <= keep * keep;
+        int distance = viewer.Flying
+            ? MapDistanceSquared(chunk, viewer.Chunk, circumference)
+            : WorldConstants.WrappedChunkDistanceSquared(chunk, viewer.Chunk, circumference);
+        return distance <= keepRadius * keepRadius
+               || (viewer.Target is { } target && MapDistanceSquared(chunk, target, circumference) <= TargetKeepRadius * TargetKeepRadius);
     }
 }

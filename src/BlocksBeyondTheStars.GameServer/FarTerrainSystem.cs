@@ -97,6 +97,7 @@ internal sealed partial class FarTerrainSystem
         if (world.FarTiles.TryGetValue(FarTileOf(cell.X, cell.Z), out var state))
         {
             state.Dirty = true;
+            RaiseBuiltTop(state, cell); // #4791
         }
     }
 
@@ -270,6 +271,10 @@ internal sealed partial class FarTerrainSystem
         int minZ = tz * FarTerrainTile.TileBlocks;
         var tops = _repo.LoadEditColumnTops(world.LocationId, minX, minZ,
             minX + FarTerrainTile.TileBlocks - 1, minZ + FarTerrainTile.TileBlocks - 1);
+        if (world.FarTiles.TryGetValue((tx, tz), out var state))
+        {
+            state.ColumnTops = BuiltTopsOf(tops); // #4791: before the landmarks are left out
+        }
 
         var msg = new FarTerrainTile { TileX = tx, TileZ = tz, Version = version };
         if (tops.Count == 0)
