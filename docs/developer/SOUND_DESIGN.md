@@ -105,6 +105,8 @@ the bar (below 10, until 15), growls at once at 0.35 and then after 18 s, shorte
 growl to growl whatever happens in between). While the oxygen alarm sounds (25 or less) the growl waits. At home it comes once per
 hungry spell, like the beeps of the other bars (#2824). Where hunger does no harm (Adventure) the bar running empty is one soft
 growl at 0.2; with hunger off, in Sandbox and on the other side the stomach is silent. The clips: §52.
+While only hunger costs health, the pain cry (`hurt_player`) comes at the first loss and then at most every 8 s (`PainCries`); the
+server says so in `PlayerStateUpdate.HurtByHungerOnly`. Any other damage is heard at every loss, also on an empty stomach.
 
 ## 6. Ship as a place — *procedural loops + ElevenLabs one-shots*
 

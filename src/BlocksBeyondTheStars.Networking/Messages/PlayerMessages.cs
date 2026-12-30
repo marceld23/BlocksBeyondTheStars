@@ -272,6 +272,11 @@ public sealed class PlayerStateUpdate
     /// <summary>#2564: changes with every blow the server records on this player (0 = none yet this session), so the
     /// client can tell a fresh hit from a repeated report of an old one.</summary>
     public int LastHitSeq { get; set; }
+
+    /// <summary>#4847: all health lost since the last update was taken by an empty stomach — no blow, fall, fire, cold or bad air
+    /// among it. The client then lets the player cry out only now and then. New field on an existing contractless
+    /// MessagePack message: an older client ignores it, an older server leaves it false.</summary>
+    public bool HurtByHungerOnly { get; set; }
 }
 
 /// <summary>Authoritative state of another player, for rendering them (avatar + nameplate).</summary>

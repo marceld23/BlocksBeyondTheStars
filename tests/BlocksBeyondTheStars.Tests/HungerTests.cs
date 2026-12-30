@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -147,6 +148,43 @@ public sealed class HungerTests : IDisposable
             Assert.Equal(0f, p.State.Hunger);
             Assert.Equal(80f, p.State.Health);
         }
+    }
+
+    /// <summary>#4847: the state update says when hunger alone took the health, and not when anything else did too.</summary>
+    [Fact]
+    public void TheStateUpdate_TellsHungerAloneFromHungerWithAFall()
+    {
+        var transport = new RecordingTransport();
+        using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hunger_cause"));
+        var config = new ServerConfig { WorldName = "hunger_cause", Seed = 99, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var server = new SvGameServer(config, _content, transport, repo);
+        server.Start();
+        var p = server.AddLocalPlayer("Starving");
+        ClearStarterFood(p.State);
+        p.State.AboardShip = false;
+        p.State.Position = new Vector3f(0, 64, 0);
+
+        PlayerStateUpdate Next(float hunger, float otherHurt, float health = 80f)
+        {
+            p.State.Hunger = hunger;
+            p.State.Oxygen = 100f;
+            p.State.Health = health;
+            if (otherHurt > 0f)
+            {
+                server.HurtForTest("Starving", otherHurt);
+            }
+
+            transport.Sent.Clear();
+            server.Tick(1.0);
+            return transport.Sent.Select(s => s.Msg).OfType<PlayerStateUpdate>().First();
+        }
+
+        Next(100f, 0f); // whatever the start brought is told with the first update
+        Assert.False(Next(100f, 0f, health: 60f).HurtByHungerOnly); // an update goes out only when a vital moved
+        Assert.True(Next(0f, 0f).HurtByHungerOnly);
+        Assert.False(Next(0f, 4f).HurtByHungerOnly);
+        Assert.True(Next(0f, 0f).HurtByHungerOnly); // the fall is forgotten with the update that told it
+        Assert.False(Next(100f, 4f).HurtByHungerOnly);
     }
 
     [Fact]

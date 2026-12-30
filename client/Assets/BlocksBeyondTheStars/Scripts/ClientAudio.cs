@@ -54,7 +54,7 @@ namespace BlocksBeyondTheStars.Client
 
         private bool _subscribed;
         private float _lastHull = -1f, _lastShield = -1f;
-        private float _lastHealth = -1f;
+        private readonly PainCries _pain = new PainCries();
         private string _ambienceId = string.Empty;
         private string _envBedId = "wind_light"; // last weather/biome bed; cave bed overrides it underground
         private string _fluidId = string.Empty;
@@ -1093,15 +1093,14 @@ namespace BlocksBeyondTheStars.Client
             _lastShield = s.Shield;
         }
 
-        /// <summary>Plays a pain cue when the on-foot player's health drops (not on heal/respawn).</summary>
+        /// <summary>Plays a pain cue when the on-foot player's health drops (not on heal/respawn), rarely while only hunger
+        /// costs health (#4847).</summary>
         private void OnPlayerHealth(BlocksBeyondTheStars.Networking.Messages.PlayerStateUpdate m)
         {
-            if (_lastHealth >= 0f && m.Health < _lastHealth - 0.5f && m.Health > 0f)
+            if (_pain.Update(m.Health, m.HurtByHungerOnly, Time.time))
             {
                 Voice("hurt_player"); // #3767: in the figure's own voice
             }
-
-            _lastHealth = m.Health;
         }
 
         private void Play2D(AudioClip clip, float vol = 1f)

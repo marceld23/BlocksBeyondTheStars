@@ -2075,7 +2075,7 @@ public sealed partial class GameServer
 
                 if (p.Hunger <= 0f && Rules.HungerHurts)
                 {
-                    DamagePlayer(p, (float)(dt * 3));
+                    DamagePlayer(p, (float)(dt * 3), hunger: true);
                 }
             }
 
@@ -6083,6 +6083,7 @@ public sealed partial class GameServer
         }
 
         SendPlayerState(target); // CanFly follows the override
+        LessonsFollowTheMode(target); // #4837
         string modeName = Rules.ModeFor(over.Value).ToString();
         Send(target, new ServerMessage
         {
@@ -6668,6 +6669,7 @@ public sealed partial class GameServer
             LastHitFromZ = session.Sync.LastHitFrom.Z,
             LastHitEntityId = session.Sync.LastHitEntityId,
             LastHitSeq = session.Sync.LastHitSeq,
+            HurtByHungerOnly = session.Sync.TakeHurtByHungerOnly(), // #4847
         });
     }
 
