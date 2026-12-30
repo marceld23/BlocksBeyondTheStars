@@ -80,7 +80,7 @@ Design your ship block by block, fly real system-scale routes, dock at space sta
 **Together**
 
 *   **Rich multiplayer:** form alliances, share bases, trade with other players, talk over text **and voice chat** (push-to-talk) with tiered radio reach — play solo, host a world for friends on your LAN, or create your own **[hosted world](https://play.blocksbeyondthestars.de/?lang=en)** on our official servers (set a password, list it publicly, and share it with your friends).
-*   **Play your way:** **Explorer** is the full survival game, **Creative** lets everyone fly with every blueprint unlocked, and in **Sandbox** you craft anything without materials. The mode can even differ per player, so a parent plays survival while a kid builds in creative.
+*   **Play your way:** **Sandbox** is free building where nothing hurts, in **Adventure** you explore and fight but an empty stomach does no harm, **Explorer** is the full survival game, and **Hard Survival** is for players who want it tough. The mode can even differ per player, so a parent plays survival while a kid builds in creative.
 *   **Made for families:** no gore, friendly-name screening, mute and report tools, a host switch for voice chat, and peaceful/family world presets — see our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 **Platforms & Languages**
