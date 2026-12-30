@@ -825,7 +825,8 @@ Environment is sent **per player, for their position**, not as one world broadca
 - **Temperature** = planet base + per-world variation (±14 °C) + the state's own delta **scaled by how
   far the episode has swelled** + a day/night swing (±6 °C with air, ±16 °C airless) + the altitude
   lapse and the underground blend. The swing follows the local sun at the position (#4849), for the landing pads'
-  weather too; the world-wide questions without a position (does snow settle, does it thaw) read the clock of longitude 0.
+  weather too, and for the snow on the ground: it settles by the sun of each player and thaws by the sun of each drift
+  (`GameServerSeasonSnow`, decided per 16 x 16 blocks), both at the reference altitude.
 - **Precipitation form**: events carry their own (`acid`, `meteor`, `spores`, `dust`, `ash`); ladder
   rain resolves by climate — a dry sand world (sand surface and `waterAbundance` ≤ 0.3, `auto` counting as wet;
   `WeatherProjection.IsDrySandWorld`, #3212 — the sandy island seas rain) → `sandstorm`, ≥55 °C → `ash`, ≤−15 °C → `hail`, ≤2 °C →

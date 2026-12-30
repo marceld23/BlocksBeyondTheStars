@@ -87,6 +87,19 @@ public sealed class WorldModesTests
         Assert.Equal(ShipWeaponMode.PvpAllowed, rules.ShipWeapons);
     }
 
+    [Theory]
+    [InlineData(AlienActivity.Off, AlienActivity.Frequent, AlienActivity.Normal)]
+    [InlineData(AlienActivity.Normal, AlienActivity.Frequent, AlienActivity.Normal)]
+    [InlineData(AlienActivity.Extreme, AlienActivity.Extreme, AlienActivity.Extreme)] // set by hand: never lowered, never lost
+    public void HardSurvival_OnlyRaisesTheEnemiesInSpace(AlienActivity before, AlienActivity hard, AlienActivity after)
+    {
+        var rules = new GameRules { SpaceNpcEnemies = before };
+        WorldModes.Apply(rules, WorldModes.Hard, WorldModes.Explorer);
+        Assert.Equal(hard, rules.SpaceNpcEnemies);
+        WorldModes.Apply(rules, WorldModes.Explorer, WorldModes.Hard);
+        Assert.Equal(after, rules.SpaceNpcEnemies);
+    }
+
     [Fact]
     public void LeavingHardSurvival_PutsItsLevelsBack_AndKeepsWhatWasChangedByHand()
     {

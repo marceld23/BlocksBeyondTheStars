@@ -321,12 +321,16 @@ is within `SeatReach` and nobody lies in it; every other message of that kind cl
 **Sleep until morning (#4848, `NightSkipSystem.cs`).** `SetSeatedIntent.UntilMorning` beside `Lying` is the player's wish; every
 other message of that kind, and everything that ends `LyingIn`, takes it back. Per world and tick the system counts the wishes
 against `GameRules.NightSkip` (`NightSkipRules.Needed`, switch `--night-skip`, live in the world rules) and the players on foot
-there: joined in this world, not `OffGround`, not `Watching`, not on the other side, alive.
+there: joined in this world, not `OffGround`, not in a train or a speeder, not `Watching`, not on the other side, alive.
 
 - **Night** is 0.77 to 0.25 local time at the bed, **morning** is 0.26 at the bed of whoever chose last and has night there. So
   the jump is always under half a day: `Sky.cs` glides to a new time on the short way and would otherwise run backwards.
 - Everybody has to lie for 4 s before it happens (`FallAsleepSeconds`), so getting up still cancels. A wish made by day waits.
+  It counts for the others meanwhile, but whoever has day at their own bed does not wake up with them: they read that the time
+  moved on and keep their wish.
 - Only the world clock moves (`MoveLocalClock`, as `/settime` does). Paused worlds do not tick it.
+- `LoadedWorld.SkippedDays` sums up what was skipped (not saved, like the world clock itself). `LocalCalendarSeconds` = shared
+  clock + that sum; only what numbers this world's own days reads it: the sick days (§6c) and the police's nights.
 - The lines name several things, so the server sends them translated (`Localize`), not as `@srv.` tokens. They go to everybody
   on the world when the count changes, at most every 3 s.
 - Client: E at a bed asks through `VendorChoicePrompt.TryOfferPair` (keyboard, pad and touch); `NightSkipChoice` (Client.Core)
@@ -378,8 +382,8 @@ follows from it: nobody catches it, there is no medicine and nothing for the pla
   no android, with a bed of its own. Without the bed it counts as well.
 - **The draw** is made per person and local day through `StableHashing` — never `StableUnit`: that one gives neighbouring ids nearly the same
   number, and the whole place would fall ill together. Nothing is saved.
-- **The day** is `floor(shared clock in days of this world − local day fraction at the bed)`. Both clocks run level, so the number stands still all
-  day and steps at local midnight. The market day would not do: it can turn at noon.
+- **The day** is `floor(LocalCalendarSeconds in days of this world − local day fraction at the bed)`. Both run level, so the number stands still all
+  day and steps at local midnight, also at one that was slept through (#4848). The market day would not do: it can turn at noon.
 - **The place.** Half of the sick days (`ChairShare`) are spent on a chair: the nearest one within six blocks of the bed that stands in the world,
   in the same closed room, and is nobody else's evening seat or sick chair (`ServerNpc.SickSeat`; the evening seat stays what it was). No such
   chair: the bed. A chair that goes away — before the person sits or under it — means bed for the rest of the day (`LookAfter`, asked by the

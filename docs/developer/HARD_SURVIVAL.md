@@ -24,7 +24,7 @@ the bars has a variant (`world:hunger_harmless`).
 |---|---|---|
 | Alien enemies (planets) | Extreme | `--planet-enemies Extreme` |
 | Bandits | Extreme | `--bandits Extreme` |
-| Enemies in space | Frequent | `--space-npcs Frequent` |
+| Enemies in space | Frequent (Extreme stays Extreme) | `--space-npcs Frequent` |
 | Space combat, ship weapons | on where they were off (PvE, NpcsOnly) | `--space-combat PvE --ship-weapons NpcsOnly` |
 | Environmental hazards | Hard | `--hazards Hard` |
 | Oxygen consumption, hunger | Normal | none, it is the default |

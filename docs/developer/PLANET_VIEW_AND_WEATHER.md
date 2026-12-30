@@ -140,8 +140,8 @@ and the clock panel names the season.
   torus seam at ±90°). The south runs half a year behind the north. The strength is 0 up to 12°, full from 30°, and fades
   back to 0 from 75° to the seam, so neither the equator nor the seam jumps; warmth and growth scale with it. The server reads
   the season at the position everywhere one is known (the environment per player, `CurrentTemperature`,
-  `WeatherRegrowFactor`, each landing pad's weather) and on such a world asks the snow pass per latitude
-  (`GameServerSeasonSnow`: laying at each player's latitude, thawing at each drift's).
+  `WeatherRegrowFactor`, each landing pad's weather), and the snow pass asks at the place on every world
+  (`GameServerSeasonSnow`: laying at each player, thawing at each drift, by latitude and by the local sun, #4849).
 - **The wet/dry curve on the year** (#3995): `TieWetnessToYear` sets a weather sim's `SeasonPeriodDays` to the body's year
   and its `SeasonPhase` to a seeded phase (on a `rain` body the year's own phase, so the wet season is its first season);
   the amplitude is at least 0.35 there and 30 % of `seasonAmplitude` on a one-season body. The sim's RNG draws are unchanged.

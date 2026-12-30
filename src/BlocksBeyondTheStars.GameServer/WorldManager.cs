@@ -595,6 +595,11 @@ internal sealed class LoadedWorld
     // chance, atmosphere/oxygen, clouds, weather RNG). time-of-day fraction included; admin time/weather
     // strings stay global on GameServer for now.
     public double DayFraction { get; set; } = 0.35;
+
+    /// <summary>The days (parts of days) the players slept through here since the world was loaded (#4848). Not saved, like
+    /// <see cref="DayFraction"/>: both start anew together.</summary>
+    public double SkippedDays { get; set; }
+
     public double DayLength { get; set; } = 600.0;
     public double StormChance { get; set; } = 0.35;
     public string PlanetWeatherMode { get; set; } = "dynamic";

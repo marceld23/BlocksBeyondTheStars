@@ -86,7 +86,11 @@ public static class WorldModes
         {
             rules.PlanetEnemies = AlienActivity.Extreme;
             rules.Bandits = AlienActivity.Extreme;
-            rules.SpaceNpcEnemies = AlienActivity.Frequent;
+            if (rules.SpaceNpcEnemies < AlienActivity.Frequent)
+            {
+                rules.SpaceNpcEnemies = AlienActivity.Frequent; // the one level that has a higher one: Extreme stays, also on the way back
+            }
+
             rules.EnvironmentalHazards = HazardLevel.Hard;
             rules.OxygenConsumption = OxygenConsumption.Normal;
             rules.HungerConsumption = HungerConsumption.Normal;

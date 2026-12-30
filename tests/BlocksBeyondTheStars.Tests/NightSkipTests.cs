@@ -193,6 +193,8 @@ public sealed class NightSkipTests
     [InlineData("watching", true)]
     [InlineData("otherside", true)]
     [InlineData("fallen", true)]
+    [InlineData("train", true)]
+    [InlineData("speeder", true)]
     public void OnlyPlayersOnFootOnThisWorld_Count(string state, bool skips)
     {
         var (w, people) = Beds("night_who_" + state, 2);
@@ -205,6 +207,8 @@ public sealed class NightSkipTests
             case "watching": guest.Spectating = true; break;
             case "otherside": guest.OtherSide = true; break;
             case "fallen": guest.Respawn.Fallen = true; break;
+            case "train": guest.State.InTrain = "train-1"; break;
+            case "speeder": guest.State.InSpeeder = "speeder-1"; break;
         }
 
         // A few ticks of the count alone: the state is only set, not lived.
@@ -260,6 +264,88 @@ public sealed class NightSkipTests
         Assert.Equal(NightSkipSystem.MorningAt, Local(w, people[farChoosesLast ? 1 : 0].Bed), 2);
         double jump = (((w.Server.TimeOfDay - before) % 1.0) + 1.0) % 1.0;
         Assert.InRange(jump, 0.05, 0.499);
+    }
+
+    /// <summary>Whoever chose it by day on the other side helps, but does not wake up: they keep their wish for their own
+    /// night.</summary>
+    [Fact]
+    public void WhoeverHasDayAtTheirOwnBed_DoesNotWakeUp_AndKeepsTheWish()
+    {
+        var (w, people) = Beds("night_dayside", 2);
+        using var _ = w;
+        var (here, there) = (people[0].Who, people[1].Who);
+        var far = w.Bed(NpcLifeWorld.Cx + (int)(w.Server.World.Circumference * 0.7), NpcLifeWorld.Cz, w.Feet + 60);
+        StandBeside(there, far);
+        w.Server.SetLocalDayFractionForTest(0.8, NpcLifeWorld.Cx);
+        Assert.Equal(0.5, Local(w, far), 1);
+
+        void Count()
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                w.Server.NightSkipTickForTest(0.25);
+            }
+        }
+
+        Sleep(w, (there, far));
+        Sleep(w, people[0]);
+        w.Transport.Sent.Clear();
+        Count();
+        Assert.True(Morning(w, people[0].Bed));
+        Assert.Contains("Good morning! You slept until morning.", Lines(w, here));
+        Assert.DoesNotContain(Lines(w, there), l => l.StartsWith("Good morning", StringComparison.Ordinal));
+        Assert.Contains($"Time on this world has moved on. Slept until morning: {here.State.Name}.", Lines(w, there));
+
+        // Now it is night over there, and the wish still stands.
+        Assert.Equal(0.96, Local(w, far), 1);
+        w.Transport.Sent.Clear();
+        Sleep(w, people[0]);
+        Count();
+        Assert.True(Morning(w, far));
+        Assert.Contains("Good morning! You slept until morning.", Lines(w, there));
+        Assert.DoesNotContain(Lines(w, here), l => l.StartsWith("Good morning", StringComparison.Ordinal));
+    }
+
+    /// <summary>What numbers the world's own days (sick days, the police's nights) goes on by one with every night, slept through
+    /// or not, and by none when it was after midnight already.</summary>
+    [Fact]
+    public void ASkippedNight_IsOneDayInTheLocalCalendar()
+    {
+        var (w, people) = Beds("night_calendar", 1);
+        using var _ = w;
+        const string Village = "Calendar Village";
+        w.Server.RegisterTestSettlementForTest(Village,
+            new Vector3i(NpcLifeWorld.Cx - 20, w.PadY, NpcLifeWorld.Cz - 20), new Vector3i(NpcLifeWorld.Cx + 20, w.PadY + 10, NpcLifeWorld.Cz + 20));
+        int id = w.Server.SpawnVillagerForTest(Village, new Vector3f(NpcLifeWorld.Cx + 0.5f, w.Feet, NpcLifeWorld.Cz - 8.5f));
+        w.Server.GiveBedForTest(id, people[0].Bed); // one longitude for everybody
+
+        void SleepThrough()
+        {
+            Sleep(w, people[0]);
+            Tick(w, 5);
+            Assert.True(Morning(w, people[0].Bed));
+        }
+
+        w.Server.SetLocalDayFractionForTest(0.8, people[0].Bed.X + 0.5f);
+        var start = w.Server.LocalDayNumbersForTest(id);
+        for (int night = 0; night < 2; night++)
+        {
+            Assert.Equal((start.SickDay + night, start.PoliceNight + night), w.Server.LocalDayNumbersForTest(id));
+            SleepThrough();
+            Assert.Equal((start.SickDay + night + 1, start.PoliceNight + night), w.Server.LocalDayNumbersForTest(id)); // still the same police night
+            w.Server.SetSeatedForTest(people[0].Who.State.PlayerId, false);
+            for (int i = 0; i < 4000 && Local(w, people[0].Bed) < 0.8; i++)
+            {
+                Tick(w, 0.5); // the day goes by on the real clocks
+            }
+        }
+
+        Assert.Equal((start.SickDay + 2, start.PoliceNight + 2), w.Server.LocalDayNumbersForTest(id));
+
+        w.Server.SetLocalDayFractionForTest(0.1, people[0].Bed.X + 0.5f);
+        var afterMidnight = w.Server.LocalDayNumbersForTest(id);
+        SleepThrough();
+        Assert.Equal(afterMidnight, w.Server.LocalDayNumbersForTest(id));
     }
 
     [Fact]

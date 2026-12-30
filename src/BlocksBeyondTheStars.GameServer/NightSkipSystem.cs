@@ -26,8 +26,8 @@ internal interface INightSkipHost : IServerHost
 
     double LocalDayFraction(Vector3f pos);
 
-    /// <summary>Sets the active world's clock by the local time at a longitude and tells everybody there.</summary>
-    void MoveLocalClock(double fraction, float x);
+    /// <summary>Turns the active world's clock forward to a local time at a longitude and tells everybody there.</summary>
+    void SkipForwardTo(double fraction, float x);
 
     string Localize(string localeCode, string key);
 }
@@ -38,11 +38,12 @@ internal interface INightSkipHost : IServerHost
 /// <item><b>A choice.</b> Lying down alone skips nothing. The wish (<see cref="SetSeatedIntent.UntilMorning"/>) lasts while the
 /// player lies in that bed; getting up, dying or being taken away ends it. By day it waits for the evening.</item>
 /// <item><b>Who counts.</b> The rule (<see cref="NightSkipRule"/>) is measured against the players on foot on this world: not
-/// those in flight, in space, on another world, watching or on the other side.</item>
+/// those in flight, in space, in a train or a speeder, on another world, watching or on the other side.</item>
 /// <item><b>What moves.</b> The clock of this world only. The system clock, played seconds and everything that runs on them
 /// (machines, crops, yields, respawns, missions) stay where they are.</item>
 /// <item><b>Morning</b> is morning at the bed of whoever chose last and has night there. The jump always stays under half a day,
-/// so the sky of a client, which takes the short way round, runs forward.</item>
+/// so the sky of a client, which takes the short way round, runs forward. Whoever has day at their own bed helps, but does not
+/// wake up: their wish waits for the evening there.</item>
 /// </list>
 /// </summary>
 internal sealed class NightSkipSystem
@@ -161,16 +162,17 @@ internal sealed class NightSkipSystem
     private void Skip(Night night, List<PlayerSession> sleepers, BedPlace bed)
     {
         double from = _host.LocalDayFraction(bed.Middle);
-        _host.MoveLocalClock(MorningAt, bed.Middle.X);
+        var woken = sleepers.Where(s => NightAt(_host.LyingIn(s.State)!)).ToList(); // before the clock moves
+        _host.SkipForwardTo(MorningAt, bed.Middle.X);
         foreach (var s in _host.JoinedInActiveWorld())
         {
-            Tell(s, sleepers.Contains(s) ? "srv.sleep.morning" : "srv.sleep.skipped", Names(sleepers));
+            Tell(s, woken.Contains(s) ? "srv.sleep.morning" : "srv.sleep.skipped", Names(woken));
         }
 
-        night.Wishes.Clear();
+        night.Wishes.RemoveAll(id => woken.Any(s => s.State.PlayerId == id));
         night.AsleepFor = 0;
         night.Told = string.Empty;
-        _log.Info($"Night skipped on '{_host.World.LocationId}' by {sleepers.Count} sleeper(s): local time {from:0.00} -> {MorningAt:0.00}.");
+        _log.Info($"Night skipped on '{_host.World.LocationId}' by {woken.Count} sleeper(s): local time {from:0.00} -> {MorningAt:0.00}.");
     }
 
     /// <summary>Everybody whose wish still holds; the others are taken off the list.</summary>
@@ -195,7 +197,8 @@ internal sealed class NightSkipSystem
 
     /// <summary>Whether a player of the active world counts: a body on the ground of this side of it.</summary>
     private bool OnFoot(PlayerSession s)
-        => !s.Watching && !s.OtherSide && s.State.Health > 0f && !s.State.InEva && !_host.OffGround(s.State.PlayerId);
+        => !s.Watching && !s.OtherSide && s.State.Health > 0f && !s.State.InEva && s.State.InTrain.Length == 0 && s.State.InSpeeder.Length == 0
+           && !_host.OffGround(s.State.PlayerId);
 
     private bool NightAt(BedPlace bed)
     {

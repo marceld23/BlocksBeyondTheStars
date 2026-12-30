@@ -321,7 +321,7 @@ public sealed class SeasonProfilesTests : IDisposable
                 best = north.Warmth;
             }
 
-            float tn = server.ReferenceTemperatureAtLatitudeForTest(northZ), ts = server.ReferenceTemperatureAtLatitudeForTest(southZ);
+            float tn = server.ReferenceTemperatureForTest(0, northZ), ts = server.ReferenceTemperatureForTest(0, southZ);
             Assert.True(Math.Abs((tn - ts) - (north.Warmth - south.Warmth)) <= 1.01, "the air follows each hemisphere's season");
         }
 

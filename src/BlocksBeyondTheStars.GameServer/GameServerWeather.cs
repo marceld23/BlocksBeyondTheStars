@@ -557,8 +557,8 @@ public sealed partial class GameServer
     /// toward the constant ground temperature with depth underground (#667). Since #666 this value is
     /// survival-relevant: outside the suit's comfort band it drains suit energy, then health
     /// (decision #7 — "temperature stays cosmetic" — was revised by the user on 2026-08-02). The swing follows the
-    /// LOCAL sun at the position (#4849); without a position it is the clock of longitude 0.</summary>
-    private float CurrentTemperature(string weather, BlocksBeyondTheStars.Shared.Geometry.Vector3f pos = default)
+    /// LOCAL sun at the position (#4849).</summary>
+    private float CurrentTemperature(string weather, BlocksBeyondTheStars.Shared.Geometry.Vector3f pos)
     {
         var planet = _content.GetPlanet(_worlds.Active.PlanetType);
         if (planet?.Void == true)

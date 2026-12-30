@@ -21,7 +21,7 @@ public sealed partial class GameServer : ISickDayHost
 
     long ISickDayHost.WorldSeed => _meta.Seed;
 
-    double ISickDayHost.SystemSeconds => _systemTimeDays * SystemDaySeconds;
+    double ISickDayHost.CalendarSeconds => LocalCalendarSeconds;
 
     double ISickDayHost.DayLength => _dayLength;
 

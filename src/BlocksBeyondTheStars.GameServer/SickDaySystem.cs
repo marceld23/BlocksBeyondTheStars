@@ -17,8 +17,8 @@ internal interface ISickDayHost : IServerHost
 
     long WorldSeed { get; }
 
-    /// <summary>Seconds since the save began, by the shared clock that never jumps back.</summary>
-    double SystemSeconds { get; }
+    /// <summary>The shared clock in seconds plus the nights slept through on this world (#4848); it never jumps back.</summary>
+    double CalendarSeconds { get; }
 
     /// <summary>Seconds of one day of the active world.</summary>
     double DayLength { get; }
@@ -102,10 +102,10 @@ internal sealed class SickDaySystem
     private double Draw(string purpose, GameServer.ServerNpc npc)
         => StableHashing.Unit(FormattableString.Invariant($"{purpose}:{_host.World.LocationId}:{LocalDay(npc)}:{npc.Id}"), _host.WorldSeed);
 
-    /// <summary>The number of the local day at the person's bed. The shared clock counted in days of this world runs level with the
+    /// <summary>The number of the local day at the person's bed. That clock counted in days of this world runs level with the
     /// local hour, so their difference stands still all day and steps by one at local midnight.</summary>
     internal long LocalDay(GameServer.ServerNpc npc)
-        => (long)Math.Floor((_host.SystemSeconds / Math.Max(60.0, _host.DayLength)) - _host.LocalDayFraction(FeetOf(npc.Bed!.Value)));
+        => (long)Math.Floor((_host.CalendarSeconds / Math.Max(60.0, _host.DayLength)) - _host.LocalDayFraction(FeetOf(npc.Bed!.Value)));
 
     /// <summary>The sick day begins (or goes on after a festival): to a chair in the own room, or to bed.</summary>
     public void Begin(GameServer.ServerNpc npc)

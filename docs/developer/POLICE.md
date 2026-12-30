@@ -104,7 +104,7 @@ night watch, so nobody of the police walks there. Nothing is stored or stamped, 
 
 - **The officer** walks on about five nights of seven, besides the two residents, with the lantern in the hand instead of
   the weapon. One draw per station and night; the night is numbered from noon to noon (`NightAt`), so nothing changes at
-  midnight. The morning after, the officer sleeps until 0.34 of the day instead of the ordinary hour.
+  midnight, and a night slept through (#4848) counts as one. The morning after, the officer sleeps until 0.34 of the day instead of the ordinary hour.
 - **The counter is not left empty:** from the officer's evening to the morning, while a player with a caught robber stands within
   12 blocks of it, the officer comes back (or gets up) and walks on afterwards. The talk works anywhere on the round, too.
 - **The repaired Guardian** stands in about one station of three (`HasGuardian`, a draw of its own per station). Data:
