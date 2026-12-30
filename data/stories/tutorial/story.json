@@ -609,7 +609,7 @@
       ]
     },
     {
-      // C5 Navigator (part "Flying"): needs the pilot course and is offered when it is through (or a jump drive is
+      // C5 Navigator (part "Flying"): needs the pilot course and is offered when it is through (or a jump generator is
       // fitted). The forge it needs for the lubricant is its own step (no blueprint) — evidence skips it.
       "id": "c5",
       "titleKey": "story.tutorial.ch.c5",
