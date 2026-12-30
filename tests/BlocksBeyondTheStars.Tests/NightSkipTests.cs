@@ -161,7 +161,7 @@ public sealed class NightSkipTests
         {
             // Everybody on the world reads who lies down and how many are missing.
             string names = string.Join(", ", people.Take(needed - 1).Select(p => p.Who.State.Name));
-            Assert.All(people, p => Assert.Contains($"Want to sleep until morning: {names}. Still missing: 1.", Lines(w, p.Who)));
+            Assert.All(people, p => Assert.Contains($"Want to sleep until morning: {names}. Still needed: 1.", Lines(w, p.Who)));
         }
 
         Sleep(w, people[needed - 1]);

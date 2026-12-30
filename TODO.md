@@ -55,6 +55,7 @@ Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-p
   its description and one line of VEGA say where it comes from.
 - ✅ **Older faults fixed on the way:** track sections on Earth could stay unbuilt while somebody was on another world with a rail line; snow and thaw went by the clock at longitude 0;
   in eight languages the Logbook tab was called the same as the Journal inside it and has its own name now.
+- ✅ **CI:** the test-shard weights are measured again (96 classes had none) and shard 1 is credited for the grown client suite.
 - 📋 **Open: a play test.** The story numbers and times come from a model with assumed players. Watch how long a new world takes to "The Guardian" and to the first titanium drill.
 - 📋 **Open: look and listen.** The white flash (#4846) was never reproduced, the guard is a precaution; the three growls; the mode cards, the bed question, the next-goal line and the skip button on small windows, a gamepad and touch.
 - 📋 **Open: a shorter training for players who had it in another world.** Wanted, but it needs its own concept (which chapters go, how the game knows the player). Decided 2026-12-30: later, as its own task.

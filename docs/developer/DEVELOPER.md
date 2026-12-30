@@ -131,6 +131,12 @@ one run (a build step of 1:58–3:16), and a slow runner stretches every test's 
 the same runner, the test steps spread 1.27× and 1.29× (before 1.56×). A refresh lifts the short shards towards the
 middle; the tail belongs to the runner.
 
+**2026-12-31: the drift guard went red.** 96 of 1 188 test classes had no weight (78 of them from releases that had each
+stayed below the budget), 5.2 % of the predicted load. The refresh took the Slow seconds from the last `main` run and
+the fast seconds from two PR runs; the red run itself still measures every new class on the shards that did not stop at
+the guard. Judged by the new seconds, the fast tier (~20 700 test-seconds) goes from 1 372–2 487 test-s per shard
+(1.81×) to 1 864–1 874 (1.01×). `SHARD1_FIXED_COST` went 800 → 1100: Client.Tests has grown to 11 121 tests (4 min).
+
 `run-tests.ps1` selects suites via `-Suites` (`Dotnet`, `ClientCore`, `UnityEdit`, `UnityPlay`, `All`); the
 Unity suites are opt-in so they don't slow the common loop, and need `Unity.exe` (pass `-UnityPath` if not at
 the path `scripts/resolve-unity.ps1` finds). The client is tested against the **real** server at three tiers — the design,
