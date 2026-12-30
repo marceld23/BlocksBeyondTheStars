@@ -63,10 +63,12 @@ public sealed class WorldSource
 /// <summary>Where one item comes from.</summary>
 public sealed class ItemSource
 {
-    internal static readonly ItemSource Nothing = new(new List<WorldSource>(), SourceKinds.None, false, null);
+    internal static readonly ItemSource Nothing = new(new List<WorldSource>(), SourceKinds.None, false, null, new List<BlockDefinition>());
 
-    internal ItemSource(IReadOnlyList<WorldSource> worlds, SourceKinds kinds, bool fromVein, BlockDefinition? liquid)
+    internal ItemSource(IReadOnlyList<WorldSource> worlds, SourceKinds kinds, bool fromVein, BlockDefinition? liquid,
+        IReadOnlyList<BlockDefinition> plants)
     {
+        Plants = plants;
         Liquid = liquid;
         Worlds = worlds;
         Kinds = kinds;
@@ -85,6 +87,9 @@ public sealed class ItemSource
 
     /// <summary>The liquid block it is pumped from (<see cref="MiningRules.IsPumpable"/>): digging does not get it out.</summary>
     public BlockDefinition? Liquid { get; }
+
+    /// <summary>Every plant block that drops it: wild plants, crops, leaves and logs.</summary>
+    public IReadOnlyList<BlockDefinition> Plants { get; }
 
     public bool IsEmpty => Worlds.Count == 0 && Kinds == SourceKinds.None;
 }
@@ -137,6 +142,7 @@ public sealed class OreSources
     private readonly Dictionary<string, SourceKinds> _kinds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _veins = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BlockDefinition> _liquids = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<BlockDefinition>> _plants = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemSource> _items = new(StringComparer.Ordinal);
 
     private OreSources(GameContent content)
@@ -157,7 +163,8 @@ public sealed class OreSources
                 _worlds.TryGetValue(item, out var worlds) ? Sorted(worlds) : new List<WorldSource>(),
                 _kinds.TryGetValue(item, out var kinds) ? kinds : SourceKinds.None,
                 _veins.Contains(item),
-                _liquids.TryGetValue(item, out var liquid) ? liquid : null);
+                _liquids.TryGetValue(item, out var liquid) ? liquid : null,
+                _plants.TryGetValue(item, out var plants) ? plants : new List<BlockDefinition>());
         }
     }
 
@@ -284,7 +291,7 @@ public sealed class OreSources
     {
         foreach (var block in content.Blocks.Values)
         {
-            foreach (string item in block.Drops.Select(d => d.Item))
+            foreach (string item in block.Drops.Select(d => d.Item).Distinct())
             {
                 if (MiningRules.IsPumpable(block))
                 {
@@ -294,6 +301,12 @@ public sealed class OreSources
                 if (block.Category == "flora" || content.ItemGroupOf(item) == LogGroup)
                 {
                     Add(item, SourceKinds.Plants);
+                    if (!_plants.TryGetValue(item, out var plants))
+                    {
+                        _plants[item] = plants = new List<BlockDefinition>();
+                    }
+
+                    plants.Add(block);
                 }
                 else if (block.Key == DataCacheBlock)
                 {

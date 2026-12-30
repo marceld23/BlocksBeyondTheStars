@@ -240,7 +240,8 @@ components, a category sidebar and blueprint state.
   source. Water and salt (`IsAlsoMade`) read "craftable" and show their breakdown and their source line; the breakdown
   shows a recipe without a blueprint (`CraftGate.BreakdownRecipe`: the item's own, else the first that needs no pumped
   liquid, else the first), while disassembly keeps the server's first recipe. What only newer saves have (`minTerrainGeneration`)
-  says so (`ui.where.older_save`) instead of leaving a blank.
+  says so (`ui.where.older_save`) instead of leaving a blank. When exactly one wild plant of the save gives an item, its
+  block name stands in for "plants and trees" (salt: finger coral).
 - **Inventory search and filter (#3110, #3111)** — `CraftingTechShipUI.InventoryFilter.cs`: the backpack, cargo
   hold and Sandbox catalogue pages get a search box and a "◀ category ▶" selector stepping through "All" and the
   categories present on the page (read at click time); the hold adds an order button (as stored, category, A–Z,

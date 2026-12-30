@@ -351,6 +351,7 @@ namespace BlocksBeyondTheStars.Client
 
             return DisassembleRecipe(item, content.Recipes.Values);
         }
+
         /// <summary>Mutable copy of an inventory snapshot for the fit dry-run (occupied slots only).</summary>
         private sealed class SimStack
         {

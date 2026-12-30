@@ -101,6 +101,19 @@ public sealed class ItemSourceTextTests
     }
 
     [Fact]
+    public void WhereOnePlantGivesAnItem_ThatPlantIsNamed()
+    {
+        Assert.EndsWith(" Also: Finger coral.", Line("salt", "varied"));
+        Assert.EndsWith(" Auch: Fingerkoralle.", Line("salt", "varied", GameLocale.German));
+        Assert.Equal("Comes from: Gasbloom, animals.", Line("toxic_gland", "varied"));
+        Assert.StartsWith("Found on: ", Line("salt", "varied", generation: 61)); // no finger coral before generation 62 ...
+        Assert.DoesNotContain("Also", Line("salt", "varied", generation: 61)); // ... and no other plant gives salt
+        Assert.StartsWith("Comes from: plants and trees", Line("plant_fiber", "varied")); // many plants
+        Assert.StartsWith("Comes from: plants and trees", Line("wood_log", "varied")); // a tree
+        Assert.StartsWith("Comes from: plants and trees", Line("pumpkin", "varied")); // "Pumpkin comes from: Pumpkin" says nothing
+    }
+
+    [Fact]
     public void ALineUnderAnIngredient_StaysShort()
     {
         foreach (string item in Content.Items.Keys)

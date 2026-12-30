@@ -60,7 +60,8 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
-            if (SaveLacks(source, worlds))
+            var (kinds, plants) = PlantsOf(content, item, source, generation, text);
+            if (SaveLacks(source, worlds, kinds))
             {
                 return text("ui.where.older_save");
             }
@@ -70,12 +71,12 @@ namespace BlocksBeyondTheStars.Client
                 // Where the ground under the player's feet has it, the other ways would only distract from digging — unless the
                 // tool for it is still missing: then they are the way to get the first of it.
                 string dig = Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
-                return NeedsTool(spot) ? Join(dig, OthersText(content, source, true, IngredientWays, text)) : dig;
+                return NeedsTool(spot) ? Join(dig, OthersText(content, source, kinds, plants, true, IngredientWays, text)) : dig;
             }
 
             int most = worlds.Count > 0 && worlds.All(NeedsTool) ? IngredientWorldsWithTool : IngredientWorlds;
             string places = PlacesText(content, source, worlds, here, most, text);
-            return Join(places, OthersText(content, source, places.Length > 0, IngredientWays, text));
+            return Join(places, OthersText(content, source, kinds, plants, places.Length > 0, IngredientWays, text));
         }
 
         /// <summary>The lines of an item's page: here, the worlds, the other ways — each left out when it says nothing.</summary>
@@ -83,7 +84,8 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
-            if (SaveLacks(source, worlds))
+            var (kinds, plants) = PlantsOf(content, item, source, generation, text);
+            if (SaveLacks(source, worlds, kinds))
             {
                 return new List<string> { text("ui.where.older_save") };
             }
@@ -92,7 +94,8 @@ namespace BlocksBeyondTheStars.Client
             var spot = AtFeet(worlds, here);
             string atHand = spot is null ? string.Empty : Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
             bool special = spot is not null && !worlds.Any(w => !OreSources.IsSpecial(w.Planet));
-            var lines = new List<string> { atHand, special ? string.Empty : places, OthersText(content, source, places.Length > 0, int.MaxValue, text) };
+            string others = OthersText(content, source, kinds, plants, places.Length > 0, int.MaxValue, text);
+            var lines = new List<string> { atHand, special ? string.Empty : places, others };
             lines.RemoveAll(l => l.Length == 0);
             return lines;
         }
@@ -102,8 +105,30 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Only newer worlds have it, and nothing else gives it: searching this save is no use, and a player has to read
         /// that rather than nothing.</summary>
-        private static bool SaveLacks(ItemSource source, List<WorldSource> worlds)
-            => worlds.Count == 0 && source.Worlds.Count > 0 && source.Kinds == SourceKinds.None;
+        private static bool SaveLacks(ItemSource source, List<WorldSource> worlds, SourceKinds kinds)
+            => worlds.Count == 0 && source.Worlds.Count > 0 && kinds == SourceKinds.None;
+
+        /// <summary>The kinds of source in this save, and the words for the plants among them: the plant's own name when exactly
+        /// one wild plant gives the item ("Finger coral" — nobody gets salt from a tree), else "plants and trees". Where none of
+        /// its plants grows yet, the plants are left out, unless that would leave nothing.</summary>
+        private static (SourceKinds Kinds, string Plants) PlantsOf(GameContent content, string item, ItemSource source, int generation,
+            Func<string, string> text)
+        {
+            string any = text("ui.where.plants");
+            var growing = source.Plants.Where(p => (FloraCatalog.Find(p.Key)?.MinGeneration ?? 0) <= generation).ToList();
+            if (source.Plants.Count > 0 && growing.Count == 0 && (source.Worlds.Count > 0 || source.Kinds != SourceKinds.Plants))
+            {
+                return (source.Kinds & ~SourceKinds.Plants, any);
+            }
+
+            if (growing.Count != 1 || FloraCatalog.Find(growing[0].Key) is not { Cultivated: false, Authored: false, Fruit: false })
+            {
+                return (source.Kinds, any); // a tree, a crop or a fruit under a crown: its block is named like the item
+            }
+
+            string name = text(growing[0].NameKey);
+            return (source.Kinds, content.GetItem(item) is { } def && text(def.NameKey) == name ? any : name);
+        }
 
         private static WorldSource? AtFeet(List<WorldSource> worlds, PlanetType? here)
             => here is null ? null : worlds.Find(w => w.Planet.Key == here.Key);
@@ -146,21 +171,23 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>"Comes from: lakes and seas. You need: Fluid Pump. Also: traders." — for all but liquids just the ways.</summary>
-        private static string OthersText(GameContent content, ItemSource source, bool also, int most, Func<string, string> text)
+        private static string OthersText(GameContent content, ItemSource source, SourceKinds kinds, string plants, bool also, int most,
+            Func<string, string> text)
         {
-            var pumped = source.Liquid is null ? SourceKinds.None : source.Kinds & PumpedFrom;
+            var pumped = source.Liquid is null ? SourceKinds.None : kinds & PumpedFrom;
             if (pumped == SourceKinds.None)
             {
-                return WaysText(source.Kinds, also, most, text);
+                return WaysText(kinds, plants, also, most, text);
             }
 
-            string first = Join(WaysText(pumped, also, most, text), ToolText(content, source.Liquid!, text));
-            return Join(first, WaysText(source.Kinds & ~pumped, true, most, text));
+            string first = Join(WaysText(pumped, plants, also, most, text), ToolText(content, source.Liquid!, text));
+            return Join(first, WaysText(kinds & ~pumped, plants, true, most, text));
         }
 
-        private static string WaysText(SourceKinds kinds, bool also, int most, Func<string, string> text)
+        private static string WaysText(SourceKinds kinds, string plants, bool also, int most, Func<string, string> text)
         {
-            var ways = KindKeys.Where(k => (kinds & k.Kind) != 0).Select(k => text(k.Key)).ToList();
+            var ways = KindKeys.Where(k => (kinds & k.Kind) != 0)
+                .Select(k => k.Kind == SourceKinds.Plants ? plants : text(k.Key)).ToList();
             return ways.Count == 0
                 ? string.Empty
                 : text(also ? "ui.where.also" : "ui.where.ways").Replace("{ways}", Listed(ways, most, text));
