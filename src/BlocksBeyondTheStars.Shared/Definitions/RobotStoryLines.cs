@@ -79,23 +79,18 @@ public static class RobotStoryLines
     private static void Remember(IDictionary<string, int> counters, string round, int line)
         => counters[round] = Get(counters, round) | Bit(line);
 
-    /// <summary>One of the lines the round still holds; a finished round starts again.</summary>
+    /// <summary>One of the lines the round still holds; a finished round starts again. A round whose only line left was told a
+    /// moment ago the other way counts as finished.</summary>
     private static int Shuffled(string playerId, IDictionary<string, int> counters, bool asked, bool knowsImprint)
     {
         string round = asked ? TellRoundCounter : OwnRoundCounter;
         var pool = (asked ? RobotDialogs.TellLines : OwnLines).Where(n => knowsImprint || n != ImprintLine).ToList();
-        int told = Get(counters, round);
-        var open = pool.Where(n => (told & Bit(n)) == 0).ToList();
+        int told = Get(counters, round), last = Get(counters, LastCounter);
+        var open = pool.Where(n => (told & Bit(n)) == 0 && n != last).ToList();
         if (open.Count == 0)
         {
             counters[round] = 0;
-            open = pool;
-        }
-
-        int last = Get(counters, LastCounter);
-        if (open.Count > 1)
-        {
-            open.Remove(last);
+            open = pool.Where(n => n != last).ToList();
         }
 
         int heard = Get(counters, asked ? RobotDialogs.TellsCounter : RobotChatter.LinesHeardCounter);

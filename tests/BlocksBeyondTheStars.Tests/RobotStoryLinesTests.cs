@@ -107,6 +107,44 @@ public sealed class RobotStoryLinesTests
         }
     }
 
+    /// <summary>The round of one way holds only one line more, and the robot has just said that very line the other way.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheLastLineOfARound_IsNotSaidAgain_RightAfterItCameTheOtherWay(bool asked)
+    {
+        foreach (string player in Players)
+        {
+            var counters = new Dictionary<string, int>();
+            var pool = Pool(asked, knows: true);
+            int left = Assert.Single(pool.Except(Talks(player, counters, asked, knows: true, pool.Count - 1)));
+            int told = 0;
+            for (int i = 0; i < 60 && told != left; i++)
+            {
+                told = Talk(player, counters, !asked, knows: true);
+            }
+
+            if (told != left)
+            {
+                continue; // a question the robot asks by itself is no line of "Tell me something!"
+            }
+
+            Assert.NotEqual(left, Talk(player, counters, asked, knows: true));
+        }
+    }
+
+    /// <summary>However the two ways to hear it mix, no line comes twice in a row.</summary>
+    [Fact]
+    public void BothWaysMixed_NeverTheSameTwiceInARow()
+    {
+        foreach (string player in Players)
+        {
+            var counters = new Dictionary<string, int>();
+            var lines = Enumerable.Range(0, 600).Select(i => Talk(player, counters, asked: i % 5 is 0 or 3, knows: true)).ToList();
+            Assert.All(lines.Zip(lines.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+        }
+    }
+
     /// <summary>A line heard once and then locked again (a Creative player back in Survival) is left out of the shuffle.</summary>
     [Fact]
     public void AfterCreative_TheLineIsHeldBackAgain()
