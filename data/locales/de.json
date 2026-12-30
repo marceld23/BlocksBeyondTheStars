@@ -7568,7 +7568,6 @@
   "srv.misc.beacon_owner": "Nur der Besitzer kann dieses Leuchtfeuer umbenennen.",
   "srv.misc.report_saved": "Danke! Deine Meldung Nr. {number} ist gespeichert.",
   "srv.misc.bump_failed": "Deine Meldung konnte nicht gespeichert werden: {error}",
-  "srv.misc.bump_saved": "Debug-Schnappschuss #{number} gespeichert: {file}",
   "srv.misc.data_analysed": "+{name} Wissen — DataQube ausgewertet.",
   "srv.misc.dug_out": "Du stecktest im Gestein — ausgegraben.",
   "srv.misc.freed_from_hull": "Du warst in einem geparkten Schiff eingeschlossen — daneben abgesetzt.",

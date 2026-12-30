@@ -23,6 +23,9 @@ public static class MeleeRules
     /// <summary>Seconds between two bare-hand punches, before the bio lab's reflex factor.</summary>
     public const float FistCooldownSeconds = 1.2f;
 
+    /// <summary>Seconds between two swings of a weapon whose data names no cooldown and that costs no suit energy (B44).</summary>
+    public const float DefaultWeaponCooldownSeconds = 1.5f;
+
     /// <summary>How much earlier than <see cref="FistCooldownSeconds"/> the server still accepts a punch. The client gates
     /// its swing on the exact cooldown, but network jitter can deliver two punches closer together than they were thrown
     /// — without this slack the second one would be dropped although the client showed it. Even punching on the very

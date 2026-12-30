@@ -54,7 +54,7 @@ public sealed class WorkbenchTests : IDisposable
             // Place a workbench next to the player → the workshop is now available here.
             server.World.SetBlock(new Vector3i(1, 64, 0), _content.GetBlock("workbench")!.NumericId);
             server.Craft("Builder", "iron_ingot");
-            Assert.Equal(1, p.State.Inventory.CountOf("iron_ingot"));
+            Assert.Equal(2, p.State.Inventory.CountOf("iron_ingot")); // 3 ore -> 2 ingots
         }
     }
 

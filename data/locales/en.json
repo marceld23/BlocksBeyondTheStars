@@ -7568,7 +7568,6 @@
   "srv.misc.beacon_owner": "Only the owner can rename this beacon.",
   "srv.misc.report_saved": "Thanks! Your report no. {number} is saved.",
   "srv.misc.bump_failed": "Your report could not be saved: {error}",
-  "srv.misc.bump_saved": "Debug snapshot #{number} saved: {file}",
   "srv.misc.data_analysed": "+{name} knowledge — DataQube analysed.",
   "srv.misc.dug_out": "You were stuck in the rock — dug out.",
   "srv.misc.freed_from_hull": "You were trapped inside a parked ship — set down beside it.",
