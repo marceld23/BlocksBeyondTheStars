@@ -63,10 +63,11 @@ public sealed class WorldSource
 /// <summary>Where one item comes from.</summary>
 public sealed class ItemSource
 {
-    internal static readonly ItemSource Nothing = new(new List<WorldSource>(), SourceKinds.None, false);
+    internal static readonly ItemSource Nothing = new(new List<WorldSource>(), SourceKinds.None, false, null);
 
-    internal ItemSource(IReadOnlyList<WorldSource> worlds, SourceKinds kinds, bool fromVein)
+    internal ItemSource(IReadOnlyList<WorldSource> worlds, SourceKinds kinds, bool fromVein, BlockDefinition? liquid)
     {
+        Liquid = liquid;
         Worlds = worlds;
         Kinds = kinds;
         FromVein = fromVein;
@@ -81,6 +82,9 @@ public sealed class ItemSource
 
     /// <summary>It comes out of an ore vein somewhere.</summary>
     public bool FromVein { get; }
+
+    /// <summary>The liquid block it is pumped from (<see cref="MiningRules.IsPumpable"/>): digging does not get it out.</summary>
+    public BlockDefinition? Liquid { get; }
 
     public bool IsEmpty => Worlds.Count == 0 && Kinds == SourceKinds.None;
 }
@@ -130,6 +134,7 @@ public sealed class OreSources
     private readonly Dictionary<string, List<WorldSource>> _worlds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SourceKinds> _kinds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _veins = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BlockDefinition> _liquids = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ItemSource> _items = new(StringComparer.Ordinal);
 
     private OreSources(GameContent content)
@@ -149,7 +154,8 @@ public sealed class OreSources
             _items[item] = new ItemSource(
                 _worlds.TryGetValue(item, out var worlds) ? Sorted(worlds) : new List<WorldSource>(),
                 _kinds.TryGetValue(item, out var kinds) ? kinds : SourceKinds.None,
-                _veins.Contains(item));
+                _veins.Contains(item),
+                _liquids.TryGetValue(item, out var liquid) ? liquid : null);
         }
     }
 
@@ -278,6 +284,11 @@ public sealed class OreSources
         {
             foreach (string item in block.Drops.Select(d => d.Item))
             {
+                if (MiningRules.IsPumpable(block))
+                {
+                    _liquids[item] = block;
+                }
+
                 if (block.Category == "flora" || content.ItemGroupOf(item) == LogGroup)
                 {
                     Add(item, SourceKinds.Plants);

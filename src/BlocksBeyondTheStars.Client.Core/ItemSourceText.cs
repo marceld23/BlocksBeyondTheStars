@@ -30,6 +30,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>From this tool tier on the lines say which tool breaks the ore; the starting tools break everything below.</summary>
         private const int TellToolFromTier = 2;
 
+        /// <summary>The kinds of source a liquid is pumped from; its other ways (a trader) need no pump.</summary>
+        private const SourceKinds PumpedFrom = SourceKinds.Water | SourceKinds.Digging | SourceKinds.Ruins;
+
         /// <summary>The other ways, the easiest for a beginner first: a short line names only the first ones.</summary>
         private static readonly (SourceKinds Kind, string Key)[] KindKeys =
         {
@@ -62,12 +65,12 @@ namespace BlocksBeyondTheStars.Client
                 // Where the ground under the player's feet has it, the other ways would only distract from digging — unless the
                 // tool for it is still missing: then they are the way to get the first of it.
                 string dig = Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
-                return NeedsTool(spot) ? Join(dig, OthersText(source, true, IngredientWays, text)) : dig;
+                return NeedsTool(spot) ? Join(dig, OthersText(content, source, true, IngredientWays, text)) : dig;
             }
 
             int most = worlds.Count > 0 && worlds.All(NeedsTool) ? IngredientWorldsWithTool : IngredientWorlds;
             string places = PlacesText(content, source, worlds, here, most, text);
-            return Join(places, OthersText(source, places.Length > 0, IngredientWays, text));
+            return Join(places, OthersText(content, source, places.Length > 0, IngredientWays, text));
         }
 
         /// <summary>The lines of an item's page: here, the worlds, the other ways — each left out when it says nothing.</summary>
@@ -79,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
             var spot = AtFeet(worlds, here);
             string atHand = spot is null ? string.Empty : Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
             bool special = spot is not null && !worlds.Any(w => !OreSources.IsSpecial(w.Planet));
-            var lines = new List<string> { atHand, special ? string.Empty : places, OthersText(source, places.Length > 0, int.MaxValue, text) };
+            var lines = new List<string> { atHand, special ? string.Empty : places, OthersText(content, source, places.Length > 0, int.MaxValue, text) };
             lines.RemoveAll(l => l.Length == 0);
             return lines;
         }
@@ -90,7 +93,9 @@ namespace BlocksBeyondTheStars.Client
         private static WorldSource? AtFeet(List<WorldSource> worlds, PlanetType? here)
             => here is null ? null : worlds.Find(w => w.Planet.Key == here.Key);
 
-        private static bool NeedsTool(WorldSource world) => world.Block.MinToolTier >= TellToolFromTier;
+        private static bool NeedsTool(WorldSource world) => NeedsTool(world.Block);
+
+        private static bool NeedsTool(BlockDefinition block) => MiningRules.IsPumpable(block) || block.MinToolTier >= TellToolFromTier;
 
         private static string HereText(WorldSource spot, Func<string, string> text)
             => spot.FromDepth <= 0 ? text("ui.where.here_surface") : text("ui.where.here").Replace("{depth}", spot.FromDepth.ToString());
@@ -98,11 +103,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>"You need: Drill." when the starting tools break the item's block on none of <paramref name="worlds"/>.</summary>
         private static string ToolText(GameContent content, IReadOnlyCollection<WorldSource> worlds, Func<string, string> text)
         {
-            var easiest = worlds.OrderBy(w => w.Block.MinToolTier).First();
-            return NeedsTool(easiest) && MiningRules.CheapestToolFor(content, easiest.Block) is { } tool
+            return ToolText(content, worlds.OrderBy(NeedsTool).ThenBy(w => w.Block.MinToolTier).First().Block, text);
+        }
+
+        private static string ToolText(GameContent content, BlockDefinition block, Func<string, string> text)
+            => NeedsTool(block) && MiningRules.FirstToolFor(content, block) is { } tool
                 ? text("ui.where.needs_tool").Replace("{tool}", text(tool.NameKey))
                 : string.Empty;
-        }
 
         /// <summary>"No veins on this world. Found on: Metallic Asteroid (from 4), … and 9 more. You need: Drill." Special worlds
         /// are never named; an item only they have says just that.</summary>
@@ -125,9 +132,22 @@ namespace BlocksBeyondTheStars.Client
                 : found;
         }
 
-        private static string OthersText(ItemSource source, bool also, int most, Func<string, string> text)
+        /// <summary>"Comes from: lakes and seas. You need: Fluid Pump. Also: traders." — for all but liquids just the ways.</summary>
+        private static string OthersText(GameContent content, ItemSource source, bool also, int most, Func<string, string> text)
         {
-            var ways = KindKeys.Where(k => (source.Kinds & k.Kind) != 0).Select(k => text(k.Key)).ToList();
+            var pumped = source.Liquid is null ? SourceKinds.None : source.Kinds & PumpedFrom;
+            if (pumped == SourceKinds.None)
+            {
+                return WaysText(source.Kinds, also, most, text);
+            }
+
+            string first = Join(WaysText(pumped, also, most, text), ToolText(content, source.Liquid!, text));
+            return Join(first, WaysText(source.Kinds & ~pumped, true, most, text));
+        }
+
+        private static string WaysText(SourceKinds kinds, bool also, int most, Func<string, string> text)
+        {
+            var ways = KindKeys.Where(k => (kinds & k.Kind) != 0).Select(k => text(k.Key)).ToList();
             return ways.Count == 0
                 ? string.Empty
                 : text(also ? "ui.where.also" : "ui.where.ways").Replace("{ways}", Listed(ways, most, text));

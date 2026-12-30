@@ -233,7 +233,7 @@ components, a category sidebar and blueprint state.
   Codex reads the same source, so the two cannot disagree. `ItemSourceText` (Client.Core) picks the words (`ui.where.*`):
   three worlds (two when it also names a tool) and three other ways under an ingredient, six worlds and every way on the
   page; worlds that never come up by chance (`OreSources.IsSpecial`) are not named. From tool tier 2 on the lines name the
-  tool (`MiningRules.CheapestToolFor`) and keep the other ways, for a player who has no such tool yet. A new ore or drop
+  tool (`MiningRules.FirstToolFor`; for every liquid that is the fluid pump) and keep the other ways, for a player who has no such tool yet. A new ore or drop
   needs no entry. Rules that code owns are shared, not copied, where that is possible: the obsidian worlds (`HoldsObsidian`,
   asked by the generator too) and what rocks in space pay (`AsteroidRocks`, paid by the server). Any other source that code,
   not data, places goes into the small table in `OreSources`; `OreSourcesTests` fails for a needed raw material without a

@@ -335,3 +335,4 @@ ones are marked, not deleted.
 - [0023 — Real-time indirect light on desktop High (Unity's Surface Cache GI), and the move to Unity 6.7](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)
 - [0024 — The look package: deep light and shade, own colours per world, and a look slider](adr/0024-look-package-and-look-slider.md)
 - [0025 — Flying over planets happens in the real world, and a ship lands where the pilot wants](adr/0025-flying-over-planets-in-the-real-world.md)
+- [0026 — World modes as one table, a story that may wait once, and a next goal for everybody](adr/0026-world-modes-story-pace-and-the-next-goal.md)

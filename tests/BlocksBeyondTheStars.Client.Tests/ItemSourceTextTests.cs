@@ -75,9 +75,27 @@ public sealed class ItemSourceTextTests
     }
 
     [Fact]
-    public void WaterAndDataFragments_NameTheirNearestSource()
+    public void ALiquid_NamesThePump_NeverTheDrill()
     {
-        Assert.StartsWith("Comes from: lakes and seas", Line("water", "varied"));
+        Assert.Equal("Here: dig, from 40 blocks deep. You need: Fluid Pump.", Line("oil", "varied"));
+        Assert.StartsWith("Found on: ", Line("oil", null));
+        Assert.EndsWith(" more. You need: Fluid Pump.", Line("oil", null));
+        var page = ItemSourceText.Page(Content, "oil", Content.GetPlanet("varied"), Generation, Loc(GameLocale.English).Get);
+        Assert.Equal(2, page.Count(l => l.EndsWith("You need: Fluid Pump.", StringComparison.Ordinal)));
+        Assert.Equal("Comes from: lakes and seas. You need: Fluid Pump. Also: traders.", Line("water", "varied")); // a trader's needs none
+        Assert.Equal("Comes from: the ground. You need: Fluid Pump.", Line("lava", "varied"));
+        Assert.Equal("Quellen: alte Ruinen. Du brauchst: Flüssigkeitspumpe.", Line("ressaw", "varied", GameLocale.German));
+
+        // Whatever liquid comes next: one that gives something names the pump.
+        var liquids = Content.Blocks.Values.Where(b => b.Liquid && b.Drops.Count > 0).SelectMany(b => b.Drops).Select(d => d.Item).ToList();
+        Assert.Contains("oil", liquids);
+        Assert.All(liquids, item => Assert.Contains("Fluid Pump", Line(item, "varied")));
+    }
+
+    [Fact]
+    public void DataFragments_NameTheirNearestSource()
+    {
+
         Assert.Equal("Comes from: buried data caches, traders, hostile machines and 3 more.", Line("data_fragment", "varied")); // three ways, never six
         Assert.StartsWith("Quellen: vergrabene Datenspeicher", Line("data_fragment", "varied", GameLocale.German));
     }

@@ -43,6 +43,18 @@ public static class MiningRules
            && (block.RequiredTool == ToolKind.None || tool.Kind == block.RequiredTool)
            && tool.Tier < block.MinToolTier;
 
+    /// <summary>The gadget that draws a liquid into the pack, one cell at a time.</summary>
+    public const string FluidPump = "fluid_pump";
+
+    /// <summary>Whether the fluid pump draws <paramref name="block"/>: any liquid that gives something. For the still ones (oil,
+    /// Ressaw) it is the only way; water and lava also give way to a tier-3 drill, but the pump comes first.</summary>
+    public static bool IsPumpable(BlockDefinition block) => block.Drops.Count > 0 && (block.Liquid || block.Key is "water" or "lava");
+
+    /// <summary>The first tool a player can get that yields <paramref name="block"/>: the pump for a liquid, else
+    /// <see cref="CheapestToolFor"/>.</summary>
+    public static ItemDefinition? FirstToolFor(GameContent content, BlockDefinition block)
+        => IsPumpable(block) ? content.GetItem(FluidPump) : CheapestToolFor(content, block);
+
     /// <summary>
     /// The cheapest tool in the content set that WOULD break <paramref name="block"/>, or null when nothing
     /// does. "Cheapest" = the lowest tier that clears the gate, then the lowest mining power, then the item
