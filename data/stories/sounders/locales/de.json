@@ -43,7 +43,7 @@
   "story.sounders.s1.play.done": "Drei Wörter! Ich sammle jedes Wort in einem Klangarchiv in deinem Journal.",
   "story.sounders.s1.together.start": "Wenn Steine singen können, dann singen sie irgendwo zusammen: in singenden Schreinen. Der älteste und größte ist der Schrein der Acht Stimmen.",
 
-  "story.sounders.s2.shrine.start": "Suchen wir einen singenden Schrein! Der älteste und größte ist der Schrein der Acht Stimmen – ich zeige dir den Weg. Acht Runensteine um einen alten Ziegel gehen auch. Schlag einen Stein mit {key:Interact} an.",
+  "story.sounders.s2.shrine.start": "Suchen wir einen singenden Schrein! Der älteste und größte ist der Schrein der Acht Stimmen. Acht Runensteine um einen alten Ziegel gehen auch. Schlag einen Stein mit {key:Interact} an.",
   "story.sounders.s2.shrine.chip": "Antworte einem singenden Schrein",
   "story.sounders.s2.shrine.hint": "Hör zu und schlag die Säulen dann in derselben Reihenfolge an. Falsche Töne sind egal – versuch es einfach nochmal.",
   "story.sounders.s2.shrine.done": "Der Schrein hat geantwortet! In deinem Rucksack liegen jetzt eine alte Spindel und eine Scheibe aus schwarzem Glas.",
@@ -72,7 +72,7 @@
   "story.sounders.s4.research.done": "Geschafft. Mal sehen, was die Sounders gebaut haben.",
   "story.sounders.s4.blaster.start": "Bau den Musik-Dröhner. Er tut niemandem weh – er schubst, und er bringt Steine zum Klingen.",
   "story.sounders.s4.blaster.chip": "Baue einen Musik-Dröhner",
-  "story.sounders.s4.blaster.hint": "Eine Werkstatt baut ihn aus Obsidian, Kristall, einem Runenstein und einer Energiezelle.",
+  "story.sounders.s4.blaster.hint": "Eine Werkstatt baut ihn aus Obsidian, Kristall, einem Runenstein und einer Energiezelle I.",
   "story.sounders.s4.blaster.done": "Er summt in deiner Hand.",
   "story.sounders.s4.chamber.start": "Geh zu einem Monument. Nimm den Musik-Dröhner, ziel auf einen seiner Runensteine und drück {key:Place}: Der Boden öffnet sich, und eine Treppe führt hinab in eine versteckte Klangkammer.",
   "story.sounders.s4.chamber.chip": "Öffne eine Klangkammer an einem Monument",

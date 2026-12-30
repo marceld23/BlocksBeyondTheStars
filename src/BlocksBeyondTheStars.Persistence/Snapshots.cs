@@ -115,6 +115,12 @@ public sealed class PlayerSnapshot
     /// <summary>The pinned story (#2466, <see cref="PlayerState.TrackedStoryId"/>). Absent in older saves ⇒ automatic.</summary>
     public string TrackedStoryId { get; set; } = string.Empty;
 
+    /// <summary>The training step that stands still, and for how long (#4832, <see cref="PlayerState.TrainingIdleStep"/>).
+    /// Absent in older saves ⇒ the time starts at zero.</summary>
+    public string? TrainingIdleStep { get; set; }
+
+    public int TrainingIdleSeconds { get; set; }
+
     /// <summary>The <c>custom</c> anchors of owed cutscenes (#2459, <see cref="PlayerState.CutsceneAnchors"/>). Absent in older
     /// saves ⇒ none (a re-offered scene then frames the player, as before); null while empty.</summary>
     public Dictionary<string, CutsceneAnchor>? CutsceneAnchors { get; set; }
@@ -342,6 +348,8 @@ public static class StateMapper
         Wishes = p.Wishes.Count > 0 ? CloneWishes(p.Wishes) : null, // #2601
         StepProgress = p.StepProgress.Count > 0 ? new Dictionary<string, int>(p.StepProgress, System.StringComparer.Ordinal) : null,
         TrackedStoryId = p.TrackedStoryId,
+        TrainingIdleStep = p.TrainingIdleStep.Length > 0 ? p.TrainingIdleStep : null, // #4832
+        TrainingIdleSeconds = p.TrainingIdleSeconds,
         CutsceneAnchors = p.CutsceneAnchors.Count > 0 ? CloneCutsceneAnchors(p.CutsceneAnchors) : null,
         UnlockedGames = p.UnlockedGames.ToList(),
         LandedBodies = p.LandedBodies.ToList(),
@@ -705,6 +713,8 @@ public static class StateMapper
             ? new Dictionary<string, int>(s.StepProgress, System.StringComparer.Ordinal)
             : new Dictionary<string, int>(System.StringComparer.Ordinal),
         TrackedStoryId = s.TrackedStoryId ?? string.Empty,
+        TrainingIdleStep = s.TrainingIdleStep ?? string.Empty, // #4832
+        TrainingIdleSeconds = s.TrainingIdleSeconds,
         CutsceneAnchors = CloneCutsceneAnchors(s.CutsceneAnchors),
         UnlockedGames = new HashSet<string>(s.UnlockedGames ?? new List<string>()),
         LandedBodies = new HashSet<string>(s.LandedBodies ?? new List<string>()),

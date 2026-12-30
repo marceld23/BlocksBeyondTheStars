@@ -9,6 +9,7 @@ using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.Sounders;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -35,11 +36,17 @@ public sealed partial class GameServer
     /// <summary>The steps whose place this file chooses.</summary>
     private static readonly HashSet<string> SoundersPlaceSteps = new(StringComparer.Ordinal)
     {
-        "s1.2", "s1.2a", SoundersMoreDiscsStep, SoundersChamberStep, "s5.2", "s5.3", "s9.5", "s10.3",
+        "s1.2", "s1.2a", "s2.1", "s2.1a", SoundersMoreDiscsStep, SoundersChamberStep, "s5.1", "s5.1a", "s5.2", "s5.3",
+        "s6.2", "s6.2a", "s9.5", "s10.3",
     };
 
-    private static bool IsSoundersPlaceStep(CompiledStep step)
-        => SoundersPlaceSteps.Contains(step.Id) && string.Equals(step.Pack.Id, Shared.Sounders.SoundersIds.PackId, StringComparison.Ordinal);
+    private static bool IsSoundersStep(CompiledStep step)
+        => string.Equals(step.Pack.Id, Shared.Sounders.SoundersIds.PackId, StringComparison.Ordinal);
+
+    private static bool IsSoundersPlaceStep(CompiledStep step) => SoundersPlaceSteps.Contains(step.Id) && IsSoundersStep(step);
+
+    /// <summary>The steps that need a singing shrine with all its pillars: the echo game and the Song of Return.</summary>
+    private static bool NeedsWholeShrine(string stepId) => stepId is "s2.1" or "s2.1a" or "s6.2" or "s6.2a";
 
     /// <summary>The marker of a Sounders step: raised with VEGA's line at a new place, left alone (and silent) when the place is
     /// still the same one, taken down when this world has none any more. Returns whether a marker stands.</summary>
@@ -81,6 +88,18 @@ public sealed partial class GameServer
         return true;
     }
 
+    /// <summary>Nothing to mark here: a step that knows a unique site (s2.1, s5.1, s6.2: the Singing Shrine) names the way to
+    /// it (<see cref="SpeakUniqueSiteWay"/>).</summary>
+    private void SpeakSoundersSiteWay(PlayerSession s, CompiledStep step, string reveal)
+    {
+        if (StoryRevealProviders.ArgumentOf(reveal, StoryRevealProviders.UniqueSite) is { } kind
+            && RouteToUniqueSite(s, kind, world: null) is { Exists: true } site
+            && s.Story.StepEscalation.TryGetValue(step.ProgressKey, out var esc))
+        {
+            SpeakUniqueSiteWay(s, step, site, esc, InSpace(s.State.PlayerId));
+        }
+    }
+
     /// <summary>The nearest place of the player's world that counts for the step, or null.</summary>
     private Vector3f? SoundersPlaceOf(PlayerSession s, string stepId)
     {
@@ -94,7 +113,9 @@ public sealed partial class GameServer
                 return Nearest(from, _monuments
                     .Where(m => !MonumentGenerator.IsFossil(m.Archetype) && !ChamberOpened(m) && !_soundersState.HasNoRoom(location, m.Min))
                     .Select(m => m.Center));
-            case "s5.2" or "s5.3":
+            case var id when NeedsWholeShrine(id):
+                return Nearest(from, SingingShrines(from, DiscShrineStands));
+            case "s5.1" or "s5.1a" or "s5.2" or "s5.3":
                 return NextSoundersEcho(s.State.Milestones) is { } echo
                     ? NearestRuneGate(from, gate => EchoSiteAllowed(s.State.Milestones, echo, gate, EchoMarkerMargin))
                     : null;
@@ -166,9 +187,10 @@ public sealed partial class GameServer
         return stands;
     }
 
-    /// <summary>Whether the disc step's marker points at a shrine that turned out to be broken once its stones were loaded.</summary>
+    /// <summary>Whether the marker of a step that needs a whole shrine points at one that turned out to be broken once its stones
+    /// were loaded.</summary>
     private bool MarksBrokenShrine(CompiledStep step, StepEscalationState esc)
-        => string.Equals(step.Id, SoundersMoreDiscsStep, StringComparison.Ordinal)
+        => (NeedsWholeShrine(step.Id) || string.Equals(step.Id, SoundersMoreDiscsStep, StringComparison.Ordinal))
            && !_containers.Any(c => IsRelicCache(c) && WrapDistSq(RelicCacheSpot(c), esc.MarkerAt) < 1.0)
            && !DiscShrineStands(esc.MarkerAt);
 
@@ -228,19 +250,21 @@ public sealed partial class GameServer
            && string.Equals(s.CurrentLocationId, _world.LocationId, StringComparison.Ordinal);
 
     /// <summary>The player came to another world while the step is open, or near a marked shrine that is broken: the marker is
-    /// looked for again.</summary>
+    /// looked for again. That holds for every step of the story whose marker stands on the ground; back on its world, a marker
+    /// that never moved counts as sent.</summary>
     private void RenewSoundersMarkerElsewhere(PlayerSession s, CompiledStep step, StepEscalationState esc)
     {
-        if (!esc.MarkerSent || !IsSoundersPlaceStep(step) || !OnFootInActiveWorld(s))
+        if (esc.MarkerLocationId is null || !IsSoundersStep(step) || !OnFootInActiveWorld(s))
         {
             return;
         }
 
-        if (!string.Equals(esc.MarkerLocationId, _world.LocationId, StringComparison.Ordinal))
+        bool here = string.Equals(esc.MarkerLocationId, _world.LocationId, StringComparison.Ordinal);
+        if (!here || !IsSoundersPlaceStep(step))
         {
-            esc.MarkerSent = false;
+            esc.MarkerSent = here;
         }
-        else if (MarksBrokenShrine(step, esc))
+        else if (esc.MarkerSent && MarksBrokenShrine(step, esc))
         {
             RenewSoundersMarker(step, esc);
         }

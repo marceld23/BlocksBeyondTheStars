@@ -40,8 +40,9 @@
   "textsTitleKey": "story.sounders.archive",
   // #3415: every "where" step (onStart.reveal) marks its place a few seconds after its start line — the hints say "I marked
   // it", so the marker must not wait for the built-in 360 s. A unique site on another world is named with its system.
-  // #4841: s1.2, s3.4, s4.4, s5.2, s5.3, s9.5 and s10.3 mark the nearest place that still counts for them, whatever provider
-  // they name, and look again after every partial success and on every new world (GameServerSoundersStory.Places.cs).
+  // #4841: s1.2, s2.1, s3.4, s4.4, s5.1 to s5.3, s6.2, s9.5 and s10.3 (and their stand-ins) mark the nearest place that still
+  // counts for them, whatever provider they name, and look again after every partial success. On a new world every "where"
+  // step looks again (GameServerSoundersStory.Places.cs).
   "escalate": { "markerAfter": 5 },
   "systems": [
     { "id": "ornemis", "nameKey": "story.sounders.system.ornemis", "planetType": "sounder_world", "bodyName": "Soaniri",

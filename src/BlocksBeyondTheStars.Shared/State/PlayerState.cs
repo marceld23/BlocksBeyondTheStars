@@ -329,6 +329,14 @@ public sealed class PlayerState
     /// order of synthesis §5.3). Persisted additively like <see cref="StepProgress"/>.</summary>
     public string TrackedStoryId { get; set; } = string.Empty;
 
+    /// <summary>#4832: the basic training's step (<see cref="StepProgress"/> key) that stands still, and the seconds of play
+    /// without progress on it, over all sessions — until VEGA has mentioned "Start the story now". Persisted additively; an
+    /// older build drops both on re-save, and the time starts over.</summary>
+    public string TrainingIdleStep { get; set; } = string.Empty;
+
+    /// <inheritdoc cref="TrainingIdleStep"/>
+    public int TrainingIdleSeconds { get; set; }
+
     /// <summary>#3904: the world (location id) of the rune gate this player crossed to the other side through; empty = no
     /// entry gate remembered (the player is on our side). Set at the crossing, cleared at the return. Persisted
     /// additively, so a save written while its player was over there puts them back at the gate on our side at the next

@@ -251,6 +251,20 @@ public sealed class SoundersGuidanceTests
         Assert.Empty(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner));
     }
 
+    /// <summary>Elora comes to any three rune stones, so the nearest such group is marked, not only a rune shrine.</summary>
+    [Fact]
+    public void TheFirstEcho_IsMarkedAtTheNearestThreeStones()
+    {
+        using var w = World("snd_places_elora");
+        AddMonument(w, 90); // no three stones together
+        AddMonument(w, 300, gate: true);
+        foreach (string step in new[] { "s5.1", "s5.1a" })
+        {
+            Assert.Equal(CentreX(300) + 0.5f, w.Server.SoundersPlaceForTest(w.Player, step)!.Value.X);
+            Assert.Null(w.Server.SoundersPlaceForTest(w.Player, step.Replace("s5", "s2", StringComparison.Ordinal))); // no shrine here
+        }
+    }
+
     [Fact]
     public void TheNextEcho_IsMarkedFarFromTheOthers_AndTiniNowhereOnTheirWorld()
     {
@@ -272,14 +286,19 @@ public sealed class SoundersGuidanceTests
         Assert.Null(w.Server.SoundersPlaceForTest(w.Player, "s5.3")); // Tini sings on another world
     }
 
-    [Fact]
-    public void AnotherWorld_GetsItsOwnMarker_WhileTheStepIsOpen()
+    [Theory]
+    [InlineData("s1.2")]
+    [InlineData("s5.1a")]
+    public void AnotherWorld_GetsItsOwnMarker_WhileTheStepIsOpen(string step)
     {
-        using var w = World("snd_places_travel");
-        AddMonument(w, 30);
+        using var w = World("snd_places_travel_" + step);
+        w.Server.RecordUniqueSiteSkipForTest(w.Server.UniqueSiteBodyForTest(SvGameServer.ShrineSiteKey)!, "shrine"); // s5.1a stands in
+        AddMonument(w, 30, gate: true);
         StandAt(w, 0);
-        w.Server.SoundersAdminForTest(w.Player, "chapter 1");
+        w.Server.SoundersAdminForTest(w.Player, "chapter " + step[1]);
         w.Server.TickStoryPacksForTest(w.Player, 7);
+        Assert.Equal(step, w.Server.ChipStepForTest(w.Player, Pack));
+        Assert.Equal(1, Lines(w, SvGameServer.StepMarkedLine));
         string home = w.Player.CurrentLocationId;
         string system = w.Server.Galaxy.FindBody(home)!.SystemId;
         var next = w.Server.Galaxy.AllBodies().First(b => b.Id != home && b.SystemId == system
@@ -288,10 +307,11 @@ public sealed class SoundersGuidanceTests
         Assert.Equal(next.Id, w.Player.CurrentLocationId);
         Monuments(w.Server).Clear();
         var at = w.Player.State.Position.ToBlock();
-        w.Server.AddMonumentForTest(new Vector3i(at.X + 10, at.Y, at.Z), new Vector3i(at.X + 14, at.Y + 3, at.Z + 4));
+        w.Server.AddMonumentForTest(new Vector3i(at.X + 30, at.Y, at.Z), new Vector3i(at.X + 34, at.Y + 3, at.Z + 4), "circle",
+            new Vector3f(at.X + 32f, at.Y, at.Z + 2f));
 
         w.Server.TickStoryPacksForTest(w.Player, 2);
-        Assert.Equal(at.X + 12f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
+        Assert.Equal(at.X + 32f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
         Assert.Equal(2, Lines(w, SvGameServer.StepMarkedLine));
     }
 
@@ -400,10 +420,12 @@ public sealed class SoundersGuidanceTests
         Assert.Equal(NpcLifeWorld.Cx + 8.5f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
     }
 
-    [Fact]
-    public void AShrineWithoutAPillar_LosesItsMarkerOnceItsStonesAreLoaded_AndGetsItBackWhenMended()
+    [Theory]
+    [InlineData("s3.4")]
+    [InlineData("s2.1a")] // the echo game needs all eight pillars, and so does the Song of Return
+    public void AShrineWithoutAPillar_LosesItsMarkerOnceItsStonesAreLoaded_AndGetsItBackWhenMended(string step)
     {
-        using var w = new NpcLifeWorld(TestContent.Shared, "snd_shrine_broken", padHalf: 4, configure: c =>
+        using var w = new NpcLifeWorld(TestContent.Shared, "snd_shrine_broken_" + step, padHalf: 4, configure: c =>
         {
             c.StartPlanet = "meadowlands";
             c.Seed = 20261108; // RuneShrineServerTests' world: a whole shrine is near
@@ -412,9 +434,21 @@ public sealed class SoundersGuidanceTests
         var p = w.Player;
         var altar = w.Server.NearestRuneShrine(new Vector3f(0.5f, 70f, 0.5f))!.Value;
         p.State.Position = new Vector3f(altar.X + 1.5f, altar.Y, altar.Z + 0.5f);
-        SearchForDiscs(w, p);
+        if (step == "s3.4")
+        {
+            SearchForDiscs(w, p);
+        }
+        else
+        {
+            w.Server.RecordUniqueSiteSkipForTest(w.Server.UniqueSiteBodyForTest(SvGameServer.ShrineSiteKey)!, "shrine");
+            w.Server.SoundersAdminForTest(p, "chapter 2");
+            Assert.Equal(step, w.Server.ChipStepForTest(p, Pack));
+        }
+
         var rune = w.Block("rune_stone");
-        var cells = (from x in Enumerable.Range(-8, 17) from y in Enumerable.Range(-8, 17) from z in Enumerable.Range(-8, 17)
+        var cells = (from x in Enumerable.Range(-8, 17)
+                     from y in Enumerable.Range(-8, 17)
+                     from z in Enumerable.Range(-8, 17)
                      select new Vector3i(altar.X + x, altar.Y + y, altar.Z + z)).ToList();
         var stones = cells.Where(c => w.Server.World.GetBlock(c) == rune).ToList(); // loads the shrine's chunks
         w.Server.TickStoryPacksForTest(p, 7);
@@ -425,8 +459,15 @@ public sealed class SoundersGuidanceTests
         w.Server.TickStoryPacksForTest(p, 2);
         Assert.DoesNotContain(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner), m => m.X == altar.X + 0.5f && m.Z == altar.Z + 0.5f);
 
+        foreach (string whole in new[] { "s2.1", "s2.1a", "s6.2", "s6.2a", "s3.4" }.Where(id => step != "s2.1a" || id != "s3.4"))
+        {
+            var other = w.Server.SoundersPlaceForTest(p, whole);
+            Assert.False(other is { } o && o.X == altar.X + 0.5f && o.Z == altar.Z + 0.5f, whole);
+        }
+
         pillar.ForEach(c => w.Server.World.SetBlock(c, rune));
-        Assert.Equal(altar.X + 0.5f, w.Server.SoundersPlaceForTest(p, "s3.4")!.Value.X);
+        Assert.Equal(altar.X + 0.5f, w.Server.SoundersPlaceForTest(p, step)!.Value.X);
+        Assert.Equal(altar.X + 0.5f, w.Server.SoundersPlaceForTest(p, "s6.2a")!.Value.X);
     }
 
     // ---------------- #4844: why no Echo comes ----------------
@@ -441,6 +482,55 @@ public sealed class SoundersGuidanceTests
         Assert.Equal(0, Lines(w, SvGameServer.SoundersEchoNoDiscLine));
         Seconds(w, 20);
         Assert.Equal(1, Lines(w, SvGameServer.SoundersEchoNoDiscLine));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WaitingAtOneOrTwoStones_IsExplainedOnce_AndAThirdBringsTheEcho(bool canHear)
+    {
+        using var w = World("snd_why_few_" + canHear);
+        w.Server.SoundersAdminForTest(w.Player, "chapter 5");
+        if (canHear)
+        {
+            HearEchoes(w.Server, w.Player);
+        }
+
+        void Stone(int dx) => w.Set(NpcLifeWorld.Cx + dx, w.Feet, NpcLifeWorld.Cz, "rune_stone");
+        StandAt(w, -3);
+        Seconds(w, 10);
+        Assert.Equal(0, Lines(w, SvGameServer.SoundersEchoFewStonesLine)); // no stones, nothing to explain
+
+        Stone(0);
+        Stone(1);
+        Seconds(w, 3);
+        Assert.Equal(0, Lines(w, SvGameServer.SoundersEchoFewStonesLine));
+        Seconds(w, 20);
+        Assert.Equal(1, Lines(w, SvGameServer.SoundersEchoFewStonesLine));
+        Assert.Equal(0, Lines(w, SvGameServer.SoundersEchoNoDiscLine));
+        Assert.Null(w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
+
+        Stone(2);
+        Seconds(w, 8);
+        Assert.Equal(canHear ? "elora" : null, w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
+        Assert.Equal(canHear ? 0 : 1, Lines(w, SvGameServer.SoundersEchoNoDiscLine));
+        Assert.Equal(1, Lines(w, SvGameServer.SoundersEchoFewStonesLine));
+    }
+
+    [Fact]
+    public void AtTheEdgeOfALargerGroup_NobodySaysTheStonesAreTooFew()
+    {
+        using var w = World("snd_why_edge");
+        HearEchoes(w.Server, w.Player);
+        foreach (int dx in new[] { 0, 1, 8 })
+        {
+            w.Set(NpcLifeWorld.Cx + dx, w.Feet, NpcLifeWorld.Cz, "rune_stone");
+        }
+
+        StandAt(w, -3); // two of the three are in reach
+        Seconds(w, 12);
+        Assert.Null(w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
+        Assert.Equal(0, Lines(w, SvGameServer.SoundersEchoFewStonesLine));
     }
 
     [Fact]

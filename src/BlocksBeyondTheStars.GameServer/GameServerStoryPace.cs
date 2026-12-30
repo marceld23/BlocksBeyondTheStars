@@ -271,7 +271,8 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>VEGA mentions the Journal's button once to a player whose basic training has not moved for
-    /// <see cref="StoryStartHintAfterSeconds"/> of play, in a quiet moment. Only where the button exists.</summary>
+    /// <see cref="StoryStartHintAfterSeconds"/> of play, in a quiet moment. Only where the button exists. The time is saved with
+    /// the player, so short sessions add up.</summary>
     private void TickStoryStartHint(PlayerSession s)
     {
         if (_story?.Start?.EarlyOptIn != true || !s.SupportsPacks || StoryTrackStarted(s)
@@ -283,23 +284,26 @@ public sealed partial class GameServer
         var help = s.Story.Help;
         ObserveForStoryHelp(s, help);
         s.State.StepProgress.TryGetValue(step.ProgressKey, out int count);
-        if (!string.Equals(step.ProgressKey, help.TrainingStep, StringComparison.Ordinal) || count != help.TrainingCount)
+        bool counted = help.TrainingCount is { } before && before != count; // null: the first look in this session
+        help.TrainingCount = count;
+        if (counted || !string.Equals(step.ProgressKey, s.State.TrainingIdleStep, StringComparison.Ordinal))
         {
-            help.TrainingStep = step.ProgressKey;
-            help.TrainingCount = count;
-            help.TrainingIdleSeconds = 0.0;
+            s.State.TrainingIdleStep = step.ProgressKey;
+            s.State.TrainingIdleSeconds = 0;
         }
 
         if (_uptime - help.MovedAt < StoryHelpAwaySeconds)
         {
-            help.TrainingIdleSeconds += 1.0;
+            s.State.TrainingIdleSeconds++;
         }
 
-        if (help.TrainingIdleSeconds < StoryStartHintAfterSeconds || !StoryHelpMaySpeak(s, help))
+        if (s.State.TrainingIdleSeconds < StoryStartHintAfterSeconds || !StoryHelpMaySpeak(s, help))
         {
             return;
         }
 
+        s.State.TrainingIdleStep = string.Empty;
+        s.State.TrainingIdleSeconds = 0;
         s.State.Milestones.Add(StoryStartHintKey);
         _repo.SavePlayer(s.State);
         SendVegaLine(s, StoryStartHintLine, 1);
@@ -337,5 +341,5 @@ public sealed partial class GameServer
     internal IReadOnlyList<int> StoryThresholdsForTest => _story?.Beats.Select(b => b.Threshold).ToList() ?? new List<int>();
 
     /// <summary>Test seam: the basic training stood still this long — short of a real wait.</summary>
-    internal void SetTrainingIdleForTest(PlayerSession s, double seconds) => s.Story.Help.TrainingIdleSeconds = seconds;
+    internal void SetTrainingIdleForTest(PlayerSession s, double seconds) => s.State.TrainingIdleSeconds = (int)seconds;
 }

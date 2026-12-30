@@ -130,7 +130,7 @@
   "story.tutorial.b3.mine.start": "Nimm den Bohrer (Platz 1), ziel auf einen Block und halte {key:Mine}. Bau 3 Blöcke ab.",
   "story.tutorial.b3.mine.chip": "Bau 3 Blöcke ab",
   "story.tutorial.b3.mine.hint": "Halte {key:Mine}, bis der Block zerbricht. Geh nah heran. Erde und Sand gehen am schnellsten.",
-  "story.tutorial.b3.job.start": "Nimm auch den Auftrag „Erstes Eisen“ an: Menü ({key:UiMenu}) → „Logbuch“ → „Missionen“. Bau danach 10 Eisenerz ab, dann bekommst du dort 5 Eisenplatten.",
+  "story.tutorial.b3.job.start": "Nimm den Auftrag „Erstes Eisen“ an: Menü ({key:UiMenu}) → „Logbuch“ → „Missionen“. Bau danach 10 Eisenerz ab, dann bekommst du dort 5 Eisenplatten.",
   "story.tutorial.b3.iron.start": "Eisenerz liegt ein paar Blöcke unter der Erde – achte auf rostige Flecken. Bau 4 Eisenerz ab.",
   "story.tutorial.b3.iron.chip": "Bau 4 Eisenerz ab",
   "story.tutorial.b3.iron.hint": "Noch kein Eisen? Grab ein paar Blöcke gerade nach unten oder such Höhlenwände nach rostigen Flecken ab.",

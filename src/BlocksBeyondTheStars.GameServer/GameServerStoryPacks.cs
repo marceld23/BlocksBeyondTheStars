@@ -1787,32 +1787,30 @@ public sealed partial class GameServer
         CatchUpSoundersSkips(s); // #3425: a skipped Sounders step hands over what it would have given — never stranded
         foreach (var pack in PlayerPacks)
         {
-            if (ChipStepOf(s, pack, optional: false) is { } mandatory)
-            {
-                if (PackHelpWaits(s, pack))
-                {
-                    HoldStepHelp(s, mandatory); // #4727, #4844: one voice at a time
-                }
-                else
-                {
-                    EscalateStep(s, mandatory);
-                }
-            }
-
-            if (ChipStepOf(s, pack, optional: true) is { } deepDive)
-            {
-                if (TrainingHoldsSideStory(s, pack))
-                {
-                    HoldStepHelp(s, deepDive);
-                }
-                else
-                {
-                    EscalateStep(s, deepDive);
-                }
-            }
+            HelpWithStep(s, pack, optional: false);
+            HelpWithStep(s, pack, optional: true);
         }
 
         SyncStepListeners();
+    }
+
+    /// <summary>One second of help for the pack's open step, in its mandatory chapters or in its optional ones — or of waiting
+    /// while another voice speaks (#4727, #4844).</summary>
+    private void HelpWithStep(PlayerSession s, CompiledPack pack, bool optional)
+    {
+        if (ChipStepOf(s, pack, optional) is not { } step)
+        {
+            return;
+        }
+
+        if (PackHelpWaits(s, pack))
+        {
+            HoldStepHelp(s, step);
+        }
+        else
+        {
+            EscalateStep(s, step);
+        }
     }
 
     /// <summary>Offers each optional chapter once, when its <c>offerWhen</c> holds — never while the pack's mandatory
@@ -1884,7 +1882,7 @@ public sealed partial class GameServer
     /// <summary>The help escalation of one chip step on active play time (synthesis §3.1): after <c>hintAfter</c> the hint
     /// line (an open CORE step of a non-optional chapter then stops blocking), after <c>markerAfter</c> a marker for this
     /// session only on a "where" step (#2570: it stays until the step is done or skipped), after <c>offerSkipAfter</c> the
-    /// skip offer on a MUST step. Each fires once per session, only the hint comes again (#4839, <see cref="HintRepeatSeconds"/>);
+    /// skip offer on a MUST step and on every step of a course (#4838: it blocks the course). Each fires once per session, only the hint comes again (#4839, <see cref="HintRepeatSeconds"/>);
     /// progress restarts the clock. A marker whose provider found
     /// nothing (the site is on another world, no ore in reach yet) is not spent (#2490): it tries again when the player's
     /// location changes, or after <see cref="MarkerRetrySeconds"/> on the same spot. During the basic training only the step
@@ -1934,7 +1932,8 @@ public sealed partial class GameServer
             }
         }
 
-        if (!esc.OfferSent && offerAfter > 0 && open >= offerAfter && step.Tier == StoryStepTiers.Must
+        if (!esc.OfferSent && offerAfter > 0 && open >= offerAfter
+            && (step.Tier == StoryStepTiers.Must || (step.Chapter.Optional && !step.Pack.IsStoryMissions)) // a course step blocks; VEGA's missions never nag
             && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true))
         {
             esc.OfferSent = true;
@@ -1983,7 +1982,13 @@ public sealed partial class GameServer
     {
         if (IsSoundersPlaceStep(step))
         {
-            return MarkSoundersPlace(s, step); // #4841: the nearest place that still counts for this step
+            if (MarkSoundersPlace(s, step)) // #4841: the nearest place that still counts for this step
+            {
+                return true;
+            }
+
+            SpeakSoundersSiteWay(s, step, reveal);
+            return false;
         }
 
         if (StoryRevealProviders.ArgumentOf(reveal, StoryRevealProviders.UniqueSite) is { } siteKind)

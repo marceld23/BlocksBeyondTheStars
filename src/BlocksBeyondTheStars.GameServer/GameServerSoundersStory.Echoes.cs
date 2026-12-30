@@ -46,6 +46,9 @@ public sealed partial class GameServer
     /// <summary>Spoken when the hearing disc is not in the worn chest piece.</summary>
     internal const string SoundersEchoNoDiscLine = "vega.sounders.echo_no_disc";
 
+    /// <summary>Spoken at one or two rune stones: too few for an Echo.</summary>
+    internal const string SoundersEchoFewStonesLine = "vega.sounders.echo_few_stones";
+
     /// <summary>Spoken at stones where, or near which, an Echo was heard already.</summary>
     internal const string SoundersEchoUsedLine = "vega.sounders.echo_used";
 
@@ -105,7 +108,7 @@ public sealed partial class GameServer
         _echoScanAt[pid] = _uptime + EchoScanSeconds;
         if (!TryFindRuneGroup(s.State.Position, out var centre))
         {
-            _soundersState.StopWaiting(pid);
+            ExplainTooFewStones(s);
         }
         else if (EchoSiteBlocking(s.State.Milestones, next, centre, 0f) is not { } blockedBy)
         {
@@ -133,14 +136,30 @@ public sealed partial class GameServer
 
         if (!TryFindRuneGroup(s.State.Position, out var centre))
         {
-            _soundersState.StopWaiting(pid);
+            ExplainTooFewStones(s);
             return;
         }
 
-        string area = string.Format(CultureInfo.InvariantCulture, "{0}:{1:0}:{2:0}", _world.LocationId,
-            MathF.Floor(centre.X / EchoSiteSpacing), MathF.Floor(centre.Z / EchoSiteSpacing));
-        ExplainSilentStones(s, centre, SoundersEchoNoDiscLine, area);
+        ExplainSilentStones(s, centre, SoundersEchoNoDiscLine, EchoArea(centre));
     }
+
+    /// <summary>#4844: one or two rune stones around the player bring no Echo, with or without the hearing disc. Silent at the
+    /// edge of a larger group: that one only wants the player to come closer.</summary>
+    private void ExplainTooFewStones(PlayerSession s)
+    {
+        if (CountRuneStones(s.State.Position, out var stones) == 0 || TryFindRuneGroup(stones, out _))
+        {
+            _soundersState.StopWaiting(s.State.PlayerId);
+            return;
+        }
+
+        ExplainSilentStones(s, stones, SoundersEchoFewStonesLine, EchoArea(stones));
+    }
+
+    /// <summary>The part of the world a place belongs to: what VEGA explained there she does not explain again.</summary>
+    private string EchoArea(Vector3f centre)
+        => string.Format(CultureInfo.InvariantCulture, "{0}:{1:0}:{2:0}", _world.LocationId,
+            MathF.Floor(centre.X / EchoSiteSpacing), MathF.Floor(centre.Z / EchoSiteSpacing));
 
     /// <summary>#4844: the player stands at rune stones where no Echo can come and waits: VEGA says why, once per
     /// <paramref name="about"/>. A player who only walks past hears nothing.</summary>
@@ -197,12 +216,16 @@ public sealed partial class GameServer
 
     /// <summary>The middle of the rune stones within <see cref="EchoRuneScanRadius"/> of <paramref name="at"/>, when there are
     /// at least <see cref="EchoRuneGroupSize"/> of them.</summary>
-    private bool TryFindRuneGroup(Vector3f at, out Vector3f centre)
+    private bool TryFindRuneGroup(Vector3f at, out Vector3f centre) => CountRuneStones(at, out centre) >= EchoRuneGroupSize;
+
+    /// <summary>The rune stones within <see cref="EchoRuneScanRadius"/> of <paramref name="at"/> and their middle
+    /// (<paramref name="at"/> when there are none).</summary>
+    private int CountRuneStones(Vector3f at, out Vector3f centre)
     {
         centre = at;
         if (_content.GetBlock("rune_stone") is not { } rune)
         {
-            return false;
+            return 0;
         }
 
         int cx = (int)Math.Floor(at.X), cy = (int)Math.Floor(at.Y), cz = (int)Math.Floor(at.Z);
@@ -225,13 +248,12 @@ public sealed partial class GameServer
             }
         }
 
-        if (count < EchoRuneGroupSize)
+        if (count > 0)
         {
-            return false;
+            centre = new Vector3f((float)(sx / count), (float)(sy / count), (float)(sz / count));
         }
 
-        centre = new Vector3f((float)(sx / count), (float)(sy / count), (float)(sz / count));
-        return true;
+        return count;
     }
 
     /// <summary>Whether <paramref name="echoId"/> may come through at <paramref name="centre"/>: far enough from the places the

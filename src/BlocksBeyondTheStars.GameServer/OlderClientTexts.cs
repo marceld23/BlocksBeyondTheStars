@@ -28,7 +28,7 @@ internal static class OlderClientTexts
         "vega.step.offer_skip_named",
         "vega.hint.hunger_harmless", "vega.hint.better_weapon", "vega.hint.better_weapon_build", "vega.hint.story_start_now",
         "vega.sounders.shrine_disc", "vega.sounders.shrine_used", "vega.sounders.no_chamber",
-        "vega.sounders.echo_no_disc", "vega.sounders.echo_used", "vega.sounders.echo_tini",
+        "vega.sounders.echo_no_disc", "vega.sounders.echo_few_stones", "vega.sounders.echo_used", "vega.sounders.echo_tini",
         "story.sounders.s3.place.hint", "story.sounders.s4.blaster.hint", "story.sounders.s7.land.hint",
         "story.vega.m.tools.1.start", "story.vega.m.tools.1.hint",
         "story.vega.m.tools.2.start", "story.vega.m.tools.2.hint", "story.vega.m.tools.2.done",

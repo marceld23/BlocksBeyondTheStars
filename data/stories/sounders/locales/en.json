@@ -43,7 +43,7 @@
   "story.sounders.s1.play.done": "Three words! I'm keeping every word in a Song Archive in your Journal.",
   "story.sounders.s1.together.start": "If stones can sing, somewhere they must sing together: in singing shrines. The oldest and biggest is the Shrine of the Eight Voices.",
 
-  "story.sounders.s2.shrine.start": "Let's find a singing shrine! The oldest and biggest is the Shrine of the Eight Voices — I'll show you the way. Eight rune stones around an ancient brick work too. Strike a stone with {key:Interact}.",
+  "story.sounders.s2.shrine.start": "Let's find a singing shrine! The oldest and biggest is the Shrine of the Eight Voices. Eight rune stones around an ancient brick work too. Strike a stone with {key:Interact}.",
   "story.sounders.s2.shrine.chip": "Answer a singing shrine",
   "story.sounders.s2.shrine.hint": "Listen, then strike the pillars in the same order. Wrong notes don't matter — just try again.",
   "story.sounders.s2.shrine.done": "The shrine answered! An old spindle and a disc of black glass are in your backpack now.",
@@ -72,7 +72,7 @@
   "story.sounders.s4.research.done": "Done. Let's see what the Sounders built.",
   "story.sounders.s4.blaster.start": "Build the Resonance Blaster. It doesn't hurt anyone — it pushes, and it makes stones ring.",
   "story.sounders.s4.blaster.chip": "Build a Resonance Blaster",
-  "story.sounders.s4.blaster.hint": "A workshop builds it from obsidian, crystal, a rune stone and an energy cell.",
+  "story.sounders.s4.blaster.hint": "A workshop builds it from obsidian, crystal, a rune stone and an Energy Cell I.",
   "story.sounders.s4.blaster.done": "It hums in your hand.",
   "story.sounders.s4.chamber.start": "Go to a monument. Hold the Resonance Blaster, aim at one of its rune stones and press {key:Place}: the ground opens, and stairs lead down into a hidden sound chamber.",
   "story.sounders.s4.chamber.chip": "Open a sound chamber at a monument",

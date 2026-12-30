@@ -48,7 +48,8 @@ a random world. Diminishing returns / a kill cap stop combat grind from triviali
 - *Half count* (#4835): in Hard Survival with the new pace (`HardPacing`) every second destroyed machine counts. The
   Journal's number still shows every machine (`StoryState.HalvedKills`).
 - *"Start the story now"* (#4832): when the basic training has not moved for 15 minutes of play, VEGA mentions the Journal's
-  button once per player (`vega.hint.story_start_now`), in a quiet moment only.
+  button once per player (`vega.hint.story_start_now`), in a quiet moment only. The time is saved with the player
+  (`PlayerState.TrainingIdleStep` / `TrainingIdleSeconds`), so short sessions add up; progress in the training resets it.
 
 **Three progress drivers** all feed the same score:
 - **Net fragments** — text-only pickups placed deterministically on planet surfaces (datacube-style) from
@@ -454,8 +455,10 @@ row is the line, the Journal's `ObjectiveList` takes the next ones:
    chapter row (`NetStoryChapter.RequiresKeys`);
 3. the **next goal** (source `goal`, follows the hints mute): the training waits for the player to walk → hand in a finished
    mission → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
-   gear they can make → the board of the station or of a new village → a world of this star system they never landed on → a
-   new star system, or the jump generator that leads there → the board of a known village;
+   gear they can make → the board of the station or of a new village → hand in a finished mission another world or a station
+   waits for → a world of this star system they never landed on → a new star system, or the jump generator that leads there
+   (first its blueprints, one after the other) → the board of a known village. On the other side of a rune gate the way back
+   is the only goal;
 4. the story's general "explore" (it names no task, so a goal goes before it), or without a story a home, then "you are free".
 
 Where nothing is a duty (crafting is free, or the story is won) steps 3 and 4 leave out offers, gear and boards, and a home
@@ -466,6 +469,10 @@ lists the server holds anyway. A goal stays at least 15 s before a more importan
 once. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
 flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
 a world in every mode: **a new state needs a goal, or it fails**.
+Where a mission is handed in (`GameServerNextGoalHandIn.cs`) follows the gates of `HandleTurnInMission`: change both together.
+Goods that lie in the ship's hold do not count at a board away from the ship; the goal then says to take them along. A village
+is new until the player was in it (milestone `village:<place key>`), not until its terrain was sent. The hints mute clears the
+line, the marker and the waypoint; the head of the Tab menu (`MenuGoalLine`) always names the goal.
 
 **Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn, NeedsKey}`, additive) on
 the world story's entry: the current chapter's own leads (done or open) plus the stand-in or "explore" while it is on the
@@ -1079,7 +1086,8 @@ route above runs. A step whose
 hint says "I marked it" must mark before the hint: the Sounders pack sets `escalate.markerAfter` 5 for all its "where"
 steps (VEGA's `m_observatory.2` does the same per step; pinned by
 `SoundersShrineRouteTests.EverySoundersWhereStep_MarksItsPlaceSecondsAfterItsStart_BeforeItsHintSaysSo`);
-`offerSkipAfter` (600 s) on a `must` step → `vega.step.offer_skip`. For a client with `choices1` the line
+`offerSkipAfter` (600 s) on a `must` step, and on every step of an optional chapter (a course step always blocks its course,
+#4838; not in VEGA's own missions) → `vega.step.offer_skip`. For a client with `choices1` the line
 carries two buttons (#4838): *Keep trying* (the continue control) and *Skip step*, the ordinary `StoryPackActions.SkipStep` for
 the step the line is about, so a step done meanwhile is left alone. A client without `goals1` (v2026.12.30) has none of the texts
 added since; `OlderClientTexts` lists them, sends the sentence along with the key, leaves the skip offer's buttons out and puts a

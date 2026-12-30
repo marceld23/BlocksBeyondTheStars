@@ -655,6 +655,33 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.Equal(before, TrainingHelp());
     }
 
+    /// <summary>#4844: a course on the objective line is a voice like the basic training, and it keeps quiet the same way.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACourseOnTheObjectiveLine_AndASideStory_NeverSpeakTogether(bool followed)
+    {
+        var (server, transport) = TutorialWorld("one_voice_course_" + followed, c => c.Rules.StoryId = StoryRegistry.NoneStoryId);
+        var p = Join(server, 1, "Pilot");
+        Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.SkipPack });
+        Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.StartChapter, ChapterId = "t3" });
+        Assert.Equal("t3.1", server.ChipStepForTest(p, T));
+        p.State.TrackedStoryId = followed ? R : string.Empty;
+        int SideHelp() => transport.LineKeys(p).Count(k => k == "story.runtime_test.a1.hint" || k == SvGameServer.StepOfferSkipNamedLine);
+        int CourseHelp() => transport.LineKeys(p).Count(k => k == SvGameServer.StepOfferSkipLine);
+        int side = SideHelp(), course = CourseHelp();
+
+        server.TickStoryPacksForTest(p, 700); // past the course's skip offer
+        Assert.Equal(followed, SideHelp() > side);
+        Assert.Equal(!followed, CourseHelp() > course);
+
+        Event(server, p, GameEventKeys.ScanPerformed); // the course is through
+        side = SideHelp();
+        p.State.TrackedStoryId = string.Empty;
+        server.TickStoryPacksForTest(p, 700);
+        Assert.True(followed || SideHelp() > side);
+    }
+
     [Fact]
     public void TheHelpClock_StandsStill_WhileTheWorldIsHeld()
     {

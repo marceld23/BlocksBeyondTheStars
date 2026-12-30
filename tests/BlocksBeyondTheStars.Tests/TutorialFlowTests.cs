@@ -451,6 +451,31 @@ public sealed class TutorialFlowTests : IDisposable
         Assert.All(tools.Steps.SelectMany(s => new[] { s.Explain.StartKey, s.Explain.HintKey, s.Explain.DoneKey, s.Explain.ChipKey }).Where(k => !string.IsNullOrEmpty(k)), k => Assert.Contains(k, known));
     }
 
+    /// <summary>A course step is never a "must", but it holds up its course like one.</summary>
+    [Fact]
+    public void AStepOfACourse_GetsTheSkipOfferToo()
+    {
+        var (server, transport, p) = World("skip_course");
+        Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.SkipPack });
+        Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.StartChapter, ChapterId = "c3" });
+        string step = server.ChipStepForTest(p, Tutorial)!;
+        Assert.StartsWith("c3.", step, StringComparison.Ordinal);
+        Assert.NotEqual(StoryStepTiers.Must, Steps.Single(s => s.Id == step).Tier);
+        server.TickStoryPacksForTest(p, 595);
+        Assert.Empty(transport.Lines(p, SvGameServer.StepOfferSkipLine));
+        server.TickStoryPacksForTest(p, 10);
+        server.TickStoryPacksForTest(p, 60);
+
+        var offer = Assert.Single(transport.Lines(p, SvGameServer.StepOfferSkipLine));
+        Assert.True(ShipAiChoices.TryDecode(offer.Choices[1], out _, out string action, out string pack, out string target));
+        Assert.Equal((StoryPackActions.SkipStep, Tutorial, step), (action, pack, target));
+        Deliver(server, p, new StoryPackIntent { PackId = pack, Action = action, StepId = target });
+        Assert.True(Skipped(p, step));
+        string? next = server.ChipStepForTest(p, Tutorial);
+        Assert.NotNull(next);
+        Assert.StartsWith("c3.", next, StringComparison.Ordinal); // the course goes on
+    }
+
     [Fact]
     public void ASkipPressedAfterTheStepWasDone_ChangesNothing()
     {

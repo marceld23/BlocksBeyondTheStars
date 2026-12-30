@@ -825,6 +825,24 @@ public sealed class StoryPaceTests : IDisposable
         Assert.Single(t.LineKeys(p), k => k == SvGameServer.StoryStartHintLine);
     }
 
+    /// <summary>The time without progress is saved with the player: two sessions of eight minutes are enough, and a third one
+    /// hears nothing more.</summary>
+    [Fact]
+    public void ShortSessions_AddUp_UntilVegaMentionsStartTheStoryNow_Once()
+    {
+        int[] heard = { 0, 1, 0 };
+        for (int session = 0; session < heard.Length; session++)
+        {
+            var (server, t) = World("start_now_sessions", Train);
+            var p = Join(server, 1, "Ann");
+            NoScenes(server, p);
+            Play(server, p, 8 * 60);
+            Assert.Equal(heard[session], t.LineKeys(p).Count(k => k == SvGameServer.StoryStartHintLine));
+            server.DisconnectLocalPlayerForTest(p.State.PlayerId);
+            Close(server);
+        }
+    }
+
     [Theory]
     [InlineData("away")]
     [InlineData("moved")]
@@ -854,7 +872,9 @@ public sealed class StoryPaceTests : IDisposable
             string step = server.ChipStepForTest(p, SvGameServer.OfficialTutorialPackId)!;
             server.HandlePayloadForTest(1, NetCodec.Encode(new StoryPackIntent
             {
-                PackId = SvGameServer.OfficialTutorialPackId, Action = StoryPackActions.SkipStep, StepId = step,
+                PackId = SvGameServer.OfficialTutorialPackId,
+                Action = StoryPackActions.SkipStep,
+                StepId = step,
             }));
             Assert.NotEqual(step, server.ChipStepForTest(p, SvGameServer.OfficialTutorialPackId));
             Play(server, p, 60);

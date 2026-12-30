@@ -114,24 +114,26 @@ Resonance Blaster calm them.
 **Finding the places (#3415).** Every "where" step (`onStart.reveal`) marks its place 5 s after its start line (the pack's
 `escalate.markerAfter`); VEGA says "I marked it" only when a marker went up. The shrine steps (s2.1, s5.1, s6.2, reveal
 `unique_site:shrine`) first mark the nearest complete **rune shrine** of the player's world (#3416, `NearestRuneShrine`;
-on the unique shrine's own world the nearer of the two). Without one — an older world, a planet type without them — they
+on the unique shrine's own world the nearer of the two; s5.1 any group of three rune stones, #4841). Without one — an older world, a planet type without them — they
 show the way to the Singing Shrine, which exists once per galaxy, on one world: they name its world and system from another
 system, make its world the flight target inside its system and mark the shrine on its world. They run only while the player can reach the shrine
 (`world:shrine_reachable` — same system, a jump generator, a landing there before or instant travel); otherwise s2.1a, s5.1a
-and s6.2a stand in (the ring, any rune stones); they mark the nearest complete rune shrine of the player's world
-(`nearest_rune_shrine`) and say nothing when there is none — no far place. The texts speak of "a singing shrine": the Shrine of the Eight Voices is the
+and s6.2a stand in (the ring, any rune stones); they mark the same places and say nothing when there is none — no far place. The texts speak of "a singing shrine": the Shrine of the Eight Voices is the
 oldest and biggest, a ring of eight rune stones works the same.
 
-**Only places that count (#4841).** The steps that search for something — s1.2/s1.2a, s3.4, s4.4, s5.2, s5.3, s9.5, s10.3 —
+**Only places that count (#4841).** The steps that search for something — s1.2/s1.2a, s2.1/s2.1a, s3.4, s4.4, s5.1/s5.1a, s5.2,
+s5.3, s6.2/s6.2a, s9.5, s10.3 —
 do not mark what their provider names but what `GameServerSoundersStory.Places.cs` finds for this step and this player: a
-monument with runes or a rune shrine (never a fossil), a shrine that gave this player no disc yet or a relic cache they may
+monument with runes or a rune shrine (never a fossil), for the echo game and the Song of Return a singing shrine with all its
+pillars, a shrine that gave this player no disc yet or a relic cache they may
 open, a monument whose chamber is still closed (and not refused for lack of room), stones far enough from the other Echoes
 (for Tini a world without any), a gate whose crack is open. Gates far away are taken from the generated data, gates in
 loaded chunks are counted. Such a marker is not spent: partial progress and arriving on another world start the search again
 (the same place stays silent), and a place that is used up while the marker stands moves it or takes it down: a relic cache
 somebody emptied for everybody on that world, a rune shrine without its altar or one of its pillars as soon as its chunks are
 loaded (the server remembers it as broken until a look finds it whole). s3.4 marks nothing while both of its discs are
-decoded or at hand.
+decoded or at hand. The other "where" steps look again on a new world too (`RenewSoundersMarkerElsewhere`); back on the first
+one their marker still stands and VEGA stays silent.
 `nearest_monument` and `world:monuments` leave fossils out for every pack.
 
 **Discs from the singing shrines (#4842).** From chapter 3 on (disc 1 decoded) the echo game at any singing shrine or ring
@@ -142,11 +144,12 @@ same). Relic caches keep giving theirs. The game does not start while s9.1a want
 is in the socket or when no disc is missing. Chapter 2's shrine counts as used from now on; a save from before may get a disc
 there too. When a world has no monument left for s4.4, VEGA says so once per world.
 
-**One voice at a time (#4844).** While the basic training is open the pack's hints, markers and skip offers wait
-(`TrainingHoldsSideStory`), unless the player follows a story in the Journal (`FollowsAnyStory`) — then the training waits.
+**One voice at a time (#4844).** While the basic training is open, or a step of a tutorial course is on the objective line,
+the pack's hints, markers and skip offers wait (`TrainingHoldsSideStory`), unless the player follows a story in the Journal
+(`FollowsAnyStory`) — then the training and its courses wait.
 Start lines, scenes and answers are not held back. A player who waits at rune stones where no Echo can come hears why
-(`ExplainSilentStones`): no hearing disc in the worn chest piece, an Echo heard nearby, or Tini on the wrong world — once
-per place and reason, after 4 seconds.
+(`ExplainSilentStones`): only one or two stones, no hearing disc in the worn chest piece, an Echo heard nearby, or Tini on the
+wrong world — once per place and reason, after 4 seconds.
 
 **One beat per world (#4840).** `TickSoundersStory` runs once per occupied world and tick at the same uptime, so its throttle
 is per world (`SoundersStoryState.PassDue`), like the singing plants' clock and the list of the Young Voices.
