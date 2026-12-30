@@ -48,8 +48,10 @@ under the nickname its painter gave, with the same three confirmations.
   `sps_astronaut` and `drayeck`): the team mate of Drayeck and Screelit — the Screelit suit with turquoise lights at the
   belt and the knees, blue cuffs right across the sleeves and other corners on the visor frame, taken over 1:1 (the three
   suit colours, the four paintings and the face) as a free template for everybody; the name is the one its painter asked for.
-  Since 2026-12-26 it is its painter's second version (submission 2026-12-25, #4686), with new paintings on torso and arms and a
-  new face; the colours are the same.
+  On 2026-12-26 its painter's second version took its place (submission 2026-12-25, #4686), with new paintings on torso and arms
+  and a new face. Since 2026-12-30 it is the third version (submission 2026-12-29, #4851): the torso alone is new, with a
+  turquoise collar, lamps at the shoulders and on the back, a band round the hips and a turquoise belt buckle. The colours are
+  the same.
 - Skin template `blue_spacesuit` ("Blue spacesuit", `data/skins.json`) — **Jafar (school club)** (submission "Mein Skin"
   from the character editor, 2026-11-11, #4032): the blue suit with grey trousers, a painted blue face with big dark
   eyes and a wide smile and a line drawing on the helmet, taken over 1:1 (the three suit colours, the helmet painting

@@ -229,6 +229,15 @@ public sealed class FestivalCalendarContentTests
         Assert.StartsWith(new string(darkBlue, 13), Row(suit.Paint[BodyPaint.Arms], 0, 26), StringComparison.Ordinal);
         Assert.StartsWith(new string(darkBlue, 14), Row(suit.Paint[BodyPaint.Arms], 4, 26), StringComparison.Ordinal);
         Assert.Equal("sssgggsscssggggggggggsscssgggsss", Row(suit.Paint[BodyPaint.Torso], 0, 17));
+
+        // #4851: the third version adds a turquoise collar, a turquoise buckle plate and a band round the hips on the torso,
+        // lamps on the lower back, and draws the left side of the hips like the right one.
+        const char blue = 'c';
+        Assert.Equal(blue + new string(turquoise, 30) + blue, Row(suit.Paint[BodyPaint.Torso], 0, 2));
+        Assert.Equal("fffffcssfsschffffffhcssfsscfffff", Row(suit.Paint[BodyPaint.Torso], 0, 22));
+        Assert.Equal(new string(turquoise, 32), Row(suit.Paint[BodyPaint.Torso], 0, 30));
+        Assert.Equal("ggggcffffcggggggggggggcffffcgggg", Row(suit.Paint[BodyPaint.Torso], 2, 20));
+        Assert.Equal(Row(suit.Paint[BodyPaint.Torso], 3, 28), Row(suit.Paint[BodyPaint.Torso], 1, 28));
         foreach (var locale in new[] { GameLocale.English, GameLocale.German })
         {
             Assert.Equal("Maguett", content.CreateLocalizer(locale).Get(suit.NameKey));
@@ -236,12 +245,13 @@ public sealed class FestivalCalendarContentTests
     }
 
     [Fact]
-    public void MaguettsOldDrawing_IsReplacedOnWhoeverStillWearsIt()
+    public void MaguettsOldDrawings_AreReplacedOnWhoeverStillWearsOne()
     {
-        // #4686 "The old one shall go": the fingerprint is that of the drawing v2026.12.26 shipped.
+        // #4686 "The old one shall go", again in #4851: the fingerprints are those of the drawings shipped by the releases
+        // before, so whoever still wears one of them untouched gets today's.
         var suit = Assert.Single(TestContent.Fresh().Skins, s => s.Key == "maguett");
-        Assert.Equal(new[] { "fb89a3696b478011" }, suit.Replaces);
-        Assert.Equal("1042b673e74d448b", SkinDrawings.Fingerprint(suit.Paint, suit.Face)); // tools/gen_festive_skins.py says the same
+        Assert.Equal(new[] { "fb89a3696b478011", "1042b673e74d448b" }, suit.Replaces);
+        Assert.Equal("91eed1697dc7d6b7", SkinDrawings.Fingerprint(suit.Paint, suit.Face)); // tools/gen_festive_skins.py says the same
     }
 
     [Fact]
