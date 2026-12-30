@@ -209,7 +209,10 @@ rule (`PlayerController.FeedGivesLight`). What the Soundeling then does (it coos
 spot and places it as the giver's block — never in somebody else's base; curled up at night; hiding in the dark by day) is in
 [CREATURE_RIG.md](CREATURE_RIG.md) § "The bodies of Soaniri". Tests: `SoundelingServerTests`.
 
-## The friendly hunter robot (#3295, 2026-11-06)
+## The bodyguard guardian, the friendly robot (#3295, 2026-11-06)
+
+Players read *Bodyguard Guardian* / *Leibgarde-Wächter* since #4854 (before: *Hunter Robot*). The keys, the item id
+`hunter_robot` and the species id kept their old names, and so did a robot a player had named.
 
 The first companion that is not an animal. The finale's reward crate (#3294, `GameServerGuardianReward.cs`) holds a
 `robot_core`; the workshop recipe `hunter_robot` (core + 8 titanium ore) makes the `hunter_robot` gadget item. Using it
@@ -253,19 +256,26 @@ switched on, on the sender's world, within `InteractionReach.CompanionTalk` + 1 
 The line is an ordinary `ShipAiLine` with `Speaker = "robot"` and the additive `SpeakerName` (its current name); VEGA's panel
 names the speaker through `VegaSpeakerLabel` (Client.Core: the robot's name in #7FE8FF, "VEGA" in cyan otherwise).
 
-- **Pools** — `RobotChatter` (Shared): `robot.talk.1..17` and the exchanges `robot.vega.<n>.q` (VEGA asks, no speaker) /
+- **Pools** — `RobotChatter` (Shared): `robot.talk.1..18` and the exchanges `robot.vega.<n>.q` (VEGA asks, no speaker) /
   `.a` (the robot answers). Lines 15–17 (#4524, an idea by Justus) tell that the robot's core once did the job of a
   bodyguard beside an SPS pioneer: the core remembers it, not the robot — its own first memory stays the player's face
-  (line 10) — and "the old network's way of saying sorry" is the robot's own guess. Each pool plays a per-player shuffle without repeats until all were heard (a round never opens
-  with the line the last one closed on); about one talk in three is an exchange (`RobotChatter.IsExchange`, seeded by the
+  (line 10) — and "the old network's way of saying sorry" is the robot's own guess. Each pool plays a per-player shuffle
+  without repeats until all were heard (a round never opens with the line the last one closed on); about one talk in three is an exchange (`RobotChatter.IsExchange`, seeded by the
   player id and the talk count). The progress is two persisted counters in `PlayerState.AchievementCounters`
   (`robot_talk_lines`, `robot_talk_exchanges`) — the Journey grid lists only its fixed counters, so they stay invisible.
+- **Its own story first** (#4854) — `RobotStoryLines` (Shared) picks the own lines for both ways to hear them, by itself
+  and "Tell me something!". Lines 15, 17 and 18 come first, in this order and once per player, before any exchange or
+  recalled answer; a player who had heard other lines before hears them too. Then the shuffle goes on, and the round
+  leaves out what was already told. Line 18 says whose guardian it was: that of the person whose imprint the player was
+  grown from. It is left out everywhere until the player knows what they are (`KnowsOwnImprint`: VEGA's beat 9 heard and
+  its scene shown, or the world's story won, or Creative), and is the next line as soon as they do. The memory is four
+  more counters: `robot_talk_opening`, `robot_talk_round`, `robot_dialog_round` (one bit per line) and `robot_talk_last`.
 - **Kinds** — a talk is Kind 2 (never muted); the ambient line (`TickRobotChatterFor`, in `TickShipAi`'s 1 Hz pass) is Kind 1,
   muted with VEGA's hints: first 5–10 min after a join, then every 10–20 min, only while the robot follows its owner on foot
   within 16 blocks and neither had a fight for 30 s. The client keeps the chatter out of the Journal badge, VEGA's tips log
   and the story flashback (`VegaSpeakerLabel.IsCompanionChatter`).
 
-Tests: `RobotChatterTests`, `RobotChatterLocaleTests`, client `RobotTalkClientTests`.
+Tests: `RobotChatterTests`, `RobotChatterLocaleTests`, `RobotStoryLinesTests`, client `RobotTalkClientTests`.
 
 ### The robot conversation (#3405–#3408, 2026-11-08)
 
@@ -286,7 +296,8 @@ the own robot instead of the single line (an older client keeps the single line)
   toxic / gas giant / airless asteroid, the owner's pets within 12 blocks) plus the happy default, rotated by the persisted
   counter `robot_dialog_moods`.
 - **Tell me something!** — the robot's own story lines of `RobotChatter` without its five questions
-  (`RobotDialogs.TellLines`), a per-player shuffle (`robot_dialog_tells`); every third time a remembered answer instead.
+  (`RobotDialogs.TellLines`), in the order of `RobotStoryLines` (above); every third time (`robot_dialog_tells`) a
+  remembered answer instead.
 - **Ask me something!** — six questions (`robotdialog.ask.<q>.q`), each with three answers (`.a1..a3`), a reaction per answer
   (`.r1..r3`) and a recall line (`.m1..m3`). The next unanswered question in a per-player shuffled order is asked; the
   answer is stored as the milestone `robot:ans:<q>:<a>` (persisted); a question left unanswered (panel closed) comes again.
@@ -425,7 +436,7 @@ the song, a restart with kind, roaming and the full bond).
   the animal **gives up** (it never dies) and `CompleteTame` makes it a pet (#4025: a travelling one when its species has
   `travels` and it fits — see below; else a planet pet with `creature.tame.msg.duel`; the cap, the
   first-tame knowledge and the name prompt as ever). Another player's hit is no part of the duel (clamped, `srv.creature_duel.busy`);
-  sentries and the hunter robot never shoot an animal in a duel or a defending pack (`SentryMayShootCreature`). The duel ends when the player
+  sentries and the bodyguard guardian never shoot an animal in a duel or a defending pack (`SentryMayShootCreature`). The duel ends when the player
   walks 24 blocks away or leaves the world (`walked_away`) or dies (`lost`, also from `RespawnPlayer`): the animal calms down,
   whole again, and can be challenged any time. Starting a duel calms the pack members that defended against the player.
 - **Pack defence:** a hit on a `PackDefender` outside a duel turns it and every animal of its species within 14 blocks on
@@ -470,4 +481,4 @@ release that brings it along, oldest-first migration, the story Soundi untouched
 
 - Needs a Unity client build.
 - Riding (B4), companion mortality, a slow "study" knowledge trickle while accompanied, dye / accessories. (Feed/bond —
-  B3 — shipped with #1225; a portable companion that travels with you — the hunter robot — with #3295.)
+  B3 — shipped with #1225; a portable companion that travels with you — the bodyguard guardian — with #3295.)

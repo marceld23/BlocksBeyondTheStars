@@ -126,6 +126,10 @@ public sealed class RobotChatterTests : IDisposable
         return t;
     }
 
+    /// <summary>The robot's own story was heard before (#4854), so the talk count alone decides what comes next.</summary>
+    private static void KnowsItsStory(PlayerSession who)
+        => who.State.AchievementCounters[RobotStoryLines.OpeningCounter] = RobotStoryLines.Opening.Sum(n => 1 << n);
+
     // ---------------- talking with E (#3394) ----------------
 
     [Fact]
@@ -164,6 +168,8 @@ public sealed class RobotChatterTests : IDisposable
         var (server, transport, owner, _) = Started("talk_pool");
         string id = RobotId(owner);
 
+        owner.State.ModeOverride = PlayerModeOverride.Creative; // no line is held back (#4854)
+
         for (int i = 0; i < 80 && Counter(owner, RobotChatter.LinesHeardCounter) < RobotChatter.LineCount; i++)
         {
             Talk(server, owner, id);
@@ -180,6 +186,7 @@ public sealed class RobotChatterTests : IDisposable
     public void AnExchange_SendsVegasQuestionFirst_ThenTheRobotsAnswer()
     {
         var (server, transport, owner, _) = Started("talk_exchange");
+        KnowsItsStory(owner);
         owner.State.AchievementCounters[RobotChatter.LinesHeardCounter] = FirstTalk(exchange: true);
 
         Talk(server, owner, RobotId(owner));

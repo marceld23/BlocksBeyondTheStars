@@ -107,7 +107,7 @@ death line `srv.death.giant`). **No attack ever changes a block.**
 
 **Taking damage.** The giant is a normal planet-enemy target (`AttackEntityIntent`; the aim point is the nearest point of a
 vertical capsule about its root, radius 2, a block above the root to a block below the crest — measured along the
-attacker's aim ray), and sentries and the hunter robot shoot it. Hull comes off in one place, `HitGuardianGiant`
+attacker's aim ray), and sentries and the bodyguard guardian shoot it. Hull comes off in one place, `HitGuardianGiant`
 (`GameServerGuardianGiantsArmour.cs`), which `LandHit`, `FireSentry` and `RobotFires` call instead of taking hull off
 themselves: no push, no flinch on the server, no loot, no removal — a player within its fight range becomes a fighter with
 every hit, a machine's owner with the finishing shot, and at zero hull it collapses. The rules (#4738):
@@ -197,7 +197,7 @@ load. Everything else is this document's: found, scanned, on the map and in the 
 warning per approach, the wake's lights and the rise removing only its own blocks, waking by mining, the leash lying down
 lit and healed, the restore of an awake record, the defeat — corpse, record, crates per fighter with a missing blueprint or
 a finished piece, achievement, story event, never waking again; in `….Armour.cs` the hits that bounce off, the rage started
-by the hit, the rapid guns' interval, the held beam alone beating it, the sentry and the hunter robot — the stomp's falloff and no block changed, the laser
+by the hit, the rapid guns' interval, the held beam alone beating it, the sentry and the bodyguard guardian — the stomp's falloff and no block changed, the laser
 stopped by a wall, the status message, the found marker) and `GuardianGiantAdminTests` (`/giant guardian`, `/tp giant`).
 Seams: `LayGuardianGiantForTest`, `TickGuardianGiantsForTest`, `StartGuardianGiantMoveForTest`,
 `DamageGuardianGiantForTest`, `ForgetGuardianGiantRuntimeForTest`, ….

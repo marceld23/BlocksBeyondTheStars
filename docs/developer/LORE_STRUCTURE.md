@@ -34,8 +34,9 @@ data-driven pipeline.
 > [STORY_VEGA_PROTOCOL_CONCEPT.md](STORY_VEGA_PROTOCOL_CONCEPT.md) §13 in sync. Every generated
 > `data/stories/vega_protocol/lore.json` row must trace back to a canon fact here.
 >
-> Last updated: 2026-12-29 (rev. 11 — the old landing pads, #4801: canon **C23** the landing grounds; the guide towers'
-> console holds one more record about them).
+> Last updated: 2026-12-30 (rev. 12 — the friendly robot, #4854: canon **C24** the bodyguard guardians).
+> Rev. 11 (2026-12-29) — the old landing pads, #4801: canon **C23** the landing grounds; the guide towers'
+> console holds one more record about them.
 > Rev. 10 (2026-11-21) — ECHO's call, #3899 of epic #3891: canon **C22** ECHO's cruiser; the §C catalogue gains the
 > escort cruiser and ECHO; §D lists the three missions "The Sky-Light", "The Sleeper" and "ECHO's Call" with what each
 > chapter may say.
@@ -180,7 +181,8 @@ beats/fragments declare which facts they touch.
 - **C20 — The escort wing.** The Service's **guards for routes and towers** (first named in VEGA's memory
   `vega.mem.4`). Their **field armour came from the same forges as the machines**: the Guardian gear a player forges
   from guardian plates **is that old pattern** (the item texts stay as they are — robot metal). Its lights were
-  **blue**, and that night they turned **red on everyone — hunter or hunted**.
+  **blue**, and that night they turned **red on everyone — hunter or hunted**. Small **guard fighters** with an open cockpit
+  flew beside the big ships and watched over them; players build one today (`star_dart`, #4855).
 - **C21 — The sleeper.** A guard's **neural imprint** (C3) lay sealed in the **capsule tank** of a guard post beside
   a guide tower. The hacking chip lets the tank **grow him now**: he is a **clone like the players** (C10, C17),
   **never an original survivor**. He wakes **believing it is still that night**; about **312 years** have passed.
@@ -198,6 +200,13 @@ beats/fragments declare which facts they touch.
   to be chance (`story.vega.pads.puzzled`), from B2 on she remembers (`story.vega.pads.service`); a world without her
   story has the neutral `vega.hint.old_pads`. The towers' record is `tower_pads`. The pads of a **city world** belong to its
   port and are not old.
+- **C24 — The bodyguard guardians.** Before the cull every **high-ranking pioneer** of the Service had a **guardian of
+  their own**, a machine of the network (C6) that went everywhere with them and kept them safe; the core's order ended
+  that. The **friendly robot** a player builds after the finale (`hunter_robot`, *Bodyguard Guardian*) holds such a core:
+  **that of the player's own original**, the person whose imprint they were grown from (C10). In multiplayer every
+  player's robot is the guardian of that player's original. The robot says so itself (`robot.talk.15`, `.17`, `.18`), and
+  the last of these only to a player who knows what they are (B9), whose world's story is won, or who plays in Creative.
+  It never tells who the original was.
 
 **Red turns blue again** is the leitmotif of these facts: a tower, a tank, a bridge — the finale's core hack (C14) is
 the same gesture. It never means the old network is restored (guardrail below): one light is taken back, nothing more.
@@ -221,7 +230,7 @@ cleanly restored; the machines are alive; one player is the unique chosen one.
 | **Grey flying scan-drones** | planet hovering enemy [new] | monitor biomes, scan players, alert units — "observe, evaluate, exterminate" |
 | **Guardian giants** | the Guardian's heaviest units, a boss [exists, #3676/#3685 — [GUARDIAN_GIANTS.md](GUARDIAN_GIANTS.md)] | ex SPS construction/terraforming giants (C18). They lie fallen on rocky worlds; about one in four still holds power and wakes to the Guardian's last order — also after the finale. **VEGA's lines follow what the player's own story knows:** before the Service (B2) she is puzzled ("A machine this big? I have no record …"), knowing the Service she recognises one of its builders, knowing the Guardian (B5) she names its hand in it, after the core's shutdown "the core is silent, but this one never heard". Chapter 4's mission *The Fallen Giant* ends on her memory of the builders (insight `guardian_giant`). Each fighter's crate holds a **memory core** (`guardian_giant_core`): the builder's original work order, overwritten by Protocol G (field record `giant_core_order`) |
 | **Guide towers ("the sky-lights")** | ruins on inhabited worlds; a relay console, red emergency lamps [exists, #3893/#3895/#3896 — [SPS_TOWERS.md](SPS_TOWERS.md)] | the Service's guide towers (C19): their light led the colony ships in, their antenna held the long bands. Every one is a ruin. The **relay console** shows records (lore site `sps_tower`): the ships led in, a landing ground reported clear (C23), the recall order, the night the lamps turned red, a guard's last entry — and, one piece per tower, **ECHO's last call**. Records are evidence, never narration: none names the Guardian. A **hacking chip** turns a tower's lamps **blue** again, and the tower shows what it still knows of its world. **VEGA's lines follow what the player's own story knows:** before the Service (B2) puzzled, knowing the Service "a guide tower of the Service — the sky-lights", knowing the verdict (B6) "the night it turned red — that was the Guardian", after the core's shutdown "it may be blue again" (insight `sps_tower`). Settlers fear the red lamps and tell of the blue ones ("the sky-lights turned red once") |
-| **The escort wing** | the Service's guards [backstory; met through the sleeper, the towers' records and ECHO] | guards for routes and towers (C20), with cruisers of their own. Their field armour is the pattern players forge as Guardian gear — blue lights then, red since that night. Known through `vega.mem.4`, the console's guard entry, the sleeper's dialog |
+| **The escort wing** | the Service's guards [backstory; met through the sleeper, the towers' records and ECHO] | guards for routes and towers (C20), with cruisers of their own and small guard fighters beside the big ships (the player's Guard Fighter, `star_dart`; VEGA says it once, `vega.hint.guard_fighter`). Their field armour is the pattern players forge as Guardian gear — blue lights then, red since that night. Known through `vega.mem.4`, the console's guard entry, the sleeper's dialog |
 | **The repaired Guardians** | old machines in some cities' police stations [exists, #4741 — [POLICE.md](POLICE.md) §3] | a few of the Service's machines that officers found broken and repaired. Their lights are blue again, as before that night (C19, C20). They stand beside the counter, walk the round at night and never fight. They say only that they were repaired; they name neither the core nor who turned the machines, and they know nothing the player should find out from the story |
 | **The sleeper** | a guard of the escort wing, grown now from his imprint [exists, #3897 — [SPS_TOWERS.md](SPS_TOWERS.md) §9] | steps out of a guard post's **capsule tank** when a hacking chip opens it (C21). **Every guard post holds a different guard** — the first one a save wakes is named by `chr.sps_guard.name` (a placeholder name), the later ones from a small pool; they speak the same lines, and none of the lines says a name. Look `sps_guard` (the armour with **blue** lights). Warm, a little dry, disoriented but never broken: in his head it is still that night. He tells the red night from the inside and what the forged armour really is, gives his rusted sidearm (rebuilt in a workshop) and then lives in the nearest settlement. **He never says what he is.** VEGA does, to the player: before "What You Are" (B9) only that she does not understand what the tank did; from B9, quietly, "He is like you" (insight `sps_guard`) |
 | **The escort cruiser** | a Guardian cruiser, the boss in space [exists, #3900–#3903 — [SPACE_COMBAT_CONCEPT.md](SPACE_COMBAT_CONCEPT.md) § "The escort cruiser"; its wreck: [GIANT_SHIPS.md](GIANT_SHIPS.md) §14] | one of the escort wing's own cruisers, taken by the core that night (C22). It comes out of hyperspace in a flight: called by the story for a pilot who follows ECHO's call, else as a rare ambush from chapter 6 on — also after the finale. **Only robots fly it**; its logs say the crew got away in the pods, and nobody is ever harmed aboard. Beaten, it does not vanish: its **wreck** stays where it fell and can be boarded (no air, robots, a red-lit bridge). VEGA at its arrival, to a pilot who follows the call: "That hull… that is one of ours. That is the escort wing." |

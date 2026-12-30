@@ -121,7 +121,7 @@ sound wave for the creature translator, a wind wheel, a barometer and a sun-and-
 paint sprayer with its jar and four colour buttons, a caliper that holds a form of micro cubes for the shaping tool, a framed
 stencil, a tablet with a rolled plan and a small glowing building, a pistol-grip coupler with two glowing prongs for the
 rail linker, a toy cab or wagon on its rail beam for the monorail items, a sampler pistol with a standing sample glass, the
-folded hunter robot looking at its carrier, the remote control on a handle with a big switch, the star bell on a wooden
+folded bodyguard guardian (`hunter_robot`) looking at its carrier, the remote control on a handle with a big switch, the star bell on a wooden
 handle. The compact emitter stays the model of a gadget without one (a content pack's, or a person's tool on Potato).
 Conventions every gadget model keeps:
 
@@ -530,7 +530,7 @@ differently: the player's own figure **holds** the draw for as long as the contr
 stopped where the draw is) and the release plays the rest from there. The bow is carried tipped up 70° and eases into
 the hand's own turn as the arm comes up (`BowLevel`), so the stave is upright at the aim. **Another player's figure**
 never hears of the draw, only of the shot (`FxRemote.RemoteBowShot`): it snaps through the whole short gesture, and
-the arrow effect waits for the moment its string lets go. **The hunter robot** can carry the bow like every weapon
+the arrow effect waits for the moment its string lets go. **The bodyguard guardian** can carry the bow like every weapon
 (`RobotGear`, upright in its tool hand): it does not draw, so its shot takes the bow's full damage at the robot's
 usual share (36) and its tracer the bow's violet.
 

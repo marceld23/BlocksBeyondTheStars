@@ -15,7 +15,8 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// the server and the tests agree on them:
 /// <list type="bullet">
 /// <item>each pool plays in a per-player shuffled order without repeats until every entry was heard, then reshuffles (the
-/// next round never opens with the line the last one closed on) — the progress is one counter per pool;</item>
+/// next round never opens with the line the last one closed on); the own lines begin with the robot's story, and
+/// <see cref="RobotStoryLines"/> picks them (#4854);</item>
 /// <item>about one talk in three is an exchange instead of a single line, rolled from the player id and the talk count;</item>
 /// <item>the robot speaks by itself every 10-20 minutes, the first time 5-10 minutes after a join.</item>
 /// </list>
@@ -24,7 +25,7 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 public static class RobotChatter
 {
     /// <summary>The robot's own lines: <c>robot.talk.1</c> .. <c>robot.talk.&lt;LineCount&gt;</c>.</summary>
-    public const int LineCount = 17;
+    public const int LineCount = 18;
 
     /// <summary>The exchanges: <c>robot.vega.1.q</c>/<c>.a</c> .. <c>robot.vega.&lt;ExchangeCount&gt;.q</c>/<c>.a</c>.</summary>
     public const int ExchangeCount = 6;
@@ -92,16 +93,9 @@ public static class RobotChatter
     public static bool IsExchange(string playerId, int talk)
         => StableHashing.Index("robot:exchange:" + (playerId ?? string.Empty) + ":" + talk.ToString(System.Globalization.CultureInfo.InvariantCulture), ExchangeOneIn) == 0;
 
-    /// <summary>The next talk of a player who has heard <paramref name="linesHeard"/> own lines and
-    /// <paramref name="exchangesHeard"/> exchanges: whether it is an exchange, and which entry (1-based) of that pool.</summary>
-    public static (bool Exchange, int Number) Next(string playerId, int linesHeard, int exchangesHeard)
-    {
-        int lines = Math.Max(0, linesHeard), exchanges = Math.Max(0, exchangesHeard);
-        bool exchange = IsExchange(playerId, lines + exchanges);
-        return exchange
-            ? (true, ShuffledEntry(playerId, "exchange", exchanges, ExchangeCount) + 1)
-            : (false, ShuffledEntry(playerId, "line", lines, LineCount) + 1);
-    }
+    /// <summary>The exchange (1-based) a player who has heard <paramref name="exchangesHeard"/> of them hears next.</summary>
+    public static int NextExchange(string playerId, int exchangesHeard)
+        => ShuffledEntry(playerId, "exchange", Math.Max(0, exchangesHeard), ExchangeCount) + 1;
 
     /// <summary>The entry (0-based) a pool of <paramref name="count"/> plays as its <paramref name="heard"/>-th: rounds of a
     /// per-player shuffle, each a permutation (no repeat until all were heard). A round never opens with the entry the round

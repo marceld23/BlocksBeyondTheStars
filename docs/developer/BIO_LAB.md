@@ -311,7 +311,7 @@ drawback, each a stat with a level 1–3, packed into six hex digits behind the 
   range > `MeleeRules.MeleeReach`, i.e. the guns): every hit reaches at least that far, so a blade's own 3–4.5
   blocks never act and a range gain or drawback on it would be empty (#3724).
 - Read path: `ToolMods.Effective(def, itemKey)` (cached per key) is used wherever the server knows the item key
-  (`ActiveTool`; the hunter robot's weapon through `RobotGear.WeaponValues`, #3730 — the robot keeps the full key
+  (`ActiveTool`; the bodyguard guardian's weapon through `RobotGear.WeaponValues`, #3730 — the robot keeps the full key
   of the item it was given); `GearMods.Bonus(wornKeys, stat)` joins the suit formulas. Worn checks are base-aware (`Wears`),
   and `MaterialPool` accepts a changed item where a recipe asks for the plain one (an upgrade recipe takes a
   changed drill).
@@ -444,7 +444,7 @@ locale keys — and the place in the server where it acts.
 - `tests/BlocksBeyondTheStars.Tests/BioLabAuditFixTests.cs` (#3724–#3730) — no range change on a melee weapon, the
   mining preparation that leaves the hit on a derelict's hull alone and shortens the pause, the notice for a coupled effect without room, the equal-level refresh,
   the Ressaw lamp covering a drunk night sight (also across a save), the fighting robber and a stealth preparation,
-  the hunter robot with a changed weapon.
+  the bodyguard guardian with a changed weapon.
 
 ## 16. Client notes
 

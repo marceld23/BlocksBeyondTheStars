@@ -16,7 +16,7 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// <item>the robot's questions (<c>robotdialog.ask.&lt;n&gt;.*</c>) come in a per-player shuffled order, each until it was
 /// answered; the answer is remembered (<see cref="AnswerMilestone"/>) and later recalled (<c>.m&lt;answer&gt;</c>);</item>
 /// <item>"Tell me something!" plays the robot's own story lines of <see cref="RobotChatter"/> (not its questions — those are
-/// asked properly now), and every third time a remembered answer instead;</item>
+/// asked properly now) in the order of <see cref="RobotStoryLines"/>, and every third time a remembered answer instead;</item>
 /// <item>"How are you?" answers to the moment (<see cref="MoodCandidates"/>).</item>
 /// </list>
 /// Adding a question is ten locale entries (en + de) and one higher <see cref="QuestionCount"/>.

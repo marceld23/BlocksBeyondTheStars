@@ -27,6 +27,7 @@ internal static class OlderClientTexts
     {
         "vega.step.offer_skip_named",
         "vega.hint.hunger_harmless", "vega.hint.better_weapon", "vega.hint.better_weapon_build", "vega.hint.story_start_now",
+        "vega.hint.guard_fighter",
         "vega.sounders.shrine_disc", "vega.sounders.shrine_used", "vega.sounders.no_chamber",
         "vega.sounders.echo_no_disc", "vega.sounders.echo_few_stones", "vega.sounders.echo_used", "vega.sounders.echo_tini",
         "story.sounders.s3.place.hint", "story.sounders.s4.blaster.hint", "story.sounders.s7.land.hint",
@@ -42,6 +43,7 @@ internal static class OlderClientTexts
         "story.tutorial.b6.home.hint",
         "story.tutorial.c1.forge.hint", "story.tutorial.c2.progress.hint", "story.tutorial.c3.inside.hint", "story.tutorial.c4.undock.hint",
         "story.tutorial.c5.travel.hint", "story.tutorial.c5.forge.hint", "story.tutorial.c5.wormhole.hint", "story.tutorial.c6.switch.hint",
+        "robot.talk.18",
     };
 
     /// <summary>Button labels.</summary>

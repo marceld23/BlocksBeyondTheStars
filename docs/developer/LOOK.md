@@ -2297,7 +2297,7 @@ strut or the dashboard.
 
 ### An open cockpit (#4785, #4786)
 
-A ship with an open cockpit (the Star Dart) shows its pilot, and its first-person view is the view from the pilot's seat.
+A ship with an open cockpit (the Guard Fighter) shows its pilot, and its first-person view is the view from the pilot's seat.
 
 **The seat** is read from the blocks (`Client.Core/OpenSeat.cs`), so it works for the own ship, another player's and a landing one
 alike: a seat form that faces the helm console two cells ahead, room for the legs between them, nothing above the seat. A chair in
@@ -2387,7 +2387,7 @@ A new level counts from the next time a ship is built.
 | thunderbolt | 2 | 31 / 17 | 14 968 | 17 408 | 16 484 | 9 098 | 8 930 |
 | deathblock | 2 | 51 / 26 | 16 580 | 19 972 | 18 696 | 10 348 | 10 332 |
 | hammerhead | 4 | 58 / 30 | 18 850 | 23 158 | 21 894 | 13 382 | 13 170 |
-| Star Dart | 2 | 26 / 14 | not counted | 6 862 | 5 994 | 4 854 | 4 450 |
+| Guard Fighter | 2 | 26 / 14 | not counted | 6 862 | 5 994 | 4 854 | 4 450 |
 | Guardian drone | 2 | 6 / 4 | 3 734 | 5 166 | 4 926 | 2 854 | 2 542 |
 | commander drone | 4 | 49 / 25 | 2 790 | 7 562 | 6 214 | 4 474 | 3 270 |
 | Guardian UFO | 2 | 8 / 4 | 6 898 | 8 530 | 8 298 | 4 986 | 4 674 |

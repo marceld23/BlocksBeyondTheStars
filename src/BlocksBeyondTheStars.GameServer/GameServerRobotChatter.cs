@@ -5,6 +5,7 @@ using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.Story;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -19,7 +20,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>By itself</b> — every 10-20 minutes (the first 5-10 minutes after a join) while it follows its owner on foot
 /// close by and neither of them is in a fight: an advisor line (kind 1), muted with VEGA's hints.</item>
 /// </list>
-/// The pools play without repeats until every entry was heard; the progress is persisted in the player's counters.
+/// The pools play without repeats until every entry was heard; the progress is persisted in the player's counters. Its own
+/// story comes first (<see cref="RobotStoryLines"/>, #4854).
 /// </summary>
 public sealed partial class GameServer
 {
@@ -142,25 +144,47 @@ public sealed partial class GameServer
 
     /// <summary>The robot's next turn: an own line, or — about one talk in three — VEGA's question followed by its answer (in
     /// that order; the panel keeps the order). Both carry the robot's name as {0}; the robot's line names it as the speaker.
-    /// The pool's progress goes to the player's counters.</summary>
+    /// The pool's progress goes to the player's counters. While a line of the robot's own story is due, that comes first
+    /// (#4854).</summary>
     private void SpeakRobotChatter(PlayerSession session, TamedCreature tc, byte kind)
     {
         var counters = session.State.AchievementCounters;
         counters.TryGetValue(RobotChatter.LinesHeardCounter, out int lines);
         counters.TryGetValue(RobotChatter.ExchangesHeardCounter, out int exchanges);
-        var (exchange, n) = RobotChatter.Next(session.State.PlayerId, lines, exchanges);
+        bool knowsImprint = KnowsOwnImprint(session);
         string name = CompanionDisplayName(tc);
-        if (exchange)
+        if (RobotStoryLines.NextOpening(counters, knowsImprint) == 0 && RobotChatter.IsExchange(session.State.PlayerId, lines + exchanges))
         {
+            int n = RobotChatter.NextExchange(session.State.PlayerId, exchanges);
             SendVegaLine(session, RobotChatter.QuestionKey(n), kind, name); // VEGA's own line: no speaker
             SendRobotLine(session, RobotChatter.AnswerKey(n), kind, name);
             counters[RobotChatter.ExchangesHeardCounter] = exchanges + 1;
         }
         else
         {
+            int n = RobotStoryLines.Take(session.State.PlayerId, counters, asked: false, knowsImprint);
             SendRobotLine(session, RobotChatter.LineKey(n), kind, name);
             counters[RobotChatter.LinesHeardCounter] = lines + 1;
         }
+    }
+
+    /// <summary>Whether the robot may say whose imprint this player was grown from (#4854): VEGA has told them what they are
+    /// ("What You Are", B9), this world's story is won, or they play in Creative. VEGA's own scene comes first: while it still
+    /// waits in the player's queue with her line, she has not told them yet.</summary>
+    private bool KnowsOwnImprint(PlayerSession session)
+    {
+        if (InSandbox(session) || _storyState.GuardianDefeated)
+        {
+            return true;
+        }
+
+        if (!session.State.Milestones.Contains(StoryPackKeys.Beat(StoryRegistry.DefaultStoryId, SleeperCloneBeat)))
+        {
+            return false;
+        }
+
+        string line = _story?.Beats.FirstOrDefault(b => b.Index == SleeperCloneBeat)?.TextKey ?? string.Empty;
+        return !session.Story.CutsceneQueue.Any(q => q.HeldLines.Any(l => l.LineKey == line));
     }
 
     /// <summary>A line the robot speaks: VEGA's panel shows its name (and its light blue) instead of "VEGA".</summary>

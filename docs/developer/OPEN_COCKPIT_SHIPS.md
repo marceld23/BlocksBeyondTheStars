@@ -1,8 +1,8 @@
 # Ships with an open cockpit: how the rules work
 
 A ship with `"openCockpit": true` in `data/ships.json` has no cabin: its one pilot sits outside in the space suit (#4784).
-The first one is the Star Dart (`star_dart`). This page is about the data and the server. How its hull is made is in
-[SHIP_TRIMS.md](SHIP_TRIMS.md).
+The first one is the Guard Fighter (`star_dart`; it was called Star Dart up to v2026.12.30). This page is about the data and
+the server. How its hull is made is in [SHIP_TRIMS.md](SHIP_TRIMS.md).
 
 ## What the hull must have
 
@@ -28,7 +28,7 @@ space. It takes the first that fits:
 5. any cell inside the box where one can stand: the lowest deck, then the nearest to the middle
 
 Without a place the middle is used, as before. Every ship from before the rule keeps its place to the cell (`ShipArrivalTests` holds the old rule next
-to the new one). The Star Dart has no medbay and a solid middle, so its pilot stands between the seat and the helm.
+to the new one). The Guard Fighter has no medbay and a solid middle, so its pilot stands between the seat and the helm.
 
 A crash with `KeepShipOnDeath` off carves holes into the hull. It leaves alone the arrival place, its floor and the cells the
 search went past (`ShipArrival.CellsToKeep`), and the seat of an open cockpit with the block under it.
@@ -69,5 +69,13 @@ The words of the pilot course (`c3.inside`, `c3.eva`, `c17.core.hint`) and the l
 join puts them on a body, where those numbers mean nothing, so `EnsureSafeSpawn` places them at the heal tank of their parked
 ship. This holds for every ship.
 
-Tests: `ShipArrivalTests`, `OpenCockpitPoolTests`, `OpenCockpitFlightTests`, `OpenCockpitReloadTests` (quitting on the pad or while
-standing up in space, and opening the save again), `ShipShelterTests`.
+## Where it comes from (#4855)
+
+The escort wing of the SPS flew these small ships beside its big ones ([LORE_STRUCTURE.md](LORE_STRUCTURE.md), C20). The ship's
+description says so, and VEGA says it once per player: `vega.hint.guard_fighter`, sent from `GameServerGuardFighterHint.cs`. It is
+one of her one-time hints (`ShipAiHintOnce`), so the hints switch keeps it back unspent. She says it when the player is in their
+own Guard Fighter, parked or in flight, in a quiet moment and not right after another line of hers. That is why an owner from an
+older save hears it too.
+
+Tests: `GuardFighterTests`, `ShipArrivalTests`, `OpenCockpitPoolTests`, `OpenCockpitFlightTests`, `OpenCockpitReloadTests`
+(quitting on the pad or while standing up in space, and opening the save again), `ShipShelterTests`.
