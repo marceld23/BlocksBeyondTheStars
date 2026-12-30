@@ -166,5 +166,7 @@ public sealed partial class GameServer : IContainerHost
 
     void IContainerHost.AddStoryLoot(PlayerSession session, StoredContainer container) => AddStoryLoot(session, container);
 
+    void IContainerHost.OnWorldFindRemoved(StoredContainer container) => OnWorldFindRemoved(container);
+
     void IContainerHost.LearnFromTakenItem(PlayerSession session, string itemKey) => LearnFromTakenItem(session, itemKey);
 }

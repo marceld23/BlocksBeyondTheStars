@@ -716,7 +716,7 @@ London and New York both lie east of it and a line through it had to double back
 - **Section by section** (`GameServerRailSections.cs`). Stamped whole, the two lines' corridors would generate every chunk
   along 17,500 blocks on the first boot. Each listed line is cut into sections of 8 spans (a boundary moved on where it
   would split a hall); a section's stations, pylon columns and corridor are stamped the first time a joined player comes
-  within their streaming radius + the load-ahead ring + 3 chunks of its box (`TickRailSections`: looked for at 4 Hz, the
+  within their streaming radius + the load-ahead ring + 3 chunks of its box (`TickRailSections`: looked for at 4 Hz per world, the
   nearest first, one at a time, right after the trains and before the chunks stream) — a rider is a player, so a ride
   stamps the line ahead of the train. Each section is a stamped feature of its own (`intercityrail:<line>:<section>`), so
   the save says which stand; chunks a player already holds in a freshly stamped section are streamed to them again. The

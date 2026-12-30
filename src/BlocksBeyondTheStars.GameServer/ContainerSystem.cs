@@ -46,6 +46,9 @@ internal interface IContainerHost : IServerHost
     // #3352: a relic cache also holds the next Song Disc of the Sounders story for the player looting it (GameServerSoundersLoot.cs)
     void AddStoryLoot(PlayerSession session, StoredContainer container);
 
+    // #4841: a relic cache is gone: nobody's story marker may stay on it (GameServerSoundersLoot.cs)
+    void OnWorldFindRemoved(StoredContainer container);
+
     // #4504: a plan taken out of a container teaches its blueprint (GameServerBlueprintPlans.cs)
     void LearnFromTakenItem(PlayerSession session, string itemKey);
 }
@@ -192,6 +195,7 @@ internal sealed class ContainerSystem
         {
             _host.ContainerStore.Remove(container);
             _repo.DeleteContainer(container.Id);
+            _host.OnWorldFindRemoved(container);
             _host.OnAchievementLoot(session); // "Treasure Hunter": a WORLD find looted empty (#1102)
             _host.RaiseGameEvent(session, GameEventKeys.LootAny, container.Kind); // #2465
         }

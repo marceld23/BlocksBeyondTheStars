@@ -53,8 +53,6 @@ public sealed partial class GameServer
         public bool Built;
     }
 
-    private double _railSectionClock;
-
     /// <summary>The stamp times of the sections built since the server started (milliseconds, a test seam).</summary>
     private readonly List<long> _railSectionMillis = new();
 
@@ -198,6 +196,20 @@ public sealed partial class GameServer
         }
 
         return stamped;
+    }
+
+    /// <summary>Test seam: one more listed line on the active world, over these pylon tops and without a station.
+    /// <paramref name="standing"/>: its sections are built already.</summary>
+    internal IntercityLineState AddListedLineForTest(int index, IReadOnlyList<Vector3i> pylons, bool standing)
+    {
+        var plan = new IntercityPlan { LineIndex = index, Listed = true };
+        plan.Pylons.AddRange(pylons);
+        var state = new IntercityLineState { Index = index, Plan = plan };
+        state.Pylons.AddRange(pylons);
+        state.Sections.AddRange(IntercitySections(plan));
+        state.Sections.ForEach(section => section.Built |= standing);
+        Intercity.Lines.Add(state);
+        return state;
     }
 
     /// <summary>Test seam (#3985): each listed line's sections (built or not).</summary>

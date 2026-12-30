@@ -26,6 +26,7 @@ internal sealed class SoundersStoryState
         public double DueAt;
         public readonly List<GameServer.ServerNpc> YoungVoices = new();
         public readonly HashSet<Vector3i> ChambersWithoutRoom = new();
+        public readonly HashSet<Vector3i> BrokenShrines = new();
     }
 
     private sealed class PlayerMemory
@@ -64,6 +65,23 @@ internal sealed class SoundersStoryState
 
     /// <summary>See <see cref="NoteNoRoom"/>.</summary>
     public bool HasNoRoom(string location, Vector3i monumentMin) => World(location).ChambersWithoutRoom.Contains(monumentMin);
+
+    /// <summary>What a look at a rune shrine's loaded stones said: a broken one is not marked again from afar, a mended one is.</summary>
+    public void NoteShrineRing(string location, Vector3i altar, bool stands)
+    {
+        var broken = World(location).BrokenShrines;
+        if (stands)
+        {
+            broken.Remove(altar);
+        }
+        else
+        {
+            broken.Add(altar);
+        }
+    }
+
+    /// <summary>See <see cref="NoteShrineRing"/>.</summary>
+    public bool IsShrineBroken(string location, Vector3i altar) => World(location).BrokenShrines.Contains(altar);
 
     /// <summary>The shrine or ring whose echo game this player started last — a solved game does not say where it was
     /// played.</summary>

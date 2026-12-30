@@ -4,7 +4,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.Sounders;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
@@ -120,11 +124,11 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The next story disc's place: a singing shrine that has not given this player one, or a relic cache they may
-    /// open. Null while every disc of this kind is at hand already (then it wants decoding, not searching).</summary>
+    /// <summary>The next story disc's place: a whole singing shrine that has not given this player one, or a relic cache they may
+    /// open. Null while both discs the step counts are decoded or at hand (then they want decoding, not searching).</summary>
     private Vector3f? NextDiscPlace(PlayerSession s)
     {
-        if (!SoundersStoryLootDue(s) || NextShrineDisc(s.State) is null)
+        if (!SoundersStoryLootDue(s) || !SearchedDiscMissing(s.State))
         {
             return null;
         }
@@ -132,10 +136,41 @@ public sealed partial class GameServer
         string pid = s.State.PlayerId;
         var caches = _containers
             .Where(c => IsRelicCache(c) && (c.Owner.Length == 0 || string.Equals(c.Owner, pid, StringComparison.Ordinal)))
-            .Select(c => new Vector3f(c.Position.X + 0.5f, c.Position.Y + 1f, c.Position.Z + 0.5f));
+            .Select(RelicCacheSpot);
         var from = s.State.Position;
-        return Nearest(from, SingingShrines(from, shrine => !ShrineGaveDisc(s.State.Milestones, shrine)).Concat(caches));
+        return Nearest(from, SingingShrines(from, shrine => !ShrineGaveDisc(s.State.Milestones, shrine) && DiscShrineStands(shrine)).Concat(caches));
     }
+
+    private static Vector3f RelicCacheSpot(StoredContainer c) => new(c.Position.X + 0.5f, c.Position.Y + 1f, c.Position.Z + 0.5f);
+
+    /// <summary>Whether the shrine marked at <paramref name="at"/> can still play its echo game. The Singing Shrine always can (its
+    /// pillars are known without their stones). A rune shrine needs its altar and all eight pillars: counted where its chunks
+    /// are loaded, else as the last look left it.</summary>
+    private bool DiscShrineStands(Vector3f at)
+    {
+        if (ShrineMelodySite() is { } unique && WrapDistSq(unique.CentreF, at) < 1.0)
+        {
+            return true;
+        }
+
+        var altar = Canon((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y) - 1, (int)MathF.Floor(at.Z));
+        if (!_world.IsNeighbourhoodLoaded(altar, MelodySiteGeometry.RingSearchRadius))
+        {
+            return !_soundersState.IsShrineBroken(_world.LocationId, altar);
+        }
+
+        BlockId rune = MelodyBlockId("rune_stone");
+        bool stands = IsRingCentre(altar) && MelodySiteGeometry.FindRing(altar, (x, y, z)
+            => _world.GetBlockIfLoaded(new Vector3i(altar.X + x, altar.Y + y, altar.Z + z)).Value == rune.Value) is not null;
+        _soundersState.NoteShrineRing(_world.LocationId, altar, stands);
+        return stands;
+    }
+
+    /// <summary>Whether the disc step's marker points at a shrine that turned out to be broken once its stones were loaded.</summary>
+    private bool MarksBrokenShrine(CompiledStep step, StepEscalationState esc)
+        => string.Equals(step.Id, SoundersMoreDiscsStep, StringComparison.Ordinal)
+           && !_containers.Any(c => IsRelicCache(c) && WrapDistSq(RelicCacheSpot(c), esc.MarkerAt) < 1.0)
+           && !DiscShrineStands(esc.MarkerAt);
 
     /// <summary>The nearest rune shrine and the Singing Shrine of the active world, those that <paramref name="accept"/> takes —
     /// at the marker's spot on the altar.</summary>
@@ -192,13 +227,22 @@ public sealed partial class GameServer
         => !InSpace(s.State.PlayerId) && !InStation(s.State.PlayerId)
            && string.Equals(s.CurrentLocationId, _world.LocationId, StringComparison.Ordinal);
 
-    /// <summary>The player came to another world while the step is open: its marker is looked for again there.</summary>
+    /// <summary>The player came to another world while the step is open, or near a marked shrine that is broken: the marker is
+    /// looked for again.</summary>
     private void RenewSoundersMarkerElsewhere(PlayerSession s, CompiledStep step, StepEscalationState esc)
     {
-        if (esc.MarkerSent && IsSoundersPlaceStep(step) && OnFootInActiveWorld(s)
-            && !string.Equals(esc.MarkerLocationId, _world.LocationId, StringComparison.Ordinal))
+        if (!esc.MarkerSent || !IsSoundersPlaceStep(step) || !OnFootInActiveWorld(s))
+        {
+            return;
+        }
+
+        if (!string.Equals(esc.MarkerLocationId, _world.LocationId, StringComparison.Ordinal))
         {
             esc.MarkerSent = false;
+        }
+        else if (MarksBrokenShrine(step, esc))
+        {
+            RenewSoundersMarker(step, esc);
         }
     }
 

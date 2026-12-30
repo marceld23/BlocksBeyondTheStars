@@ -76,7 +76,8 @@ public sealed partial class GameServer
             bool fade = (echo.FadeAt > 0 && _uptime >= echo.FadeAt)
                         || !string.Equals(echo.LocationId, _world.LocationId, StringComparison.Ordinal)
                         || WrapDistSq(s.State.Position, echo.Pos) > EchoLeaveDistance * EchoLeaveDistance
-                        || (echo.FadeAt <= 0 && !SoundersEchoMayStay(s));
+                        || (echo.FadeAt <= 0 && !SoundersEchoMayStay(s))
+                        || !_npcs.Exists(n => n.Id == echo.NpcId && SounderRules.IsEcho(n.Look)); // its world was unloaded meanwhile
             if (fade)
             {
                 ReleaseSoundersEcho(pid, echo);
@@ -161,6 +162,18 @@ public sealed partial class GameServer
             && world.Npcs.RemoveAll(n => n.Id == echo.NpcId && SounderRules.IsEcho(n.Look)) > 0)
         {
             world.NpcListDirty = true; // goes out with that world's next flush
+        }
+    }
+
+    /// <summary>The player leaves the game: their Echo goes with them, and at the same stones it comes again after a rejoin.</summary>
+    private void ReleaseSoundersEchoOnLeave(PlayerSession s)
+    {
+        string pid = s.State.PlayerId;
+        _echoScanAt.Remove(pid);
+        _soundersState.StopWaiting(pid);
+        if (_soundersEchoes.TryGetValue(pid, out var echo))
+        {
+            ReleaseSoundersEcho(pid, echo);
         }
     }
 

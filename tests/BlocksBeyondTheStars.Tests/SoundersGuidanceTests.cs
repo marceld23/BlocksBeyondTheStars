@@ -330,6 +330,14 @@ public sealed class SoundersGuidanceTests
         PlayEchoGame(w, p);
         Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscBuilders));
         Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscHearing));
+
+        // Both discs of the step are in the backpack: they want decoding, so nothing sends the player on to a third place.
+        w.Server.AddRelicCacheForTest(new Vector3i(NpcLifeWorld.Cx + 14, w.Feet, NpcLifeWorld.Cz + 2));
+        Assert.Null(w.Server.SoundersPlaceForTest(p, "s3.4"));
+        Use(w, p, new Vector3i(NpcLifeWorld.Cx + 10, w.Feet, NpcLifeWorld.Cz + 3));
+        Assert.Equal(1, Lines(w, SvGameServer.SoundersShrineUsedLine));
+        p.State.Inventory.Remove(SoundersIds.DiscHearing, 1);
+        Assert.NotNull(w.Server.SoundersPlaceForTest(p, "s3.4"));
     }
 
     [Fact]
@@ -348,7 +356,7 @@ public sealed class SoundersGuidanceTests
     }
 
     [Fact]
-    public void ADiscThatWasLost_ComesFromTheNextShrine_AndAHidingPlaceStillCounts()
+    public void ADiscThatIsNotAtHand_ComesAfterTheOneNeverHad_AndAHidingPlaceStillCounts()
     {
         using var w = World("snd_shrine_lost");
         var p = w.Player;
@@ -359,11 +367,66 @@ public sealed class SoundersGuidanceTests
         w.Server.LootContainer(p.State.PlayerId, cache);
         Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscBuilders));
 
-        p.State.Inventory.Remove(SoundersIds.DiscBuilders, 1);
+        p.State.Inventory.Remove(SoundersIds.DiscBuilders, 1); // into a crate, or lost: a shrine gives only once, so no second one yet
+        Use(w, p, BuildRing(w, -10));
+        PlayEchoGame(w, p);
+        Assert.Equal(0, p.State.Inventory.CountOf(SoundersIds.DiscBuilders));
+        Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscHearing));
+
+        System.Threading.Thread.Sleep(1200); // the note budget again
         Use(w, p, BuildRing(w, 10));
         PlayEchoGame(w, p);
-        Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscBuilders)); // the lost one again, not the next
-        Assert.Equal(0, p.State.Inventory.CountOf(SoundersIds.DiscHearing));
+        Assert.Equal(1, p.State.Inventory.CountOf(SoundersIds.DiscBuilders)); // before the hunger disc no step waits for
+        Assert.Equal(0, p.State.Inventory.CountOf(SoundersIds.DiscHunger));
+    }
+
+    [Fact]
+    public void ACacheSomebodyElseEmptied_LosesItsMarkerForEveryone()
+    {
+        using var w = World("snd_shrine_emptied");
+        var p = w.Player;
+        SearchForDiscs(w, p);
+        StandAt(w, 0);
+        string near = w.Server.AddRelicCacheForTest(new Vector3i(NpcLifeWorld.Cx + 2, w.Feet, NpcLifeWorld.Cz + 2));
+        w.Server.AddRelicCacheForTest(new Vector3i(NpcLifeWorld.Cx + 8, w.Feet, NpcLifeWorld.Cz + 2));
+        w.Server.TickStoryPacksForTest(p, 7);
+        Assert.Equal(NpcLifeWorld.Cx + 2.5f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
+
+        var friend = w.Server.AddLocalPlayer("Friend"); // without the Sounders' story
+        friend.State.AboardShip = false;
+        friend.State.Position = p.State.Position;
+        w.Server.LootContainer(friend.State.PlayerId, near);
+        w.Server.TickStoryPacksForTest(p, 2);
+        Assert.Equal(NpcLifeWorld.Cx + 8.5f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
+    }
+
+    [Fact]
+    public void AShrineWithoutAPillar_LosesItsMarkerOnceItsStonesAreLoaded_AndGetsItBackWhenMended()
+    {
+        using var w = new NpcLifeWorld(TestContent.Shared, "snd_shrine_broken", padHalf: 4, configure: c =>
+        {
+            c.StartPlanet = "meadowlands";
+            c.Seed = 20261108; // RuneShrineServerTests' world: a whole shrine is near
+            c.Rules.TutorialPolicy = TutorialPolicy.Off;
+        });
+        var p = w.Player;
+        var altar = w.Server.NearestRuneShrine(new Vector3f(0.5f, 70f, 0.5f))!.Value;
+        p.State.Position = new Vector3f(altar.X + 1.5f, altar.Y, altar.Z + 0.5f);
+        SearchForDiscs(w, p);
+        var rune = w.Block("rune_stone");
+        var cells = (from x in Enumerable.Range(-8, 17) from y in Enumerable.Range(-8, 17) from z in Enumerable.Range(-8, 17)
+                     select new Vector3i(altar.X + x, altar.Y + y, altar.Z + z)).ToList();
+        var stones = cells.Where(c => w.Server.World.GetBlock(c) == rune).ToList(); // loads the shrine's chunks
+        w.Server.TickStoryPacksForTest(p, 7);
+        Assert.Equal(altar.X + 0.5f, Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X);
+
+        var pillar = stones.Where(c => c.X == stones[0].X && c.Z == stones[0].Z).ToList();
+        pillar.ForEach(c => w.Server.World.SetBlock(c, BlocksBeyondTheStars.Shared.Primitives.BlockId.Air));
+        w.Server.TickStoryPacksForTest(p, 2);
+        Assert.DoesNotContain(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner), m => m.X == altar.X + 0.5f && m.Z == altar.Z + 0.5f);
+
+        pillar.ForEach(c => w.Server.World.SetBlock(c, rune));
+        Assert.Equal(altar.X + 0.5f, w.Server.SoundersPlaceForTest(p, "s3.4")!.Value.X);
     }
 
     // ---------------- #4844: why no Echo comes ----------------
@@ -398,6 +461,30 @@ public sealed class SoundersGuidanceTests
         Seconds(w, 20);
         Assert.Equal(1, Lines(w, SvGameServer.SoundersEchoTiniLine));
         Assert.Equal(1, Lines(w, SvGameServer.SoundersEchoUsedLine));
+    }
+
+    [Fact]
+    public void AnEcho_GoesWithThePlayerWhoLeaves_AndComesAgainAfterTheRejoin()
+    {
+        using var w = World("snd_echo_leave");
+        BuildRing(w, 0);
+        HearEchoes(w.Server, w.Player);
+        Seconds(w, 4);
+        Assert.Equal("elora", w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
+        var at = w.Player.State.Position;
+
+        w.Server.DisconnectLocalPlayerForTest(NpcLifeWorld.Owner);
+        Assert.Null(w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
+
+        var again = w.Server.AddLocalPlayer(NpcLifeWorld.Owner);
+        again.State.AboardShip = false;
+        for (int i = 0; i < 8; i++)
+        {
+            again.State.Position = at;
+            w.Server.TickForTest(0.5);
+        }
+
+        Assert.Equal("elora", w.Server.SoundersEchoIdForTest(NpcLifeWorld.Owner));
     }
 
     private static void Seconds(NpcLifeWorld w, int seconds)

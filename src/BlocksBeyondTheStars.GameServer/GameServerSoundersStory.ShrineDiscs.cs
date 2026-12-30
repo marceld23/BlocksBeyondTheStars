@@ -35,10 +35,24 @@ public sealed partial class GameServer
     /// <summary>A shrine this close to one that gave a disc is the same one (blocks): the middle of a rebuilt ring moves.</summary>
     private const float SameShrineRange = 12f;
 
-    /// <summary>The next disc a shrine gives this player, or null when none is missing. A disc they were handed and that lies in
-    /// a Song Spindle of this world is at hand.</summary>
+    /// <summary>The two discs the search step (<see cref="SoundersMoreDiscsStep"/>) counts.</summary>
+    private static readonly string[] SearchedDiscs = { SoundersIds.DiscBuilders, SoundersIds.DiscHearing };
+
+    /// <summary>Whether the player still has to come by this disc: neither decoded nor at hand — carried, worn, in a relic cache
+    /// locked to them, or handed to them and now in a Song Spindle of this world.</summary>
+    private bool ShrineDiscMissing(PlayerState p, string disc)
+        => !p.Milestones.Contains(SoundersIds.DiscMilestone(disc)) && !CarriesSounderItem(p, disc) && !WaitsInOwnRelicCache(p, disc)
+           && !(p.Milestones.Contains(SongDiscs.GotMilestone(disc)) && SounderItemAtHand(p, disc));
+
+    /// <summary>Whether one of the two discs the search step counts is missing. If not, they want decoding, not searching.</summary>
+    private bool SearchedDiscMissing(PlayerState p) => SearchedDiscs.Any(d => ShrineDiscMissing(p, d));
+
+    /// <summary>The next disc a shrine gives this player, or null when none is missing. A shrine gives only once, so a searched
+    /// disc the player never had comes before one they were handed and do not carry (it may lie in a crate); the hunger disc,
+    /// which no step waits for, comes last.</summary>
     private string? NextShrineDisc(PlayerState p)
-        => NextMissingDisc(p, SongDiscs.LootOrder.Where(d => !(p.Milestones.Contains(SongDiscs.GotMilestone(d)) && SounderItemAtHand(p, d))));
+        => SearchedDiscs.Where(d => ShrineDiscMissing(p, d)).OrderBy(d => p.Milestones.Contains(SongDiscs.GotMilestone(d))).FirstOrDefault()
+           ?? SongDiscs.LootOrder.FirstOrDefault(d => ShrineDiscMissing(p, d));
 
     /// <summary>Whether the shrine at <paramref name="centre"/> on the active world gave the owner of these milestones a disc.</summary>
     private bool ShrineGaveDisc(HashSet<string> milestones, Vector3f centre)
@@ -84,7 +98,7 @@ public sealed partial class GameServer
             return true;
         }
 
-        if (SoundersStepRuns(s, SoundersMoreDiscsStep) && SoundersPack is { } pack)
+        if (SoundersStepRuns(s, SoundersMoreDiscsStep) && SearchedDiscMissing(s.State) && SoundersPack is { } pack)
         {
             TellSoundersOnce(s, pack, SoundersShrineUsedLine, _world.LocationId + ":" + site.Id);
         }

@@ -417,6 +417,7 @@ public sealed partial class GameServer
     /// <summary>A player who leaves the game over there is saved at the entry gate, on our side.</summary>
     private void OtherSideOnLeave(PlayerSession s)
     {
+        ReleaseSoundersEchoOnLeave(s);
         ReleaseOverEchoOnLeave(s); // #3910: the story figure that stood at a gate for this player goes with them
         if (!s.OtherSide)
         {

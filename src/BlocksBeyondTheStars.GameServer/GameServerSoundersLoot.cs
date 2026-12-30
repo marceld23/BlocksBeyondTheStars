@@ -87,6 +87,15 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>A container looted empty left the active world. A relic cache may be where another player's marker points.</summary>
+    private void OnWorldFindRemoved(StoredContainer container)
+    {
+        if (IsRelicCache(container))
+        {
+            RenewSoundersMarkersForWorld();
+        }
+    }
+
     /// <summary>The non-story finds of a relic cache, rolled from its own key (seed-pure, outside the shared loot stream).</summary>
     private void AddSounderRelicFinds(string lootKey, List<ItemStack> items)
     {

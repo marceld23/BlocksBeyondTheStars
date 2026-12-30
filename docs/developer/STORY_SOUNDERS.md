@@ -128,11 +128,15 @@ monument with runes or a rune shrine (never a fossil), a shrine that gave this p
 open, a monument whose chamber is still closed (and not refused for lack of room), stones far enough from the other Echoes
 (for Tini a world without any), a gate whose crack is open. Gates far away are taken from the generated data, gates in
 loaded chunks are counted. Such a marker is not spent: partial progress and arriving on another world start the search again
-(the same place stays silent), and a place that is used up while the marker stands moves it or takes it down.
+(the same place stays silent), and a place that is used up while the marker stands moves it or takes it down: a relic cache
+somebody emptied for everybody on that world, a rune shrine without its altar or one of its pillars as soon as its chunks are
+loaded (the server remembers it as broken until a look finds it whole). s3.4 marks nothing while both of its discs are
+decoded or at hand.
 `nearest_monument` and `world:monuments` leave fossils out for every pack.
 
 **Discs from the singing shrines (#4842).** From chapter 3 on (disc 1 decoded) the echo game at any singing shrine or ring
-gives the player their next missing disc of `SongDiscs.LootOrder`, once per shrine, world and player
+gives the player their next missing disc — the builders or hearing disc they never had, then one of these they were handed
+and do not carry (a crate is not searched), then the hunger disc — once per shrine, world and player
 (`GameServerSoundersStory.ShrineDiscs.cs`, milestone `snd:shrine_disc:…`; a shrine within 12 blocks of a used one is the
 same). Relic caches keep giving theirs. The game does not start while s9.1a wants the stone's word, while the Crossing disc
 is in the socket or when no disc is missing. Chapter 2's shrine counts as used from now on; a save from before may get a disc
