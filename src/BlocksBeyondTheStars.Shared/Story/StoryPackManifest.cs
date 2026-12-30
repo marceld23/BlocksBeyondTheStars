@@ -546,7 +546,7 @@ public static class StoryRevealProviders
     /// <summary><c>nearest_settlement</c> — the nearest settlement on the player's body.</summary>
     public const string NearestSettlement = "nearest_settlement";
 
-    /// <summary><c>nearest_food_plant</c> — the nearest plant whose harvest is food (berries …) around the player (#2469).</summary>
+    /// <summary><c>nearest_food_plant</c> — the nearest plant that gives edible berries around the player (#2469; #4837: never a toxic species).</summary>
     public const string NearestFoodPlant = "nearest_food_plant";
 
     /// <summary><c>nearest_station</c> — the nearest space station of the player's system (#2471, the dock lesson): in flight the

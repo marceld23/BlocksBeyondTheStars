@@ -118,6 +118,13 @@ public static partial class StoryPackValidator
 
         run.Key($"{path}.textKey", gate.TextKey);
         run.Key($"{path}.chipKey", gate.ChipKey, ChipMaxEn, ChipMaxDe);
+        if (string.IsNullOrEmpty(gate.NoSettlementsTextKey) != string.IsNullOrEmpty(gate.NoSettlementsChipKey))
+        {
+            run.Error(path, "noSettlementsTextKey and noSettlementsChipKey belong together");
+        }
+
+        run.Key($"{path}.noSettlementsTextKey", gate.NoSettlementsTextKey);
+        run.Key($"{path}.noSettlementsChipKey", gate.NoSettlementsChipKey, ChipMaxEn, ChipMaxDe);
     }
 
     /// <summary>The arc's pacing extras (#2475): the lead bonus, the peaceful-world normalisation, the memory triggers.</summary>

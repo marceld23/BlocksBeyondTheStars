@@ -248,10 +248,12 @@ public static class StoryRegistry
     /// <summary>#4831: before "The Guardian" a world with the new pace waits for a better drill.</summary>
     private static StoryBeatGate GuardianGate => new()
     {
-        DrillTier = 2,
+        DrillTier = Content.GearRules.BetterDrillTier,
         OrScore = 70,
         TextKey = "story.vega.wait.tools",
         ChipKey = "story.vega.wait.tools.obj",
+        NoSettlementsTextKey = "story.vega.wait.tools_alone",
+        NoSettlementsChipKey = "story.vega.wait.tools_alone.obj",
     };
 
     private static StoryBeat Beat(int index, string title, int threshold, int knowledge, string cutscene = "",

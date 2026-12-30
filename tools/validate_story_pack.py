@@ -123,7 +123,8 @@ FALLBACK_PREDICATES = [
     "guardian_giants", "guardian_giant_near",
     "sps_towers", "sps_tower_near", "sps_tower_lit_near", "sps_tower_known", "sps_guard_post_known", "sps_guard_awake",
     "sps_tower_lit_by_player", "hacking_chip_carried", "space_bosses", "echo_freed",
-    "better_drill_owned",  # #4832
+    "better_drill_owned", "titanium_plate_carried",  # #4832
+    "first_iron_open",  # #4837
 ]
 # #3349: the marker providers (StoryRevealProviders) without an argument.
 REVEAL_PROVIDERS = ["nearest_settlement", "nearest_food_plant", "nearest_station", "nearest_monument", "nearest_rune_shrine",
@@ -169,7 +170,7 @@ KNOWN_FIELDS = {
     "insight": {"event", "minBeat", "textKey", "onceKey"},
     "finale": {"type", "cutscenes"},
     "beat": {"index", "title", "textKey", "threshold", "newThreshold", "waitsFor", "knowledgeReward", "cutscene"},
-    "beat_gate": {"drillTier", "orScore", "textKey", "chipKey"},  # #4831
+    "beat_gate": {"drillTier", "orScore", "textKey", "chipKey", "noSettlementsTextKey", "noSettlementsChipKey"},  # #4831
     "cutscene_file": {"cutscenes"},
     "cutscene": {"id", "tier", "chapter", "template", "replaceLineKeys", "music", "arg", "shots", "options"},
     "shot": {"camera", "duration", "captions", "grade", "sfx"},
@@ -734,6 +735,10 @@ class Validator:
                     r.error(pid, gp, "needs a textKey (the Journal) and a chipKey (the objective line)")
                 key(f"{gp}.textKey", gate.get("textKey"))
                 key(f"{gp}.chipKey", gate.get("chipKey"), CHIP)
+                if bool(gate.get("noSettlementsTextKey")) != bool(gate.get("noSettlementsChipKey")):
+                    r.error(pid, gp, "noSettlementsTextKey and noSettlementsChipKey belong together")
+                key(f"{gp}.noSettlementsTextKey", gate.get("noSettlementsTextKey"))
+                key(f"{gp}.noSettlementsChipKey", gate.get("noSettlementsChipKey"), CHIP)
             if not beat.get("textKey"):
                 r.error(pid, f"beats[{i}]", "the beat has no textKey")
             key(f"beats[{i}].textKey", beat.get("textKey"))

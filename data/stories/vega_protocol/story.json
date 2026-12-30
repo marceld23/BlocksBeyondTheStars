@@ -81,12 +81,14 @@
                          "hintKey": "story.vega.m.archive.1.hint", "doneKey": "story.vega.m.archive.1.done" } } ] },
         // #4832: better tools — "The Guardian" waits for them in a world with the new pace (beat 5, "waitsFor"), so this chapter
         // asks for them in time. It runs beside the others ("beside"), because a guide tower may stay out of reach for long, and
-        // whoever has or had a drill of titanium tier never gets it. A better drill counts for the titanium drill.
+        // whoever has or had a drill of titanium tier never gets it. A better drill counts for the titanium drill. A plate or a
+        // drill counts however it came: carried when the step would start ("alreadyDoneIf"), or while it runs (a running craft
+        // step is followed by carrying what its recipe makes). With a plate at hand the second step's line is the briefing.
         { "id": "m_tools", "titleKey": "story.vega.m.tools.title", "beside": true,
           "feasibleIf": [ "not:world:better_drill_owned" ], "steps": [
           { "id": "m_tools.1", "tier": "core",
             "objective": { "event": "craft:any", "arg": "titanium_plate|factory_titanium_plate|titanium_block_unpack|titanium_drill|mining_beam|guardian_drill|diamond_drill|ressaw_drill" },
-            "alreadyDoneIf": [ "world:better_drill_owned" ],
+            "alreadyDoneIf": [ "any:[world:titanium_plate_carried,world:better_drill_owned]" ],
             "explain": { "startKey": "story.vega.m.tools.1.start", "chipKey": "story.vega.m.tools.1.obj",
                          "hintKey": "story.vega.m.tools.1.hint" } },
           { "id": "m_tools.2", "tier": "core",
@@ -292,14 +294,16 @@
     // openers carry the beats that start their chapters. Step 17b may upgrade b01/b03/b04/b07/b08/b10 to beat moments.
     // #4831: "newThreshold" is the threshold in worlds created with the new pace (the same as "threshold" where it is missing);
     // older worlds keep "threshold". "waitsFor" holds a beat back in those worlds until somebody has owned a drill of that
-    // tier, or the score is "orScore" — never in Sandbox, in Creative mode or with story density "Dense".
+    // tier, or the score is "orScore" — never in Sandbox, in Creative mode or with story density "Dense". Its "noSettlements…"
+    // texts are the ones of a world created without settlements (without monuments, too: those texts name net fragments only).
     { "index": 0,  "title": "Systems online",        "textKey": "story.vega.beat00", "threshold": 0,   "knowledgeReward": 0 },
     { "index": 1,  "title": "A familiar signature",  "textKey": "story.vega.beat01", "threshold": 6,   "newThreshold": 8,   "knowledgeReward": 1, "cutscene": "b01" },
     { "index": 2,  "title": "The Service",           "textKey": "story.vega.beat02", "threshold": 14,  "newThreshold": 20,  "knowledgeReward": 1 },
     { "index": 3,  "title": "Not scattered, erased", "textKey": "story.vega.beat03", "threshold": 24,  "newThreshold": 34,  "knowledgeReward": 1, "cutscene": "b03" },
     { "index": 4,  "title": "Ours, once",            "textKey": "story.vega.beat04", "threshold": 36,  "newThreshold": 48,  "knowledgeReward": 1, "cutscene": "b04" },
     { "index": 5,  "title": "The Guardian",          "textKey": "story.vega.beat05", "threshold": 50,  "newThreshold": 60,  "knowledgeReward": 1,
-      "waitsFor": { "drillTier": 2, "orScore": 70, "textKey": "story.vega.wait.tools", "chipKey": "story.vega.wait.tools.obj" } },
+      "waitsFor": { "drillTier": 2, "orScore": 70, "textKey": "story.vega.wait.tools", "chipKey": "story.vega.wait.tools.obj",
+                      "noSettlementsTextKey": "story.vega.wait.tools_alone", "noSettlementsChipKey": "story.vega.wait.tools_alone.obj" } },
     { "index": 6,  "title": "The verdict",           "textKey": "story.vega.beat06", "threshold": 66,  "newThreshold": 74,  "knowledgeReward": 1 },
     { "index": 7,  "title": "Her stand",             "textKey": "story.vega.beat07", "threshold": 84,  "newThreshold": 90,  "knowledgeReward": 1, "cutscene": "b07" },
     { "index": 8,  "title": "The thought-arcs",      "textKey": "story.vega.beat08", "threshold": 104, "newThreshold": 108, "knowledgeReward": 1, "cutscene": "b08" },

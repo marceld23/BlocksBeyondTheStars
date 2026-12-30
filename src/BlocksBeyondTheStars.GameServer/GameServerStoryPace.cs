@@ -6,21 +6,23 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
-using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>What the story waits for right now (#4832): the beat ahead, its gate, and the score against the one that opens
-/// it as well.</summary>
-internal sealed record StoryWait(StoryBeat Beat, StoryBeatGate Gate, int Score)
+/// it as well. <paramref name="Settlements"/> is the world's own setting: its texts send nobody to a settlement where none
+/// can be.</summary>
+internal sealed record StoryWait(StoryBeat Beat, StoryBeatGate Gate, int Score, bool Settlements)
 {
     /// <summary>Locale key of the whole sentence (the Journal).</summary>
-    public string TextKey => Gate.TextKey;
+    public string TextKey => Settlements || Gate.NoSettlementsTextKey.Length == 0 ? Gate.TextKey : Gate.NoSettlementsTextKey;
 
     /// <summary>Locale key of the few words on the objective line.</summary>
-    public string ChipKey => Gate.ChipKey;
+    public string ChipKey => Settlements || Gate.NoSettlementsChipKey.Length == 0 ? Gate.ChipKey : Gate.NoSettlementsChipKey;
 
     /// <summary>The score at which the story goes on without the drill.</summary>
     public int ScoreNeeded => Gate.OrScore;
@@ -47,11 +49,11 @@ internal sealed record StoryWait(StoryBeat Beat, StoryBeatGate Gate, int Score)
 /// </summary>
 public sealed partial class GameServer
 {
-    /// <summary>The tier of the titanium drill: from here on ore as hard as titanium breaks.</summary>
-    internal const int BetterDrillTier = 2;
-
-    /// <summary>The player has or had a drill of <see cref="BetterDrillTier"/> or better.</summary>
+    /// <summary>The player has or had a drill of <see cref="GearRules.BetterDrillTier"/> or better.</summary>
     internal const string BetterDrillKey = "gear:drill:better";
+
+    /// <summary>What <c>world:titanium_plate_carried</c> looks for; a factory's plate is the same item.</summary>
+    private const string TitaniumPlateItem = "titanium_plate";
 
     /// <summary>VEGA's line about the Journal's "Start the story now", and its once-per-player key.</summary>
     internal const string StoryStartHintLine = "vega.hint.story_start_now";
@@ -119,9 +121,11 @@ public sealed partial class GameServer
     // The wait before a beat.
     // ---------------------------------------------------------------------------------------------
 
-    /// <summary>What the story waits for, or null while it goes by its score alone.</summary>
+    /// <summary>What the story waits for, with the texts that fit this world, or null while it goes by its score alone.</summary>
     internal StoryWait? StoryWaitingFor()
-        => GatedBeatDue() is { WaitsFor: { } gate } beat && StoryWaitsBefore(beat) ? new StoryWait(beat, gate, StoryProgressNow()) : null;
+        => GatedBeatDue() is { WaitsFor: { } gate } beat && StoryWaitsBefore(beat)
+            ? new StoryWait(beat, gate, StoryProgressNow(), _meta.Description.Settlements != Frequency.Off)
+            : null;
 
     /// <summary>The next beat when its score is reached and it has a gate, in a world with the new pace.</summary>
     private StoryBeat? GatedBeatDue()
@@ -165,7 +169,7 @@ public sealed partial class GameServer
             best = Math.Max(best, BestDrillTierIn(ship.Cargo));
         }
 
-        if (best < BetterDrillTier)
+        if (best < GearRules.BetterDrillTier)
         {
             return;
         }
@@ -182,15 +186,14 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>The highest drill tier in the inventory, 0 without a drill: a pack's gate may ask for more than
+    /// <see cref="GearRules.BetterDrillTier"/>, so the world remembers the tier itself.</summary>
     private int BestDrillTierIn(Inventory inventory)
     {
         int best = 0;
-        foreach (var stack in inventory.Slots)
+        while (GearRules.HoldsDrillOfTier(_content, inventory, best + 1))
         {
-            if (stack is { Item.Length: > 0 } && _content.GetItem(stack.Item)?.Tool is { Kind: ToolKind.Drill } drill)
-            {
-                best = Math.Max(best, drill.Tier);
-            }
+            best++;
         }
 
         return best;

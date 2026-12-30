@@ -184,7 +184,9 @@ validators report unknown fields (the C# tests read every pack strictly).
   a quest. A beat may have a second threshold for worlds created with the newer pace (`newThreshold`, #4831) and, only
   there, a condition that holds it back for a few points (`waitsFor { drillTier, orScore, textKey, chipKey }`): `orScore`
   must not lie below the beat's own `newThreshold` and should not lie above the next beat's, so the story always goes on by
-  itself, and the two texts tell the player what helps (the Journal's sentence and the chip's few words).
+  itself, and the two texts tell the player what helps (the Journal's sentence and the chip's few words). Texts that name
+  settlements need a second pair for a world created without any (`noSettlementsTextKey`, `noSettlementsChipKey`; that
+  world has no monuments either).
 
 ### A world story's missions (`chapters[].missions[]`)
 

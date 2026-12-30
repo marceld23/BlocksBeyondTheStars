@@ -70,6 +70,13 @@ public sealed class StoryBeatGate
 
     /// <summary>Locale key of the same in a few words, for the objective line.</summary>
     public string ChipKey { get; set; } = string.Empty;
+
+    /// <summary><see cref="TextKey"/> for a world created without settlements, so nobody is sent to look for one; empty = the
+    /// same text there.</summary>
+    public string NoSettlementsTextKey { get; set; } = string.Empty;
+
+    /// <summary><see cref="ChipKey"/> for a world created without settlements; empty = the same text there.</summary>
+    public string NoSettlementsChipKey { get; set; } = string.Empty;
 }
 
 /// <summary>

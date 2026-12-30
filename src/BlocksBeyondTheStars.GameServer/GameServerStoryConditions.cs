@@ -43,10 +43,10 @@ public sealed partial class GameServer
                                                    && (Rules.SpaceNpcEnemies != AlienActivity.Off || Rules.AlienUfos != AlienActivity.Off),
         [StoryWorldPredicates.Bandits] = _ => BanditsActive,
         [StoryWorldPredicates.FreeFlight] = _ => Rules.FreeSpaceFlight,
-        [StoryWorldPredicates.Hunger] = _ => Rules.HungerConsumption != HungerConsumption.Off,
-        [StoryWorldPredicates.HungerHarmless] = _ => Rules.HungerConsumption != HungerConsumption.Off && !Rules.HungerHurts,
-        [StoryWorldPredicates.Oxygen] = _ => Rules.OxygenConsumption != OxygenConsumption.Off,
-        [StoryWorldPredicates.Hazards] = _ => Rules.EnvironmentalHazards != HazardLevel.Off,
+        [StoryWorldPredicates.Hunger] = s => Rules.HungerEnabledFor(s.State.ModeOverride), // #4837: off in a Sandbox world, as the bar is
+        [StoryWorldPredicates.HungerHarmless] = s => Rules.HungerEnabledFor(s.State.ModeOverride) && !Rules.HungerHurts,
+        [StoryWorldPredicates.Oxygen] = s => Rules.OxygenEnabledFor(s.State.ModeOverride),
+        [StoryWorldPredicates.Hazards] = s => Rules.TemperatureHazardsEnabledFor(s.State.ModeOverride),
         [StoryWorldPredicates.Creative] = s => !Rules.CraftingCostsMaterialsFor(s.State.ModeOverride),
         [StoryWorldPredicates.CreativeFlight] = _ => Rules.CreativeFlight,
         [StoryWorldPredicates.InstantTravel] = _ => Rules.InstantTravel,
@@ -57,7 +57,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.StoryActive] = _ => StoryActive,
 
         // #2469: the tutorial's feasibility checks (GameServerTutorial.cs) — probes run only when a step activates.
-        [StoryWorldPredicates.FoodPlantsNear] = s => NearestBlockOf(s, FoodPlantBlocks) is not null,
+        [StoryWorldPredicates.FoodPlantsNear] = s => NearestBlockOf(s, EdibleBerryPlantsFor(s)) is not null,
         [StoryWorldPredicates.TreesNear] = s => NearestBlockOf(s, TreeBlocks) is not null,
         [StoryWorldPredicates.ShapeBlockCarried] = ShapeBlockCarried,
         [StoryWorldPredicates.ResearchReady] = ResearchReady,
@@ -170,6 +170,8 @@ public sealed partial class GameServer
         [StoryWorldPredicates.SpaceBosses] = _ => SpaceBossesAllowed,
         [StoryWorldPredicates.EchoFreed] = _ => EchoFreedInSave,
         [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
+        [StoryWorldPredicates.TitaniumPlateCarried] = s => CarriesItem(s, TitaniumPlateItem),
+        [StoryWorldPredicates.FirstIronOpen] = s => s.State.Missions.All(m => m.MissionId != FirstIronMissionId), // #4837
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };

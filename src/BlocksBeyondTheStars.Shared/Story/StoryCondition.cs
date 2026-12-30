@@ -640,16 +640,16 @@ public static class StoryWorldPredicates
     /// <summary>Free space flight is allowed (launch, dock, land).</summary>
     public const string FreeFlight = "free_flight";
 
-    /// <summary>Hunger drains (food matters).</summary>
+    /// <summary>Hunger drains for this player (food matters) — never in a Sandbox world.</summary>
     public const string Hunger = "hunger";
 
     /// <summary>#4834: hunger drains, but an empty stomach does no harm (an Adventure world).</summary>
     public const string HungerHarmless = "hunger_harmless";
 
-    /// <summary>Oxygen drains (air matters).</summary>
+    /// <summary>Oxygen drains for this player (air matters) — never in a Sandbox world.</summary>
     public const string Oxygen = "oxygen";
 
-    /// <summary>Environmental hazards are on.</summary>
+    /// <summary>Heat and cold stress the suit of this player — never in a Sandbox world.</summary>
     public const string Hazards = "hazards";
 
     /// <summary>Crafting costs nothing for this player (Creative, incl. a per-player mode override).</summary>
@@ -676,7 +676,7 @@ public static class StoryWorldPredicates
     /// <summary>A world-shared story (VEGA) is active — false on a "none" sandbox.</summary>
     public const string StoryActive = "story_active";
 
-    /// <summary>#2469: a plant whose harvest is food (berries …) grows within a short walk of the player — the berry
+    /// <summary>#2469: a plant that gives edible berries (#4837: no toxic species) grows within a short walk of the player — the berry
     /// lesson's feasibility (a bounded probe of the loaded blocks, evaluated when a step activates).</summary>
     public const string FoodPlantsNear = "food_plants_near";
 
@@ -953,6 +953,11 @@ public static class StoryWorldPredicates
 
     /// <summary>#4832: the player has or had a drill of titanium tier or better.</summary>
     public const string BetterDrillOwned = "better_drill_owned";
+    /// <summary>#4832: the player carries a titanium plate, however it came (the backpack, or the hold of their active ship).</summary>
+    public const string TitaniumPlateCarried = "titanium_plate_carried";
+
+    /// <summary>#4837: the player has neither taken nor finished the starter job "First Iron" yet.</summary>
+    public const string FirstIronOpen = "first_iron_open";
 
     /// <summary>#3899: the world's rules allow a space boss (the escort cruiser) — free space flight, PvE space combat, the
     /// hostile machines in space not Off, and ship weapons that may hit them. Without them VEGA's mission "ECHO's Call" is
@@ -989,6 +994,6 @@ public static class StoryWorldPredicates
         GuardianGiants, GuardianGiantNear, OnFoot,
         SpsTowers, SpsTowerNear, SpsTowerLitNear, SpsTowerKnown, SpsGuardPostKnown, SpsGuardAwake,
         SpsTowerLitByPlayer, HackingChipCarried, SpaceBosses, EchoFreed,
-        BetterDrillOwned,
+        BetterDrillOwned, TitaniumPlateCarried, FirstIronOpen,
     };
 }

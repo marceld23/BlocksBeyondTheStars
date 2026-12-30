@@ -12,8 +12,10 @@ using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -76,7 +78,8 @@ public sealed class StoryPaceTests : IDisposable
         return config;
     }
 
-    private (SvGameServer Server, RecordingTransport Transport) World(string world, Action<ServerConfig>? configure = null, bool older = false)
+    private (SvGameServer Server, RecordingTransport Transport) World(
+        string world, Action<ServerConfig>? configure = null, bool older = false, GameContent? content = null)
     {
         var config = Config(world, configure);
         var repo = Repo(world);
@@ -86,7 +89,7 @@ public sealed class StoryPaceTests : IDisposable
         }
 
         var transport = new RecordingTransport();
-        var server = new SvGameServer(config, _content, transport, repo);
+        var server = new SvGameServer(config, content ?? _content, transport, repo);
         server.Start();
         return (server, transport);
     }
@@ -277,6 +280,8 @@ public sealed class StoryPaceTests : IDisposable
         Assert.Equal(new[] { "beats[5].waitsFor" }, Errors(d => d.Beats[5].WaitsFor!.DrillTier = 0));
         Assert.Contains("beats[5].waitsFor", Errors(d => d.Beats[5].WaitsFor!.ChipKey = string.Empty)); // a wait nobody explains
         Assert.Contains("beats[5].waitsFor.textKey", Errors(d => d.Beats[5].WaitsFor!.TextKey = "story.vega.wait.nowhere"));
+        Assert.Contains("beats[5].waitsFor", Errors(d => d.Beats[5].WaitsFor!.NoSettlementsChipKey = string.Empty)); // half a pair
+        Assert.Empty(Errors(d => (d.Beats[5].WaitsFor!.NoSettlementsTextKey, d.Beats[5].WaitsFor!.NoSettlementsChipKey) = (string.Empty, string.Empty)));
     }
 
     // ---------------- The wait before "The Guardian" (#4831) ----------------
@@ -315,7 +320,7 @@ public sealed class StoryPaceTests : IDisposable
     [InlineData("basic_drill", false)]
     public void ADrillOfTitaniumTier_OpensTheWait_HoweverItCame(string item, bool opens)
     {
-        Assert.Equal(opens, _content.GetItem(item)!.Tool!.Tier >= SvGameServer.BetterDrillTier);
+        Assert.Equal(opens, GearRules.IsDrillOfTier(_content.GetItem(item)));
         var (server, t) = World("drill_" + item);
         var p = Join(server, 1, "Ann");
         server.StartStoryTrackForTest(p);
@@ -344,7 +349,7 @@ public sealed class StoryPaceTests : IDisposable
         Close(server);
 
         (server, _) = World("drill_past");
-        Assert.True(server.Metadata.BestDrillTier >= SvGameServer.BetterDrillTier);
+        Assert.Equal(_content.GetItem("titanium_drill")!.Tool!.Tier, server.Metadata.BestDrillTier);
         FragmentsTo(server, 60);
         Assert.Equal(GuardianBeat + 1, server.StorySnapshot.BeatsRevealed);
         p = Join(server, 1, "Ann");
@@ -477,10 +482,15 @@ public sealed class StoryPaceTests : IDisposable
         Assert.True(mission.Beside);
         Assert.False(mission.Keep);
         var drills = _content.Recipes.Values
-            .Where(r => r.Outputs.Any(o => _content.GetItem(o.Item)?.Tool is { Kind: ToolKind.Drill } d && d.Tier >= SvGameServer.BetterDrillTier))
+            .Where(r => r.Outputs.Any(o => GearRules.IsDrillOfTier(_content.GetItem(o.Item))))
             .Select(r => r.Key).ToHashSet();
         var plates = _content.Recipes.Values.Where(r => r.Outputs.Any(o => o.Item == "titanium_plate")).Select(r => r.Key);
         Assert.Equal(drills, mission.Steps[1].Objective.Arg.Split('|').ToHashSet());
+
+        // A running step is followed by carrying what one of its recipes makes first: every such drill and the plate are among them.
+        var made = mission.Steps[0].Objective.Arg.Split('|').Select(r => _content.GetRecipe(r)!.Outputs[0].Item).ToHashSet();
+        Assert.Contains("titanium_plate", made);
+        Assert.All(_content.Items.Values.Where(i => GearRules.IsDrillOfTier(i)), i => Assert.Contains(i.Key, made));
         Assert.Equal(drills.Concat(plates).ToHashSet(), mission.Steps[0].Objective.Arg.Split('|').ToHashSet());
     }
 
@@ -539,6 +549,122 @@ public sealed class StoryPaceTests : IDisposable
         Assert.Contains(StoryPackKeys.ChapterDone(V, Tools), p.State.Milestones);
     }
 
+    private const string PlateLine = "story.vega.m.tools.1.start";
+    private const string DrillLine = "story.vega.m.tools.2.start";
+
+    private static bool ToolsStepDone(PlayerSession p, int step) => p.State.Milestones.Contains(StoryPackKeys.StepDone(V, $"{Tools}.{step}"));
+
+    /// <summary>Puts one item into the backpack or into the hold of the active ship.</summary>
+    private static void Put(PlayerSession p, string item, bool hold)
+    {
+        if (hold)
+        {
+            Assert.Equal(0, p.Ships[p.ActiveShipId].Cargo.Add(item, 1, 1));
+        }
+        else
+        {
+            Give(p, item);
+        }
+    }
+
+    /// <summary>A player in chapter 2 whose "Better Tools" asks for the plate.</summary>
+    private static PlayerSession LooksForAPlate(SvGameServer server, RecordingTransport t)
+    {
+        var p = Join(server, 1, "Ann");
+        server.StartStoryTrackForTest(p);
+        FragmentsTo(server, 21);
+        Missions(server, p);
+        Assert.Contains(PlateLine, t.LineKeys(p));
+        Assert.False(ToolsStepDone(p, 1));
+        return p;
+    }
+
+    [Fact]
+    public void APlatePaidForAJob_FinishesThePlateStep_WhileItRuns()
+    {
+        var content = TestContent.Fresh();
+        content.Missions["first_iron"].Rewards = new List<ItemAmount> { new("titanium_plate", 1) };
+        var (server, t) = World("plate_reward", content: content);
+        var p = LooksForAPlate(server, t);
+
+        server.AcceptMission(p.State.PlayerId, "first_iron");
+        p.State.Missions.Single(m => m.MissionId == "first_iron").ObjectiveProgress[0] = 10;
+        server.TurnInMission(p.State.PlayerId, "first_iron");
+        Assert.True(server.EvaluateStoryConditionForTest("world:titanium_plate_carried", p));
+
+        server.TickSkyLightMissionsForTest(p); // one second later
+        Assert.True(ToolsStepDone(p, 1));
+        Assert.Contains(DrillLine, t.LineKeys(p));
+        Assert.Contains(Tools, server.RunningMissionsForTest(p));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhoHasAPlateAlready_IsNotSentForOne(bool hold)
+    {
+        var (server, t) = World("plate_there_" + hold);
+        var p = Join(server, 1, "Ann");
+        server.StartStoryTrackForTest(p);
+        Assert.False(server.EvaluateStoryConditionForTest("world:titanium_plate_carried", p));
+        Put(p, "titanium_plate", hold);
+        Assert.True(server.EvaluateStoryConditionForTest("world:titanium_plate_carried", p));
+        FragmentsTo(server, 21);
+        Missions(server, p);
+        Assert.DoesNotContain(PlateLine, t.LineKeys(p));
+        Assert.Contains(DrillLine, t.LineKeys(p)); // the drill's line is the briefing
+        Assert.True(ToolsStepDone(p, 1));
+        Assert.False(ToolsStepDone(p, 2));
+    }
+
+    [Theory]
+    [InlineData("titanium_drill", false)]
+    [InlineData("diamond_drill", true)]
+    public void ADrillGivenWhileTheDrillStepRuns_FinishesTheMission(string drill, bool hold)
+    {
+        var (server, t) = World("drill_given_" + drill);
+        var p = LooksForAPlate(server, t);
+        Give(p, "titanium_plate");
+        server.TickSkyLightMissionsForTest(p);
+        Assert.True(ToolsStepDone(p, 1));
+        Assert.False(ToolsStepDone(p, 2));
+
+        Put(p, drill, hold);
+        server.TickSkyLightMissionsForTest(p);
+        Assert.True(ToolsStepDone(p, 2));
+        Assert.Contains("story.vega.m.tools.2.done", t.LineKeys(p));
+        Assert.Contains(StoryPackKeys.ChapterDone(V, Tools), p.State.Milestones);
+        Assert.DoesNotContain(Tools, server.RunningMissionsForTest(p));
+    }
+
+    [Fact]
+    public void APlateUsedUp_DoesNotBringThePlateStepBack_AlsoAfterARestart()
+    {
+        var (server, t) = World("plate_spent");
+        var p = LooksForAPlate(server, t);
+        Give(p, "titanium_plate");
+        server.TickSkyLightMissionsForTest(p);
+        Assert.True(ToolsStepDone(p, 1));
+        p.State.Inventory.SetSlot(3, new ItemStack(string.Empty, 0));
+        Assert.False(server.EvaluateStoryConditionForTest("world:titanium_plate_carried", p));
+        Missions(server, p);
+        AssertDrillStepRuns(server, p);
+        Assert.Single(t.LineKeys(p), k => k == PlateLine);
+        Close(server);
+
+        (server, t) = World("plate_spent");
+        p = Join(server, 1, "Ann");
+        Missions(server, p);
+        AssertDrillStepRuns(server, p);
+        Assert.DoesNotContain(PlateLine, t.LineKeys(p));
+    }
+
+    private static void AssertDrillStepRuns(SvGameServer server, PlayerSession p)
+    {
+        var steps = server.JournalMissionsForTest(p).Single(m => m.Id == Tools).Steps;
+        Assert.Equal(new[] { StoryChapterStates.Done, StoryChapterStates.Active }, steps.Select(s => s.State));
+    }
+
     /// <summary>An unfinished "Better Tools" goes when its chapter does: in an older world nothing waits for it.</summary>
     [Fact]
     public void AnUnfinishedBetterTools_HoldsNothingUp()
@@ -577,6 +703,45 @@ public sealed class StoryPaceTests : IDisposable
         server.TickStoryPaceForTest(p);
         Assert.NotEqual(WaitChip, server.StoryObjectiveForTest(p).Key);
         Assert.DoesNotContain(server.JournalLeadsForTest(p), l => l.Type == "wait");
+    }
+
+    /// <summary>A world created without settlements has no monuments either: its texts name neither.</summary>
+    [Fact]
+    public void WithoutSettlements_TheWaitSendsNobodyToOne()
+    {
+        var (server, _) = World("wait_alone", c => c.World.Settlements = Frequency.Off);
+        var p = Join(server, 1, "Ann");
+        server.StartStoryTrackForTest(p);
+        FragmentsTo(server, 60);
+        var wait = server.StoryWaitingFor()!;
+        Assert.Equal((Wait + "_alone", Wait + "_alone.obj"), (wait.TextKey, wait.ChipKey));
+        Assert.Equal(wait.ChipKey, server.StoryObjectiveForTest(p).Key);
+        Assert.Equal(wait.TextKey, server.JournalLeadsForTest(p)[0].Key);
+        var en = _content.CreateLocalizer(GameLocale.English);
+        foreach (string text in new[] { en.Get(wait.TextKey), en.Get(wait.ChipKey) })
+        {
+            Assert.Contains("net fragments", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("settlement", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("monument", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>"Better Tools" keeps running while the story waits, but one row of the Journal is marked: the wait.</summary>
+    [Fact]
+    public void WhileTheStoryWaits_OnlyTheWaitIsMarkedInTheJournal()
+    {
+        var (server, t) = World("wait_one_mark");
+        var p = LooksForAPlate(server, t);
+        Assert.Contains(server.JournalMissionsForTest(p).SelectMany(m => m.Steps), s => s.OnChip);
+        FragmentsTo(server, 60);
+        Assert.NotNull(server.StoryWaitingFor());
+        Assert.Contains(Tools, server.RunningMissionsForTest(p));
+        Assert.DoesNotContain(server.JournalMissionsForTest(p).SelectMany(m => m.Steps), s => s.OnChip);
+        Assert.Equal("wait", Assert.Single(server.JournalLeadsForTest(p), l => l.Current).Type);
+
+        Give(p, "titanium_plate"); // the mission goes on underneath
+        server.TickSkyLightMissionsForTest(p);
+        Assert.True(ToolsStepDone(p, 1));
     }
 
     [Fact]
