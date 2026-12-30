@@ -295,7 +295,8 @@
     // #4831: "newThreshold" is the threshold in worlds created with the new pace (the same as "threshold" where it is missing);
     // older worlds keep "threshold". "waitsFor" holds a beat back in those worlds until somebody has owned a drill of that
     // tier, or the score is "orScore" — never in Sandbox, in Creative mode or with story density "Dense". Its "noSettlements…"
-    // texts are the ones of a world created without settlements (without monuments, too: those texts name net fragments only).
+    // texts are the ones of a world created without settlements. They name new star systems: such a world has no monuments
+    // either, and its few net fragments can all be found already, while a newly mapped system always counts.
     { "index": 0,  "title": "Systems online",        "textKey": "story.vega.beat00", "threshold": 0,   "knowledgeReward": 0 },
     { "index": 1,  "title": "A familiar signature",  "textKey": "story.vega.beat01", "threshold": 6,   "newThreshold": 8,   "knowledgeReward": 1, "cutscene": "b01" },
     { "index": 2,  "title": "The Service",           "textKey": "story.vega.beat02", "threshold": 14,  "newThreshold": 20,  "knowledgeReward": 1 },
