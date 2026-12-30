@@ -1990,10 +1990,11 @@ public sealed partial class GameServer
     };
 
     /// <summary>The settlement a board mission id belongs to (its <c>settle_&lt;hash&gt;_</c> prefix — the body-aware one,
-    /// or the old name-only one of a job held from before #2693), or null.</summary>
-    private SettlementInstance? SettlementForBoardMission(string missionId)
+    /// or the old name-only one of a job held from before #2693), or null. Looked for on the active world, or in
+    /// <paramref name="among"/>.</summary>
+    private SettlementInstance? SettlementForBoardMission(string missionId, IEnumerable<SettlementInstance>? among = null)
     {
-        foreach (var s in _settlements)
+        foreach (var s in among ?? _settlements)
         {
             if (string.IsNullOrEmpty(s.Name))
             {

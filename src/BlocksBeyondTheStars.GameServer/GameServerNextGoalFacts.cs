@@ -32,7 +32,7 @@ public sealed partial class GameServer
     {
         var p = s.State;
         bool costs = Rules.CraftingCostsMaterialsFor(p.ModeOverride);
-        bool onWorld = !InSpace(p.PlayerId) && string.Equals(_worlds.Active?.LocationId, s.CurrentLocationId, StringComparison.Ordinal);
+        bool onWorld = !InSpace(p.PlayerId) && OwnWorldActive(s);
         facts.Relaxed = !costs || _storyState.GuardianDefeated;
         facts.TrainingWaits = TutorialPackRunning(s) && !OnFoot(s);
         ReadHeldMissions(s, facts, onWorld);
@@ -67,10 +67,11 @@ public sealed partial class GameServer
                 continue;
             }
 
-            // A board or a person away from the ship takes only what the player has on them.
+            // A board or a person away from the ship takes only what the player has on them, the board in the ship also what is in
+            // the hold, and the Missions tab the hold only while they are aboard.
             var place = HandInPlaceOf(s, def, held, onWorld);
-            bool onFoot = place.At.Length > 0 && !place.InShip;
-            int open = OpenObjectiveOf(def, held, onFoot ? carried : here, onFoot ? withHold : null, out int have, out bool inHold);
+            var pool = place.InShip ? s.State.AboardShip ? here : withHold : place.At.Length > 0 ? carried : here;
+            int open = OpenObjectiveOf(def, held, pool, withHold, out int have, out bool inHold);
             if (open < 0)
             {
                 facts.Missions.Add(new GoalMission(def.Id, MissionTitleFor(s, def), true, HandInAt: place.At, HandInHere: place.Here,
@@ -87,7 +88,7 @@ public sealed partial class GameServer
 
     /// <summary>The first objective that is not done, or -1 when only the hand-in is missing. Goods the ship's hold has
     /// (<paramref name="withHold"/>) are fetched last: <paramref name="inHold"/>.</summary>
-    private int OpenObjectiveOf(MissionDefinition def, MissionProgress held, MaterialPool pool, MaterialPool? withHold, out int have, out bool inHold)
+    private int OpenObjectiveOf(MissionDefinition def, MissionProgress held, MaterialPool pool, MaterialPool withHold, out int have, out bool inHold)
     {
         int fetch = -1;
         int carried = 0;
@@ -102,7 +103,7 @@ public sealed partial class GameServer
                 continue;
             }
 
-            if (!goods || withHold is null || withHold.Count(ObjectiveAmount(def, o)) < o.Required)
+            if (!goods || withHold.Count(ObjectiveAmount(def, o)) < o.Required)
             {
                 return i;
             }
@@ -259,7 +260,7 @@ public sealed partial class GameServer
     /// <summary>1 Hz, whatever the line shows: the villages the player walks into.</summary>
     private void NoteVillageEntered(PlayerSession s)
     {
-        if (!string.Equals(_worlds.Active?.LocationId, s.CurrentLocationId, StringComparison.Ordinal) || !OnFoot(s) || s.OtherSide)
+        if (!OwnWorldActive(s) || !OnFoot(s) || s.OtherSide)
         {
             return;
         }
@@ -371,8 +372,8 @@ public sealed partial class GameServer
     // ---------------- Places to fly to ----------------
 
     /// <summary>The nearest world of this star system the player never landed on; when there is none, the nearest star system
-    /// they were never in and can reach — or the jump generator that takes them there, first its blueprint. A pilot who arrived by
-    /// a jump has not landed on the world below yet.</summary>
+    /// they were never in and can reach — or the jump generator that takes them there, first its blueprint. A pilot in
+    /// space or in the air has not landed on the world below yet.</summary>
     private void ReadPlacesToFlyTo(PlayerSession s, NextGoalFacts facts)
     {
         var from = ResolveLocationHostBody(s.CurrentLocationId);
@@ -382,7 +383,7 @@ public sealed partial class GameServer
             return;
         }
 
-        bool flies = InSpace(s.State.PlayerId);
+        bool flies = OffGround(s);
         var world = IsGuardianSystemLocation(from.Id) ? null : home.Bodies
             .Where(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon or CelestialKind.AsteroidField && !string.IsNullOrEmpty(b.PlanetType)
                         && (flies || b.Id != s.CurrentLocationId) && !s.State.LandedBodies.Contains(b.Id))

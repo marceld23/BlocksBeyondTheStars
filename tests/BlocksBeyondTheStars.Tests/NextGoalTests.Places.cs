@@ -12,6 +12,7 @@ using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Missions;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
@@ -155,6 +156,71 @@ public sealed partial class NextGoalTests
         Assert.Equal(NextGoalRules.HandInKey, GoalOf(server, p, def.Id)!.Value.Key);
     }
 
+    /// <summary>The board in the ship takes the goods out of the hold; the Missions tab does only while the player is aboard.</summary>
+    [Fact]
+    public void GoodsInTheHold_AreThere_ForTheShipsOwnBoard_AndTheMissionsTabAboard()
+    {
+        var (server, _) = World("hold_ship", NoStory);
+        var p = Join(server, 1, "Ann");
+        var order = Job("shipboard_1_1", MissionObjectiveType.Deliver, "iron_ore", 10);
+        var plain = Job("plain_delivery", MissionObjectiveType.Deliver, "iron_ore", 10);
+        Hold(server, p, order, 0);
+        Hold(server, p, plain, 0);
+        p.Ships[p.ActiveShipId].Cargo.Add("iron_ore", 10, 99);
+
+        foreach (bool aboard in new[] { true, false })
+        {
+            p.State.AboardShip = aboard;
+            var atTheBoard = GoalOf(server, p, order.Id)!.Value;
+            Assert.Equal((NextGoalRank.HandIn, NextGoalRules.HandInKey), (atTheBoard.Rank, atTheBoard.Key));
+            Assert.EndsWith("mission board in your ship", atTheBoard.Arg, StringComparison.Ordinal);
+            Assert.Equal(aboard ? NextGoalRules.HandInMenuKey : NextGoalRules.MissionFromHoldKey, GoalOf(server, p, plain.Id)!.Value.Key);
+        }
+    }
+
+    /// <summary>After a jump the pilot is over a body whose world is not loaded: the villages the server still holds are those of the
+    /// world they left.</summary>
+    [Fact]
+    public void AfterAJump_TheVillagesOfTheOldWorld_AreNotHere()
+    {
+        var (server, _) = World("jump_villages", NoStory);
+        var p = Join(server, 1, "Ann");
+        string key = Village(server);
+        var home = server.Galaxy.Systems.SelectMany(s => s.Bodies).Single(b => b.Id == p.CurrentLocationId);
+        var job = Job(key + "_1", MissionObjectiveType.Scan, "creature:any");
+        server.AddSettlementBoardMissionForTest("Kaldheim", job);
+        var heldJob = Hold(server, p, job, 1);
+        MissionDefinition Step(string id, string surface)
+        {
+            var def = Job(id, MissionObjectiveType.Scan, "creature:any");
+            (def.ChainId, def.Surface) = ("chain_test", surface);
+            var held = Hold(server, p, def, 1);
+            (held.AcceptedFrom, held.AcceptedBodyId) = (key, home.Id);
+            return def;
+        }
+
+        var board = Step("chain_test_1", MissionChains.SurfaceBoard);
+        var talk = Step("chain_test_2", MissionChains.SurfaceDialog);
+        server.EnterSpace(Id(p), skipLaunch: true);
+        Assert.Equal(NextGoalRank.HandIn, GoalOf(server, p, board.Id)!.Value.Rank); // over their own world the village is still near
+        Assert.EndsWith("mission board in Kaldheim", GoalOf(server, p, job.Id)!.Value.Arg, StringComparison.Ordinal);
+
+        p.Ships[p.ActiveShipId].Modules.Add("jump_generator");
+        server.HyperjumpToSystem(Id(p), server.Galaxy.Systems.First(s => s.Id != home.SystemId && s.Bodies.Any(b => !string.IsNullOrEmpty(b.PlanetType))).Id);
+        Assert.NotEqual(home.Id, p.CurrentLocationId);
+        Assert.Equal(1, server.SettlementCount); // still the old world's list
+
+        var step = GoalOf(server, p, board.Id)!.Value;
+        Assert.Equal(NextGoalRank.HandInAway, step.Rank);
+        Assert.Contains($"mission board on {home.Name}, in the village", step.Arg, StringComparison.Ordinal);
+        var person = GoalOf(server, p, talk.Id)!.Value;
+        Assert.Equal(NextGoalRank.HandInAway, person.Rank);
+        Assert.EndsWith("Mira, " + home.Name, person.Arg, StringComparison.Ordinal);
+        Assert.Equal(NextGoalRules.HandInMenuKey, GoalOf(server, p, job.Id)!.Value.Key);
+        server.TurnInMission(Id(p), job.Id); // what the line says is true
+        Assert.Equal(MissionStatus.TurnedIn, heldJob.Status);
+    }
+
     // ---------------- What cannot be done here ----------------
 
     [Fact]
@@ -290,6 +356,33 @@ public sealed partial class NextGoalTests
         }
 
         Assert.Single(transport.To<ShipAiLine>(p), l => l.SpaceWaypointId == p.CurrentLocationId);
+    }
+
+    /// <summary>The dive brings the pilot into the world, the landing makes it known: until then it stays the goal.</summary>
+    [Fact]
+    public void AWorldToFlyTo_StaysTheGoalInItsAir_UntilTheLanding()
+    {
+        var (server, _) = World("dive", c =>
+        {
+            WorldModes.Apply(c.Rules, WorldModes.Sandbox, WorldModes.Explorer); // no duty comes before a world
+            NoStory(c);
+        });
+        var p = Join(server, 1, "Ann");
+        server.PlaceBaseForTest(p, new Vector3i(300, 118, 0));
+        server.EnterSpace(Id(p), skipLaunch: true);
+        Assert.Equal(NextGoalRules.WorldKey, SettledKey(server, p));
+        string goal = p.Story.NextGoal.Goal!.Value.Id;
+        string body = goal["world:".Length..];
+
+        server.EnterAtmosphereForTest(Id(p), body, 400, 100);
+        Assert.Equal((body, false, true), (p.CurrentLocationId, server.InSpace(Id(p)), server.OffGround(Id(p))));
+        _ = SettledKey(server, p);
+        Assert.Equal(goal, p.Story.NextGoal.Goal!.Value.Id);
+
+        server.LandFromAirForTest(p, GameEventKeys.AirLandedPad);
+        Assert.Contains(body, p.State.LandedBodies);
+        _ = SettledKey(server, p);
+        Assert.NotEqual(goal, p.Story.NextGoal.Goal!.Value.Id);
     }
 
     /// <summary>The Ship page refuses a jump generator without its blueprint, and that one needs another first.</summary>

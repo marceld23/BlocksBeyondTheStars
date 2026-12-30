@@ -317,7 +317,8 @@ public sealed partial class GameServer
             return false;
         }
 
-        if (IsSettlementMission(missionId) && !fromOfficer && !NearSettlementMissionBoard(session.State)) // #4501: or at the officer
+        // #4501: or at the officer. A world the player left with a jump may still be the active one: its boards bind nobody elsewhere.
+        if (OwnWorldActive(session) && IsSettlementMission(missionId) && !fromOfficer && !NearSettlementMissionBoard(session.State))
         {
             MissionFail(session, missionId, "@srv.mission.return_settlement");
             return false;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
@@ -20,6 +21,13 @@ public sealed partial class GameServer
     private static readonly HandInPlace InTheMissionsTab = new(string.Empty);
 
     private string PlaceWord(PlayerSession s, string key) => Localize(s.Locale, NextGoalRules.Prefix + "place." + key);
+
+    /// <summary>Whether the active world is the one this player is at. Not for a pilot over a body whose world is not loaded (after a
+    /// hyperjump, until they come near it): the last ticked world stays active then, their old one or another player's.</summary>
+    private bool OwnWorldActive(PlayerSession s) => string.Equals(_worlds.Active?.LocationId, s.CurrentLocationId, StringComparison.Ordinal);
+
+    /// <summary>The settlements of the world this player is at, also for a pilot in space over it.</summary>
+    private IEnumerable<SettlementInstance> SettlementsAt(PlayerSession s) => OwnWorldActive(s) ? _settlements : Enumerable.Empty<SettlementInstance>();
 
     private HandInPlace HandInPlaceOf(PlayerSession s, MissionDefinition def, MissionProgress held, bool onWorld)
     {
@@ -49,7 +57,7 @@ public sealed partial class GameServer
         }
 
         // Another world's village job is not bound to its board: the server takes it in the Missions tab.
-        return def.Id.StartsWith(SettlementKeyPrefix, StringComparison.Ordinal) && SettlementForBoardMission(def.Id) is { } town
+        return def.Id.StartsWith(SettlementKeyPrefix, StringComparison.Ordinal) && SettlementForBoardMission(def.Id, SettlementsAt(s)) is { } town
             ? VillageHandInPlace(s, town, onWorld)
             : InTheMissionsTab;
     }
@@ -84,7 +92,7 @@ public sealed partial class GameServer
             return new HandInPlace(PlaceWord(s, "station_got"), Here: CurrentPlaceKey(s.State) == from);
         }
 
-        if (_settlements.Find(x => SettlementPlaceKey(x) == from) is { } town)
+        if (SettlementsAt(s).FirstOrDefault(x => SettlementPlaceKey(x) == from) is { } town)
         {
             return VillageHandInPlace(s, town, onWorld);
         }
@@ -98,12 +106,12 @@ public sealed partial class GameServer
     private HandInPlace PersonHandInPlace(PlayerSession s, MissionDefinition def, MissionProgress held, string from)
     {
         string who = def.GiverName.Length > 0 ? def.GiverName : PlaceWord(s, "person");
-        if (from.Length == 0 || CurrentPlaceKey(s.State) == from)
+        if (from.Length == 0 || (OwnWorldActive(s) && CurrentPlaceKey(s.State) == from))
         {
             return new HandInPlace(who);
         }
 
-        return _settlements.Find(x => SettlementPlaceKey(x) == from) is { } town
+        return SettlementsAt(s).FirstOrDefault(x => SettlementPlaceKey(x) == from) is { } town
             ? new HandInPlace(who + ", " + SettlementNameFor(town, s.Locale))
             : new HandInPlace(WithPlace(who, from.StartsWith("station_", StringComparison.Ordinal)
                 ? PlaceWord(s, "station_got")
