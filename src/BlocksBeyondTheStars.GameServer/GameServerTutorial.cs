@@ -72,8 +72,11 @@ public sealed partial class GameServer : ITutorialHost
     /// event bus — teaching only.</summary>
     private void HandleUiTutorialEvent(PlayerSession session, UiTutorialEvent message) => _tutorialSystem.HandleUiTutorialEvent(session, message);
 
-    /// <summary>Flora whose harvest is food (a drop with hunger value) — berries and the like.</summary>
-    private HashSet<ushort> FoodPlantBlocks => _tutorialSystem.FoodPlantBlocks;
+    /// <summary>The starter job the tutorial points to (#4837).</summary>
+    private const string FirstIronMissionId = "first_iron";
+
+    /// <summary>The plants that give berries on the player's world, without the toxic species (#4837).</summary>
+    private HashSet<ushort> EdibleBerryPlantsFor(PlayerSession who) => _tutorialSystem.EdibleBerryPlantsFor(who);
 
     /// <summary>Blocks that drop wood (tree trunks).</summary>
     private HashSet<ushort> TreeBlocks => _tutorialSystem.TreeBlocks;

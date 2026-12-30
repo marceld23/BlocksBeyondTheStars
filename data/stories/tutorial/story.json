@@ -24,6 +24,9 @@
   // once the pack is done or skipped, or for an older client. A chapter: condition counts a skipped chapter too.
   // #2550: b2.5's midKey is VEGA's "far enough" line — the walk-back step measures like the compass ("Ship N m": flat,
   // to the ship's anchor), 40 m out, then back within 10 m or aboard.
+  // #4837: eating (b2.2) and wearing gear (b3.5) are core steps: after their hint they step aside, still count, and the training
+  // goes on. The berries come before the eating. b3.7 points to the starter job "First Iron" before the first ore is mined (ore
+  // mined earlier does not count for the job). #4838: every do step has a hint (TutorialPackTests holds this).
   "id": "tutorial",
   "kind": "tutorial",
   "scope": "player",
@@ -33,7 +36,8 @@
   "descriptionKey": "story.tutorial.desc",
   "narrator": { "id": "vega" },
   "gates": {
-    "opportunityTips": "all:[step:tutorial:b2.2,step:tutorial:b3.1,step:tutorial:b4.1]",
+    // #4837: part 2 through, not "has eaten": the eating step steps aside after its hint, so it no longer says when a player is ready.
+    "opportunityTips": "all:[chapter:tutorial:b2,step:tutorial:b3.1,step:tutorial:b4.1]",
     "banter": "pack:tutorial:done",
     "stationNear": "not:step:tutorial:b6.4",
     "holdHints": {
@@ -76,7 +80,7 @@
           "variants": [
             { "when": "world:creative_flight", "startKey": "story.tutorial.b1.jump.start_fly" }
           ],
-          "explain": { "startKey": "story.tutorial.b1.jump.start", "chipKey": "story.tutorial.b1.jump.chip" }
+          "explain": { "startKey": "story.tutorial.b1.jump.start", "chipKey": "story.tutorial.b1.jump.chip", "hintKey": "story.tutorial.b1.jump.hint" }
         },
         {
           "id": "b1.3", "kind": "read", "tier": "must",
@@ -88,12 +92,12 @@
         {
           "id": "b1.4", "kind": "do", "tier": "must",
           "objective": { "event": "hotbar:select", "required": 2 },
-          "explain": { "startKey": "story.tutorial.b1.hotbar.start", "chipKey": "story.tutorial.b1.hotbar.chip" }
+          "explain": { "startKey": "story.tutorial.b1.hotbar.start", "chipKey": "story.tutorial.b1.hotbar.chip", "hintKey": "story.tutorial.b1.hotbar.hint" }
         },
         {
           "id": "b1.5", "kind": "do", "tier": "must",
           "objective": { "event": "ui:menu_open" },
-          "explain": { "startKey": "story.tutorial.b1.menu.start", "chipKey": "story.tutorial.b1.menu.chip" }
+          "explain": { "startKey": "story.tutorial.b1.menu.start", "chipKey": "story.tutorial.b1.menu.chip", "hintKey": "story.tutorial.b1.menu.hint" }
         },
         {
           "id": "b1.6", "kind": "do", "tier": "core",
@@ -101,7 +105,7 @@
           "variants": [
             { "when": "pack:vega_protocol:enabled", "startKey": "story.tutorial.b1.codex.start_story" }
           ],
-          "explain": { "startKey": "story.tutorial.b1.codex.start", "chipKey": "story.tutorial.b1.codex.chip", "moreGuide": "welcome" }
+          "explain": { "startKey": "story.tutorial.b1.codex.start", "chipKey": "story.tutorial.b1.codex.chip", "hintKey": "story.tutorial.b1.codex.hint", "moreGuide": "welcome" }
         }
       ]
     },
@@ -118,15 +122,10 @@
           "variants": [
             { "when": "all:[not:world:oxygen,not:world:hunger]", "startKey": "story.tutorial.b2.bars.start_health" },
             { "when": "not:world:oxygen", "startKey": "story.tutorial.b2.bars.start_no_air" },
-            { "when": "not:world:hunger", "startKey": "story.tutorial.b2.bars.start_no_food" }
+            { "when": "not:world:hunger", "startKey": "story.tutorial.b2.bars.start_no_food" },
+            { "when": "world:hunger_harmless", "startKey": "story.tutorial.b2.bars.start_no_harm" }
           ],
           "explain": { "startKey": "story.tutorial.b2.bars.start" }
-        },
-        {
-          "id": "b2.2", "kind": "do", "tier": "must", "legacyKey": "vega:stage:eat",
-          "objective": { "event": "eat:any" },
-          "feasibleIf": [ "world:hunger" ],
-          "explain": { "startKey": "story.tutorial.b2.eat.start", "chipKey": "story.tutorial.b2.eat.chip", "hintKey": "story.tutorial.b2.eat.hint" }
         },
         {
           "id": "b2.3", "kind": "do", "tier": "core",
@@ -136,6 +135,12 @@
           // step on the chip gets a marker during the basic training (the pack's 360 s would never come).
           "onStart": { "reveal": "nearest_food_plant" }, "escalate": { "markerAfter": 120 },
           "explain": { "startKey": "story.tutorial.b2.berries.start", "chipKey": "story.tutorial.b2.berries.chip", "hintKey": "story.tutorial.b2.berries.hint" }
+        },
+        {
+          "id": "b2.2", "kind": "do", "tier": "core", "legacyKey": "vega:stage:eat",
+          "objective": { "event": "eat:any" },
+          "feasibleIf": [ "world:hunger" ],
+          "explain": { "startKey": "story.tutorial.b2.eat.start", "chipKey": "story.tutorial.b2.eat.chip", "hintKey": "story.tutorial.b2.eat.hint" }
         },
         {
           "id": "b2.4", "kind": "react", "tier": "core",
@@ -157,7 +162,7 @@
           "id": "b2.6", "kind": "do", "tier": "core",
           "objective": { "event": "lamp:toggled" },
           "hintRefs": [ "night", "lamp_off" ],
-          "explain": { "startKey": "story.tutorial.b2.lamp.start", "chipKey": "story.tutorial.b2.lamp.chip" }
+          "explain": { "startKey": "story.tutorial.b2.lamp.start", "chipKey": "story.tutorial.b2.lamp.chip", "hintKey": "story.tutorial.b2.lamp.hint" }
         },
         {
           "id": "b2.7", "kind": "react", "tier": "core",
@@ -182,12 +187,19 @@
         {
           "id": "b3.1", "kind": "do", "tier": "must", "legacyKey": "vega:stage:mine",
           "objective": { "event": "mine:any", "required": 3 },
-          "explain": { "startKey": "story.tutorial.b3.mine.start", "chipKey": "story.tutorial.b3.mine.chip" }
+          "explain": { "startKey": "story.tutorial.b3.mine.start", "chipKey": "story.tutorial.b3.mine.chip", "hintKey": "story.tutorial.b3.mine.hint" }
+        },
+        {
+          // Before b3.2 on purpose: only ore mined after taking the job counts for it. Left out once the player has the job or
+          // got past the iron.
+          "id": "b3.7", "kind": "read", "tier": "core",
+          "feasibleIf": [ "world:first_iron_open", "not:step:tutorial:b3.2" ],
+          "explain": { "startKey": "story.tutorial.b3.job.start" }
         },
         {
           "id": "b3.2", "kind": "do", "tier": "must",
           "objective": { "event": "mine:any", "arg": "iron_ore", "required": 4 },
-          "onStart": { "reveal": "nearest_ore:iron_ore" },
+          "onStart": { "reveal": "nearest_ore:iron_ore" }, "escalate": { "markerAfter": 120 },
           "explain": { "startKey": "story.tutorial.b3.iron.start", "chipKey": "story.tutorial.b3.iron.chip", "hintKey": "story.tutorial.b3.iron.hint" }
         },
         {
@@ -199,10 +211,10 @@
         {
           "id": "b3.4", "kind": "do", "tier": "core",
           "objective": { "event": "item:moved" },
-          "explain": { "startKey": "story.tutorial.b3.backpack.start", "chipKey": "story.tutorial.b3.backpack.chip" }
+          "explain": { "startKey": "story.tutorial.b3.backpack.start", "chipKey": "story.tutorial.b3.backpack.chip", "hintKey": "story.tutorial.b3.backpack.hint" }
         },
         {
-          "id": "b3.5", "kind": "do", "tier": "must",
+          "id": "b3.5", "kind": "do", "tier": "core",
           "objective": { "event": "gear:equipped" },
           "explain": { "startKey": "story.tutorial.b3.gear.start", "chipKey": "story.tutorial.b3.gear.chip", "hintKey": "story.tutorial.b3.gear.hint" }
         },
@@ -223,7 +235,7 @@
       "steps": [
         {
           "id": "b4.1", "kind": "do", "tier": "must", "legacyKey": "vega:stage:craft",
-          "objective": { "event": "craft:any", "arg": "iron_ingot", "required": 2 },
+          "objective": { "event": "craft:any", "arg": "iron_ingot" },
           "variants": [
             { "when": "world:creative", "startKey": "story.tutorial.b4.ingot.start_free" }
           ],
@@ -233,19 +245,19 @@
           "id": "b4.2", "kind": "do", "tier": "must",
           "objective": { "event": "craft:any", "arg": "iron_plate" },
           "hintRefs": [ "craftable_now" ],
-          "explain": { "startKey": "story.tutorial.b4.plate.start", "chipKey": "story.tutorial.b4.plate.chip" }
+          "explain": { "startKey": "story.tutorial.b4.plate.start", "chipKey": "story.tutorial.b4.plate.chip", "hintKey": "story.tutorial.b4.plate.hint" }
         },
         {
           "id": "b4.3", "kind": "do", "tier": "must",
           "objective": { "event": "build:any", "required": 3 },
-          "explain": { "startKey": "story.tutorial.b4.place.start", "chipKey": "story.tutorial.b4.place.chip" }
+          "explain": { "startKey": "story.tutorial.b4.place.start", "chipKey": "story.tutorial.b4.place.chip", "hintKey": "story.tutorial.b4.place.hint" }
         },
         {
           "id": "b4.4", "kind": "do", "tier": "core",
           "objective": { "event": "build:rotated" },
           "feasibleIf": [ "world:shape_block_carried" ],
           "alternative": "b4.4a",
-          "explain": { "startKey": "story.tutorial.b4.rotate.start", "chipKey": "story.tutorial.b4.rotate.chip" }
+          "explain": { "startKey": "story.tutorial.b4.rotate.start", "chipKey": "story.tutorial.b4.rotate.chip", "hintKey": "story.tutorial.b4.rotate.hint" }
         },
         {
           // Stands in for b4.4 when the player carries no shaped block yet: the rotate key is explained, nothing to do.
@@ -270,13 +282,13 @@
         {
           "id": "b5.1", "kind": "do", "tier": "must", "legacyKey": "vega:stage:scan",
           "objective": { "event": "scan:performed" },
-          "explain": { "startKey": "story.tutorial.b5.scan.start", "chipKey": "story.tutorial.b5.scan.chip" }
+          "explain": { "startKey": "story.tutorial.b5.scan.start", "chipKey": "story.tutorial.b5.scan.chip", "hintKey": "story.tutorial.b5.scan.hint" }
         },
         {
           "id": "b5.2", "kind": "do", "tier": "core",
           "objective": { "event": "scan:any", "required": 3 },
           "alreadyDoneIf": [ "world:research_ready" ],
-          "explain": { "startKey": "story.tutorial.b5.knowledge.start", "chipKey": "story.tutorial.b5.knowledge.chip" }
+          "explain": { "startKey": "story.tutorial.b5.knowledge.start", "chipKey": "story.tutorial.b5.knowledge.chip", "hintKey": "story.tutorial.b5.knowledge.hint" }
         },
         {
           "id": "b5.3", "kind": "do", "tier": "must", "legacyKey": "vega:stage:unlock",
@@ -305,19 +317,19 @@
           "objective": { "event": "space:enter", "arg": "launch" },
           "feasibleIf": [ "world:free_flight" ],
           "onComplete": { "cutscene": "tut.first_launch" },
-          "explain": { "startKey": "story.tutorial.b6.launch.start", "chipKey": "story.tutorial.b6.launch.chip" }
+          "explain": { "startKey": "story.tutorial.b6.launch.start", "chipKey": "story.tutorial.b6.launch.chip", "hintKey": "story.tutorial.b6.launch.hint" }
         },
         {
           "id": "b6.2", "kind": "do", "tier": "core",
           "objective": { "event": "flight:flown", "required": 300 },
           "feasibleIf": [ "world:free_flight" ],
-          "explain": { "startKey": "story.tutorial.b6.fly.start", "chipKey": "story.tutorial.b6.fly.chip" }
+          "explain": { "startKey": "story.tutorial.b6.fly.start", "chipKey": "story.tutorial.b6.fly.chip", "hintKey": "story.tutorial.b6.fly.hint" }
         },
         {
           "id": "b6.3", "kind": "do", "tier": "core",
           "objective": { "event": "scan:performed", "arg": "asteroid|anomaly" },
           "feasibleIf": [ "world:free_flight" ],
-          "explain": { "startKey": "story.tutorial.b6.shipscan.start", "chipKey": "story.tutorial.b6.shipscan.chip" }
+          "explain": { "startKey": "story.tutorial.b6.shipscan.start", "chipKey": "story.tutorial.b6.shipscan.chip", "hintKey": "story.tutorial.b6.shipscan.hint" }
         },
         {
           "id": "b6.4", "kind": "do", "tier": "must", "legacyKey": "vega:stage:dock",
@@ -326,7 +338,7 @@
           "alternative": "b6.4a",
           // #2471: after the marker time VEGA sets the nearest station as the flight target (in space or still landed).
           "onStart": { "reveal": "nearest_station" },
-          "explain": { "startKey": "story.tutorial.b6.dock.start", "chipKey": "story.tutorial.b6.dock.chip" }
+          "explain": { "startKey": "story.tutorial.b6.dock.start", "chipKey": "story.tutorial.b6.dock.chip", "hintKey": "story.tutorial.b6.dock.hint" }
         },
         {
           // Stands in for b6.4 where no station can be reached (#1924): a settlement vendor is a market too.
@@ -339,12 +351,12 @@
           "objective": { "event": "trade:*" },
           "alreadyDoneIf": [ "step:tutorial:b6.4a" ],
           "hintRefs": [ "trader_near" ],
-          "explain": { "startKey": "story.tutorial.b6.trade.start", "chipKey": "story.tutorial.b6.trade.chip" }
+          "explain": { "startKey": "story.tutorial.b6.trade.start", "chipKey": "story.tutorial.b6.trade.chip", "hintKey": "story.tutorial.b6.trade.hint" }
         },
         {
           "id": "b6.6", "kind": "do", "tier": "core",
           "objective": { "event": "mission:board_accepted" },
-          "explain": { "startKey": "story.tutorial.b6.job.start", "chipKey": "story.tutorial.b6.job.chip" }
+          "explain": { "startKey": "story.tutorial.b6.job.start", "chipKey": "story.tutorial.b6.job.chip", "hintKey": "story.tutorial.b6.job.hint" }
         },
         {
           "id": "b6.7", "kind": "do", "tier": "must", "legacyKey": "vega:stage:land",
@@ -352,14 +364,14 @@
           "feasibleIf": [ "world:free_flight", "world:new_world_in_system" ],
           "alternative": "b6.7a",
           "onComplete": { "cutscene": "tut.first_landing" },
-          "explain": { "startKey": "story.tutorial.b6.land.start", "chipKey": "story.tutorial.b6.land.chip" }
+          "explain": { "startKey": "story.tutorial.b6.land.start", "chipKey": "story.tutorial.b6.land.chip", "hintKey": "story.tutorial.b6.land.hint" }
         },
         {
           // Stands in for b6.7 when the system has no world the player has not landed on yet: any landing from flight.
           "id": "b6.7a", "kind": "do", "tier": "must",
           "objective": { "event": "travel:landed", "arg": "flight" },
           "feasibleIf": [ "world:free_flight" ],
-          "explain": { "startKey": "story.tutorial.b6.pad.start", "chipKey": "story.tutorial.b6.pad.chip" }
+          "explain": { "startKey": "story.tutorial.b6.pad.start", "chipKey": "story.tutorial.b6.pad.chip", "hintKey": "story.tutorial.b6.pad.hint" }
         },
         {
           "id": "b6.8", "kind": "do", "tier": "core",
@@ -368,7 +380,7 @@
           "variants": [
             { "when": "world:instant_travel", "startKey": "story.tutorial.b6.home.start_instant" }
           ],
-          "explain": { "startKey": "story.tutorial.b6.home.start", "chipKey": "story.tutorial.b6.home.chip" }
+          "explain": { "startKey": "story.tutorial.b6.home.start", "chipKey": "story.tutorial.b6.home.chip", "hintKey": "story.tutorial.b6.home.hint" }
         }
       ]
     },
@@ -405,7 +417,7 @@
           "id": "c1.3", "kind": "do", "tier": "core",
           "objective": { "event": "craft:any", "arg": "forge" },
           "alreadyDoneIf": [ "world:forge_ready" ],
-          "explain": { "startKey": "story.tutorial.c1.forge.start", "chipKey": "story.tutorial.c1.forge.chip", "moreGuide": "crafting-stations" }
+          "explain": { "startKey": "story.tutorial.c1.forge.start", "chipKey": "story.tutorial.c1.forge.chip", "hintKey": "story.tutorial.c1.forge.hint", "moreGuide": "crafting-stations" }
         },
         {
           "id": "c1.4", "kind": "do", "tier": "core",
@@ -483,7 +495,7 @@
         {
           "id": "c2.7", "kind": "do", "tier": "opt",
           "objective": { "event": "ui:progress_open" },
-          "explain": { "startKey": "story.tutorial.c2.progress.start", "chipKey": "story.tutorial.c2.progress.chip" }
+          "explain": { "startKey": "story.tutorial.c2.progress.start", "chipKey": "story.tutorial.c2.progress.chip", "hintKey": "story.tutorial.c2.progress.hint" }
         }
       ]
     },
@@ -519,7 +531,7 @@
         {
           "id": "c3.4", "kind": "do", "tier": "core",
           "objective": { "event": "interior:entered" },
-          "explain": { "startKey": "story.tutorial.c3.inside.start", "chipKey": "story.tutorial.c3.inside.chip", "moreGuide": "ships-modules" }
+          "explain": { "startKey": "story.tutorial.c3.inside.start", "chipKey": "story.tutorial.c3.inside.chip", "hintKey": "story.tutorial.c3.inside.hint", "moreGuide": "ships-modules" }
         },
         {
           "id": "c3.5", "kind": "do", "tier": "core",
@@ -584,7 +596,7 @@
           "id": "c4.4", "kind": "do", "tier": "core",
           "objective": { "event": "station:left" },
           "feasibleIf": [ "world:docked" ],
-          "explain": { "startKey": "story.tutorial.c4.undock.start", "chipKey": "story.tutorial.c4.undock.chip" }
+          "explain": { "startKey": "story.tutorial.c4.undock.start", "chipKey": "story.tutorial.c4.undock.chip", "hintKey": "story.tutorial.c4.undock.hint" }
         },
         {
           "id": "c4.5", "kind": "do", "tier": "core",
@@ -618,13 +630,13 @@
           "variants": [
             { "when": "world:instant_travel", "startKey": "story.tutorial.c5.travel.start_instant" }
           ],
-          "explain": { "startKey": "story.tutorial.c5.travel.start", "chipKey": "story.tutorial.c5.travel.chip", "moreGuide": "fast-travel" }
+          "explain": { "startKey": "story.tutorial.c5.travel.start", "chipKey": "story.tutorial.c5.travel.chip", "hintKey": "story.tutorial.c5.travel.hint", "moreGuide": "fast-travel" }
         },
         {
           "id": "c5.3", "kind": "do", "tier": "core",
           "objective": { "event": "craft:any", "arg": "forge" },
           "alreadyDoneIf": [ "world:forge_ready" ],
-          "explain": { "startKey": "story.tutorial.c5.forge.start", "chipKey": "story.tutorial.c5.forge.chip", "moreGuide": "crafting-stations" }
+          "explain": { "startKey": "story.tutorial.c5.forge.start", "chipKey": "story.tutorial.c5.forge.chip", "hintKey": "story.tutorial.c5.forge.hint", "moreGuide": "crafting-stations" }
         },
         {
           "id": "c5.4", "kind": "do", "tier": "core",
@@ -661,7 +673,7 @@
           "objective": { "event": "wormhole:any" },
           "feasibleIf": [ "world:wormhole_known" ],
           "hintRefs": [ "wormhole" ],
-          "explain": { "startKey": "story.tutorial.c5.wormhole.start", "chipKey": "story.tutorial.c5.wormhole.chip", "moreGuide": "wormholes" }
+          "explain": { "startKey": "story.tutorial.c5.wormhole.start", "chipKey": "story.tutorial.c5.wormhole.chip", "hintKey": "story.tutorial.c5.wormhole.hint", "moreGuide": "wormholes" }
         },
         {
           "id": "c5.10", "kind": "do", "tier": "opt",
@@ -738,7 +750,7 @@
         {
           "id": "c6.8", "kind": "do", "tier": "opt",
           "objective": { "event": "ship:switched" },
-          "explain": { "startKey": "story.tutorial.c6.switch.start", "chipKey": "story.tutorial.c6.switch.chip", "moreGuide": "ships-modules" }
+          "explain": { "startKey": "story.tutorial.c6.switch.start", "chipKey": "story.tutorial.c6.switch.chip", "hintKey": "story.tutorial.c6.switch.hint", "moreGuide": "ships-modules" }
         }
       ]
     },

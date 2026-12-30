@@ -260,8 +260,10 @@ public sealed class ShipAiTests : IDisposable
         Assert.True(p.Inventory.CountOf("berries") > 0, "new players start with berries to eat");
         Assert.True(p.RationStore.CountOf("emergency_ration") > 0, "suit dispenser is pre-loaded with rations");
 
-        // Part 2 (staying alive): the eat step waits behind the read step, then eating one berry completes it.
+        // Part 2 (staying alive): picking berries comes before eating them (#4837); then eating one completes the step.
         SkipChaptersBefore(server, client, "b2");
+        Assert.Equal("story.tutorial.b2.berries.chip", lines.Last().ObjectiveKey);
+        SendAndTick(server, client, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.SkipStep, StepId = "b2.3" });
         Assert.Equal("story.tutorial.b2.eat.chip", lines.Last().ObjectiveKey);
         SendAndTick(server, client, new ConsumeItemIntent { ItemKey = "berries" });
 

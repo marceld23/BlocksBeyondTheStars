@@ -840,7 +840,9 @@ public sealed class VegaChapterLeadsTests : IDisposable
         Assert.All(workshop, m => Assert.False(m.CountsForStory, m.Id));
         var cables = _content.Missions["supply_cables"]; // #2491: the repeatable board job feeds no story either
         Assert.False(cables.CountsForStory);
-        Assert.All(_content.Missions.Values.Except(workshop).Where(m => m != cables), m => Assert.True(m.CountsForStory, m.Id));
+        var firstIron = _content.Missions["first_iron"]; // #4837: the tutorial sends every new player there
+        Assert.False(firstIron.CountsForStory);
+        Assert.All(_content.Missions.Values.Except(workshop).Where(m => m != cables && m != firstIron), m => Assert.True(m.CountsForStory, m.Id));
 
         var (server, _) = World("workshop", TutorialOff);
         var p = Join(server, 1, "Builder");

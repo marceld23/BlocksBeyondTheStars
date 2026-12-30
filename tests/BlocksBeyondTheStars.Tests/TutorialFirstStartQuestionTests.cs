@@ -407,7 +407,7 @@ public sealed class TutorialFirstStartQuestionTests : IDisposable
         foreach (string key in new[]
         {
             SvGameServer.AskSkipLine, SvGameServer.SkippedHintLine, SvGameServer.ChapterOfferChoiceLine,
-            SvGameServer.ChoiceLetsGo, SvGameServer.ChoiceKnowGame, SvGameServer.ChoiceStartNow, SvGameServer.ChoiceLater,
+            SvGameServer.ChoiceLetsGo, SvGameServer.ChoiceKnowGame, SvGameServer.ChoiceStartNow, SvGameServer.ChoiceLater, SvGameServer.ChoiceKeepTrying,
             "ui.vega.choice.hold",
         })
         {

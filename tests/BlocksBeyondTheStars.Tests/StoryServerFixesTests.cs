@@ -424,7 +424,7 @@ public sealed class StoryServerFixesTests : IDisposable
         Assert.True(SvGameServer.MissionAcceptCountsAsTrade(_content.GetMission("supply_cables")!));
         Assert.False(SvGameServer.MissionAcceptCountsAsTrade(_content.GetMission("first_iron")!));
         Assert.False(_content.GetMission("supply_cables")!.CountsForStory); // repeatable: no story points
-        Assert.True(_content.GetMission("first_iron")!.CountsForStory);
+        Assert.False(_content.GetMission("first_iron")!.CountsForStory); // #4837: the tutorial sends everyone there — a lesson
         Assert.True(string.IsNullOrEmpty(_content.GetMission("supply_cables")!.ChainId)); // a board job, not a chain step
     }
 

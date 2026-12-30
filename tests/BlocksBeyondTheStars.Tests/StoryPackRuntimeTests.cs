@@ -1050,7 +1050,7 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.Contains("[Use]", en, StringComparison.Ordinal);
         Assert.Contains("[Benutzen]", de, StringComparison.Ordinal);
         Assert.DoesNotContain("{", en, StringComparison.Ordinal);
-        Assert.Equal("New short course: Basics. Want to try it? Start it in your Journal whenever you like.",
+        Assert.Equal("New short course: Basics. Want to try it? You can start it at any time: menu ([Menu]) \u2192 \u201CLogbook\u201D \u2192 \u201CJournal\u201D.",
             server.ComposeLegacyTextForTest("en", SvGameServer.ChapterOfferLine, "Basics"));
     }
 

@@ -148,7 +148,7 @@ The complete list of predicates with their meanings, generated from the code, is
 which step brought which.
 
 `world:` predicates: `station_in_system`, `settlement_reachable`, `airless`, `fragment_on_world`, `player_near`,
-`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `oxygen`, `hazards`, `creative`, `creative_flight`,
+`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `hunger_harmless`, `oxygen`, `hazards`, `creative`, `creative_flight`,
 `instant_travel`, `return_to_ship`, `starter_teleporter`, `base_visitors`, `space_stations`, `story_active` and, since
 #2469, `food_plants_near` (a plant whose harvest is food within a short walk), `trees_near` (a block that drops wood
 within a short walk), `shape_block_carried` (a shaped material or a prop block in the backpack), `research_ready` (the
@@ -279,14 +279,14 @@ a counter off the ship (arg: the good's or the blueprint's key, × the units), n
 | **B1 First steps** | | | | | |
 | b1.1 | walk `{key:Move}`, look `{key:Look}` | `move:walked` × 8 | M · do | `waitWhile not:world:on_foot` (#3673: waits while the player flies the ship) | — |
 | b1.2 | jump, crouch at edges | `move:jump` | C · do | `creative_flight` → "press twice to fly"; `waitWhile not:world:on_foot` (#3673) | — |
-| b1.3 | "I'm VEGA; right below my text you always see your goal" (the objective chip sits directly under VEGA's panel — #2548: never "the bar at the top") | `ui:vega_continue` | M · read | VEGA story → premise variant | — |
+| b1.3 | "I'm VEGA; your task is always on the right, below the compass" (where the HUD draws the objective line — #4836) | `ui:vega_continue` | M · read | VEGA story → premise variant | — |
 | b1.4 | quick bar: slot 2 then slot 1 | `hotbar:select` × 2 | M · do | — | — |
 | b1.5 | the menu `{key:UiMenu}` | `ui:menu_open` | M · do | — | — |
 | b1.6 | the Codex | `ui:codex_open` | C · do | VEGA story → premise variant | — |
 | **B2 Staying alive** | | | | | |
-| b2.1 | three bars; air refills aboard (absorbs `breathe`) | `ui:vega_continue` | M · read | no oxygen / no hunger / both → whole-line variants | — |
-| b2.2 | eat food `{key:Place}` | `eat:any` | M · do | `feasibleIf hunger` | eat |
-| b2.3 | bushes drop berries; marker `nearest_food_plant` (after 120 s, before the hint — #2742) | `item:gained` `berries` × 3 | C · do | `feasibleIf hunger, food_plants_near` | — |
+| b2.1 | the four bars (health, oxygen, energy, food); all refill in the ship (absorbs `breathe`) | `ui:vega_continue` | M · read | no oxygen / no hunger / both / `hunger_harmless` (Adventure, #4834) → whole-line variants | — |
+| b2.3 | some plants drop berries; marker `nearest_food_plant` (after 120 s, before the hint — #2742), never at a plant whose species is toxic here (#4837) | `item:gained` `berries` × 3 | C · do | `feasibleIf hunger, food_plants_near` | — |
+| b2.2 | eat a berry `{key:Place}`, after the berries (#4837) | `eat:any` | C · do | `feasibleIf hunger` | eat |
 | b2.4 | the suit's ration dispenser | `suit:auto_feed` | C · react | `requires hunger` | — |
 | b2.5 | the compass's ship blip (top right): walk 40 m away, then find the way back (absorbs `ship_far`). #2550: `walk` measures like the compass's "Ship N m" — flat and seam-aware, to the landed ship's anchor (`ShipPlacement`), with the compass's rounding (`Mathf.RoundToInt`, a .5 to the even metre): the compass reading 40 on foot (≥ 39.5 m), then aboard or reading 10 (≤ 10.5 m); only while the player's **own** step waits (the event bus is shared), and the step's activation starts the walk afresh; VEGA's half-way line (`midKey` "Far enough — now find your way back") once when the 40 m are reached; the hints remind of the 40 m | `ship:returned` (`menu`/`teleport`/`walk`) | M · do | hint variants: starter teleporter, no "Back to my ship" | — |
 | b2.6 | the lamp `{key:ToggleLamp}` (absorbs `night`, `lamp_off`) | `lamp:toggled` | C · do | — | — |
@@ -294,13 +294,14 @@ a counter off the ship (arg: the good's or the blueprint's key, × the units), n
 | b2.8 | fainting is gentle | `player:respawned` | M · react | one line for every death rule | — |
 | **B3 Mining and carrying** | | | | | |
 | b3.1 | hold `{key:Mine}` | `mine:any` × 3 | M · do | — | mine |
-| b3.2 | iron sits a few blocks down; marker `nearest_ore:iron_ore` | `mine:any` `iron_ore` × 4 | M · do | — | — |
+| b3.7 | the starter job "First Iron" (10 iron ore → 5 plates): where to take it. Before b3.2, because only ore mined after taking it counts (#4837) | `ui:vega_continue` | C · read | `feasibleIf first_iron_open, not step b3.2` | — |
+| b3.2 | iron sits a few blocks down; marker `nearest_ore:iron_ore` (after 120 s, #4837) | `mine:any` `iron_ore` × 4 | M · do | — | — |
 | b3.3 | too hard for the drill → blueprints (absorbs the first `tier_gate`) | `mine:refused` | C · react | — | — |
 | b3.4 | moving items in the backpack | `item:moved` | C · do | — | — |
-| b3.5 | gear works only when worn | `gear:equipped` | M · do | — | — |
+| b3.5 | gear works only when worn | `gear:equipped` | C · do | — | — |
 | b3.6 | full backpack → the cargo hold (absorbs `invfull`) | `inventory:full` | C · react | — | — |
 | **B4 Crafting and building** | | | | | |
-| b4.1 | the ship's workshop, 2 iron ingots | `craft:any` `iron_ingot` × 2 | M · do | `creative` → "free here" | craft |
+| b4.1 | the ship's workshop, 2 iron ingots | `craft:any` `iron_ingot` (one craft makes two, #4827) | M · do | `creative` → "free here" | craft |
 | b4.2 | 2 ingots → 1 plate (absorbs `craftable_now`) | `craft:any` `iron_plate` | M · do | — | — |
 | b4.3 | place blocks `{key:Place}` | `build:any` × 3 | M · do | — | — |
 | b4.4 | turn shaped blocks `{key:RotateShape}` | `build:rotated` | C · do | `feasibleIf shape_block_carried`, else b4.4a (read: "later you'll …") | — |
@@ -320,8 +321,22 @@ a counter off the ship (arg: the good's or the blueprint's key, × the units), n
 | b6.7 | landing on a new world (landing map) | `visit:world` | M · do | `feasibleIf free_flight, new_world_in_system`, else b6.7a (any landing from flight, `travel:landed` `flight`, `feasibleIf free_flight`) | land |
 | b6.8 | map travel home | `travel:landed` `quick` | C · do | `feasibleIf free_flight or instant_travel`; `instant_travel` variant | — |
 
-**Graduation:** `story.tutorial.graduated` ("Basic training complete! You can survive, build, research and fly — short
-courses wait in your Journal." — neutral, without `vega.done`'s memory hook), the achievement **Graduate** (`graduate`,
+**Nobody is held up (#4837).** Eating (b2.2) and wearing gear (b3.5) are core steps: after the hint they step aside, still count
+when done, and the training goes on. The rules of the player's own mode decide what is taught: `hunger`, `oxygen` and `hazards`
+are read for the player, so a Sandbox world and a player on `/mode creative` get no lesson about food or air. One that is already
+open closes as skipped, without a word, at the join and when an admin changes the mode (`CloseStepsTheRulesRuleOut`).
+"First Iron" carries `countsForStory: false`: the training sends every new player there, so it is a lesson like the crystal
+workshop.
+
+**Every do step has a hint (#4838)** — of the training and of the courses — and it says something the start line does not:
+where, with what, what to try next. `TutorialFlowTests` holds it.
+
+**Menu paths (#4836)** are written `menu ({key:UiMenu}) → “Knowledge” → “Codex”`: both tabs, in the words of the menu's own
+keys. A text cannot take its words from another key, so `MenuPathTextTests` reads the tabs from the menu's source and checks
+every text of the game, the stories and the Codex in English and German.
+
+**Graduation:** `story.tutorial.graduated` ("Basic training complete! You can survive, build, research and fly. Short
+courses: menu → Logbook → Journal." — neutral, without `vega.done`'s memory hook), the achievement **Graduate** (`graduate`,
 counter `tutorial:graduated`, no items), the suggested deep dives `c3` (Pilot), `c4` (Stations, trade and jobs) and since
 #2480 `c1` (Workshop and titanium) marked offered — in the Journal, without a line. The suggestions count as that moment's
 offer, so the next offer VEGA makes by herself waits the usual 90 s. Since #2498 every **skip** of the basic training
@@ -560,7 +575,7 @@ Missions tab keep the full recipe.
 
 **VEGA's follow-up (B55).** The six jobs carry `"giverRole": "vega"` (`MissionChains.GiverVega`, radio surface only — the
 content validator refuses another surface): accepting one builds no NPC relationship, and after a turn-in VEGA herself says in
-her panel what comes next — `vega.chain.next` ("Well done! My next job for you waits in your Missions tab: “{0}”.") or
+her panel what comes next — `vega.chain.next` ("Well done! My next job for you is “{0}”. It waits here: menu → “Logbook” → “Missions”.") or
 `vega.chain.next_research` when its blueprint is still missing ({1}) — at once, without a radio item, whatever the NPC-calls
 preference, never muted with the hints (a mission line, kind 0); an older client gets it composed in its language. Before,
 a coined quartermaster called on the radio 90 s later (only with a radio worn, and lost with "missions only" when deferred).
@@ -689,7 +704,7 @@ The tutorial says when the global advisor systems open (`TutorialGate(session, g
 
 | Gate | Condition | Reader |
 |---|---|---|
-| `opportunityTips` | `all:[step:tutorial:b2.2, step:tutorial:b3.1, step:tutorial:b4.1]` — eating, mining and crafting done or skipped (the moment the old "scan" stage marked) | `OpportunityTipsOpen` → the `AfterScanStage` context tips and the progression sweep (`craftable_now`, `blueprint_affordable`) |
+| `opportunityTips` | `all:[chapter:tutorial:b2, step:tutorial:b3.1, step:tutorial:b4.1]` — the survival part through, mining and crafting done or skipped. Not the eating step: it steps aside, so it no longer says that a player is ready (#4837) | `OpportunityTipsOpen` → the `AfterScanStage` context tips and the progression sweep (`craftable_now`, `blueprint_affordable`) |
 | `banter` | `pack:tutorial:done` — the basic training done or skipped | `TickVegaBanterFor` (VEGA's LLM smalltalk) |
 | `stationNear` | `not:step:tutorial:b6.4` — while the docking step is open | the `station_near` tip |
 
@@ -713,6 +728,14 @@ told when its line is shown), a held hint is simply postponed.
 | `crystal_mined` | `chapter:tutorial:b5` | the Crystal Net, blueprints and the comm radio — after scanning and research (B5) |
 | `poi` | `chapter:tutorial:b5` | ruins and wrecks hold old tech — after B5 (the explorer course c18 teaches them) |
 | `tier_gate` | `chapter:tutorial:b2` | rock too hard for the drill — once B3 runs, where b3.3 explains it at the next wall |
+
+**Hints about better gear (#4829, `GameServerGearHints.cs`)** wait for the player's gear instead, with or without the
+training. `radar_scanner` comes at a blow once the player knows the blueprint of a tier-2 drill or owns one.
+`better_weapon` (the gauss pistol and the vibro-knife) comes once, in a quiet moment after three wins, while nothing in
+the backpack or the hold beats the starting weapons, and as soon as the `opportunityTips` gate is open **or** the player
+has crafted anything; who knows the blueprint of a better weapon already hears `better_weapon_build` in its place.
+`blueprint_affordable` names a better drill first, then a better weapon, then a ship blueprint, then
+the rest. All three read tiers and damage from the item data (`GearRules`).
 
 ### One teaching voice (G12)
 
@@ -814,7 +837,7 @@ The admin command `/tutorial skip|restart [player]`, `/tutorial chapter <id> [pl
 
 1. Add the chapter to `data/stories/tutorial/story.json` (a deep dive: `"optional": true`, an `offerWhen` condition, maybe
    `requires`, and `visibleIf` when a world's rules can rule the whole course out); give every step an id `<chapter>.<n>`, an `objective` from `GameEventKeys` (or a mission bridge), an
-   `explain` with at least `startKey` and `chipKey`, and `feasibleIf` / `alternative` wherever a world could make it
+   `explain` with at least `startKey` and `chipKey` (a do step also a `hintKey`, #4838), and `feasibleIf` / `alternative` wherever a world could make it
    impossible.
 2. Need a verb nobody raises yet? Add the key to `GameEventKeys` (+ `All`), raise it with one `RaiseGameEvent` line next to
    the existing hook of the handler, and list it in STORY_IMPLEMENTATION's event table.

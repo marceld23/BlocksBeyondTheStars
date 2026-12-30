@@ -7,6 +7,7 @@
     "objectives": [ { "type": "mine", "target": "iron_ore", "required": 10 } ],
     "rewards": [ { "item": "iron_plate", "count": 5 } ],
     "repeatable": false,
+    "countsForStory": false, // #4837: the tutorial sends every new player here — a lesson, no story progress
     "active": true
   },
   // #2491: a stand-alone board job — "surface": "board" without chain fields: offered and accepted only at a settlement's

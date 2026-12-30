@@ -90,6 +90,9 @@ internal sealed class TutorialSystem
     /// <summary>The item a data fragment is.</summary>
     private const string DataFragmentItem = "data_fragment";
 
+    /// <summary>The item the berry lesson asks for.</summary>
+    private const string BerriesItem = "berries";
+
     private readonly ITutorialHost _host;
     private readonly GameContent _content;
 
@@ -286,11 +289,24 @@ internal sealed class TutorialSystem
     // World predicates of the tutorial (registered in GameServerStoryConditions).
     // ---------------------------------------------------------------------------------------------
 
-    private HashSet<ushort>? _foodPlantBlocks;
+    private HashSet<ushort>? _berryPlantBlocks;
     private HashSet<ushort>? _treeBlocks;
 
-    /// <summary>Flora whose harvest is food (a drop with hunger value) — berries and the like.</summary>
-    internal HashSet<ushort> FoodPlantBlocks => _foodPlantBlocks ??= BlocksDropping(item => _content.GetItem(item)?.ConsumeHunger > 0f, floraOnly: true);
+    /// <summary>Flora that drops berries — what the berry lesson counts.</summary>
+    private HashSet<ushort> BerryPlantBlocks => _berryPlantBlocks ??= BlocksDropping(item => item == BerriesItem, floraOnly: true);
+
+    /// <summary>The plants that give edible berries on the player's world (#4837): a toxic species drops toxic berries, which the
+    /// lesson does not count — so the marker never points at one, and a place with only toxic plants has no berry lesson.</summary>
+    internal HashSet<ushort> EdibleBerryPlantsFor(PlayerSession who)
+    {
+        var edible = new HashSet<ushort>(BerryPlantBlocks);
+        if (_host.Worlds.Find(who.CurrentLocationId) is { } world)
+        {
+            edible.RemoveWhere(id => world.FloraSpeciesByBlock.TryGetValue(id, out var species) && species.Toxic);
+        }
+
+        return edible;
+    }
 
     /// <summary>Blocks that drop wood (tree trunks) — the log and every item grouped with it (#2958: a birch drops its
     /// own pale log and is a tree all the same).</summary>

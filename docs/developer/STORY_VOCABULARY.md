@@ -73,7 +73,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 | Provider | Where the help marker points |
 |---|---|
-| `nearest_food_plant` | `nearest_food_plant` — the nearest plant whose harvest is food (berries …) around the player (#2469). |
+| `nearest_food_plant` | `nearest_food_plant` — the nearest plant that gives edible berries around the player (#2469; #4837: never a toxic species). |
 | `nearest_monument` | `nearest_monument` — the nearest rune monument on the player's world, read or not (#3349: "play the stones"). |
 | `nearest_ore` | `nearest_ore:<block key>` — the nearest block of that kind around the player (a bounded probe). |
 | `nearest_rune_shrine` | `nearest_rune_shrine` — the altar of the nearest complete rune shrine on the player's world (#3416: a ring of rune stones around an ancient brick, which answers the Sounders like a singing shrine). Nothing on a world without one in reach (an older world, a planet type without shrines) — and no line from afar. |
@@ -296,7 +296,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-106 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+108 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -337,7 +337,8 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:festival_midsummer` | A midsummer festival is on (Midsummer, Ivan Kupala, the Dragon Boat Festival). |
 | `world:festival_newyear` | A new-year festival is on (New Year, Lunar New Year, Seollal, Tết, Nowruz, Songkran). |
 | `world:festival_stars` | A star festival is on (Tanabata, Qixi, the Perseids, World Space Week …). |
-| `world:food_plants_near` | A plant whose harvest is food (berries …) grows within a short walk of the player — the berry lesson's feasibility (a bounded probe of the loaded blocks, evaluated when a step activates). |
+| `world:first_iron_open` | The player has neither taken nor finished the starter job "First Iron" yet. |
+| `world:food_plants_near` | A plant that gives edible berries (#4837: no toxic species) grows within a short walk of the player — the berry lesson's feasibility (a bounded probe of the loaded blocks, evaluated when a step activates). |
 | `world:forge_ready` | The player can refine — a forge crafted before or carried, or a refinery fitted to their ship. |
 | `world:fragment_on_world` | A story net fragment lies on the player's body. |
 | `world:fragments_left` | The world story still has a net fragment nobody has found (a fragment mission can be done). |
@@ -345,11 +346,11 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:guardian_giant_near` | A guardian giant (lying, awake or fallen) is within its found range of the player on their body. |
 | `world:guardian_giants` | This world can hold guardian giants — a giant lies on a body already, or the world is of the giants' terrain generation (`WorldDescription.GuardianGiantsGeneration`) and the structure is not switched off. Without them VEGA's mission "The Fallen Giant" gives way to its stand-in. |
 | `world:hacking_chip_carried` | The player carries a hacking chip (the backpack, or the hold of their active ship) — forged in a workshop, dropped by a Hunter or found in a crate. |
-| `world:hazards` | Environmental hazards are on. |
+| `world:hazards` | Heat and cold stress the suit of this player — never in a Sandbox world. |
 | `world:herd_begging` | An animal of a begging herd came to beg the player within the last minute (the moment VEGA explains the Feed action). |
 | `world:hostile_near` | Something hostile — a machine, a hostile animal, a robber — is close to the player on their world. |
 | `world:hull_damaged` | The player's active ship has lost hull points (it never heals by itself). |
-| `world:hunger` | Hunger drains (food matters). |
+| `world:hunger` | Hunger drains for this player (food matters) — never in a Sandbox world. |
 | `world:hunger_harmless` | Hunger drains, but an empty stomach does no harm (an Adventure world). |
 | `world:in_ornemis` | The player is in Ornemis, the Sounders' home system — on Soaniri or anywhere else in it. The Sounders' chapter "The Threshold" sends a player who is there to the Eldest in Mirun; anywhere else VEGA translates a rune stone instead. |
 | `world:instant_travel` | The Instant Travel rule is on (the map reaches unvisited worlds). |
@@ -366,7 +367,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:night_outside` | The player is out on foot on a world's surface while the local sun is down. |
 | `world:observatory_reachable` | The Sealed Observatory exists in this save (a world stamped before the unique sites skipped it) and the player can get there (same system, a jump generator, a landing there before, instant travel) — the lead's rule. |
 | `world:on_foot` | The player is on foot where the movement lessons count — on a world's surface or walking inside their ship; not flying (at the helm in space or on a spacewalk), not aboard a station, not in a vehicle or on a train. The walk and jump lessons wait for it (`waitWhile: not:world:on_foot`). |
-| `world:oxygen` | Oxygen drains (air matters). |
+| `world:oxygen` | Oxygen drains for this player (air matters) — never in a Sandbox world. |
 | `world:planet_wrecks` | The world generates crashed wrecks on planets (the world option is not off). |
 | `world:player_near` | Another (visible) player is within 32 blocks on the same body. |
 | `world:radio_worn` | The player wears a radio (chat needs one). |
@@ -401,6 +402,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:story_active` | A world-shared story (VEGA) is active — false on a "none" sandbox. |
 | `world:tameable_near` | VEGA's tip check found a tameable animal near the player in its last pass (the player carries the translator — the animal friends course's moment, like `data_cache_near`). |
 | `world:tier_gate` | A tool-tier gate turned one of the player's swings away within the last minute (and a better tool exists) — the moment the "Workshop and titanium" course is offered at. |
+| `world:titanium_plate_carried` | The player carries a titanium plate, however it came (the backpack, or the hold of their active ship). |
 | `world:train_here` | A monorail train the player may board runs on their world (a public one, their own or an ally's). |
 | `world:treasure_near` | VEGA's tip check found a chest a settler revealed near the player in its last pass. |
 | `world:trees_near` | A tree (a block that drops wood) stands within a short walk of the player — the campfire lesson. |
