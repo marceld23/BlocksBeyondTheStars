@@ -9,7 +9,7 @@ namespace BlocksBeyondTheStars.Client
     /// The player's own body sounds (#3239/#3240): footsteps whose rhythm follows the walk (three takes per surface, the
     /// feet alternating, a little random pitch and level), the climber's hand-over-hand taps from the same takes, a landing
     /// chosen by the fall speed, the water (a splash in and out, strokes, a quiet bubble bed while the head is under, a gasp
-    /// after a long dive), the light breath and heartbeat layer, and the ears: in third person the scene's one
+    /// after a long dive), the light breath, heartbeat and stomach layer, and the ears: in third person the scene's one
     /// AudioListener sits at the head instead of 3.5 m behind it. The rules live Unity-free in Client.Core
     /// (<see cref="FootstepRules"/>, <see cref="SwimSounds"/>, <see cref="BodySounds"/>); this part only feeds them and
     /// plays what they pick through <see cref="ClientAudio.PlayOwn"/> (2D, pitched, the ship's room and the suit applied).
@@ -262,7 +262,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#3240: the light body layer — an exhale after a long run, burn or a hard landing, quicker breaths on low
-        /// oxygen, a soft heartbeat on low health. Off while dead or respawning, in a menu, a cinematic or a cutscene.</summary>
+        /// oxygen, a soft heartbeat on low health, a growling stomach on an almost empty food bar (#4847). Off
+        /// while dead or respawning, in a menu, a cinematic or a cutscene.</summary>
         private void TickBodyLayer()
         {
             if (Game == null || ClientAudio.Instance == null)
@@ -273,8 +274,10 @@ namespace BlocksBeyondTheStars.Client
             bool active = _spawned && !_settling && Game.Health > 0f && !Game.AwaitingRespawnConfirm && !Game.Spectating
                 && !Game.MenuOpen && !Game.CinematicCameraActive && !GameBootstrap.CutsceneActive;
             int frame = Time.frameCount;
+            var stomach = new StomachInput(Game.OtherSide.ShowsNeedWarnings ? HungerView.Stomach(Game.Rules) : StomachMode.Silent,
+                Game.Hunger, Game.AtHome);
             var input = new BodyInput(Time.deltaTime, active, Game.Health / DamageFeedback.PlayerMaxHealth, Game.Oxygen,
-                _headUnderFrame == frame, _runFrame == frame, _jetpackActive, _hardLandingFrame == frame);
+                _headUnderFrame == frame, _runFrame == frame, _jetpackActive, _hardLandingFrame == frame, stomach);
             PlayOwnCue(BodyLayer.Tick(input));
         }
     }

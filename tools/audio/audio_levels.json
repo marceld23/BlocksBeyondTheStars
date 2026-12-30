@@ -3699,6 +3699,24 @@
    "peak": -3.7,
    "sha256": "361884f25f804cf6960f6595e35e408987dedacce7e36529a3d49616c4df98ad"
   },
+  "stomach_growl": {
+   "class": "foley",
+   "level": -20.4,
+   "peak": -5.8,
+   "sha256": "16fd81e98272ed6fd6e092cd3016326231724f3217e51478c48967fb16ea8bd9"
+  },
+  "stomach_growl_2": {
+   "class": "foley",
+   "level": -20.5,
+   "peak": -2.1,
+   "sha256": "d5d1ac2b0a9d0178d859ce5624c8ce4bec053ae67923a328e7e92eaf98d70a4b"
+  },
+  "stomach_growl_3": {
+   "class": "foley",
+   "level": -20.5,
+   "peak": -11.7,
+   "sha256": "77ff9bda53affc1a6b2cd044da40d369c7efa915615d54ea718c148ea0cfdf18"
+  },
   "storm_loop": {
    "class": "weather",
    "level": -18.6,

@@ -56,7 +56,7 @@ CLASSES: dict[str, tuple[str, float]] = {
 RULES: list[tuple[str, str]] = [
     ("step", r"^step_"),
     ("foley", r"^(climb_|land$|land_|jump$|jump_\d|emote_|swim_|breath_|heartbeat|surface_gasp|water_splash|wing_flap|suit_thruster|"
-              r"spring_jump$|glider_open$|rcs_puff|ship_cooling_tick|cargo_creak)"),
+              r"spring_jump$|glider_open$|rcs_puff|ship_cooling_tick|cargo_creak|stomach_)"),  # stomach_: #4847
     # #3363: the Sounders pack's own animals (the series' Soundi, the Soundrak, the Qualis, the Soundelings) are creatures.
     # Sol (#3973-#3975): the Earth animals' recorded voices are creatures too.
     ("creature", r"^(creature_|animal_|soundi_call_|soundrak_scream_|quali_song_|soundeling_coo_)"),
