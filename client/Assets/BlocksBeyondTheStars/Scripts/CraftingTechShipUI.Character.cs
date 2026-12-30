@@ -515,8 +515,9 @@ namespace BlocksBeyondTheStars.Client
 
             y = StepRow(y, L("ui.worldopt.night"), NightSkipChoice.Steps, NightSkipChoice.LabelPrefix, rules.NightSkip,
                 v => Game?.Network?.SendSetWorldRules(nightSkip: v));
-            UiKit.AddText(_listContent, 16, y - 12f, 760, 30, L("ui.worldopt.night.hint"), 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
-            return y + 28f;
+            UiKit.AddText(_listContent, 16, y - 12f, 760, 42, L("ui.worldopt.night.hint"), 15, UiKit.CyanDim, TextAnchor.UpperLeft)
+                .horizontalOverflow = HorizontalWrapMode.Wrap; // two lines in the longer languages
+            return y + 40f;
         }
 
         /// <summary>The festivals switch (only when the server sends a value). Returns the y below.</summary>

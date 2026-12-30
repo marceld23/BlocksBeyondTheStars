@@ -34,7 +34,10 @@ public sealed partial class NextGoalTests
 
     private static MissionDefinition Job(string id, MissionObjectiveType type, string target, int required = 1) => new()
     {
-        Id = id, NameKey = "mission.first_iron.name", GiverName = "Mira", Objectives = { new MissionObjective { Type = type, Target = target, Required = required } },
+        Id = id,
+        NameKey = "mission.first_iron.name",
+        GiverName = "Mira",
+        Objectives = { new MissionObjective { Type = type, Target = target, Required = required } },
     };
 
     private static MissionProgress Hold(SvGameServer server, PlayerSession p, MissionDefinition def, params int[] progress)

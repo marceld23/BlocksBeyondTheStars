@@ -56,7 +56,7 @@ public sealed class TutorialCardsClientTests
     {
         var plan = Plan("tut.welcome");
         var captions = plan.Shots.SelectMany(s => s.Captions).ToList();
-        Assert.Equal(("Six short parts", "Basic training"), (captions[0].Kicker, captions[0].Text));
+        Assert.Equal(("Six parts", "Basic training"), (captions[0].Kicker, captions[0].Text));
         Assert.Equal(("Part 1 of 6", "First steps"), (captions[1].Kicker, captions[1].Text));
         Assert.All(captions, c => Assert.False(c.PageGated));
         Assert.True(plan.TimedLength <= 11f);
@@ -146,7 +146,7 @@ public sealed class TutorialCardsClientTests
     {
         var text = Text();
         string Label(string id) => CutsceneCatalog.Label(Pack, Pack.FindCutscene(id)!, id, text);
-        Assert.Equal("Six short parts — Basic training", Label("tut.welcome"));
+        Assert.Equal("Six parts — Basic training", Label("tut.welcome"));
         Assert.Equal("Basic training · Part 4 of 6 — Crafting and building", Label("tut.strip@b4"));
         Assert.Equal("First launch — Lift-off!", Label("tut.first_launch"));
         Assert.Equal("Touchdown on a new world", Label("tut.first_landing")); // the world's name is known only when it plays

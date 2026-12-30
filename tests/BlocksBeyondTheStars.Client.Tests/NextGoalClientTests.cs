@@ -66,7 +66,9 @@ public sealed class NextGoalClientTests
     {
         var mission = new NetStoryMission
         {
-            Id = "m", State = StoryChapterStates.Active, Skippable = true,
+            Id = "m",
+            State = StoryChapterStates.Active,
+            Skippable = true,
             Steps = new[] { new NetStoryMissionStep { Id = "m.1", State = StoryChapterStates.Active, OnChip = true, HintKey = "m.hint" } },
         };
         var actions = JournalPackPage.MissionActions(mission);

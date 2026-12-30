@@ -122,7 +122,9 @@ public sealed class WorldModesTests
         // What the mode set until 2026-12.
         var rules = new GameRules
         {
-            DeathPenalty = DeathPenalty.Revive, OxygenConsumption = OxygenConsumption.Slow, HungerConsumption = HungerConsumption.Slow,
+            DeathPenalty = DeathPenalty.Revive,
+            OxygenConsumption = OxygenConsumption.Slow,
+            HungerConsumption = HungerConsumption.Slow,
         };
         WorldModes.Apply(rules, WorldModes.Explorer, WorldModes.Hard);
         Assert.Equal(OxygenConsumption.Normal, rules.OxygenConsumption);

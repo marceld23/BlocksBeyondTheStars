@@ -386,7 +386,12 @@ public sealed class NightSkipTests
         var at = w.Player.State.Position.ToBlock();
         w.Server.HandlePayloadForTest(w.Player.ConnectionId, NetCodec.Encode(new SetSeatedIntent
         {
-            Lying = true, HasCell = true, X = at.X, Y = at.Y, Z = at.Z, UntilMorning = true,
+            Lying = true,
+            HasCell = true,
+            X = at.X,
+            Y = at.Y,
+            Z = at.Z,
+            UntilMorning = true,
         }));
         Assert.Equal(2, Lines(w, w.Player).Count(l => l == "There is no night here. You can only rest."));
         float clock = w.Server.TimeOfDay;

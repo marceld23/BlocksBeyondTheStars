@@ -258,14 +258,14 @@ public static class StoryRegistry
 
     private static StoryBeat Beat(int index, string title, int threshold, int knowledge, string cutscene = "",
         int? newThreshold = null, StoryBeatGate? waitsFor = null) => new()
-    {
-        NewThreshold = newThreshold,
-        WaitsFor = waitsFor,
-        Index = index,
-        Title = title,
-        TextKey = "story.vega.beat" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-        Threshold = threshold,
-        KnowledgeReward = knowledge,
-        Cutscene = cutscene,
-    };
+        {
+            NewThreshold = newThreshold,
+            WaitsFor = waitsFor,
+            Index = index,
+            Title = title,
+            TextKey = "story.vega.beat" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture),
+            Threshold = threshold,
+            KnowledgeReward = knowledge,
+            Cutscene = cutscene,
+        };
 }
