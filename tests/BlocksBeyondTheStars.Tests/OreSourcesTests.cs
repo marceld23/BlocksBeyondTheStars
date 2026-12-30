@@ -48,6 +48,8 @@ public sealed class OreSourcesTests
     [InlineData("carbon", true)]
     [InlineData("plant_fiber", true)]
     [InlineData("iron_ore", true)]
+    [InlineData("creature_meat", true)] // hunted; a poisonous gland can be cleaned into it too
+    [InlineData("honey", true)]
     public void OnlyWaterAndSalt_AreMadeRatherThanRaw(string item, bool raw)
     {
         Assert.Equal(raw, Content.Sources.IsRaw(item));

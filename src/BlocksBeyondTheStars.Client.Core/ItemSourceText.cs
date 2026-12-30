@@ -60,6 +60,11 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
+            if (SaveLacks(source, worlds))
+            {
+                return text("ui.where.older_save");
+            }
+
             if (AtFeet(worlds, here) is { } spot)
             {
                 // Where the ground under the player's feet has it, the other ways would only distract from digging — unless the
@@ -78,6 +83,11 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
+            if (SaveLacks(source, worlds))
+            {
+                return new List<string> { text("ui.where.older_save") };
+            }
+
             string places = PlacesText(content, source, worlds, here, PageWorlds, text);
             var spot = AtFeet(worlds, here);
             string atHand = spot is null ? string.Empty : Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
@@ -89,6 +99,11 @@ namespace BlocksBeyondTheStars.Client
 
         private static List<WorldSource> WorldsOf(ItemSource source, int generation)
             => source.Worlds.Where(w => w.MinGeneration <= generation).ToList();
+
+        /// <summary>Only newer worlds have it, and nothing else gives it: searching this save is no use, and a player has to read
+        /// that rather than nothing.</summary>
+        private static bool SaveLacks(ItemSource source, List<WorldSource> worlds)
+            => worlds.Count == 0 && source.Worlds.Count > 0 && source.Kinds == SourceKinds.None;
 
         private static WorldSource? AtFeet(List<WorldSource> worlds, PlanetType? here)
             => here is null ? null : worlds.Find(w => w.Planet.Key == here.Key);
@@ -102,9 +117,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>"You need: Drill." when the starting tools break the item's block on none of <paramref name="worlds"/>.</summary>
         private static string ToolText(GameContent content, IReadOnlyCollection<WorldSource> worlds, Func<string, string> text)
-        {
-            return ToolText(content, worlds.OrderBy(NeedsTool).ThenBy(w => w.Block.MinToolTier).First().Block, text);
-        }
+            => ToolText(content, worlds.OrderBy(NeedsTool).ThenBy(w => w.Block.MinToolTier).First().Block, text);
 
         private static string ToolText(GameContent content, BlockDefinition block, Func<string, string> text)
             => NeedsTool(block) && MiningRules.FirstToolFor(content, block) is { } tool

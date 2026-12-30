@@ -500,20 +500,22 @@ public sealed class CraftGateTests
         Assert.Equal(1, perNone);
     }
 
-    [Fact]
-    public void BreakdownRecipe_ShowsWhatABeginnerCanMake_AndDisassemblyStaysAsItIs()
+    [Theory]
+    [InlineData("water", "snow")] // the first in the file filters mud, behind a blueprint
+    [InlineData("salt", "water")]
+    [InlineData("polymer", "carbon_composite,sulfur")] // its own recipe, not the one from oil
+    [InlineData("torch", "plant_fiber,wood_log")] // not from tar
+    [InlineData("gold_ingot", "gold_ore")]
+    [InlineData("lubricant", "biofuel,carbon")] // no oil: that takes a pump, and older worlds have none
+    [InlineData("fluid_pump", "cable,energy_cell_1,glass,titanium_plate")] // only behind a blueprint: better than no breakdown
+    public void BreakdownRecipe_ShowsWhatABeginnerCanMake(string item, string inputs)
     {
-        var recipes = TestContent.Shared.Recipes.Values;
-        Assert.Equal("filter_mud", CraftGate.DisassembleRecipe("water", recipes).Item1?.Key);
-        Assert.Equal("snow", Assert.Single(CraftGate.BreakdownRecipe("water", recipes).Item1!.Inputs).Item);
-        Assert.Equal("water", Assert.Single(CraftGate.BreakdownRecipe("salt", recipes).Item1!.Inputs).Item);
-
-        var late = new[]
-        {
-            new RecipeDefinition { Key = "late", Station = CraftingStation.Workshop, RequiredBlueprint = "bp", Inputs = { new ItemAmount("rock", 2) }, Outputs = { new ItemAmount("gem", 2) } },
-        };
-        var (gem, perCraft) = CraftGate.BreakdownRecipe("gem", late);
-        Assert.Equal("late", gem?.Key); // no easier one: better than no breakdown
-        Assert.Equal(2, perCraft);
+        var (recipe, perCraft) = CraftGate.BreakdownRecipe(item, TestContent.Shared);
+        Assert.Equal(inputs, string.Join(",", recipe!.Inputs.Select(i => i.Item).OrderBy(i => i, StringComparer.Ordinal)));
+        Assert.True(perCraft >= 1);
     }
+
+    [Fact]
+    public void Disassembly_KeepsTheServersFirstRecipe()
+        => Assert.Equal("filter_mud", CraftGate.DisassembleRecipe("water", TestContent.Shared.Recipes.Values).Item1?.Key);
 }

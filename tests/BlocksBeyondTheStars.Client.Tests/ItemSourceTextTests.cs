@@ -139,7 +139,11 @@ public sealed class ItemSourceTextTests
     public void AnOlderWorld_IsNotToldAboutVeinsItLacks()
     {
         Assert.StartsWith("Here: ", Line("quartz", "rocky"));
-        Assert.DoesNotContain("Here", Line("quartz", "rocky", generation: 52));
+        const string missing = "Your saved world is from an older version and does not have this. A newly created world does.";
+        Assert.Equal(missing, Line("quartz", "rocky", generation: 52));
+        Assert.Equal(missing, Assert.Single(ItemSourceText.Page(Content, "quartz", Content.GetPlanet("rocky"), 52, Loc(GameLocale.English).Get)));
+        Assert.StartsWith("Dein Spielstand ", Line("quartz", null, GameLocale.German, generation: 52));
+        Assert.EndsWith("Also: treasure chests.", Line("obsidian", "varied", generation: 1)); // no fields yet, but other ways: no dead end
     }
 
     [Fact]
@@ -152,12 +156,12 @@ public sealed class ItemSourceTextTests
         {
             foreach (string item in needed)
             {
-                foreach (string? here in new[] { null, "varied" })
+                foreach (var (here, generation) in new (string?, int)[] { (null, Generation), ("varied", Generation), ("varied", 17), ("varied", 1) })
                 {
-                    string line = Line(item, here, locale);
+                    string line = Line(item, here, locale, generation);
                     if (line.Length == 0)
                     {
-                        lost.Add(item);
+                        lost.Add($"{item} (generation {generation})");
                         continue;
                     }
 

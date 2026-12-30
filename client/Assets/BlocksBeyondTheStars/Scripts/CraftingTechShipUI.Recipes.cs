@@ -82,7 +82,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>What making <paramref name="missing"/> more of a craftable ingredient takes, one indented line each.</summary>
         private float BreakdownRows(string item, int missing, float y, int size)
         {
-            var (sub, perCraft) = CraftGate.BreakdownRecipe(item, Game.Content.Recipes.Values);
+            var (sub, perCraft) = CraftGate.BreakdownRecipe(item, Game.Content);
             if (sub == null)
             {
                 return y; // craftable per CraftDepth, but its recipe has no inputs — nothing to break down

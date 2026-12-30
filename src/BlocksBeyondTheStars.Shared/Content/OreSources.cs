@@ -125,6 +125,8 @@ public sealed class OreSources
         ["alien_slime"] = SourceKinds.Wrecks,
     };
 
+    private const SourceKinds InNature = SourceKinds.Digging | SourceKinds.Water | SourceKinds.Plants | SourceKinds.Animals | SourceKinds.Hives;
+
     private const string ToxicPrefix = "toxic_";
     private const string LogGroup = "logs";
     private const string OilBlock = "oil";
@@ -167,7 +169,7 @@ public sealed class OreSources
     public ItemSource Of(string? itemKey)
         => _items.TryGetValue(ItemKey.Base(itemKey ?? string.Empty), out var source) ? source : ItemSource.Nothing;
 
-    /// <summary>Whether a player finds the item in nature — in a vein, in the ground, in water or on a plant. Such an
+    /// <summary>Whether a player finds the item in nature — in a vein, in the ground, in water, on a plant, from an animal or a beehive. Such an
     /// ingredient reads "raw resource" even when a late converter recipe can make it too: nine ores said "craftable". Not so
     /// what is <see cref="IsAlsoMade"/>.</summary>
     public bool IsRaw(string? itemKey)
@@ -178,7 +180,7 @@ public sealed class OreSources
         }
 
         var source = Of(itemKey);
-        return source.Worlds.Count > 0 || (source.Kinds & (SourceKinds.Digging | SourceKinds.Water | SourceKinds.Plants)) != 0;
+        return source.Worlds.Count > 0 || (source.Kinds & InNature) != 0;
     }
 
     /// <summary>Water and salt: found in nature and made at once from other things. Such an ingredient reads "craftable" and

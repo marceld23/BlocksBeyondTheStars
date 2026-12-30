@@ -326,16 +326,31 @@ namespace BlocksBeyondTheStars.Client
             return (null, 1);
         }
 
-        /// <summary>The recipe an ingredient's breakdown shows: the first that asks for no blueprint and is not a factory's or a
-        /// market's — water is melted snow to a beginner, not filtered mud. An item without such a recipe shows the one it is
-        /// taken apart by (<see cref="DisassembleRecipe"/>, which follows the server and stays as it is).</summary>
-        public static (RecipeDefinition?, int) BreakdownRecipe(string item, IEnumerable<RecipeDefinition> recipes)
+        /// <summary>The recipe an ingredient's breakdown shows: one a beginner can follow, so without a blueprint and not a
+        /// factory's or a market's. Of those the item's own recipe (its key is the item's: polymer from the workshop, not from
+        /// oil), then the first that needs no pumped liquid, then the first at all: water is melted snow, not filtered mud. An
+        /// item without such a recipe shows the one it is taken apart by (<see cref="DisassembleRecipe"/>, which follows the
+        /// server and stays as it is).</summary>
+        public static (RecipeDefinition?, int) BreakdownRecipe(string item, GameContent content)
         {
-            var (easy, perCraft) = DisassembleRecipe(item, recipes.Where(r => string.IsNullOrEmpty(r.RequiredBlueprint)
-                && r.Station is not (CraftingStation.Factory or CraftingStation.Market)));
-            return easy != null ? (easy, perCraft) : DisassembleRecipe(item, recipes);
-        }
+            var easy = content.Recipes.Values.Where(r => string.IsNullOrEmpty(r.RequiredBlueprint)
+                && r.Station is not (CraftingStation.Factory or CraftingStation.Market)).ToList();
+            foreach (var among in new[]
+                     {
+                         easy.Where(r => r.Key == item),
+                         easy.Where(r => !r.Inputs.Any(i => content.Sources.Of(i.Item).Liquid != null)),
+                         easy,
+                     })
+            {
+                var (recipe, perCraft) = DisassembleRecipe(item, among);
+                if (recipe != null)
+                {
+                    return (recipe, perCraft);
+                }
+            }
 
+            return DisassembleRecipe(item, content.Recipes.Values);
+        }
         /// <summary>Mutable copy of an inventory snapshot for the fit dry-run (occupied slots only).</summary>
         private sealed class SimStack
         {
