@@ -4,11 +4,11 @@
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.State;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Shared.Content;
 
-/// <summary>The ways to get an item apart from the worlds whose ground holds it (<see cref="ItemSource.Worlds"/>), in the
-/// order the source line names them.</summary>
+/// <summary>The ways to get an item apart from the worlds whose ground holds it (<see cref="ItemSource.Worlds"/>).</summary>
 [Flags]
 public enum SourceKinds
 {
@@ -25,20 +25,30 @@ public enum SourceKinds
     Chests = 1 << 9,
     Traders = 1 << 10,
     Gifts = 1 << 11,
+
+    /// <summary>The rocks that drift in space, shot apart by the ship (<see cref="AsteroidRocks"/>).</summary>
+    SpaceRocks = 1 << 12,
+
+    /// <summary>The data caches buried in the rock of most worlds.</summary>
+    DataCaches = 1 << 13,
 }
 
 /// <summary>One planet type whose ground holds an item: from which depth on, and how much of it.</summary>
 public sealed class WorldSource
 {
-    public WorldSource(PlanetType planet, int fromDepth, double richness, int minGeneration)
+    public WorldSource(PlanetType planet, BlockDefinition block, int fromDepth, double richness, int minGeneration)
     {
         Planet = planet;
+        Block = block;
         FromDepth = fromDepth;
         Richness = richness;
         MinGeneration = Math.Max(minGeneration, planet.MinTerrainGeneration);
     }
 
     public PlanetType Planet { get; }
+
+    /// <summary>The block that holds it there — it says which tool breaks it.</summary>
+    public BlockDefinition Block { get; }
 
     /// <summary>Blocks below the surface where it begins; 0 = the surface itself.</summary>
     public int FromDepth { get; }
@@ -85,11 +95,18 @@ public sealed class OreSources
     /// <summary>The depth oil pockets begin at, as the Codex tells it.</summary>
     public const int OilFromDepth = 40;
 
+    /// <summary>The first terrain generation whose dry volcanic worlds have obsidian fields.</summary>
+    public const int ObsidianGeneration = 3;
+
+    /// <summary>Found in nature, but just as quickly made from the first day on, by hand or at a campfire: water from snow or
+    /// ice, salt from water. A row that calls them "raw" sends a beginner to another world. Named one by one: a general rule
+    /// would take stone and plant fibre along, which a recipe can make too.</summary>
+    private static readonly HashSet<string> MadeFromTheStart = new(StringComparer.Ordinal) { "water", "salt" };
+
     /// <summary>What no data file says: the world generator or a server rule puts these into the world.</summary>
     private static readonly Dictionary<string, SourceKinds> FromRules = new(StringComparer.Ordinal)
     {
         ["water"] = SourceKinds.Water,
-        ["obsidian"] = SourceKinds.Digging, // the volcanoes' rock
         ["creature_meat"] = SourceKinds.Animals,
         ["toxic_meat"] = SourceKinds.Animals,
         ["toxic_gland"] = SourceKinds.Animals,
@@ -106,7 +123,9 @@ public sealed class OreSources
 
     private const string ToxicPrefix = "toxic_";
     private const string LogGroup = "logs";
-    private const string OilItem = "oil";
+    private const string OilBlock = "oil";
+    private const string ObsidianBlock = "obsidian";
+    private const string DataCacheBlock = "data_cache";
 
     private readonly Dictionary<string, List<WorldSource>> _worlds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SourceKinds> _kinds = new(StringComparer.Ordinal);
@@ -143,12 +162,22 @@ public sealed class OreSources
         => _items.TryGetValue(ItemKey.Base(itemKey ?? string.Empty), out var source) ? source : ItemSource.Nothing;
 
     /// <summary>Whether a player finds the item in nature — in a vein, in the ground, in water or on a plant. Such an
-    /// ingredient reads "raw resource" even when a late converter recipe can make it too: nine ores said "craftable".</summary>
+    /// ingredient reads "raw resource" even when a late converter recipe can make it too: nine ores said "craftable". Not so
+    /// what is <see cref="IsAlsoMade"/>.</summary>
     public bool IsRaw(string? itemKey)
     {
+        if (IsAlsoMade(itemKey))
+        {
+            return false;
+        }
+
         var source = Of(itemKey);
         return source.Worlds.Count > 0 || (source.Kinds & (SourceKinds.Digging | SourceKinds.Water | SourceKinds.Plants)) != 0;
     }
+
+    /// <summary>Water and salt: found in nature and made at once from other things. Such an ingredient reads "craftable" and
+    /// shows both what it is made of and where it is found.</summary>
+    public bool IsAlsoMade(string? itemKey) => MadeFromTheStart.Contains(ItemKey.Base(itemKey ?? string.Empty));
 
     /// <summary>A world a source line never names: one of a kind, or only reached by its own way (weight 0).</summary>
     public static bool IsSpecial(PlanetType planet)
@@ -157,6 +186,16 @@ public sealed class OreSources
 
     /// <summary>Whether a type holds oil pockets (the world generator's rule: old life, solid ground).</summary>
     public static bool HoldsOil(PlanetType planet) => planet.HasLife && !planet.Cratered && !planet.IsGasWorld;
+
+    /// <summary>Whether a world of the type has them in a save of terrain <paramref name="generation"/>: older ones got none.</summary>
+    public static bool HoldsOil(PlanetType planet, int generation) => generation >= WorldDescription.OilGeneration && HoldsOil(planet);
+
+    /// <summary>Whether a type has fields of obsidian on its ground: dry volcanic country with air. The world generator asks
+    /// this too (from <see cref="ObsidianGeneration"/> on).</summary>
+    public static bool HoldsObsidian(PlanetType planet)
+        => !planet.Void && !planet.Cratered && !planet.FloatingIslands
+           && !string.Equals(planet.Atmosphere, "none", StringComparison.OrdinalIgnoreCase)
+           && planet.HasTag(TerrainTag.Volcanic) && planet.WaterAbundance is <= 0.3;
 
     /// <summary>The veins a world of <paramref name="planet"/> grows in terrain <paramref name="generation"/>, the shallowest first.</summary>
     public static List<OreVein> VeinsOf(PlanetType planet, int generation)
@@ -176,32 +215,38 @@ public sealed class OreSources
         {
             foreach (var vein in planet.Ores)
             {
-                AddWorld(content, vein.Block, new WorldSource(planet, vein.MinDepth, vein.Rarity, vein.MinTerrainGeneration), vein: true);
+                AddWorld(content, vein.Block, b => new WorldSource(planet, b, vein.MinDepth, vein.Rarity, vein.MinTerrainGeneration), vein: true);
             }
 
             foreach (string block in new[] { planet.SurfaceBlock, planet.SubSurfaceBlock, planet.DeadTreeBlock }
                          .Concat(planet.Biomes.SelectMany(b => new[] { b.SurfaceBlock, b.SubSurfaceBlock })))
             {
-                AddWorld(content, block, new WorldSource(planet, 0, 1.0, 0), vein: false);
+                AddWorld(content, block, b => new WorldSource(planet, b, 0, 1.0, 0), vein: false);
             }
 
-            AddWorld(content, planet.DeepBlock, new WorldSource(planet, planet.SurfaceDepth, 1.0, 0), vein: false);
+            AddWorld(content, planet.DeepBlock, b => new WorldSource(planet, b, planet.SurfaceDepth, 1.0, 0), vein: false);
             if (HoldsOil(planet))
             {
-                AddWorld(content, OilItem, new WorldSource(planet, OilFromDepth, 0.0, 0), vein: false);
+                AddWorld(content, OilBlock, b => new WorldSource(planet, b, OilFromDepth, 0.0, WorldDescription.OilGeneration), vein: false);
+            }
+
+            if (HoldsObsidian(planet))
+            {
+                AddWorld(content, ObsidianBlock, b => new WorldSource(planet, b, 0, 0.0, ObsidianGeneration), vein: false);
             }
         }
     }
 
     /// <summary>Files a planet under everything <paramref name="blockKey"/> drops; a type with two layers of it keeps the
     /// shallower one.</summary>
-    private void AddWorld(GameContent content, string blockKey, WorldSource source, bool vein)
+    private void AddWorld(GameContent content, string blockKey, Func<BlockDefinition, WorldSource> at, bool vein)
     {
         if (content.GetBlock(blockKey) is not { } block)
         {
             return;
         }
 
+        var source = at(block);
         foreach (string item in block.Drops.Select(d => d.Item))
         {
             if (vein)
@@ -226,7 +271,7 @@ public sealed class OreSources
         }
     }
 
-    /// <summary>Plants and trees, and the ground no planet type names in its layers (tar pits, bones, deep slate).</summary>
+    /// <summary>Plants and trees, data caches, and the ground no planet type names in its layers (tar pits, bones, deep slate).</summary>
     private void AddBlocks(GameContent content)
     {
         foreach (var block in content.Blocks.Values)
@@ -236,6 +281,10 @@ public sealed class OreSources
                 if (block.Category == "flora" || content.ItemGroupOf(item) == LogGroup)
                 {
                     Add(item, SourceKinds.Plants);
+                }
+                else if (block.Key == DataCacheBlock)
+                {
+                    Add(item, SourceKinds.DataCaches);
                 }
                 else if (block.Category == "terrain" && !_worlds.ContainsKey(item) && !FromRules.ContainsKey(item)
                          && content.CraftDepth(item) == 0)
@@ -270,6 +319,11 @@ public sealed class OreSources
                      .Select(r => r.Item).Concat(salvage.Wreck.Human.Concat(salvage.Wreck.Alien).Select(r => r.Item)))
         {
             Add(item, SourceKinds.Wrecks);
+        }
+
+        foreach (string item in AsteroidRocks.Families.SelectMany(f => AsteroidRocks.Loot(f.Family, AsteroidRocks.BigRadius)).Select(l => l.Item))
+        {
+            Add(item, SourceKinds.SpaceRocks);
         }
 
         foreach (var animal in content.AuthoredCreatures.Values)

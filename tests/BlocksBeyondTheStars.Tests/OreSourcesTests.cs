@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Tests;
 
@@ -38,6 +39,40 @@ public sealed class OreSourcesTests
         Assert.True(Content.Sources.IsRaw("stone"));
         Assert.False(Content.Sources.IsRaw("iron_plate"));
         Assert.False(Content.Sources.IsRaw("no_such_item"));
+    }
+
+    [Theory]
+    [InlineData("water", false)]
+    [InlineData("salt", false)]
+    [InlineData("stone", true)]
+    [InlineData("carbon", true)]
+    [InlineData("plant_fiber", true)]
+    [InlineData("iron_ore", true)]
+    public void OnlyWaterAndSalt_AreMadeRatherThanRaw(string item, bool raw)
+    {
+        Assert.Equal(raw, Content.Sources.IsRaw(item));
+        Assert.Equal(!raw, Content.Sources.IsAlsoMade(item));
+        Assert.False(Content.Sources.Of(item).IsEmpty);
+    }
+
+    [Fact]
+    public void Obsidian_AndOil_LieWhereTheGeneratorPutsThem()
+    {
+        var obsidian = Content.Sources.Of("obsidian");
+        Assert.Contains(obsidian.Worlds, w => w.Planet.Key == "lava" && w.MinGeneration == OreSources.ObsidianGeneration && w.Block.MinToolTier == 2);
+        Assert.All(obsidian.Worlds.Where(w => w.FromDepth == 0), w => Assert.True(OreSources.HoldsObsidian(w.Planet))); // deeper = veins of a special world
+        Assert.DoesNotContain(obsidian.Worlds, w => w.Planet.Key == "varied");
+        Assert.All(Content.Sources.Of("oil").Worlds, w => Assert.True(w.MinGeneration >= WorldDescription.OilGeneration, w.Planet.Key));
+        Assert.False(OreSources.HoldsOil(Content.GetPlanet("varied")!, WorldDescription.OilGeneration - 1));
+        Assert.True(OreSources.HoldsOil(Content.GetPlanet("varied")!, WorldDescription.OilGeneration));
+    }
+
+    [Fact]
+    public void TheRocksInSpace_AreASource_OfExactlyWhatTheyPay()
+    {
+        var paid = new[] { "carbon", "crystal", "ice", "iron_ore", "titanium_ore" };
+        var named = Content.Items.Keys.Where(i => Content.Sources.Of(i).Kinds.HasFlag(SourceKinds.SpaceRocks)).OrderBy(i => i, StringComparer.Ordinal);
+        Assert.Equal(paid, named);
     }
 
     [Theory]
@@ -88,6 +123,7 @@ public sealed class OreSourcesTests
         Assert.True(Of("milk").HasFlag(SourceKinds.Animals));            // creatures.json
         Assert.True(Of("toxic_fruit_long").HasFlag(SourceKinds.Plants)); // the poisonous twin of a fruit
         Assert.True(Of("tar").HasFlag(SourceKinds.Digging));
+        Assert.True(Of("data_fragment").HasFlag(SourceKinds.DataCaches)); // the data cache block's drops
     }
 
     [Fact]

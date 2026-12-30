@@ -18,22 +18,34 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How many worlds the line under an ingredient names.</summary>
         public const int IngredientWorlds = 3;
 
+        /// <summary>How many it names when the ore also needs a better tool: that sentence takes the room.</summary>
+        public const int IngredientWorldsWithTool = 2;
+
         /// <summary>How many worlds an item's page names.</summary>
         public const int PageWorlds = 6;
 
+        /// <summary>How many other ways the line under an ingredient names; the item's page names them all.</summary>
+        public const int IngredientWays = 3;
+
+        /// <summary>From this tool tier on the lines say which tool breaks the ore; the starting tools break everything below.</summary>
+        private const int TellToolFromTier = 2;
+
+        /// <summary>The other ways, the easiest for a beginner first: a short line names only the first ones.</summary>
         private static readonly (SourceKinds Kind, string Key)[] KindKeys =
         {
+            (SourceKinds.DataCaches, "ui.where.data_caches"),
             (SourceKinds.Digging, "ui.where.digging"),
             (SourceKinds.Water, "ui.where.water"),
             (SourceKinds.Plants, "ui.where.plants"),
             (SourceKinds.Animals, "ui.where.animals"),
             (SourceKinds.Hives, "ui.where.hives"),
+            (SourceKinds.SpaceRocks, "ui.where.space_rocks"),
+            (SourceKinds.Traders, "ui.where.traders"),
             (SourceKinds.Machines, "ui.where.machines"),
             (SourceKinds.Robbers, "ui.where.robbers"),
-            (SourceKinds.Ruins, "ui.where.ruins"),
             (SourceKinds.Wrecks, "ui.where.wrecks"),
+            (SourceKinds.Ruins, "ui.where.ruins"),
             (SourceKinds.Chests, "ui.where.chests"),
-            (SourceKinds.Traders, "ui.where.traders"),
             (SourceKinds.Gifts, "ui.where.gifts"),
         };
 
@@ -45,10 +57,17 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
-            string places = HereText(worlds, here, text) ?? PlacesText(source, worlds, here, IngredientWorlds, text);
-            string others = OthersText(source, places.Length > 0, text);
-            // Where the ground under the player's feet has it, the other ways would only distract from digging.
-            return places.Length > 0 && StandsOn(worlds, here) ? places : Join(places, others);
+            if (AtFeet(worlds, here) is { } spot)
+            {
+                // Where the ground under the player's feet has it, the other ways would only distract from digging — unless the
+                // tool for it is still missing: then they are the way to get the first of it.
+                string dig = Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
+                return NeedsTool(spot) ? Join(dig, OthersText(source, true, IngredientWays, text)) : dig;
+            }
+
+            int most = worlds.Count > 0 && worlds.All(NeedsTool) ? IngredientWorldsWithTool : IngredientWorlds;
+            string places = PlacesText(content, source, worlds, here, most, text);
+            return Join(places, OthersText(source, places.Length > 0, IngredientWays, text));
         }
 
         /// <summary>The lines of an item's page: here, the worlds, the other ways — each left out when it says nothing.</summary>
@@ -56,10 +75,11 @@ namespace BlocksBeyondTheStars.Client
         {
             var source = content.Sources.Of(item);
             var worlds = WorldsOf(source, generation);
-            string places = PlacesText(source, worlds, here, PageWorlds, text);
-            string atHand = HereText(worlds, here, text) ?? string.Empty;
-            bool special = atHand.Length > 0 && !worlds.Any(w => !OreSources.IsSpecial(w.Planet));
-            var lines = new List<string> { atHand, special ? string.Empty : places, OthersText(source, places.Length > 0, text) };
+            string places = PlacesText(content, source, worlds, here, PageWorlds, text);
+            var spot = AtFeet(worlds, here);
+            string atHand = spot is null ? string.Empty : Join(HereText(spot, text), ToolText(content, new[] { spot }, text));
+            bool special = spot is not null && !worlds.Any(w => !OreSources.IsSpecial(w.Planet));
+            var lines = new List<string> { atHand, special ? string.Empty : places, OthersText(source, places.Length > 0, int.MaxValue, text) };
             lines.RemoveAll(l => l.Length == 0);
             return lines;
         }
@@ -67,51 +87,59 @@ namespace BlocksBeyondTheStars.Client
         private static List<WorldSource> WorldsOf(ItemSource source, int generation)
             => source.Worlds.Where(w => w.MinGeneration <= generation).ToList();
 
-        private static bool StandsOn(List<WorldSource> worlds, PlanetType? here)
-            => here is not null && worlds.Exists(w => w.Planet.Key == here.Key);
+        private static WorldSource? AtFeet(List<WorldSource> worlds, PlanetType? here)
+            => here is null ? null : worlds.Find(w => w.Planet.Key == here.Key);
 
-        private static string? HereText(List<WorldSource> worlds, PlanetType? here, Func<string, string> text)
+        private static bool NeedsTool(WorldSource world) => world.Block.MinToolTier >= TellToolFromTier;
+
+        private static string HereText(WorldSource spot, Func<string, string> text)
+            => spot.FromDepth <= 0 ? text("ui.where.here_surface") : text("ui.where.here").Replace("{depth}", spot.FromDepth.ToString());
+
+        /// <summary>"You need: Drill." when the starting tools break the item's block on none of <paramref name="worlds"/>.</summary>
+        private static string ToolText(GameContent content, IReadOnlyCollection<WorldSource> worlds, Func<string, string> text)
         {
-            if (!StandsOn(worlds, here))
-            {
-                return null;
-            }
-
-            int depth = worlds.First(w => w.Planet.Key == here!.Key).FromDepth;
-            return depth <= 0 ? text("ui.where.here_surface") : text("ui.where.here").Replace("{depth}", depth.ToString());
+            var easiest = worlds.OrderBy(w => w.Block.MinToolTier).First();
+            return NeedsTool(easiest) && MiningRules.CheapestToolFor(content, easiest.Block) is { } tool
+                ? text("ui.where.needs_tool").Replace("{tool}", text(tool.NameKey))
+                : string.Empty;
         }
 
-        /// <summary>"No veins on this world. Found on: Metallic Asteroid (from 4), … and 9 more". Special worlds are never
-        /// named; an item only they have says just that.</summary>
-        private static string PlacesText(ItemSource source, List<WorldSource> worlds, PlanetType? here, int most, Func<string, string> text)
+        /// <summary>"No veins on this world. Found on: Metallic Asteroid (from 4), … and 9 more. You need: Drill." Special worlds
+        /// are never named; an item only they have says just that.</summary>
+        private static string PlacesText(GameContent content, ItemSource source, List<WorldSource> worlds, PlanetType? here, int most,
+            Func<string, string> text)
         {
             var named = worlds.Where(w => !OreSources.IsSpecial(w.Planet)).ToList();
             if (named.Count == 0)
             {
                 bool hidden = worlds.Count > 0 && (source.Kinds & SourceKinds.Digging) == 0;
-                return hidden ? text("ui.where.special") : string.Empty;
+                return hidden ? Join(text("ui.where.special"), ToolText(content, worlds, text)) : string.Empty;
             }
 
-            string places = string.Join(", ", named.Take(most).Select(w => w.FromDepth <= 0
+            string places = Listed(named.Select(w => w.FromDepth <= 0
                 ? text(w.Planet.NameKey)
-                : text("ui.where.world_depth").Replace("{name}", text(w.Planet.NameKey)).Replace("{depth}", w.FromDepth.ToString())));
-            if (named.Count > most)
-            {
-                places = text("ui.where.more").Replace("{places}", places).Replace("{n}", (named.Count - most).ToString());
-            }
-
-            string found = text("ui.where.found_on").Replace("{places}", places);
-            return source.FromVein && here is { Void: false } && !StandsOn(worlds, here)
+                : text("ui.where.world_depth").Replace("{name}", text(w.Planet.NameKey)).Replace("{depth}", w.FromDepth.ToString())).ToList(), most, text);
+            string found = Join(text("ui.where.found_on").Replace("{places}", places), ToolText(content, named, text));
+            return source.FromVein && here is { Void: false } && AtFeet(worlds, here) is null
                 ? Join(text("ui.where.no_veins_here"), found)
                 : found;
         }
 
-        private static string OthersText(ItemSource source, bool also, Func<string, string> text)
+        private static string OthersText(ItemSource source, bool also, int most, Func<string, string> text)
         {
             var ways = KindKeys.Where(k => (source.Kinds & k.Kind) != 0).Select(k => text(k.Key)).ToList();
             return ways.Count == 0
                 ? string.Empty
-                : text(also ? "ui.where.also" : "ui.where.ways").Replace("{ways}", string.Join(", ", ways));
+                : text(also ? "ui.where.also" : "ui.where.ways").Replace("{ways}", Listed(ways, most, text));
+        }
+
+        /// <summary>"A, B, C and 4 more".</summary>
+        private static string Listed(List<string> names, int most, Func<string, string> text)
+        {
+            string list = string.Join(", ", names.Take(most));
+            return names.Count <= most
+                ? list
+                : text("ui.where.more").Replace("{places}", list).Replace("{n}", (names.Count - most).ToString());
         }
 
         private static string Join(string first, string second)

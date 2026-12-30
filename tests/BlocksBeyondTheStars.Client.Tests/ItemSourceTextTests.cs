@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Localization;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -37,11 +38,58 @@ public sealed class ItemSourceTextTests
     public void OnAWorldWithoutTheOre_TheLineNamesWorldsThatHaveIt()
     {
         string titanium = Line("titanium_ore", "varied");
-        Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 4 deep), Crystal Asteroid (from 4 deep), Lava Planet (from 12 deep) and ", titanium);
-        Assert.Contains("traders", titanium);
+        Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 4 deep), Crystal Asteroid (from 4 deep) and ", titanium);
+        Assert.EndsWith(" more. You need: Titanium Drill. Also: rocks in space (ship's laser), traders.", titanium);
         Assert.StartsWith("No veins on this world. Found on: Ice Planet (from 8 deep), ", Line("nickel_ore", "varied"));
-        Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 34 deep), Crystal Asteroid (from 38 deep), ", Line("neodymium_ore", "varied"));
+        Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 34 deep), Crystal Asteroid (from 38 deep) and ", Line("neodymium_ore", "varied"));
         Assert.StartsWith("Keine Adern auf dieser Welt. Zu finden auf: Metallasteroid (ab Tiefe 4), ", Line("titanium_ore", "varied", GameLocale.German));
+    }
+
+    [Fact]
+    public void AnOreTheStartingToolsDoNotBreak_NamesTheTool_AndKeepsTheOtherWays()
+    {
+        Assert.Equal("Here: dig, from 12 blocks deep. You need: Titanium Drill. Also: rocks in space (ship's laser), traders.", Line("titanium_ore", "lava"));
+        Assert.StartsWith("Hier: graben, ab 12 Blöcken Tiefe. Du brauchst: Titanbohrer. Auch: ", Line("titanium_ore", "lava", GameLocale.German));
+        var page = ItemSourceText.Page(Content, "titanium_ore", Content.GetPlanet("lava"), Generation, Loc(GameLocale.English).Get);
+        Assert.Equal(3, page.Count);
+        Assert.EndsWith("You need: Titanium Drill.", page[0]);
+        Assert.EndsWith("You need: Titanium Drill.", page[1]);
+        Assert.DoesNotContain(" more", page[2]); // the page names every way
+        Assert.DoesNotContain("You need", Line("iron_ore", "varied"));
+        Assert.DoesNotContain("You need", Line("nickel_ore", "varied"));
+    }
+
+    [Fact]
+    public void Obsidian_IsNamedLikeAnOre()
+    {
+        Assert.Contains("Found on: Lava Planet, ", Line("obsidian", "varied"));
+        Assert.StartsWith("Here: right at the surface. You need: Titanium Drill.", Line("obsidian", "lava"));
+        Assert.DoesNotContain("Lava Planet", Line("obsidian", "varied", generation: OreSources.ObsidianGeneration - 1));
+    }
+
+    [Fact]
+    public void Oil_IsOnlyPromisedWhereTheSaveHasIt()
+    {
+        Assert.StartsWith("Here: dig, from 40 blocks deep.", Line("oil", "varied"));
+        Assert.DoesNotContain("Here", Line("oil", "varied", generation: WorldDescription.OilGeneration - 1));
+    }
+
+    [Fact]
+    public void WaterAndDataFragments_NameTheirNearestSource()
+    {
+        Assert.StartsWith("Comes from: lakes and seas", Line("water", "varied"));
+        Assert.Equal("Comes from: buried data caches, traders, hostile machines and 3 more.", Line("data_fragment", "varied")); // three ways, never six
+        Assert.StartsWith("Quellen: vergrabene Datenspeicher", Line("data_fragment", "varied", GameLocale.German));
+    }
+
+    [Fact]
+    public void ALineUnderAnIngredient_StaysShort()
+    {
+        foreach (string item in Content.Items.Keys)
+        {
+            string german = Line(item, "varied", GameLocale.German);
+            Assert.True(german.Length <= 230, $"{item} ({german.Length}): {german}");
+        }
     }
 
     [Fact]
@@ -60,7 +108,8 @@ public sealed class ItemSourceTextTests
         {
             foreach (string line in ItemSourceText.Page(Content, item, null, Generation, Loc(GameLocale.English).Get))
             {
-                Assert.DoesNotContain(names, n => line.Contains(n, StringComparison.Ordinal));
+                // Whole words: the moon Titan is not in "Titanium Drill".
+                Assert.DoesNotContain(names, n => Regex.IsMatch(line, $@"\b{Regex.Escape(n)}\b", RegexOptions.None, TimeSpan.FromSeconds(1)));
             }
         }
 

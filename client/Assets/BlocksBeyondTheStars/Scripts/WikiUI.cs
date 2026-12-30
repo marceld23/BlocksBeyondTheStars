@@ -701,8 +701,9 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // #2374: the living types hold oil pockets (the generator's rule — never a cratered body or a gas giant).
-                if (OreSources.HoldsOil(d))
+                // #2374: the living types hold oil pockets (the generator's rule — never a cratered body or a gas giant, and
+                // none at all in a world from before there was oil).
+                if (OreSources.HoldsOil(d, Game.TerrainGeneration))
                 {
                     if (sb.Length > 0)
                     {

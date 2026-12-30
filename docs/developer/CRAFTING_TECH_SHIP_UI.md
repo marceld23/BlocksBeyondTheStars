@@ -231,9 +231,14 @@ components, a category sidebar and blueprint state.
   (`CraftingTechShipUI.Sources.cs`). The facts come from **`GameContent.Sources`** (`OreSources`, Shared), built once from
   the existing definitions: planet veins and ground, flora, enemies' and chests' loot, space salvage, market counters. The
   Codex reads the same source, so the two cannot disagree. `ItemSourceText` (Client.Core) picks the words (`ui.where.*`):
-  three worlds under an ingredient, six on the page; worlds that never come up by chance (`OreSources.IsSpecial`) are not
-  named. A new ore or drop needs no entry. Only a source that code, not data, places goes into the small table in
-  `OreSources`; `OreSourcesTests` fails for a needed raw material without a source.
+  three worlds (two when it also names a tool) and three other ways under an ingredient, six worlds and every way on the
+  page; worlds that never come up by chance (`OreSources.IsSpecial`) are not named. From tool tier 2 on the lines name the
+  tool (`MiningRules.CheapestToolFor`) and keep the other ways, for a player who has no such tool yet. A new ore or drop
+  needs no entry. Rules that code owns are shared, not copied, where that is possible: the obsidian worlds (`HoldsObsidian`,
+  asked by the generator too) and what rocks in space pay (`AsteroidRocks`, paid by the server). Any other source that code,
+  not data, places goes into the small table in `OreSources`; `OreSourcesTests` fails for a needed raw material without a
+  source. Water and salt (`IsAlsoMade`) read "craftable" and show their breakdown and their source line; the breakdown
+  prefers a recipe without a blueprint (`CraftGate.BreakdownRecipe`), while disassembly keeps the server's first recipe.
 - **Inventory search and filter (#3110, #3111)** — `CraftingTechShipUI.InventoryFilter.cs`: the backpack, cargo
   hold and Sandbox catalogue pages get a search box and a "◀ category ▶" selector stepping through "All" and the
   categories present on the page (read at click time); the hold adds an order button (as stored, category, A–Z,

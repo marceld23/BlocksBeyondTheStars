@@ -75,6 +75,37 @@ public sealed class MisleadingReadoutTests
     }
 
     [Fact]
+    public void WhileTheShieldRecharges_ThePilotSeesItRise_AtMostOnceASecond_AndOnceFull()
+    {
+        using var w = World(c => c.Rules.SpaceCombat = SpaceCombatMode.Off);
+        var pilot = w.Join("Justus");
+        var (_, max) = w.Server.ShipShieldForTest("Justus");
+        pilot.State.AboardShip = true;
+        w.Server.EnterSpace("Justus");
+        w.Server.SetShipShieldForTest("Justus", 1f);
+        w.Transport.Sent.Clear();
+
+        for (int i = 0; i < 40; i++)
+        {
+            w.Server.Tick(0.1);
+        }
+
+        var seen = w.To<ShipCombatStatus>(pilot).Select(s => s.Shield).ToList();
+        Assert.InRange(seen.Count, 2, 5); // four seconds
+        Assert.Equal(seen.OrderBy(s => s), seen);
+        Assert.Equal(seen.Count, seen.Select(s => System.Math.Round(s)).Distinct().Count());
+
+        w.Server.SetShipShieldForTest("Justus", max - 0.01f);
+        w.Transport.Sent.Clear();
+        for (int i = 0; i < 20; i++)
+        {
+            w.Server.Tick(0.1);
+        }
+
+        Assert.Equal(max, Assert.Single(w.To<ShipCombatStatus>(pilot)).Shield); // full: told at once, then silence
+    }
+
+    [Fact]
     public void ADownedWreck_HasNoShield()
     {
         using var w = World();

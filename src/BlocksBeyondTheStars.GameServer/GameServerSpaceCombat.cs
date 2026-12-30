@@ -2236,7 +2236,7 @@ public sealed partial class GameServer
                 else if (_ship.Shield < _shipShieldMax && !(incomingSum > 0.0 && IsEvading(sim)))
                 {
                     // Out of combat: this pilot's shield recharges (not while a roll merely dodges the fire, #3753).
-                    _ship.Shield = System.Math.Min(_shipShieldMax, _ship.Shield + (float)(_shipShieldRegen * dt));
+                    RechargeShield(pilot, sim, dt);
                 }
             }
 

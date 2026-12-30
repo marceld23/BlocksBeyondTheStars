@@ -326,6 +326,16 @@ namespace BlocksBeyondTheStars.Client
             return (null, 1);
         }
 
+        /// <summary>The recipe an ingredient's breakdown shows: the first that asks for no blueprint and is not a factory's or a
+        /// market's — water is melted snow to a beginner, not filtered mud. An item without such a recipe shows the one it is
+        /// taken apart by (<see cref="DisassembleRecipe"/>, which follows the server and stays as it is).</summary>
+        public static (RecipeDefinition?, int) BreakdownRecipe(string item, IEnumerable<RecipeDefinition> recipes)
+        {
+            var (easy, perCraft) = DisassembleRecipe(item, recipes.Where(r => string.IsNullOrEmpty(r.RequiredBlueprint)
+                && r.Station is not (CraftingStation.Factory or CraftingStation.Market)));
+            return easy != null ? (easy, perCraft) : DisassembleRecipe(item, recipes);
+        }
+
         /// <summary>Mutable copy of an inventory snapshot for the fit dry-run (occupied slots only).</summary>
         private sealed class SimStack
         {

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Bio;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
@@ -1678,18 +1679,6 @@ public sealed partial class GameServer
 
     private const int AsteroidVoxelRadius = 2; // the classic rock: a ~5-block rough sphere of ore
 
-    /// <summary>#687: the mineable space rocks roll a seeded FAMILY (which minerals they carry). Weights make
-    /// stony rocks common and crystal ones rare; icy rocks are water-ice deposits. Mirrors the landable
-    /// asteroid families (#515).</summary>
-    private static readonly (string Family, int Weight)[] AsteroidFamilies =
-    {
-        ("stony", 40),
-        ("metallic", 25),
-        ("icy", 20),
-        ("carbonaceous", 10),
-        ("crystalline", 5),
-    };
-
     /// <summary>#687: the size roll (voxel sphere radius) — pebbles are common, big boulders rare.</summary>
     private static readonly (int Radius, int Weight)[] AsteroidSizes =
     {
@@ -1770,25 +1759,6 @@ public sealed partial class GameServer
         return s;
     }
 
-    /// <summary>#687: what a shot-down asteroid bursts into, by family — bigger rocks pay out more. (EVA
-    /// mining ignores this and yields per-block drops instead, #685.)</summary>
-    private static List<ItemAmount> AsteroidLoot(string family, int radius)
-    {
-        bool big = radius >= 3;
-        return family switch
-        {
-            "icy" => new() { new ItemAmount("ice", big ? 10 : 6) },
-            "carbonaceous" => new() { new ItemAmount("carbon", big ? 8 : 5) },
-            "crystalline" => new() { new ItemAmount("crystal", big ? 5 : 3) },
-            "stony" => new() { new ItemAmount("iron_ore", big ? 7 : 4) },
-            _ => new()
-            {
-                new ItemAmount("iron_ore", big ? 8 : 5),
-                new ItemAmount("titanium_ore", big ? 4 : 2),
-            },
-        };
-    }
-
     /// <summary>Spawns one asteroid: a combat entity (for ship targeting/firing + respawn accounting) paired with
     /// a voxel ore structure of the same id (for rendering + EVA mining) — item 20 S3. The entity's hull tracks
     /// its block count so laser fire carves the rock down as it depletes. #687: the family/size roll is seeded
@@ -1804,7 +1774,7 @@ public sealed partial class GameServer
         {
             long h = WorldGenerator.StableHash(instance.Id);
             uint state = (uint)(h ^ (h >> 32) ^ (_meta.Seed * 397L) ^ (ordinal * 668265263L)) | 1u;
-            family = PickWeighted(AsteroidFamilies, ref state);
+            family = PickWeighted(AsteroidRocks.Families, ref state);
             radius = PickWeighted(AsteroidSizes, ref state);
         }
 
@@ -1816,7 +1786,7 @@ public sealed partial class GameServer
             AsteroidTier = 0, // voxel asteroids don't split — they carve + deplete
             Position = pos,
         };
-        foreach (var drop in AsteroidLoot(family, radius))
+        foreach (var drop in AsteroidRocks.Loot(family, radius))
         {
             entity.Loot.Add(drop);
         }

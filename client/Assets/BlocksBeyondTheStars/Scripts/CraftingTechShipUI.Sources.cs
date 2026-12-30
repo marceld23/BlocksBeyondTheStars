@@ -16,6 +16,10 @@ namespace BlocksBeyondTheStars.Client
         /// converter recipe, but nobody should craft it to begin with.</summary>
         private bool ReadsCraftable(string item) => Game.Content.CraftDepth(item) > 0 && !Game.Content.Sources.IsRaw(item);
 
+        /// <summary>Whether an ingredient the player is short of says where to find it: all that is raw, and water and salt, which
+        /// read "craftable" but lie about in nature too.</summary>
+        private bool SaysWhereToFind(string item) => !ReadsCraftable(item) || Game.Content.Sources.IsAlsoMade(item);
+
         /// <summary>The planet type under the player's feet; null in space and aboard a station.</summary>
         private PlanetType PlanetHere()
             => Game.Environment == null || Game.InSpace || Game.SpaceViewActive || Game.InEva || Game.OnFootInSpace

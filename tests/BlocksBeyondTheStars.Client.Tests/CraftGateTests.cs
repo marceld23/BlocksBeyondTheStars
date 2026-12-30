@@ -499,4 +499,21 @@ public sealed class CraftGateTests
         Assert.Null(none);
         Assert.Equal(1, perNone);
     }
+
+    [Fact]
+    public void BreakdownRecipe_ShowsWhatABeginnerCanMake_AndDisassemblyStaysAsItIs()
+    {
+        var recipes = TestContent.Shared.Recipes.Values;
+        Assert.Equal("filter_mud", CraftGate.DisassembleRecipe("water", recipes).Item1?.Key);
+        Assert.Equal("snow", Assert.Single(CraftGate.BreakdownRecipe("water", recipes).Item1!.Inputs).Item);
+        Assert.Equal("water", Assert.Single(CraftGate.BreakdownRecipe("salt", recipes).Item1!.Inputs).Item);
+
+        var late = new[]
+        {
+            new RecipeDefinition { Key = "late", Station = CraftingStation.Workshop, RequiredBlueprint = "bp", Inputs = { new ItemAmount("rock", 2) }, Outputs = { new ItemAmount("gem", 2) } },
+        };
+        var (gem, perCraft) = CraftGate.BreakdownRecipe("gem", late);
+        Assert.Equal("late", gem?.Key); // no easier one: better than no breakdown
+        Assert.Equal(2, perCraft);
+    }
 }

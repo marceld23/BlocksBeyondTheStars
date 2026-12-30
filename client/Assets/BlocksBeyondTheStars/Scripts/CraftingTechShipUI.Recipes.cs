@@ -42,7 +42,7 @@ namespace BlocksBeyondTheStars.Client
         /// material is itself craftable or a raw resource to find in the world. A craftable ingredient the
         /// player is still short of also lists what crafting the missing amount takes, indented beneath —
         /// one recipe level deep, enough to see what to actually gather without rendering a whole tree. A raw one the
-        /// player is short of says where to find it (#4845).</summary>
+        /// player is short of says where to find it (#4845); water and salt, found and made alike, say both.</summary>
         private float IngredientRow(ItemAmount inp, float y, int size)
         {
             int have = OwnedOf(inp);
@@ -71,18 +71,24 @@ namespace BlocksBeyondTheStars.Client
                 return y;
             }
 
-            if (!craftable)
+            if (SaysWhereToFind(inp.Item))
             {
-                return SourceLine(inp.Item, 44f, y, size - 4);
+                y = SourceLine(inp.Item, 44f, y, size - 4);
             }
 
-            var (sub, perCraft) = DisassembleRecipe(inp.Item);
+            return craftable ? BreakdownRows(inp.Item, inp.Count - have, y, size) : y;
+        }
+
+        /// <summary>What making <paramref name="missing"/> more of a craftable ingredient takes, one indented line each.</summary>
+        private float BreakdownRows(string item, int missing, float y, int size)
+        {
+            var (sub, perCraft) = CraftGate.BreakdownRecipe(item, Game.Content.Recipes.Values);
             if (sub == null)
             {
                 return y; // craftable per CraftDepth, but its recipe has no inputs — nothing to break down
             }
 
-            int crafts = (inp.Count - have + perCraft - 1) / perCraft;
+            int crafts = (missing + perCraft - 1) / perCraft;
             foreach (var si in sub.Inputs)
             {
                 int need = si.Count * crafts;
@@ -93,7 +99,7 @@ namespace BlocksBeyondTheStars.Client
                     $"{(subOk ? "✓" : "✗")} {IngredientName(si)}  {subHave}/{need} · {L(subCraftable ? "ui.craft.src_craftable" : "ui.craft.src_raw")}",
                     size - 4, UiKit.CyanDim, TextAnchor.UpperLeft);
                 y += size + 6f;
-                if (!subOk && !subCraftable)
+                if (!subOk && SaysWhereToFind(si.Item))
                 {
                     y = SourceLine(si.Item, 68f, y, size - 4);
                 }
