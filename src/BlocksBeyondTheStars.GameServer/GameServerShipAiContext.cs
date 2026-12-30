@@ -460,6 +460,7 @@ public sealed partial class GameServer
         bool namesFood = spec.Id == "hunger" && arg.Length > 0;
         // #4574: the low-energy tip does the same with an energy cell in the pocket.
         string lineKey = spec.Id == "energy" && arg.Length > 0 ? "vega.hint.energy_cell"
+            : spec.Id == BetterWeaponTip && arg.Length > 0 ? "vega.hint." + BetterWeaponBuildLine
             : !namesFood ? "vega.hint." + spec.Id
             : _content.GetItem(FirstEdibleItem(session) ?? string.Empty) is { Drink: true } ? "vega.hint.hunger_drink"
             : "vega.hint.hunger_food";
@@ -554,7 +555,7 @@ public sealed partial class GameServer
         // --- Equipment (#1078) ---
         if (BetterWeaponTipFits(session))
         {
-            Add(BetterWeaponTip);
+            Add(BetterWeaponTip, KnownBetterWeaponName(session)); // a known blueprint is named in the line (empty = none)
         }
 
         if (p.Hunger < 40f && !Rules.HungerHurts)

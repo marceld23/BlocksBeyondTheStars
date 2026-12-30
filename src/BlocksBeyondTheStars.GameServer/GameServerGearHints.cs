@@ -19,6 +19,9 @@ public sealed partial class GameServer
     /// <summary>The context tip that names the gauss pistol and the vibro knife, once per save.</summary>
     internal const string BetterWeaponTip = "better_weapon";
 
+    /// <summary>The same tip's line for a player who already knows the blueprint of a better weapon: build it.</summary>
+    internal const string BetterWeaponBuildLine = "better_weapon_build";
+
     /// <summary>Wins (machines, robbers, animals) before VEGA talks about a better weapon.</summary>
     internal const int BetterWeaponAfterWins = 3;
 
@@ -36,6 +39,18 @@ public sealed partial class GameServer
                && BestWeaponDamage(session) <= GearRules.StarterDamagePerSecond(_content)
                && IncidentPersonRefusal(session) is null && IncidentDangerRefusal(session) is null
                && StagedMomentRefusal(session) is null && IncidentFlightRefusal(session) is null;
+    }
+
+    /// <summary>The localized name of the simplest weapon that beats the starting ones and whose blueprint the player knows
+    /// already; empty when they know none.</summary>
+    private string KnownBetterWeaponName(PlayerSession session)
+    {
+        float starter = GearRules.StarterDamagePerSecond(_content);
+        var weapon = session.State.UnlockedBlueprints.SelectMany(bp => GearRules.BuiltWith(_content, bp))
+            .Where(item => GearRules.DamagePerSecond(item.Tool) > starter)
+            .OrderBy(item => GearRules.DamagePerSecond(item.Tool)).ThenBy(item => item.Key, StringComparer.Ordinal)
+            .FirstOrDefault();
+        return weapon is null ? string.Empty : LocalizedName(session.Locale, weapon.NameKey, weapon.Key);
     }
 
     /// <summary>Whether the radar scanner is within reach for this player: they know the blueprint of a drill of the titanium

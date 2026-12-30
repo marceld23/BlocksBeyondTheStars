@@ -142,6 +142,29 @@ public sealed class GearHintsTests : IDisposable
         Assert.False(WeaponTipFits(server, p));
     }
 
+    [Fact]
+    public void TheBetterWeaponTip_SaysBuild_WhenTheBlueprintIsKnownAlready()
+    {
+        const string buildLine = "vega.hint." + SvGameServer.BetterWeaponBuildLine;
+        var (server, transport) = World("weapon_known");
+        var p = Fighter(server);
+        p.State.UnlockedBlueprints.Add("machete"); // no better than the starting pistol: never the one named
+        p.State.UnlockedBlueprints.Add("vibro_knife");
+        p.State.UnlockedBlueprints.Add("gauss_pistol");
+
+        for (int i = 0; i < 40 && !transport.LineKeys(p).Contains(buildLine); i++)
+        {
+            server.SkipVegaTipCooldownsForTest(p.State.PlayerId);
+            p.State.Position = new Vector3f(0.5f, 120f, 0.5f);
+            server.TickForTest(1.0);
+        }
+
+        var line = Assert.Single(transport.To<ShipAiLine>(p), l => l.LineKey == buildLine);
+        Assert.Equal(_content.CreateLocalizer(GameLocale.English).Get("item.gauss_pistol.name"), line.LineArg);
+        Assert.DoesNotContain(WeaponLine, transport.LineKeys(p)); // not "research it"
+        Assert.False(WeaponTipFits(server, p)); // one tip, told once
+    }
+
     [Theory]
     [InlineData("gauss_pistol", false)]
     [InlineData("vibro_knife", false)]
