@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4851) — ✅ 2026-12-30 (PR #4852), not released yet (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
+### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4855) — ✅ 2026-12-30 (PR #4852), not released yet (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-pace-and-the-next-goal.md). How: [HARD_SURVIVAL.md](docs/developer/HARD_SURVIVAL.md), [STORY_IMPLEMENTATION.md](docs/developer/STORY_IMPLEMENTATION.md),
 [TUTORIAL_PACK.md](docs/developer/TUTORIAL_PACK.md), [STORY_SOUNDERS.md](docs/developer/STORY_SOUNDERS.md).
@@ -50,6 +50,9 @@ Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-p
   sun at the place.
 - ✅ **Sounds and looks (#4846, #4847, #4850, #4851).** A growling stomach instead of the beep, a guard in the shaders against the white flash while drilling, honest readouts (repair costs in Sandbox, the ship's
   shield parked and while it recharges), the third version of the skin Maguett.
+- ✅ **Reports of 2026-12-30 (#4853–#4855).** A free landing pad under the ship comes before the rules of open ground, so a city's landing field can be used from the air; a taken one says so, and the next free one
+  is offered. The friendly robot is the **Bodyguard Guardian** and tells its own story first, the last line only after VEGA told the player what they are. The jet with the open cockpit is the **Guard Fighter**;
+  its description and one line of VEGA say where it comes from.
 - ✅ **Older faults fixed on the way:** track sections on Earth could stay unbuilt while somebody was on another world with a rail line; snow and thaw went by the clock at longitude 0;
   in eight languages the Logbook tab was called the same as the Journal inside it and has its own name now.
 - 📋 **Open: a play test.** The story numbers and times come from a model with assumed players. Watch how long a new world takes to "The Guardian" and to the first titanium drill.

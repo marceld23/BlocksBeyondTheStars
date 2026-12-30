@@ -631,7 +631,8 @@ Fly low and slowly. An **outline** on the ground shows where your ship would sta
 
 Press **E** (controller **(X)**, touch **LAND**) and lean back: your ship lands by itself. To stop it, just steer, or press **Esc** (controller **(B)**).
 While you fly too high or too fast for the outline, the same key leads to the nearest landing pad in sight. You cannot land on water, lava, trees, rocks or
-buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
+buildings, on rails, in a city or in somebody else's base. **Landing pads are the exception:** fly low over a free one — also a landing field in a city — and
+the outline lies on the pad. **E** then lands you there. When that pad is taken, the outline goes to a free one close by. If there is no good spot nearby, your ship flies to one of the
 **old landing pads**. On a gas planet you always land on the landing decks.
 
 Your ship stands on its **legs** and lets down a **ramp**, so you can always get out and back in — on open ground (over a deep drop with a ladder) and on
@@ -686,7 +687,7 @@ ship). The middle of the view stays free for aiming.
   their distance and how much hull they have left. Traders and your friends' ships get brackets too, with the distance
   only. Enemies are brighter. This display belongs to the HUD, so **F10**
   hides it.
-- **In a jet with an open cockpit** (the Star Dart) you sit in the open: no window frame and no small displays, but the panel,
+- **In a jet with an open cockpit** (the Guard Fighter) you sit in the open: no window frame and no small displays, but the panel,
   the low windscreen and the nose of your own ship before you. Speed, hull and shield stand in the HUD as always. In third
   person, and for everyone else, your figure sits there in the space suit, with your colours, your face and your gear.
 - On a spacewalk, while landing, taking off or docking, and in third person there is neither.
@@ -742,7 +743,7 @@ your **nav waypoint** from the chart (**M**) gets an **amber arrow** with its di
   is always scanned first.
 - The lock lets go when you land, dock, step inside your ship, start a spacewalk or jump.
 
-Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast, the Star Dart the most
+Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast, the Guard Fighter the most
 agile ship you can build, the hauler slow and heavy. Hull + shield are shown on the HUD; shields recharge, hull does not.
 Every flight starts with a full shield, so a ship on the ground shows it full too (a downed wreck has none).
 Hosted/default servers allow free manual space flight so players can fly through a system without needing a
@@ -2033,7 +2034,7 @@ players.
     time since your last arrow — fast arrows are always weak arrows.
   - The arrows are pure light: they **set nothing alight** (unlike the lasers and the plasma blaster).
   - Other players see your figure shoot the bow and see and hear your arrow (the slow draw itself only you see). It
-    never hurts a pet, a Quali or a friend the world's rules protect. Your **hunter robot** can carry the bow too (see
+    never hurts a pet, a Quali or a friend the world's rules protect. Your **Bodyguard Guardian** can carry the bow too (see
     "Gear for your robot").
 - **A full backpack does not stop you.** When neither your inventory nor (while aboard) the cargo hold has
   room, the block still breaks and the drop lands at your feet as a small **block packet**. Packets stack —
@@ -2511,13 +2512,14 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   workshop — and gives back **50 %** of its parts (per part, rounded down). A cargo expansion only comes out
   while the remaining hold still fits everything stored in it. Moving a module to another ship means removing
   it here and building it there.
-- **More ships** are crafted from their **ship blueprint** (hauler, scout, Star Dart, corvette, courier, thunderbolt,
+- **More ships** are crafted from their **ship blueprint** (hauler, scout, Guard Fighter, corvette, courier, thunderbolt,
   deathblock, hammerhead). The **starter ship** has no blueprint: it is the ship everyone starts with and can never be crafted again
   (the build menu never offered it, and the game refuses it). The **giant ships** you find as wrecks can never be built
   at all (see *Giant ship wrecks*).
-- **The Star Dart, a jet with an open cockpit.** It has no cabin: its pilot sits outside in the space suit, behind a low
-  windscreen. It is the cheapest ship to build (34 parts) and can be your first ship of your own: its blueprint follows the
-  **Docking Module** and costs 35 knowledge points.
+- **The Guard Fighter, a jet with an open cockpit** (called Star Dart up to v2026.12.30). Long ago the SPS stood watch in ships
+  like this: they flew beside the big ships and guarded them. VEGA tells you so the first time you sit in yours. It has no
+  cabin: its pilot sits outside in the space suit, behind a low windscreen. It is the cheapest ship to build (34 parts) and
+  can be your first ship of your own: its blueprint follows the **Docking Module** and costs 35 knowledge points.
   - **Good at:** turning (handling 1.9, the best of all ships you can build), speed 1.4, a boost of 1.8 × for 3.5 s.
   - **Weak at:** hull 50 and shield 20, a hold of 12 slots, one laser cannon. There is **no bed, no workshop and no
     medbay**, so your first ship stays your home. Ship modules are built at a workshop aboard, and the jet has none: they
@@ -2930,7 +2932,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
   | Class | Ships | In a fight |
   |---|---|---|
-  | Light | Star Dart, Scout, Courier | roll about every 2 s, boost for 4.5–5 s (Star Dart 3.5 s); little hull, the Star Dart the least. The Scout starts with an **ion pulse** |
+  | Light | Guard Fighter, Scout, Courier | roll about every 2 s, boost for 4.5–5 s (Guard Fighter 3.5 s); little hull, the Guard Fighter the least. The Scout starts with an **ion pulse** |
   | Balanced | Starter, Corvette | roll every ~4 s, boost 3 s. The Corvette deals **+15 %** weapon damage and starts with a cannon |
   | Strike | Thunderbolt | **+25 %** weapon damage, a short hard boost, starts with a cannon and a **missile launcher** |
   | Heavy | Hauler, Hammerhead, Deathblock | the most hull, a roll only every 5–8 s, a weak boost. Hammerhead and Deathblock start with a **scatter cannon**, Hauler and Deathblock with a **point-defence turret** |
@@ -3311,6 +3313,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   - **Walk into the city once.** A message tells you that you found the spaceport; from then on the land chooser
     shows it as **"Spaceport of <city>"** with its fields *Landing field 1 … 6*, and you can land on any free one, from
     space or from the air. Before that the fields are not on your list — each player finds a spaceport for themselves.
+    You can also find it from the air: fly low over a free field and land on it.
   - A field is **open to everyone** who knows the port. Your landed ship holds its field like any pad; a taken field
     shows who stands there.
   - **Nobody builds on a field** (17 × 17, 16 blocks up) and nobody digs its floor away — so a field can never be
@@ -4438,7 +4441,7 @@ worlds created with a game version that has generation 43 have them; an older wo
     held beam work as always. Friends each count for themselves.
   - If you hide, it stands still and **searches** with its eye. It never breaks a block, and it never walks into deep
     water, into lava or down a cliff — and never far from where it lay. Hit it between its attacks: melee, guns, your
-    base's sentry posts and your hunter robot all hurt it.
+    base's sentry posts and your Bodyguard Guardian all hurt it.
 - **If everyone runs away** (or is knocked out), after a few seconds it walks back to its place, **lies down again** with its
   lights still on and **repairs itself** — next time you come close it stands up at once.
 - **Defeating it** (only once — it never wakes again): it sinks to its knees and falls; its body stays where it fell, lights
@@ -5434,8 +5437,8 @@ called **stories**:
   onto open ground, or after a minute the core simply goes into your backpack (once there is room — it is never lost).
   Players who first join after the win get no crate. The crate is **locked to you**: only you can take from it, nobody
   can put anything in or break it (an admin can, and it is logged) and the terrain blaster leaves it standing. Once you
-  have emptied it, it is a normal storage crate that stays where it is. Build the core into a **hunter robot** — see
-  *The friendly hunter robot* under **Taming creatures**.
+  have emptied it, it is a normal storage crate that stays where it is. Build the core into a **Bodyguard Guardian** — see
+  *The Bodyguard Guardian* under **Taming creatures**.
 
 ### The Sounders' Song (the second story)
 A second story runs **next to VEGA's**, for every player on their own: **The Sounders' Song**. It starts quietly — the
@@ -6453,8 +6456,8 @@ controls line at the bottom leaves out the quick-bar keys.
   closed yard of a base that uses energy fences no wild fliers spawn, and a wild flier found inside one — penned in when
   you closed the ring — flies off while nobody is looking. A closed gate counts as part of the ring; one a conduit holds
   open is a gap. A base without any energy fence keeps its yards free for fliers, as before.
-- **The friendly hunter robot** (#3295, an idea of Justus): the **robot core** from the finale's reward crate plus
-  **8 titanium ore** make a **Hunter Robot** at the **workshop**. Hold it and use it with the **right mouse button** on
+- **The Bodyguard Guardian, your friendly robot** (#3295, an idea of Justus): the **robot core** from the finale's reward crate plus
+  **8 titanium ore** make a **Bodyguard Guardian** at the **workshop**. Hold it and use it with the **right mouse button** on
   open ground and it switches on beside you — the Guardian's hunter, but good: where the enemy's lights are red, yours
   are **light blue**, and it has round tool hands instead of blades. You can have **one** robot; it cannot be switched on
   in space, on a station or inside a ship (the item stays in your backpack). It is a companion like a tamed animal
@@ -6478,8 +6481,8 @@ controls line at the bottom leaves out the quick-bar keys.
       you gave it, at night, in a storm, on a cold, hot, poisonous or windy world, out on an airless asteroid, or when your
       animals are around.
     - **Tell me something!** — it tells you about itself: it is sorry for what the old machine network did to the SPS,
-      misses its brothers (the scan drones, guardian robots, tank spiders and hunters), and much more. You hear every story
-      once before any comes again.
+      misses its brothers (the scan drones, guardian robots, tank spiders and hunters), and much more. What it was long ago
+      comes first. You hear every story once before any comes again.
     - **Ask me something!** — the robot asks **you** a question ("What is a song?", "May I stay with you?" …) and you pick
       one of three answers. It reacts to your answer and **remembers it**: later it talks about what you told it. After all
       six questions it tells you which answer it keeps thinking about.
@@ -7381,7 +7384,7 @@ All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints
 between the canvas and the buttons, **(B)** steps back.
 
 **Load — start from an existing design.** The **Load** button in the Ship, Station and Village editors opens a
-sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, Star Dart, corvette, courier,
+sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, Guard Fighter, corvette, courier,
 hauler, thunderbolt, deathblock, hammerhead and the two Guardian hulls; the starter is a code-built box and is not listed) or
 **Built-in templates** (the shipped stations / settlements), **Your templates** (what you already saved to the
 user-content folder) and **Your designs** (your export bundles). Loading fills the build room *and* the side

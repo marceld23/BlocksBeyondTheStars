@@ -86,7 +86,9 @@ ever sees it — but every landing path does, because they all ask the same few 
 - **Found per player.** A spaceport appears in a player's landing chooser once they stood in the city: every two
   seconds `TickCityPortVisits` adds the key of the city a player is in to `PlayerState.DiscoveredBases` (the set that
   also holds the found bases), says so once (`srv.cityport.found`) and sends the pad list again. Landing on a field of
-  a spaceport the player has not found is refused (`srv.cityport.unknown`).
+  a spaceport the player has not found is refused (`srv.cityport.unknown`), except for a pilot who flies within 48 blocks of it
+  (`FliesOverField`): they see the field, may land there, and find the spaceport by that. See
+  [ATMOSPHERE_FLIGHT.md](ATMOSPHERE_FLIGHT.md#landing-anywhere).
 - **Open to everyone, held like any pad.** Access is `Everyone`; a landed ship holds its field, a second ship is sent
   to another one. Nobody can rename a field or change its access (`HandleSetBasePad` rejects a city pad).
 - **Nothing is built there.** The field's volume (17 × 17, `BasePadRules.Clearance` high) is a landing-pad volume: no

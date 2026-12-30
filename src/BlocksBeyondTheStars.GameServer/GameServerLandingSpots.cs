@@ -4,7 +4,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
-using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
@@ -284,19 +283,6 @@ public sealed partial class GameServer : ILandingSpotHost
     bool ILandingSpotHost.NearCity(LandingBox box, int margin)
         => _world.Planet.CityWorld.Length > 0
             && _worlds.Active.CityFootprints.Any(city => box.Near(city.MinX, city.MinZ, city.MaxX, city.MaxZ, margin, _world.Circumference));
-
-    bool ILandingSpotHost.NearPad(LandingBox box, int margin)
-    {
-        if (_landingPads.Count == 0)
-        {
-            BuildLandingPads();
-        }
-
-        return _landingPads.Any(pad => Near(pad.CenterX, pad.CenterZ, pad.Radius))
-            || CellPads.Any(pad => pad.Planet == _world.LocationId && Near(pad.Cell.X, pad.Cell.Z, BasePadRules.HalfSize));
-
-        bool Near(int x, int z, int half) => box.Near(x - half, z - half, x + half, z + half, margin, _world.Circumference);
-    }
 
     string? ILandingSpotHost.ProtectedCell(PlayerSession session, Vector3i cell) => ProtectedCellRefusal(session, cell, padCounts: false);
 

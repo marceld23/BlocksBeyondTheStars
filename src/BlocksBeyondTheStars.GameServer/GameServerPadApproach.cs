@@ -1,8 +1,10 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
@@ -18,7 +20,10 @@ namespace BlocksBeyondTheStars.GameServer;
 public sealed partial class GameServer
 {
     private const string PadLavaText = "@srv.land.pad_lava";
+    private const string PadTakenText = "@srv.land.pad_taken";
+    private const string PadBuiltOverText = "@srv.land.pad_built_over";
     private const string BasePadLockedText = "@srv.basepad.locked";
+    private const string UnknownPortText = "@srv.cityport.unknown";
     private const string PadTooFarText = "@srv.flight.too_far";
 
     private void HandlePadApproach(PlayerSession session, PadApproachIntent intent)
@@ -144,7 +149,54 @@ public sealed partial class GameServer
         string? problem = basePad is { } cell
             ? BasePadProblem(session, session.CurrentLocationId, cell)
             : PadProblem(session, session.CurrentLocationId, _landingPads.Count, padIndex);
-        return problem is PadLavaText or BasePadLockedText && Reserves(session, padIndex, basePad) ? null : problem;
+        return problem is PadLavaText or BasePadLockedText or UnknownPortText && Reserves(session, padIndex, basePad) ? null : problem;
+    }
+
+    // ---------------- the pads the landing ring asks about ----------------
+
+    IEnumerable<PadPlace> ILandingSpotHost.Pads
+    {
+        get
+        {
+            if (_landingPads.Count == 0)
+            {
+                BuildLandingPads();
+            }
+
+            return _landingPads.Select(pad => new PadPlace(pad.Index, null, pad.CenterX, pad.CenterY, pad.CenterZ, pad.Radius))
+                .Concat(CellPads.Where(pad => pad.Planet == _world.LocationId)
+                    .Select(pad => new PadPlace(-1, pad.Cell, pad.Cell.X, pad.Cell.Y, pad.Cell.Z, BasePadRules.HalfSize)));
+        }
+    }
+
+    PadRefusal ILandingSpotHost.AgainstPad(PlayerSession session, PadPlace pad)
+        => LandingProblem(session, pad.Index, pad.Cell) is { } problem ? new PadRefusal(RefusalOf(problem), problem) : PadRefusal.None;
+
+    /// <summary>The short reason of the ring for a pad that cannot be had.</summary>
+    private static LandingRefusal RefusalOf(string problem) => problem switch
+    {
+        PadTakenText => LandingRefusal.Ship,
+        PadBuiltOverText => LandingRefusal.Built,
+        PadLavaText => LandingRefusal.Lava,
+        BasePadLockedText => LandingRefusal.StrangersBase,
+        _ => LandingRefusal.Pad,
+    };
+
+    LandingGuide? ILandingSpotHost.GuideTo(PlayerSession session, PadPlace pad)
+    {
+        var kept = ReservePad(session, pad.Index, pad.Cell);
+        return !kept.Ok ? null : new LandingGuide
+        {
+            Kind = LandingGuideKinds.Pad,
+            X = kept.X,
+            Y = kept.Y,
+            Z = kept.Z,
+            PadIndex = kept.PadIndex,
+            HasPadCell = kept.HasPadCell,
+            PadCellX = kept.PadCellX,
+            PadCellY = kept.PadCellY,
+            PadCellZ = kept.PadCellZ,
+        };
     }
 
     /// <summary>Where the ship of the served player will stand on a pad, as a flight pose: the middle of the hull, at the height of

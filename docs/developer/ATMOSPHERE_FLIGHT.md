@@ -39,7 +39,7 @@ the glow and the clouds of the dive.
 |---|---|---|
 | `AtmosphereFlightSystem` | the flight itself: dive, lift-off, poses, climb, end | `GameServerAtmosphereFlight.cs`, `GameServerAtmosphereEntry.cs` |
 | `LandingSpotSystem` | the landing ring, "land here", the search for a place, the legs | `GameServerLandingSpots.cs`, `GameServerLandingGear.cs`, `GameServerParkedHeight.cs` |
-| — | a pad reserved from the air | `GameServerPadApproach.cs` |
+| — | a pad reserved from the air; what the ring asks about pads (`LandingSpotSystem.Pads.cs`) | `GameServerPadApproach.cs` |
 | `AirMapSystem` | the map uncovered from the air, places seen and visited | `GameServerAirMap.cs` |
 | `BodyPrewarmSystem` | calculates a body ahead of time (`BodyPreparation`, `LandingPadSearch`) | `GameServerBodyPrewarm.cs` |
 | `WorldLoadSystem` | builds a world in steps (`WorldLoadRun`), drops idle worlds | `GameServerWorldPrepare.cs`; the steps: `GameServerWorldLoad.cs` |
@@ -201,11 +201,12 @@ Everybody in the world gets `FlyingShips` ten times a second. They see the real 
 
 ### Landing on open ground
 
-1. Below 60 blocks and slower than 20 the server sends `LandingSpotState`: the best place within 16 blocks, or the reason why there
-   is none. `LandingRingView` draws the outline of the hull there, each state with a shape of its own (`LandingRingLook`).
+1. Below 60 blocks and slower than 20 the server sends `LandingSpotState`: the free pad under the ship, else the best place within
+   16 blocks, or the reason why there is none. `LandingRingView` draws the outline of the hull there, each state with a shape of its own (`LandingRingLook`).
 2. **E** and the line about it ask one rule (`AtmosphereFlight.Wanted`): the chosen pad, else the place under the ring, else — without a
-   ring, or where only a deck can be stood on — the nearest pad in sight. For open ground it sends `LandHereIntent`. A good place is held for the pilot and answered with `LandingGuide`; else `LandingSpotSystem` searches
-   up to 200 blocks around over several ticks, and after 10 s without a result it leads to the nearest free landing pad.
+   ring, or where only a deck can be stood on — the nearest pad in sight. For the place under the ring it sends `LandHereIntent`. A good place is held for the pilot and answered with `LandingGuide`; else `LandingSpotSystem` searches
+   up to 200 blocks around over several ticks, and after 10 s without a result it leads to the nearest free landing pad. When the place
+   is a pad, the server reserves it and names it in the answer (`LandingGuideKinds.Pad`); the client goes on as in the next section.
 3. The ship flies there by itself (`LandingRun` talks to the server, `LandingApproach` flies) and renews the hold every 30 s. Steering, Esc or the pad's B button gives the ship back.
 4. In the last pose the client claims the landing film (`TransitionDirector.ClaimAirTouchdown`) and sends the intent again with
    `TouchDown`. From here on it cannot be cancelled. The server checks the place once more; if it was lost, the answer is
@@ -448,8 +449,20 @@ landing pads work, nowhere near. Own base ground is allowed.
 On a gas world (`PlanetType.IsGasWorld`) no open place counts (`LandingModes.DecksOnly`): a ship lands on the landing pads there and
 nowhere else. People under the ship turn the ring red, but they do not stop a landing that has begun.
 
-**Order of the ring:** the place under the ship; else the one shown last, while it is good and within 16 blocks; else the best around;
-else the reason. That keeps the ring still.
+**Order of the ring:** the free pad under the ship; else the place under the ship; else the one shown last, while it is good and within 16
+blocks; else the best around; else a free pad within 16 blocks; else the reason. That keeps the ring still.
+
+**Pads come first** (`LandingSpotSystem.Pads.cs`). Open ground is never good closer than 4 blocks to a pad, and the box of a settlement
+counts as one building, with its landing fields in it. So the check of open ground alone would refuse a pilot right over a free pad and
+lead the ship out of the city. A ship over a pad, or closer than 4 blocks to it, therefore means the pad: old pads, base pads and
+city fields alike. "Land here" follows the same order as the ring.
+
+- A pad counts when `LandingProblem` has nothing against it, the hull touches no other ship, nothing stands where a long hull sticks out over the
+  square, and (for the ring only) nobody stands on it. If the one under the ship is no good, the next free one within 16 blocks is taken.
+- If none is free, the ring shows why (`RefusalOf`: a taken pad is "too close to another ship"), and the answer to "land here" leads
+  somewhere else with the full text (`srv.land.pad_taken`, `srv.basepad.locked`, `srv.land.pad_built_over`).
+- A city field may be used by a pilot within 48 blocks of it (`FliesOverField`) who has not been to the city yet. The list of pads and the
+  land chooser still offer a spaceport only after a visit.
 
 **Search:** at most 150 places ranked and 3 checked per tick, within 6 ms; near ones in steps of 2 blocks, far ones in steps of 8.
 
@@ -530,6 +543,6 @@ once, the fixed Earth.
 | a key in a text of the flight | a touch name in `AirTouchLabels` if it differs from the one on foot |
 
 **Tests.** Server: `AtmosphereFlight*Tests`, `AirborneGateTests`, `AirborneWorldTests`, `LiftOffAndClimbTests`, `FlyingShipsTests`,
-`FreeLandingTests`, `LandingSpotRulesTests`, `LandingGear*Tests`, `AirMapTests`, `FlyerStreamingTests`, `BodyPrewarmTests`,
+`FreeLandingTests`, `LandingOverPadsTests`, `LandingSpotRulesTests`, `LandingGear*Tests`, `AirMapTests`, `FlyerStreamingTests`, `BodyPrewarmTests`,
 `WorldLoad*Tests`. Client: the folder `Client.Tests/AirFlight`; the `*WiringTests` there read the Unity sources, because CI does not build
 the Unity client. `FlightArena` and `LandingBench` (`Tests/Helpers`) set up a pilot in the air and a ground to land on.

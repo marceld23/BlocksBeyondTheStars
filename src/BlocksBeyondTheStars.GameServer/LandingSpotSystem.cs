@@ -32,8 +32,14 @@ internal interface ILandingSpotHost : IServerHost
     /// <summary>Whether a box comes closer than <paramref name="margin"/> to a city.</summary>
     bool NearCity(LandingBox box, int margin);
 
-    /// <summary>Whether a box comes closer than <paramref name="margin"/> to a landing pad of any kind.</summary>
-    bool NearPad(LandingBox box, int margin);
+    /// <summary>The landing pads of every kind.</summary>
+    IEnumerable<PadPlace> Pads { get; }
+
+    /// <summary>Why this pilot cannot have a pad. It asks the save.</summary>
+    PadRefusal AgainstPad(PlayerSession session, PadPlace pad);
+
+    /// <summary>Reserves a pad for a pilot and tells the way there; null when it cannot be had.</summary>
+    LandingGuide? GuideTo(PlayerSession session, PadPlace pad);
 
     /// <summary>The refusal text of a cell somebody else's base or a protected building holds, or null.</summary>
     string? ProtectedCell(PlayerSession session, Vector3i cell);
@@ -86,6 +92,9 @@ internal sealed class LandingSearch
     public List<(int X, int Z, int Score)> Best { get; } = new();
 
     public double StartedAt { get; set; }
+
+    /// <summary>What was wrong with the pad under the ship, for the pilot who is led somewhere else; empty without one.</summary>
+    public string Why { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -153,6 +162,9 @@ internal sealed partial class LandingSpotSystem
         public (string Body, int X, int DeckY, int Z) BuiltAt { get; set; }
         public double BuiltAskedAt { get; set; } = double.MinValue;
         public bool Built { get; set; }
+
+        /// <summary>What the server said about the pads the ring looked at, and when.</summary>
+        public Dictionary<(string Body, PadPlace Pad), (PadRefusal Against, double At)> Pads { get; } = new();
 
         /// <summary>A text that waits until the join is over: before that the client shows nothing.</summary>
         public string Waiting { get; set; } = string.Empty;
@@ -226,12 +238,20 @@ internal sealed partial class LandingSpotSystem
         return session.State.Position.Y - under < AtmosphereFlightRules.RingHeight;
     }
 
-    /// <summary>The spot under the ship when it is good; else the one shown last, as long as it is near and good — so the ring does not
-    /// jump about; else the best one around; else why the ship cannot stand under itself. Null while the ground is not there yet.</summary>
+    /// <summary>The free pad under the ship, or beside it when that one is taken; else the spot under the ship when it is good; else the
+    /// one shown last, as long as it is near and good — so the ring does not jump about; else the best one around; else a pad farther
+    /// aside; else why the ship cannot stand under itself. Null while the ground is not there yet.</summary>
     private LandingSpotState? RingFor(PlayerSession session, ILandingGroundReader ground)
     {
         var ship = ShipOf(session);
         var (x, z) = ColumnOf(session.State.Position);
+        var pads = PadsNear(ship, x, z, out bool over);
+        var against = PadRefusal.None;
+        if (over && FirstFree(session, ground, pads, forRing: true, out against) is { } under)
+        {
+            return StateOf(under);
+        }
+
         var here = Judge(session, ground, ship, x, z, null, forRing: true);
         if (ground.Missed)
         {
@@ -252,8 +272,13 @@ internal sealed partial class LandingSpotSystem
             }
         }
 
-        return BestAround(session, ground, ship, x, z, RingChecks, forRing: true) is var (bx, bz, verdict)
-            ? StateOf((bx, bz), verdict)
+        if (BestAround(session, ground, ship, x, z, RingChecks, forRing: true) is var (bx, bz, verdict))
+        {
+            return StateOf((bx, bz), verdict);
+        }
+
+        return over ? StateOf((x, z), here with { Refusal = against.Refusal })
+            : FirstFree(session, ground, pads, forRing: true, out _) is { } aside ? StateOf(aside)
             : StateOf((x, z), here);
     }
 
@@ -306,17 +331,17 @@ internal sealed partial class LandingSpotSystem
                 return true;
             }
         }
-        else if (sameWish && flight.ReservedPadIndex >= 0 && now < flight.ReservedUntil && _host.GuideToPad(session, ShipOf(session)) is { } pad)
+        else if (sameWish && now < flight.ReservedUntil && ReservedPad(flight) is { } pad)
         {
-            _host.Send(session, pad);
-            return true;
+            return LeadTo(session, pad, string.Empty);
         }
 
         return false;
     }
 
-    /// <summary>Looks for a place for this wish: there, close by, or — over the next ticks — farther off. Whatever comes of it, the
-    /// client gets one answer. <paramref name="why"/> goes with a spot close by.</summary>
+    /// <summary>Looks for a place for this wish: the pad there, open ground there or close by, a pad farther aside, or — over the next
+    /// ticks — open ground farther off. Whatever comes of it, the client gets one answer. <paramref name="why"/> goes with a place close
+    /// by.</summary>
     private void Ask(PlayerSession session, (int X, int Z) wish, string why)
     {
         LetGo(session.Flight);
@@ -337,6 +362,15 @@ internal sealed partial class LandingSpotSystem
 
         var ground = _host.ReadGround(CellKinds, load: false);
         var ship = ShipOf(session);
+        var pads = PadsNear(ship, wish.X, wish.Z, out bool over);
+        var against = PadRefusal.None;
+        if (over && FirstFree(session, ground, pads, forRing: false, out against) is { } under && LeadTo(session, under, why))
+        {
+            return;
+        }
+
+        ground.Forget();
+        why = why.Length == 0 ? against.Text : why;
         var there = Judge(session, ground, ship, wish.X, wish.Z, null);
         if (there.Ok && !ground.Missed)
         {
@@ -346,9 +380,9 @@ internal sealed partial class LandingSpotSystem
         {
             Hold(session, bx, bz, near.DeckY, why);
         }
-        else
+        else if (over || FirstFree(session, ground, pads, forRing: false, out _) is not { } aside || !LeadTo(session, aside, why))
         {
-            session.Flight.Search = new LandingSearch { CentreX = wish.X, CentreZ = wish.Z, StartedAt = _host.Uptime };
+            session.Flight.Search = new LandingSearch { CentreX = wish.X, CentreZ = wish.Z, StartedAt = _host.Uptime, Why = against.Text };
         }
     }
 
@@ -494,7 +528,7 @@ internal sealed partial class LandingSpotSystem
                 if (verdict.Ok && !ground.Missed)
                 {
                     bool near = Distance(search.CentreX, search.CentreZ, x, z) <= LandingSpotRules.NearRadius;
-                    Hold(session, x, z, verdict.DeckY, near ? string.Empty : "@srv.flight.guide_spot");
+                    Hold(session, x, z, verdict.DeckY, search.Why.Length > 0 ? search.Why : near ? string.Empty : "@srv.flight.guide_spot");
                     return;
                 }
             }
