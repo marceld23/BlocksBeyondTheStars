@@ -55,14 +55,16 @@ internal sealed class NextGoalSystem
     internal NextGoal GoalFor(PlayerSession session)
     {
         var state = session.Story.NextGoal;
-        string place = (_host.InSpace(session.State.PlayerId) ? "space:" : string.Empty) + (session.CurrentLocationId ?? string.Empty);
+        string place = (session.OtherSide ? "other:" : _host.InSpace(session.State.PlayerId) ? "space:" : string.Empty)
+                       + (session.CurrentLocationId ?? string.Empty);
         double now = _host.Uptime;
         if (state.Goal is { } known && now < state.LookAt && string.Equals(place, state.Place, StringComparison.Ordinal))
         {
             return known;
         }
 
-        var goal = NextGoalRules.Choose(state.Goal, now - state.Since, NextGoalRules.Candidates(_host.NextGoalFactsOf(session)));
+        IReadOnlyList<NextGoal> goals = session.OtherSide ? NextGoalRules.OtherSideGoals : NextGoalRules.Candidates(_host.NextGoalFactsOf(session));
+        var goal = NextGoalRules.Choose(state.Goal, now - state.Since, goals);
         if (state.Goal is not { } old || !string.Equals(old.Id, goal.Id, StringComparison.Ordinal))
         {
             state.Since = now;

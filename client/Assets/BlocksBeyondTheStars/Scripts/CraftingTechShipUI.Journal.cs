@@ -206,6 +206,10 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Game?.Network?.SendStoryPack(packId, action.Action, action.ChapterId, action.StepId);
+            if (action.Action == StoryPackActions.ShowHint && Game != null && Game.Views.Vega != null)
+            {
+                Game.Views.Vega.OpenFoldedLine();
+            }
         }
 
         /// <summary>A row of Journal buttons from <paramref name="x"/>, wrapping onto the next row when they do not fit; returns
@@ -486,7 +490,7 @@ namespace BlocksBeyondTheStars.Client
                         y = JournalRow(y, 32f, 736f, JournalPackPage.MissionStepLine(step, L, HasLoc), 17,
                             step.OnChip ? UiKit.Cyan : step.State == StoryChapterStates.Done ? UiKit.Ok : UiKit.CyanDim,
                             step.OnChip ? FontStyle.Bold : FontStyle.Normal);
-                        if (step.OnChip)
+                        if (step.State == StoryChapterStates.Active) // also while the story's wait has the line
                         {
                             y = JournalStepHelp(y, step.StartKey, step.HintKey);
                         }

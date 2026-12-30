@@ -93,6 +93,17 @@ public sealed class JournalViewTests
 
         Assert.Equal("pack:tutorial", JournalCategories.Default(list, states, null));
         Assert.Equal("pack:side", JournalCategories.Default(list, states, chipOnSide));
+
+        // #4839: the next goal is a row without a story: the story behind it counts, and without one the story that still runs.
+        var goal = new NetObjective { Key = "vega.goal.blueprint" };
+        Assert.Equal("pack:side", JournalCategories.Default(list, states, new ObjectiveList { Items = new[] { goal, chipOnSide.Items[0] } }));
+        var onlyTheGoal = new ObjectiveList { Items = new[] { goal } };
+        Assert.Equal("pack:tutorial", JournalCategories.Default(list, states, onlyTheGoal));
+        states.Packs[0].Done = true;
+        Assert.Equal("pack:side", JournalCategories.Default(list, states, onlyTheGoal));
+        states.Packs[1].Done = true;
+        Assert.Equal("pack:tutorial", JournalCategories.Default(list, states, onlyTheGoal));
+
         states.TrackedPackId = "tutorial";
         Assert.Equal("pack:tutorial", JournalCategories.Default(list, states, chipOnSide));
         Assert.Equal("tips", JournalCategories.Default(JournalCategories.Build(null, null, null, false, L), null, null));

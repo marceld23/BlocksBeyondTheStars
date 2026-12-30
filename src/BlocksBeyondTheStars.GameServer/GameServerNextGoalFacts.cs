@@ -56,7 +56,10 @@ public sealed partial class GameServer
 
     private void ReadHeldMissions(PlayerSession s, NextGoalFacts facts, bool onWorld)
     {
-        var pool = new MaterialPool(_content, s.State, ShipOf(s));
+        var ship = ShipOf(s);
+        var here = new MaterialPool(_content, s.State, ship);
+        var carried = MaterialPool.WithoutHold(_content, s.State);
+        var withHold = MaterialPool.WithParkedHold(_content, s.State, ship);
         foreach (var held in s.State.Missions)
         {
             if (held.Status is not (MissionStatus.Active or MissionStatus.Completed) || GetMissionDef(held.MissionId) is not { } def)
@@ -64,38 +67,55 @@ public sealed partial class GameServer
                 continue;
             }
 
-            int open = OpenObjectiveOf(def, held, pool, out int have);
+            // A board or a person away from the ship takes only what the player has on them.
+            var place = HandInPlaceOf(s, def, held, onWorld);
+            bool onFoot = place.At.Length > 0 && !place.InShip;
+            int open = OpenObjectiveOf(def, held, onFoot ? carried : here, onFoot ? withHold : null, out int have, out bool inHold);
             if (open < 0)
             {
-                var (at, spot, village) = HandInPlaceOf(s, def, onWorld);
-                facts.Missions.Add(new GoalMission(def.Id, MissionTitleFor(s, def), true, HandInAt: at, Spot: spot, SpotName: village));
+                facts.Missions.Add(new GoalMission(def.Id, MissionTitleFor(s, def), true, HandInAt: place.At, HandInHere: place.Here,
+                    Spot: place.Spot, SpotName: place.Village));
             }
-            else if (MissionPossible(s, def, onWorld))
+            else if (inHold || MissionPossible(s, def, onWorld))
             {
                 var objective = def.Objectives[open];
                 facts.Missions.Add(new GoalMission(def.Id, MissionTitleFor(s, def), false, objective.Type,
-                    ObjectiveTextFor(s.Locale, objective), have, objective.Required));
+                    ObjectiveTextFor(s.Locale, objective), have, objective.Required, HandInHere: place.Here, InHold: inHold));
             }
         }
     }
 
-    /// <summary>The first objective that is not done, or -1 when only the hand-in is missing.</summary>
-    private int OpenObjectiveOf(MissionDefinition def, MissionProgress held, MaterialPool pool, out int have)
+    /// <summary>The first objective that is not done, or -1 when only the hand-in is missing. Goods the ship's hold has
+    /// (<paramref name="withHold"/>) are fetched last: <paramref name="inHold"/>.</summary>
+    private int OpenObjectiveOf(MissionDefinition def, MissionProgress held, MaterialPool pool, MaterialPool? withHold, out int have, out bool inHold)
     {
+        int fetch = -1;
+        int carried = 0;
+        inHold = false;
         for (int i = 0; i < def.Objectives.Count; i++)
         {
             var o = def.Objectives[i];
-            have = o.Type is MissionObjectiveType.Collect or MissionObjectiveType.Deliver
-                ? pool.Count(ObjectiveAmount(def, o))
-                : i < held.ObjectiveProgress.Count ? held.ObjectiveProgress[i] : 0;
-            if (have < o.Required)
+            bool goods = o.Type is MissionObjectiveType.Collect or MissionObjectiveType.Deliver;
+            have = goods ? pool.Count(ObjectiveAmount(def, o)) : i < held.ObjectiveProgress.Count ? held.ObjectiveProgress[i] : 0;
+            if (have >= o.Required)
+            {
+                continue;
+            }
+
+            if (!goods || withHold is null || withHold.Count(ObjectiveAmount(def, o)) < o.Required)
             {
                 return i;
             }
+
+            if (fetch < 0)
+            {
+                (fetch, carried) = (i, have);
+            }
         }
 
-        have = 0;
-        return -1;
+        have = carried;
+        inHold = fetch >= 0;
+        return fetch;
     }
 
     /// <summary>Whether the open part of a mission can be done from here: what it asks for exists on this world and by these
@@ -104,12 +124,14 @@ public sealed partial class GameServer
     {
         foreach (var o in def.Objectives)
         {
-            bool ofThisWorld = (o.Type == MissionObjectiveType.Defeat && o.Target == DefeatTargetCamp)
-                               || (o.Type == MissionObjectiveType.Scan && o.Target is "creature:hostile" or "monument:any");
-            if ((ofThisWorld && !onWorld)
-                || (o.Type == MissionObjectiveType.Defeat && o.Target == DefeatTargetShip && !BanditShipsAllowed)
-                || (o.Type == MissionObjectiveType.Defeat && o.Target == DefeatTargetBandit && !BanditsActive)
-                || (o.Type == MissionObjectiveType.Mine && !CanBreak(s, o.Target)))
+            bool possible = o.Type switch
+            {
+                MissionObjectiveType.Defeat => FightPossible(s, def, o.Target, onWorld),
+                MissionObjectiveType.Scan => onWorld || o.Target is not ("creature:hostile" or "monument:any"),
+                MissionObjectiveType.Mine => CanBreak(s, o.Target),
+                _ => true,
+            };
+            if (!possible)
             {
                 return false;
             }
@@ -117,6 +139,20 @@ public sealed partial class GameServer
 
         return ChainStepFeasible(def);
     }
+
+    /// <summary>Whether the enemy of a mission can be met from here. A camp bounty counts only for its own camp (a chain's "clear
+    /// a camp" for any), a wanted robber hides near the town that looks for them, and scouts come to the player's own base.</summary>
+    private bool FightPossible(PlayerSession s, MissionDefinition def, string target, bool onWorld) => target switch
+    {
+        DefeatTargetCamp => onWorld && (!TryCampBountyKey(def.Id, out var key) || _banditCamps.Any(c => c.Key == key && !c.Cleared)),
+        ArrestRules.WantedTarget => onWorld && PoliceMissionIds.TryParse(def.Id, out var wanted) && PoliceSettlement(wanted.Place) is not null,
+        DefeatTargetScout => onWorld && OwnsBaseHere(s),
+        DefeatTargetShip => BanditShipsAllowed,
+        DefeatTargetBandit => BanditsActive,
+        _ => true,
+    };
+
+    private bool OwnsBaseHere(PlayerSession s) => _bases.Any(b => b.OwnerId == s.State.PlayerId && b.Planet == _world.LocationId);
 
     /// <summary>Whether the player carries (or has aboard) a tool that breaks the block.</summary>
     private bool CanBreak(PlayerSession s, string blockKey)
@@ -162,34 +198,6 @@ public sealed partial class GameServer
         return _content.GetBlock(key) is { } block ? LocalizedName(locale, block.NameKey, key) : string.Empty;
     }
 
-    /// <summary>Where a finished mission is handed in, by the rules of <see cref="HandleTurnInMission"/>; empty = in the Missions
-    /// tab, anywhere.</summary>
-    private (string At, Vector3f? Spot, string Village) HandInPlaceOf(PlayerSession s, MissionDefinition def, bool onWorld)
-    {
-        string Word(string key) => Localize(s.Locale, NextGoalRules.Prefix + "place." + key);
-        if (def.Id.StartsWith(SettlementKeyPrefix, StringComparison.Ordinal))
-        {
-            var town = onWorld ? _settlements.Find(x => def.Id.StartsWith(SettlementPlaceKey(x) + "_", StringComparison.Ordinal)) : null;
-            return town is null
-                ? (Word("board"), null, string.Empty)
-                : (Word("village").Replace("{0}", SettlementNameFor(town, s.Locale)), SettlementMiddle(town), SettlementNameFor(town, s.Locale));
-        }
-
-        if (IsWishMission(def.Id))
-        {
-            string village = WishPlaceOf(s.State, def.Id).Name;
-            return (village.Length > 0 ? def.GiverName + ", " + village : def.GiverName, null, string.Empty);
-        }
-
-        string at = def.Id.StartsWith("station_", StringComparison.Ordinal) ? Word("station")
-            : IsBaseMission(def.Id) ? Word("base")
-            : IsShipBoardMission(def.Id) ? Word("ship")
-            : !IsChainMission(def) || MissionChains.SurfaceOf(def) == MissionChains.SurfaceRadio ? string.Empty
-            : MissionChains.SurfaceOf(def) == MissionChains.SurfaceBoard ? Word("board")
-            : def.GiverName.Length > 0 ? def.GiverName : Word("person");
-        return (at, null, string.Empty);
-    }
-
     private static Vector3f SettlementMiddle(SettlementInstance town)
         => new((town.Min.X + town.Max.X) * 0.5f, town.GroundY + 1, (town.Min.Z + town.Max.Z) * 0.5f);
 
@@ -211,8 +219,7 @@ public sealed partial class GameServer
     /// the station the player is on.</summary>
     private void ReadVillage(PlayerSession s, NextGoalFacts facts, bool onWorld)
     {
-        facts.StationBoard = _boardedStation.TryGetValue(s.State.PlayerId, out var stationId)
-                             && _stationsById.TryGetValue(stationId, out var station) && station.Markers.Any(m => m.Type == "mission_board");
+        facts.StationBoard = StationWithBoard(s) is not null;
         if (!onWorld)
         {
             return;
@@ -227,7 +234,7 @@ public sealed partial class GameServer
             }
 
             // Standing in it counts as new: the goal stays until they leave or take a mission.
-            bool isNew = PlayerInSettlement(s.State, town) || !MapShowsSettlement(s, town);
+            bool isNew = PlayerInSettlement(s.State, town) || !KnowsVillage(s.State, SettlementPlaceKey(town));
             double away = WrapDistSq(s.State.Position, SettlementMiddle(town));
             if (facts.Village is { } best && (best.New != isNew ? best.New : away >= nearest))
             {
@@ -236,6 +243,33 @@ public sealed partial class GameServer
 
             nearest = away;
             facts.Village = new GoalVillage(SettlementPlaceKey(town), SettlementNameFor(town, s.Locale), SettlementMiddle(town), isNew);
+        }
+    }
+
+    /// <summary>The milestone of a village the player was in (<see cref="SettlementPlaceKey"/> behind it).</summary>
+    private const string VillageSeenPrefix = "village:";
+
+    /// <summary>Whether the player was ever in the village. Seeing it from afar is not enough. A save from before the milestone
+    /// tells it by the people met there and the missions taken.</summary>
+    private static bool KnowsVillage(PlayerState p, string placeKey)
+        => p.Milestones.Contains(VillageSeenPrefix + placeKey)
+           || p.NpcMemory.Keys.Any(k => PlaceOfNpcKey(k) == placeKey)
+           || p.Missions.Any(m => m.MissionId.StartsWith(placeKey + "_", StringComparison.Ordinal));
+
+    /// <summary>1 Hz, whatever the line shows: the villages the player walks into.</summary>
+    private void NoteVillageEntered(PlayerSession s)
+    {
+        if (!string.Equals(_worlds.Active?.LocationId, s.CurrentLocationId, StringComparison.Ordinal) || !OnFoot(s) || s.OtherSide)
+        {
+            return;
+        }
+
+        foreach (var town in _settlements)
+        {
+            if (PlayerInSettlement(s.State, town))
+            {
+                s.State.Milestones.Add(VillageSeenPrefix + SettlementPlaceKey(town));
+            }
         }
     }
 
@@ -299,7 +333,8 @@ public sealed partial class GameServer
             if (recipe.Outputs.Count == 0 || recipe.Inputs.Count == 0 || recipe.Station is CraftingStation.Market or CraftingStation.Factory
                 || (!string.IsNullOrEmpty(recipe.RequiredBlueprint) && !p.UnlockedBlueprints.Contains(recipe.RequiredBlueprint))
                 || _content.GetItem(recipe.Outputs[0].Item) is not { } item || BetterAt(s, item) is not { } rank || rank >= bestRank
-                || CraftPlaceOf(s, recipe.Station) is not { } place || !(place.Aboard ? aboard : here).Has(recipe.Inputs))
+                || !(aboard.Has(recipe.Inputs) || here.Has(recipe.Inputs)) // before the look around for a bench
+                || CraftPlaceOf(s, recipe) is not { } place || !(place.Aboard ? aboard : here).Has(recipe.Inputs))
             {
                 continue;
             }
@@ -311,9 +346,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>Where the player can use a station: in the hand (no name), in their own ship, or at the block they stand at. Null
-    /// when they have none.</summary>
-    private (string Name, bool Aboard)? CraftPlaceOf(PlayerSession s, CraftingStation station)
+    /// when they have none. A goal the line already shows stays when they walk away from the block.</summary>
+    private (string Name, bool Aboard)? CraftPlaceOf(PlayerSession s, RecipeDefinition recipe)
     {
+        var station = recipe.Station;
         if (station == CraftingStation.Hand)
         {
             return (string.Empty, false);
@@ -325,7 +361,9 @@ public sealed partial class GameServer
             return (Localize(s.Locale, NextGoalRules.Prefix + "place.in_ship").Replace("{0}", name), true);
         }
 
-        return StationAvailable(s.State, ShipOf(s), station) && StationBlockFor(station) is { } block
+        bool shown = s.Story.NextGoal.Goal?.Id == NextGoalRules.CraftId(recipe.Key) && s.Story.NextGoal.Place == s.CurrentLocationId
+                     && !InSpace(s.State.PlayerId);
+        return StationBlockFor(station) is { } block && (shown || StationAvailable(s.State, ShipOf(s), station))
             ? (LocalizedName(s.Locale, _content.GetBlock(block)?.NameKey, block), false)
             : null;
     }
@@ -333,7 +371,8 @@ public sealed partial class GameServer
     // ---------------- Places to fly to ----------------
 
     /// <summary>The nearest world of this star system the player never landed on; when there is none, the nearest star system
-    /// they were never in and can reach — or the jump generator that takes them there.</summary>
+    /// they were never in and can reach — or the jump generator that takes them there, first its blueprint. A pilot who arrived by
+    /// a jump has not landed on the world below yet.</summary>
     private void ReadPlacesToFlyTo(PlayerSession s, NextGoalFacts facts)
     {
         var from = ResolveLocationHostBody(s.CurrentLocationId);
@@ -343,9 +382,10 @@ public sealed partial class GameServer
             return;
         }
 
+        bool flies = InSpace(s.State.PlayerId);
         var world = IsGuardianSystemLocation(from.Id) ? null : home.Bodies
             .Where(b => b.Kind is CelestialKind.Planet or CelestialKind.Moon or CelestialKind.AsteroidField && !string.IsNullOrEmpty(b.PlanetType)
-                        && b.Id != s.CurrentLocationId && !s.State.LandedBodies.Contains(b.Id))
+                        && (flies || b.Id != s.CurrentLocationId) && !s.State.LandedBodies.Contains(b.Id))
             .OrderBy(b => b.Kind == CelestialKind.AsteroidField) // a ground to stand on first
             .ThenBy(b => Apart(b.SystemX - from.SystemX, b.SystemZ - from.SystemZ)).FirstOrDefault();
         if (world is not null)
@@ -365,7 +405,27 @@ public sealed partial class GameServer
         }
 
         facts.NeedsJumpGenerator = !jumps;
+        facts.JumpBlueprint = jumps ? null : FirstMissingBlueprint(s, _content.GetShipModule("jump_generator")?.RequiredBlueprint);
 
         static double Apart(float x, float y) => ((double)x * x) + ((double)y * y);
+    }
+
+    /// <summary>What to research first on the way to a blueprint: the first one of its chain the player lacks, or null.</summary>
+    private GoalThing? FirstMissingBlueprint(PlayerSession s, string? key)
+    {
+        if (string.IsNullOrEmpty(key) || s.State.UnlockedBlueprints.Contains(key) || !_content.Blueprints.TryGetValue(key, out var bp))
+        {
+            return null;
+        }
+
+        foreach (string before in bp.Prerequisites)
+        {
+            if (FirstMissingBlueprint(s, before) is { } first)
+            {
+                return first;
+            }
+        }
+
+        return BlueprintHiddenFor(s, bp) ? null : new GoalThing(bp.Key, LocalizedName(s.Locale, bp.NameKey, bp.Key));
     }
 }

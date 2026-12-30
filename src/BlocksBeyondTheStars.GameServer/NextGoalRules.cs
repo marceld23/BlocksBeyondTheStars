@@ -20,10 +20,13 @@ internal readonly record struct NextGoal(NextGoalRank Rank, string Id, string Ke
 /// <summary>How important a goal is; the lowest value wins.</summary>
 internal enum NextGoalRank
 {
+    /// <summary>On the other side of a rune gate nothing else can be done.</summary>
+    OtherSide,
+
     /// <summary>The training waits for the player to stand on a world again.</summary>
     Training,
 
-    /// <summary>Only the reward is missing.</summary>
+    /// <summary>Only the reward is missing, and it can be fetched here.</summary>
     HandIn,
 
     /// <summary>A job the player took on.</summary>
@@ -41,6 +44,9 @@ internal enum NextGoalRank
 
     /// <summary>A mission board the player stands near, or in a village they do not know yet.</summary>
     Board,
+
+    /// <summary>A finished mission for a place the player has to fly to.</summary>
+    HandInAway,
     World,
     System,
 
@@ -52,14 +58,16 @@ internal enum NextGoalRank
 }
 
 /// <summary>An accepted mission as the goal rules read it: its first open objective, and whether it can be done here at all is
-/// already settled (a mission that cannot is not in the list).</summary>
+/// already settled (a mission that cannot is not in the list). <paramref name="HandInHere"/>: no flight to another world or a
+/// station first; <paramref name="InHold"/>: everything is there, but in the ship's hold.</summary>
 internal readonly record struct GoalMission(string Id, string Title, bool Ready, MissionObjectiveType Type = MissionObjectiveType.Collect,
-    string What = "", int Have = 0, int Need = 0, string HandInAt = "", Vector3f? Spot = null, string SpotName = "");
+    string What = "", int Have = 0, int Need = 0, string HandInAt = "", bool HandInHere = true, bool InHold = false, Vector3f? Spot = null,
+    string SpotName = "");
 
 /// <summary>Something with a name.</summary>
 internal readonly record struct GoalThing(string Id, string Name);
 
-/// <summary>A village with a mission board.</summary>
+/// <summary>A village with a mission board; <paramref name="New"/> = the player was never in it, or is in it now.</summary>
 internal readonly record struct GoalVillage(string Id, string Name, Vector3f Spot, bool New);
 
 /// <summary>What the player really has and can do right now. Everything in it is possible for this player, in this world.</summary>
@@ -91,6 +99,9 @@ internal sealed class NextGoalFacts
 
     public bool NeedsJumpGenerator { get; set; }
 
+    /// <summary>What to research first for the jump generator; null when its blueprint is known.</summary>
+    public GoalThing? JumpBlueprint { get; set; }
+
     public bool MayFoundBase { get; set; }
 }
 
@@ -113,6 +124,7 @@ internal static class NextGoalRules
     internal const string MissionMineKey = Prefix + "mission_mine";
     internal const string MissionGetKey = Prefix + "mission_get";
     internal const string MissionOtherKey = Prefix + "mission_other";
+    internal const string MissionFromHoldKey = Prefix + "mission_from_hold";
     internal const string OfferKey = Prefix + "take_mission";
     internal const string BlueprintKey = Prefix + "blueprint";
     internal const string CraftKey = Prefix + "craft";
@@ -123,7 +135,11 @@ internal static class NextGoalRules
     internal const string WorldKey = Prefix + "world";
     internal const string SystemKey = Prefix + "system";
     internal const string JumpGeneratorKey = Prefix + "jump_generator";
+    internal const string JumpBlueprintKey = Prefix + "jump_blueprint";
     internal const string FreeKey = Prefix + "free";
+
+    /// <summary>What the crossing said: the server refuses everything else there.</summary>
+    internal const string OtherSideKey = "srv.otherside.crossed";
 
     internal const string FallenWaitKey = Prefix + "fallen_wait";
     internal const string FallenSoonKey = Prefix + "fallen_soon";
@@ -135,10 +151,16 @@ internal static class NextGoalRules
     /// <summary>Every text the objective line can show for a goal.</summary>
     internal static readonly string[] AllKeys =
     {
-        TrainingKey, CourseKey, CourseBlueprintKey, HandInKey, HandInMenuKey, MissionMineKey, MissionGetKey, MissionOtherKey, OfferKey,
-        BlueprintKey, CraftKey, CraftHandKey, HomeKey, VillageKey, StationKey, WorldKey, SystemKey, JumpGeneratorKey, FreeKey, FallenWaitKey,
-        FallenSoonKey, FallenShipKey, MarkerKey,
+        TrainingKey, CourseKey, CourseBlueprintKey, HandInKey, HandInMenuKey, MissionMineKey, MissionGetKey, MissionOtherKey, MissionFromHoldKey,
+        OfferKey, BlueprintKey, CraftKey, CraftHandKey, HomeKey, VillageKey, StationKey, WorldKey, SystemKey, JumpGeneratorKey, JumpBlueprintKey,
+        FreeKey, OtherSideKey, FallenWaitKey, FallenSoonKey, FallenShipKey, MarkerKey,
     };
+
+    /// <summary>The only goal on the other side of a rune gate.</summary>
+    internal static readonly NextGoal[] OtherSideGoals = { new(NextGoalRank.OtherSide, "other_side", OtherSideKey) };
+
+    /// <summary>The id of the goal to craft a recipe.</summary>
+    internal static string CraftId(string recipe) => "craft:" + recipe;
 
     /// <summary>How long a goal stays before a more important one may take the line. A goal that is done or no longer possible
     /// goes at once.</summary>
@@ -177,6 +199,10 @@ internal static class NextGoalRules
         {
             goals.Add(new NextGoal(NextGoalRank.System, "system:" + system.Id, SystemKey, system.Name));
         }
+        else if (facts.JumpBlueprint is { } plan)
+        {
+            goals.Add(new NextGoal(NextGoalRank.System, "jump_blueprint:" + plan.Id, JumpBlueprintKey, plan.Name));
+        }
         else if (facts.NeedsJumpGenerator)
         {
             goals.Add(new NextGoal(NextGoalRank.System, "jump_generator", JumpGeneratorKey));
@@ -203,8 +229,8 @@ internal static class NextGoalRules
         if (facts.Craft is { } craft)
         {
             goals.Add(facts.CraftAt.Length > 0
-                ? new NextGoal(NextGoalRank.Craft, "craft:" + craft.Id, CraftKey, Pack(craft.Name, facts.CraftAt))
-                : new NextGoal(NextGoalRank.Craft, "craft:" + craft.Id, CraftHandKey, craft.Name));
+                ? new NextGoal(NextGoalRank.Craft, CraftId(craft.Id), CraftKey, Pack(craft.Name, facts.CraftAt))
+                : new NextGoal(NextGoalRank.Craft, CraftId(craft.Id), CraftHandKey, craft.Name));
         }
 
         if (facts.StationBoard)
@@ -225,17 +251,20 @@ internal static class NextGoalRules
         if (m.Ready)
         {
             return m.HandInAt.Length > 0
-                ? new NextGoal(NextGoalRank.HandIn, id, HandInKey, Pack(m.Title, m.HandInAt), Spot: m.Spot, SpotName: m.SpotName)
+                ? new NextGoal(m.HandInHere ? NextGoalRank.HandIn : NextGoalRank.HandInAway, id, HandInKey, Pack(m.Title, m.HandInAt),
+                    Spot: m.Spot, SpotName: m.SpotName)
                 : new NextGoal(NextGoalRank.HandIn, id, HandInMenuKey, m.Title);
         }
 
         string key = m.Type switch
         {
+            _ when m.InHold => MissionFromHoldKey,
             MissionObjectiveType.Mine => MissionMineKey,
             MissionObjectiveType.Collect or MissionObjectiveType.Deliver => MissionGetKey,
             _ => MissionOtherKey,
         };
-        return new NextGoal(NextGoalRank.Mission, id, key, Pack(m.Title, m.What), m.Need > 1 ? m.Have : 0, m.Need > 1 ? m.Need : 0);
+        return new NextGoal(m.InHold && !m.HandInHere ? NextGoalRank.HandInAway : NextGoalRank.Mission, id, key, Pack(m.Title, m.What),
+            m.Need > 1 ? m.Have : 0, m.Need > 1 ? m.Need : 0);
     }
 
     private static string Pack(string first, string second) => first + LineText.ArgSeparator + second;

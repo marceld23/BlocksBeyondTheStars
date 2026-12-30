@@ -72,6 +72,22 @@ public sealed class NextGoalClientTests
         var actions = JournalPackPage.MissionActions(mission);
         Assert.Equal(new[] { StoryPackActions.SkipChapter, StoryPackActions.ShowHint }, actions.Select(a => a.Action));
         Assert.Equal("m.1", actions[1].StepId);
+
+        // While the story waits its step is not on the line, but it still runs: the help stays.
+        mission.Steps[0].OnChip = false;
+        Assert.Equal(StoryPackActions.ShowHint, JournalPackPage.MissionActions(mission)[^1].Action);
+        Assert.Contains("if (step.State == StoryChapterStates.Active)", Script("CraftingTechShipUI.Journal.cs"));
+        mission.Steps[0].State = StoryChapterStates.Upcoming;
+        Assert.Single(JournalPackPage.MissionActions(mission));
+    }
+
+    /// <summary>An unread line folded into its tab would keep the hint behind it: the button opens it, and a hint asked for again
+    /// is queued only once (<see cref="VegaLineQueueTests"/>).</summary>
+    [Fact]
+    public void TheButton_OpensTheFoldedLine()
+    {
+        Assert.Contains("Game.Views.Vega.OpenFoldedLine();", Script("CraftingTechShipUI.Journal.cs"));
+        Assert.Contains("_queue.EnqueueOnce(line, _current.Length > 0 ? _currentKey : string.Empty, Now);", Script("VegaPanel.cs"));
     }
 
     /// <summary>The whole way: the server names the hint of the first lesson, the button asks for it, VEGA says it — as often as
@@ -106,5 +122,17 @@ public sealed class NextGoalClientTests
         Assert.Contains("vega.ObjectiveLine()", line);
         Assert.DoesNotContain("AddButton", line); // nothing a pad could stop at or a finger could hit
         Assert.Contains("MenuGoalLine.Add(root, Game, TitleY, TitleH);", Script("CraftingTechShipUI.cs"));
+        Assert.Contains("if (_menu != null && !_menu.enabled)", line); // a closed menu builds no text
+    }
+
+    /// <summary>The hints switch clears the HUD; the menu the player opens on purpose still says what to do.</summary>
+    [Fact]
+    public void WithTheHintsOff_TheMenuStillNamesTheGoal()
+    {
+        string panel = Script("VegaPanel.cs");
+        string body = panel[panel.IndexOf("public string ObjectiveLine()", StringComparison.Ordinal)..];
+        body = body[..body.IndexOf(';', StringComparison.Ordinal)];
+        Assert.Contains("!string.IsNullOrEmpty(_objectiveKey)", body);
+        Assert.DoesNotContain("ObjectiveShown", body);
     }
 }

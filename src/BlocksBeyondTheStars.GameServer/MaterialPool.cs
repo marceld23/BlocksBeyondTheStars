@@ -43,6 +43,11 @@ public sealed class MaterialPool
     public static MaterialPool WithoutEquipment(GameContent content, PlayerState player, ShipState ship)
         => new(content, player.Inventory, player.AboardShip ? ship.Cargo : null, equipment: null);
 
+    /// <summary>#4839: what the player has on them, the worn gear included — what a mission board away from the ship takes, also
+    /// asked while they are still aboard.</summary>
+    public static MaterialPool WithoutHold(GameContent content, PlayerState player)
+        => new(content, player.Inventory, cargo: null, player.Equipment);
+
     /// <summary>
     /// #3503: a pool over a scratch inventory nobody holds — whatever is added to it is gone once it is dropped. Mining in
     /// observer / admin mode breaks the block through the normal path with this pool, so the moderation lever yields no items.

@@ -24,10 +24,11 @@ namespace BlocksBeyondTheStars.Tests;
 /// #4839: a player always knows what to do next. The walk goes through every state of a world — each part of the training, each
 /// chapter of the story, the wait before "The Guardian", the finale and the time after it, no story at all — in every world mode,
 /// for a player on foot, one in space and one on a station, in a world without a village. It fails when a state has no
-/// goal, when the goal has no English or German text, or when the goal cannot be done there. The order and the holding have tests
-/// of their own in <see cref="NextGoalRulesTests"/>.
+/// goal, when the goal has no English or German text, or when the player could not follow it there (<see cref="AssertPossible"/>).
+/// Nobody in the walk holds a mission: where missions are handed in, their goods, their enemies, the other side of a gate, villages
+/// and jumps have a test each in <c>NextGoalTests.Places.cs</c>; the order and the holding in <see cref="NextGoalRulesTests"/>.
 /// </summary>
-public sealed class NextGoalTests : IDisposable
+public sealed partial class NextGoalTests : IDisposable
 {
     private const string V = StoryRegistry.DefaultStoryId;
     private const string T = SvGameServer.OfficialTutorialPackId;
@@ -170,7 +171,7 @@ public sealed class NextGoalTests : IDisposable
         bool possible = goal.Key switch
         {
             NextGoalRules.WorldKey => server.Galaxy.Systems.SelectMany(s => s.Bodies).Single(b => b.Id == what) is var body
-                && server.RulesForTest.FreeSpaceFlight && body.Id != p.CurrentLocationId && !p.State.LandedBodies.Contains(body.Id) && (here.Length == 0 || body.SystemId == here),
+                && server.RulesForTest.FreeSpaceFlight && (body.Id != p.CurrentLocationId || server.InSpace(Id(p))) && !p.State.LandedBodies.Contains(body.Id) && (here.Length == 0 || body.SystemId == here),
             NextGoalRules.SystemKey => here.Length == 0 || server.HasJumpLaneForTest(here, what),
             NextGoalRules.BlueprintKey => !p.State.UnlockedBlueprints.Contains(what) && _content.Blueprints[what].KnowledgeCost <= p.State.KnowledgePoints,
             NextGoalRules.CraftKey or NextGoalRules.CraftHandKey => _content.Recipes[what] is var recipe
@@ -180,7 +181,10 @@ public sealed class NextGoalTests : IDisposable
             NextGoalRules.OfferKey => server.MissionDefForTest(what) is not null && p.State.Missions.All(m => m.MissionId != what),
             NextGoalRules.TrainingKey => server.InSpace(Id(p)),
             NextGoalRules.FreeKey => goal.Id == "free",
-            NextGoalRules.HomeKey or NextGoalRules.JumpGeneratorKey => true, // both can be built in every world
+            NextGoalRules.JumpBlueprintKey => !p.State.UnlockedBlueprints.Contains(what)
+                && _content.Blueprints[what].Prerequisites.All(p.State.UnlockedBlueprints.Contains),
+            NextGoalRules.JumpGeneratorKey => p.State.UnlockedBlueprints.Contains("jump_generator"),
+            NextGoalRules.HomeKey => true, // a base core has no blueprint
             _ => p.State.Missions.Any(m => m.MissionId == what),
         };
         Assert.True(possible, $"{state}: the goal {goal.Key} ({goal.Id}) cannot be done here");
@@ -200,23 +204,25 @@ public sealed class NextGoalTests : IDisposable
         return modes;
     }
 
+    private static void ApplyMode(ServerConfig c, string mode)
+    {
+        if (mode == "peaceful")
+        {
+            c.Rules.PlanetEnemies = AlienActivity.Off;
+            c.Rules.Bandits = AlienActivity.Off;
+            c.Rules.SpaceCombat = SpaceCombatMode.Off;
+        }
+        else
+        {
+            WorldModes.Apply(c.Rules, mode, WorldModes.Explorer);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public void EveryChapterOfTheStory_AndAWorldWithoutOne_AlwaysHaveAGoal(string mode)
     {
-        var (server, _) = World("walk_" + mode, c =>
-        {
-            if (mode == "peaceful")
-            {
-                c.Rules.PlanetEnemies = AlienActivity.Off;
-                c.Rules.Bandits = AlienActivity.Off;
-                c.Rules.SpaceCombat = SpaceCombatMode.Off;
-            }
-            else
-            {
-                WorldModes.Apply(c.Rules, mode, WorldModes.Explorer);
-            }
-        });
+        var (server, _) = World("walk_" + mode, c => ApplyMode(c, mode));
         var players = new List<(string Where, PlayerSession Who)>
         {
             ("on foot", Join(server, 1, "Ann")), ("in space", Join(server, 2, "Ben")), ("on a station", Join(server, 3, "Cleo")),
@@ -260,13 +266,12 @@ public sealed class NextGoalTests : IDisposable
     /// <summary>Every part of the training and the gaps between them, with a flight in the walking lesson; then every
     /// course, and the moment after the training.</summary>
     [Theory]
-    [InlineData(WorldModes.Explorer)]
-    [InlineData(WorldModes.Sandbox)]
+    [MemberData(nameof(Modes))]
     public void EveryPartOfTheTraining_HasAGoal_AlsoInTheAir(string mode)
     {
         var (server, _) = World("training_" + mode, c =>
         {
-            WorldModes.Apply(c.Rules, mode, WorldModes.Explorer);
+            ApplyMode(c, mode);
             c.Rules.TutorialPolicy = new GameRules().TutorialPolicy;
         });
         var p = Join(server, 1, "Rookie");
@@ -300,6 +305,36 @@ public sealed class NextGoalTests : IDisposable
                 server.TickStoryPacksForTest(p);
             }
         }
+    }
+
+    /// <summary>The Journal's "Switch off" in the middle of a lesson: the lesson leaves the line, a goal takes it.</summary>
+    [Theory]
+    [InlineData(V)]
+    [InlineData(StoryRegistry.NoneStoryId)]
+    public void ATrainingSwitchedOffMidway_LeavesAGoal(string story)
+    {
+        var (server, _) = World("off_midway_" + story, c =>
+        {
+            c.Rules.StoryId = story;
+            c.Rules.TutorialPolicy = new GameRules().TutorialPolicy;
+        });
+        var p = Join(server, 1, "Rookie");
+        for (int i = 0; i < 6; i++)
+        {
+            SkipStepOnTheLine(server, p);
+            server.TickStoryPacksForTest(p);
+        }
+
+        Assert.NotNull(server.ChipStepForTest(p, T));
+        Assert.DoesNotContain(StoryPackKeys.Done(T), p.State.Milestones);
+        Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.OptOut });
+        server.TickStoryPacksForTest(p);
+        Assert.Null(server.ChipStepForTest(p, T));
+        AssertHasGoal(server, p, "training switched off midway");
+        Assert.NotEqual(ObjectiveSources.Tutorial, server.ObjectiveSourceForTest(Id(p)));
+        server.EnterSpace(Id(p), skipLaunch: true);
+        AssertHasGoal(server, p, "training switched off midway, in space");
+        Assert.NotEqual(NextGoalRules.TrainingKey, Key(server, p)); // nothing waits any more
     }
 
     /// <summary>A course that waits for another one says which: before, it had no step on the line and the player read nothing
@@ -541,6 +576,9 @@ public sealed class NextGoalTests : IDisposable
     [InlineData(NextGoalRules.CourseBlueprintKey, "ui.tab.tech")]
     [InlineData(NextGoalRules.BlueprintKey, "ui.tab.tech")]
     [InlineData(NextGoalRules.CraftHandKey, "ui.crafting.title")]
+    [InlineData(NextGoalRules.HomeKey, "ui.crafting.title")]
+    [InlineData(NextGoalRules.JumpBlueprintKey, "ui.tab.tech")]
+    [InlineData(NextGoalRules.JumpGeneratorKey, "ui.tab.ship")]
     public void APathThroughTheMenu_UsesTheNamesOfTheTabs(string key, params string[] tabs)
     {
         Assert.All(tabs, tab => Assert.Contains($"→ “{En.Value[tab]}”", En.Value[key], StringComparison.Ordinal));

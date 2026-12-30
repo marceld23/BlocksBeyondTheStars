@@ -9,8 +9,8 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The current goal in the head of the Tab menu (#4839): the objective line of the HUD, which the menu covers, at a place of
     /// its own in the title row — between "Ship Interface" and the credits, on every tab. It is text only: nothing to click, no
-    /// stop for the pad, and it takes no touch from anything. It says what the HUD says, and is empty when the player hides the
-    /// objective there.
+    /// stop for the pad, and it takes no touch from anything. It says what the HUD says, also when the player turned the VEGA hints off
+    /// and the HUD is empty.
     /// </summary>
     public sealed class MenuGoalLine : MonoBehaviour
     {
@@ -23,6 +23,7 @@ namespace BlocksBeyondTheStars.Client
         private GameBootstrap _game;
         private Text _text;
         private Image _back;
+        private Canvas _menu;
         private float _lookAt;
 
         public static void Add(Transform root, GameBootstrap game, float y, float height)
@@ -35,13 +36,17 @@ namespace BlocksBeyondTheStars.Client
             line._game = game;
             line._text = text;
             line._back = back;
+            line._menu = root.GetComponentInParent<Canvas>(true);
             line.Show();
         }
 
-        private void OnEnable() => _lookAt = 0f; // the menu opens with the goal of this moment
-
         private void Update()
         {
+            if (_menu != null && !_menu.enabled)
+            {
+                return; // the closed menu only switches its canvas off
+            }
+
             if (Time.unscaledTime >= _lookAt)
             {
                 _lookAt = Time.unscaledTime + LookEverySeconds;

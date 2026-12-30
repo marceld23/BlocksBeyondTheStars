@@ -66,6 +66,22 @@ public sealed class VegaLineQueueTests
         Assert.Equal(new[] { "beat1", "step1", "step2", "beat2", "step3", "hint1", "lesson1", "hint2" }, Keys(q));
     }
 
+    /// <summary>#4839: "Show hint again" pressed five times is one hint to page through, not five.</summary>
+    [Fact]
+    public void AStepLineSaidAgain_WaitsOnlyOnce_AndNotAtAllWhileItIsOnTheScreen()
+    {
+        var q = new VegaLineQueue();
+        q.Enqueue(Line("tip"), VegaLineClass.Hint, 0);
+        for (int i = 0; i < 5; i++)
+        {
+            Assert.True(q.EnqueueOnce(Line("hint", Tutorial), "other", i));
+        }
+
+        Assert.Equal(new[] { "hint", "tip" }, Keys(q)); // still ahead of the tips
+        Assert.False(q.EnqueueOnce(Line("hint", Tutorial), "hint", 9));
+        Assert.Equal(new[] { "tip" }, Keys(q));
+    }
+
     [Fact]
     public void WithoutAStepLine_EverythingKeepsItsArrivalOrder()
     {

@@ -529,7 +529,15 @@ namespace BlocksBeyondTheStars.Client
 
                 // Prologue pages (Kind 4, #754) ride the normal queue with a flag — same panel, same
                 // paging, plus the dim + the skip (Esc, pad cancel, the skip pill) while one is showing.
-                _queue.Enqueue(new VegaQueuedLine(text, m.Kind == 4, m.LineKey, m.PackId, choices, m.Speaker, m.SpeakerName), lineClass, Now); // #3394: who speaks
+                var line = new VegaQueuedLine(text, m.Kind == 4, m.LineKey, m.PackId, choices, m.Speaker, m.SpeakerName); // #3394: who speaks
+                if (lineClass == VegaLineClass.Step && string.IsNullOrEmpty(m.LineArg))
+                {
+                    _queue.EnqueueOnce(line, _current.Length > 0 ? _currentKey : string.Empty, Now);
+                }
+                else
+                {
+                    _queue.Enqueue(line, lineClass, Now);
+                }
             }
 
             Refresh();
@@ -570,10 +578,10 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>#4839: the objective in one line, count included, for the head of the Tab menu; empty when the chip shows
-        /// none.</summary>
+        /// <summary>#4839: the objective in one line, count included, for the head of the Tab menu — also with the VEGA hints off,
+        /// which clear only the HUD: the menu is where such a player looks. Empty only without an objective.</summary>
         public string ObjectiveLine()
-            => ObjectiveShown
+            => !string.IsNullOrEmpty(_objectiveKey)
                 ? VegaObjectiveChip.Compose(ObjectiveBody(_objectiveKey, _objectivePackId, _objectiveArg), ObjectiveTracker.Counter(_objProgress, _objTarget), ownLine: false)
                 : string.Empty;
 
@@ -1314,6 +1322,16 @@ namespace BlocksBeyondTheStars.Client
             _tabCount = -1; // draw fresh, without the arrival flash
             _tab.SetActive(true);
             UpdateTab();
+        }
+
+        /// <summary>#4839: the player asked VEGA to say something (the Journal's "Show hint again"). A folded line opens again: it
+        /// has to be read before the next one can come.</summary>
+        public void OpenFoldedLine()
+        {
+            if (_collapse.Collapsed)
+            {
+                ExpandFromTab();
+            }
         }
 
         /// <summary>Opens the tab again: the same page, fully revealed, with a fresh wait.</summary>

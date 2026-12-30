@@ -155,8 +155,8 @@ namespace BlocksBeyondTheStars.Client
             return list;
         }
 
-        /// <summary>The category the Journal opens on: the pinned story, else the story on the chip, else the first story,
-        /// else VEGA's notes.</summary>
+        /// <summary>The category the Journal opens on: the pinned story, else the first story among the objectives (the next goal is
+        /// one without a story), else a story that still runs, else the first story, else VEGA's notes.</summary>
         public static string Default(IReadOnlyList<JournalCategory> categories, StoryPackStates? states, ObjectiveList? objectives)
         {
             bool Has(string id) => categories.Any(c => c.Id == id);
@@ -165,9 +165,14 @@ namespace BlocksBeyondTheStars.Client
                 return PackCategory(states.TrackedPackId);
             }
 
-            if (objectives != null && objectives.Items.Length > 0 && Has(PackCategory(objectives.Items[0].PackId)))
+            if (objectives?.Items.FirstOrDefault(o => Has(PackCategory(o.PackId))) is { } objective)
             {
-                return PackCategory(objectives.Items[0].PackId);
+                return PackCategory(objective.PackId);
+            }
+
+            if (states?.Packs.FirstOrDefault(p => p.Started && !p.Done && !p.OptedOut && Has(PackCategory(p.Id))) is { } running)
+            {
+                return PackCategory(running.Id);
             }
 
             return categories.FirstOrDefault(c => c.Id.StartsWith(PackPrefix, StringComparison.Ordinal))?.Id ?? TipsId;
@@ -581,7 +586,7 @@ namespace BlocksBeyondTheStars.Client
                 actions.Add(new JournalAction("ui.journal.skip_mission", StoryPackActions.SkipChapter, mission.Id));
             }
 
-            if (mission.Steps.FirstOrDefault(st => st.OnChip && !string.IsNullOrEmpty(st.HintKey)) is { } step)
+            if (mission.Steps.FirstOrDefault(st => st.State == StoryChapterStates.Active && !string.IsNullOrEmpty(st.HintKey)) is { } step)
             {
                 actions.Add(new JournalAction(ShowHintKey, StoryPackActions.ShowHint, mission.Id, step.Id));
             }

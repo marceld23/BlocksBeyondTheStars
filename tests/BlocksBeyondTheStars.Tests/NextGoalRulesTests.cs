@@ -73,6 +73,19 @@ public sealed class NextGoalRulesTests
         Assert.Equal(new[] { NextGoalRules.WorldKey, NextGoalRules.VillageKey, NextGoalRules.FreeKey }, NextGoalRules.Candidates(facts).Select(g => g.Key));
     }
 
+    /// <summary>A reward on another world hides nothing that can be done here; goods for it neither.</summary>
+    [Fact]
+    public void AMissionToHandInFarAway_ComesAfterWhatCanBeDoneHere_ButBeforeNewWorlds()
+    {
+        var facts = Everything();
+        facts.TrainingWaits = false;
+        facts.Missions.Clear();
+        facts.Missions.Add(new GoalMission("far", "Far", Ready: true, HandInAt: "Kepler", HandInHere: false));
+        facts.Missions.Add(new GoalMission("far2", "Far too", Ready: false, HandInHere: false, InHold: true));
+        var ids = NextGoalRules.Candidates(facts).Select(g => g.Id).ToList();
+        Assert.Equal(new[] { "offer:o", "blueprint:b", "craft:c", "board:station", "board:v", "mission:far", "mission:far2", "world:w" }, ids.Take(8));
+    }
+
     [Fact]
     public void AMoreImportantGoal_WaitsForTheHold_AndAGoalThatIsGoneLeavesAtOnce()
     {

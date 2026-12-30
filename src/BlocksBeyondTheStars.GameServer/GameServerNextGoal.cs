@@ -87,9 +87,10 @@ public sealed partial class GameServer : INextGoalHost
             : null;
 
     /// <summary>1 Hz, after the chip: a goal in space becomes the pilot's waypoint, once per flight and body (the client sets it
-    /// only while none is set).</summary>
+    /// only while none is set). On the ground the villages the player walks into are noted.</summary>
     private void PointAtNextGoal(PlayerSession s)
     {
+        NoteVillageEntered(s);
         var state = s.Story.NextGoal;
         if (!InSpace(s.State.PlayerId))
         {
