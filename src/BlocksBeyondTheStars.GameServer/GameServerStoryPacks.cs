@@ -1942,18 +1942,29 @@ public sealed partial class GameServer
     }
 
     /// <summary>The skip offer. A side story's names the story and the step (#4843): two stories may be open, and "this step" did
-    /// not say whose. Both carry the button that skips exactly this step (#4838).</summary>
+    /// not say whose. So does a training step's while something else has the objective line — a course's with the course's
+    /// title. Both lines carry the button that skips exactly this step (#4838).</summary>
     private void SendSkipOffer(PlayerSession s, CompiledStep step)
     {
-        string story = step.Pack.Def.NameKey is { Length: > 0 } nameKey ? Localize(s.Locale, nameKey) : string.Empty;
+        string? titleKey = step.Pack.IsTutorial && step.Chapter.Optional ? step.Chapter.Def.TitleKey : step.Pack.Def.NameKey;
+        string story = titleKey is { Length: > 0 } ? Localize(s.Locale, titleKey) : string.Empty;
         string chip = StepChipKey(s, step) is { Length: > 0 } chipKey ? Localize(s.Locale, chipKey) : string.Empty;
-        if (step.Pack.IsTutorial || step.Pack.IsStoryMissions || story.Length == 0 || chip.Length == 0 || chip.Contains('{', StringComparison.Ordinal))
+        if ((step.Pack.IsTutorial && HasTheObjectiveLine(s, step)) || step.Pack.IsStoryMissions
+            || story.Length == 0 || chip.Length == 0 || chip.Contains('{', StringComparison.Ordinal))
         {
             SendPackLine(s, step.Pack, StepOfferSkipLine, choices: SkipStepChoices(step));
             return;
         }
 
         SendPackLine(s, step.Pack, StepOfferSkipNamedLine, story + LineText.ArgSeparator + chip, choices: SkipStepChoices(step));
+    }
+
+    /// <summary>The step is the task the player's objective line shows now.</summary>
+    private bool HasTheObjectiveLine(PlayerSession s, CompiledStep step)
+    {
+        var chip = LiveVegaChip(s);
+        return string.Equals(chip.PackId, step.Pack.Id, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(chip.StepId, step.Id, StringComparison.Ordinal);
     }
 
     /// <summary>#2490: whether a marker probe may run now — never tried, a new location since the last miss, or

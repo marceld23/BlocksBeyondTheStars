@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Globalization;
+using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
@@ -108,19 +109,24 @@ public sealed partial class GameServer
     /// <summary>#4844: the player pinned a story in the Journal that has something to do right now — the world's own, or a side
     /// story of theirs. A pinned story that waits or is over does not silence the training.</summary>
     private bool FollowsAnyStory(PlayerSession s)
-        => FollowsStory(s)
+        => (FollowsStory(s) && StoryWaitingFor() is null && StoryObjectiveFor(s).Key.Length > 0)
            || (s.State.TrackedStoryId.Length > 0 && TryGetPlayerPack(s.State.TrackedStoryId, out var pack) && !pack.IsTutorial
                && PackObjectiveOf(s, pack) is not null);
 
-    /// <summary>#4844: one voice at a time. While the basic training runs, or a course has the objective line, a side story gives
-    /// no hint, no marker and no skip offer; it speaks again when that is through or the player follows a story.</summary>
+    /// <summary>#4844: one voice at a time. While the basic training runs, or a course has the objective line (or would have it,
+    /// if a pinned world story did not show there what it waits for), a side story gives no hint, no marker and no skip offer;
+    /// it speaks again when that is through or the player follows a story.</summary>
     private bool TrainingHoldsSideStory(PlayerSession s, CompiledPack pack)
-        => !pack.IsTutorial && !pack.IsStoryMissions && !FollowsAnyStory(s) && (TutorialPackRunning(s) || CourseHasTheChip(s));
+        => !pack.IsTutorial && !pack.IsStoryMissions && !FollowsAnyStory(s)
+           && (TutorialPackRunning(s) || CourseHasTheChip(s) || (FollowsStory(s) && CourseHasAStep(s)));
 
     /// <summary>The step on the objective line is one of a tutorial's courses. A course that waits for something has no step
     /// there and holds nobody back.</summary>
     private bool CourseHasTheChip(PlayerSession s)
         => LiveVegaChip(s) is { Source: ObjectiveSources.Tutorial, StepId.Length: > 0 };
+
+    private bool CourseHasAStep(PlayerSession s)
+        => PlayerPacks.Any(p => p.IsTutorial && ChipStepOf(s, p, optional: true) is not null);
 
     /// <summary>Whether the pack's steps give no help now: the training and its courses while a story is followed, a side story
     /// while one of them speaks.</summary>

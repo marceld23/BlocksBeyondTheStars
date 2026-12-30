@@ -48,6 +48,9 @@ public sealed partial class GameServer
     /// <summary>The steps that need a singing shrine with all its pillars: the echo game and the Song of Return.</summary>
     private static bool NeedsWholeShrine(string stepId) => stepId is "s2.1" or "s2.1a" or "s6.2" or "s6.2a";
 
+    /// <summary>The steps that need three rune stones close together: the Echoes, the way to the other side, its cracks.</summary>
+    private static bool NeedsRuneGate(string stepId) => stepId is "s5.1" or "s5.1a" or "s5.2" or "s5.3" or "s9.5" or "s10.3";
+
     /// <summary>The marker of a Sounders step: raised with VEGA's line at a new place, left alone (and silent) when the place is
     /// still the same one, taken down when this world has none any more. Returns whether a marker stands.</summary>
     private bool MarkSoundersPlace(PlayerSession s, CompiledStep step)
@@ -187,8 +190,11 @@ public sealed partial class GameServer
         return stands;
     }
 
-    /// <summary>Whether the marker of a step that needs a whole shrine points at one that turned out to be broken once its stones
-    /// were loaded.</summary>
+    /// <summary>Whether the marker of a step that needs a whole shrine or a rune gate points at one that turned out to be broken
+    /// once its stones were loaded.</summary>
+    private bool MarksBrokenStones(CompiledStep step, StepEscalationState esc)
+        => NeedsRuneGate(step.Id) ? !MarkedGateStands(esc.MarkerAt) : MarksBrokenShrine(step, esc);
+
     private bool MarksBrokenShrine(CompiledStep step, StepEscalationState esc)
         => (NeedsWholeShrine(step.Id) || string.Equals(step.Id, SoundersMoreDiscsStep, StringComparison.Ordinal))
            && !_containers.Any(c => IsRelicCache(c) && WrapDistSq(RelicCacheSpot(c), esc.MarkerAt) < 1.0)
@@ -209,11 +215,27 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The nearest group of three or more rune stones that <paramref name="accept"/> takes. Where the chunks are
-    /// loaded the stones themselves are counted: a gate somebody took apart is none.</summary>
+    /// <summary>Whether three rune stones stand at the gate <paramref name="gate"/>: counted where its chunks are loaded, else as
+    /// the last look left it. A gate nobody has looked at is taken at its word.</summary>
+    private bool MarkedGateStands(Vector3f gate)
+    {
+        string location = _world.LocationId;
+        var cell = Canon((int)MathF.Floor(gate.X), (int)MathF.Floor(gate.Y), (int)MathF.Floor(gate.Z));
+        if (!_world.IsNeighbourhoodLoaded(cell, EchoRuneScanRadius))
+        {
+            return !_soundersState.IsGateBroken(location, cell);
+        }
+
+        bool stands = IsGate(gate, out _);
+        _soundersState.NoteGate(location, cell, stands);
+        return stands;
+    }
+
+    /// <summary>The nearest group of three or more rune stones that <paramref name="accept"/> takes: a gate somebody took apart
+    /// is none (<see cref="MarkedGateStands"/>).</summary>
     private Vector3f? NearestRuneGate(Vector3f from, Func<Vector3f, bool> accept)
     {
-        bool Counts(Vector3f gate) => accept(gate) && GateStandsAt(gate, trusted: true, out _);
+        bool Counts(Vector3f gate) => accept(gate) && MarkedGateStands(gate);
         var gates = _monuments.Where(m => m.RuneGate is not null).Select(m => m.RuneGate!.Value).Where(Counts);
         return Nearest(from, gates.Concat(SingingShrines(from, Counts)));
     }
@@ -249,7 +271,7 @@ public sealed partial class GameServer
         => !InSpace(s.State.PlayerId) && !InStation(s.State.PlayerId)
            && string.Equals(s.CurrentLocationId, _world.LocationId, StringComparison.Ordinal);
 
-    /// <summary>The player came to another world while the step is open, or near a marked shrine that is broken: the marker is
+    /// <summary>The player came to another world while the step is open, or near a marked shrine or gate that is broken: the marker is
     /// looked for again. That holds for every step of the story whose marker stands on the ground; back on its world, a marker
     /// that never moved counts as sent.</summary>
     private void RenewSoundersMarkerElsewhere(PlayerSession s, CompiledStep step, StepEscalationState esc)
@@ -264,7 +286,7 @@ public sealed partial class GameServer
         {
             esc.MarkerSent = here;
         }
-        else if (esc.MarkerSent && MarksBrokenShrine(step, esc))
+        else if (esc.MarkerSent && MarksBrokenStones(step, esc))
         {
             RenewSoundersMarker(step, esc);
         }

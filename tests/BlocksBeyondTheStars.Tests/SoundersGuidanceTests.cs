@@ -251,6 +251,66 @@ public sealed class SoundersGuidanceTests
         Assert.Empty(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner));
     }
 
+    /// <summary>Somebody mined the stones of the nearest gate. The marker goes there while nobody knows, moves on once its chunks
+    /// are loaded, and does not come back when they are unloaded again. With three stones it is a gate once more.</summary>
+    [Fact]
+    public void AGateWithoutItsStones_LosesItsMarkerOnceItsChunksAreLoaded_AndIsNotTrustedAgainFromAfar()
+    {
+        using var w = World("snd_places_gate_mined");
+        AddMonument(w, 120, gate: true);
+        AddMonument(w, 300, gate: true);
+        StandAt(w, 0);
+        w.Server.SoundersAdminForTest(w.Player, "chapter 5");
+        string step = w.Server.ChipStepForTest(w.Player, Pack)!;
+        Assert.StartsWith("s5.1", step, StringComparison.Ordinal);
+        w.Server.TickStoryPacksForTest(w.Player, 7);
+        float Marked() => Assert.Single(w.Server.StoryMarkersForTest(NpcLifeWorld.Owner)).X;
+        Assert.Equal(CentreX(120) + 0.5f, Marked());
+
+        void Around(Action<Vector3i> look)
+        {
+            foreach (int dx in new[] { -9, 0, 9 })
+            {
+                foreach (int dy in new[] { -9, 0, 9 })
+                {
+                    foreach (int dz in new[] { -9, 0, 9 })
+                    {
+                        look(new Vector3i((int)CentreX(120) + dx, w.Feet + dy, NpcLifeWorld.Cz + 2 + dz));
+                    }
+                }
+            }
+        }
+
+        void WalkAway()
+        {
+            w.Server.World.UnloadFarChunks(new[] { WorldConstants.WorldToChunk(new Vector3i(NpcLifeWorld.Cx, w.Feet, NpcLifeWorld.Cz)) }, 2);
+            Around(c => Assert.False(w.Server.World.IsChunkLoaded(WorldConstants.WorldToChunk(c))));
+        }
+
+        Around(c => w.Server.World.GetBlock(c)); // somebody comes near
+        w.Server.TickStoryPacksForTest(w.Player, 2);
+        Assert.Equal(CentreX(300) + 0.5f, Marked());
+        Assert.Equal(2, Lines(w, SvGameServer.StepMarkedLine));
+
+        WalkAway();
+        w.Server.TickStoryPacksForTest(w.Player, 40);
+        Assert.Equal(CentreX(300) + 0.5f, Marked());
+        foreach (string gateStep in new[] { "s5.1", "s5.2", "s9.5", "s10.3" })
+        {
+            Assert.Equal(CentreX(300) + 0.5f, w.Server.SoundersPlaceForTest(w.Player, gateStep)!.Value.X);
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            w.Set((int)CentreX(120), w.Feet, NpcLifeWorld.Cz + 1 + i, "rune_stone");
+        }
+
+        Around(c => w.Server.World.GetBlock(c));
+        Assert.Equal(CentreX(120) + 0.5f, w.Server.SoundersPlaceForTest(w.Player, step)!.Value.X);
+        WalkAway();
+        Assert.Equal(CentreX(120) + 0.5f, w.Server.SoundersPlaceForTest(w.Player, step)!.Value.X);
+    }
+
     /// <summary>Elora comes to any three rune stones, so the nearest such group is marked, not only a rune shrine.</summary>
     [Fact]
     public void TheFirstEcho_IsMarkedAtTheNearestThreeStones()

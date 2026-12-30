@@ -131,7 +131,7 @@ open, a monument whose chamber is still closed (and not refused for lack of room
 loaded chunks are counted. Such a marker is not spent: partial progress and arriving on another world start the search again
 (the same place stays silent), and a place that is used up while the marker stands moves it or takes it down: a relic cache
 somebody emptied for everybody on that world, a rune shrine without its altar or one of its pillars as soon as its chunks are
-loaded (the server remembers it as broken until a look finds it whole). s3.4 marks nothing while both of its discs are
+loaded (the server remembers it as broken until a look finds it whole), a rune gate with fewer than three stones the same way. s3.4 marks nothing while both of its discs are
 decoded or at hand. The other "where" steps look again on a new world too (`RenewSoundersMarkerElsewhere`); back on the first
 one their marker still stands and VEGA stays silent.
 `nearest_monument` and `world:monuments` leave fossils out for every pack.

@@ -503,7 +503,7 @@ everyone else it does as before (`TrainingHoldsStory`). The readers:
 | `MissionStartAllowed` | missions are handed out |
 | `MarkerFitsTheChip` | a story mission's step gets its help marker; a training step still only while it is on the chip |
 | `OpportunityTipsOpen`, and `HintHeldByTutorial` for the opportunity tips | open, also the ones a later lesson teaches |
-| `TickStoryPacksFor`, `StoryPacksOnJoin` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) and a join does not repeat its step — also while a side story with an open step is followed (#4844, `FollowsAnyStory`); otherwise a side story's help waits while the training is open (`TrainingHoldsSideStory`) |
+| `TickStoryPacksFor`, `StoryPacksOnJoin` | the help clock (hint, marker, skip offer) of the training and its courses stands still (`HoldStepHelp`) and a join does not repeat their step — also while a side story with an open step is followed (#4844, `FollowsAnyStory`). A pinned story that is over or waits for a better drill (`StoryWaitingFor`) holds nothing back. Without a followed story it is a side story's help that waits, while the training is open or a course speaks (`TrainingHoldsSideStory`) |
 | `TickStoryMissions` | the other way round: a mission's help clock stands still while the training holds the story |
 | `LiveVegaChip` (`TutorialActive`), `IncidentStagingRefusal`, `StoryTrackStartReason` | unchanged: the training is still open, no mini events start in it, and the track's start rule comes before any pin |
 
@@ -1087,7 +1087,9 @@ hint says "I marked it" must mark before the hint: the Sounders pack sets `escal
 steps (VEGA's `m_observatory.2` does the same per step; pinned by
 `SoundersShrineRouteTests.EverySoundersWhereStep_MarksItsPlaceSecondsAfterItsStart_BeforeItsHintSaysSo`);
 `offerSkipAfter` (600 s) on a `must` step, and on every step of an optional chapter (a course step always blocks its course,
-#4838; not in VEGA's own missions) → `vega.step.offer_skip`. For a client with `choices1` the line
+#4838; not in VEGA's own missions) → `vega.step.offer_skip`. A side story's step, and a training step that is not on the
+objective line, is named instead (`vega.step.offer_skip_named`: the story's name or the course's title, and the step's chip
+text; `SendSkipOffer`). For a client with `choices1` the line
 carries two buttons (#4838): *Keep trying* (the continue control) and *Skip step*, the ordinary `StoryPackActions.SkipStep` for
 the step the line is about, so a step done meanwhile is left alone. A client without `goals1` (v2026.12.30) has none of the texts
 added since; `OlderClientTexts` lists them, sends the sentence along with the key, leaves the skip offer's buttons out and puts a

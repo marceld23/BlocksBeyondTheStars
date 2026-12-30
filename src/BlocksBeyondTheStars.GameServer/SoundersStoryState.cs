@@ -27,6 +27,7 @@ internal sealed class SoundersStoryState
         public readonly List<GameServer.ServerNpc> YoungVoices = new();
         public readonly HashSet<Vector3i> ChambersWithoutRoom = new();
         public readonly HashSet<Vector3i> BrokenShrines = new();
+        public readonly HashSet<Vector3i> BrokenGates = new();
     }
 
     private sealed class PlayerMemory
@@ -67,21 +68,28 @@ internal sealed class SoundersStoryState
     public bool HasNoRoom(string location, Vector3i monumentMin) => World(location).ChambersWithoutRoom.Contains(monumentMin);
 
     /// <summary>What a look at a rune shrine's loaded stones said: a broken one is not marked again from afar, a mended one is.</summary>
-    public void NoteShrineRing(string location, Vector3i altar, bool stands)
-    {
-        var broken = World(location).BrokenShrines;
-        if (stands)
-        {
-            broken.Remove(altar);
-        }
-        else
-        {
-            broken.Add(altar);
-        }
-    }
+    public void NoteShrineRing(string location, Vector3i altar, bool stands) => Note(World(location).BrokenShrines, altar, stands);
 
     /// <summary>See <see cref="NoteShrineRing"/>.</summary>
     public bool IsShrineBroken(string location, Vector3i altar) => World(location).BrokenShrines.Contains(altar);
+
+    /// <summary>The same for a rune gate: fewer than three stones stood there at the last look.</summary>
+    public void NoteGate(string location, Vector3i gate, bool stands) => Note(World(location).BrokenGates, gate, stands);
+
+    /// <summary>See <see cref="NoteGate"/>.</summary>
+    public bool IsGateBroken(string location, Vector3i gate) => World(location).BrokenGates.Contains(gate);
+
+    private static void Note(HashSet<Vector3i> broken, Vector3i place, bool stands)
+    {
+        if (stands)
+        {
+            broken.Remove(place);
+        }
+        else
+        {
+            broken.Add(place);
+        }
+    }
 
     /// <summary>The shrine or ring whose echo game this player started last — a solved game does not say where it was
     /// played.</summary>

@@ -53,9 +53,7 @@ public sealed partial class GameServer
             return false;
         }
 
-        var chip = LiveVegaChip(s);
-        return string.Equals(chip.PackId, step.Pack.Id, StringComparison.OrdinalIgnoreCase)
-               && string.Equals(chip.StepId, step.Id, StringComparison.Ordinal);
+        return HasTheObjectiveLine(s, step);
     }
 
     /// <summary>#2570: puts the help marker of <paramref name="step"/> on <paramref name="at"/> of the player's current body

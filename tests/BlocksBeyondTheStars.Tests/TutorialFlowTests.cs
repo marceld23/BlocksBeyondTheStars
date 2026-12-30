@@ -14,6 +14,7 @@ using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Missions;
+using BlocksBeyondTheStars.Shared.Sounders;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
@@ -455,7 +456,7 @@ public sealed class TutorialFlowTests : IDisposable
     [Fact]
     public void AStepOfACourse_GetsTheSkipOfferToo()
     {
-        var (server, transport, p) = World("skip_course");
+        var (server, transport, p) = World("skip_course", r => r.StoryId = StoryRegistry.NoneStoryId); // the course has the objective line
         Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.SkipPack });
         Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.StartChapter, ChapterId = "c3" });
         string step = server.ChipStepForTest(p, Tutorial)!;
@@ -474,6 +475,65 @@ public sealed class TutorialFlowTests : IDisposable
         string? next = server.ChipStepForTest(p, Tutorial);
         Assert.NotNull(next);
         Assert.StartsWith("c3.", next, StringComparison.Ordinal); // the course goes on
+    }
+
+    /// <summary>The training is over, VEGA's story runs and a course is open. Returns the course's first step.</summary>
+    private StoryStep CourseBesideTheStory(SvGameServer server, PlayerSession p)
+    {
+        Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.SkipPack });
+        server.StartStoryTrackForTest(p);
+        Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.StartChapter, ChapterId = "c3" });
+        return Steps.Single(s => s.Id == server.ChipStepForTest(p, Tutorial));
+    }
+
+    /// <summary>"This step" would be VEGA's task then: it is the one on the objective line.</summary>
+    [Fact]
+    public void TheSkipOfferOfACourseInTheBackground_NamesTheCourseAndTheStep()
+    {
+        var (server, transport, p) = World("skip_named");
+        var step = CourseBesideTheStory(server, p);
+        Assert.Equal(StoryRegistry.DefaultStoryId, server.ObjectivePackForTest(p.State.PlayerId));
+        server.TickStoryPacksForTest(p, 605);
+
+        Assert.Empty(transport.Lines(p, SvGameServer.StepOfferSkipLine));
+        var offer = Assert.Single(transport.Lines(p, SvGameServer.StepOfferSkipNamedLine));
+        var en = _content.CreateLocalizer(GameLocale.English);
+        Assert.Equal(en.Get("story.tutorial.ch.c3") + LineText.ArgSeparator + en.Get(step.Explain.ChipKey!), offer.LineArg);
+        Assert.True(ShipAiChoices.TryDecode(offer.Choices[1], out _, out string action, out string pack, out string target));
+        Assert.Equal((StoryPackActions.SkipStep, Tutorial, step.Id), (action, pack, target));
+    }
+
+    /// <summary>VEGA's story is pinned in the Journal. While it has something to do a course keeps quiet; a story that is over or
+    /// waits for the better drill silences no course, and beside it no second story speaks up.</summary>
+    [Theory]
+    [InlineData("open", false)]
+    [InlineData("waits", true)]
+    [InlineData("over", true)]
+    public void APinnedStory_SilencesACourse_OnlyWhileItHasSomethingToDo(string story, bool courseSpeaks)
+    {
+        var (server, transport, p) = World("pinned_" + story);
+        string hint = CourseBesideTheStory(server, p).Explain.HintKey!;
+        server.SoundersAdminForTest(p, "chapter 2");
+        string side = server.ChipStepForTest(p, SoundersIds.PackId)!;
+        string sideHint = _content.Stories[SoundersIds.PackId].Chapters.SelectMany(c => c.Steps).Single(s => s.Id == side).Explain.HintKey!;
+        for (int i = 0; story == "waits" && server.StoryWaitingFor() is null; i++)
+        {
+            Assert.True(i < 30);
+            server.RecordStoryFragmentForTest("flow_" + i);
+        }
+
+        if (story == "over")
+        {
+            server.MarkGuardianDefeatedForTest();
+            server.RaiseGameEventForTest(p, GameEventKeys.RelayCommissioned); // the epilogue's own lead
+            Assert.Equal(string.Empty, server.StoryObjectiveForTest(p).Key);
+        }
+
+        p.State.TrackedStoryId = StoryRegistry.DefaultStoryId;
+        server.TickStoryPacksForTest(p, 605);
+        bool Offered(string pack) => transport.Lines(p).Any(l => l.PackId == pack && l.LineKey is (SvGameServer.StepOfferSkipLine or SvGameServer.StepOfferSkipNamedLine));
+        Assert.Equal((courseSpeaks, courseSpeaks), (transport.Lines(p, hint).Count > 0, Offered(Tutorial)));
+        Assert.Equal((!courseSpeaks, !courseSpeaks), (transport.Lines(p, sideHint).Count > 0, Offered(SoundersIds.PackId)));
     }
 
     [Fact]
