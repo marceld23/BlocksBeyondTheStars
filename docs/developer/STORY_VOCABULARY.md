@@ -377,7 +377,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:scanner_unknown` | VEGA's tip check found the player digging a lot without knowing the terrain scanner in its last pass. |
 | `world:seed_carried` | The player carries something to plant — a sapling or a seed (an item that places a plant). |
 | `world:settlement_near` | VEGA's tip check found a settlement near the player (not yet inside it) in its last pass. |
-| `world:settlement_reachable` | The player's body has a settlement. |
+| `world:settlement_reachable` | The player's body has an inhabited settlement (#4837: a ruin has no vendor and no mission board). |
 | `world:settlements` | The world generates settlements (the world option is not off). |
 | `world:shape_block_carried` | The player carries a shaped block (stairs, slopes …) the rotate key can turn. |
 | `world:ship_built` | The player has commissioned a self-built ship. |

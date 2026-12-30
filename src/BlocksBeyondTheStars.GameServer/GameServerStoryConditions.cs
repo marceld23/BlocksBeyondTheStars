@@ -32,7 +32,7 @@ public sealed partial class GameServer
     {
         // Place: the player's own body / system.
         [StoryWorldPredicates.StationInSystem] = s => TradingStationsForCurrentSystem(s.CurrentLocationId).Any(), // = the dock lesson's skip rule (#2460); #2632: never a derelict
-        [StoryWorldPredicates.SettlementReachable] = s => _worlds.Find(s.CurrentLocationId)?.Settlements.Count > 0,
+        [StoryWorldPredicates.SettlementReachable] = s => _worlds.Find(s.CurrentLocationId)?.Settlements.Exists(v => !v.Ruined) == true, // #4837: ruins have no vendor and no board
         [StoryWorldPredicates.Airless] = s => !BodyBreathable(s.CurrentLocationId),
         [StoryWorldPredicates.FragmentOnWorld] = s => StoryActive && _worlds.Find(s.CurrentLocationId)?.NetFragments.Count > 0, // #2506: hidden while the story is off
         [StoryWorldPredicates.PlayerNear] = PlayerNear,

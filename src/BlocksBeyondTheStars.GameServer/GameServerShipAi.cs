@@ -95,6 +95,7 @@ public sealed partial class GameServer
         line.ObjectiveSource = chip.Source;
         line.TutorialActive = chip.TutorialActive;
         line.ObjectivePackId = chip.PackId;
+        OlderClientTexts.Fit(session, line, (key, arg) => ComposeLegacyText(session.Locale, key, arg)); // #4838
         _vegaObjectiveSent[session.ConnectionId] = chip;
         if (line.LineKey.Length > 0 || line.Text.Length > 0)
         {

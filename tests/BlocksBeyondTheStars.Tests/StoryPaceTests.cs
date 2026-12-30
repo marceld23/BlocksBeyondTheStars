@@ -520,6 +520,45 @@ public sealed class StoryPaceTests : IDisposable
         Assert.Contains(search, server.RunningMissionsForTest(p));
     }
 
+    /// <summary>#4838: a client of v2026.12.30 has none of these texts. It hears the sentence, and its objective line and Journal
+    /// name the thing.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BetterTools_AndTheWait_AreReadableForAnOlderClient(bool current)
+    {
+        var (server, t) = World("tools_client_" + current);
+        var p = Join(server, 1, "Ann");
+        if (current)
+        {
+            p.ClientFeatures.Add(ClientFeatures.Goals1);
+        }
+
+        server.StartStoryTrackForTest(p);
+        FragmentsTo(server, 21);
+        Missions(server, p);
+        Assert.Contains(Tools, server.RunningMissionsForTest(p));
+        Assert.Equal(!current, t.Lines(p, PlateLine).Single().Text.Length > 0);
+        var mission = Journal(server, t, p).Missions.Single(m => m.Id == Tools);
+        Assert.Equal(current ? "story.vega.m.tools.title" : "item.titanium_drill.name", mission.TitleKey);
+        Assert.Equal(current ? "story.vega.m.tools.1.obj" : "item.titanium_plate.name", mission.Steps[0].Key);
+
+        FragmentsTo(server, 60);
+        Missions(server, p);
+        Assert.NotNull(server.StoryWaitingFor());
+        Assert.Equal(current ? Wait : "item.titanium_drill.name", Journal(server, t, p).Leads.Single(l => l.Type == "wait").Key);
+        string chip = current ? WaitChip : "item.titanium_drill.name";
+        Assert.Equal(chip, t.To<ShipAiLine>(p).Last().ObjectiveKey);
+        Assert.Contains(t.To<ObjectiveList>(p).Last().Items, row => row.Key == chip);
+    }
+
+    /// <summary>The world story as the player's Journal gets it.</summary>
+    private static NetStoryPack Journal(SvGameServer server, RecordingTransport t, PlayerSession p)
+    {
+        server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new StoryPackIntent { PackId = V, Action = StoryPackActions.RequestStates }));
+        return t.To<StoryPackStates>(p).Last().Packs.Single(x => x.Id == V);
+    }
+
     [Fact]
     public void WhoHasOrHadABetterDrill_NeverGetsBetterTools()
     {
@@ -705,7 +744,8 @@ public sealed class StoryPaceTests : IDisposable
         Assert.DoesNotContain(server.JournalLeadsForTest(p), l => l.Type == "wait");
     }
 
-    /// <summary>A world created without settlements has no monuments either: its texts name neither.</summary>
+    /// <summary>A world created without settlements has no monuments either, and its net fragments can all be found already:
+    /// its texts name new star systems, which always count.</summary>
     [Fact]
     public void WithoutSettlements_TheWaitSendsNobodyToOne()
     {
@@ -720,7 +760,8 @@ public sealed class StoryPaceTests : IDisposable
         var en = _content.CreateLocalizer(GameLocale.English);
         foreach (string text in new[] { en.Get(wait.TextKey), en.Get(wait.ChipKey) })
         {
-            Assert.Contains("net fragments", text, StringComparison.Ordinal);
+            Assert.Contains("systems", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("fragment", text, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("settlement", text, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("monument", text, StringComparison.OrdinalIgnoreCase);
         }

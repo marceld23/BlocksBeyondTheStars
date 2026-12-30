@@ -70,6 +70,9 @@ public sealed partial class GameServer
     /// <summary>Test seam: the settlement tiers on this world, in stamp order.</summary>
     public IReadOnlyList<string> SettlementTiersForTest => _settlements.Select(s => s.Tier).ToList();
 
+    /// <summary>Test seam (#4837): the settlements of the active world themselves.</summary>
+    internal List<SettlementInstance> SettlementListForTest => _settlements;
+
     /// <summary>Per-settlement world-space bounds + flags — test seam for placement/collision checks.</summary>
     public IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ, bool Ruined, bool OnIsland)> SettlementsForTest
         => _settlements.Select(s => (s.Min.X, s.Min.Z, s.Max.X, s.Max.Z, s.Ruined, s.OnIsland)).ToList();

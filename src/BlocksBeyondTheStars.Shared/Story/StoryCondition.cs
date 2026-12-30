@@ -616,7 +616,7 @@ public static class StoryWorldPredicates
     /// <summary>A boardable space station orbits in the player's system (the dock lesson's feasibility, #1924).</summary>
     public const string StationInSystem = "station_in_system";
 
-    /// <summary>The player's body has a settlement.</summary>
+    /// <summary>The player's body has an inhabited settlement (#4837: a ruin has no vendor and no mission board).</summary>
     public const string SettlementReachable = "settlement_reachable";
 
     /// <summary>The player's body has no breathable air (or is a player-built station deck).</summary>

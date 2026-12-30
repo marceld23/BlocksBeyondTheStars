@@ -315,7 +315,7 @@ a counter off the ship (arg: the good's or the blueprint's key, × the units), n
 | b6.1 | launch at the cockpit `{key:Interact}` | `space:enter` `launch` | M · do | `feasibleIf free_flight` | launch |
 | b6.2 | steering, the chart `{key:FlightMap}` | `flight:flown` × 300 | C · do | `feasibleIf free_flight` | — |
 | b6.3 | the ship scanner: hold until the ring is full | `scan:performed` `asteroid\|anomaly` | C · do | `feasibleIf free_flight` | — |
-| b6.4 | docking `{key:Interact}`; marker `nearest_station` (the flight target, #2471) | `station:boarded` | M · do | `feasibleIf free_flight, station_in_system`, else b6.4a (buy or sell one thing at a settlement vendor, `trade:barter`) | dock |
+| b6.4 | docking `{key:Interact}`; marker `nearest_station` (the flight target, #2471) | `station:boarded` | M · do | `feasibleIf free_flight, station_in_system`, else b6.4a (buy or sell one thing at a settlement vendor, `trade:barter`; only with a settlement on this world, or free flight and settlements in the world: else both are left out, and b6.5 with them, #4837) | dock |
 | b6.5 | trading for credits: buy or sell one thing (absorbs `trader_near`) | `trade:*` | M · do | `alreadyDoneIf` b6.4a | trade |
 | b6.6 | a job from a board | `mission:board_accepted` | C · do | — | — |
 | b6.7 | landing on a new world (landing map) | `visit:world` | M · do | `feasibleIf free_flight, new_world_in_system`, else b6.7a (any landing from flight, `travel:landed` `flight`, `feasibleIf free_flight`) | land |
@@ -506,7 +506,7 @@ room and the wall ring all accept own or allied bases — `AreAllied` answers bo
 | c7.2 | the base zone: build freely, the air stays good, animals keep away | `base:built` × 10 | do | absorbs `base_walls`, `base_airless` — VEGA's two founding hints fire right after the founding, when this step is already active, so its line (with the base card) is the first word on walls and air (G12) |
 | c7.3 | lights: torches, lanterns, lamps, a campfire | `base:built` `torch\|lantern\|campfire\|light_white\|light_red\|light_green\|light_blue\|strip_light_cyan\|strip_light_warm` × 2 | do | — |
 | c7.4 | a wooden door, opened with `{key:Interact}` | `door:opened` | do | — |
-| c7.5 | a sealed room holds air (stone, metal, glass; only an energy door keeps it in) | `base:sealed` | do | `feasibleIf world:airless, world:oxygen`, else **c7.5a** (read, `feasibleIf world:oxygen`); with no oxygen rule neither runs; absorbs `base_airless` |
+| c7.5 | a sealed room holds air (stone, metal, glass; every door keeps it in, open or shut) | `base:sealed` | do | `feasibleIf world:airless, world:oxygen`, else **c7.5a** (read, `feasibleIf world:oxygen`); with no oxygen rule neither runs; absorbs `base_airless` |
 | c7.6 | a closed wall ring, 2 high, keeps animals out further | `base:walled` | do | absorbs `base_walls` |
 | c7.7 | a bed (or a heal tank) as the wake-up spot | `spawn:set` | do | — |
 | c7.8 | residents and visitors | — | read | `feasibleIf world:base_visitors` |
@@ -611,7 +611,7 @@ line of the course has a slot, and the offer line carries the course title only.
 | c9.1 | most animals are calm; the readout says how one behaves and what it loves, "Aggressive" = keep your distance | `scan:performed` `creature` | do | variant `not:world:enemies` ("the animals on this world are all peaceful") |
 | c9.2 | begging herds: hold food, wait, `{key:FeedCreature}` throws a piece | `creature:fed` | do | absorbs `feed_herd` |
 | c9.3 | taming: its favourite food a few times, or the creature translator | `tame:any` | do | `alreadyDoneIf world:companion_owned`; absorbs `favourite_food`, `tameable_near`; `onComplete` **tut.first_tame** |
-| c9.4 | the companion: a name in the Creatures tab, or food — a strong bond makes it fetch | `companion:cared` (`named`\|`fed`) | do | `feasibleIf world:companion_owned` |
+| c9.4 | the companion: a name in the Creatures tab, or bait (nothing else feeds a companion) — a strong bond makes it fetch | `companion:cared` (`named`\|`fed`) | do | `feasibleIf world:companion_owned` |
 | c10.1 | seeds and saplings are hand recipes; plant one on soil `{key:Place}` (pot or hydro tray in a base) | `plant:any` | do | absorbs `plant_refused` |
 | c10.2 | a campfire is a little kitchen (a hot meal fills you up better; torches too) | `craft:station` `campfire` | do | variant `not:world:hunger` ("a little workshop": torches, water, salt) |
 | c10.3 | the suit's sample case fills by itself when you harvest | `sample:taken` | do | absorbs `first_sample` (`sample_case_full` stays VEGA's — it comes when it happens) |

@@ -151,6 +151,7 @@ internal sealed class JournalSystem
 
         s.Story.JournalPushedAt = _host.Uptime;
         var states = BuildStoryPackStates(s);
+        OlderClientTexts.Fit(s, states);
         byte[] statesKey = StatesComparisonBytes(states);
         if (force || s.Story.JournalStatesSent is null || !statesKey.AsSpan().SequenceEqual(s.Story.JournalStatesSent))
         {
@@ -159,6 +160,7 @@ internal sealed class JournalSystem
         }
 
         var objectives = BuildObjectiveList(s);
+        OlderClientTexts.Fit(s, objectives);
         byte[] objectivesKey = NetCodec.Encode(objectives);
         if (force || s.Story.JournalObjectivesSent is null || !objectivesKey.AsSpan().SequenceEqual(s.Story.JournalObjectivesSent))
         {

@@ -16,6 +16,7 @@ using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Missions;
 using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -47,7 +48,8 @@ public sealed class TutorialFlowTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch { /* best-effort temp cleanup */ }
     }
 
-    private (SvGameServer Server, RecordingTransport Transport, PlayerSession Player) World(string world, Action<GameRules>? rules = null, PlayerState? stored = null)
+    private (SvGameServer Server, RecordingTransport Transport, PlayerSession Player) World(
+        string world, Action<GameRules>? rules = null, PlayerState? stored = null, bool goals = true, Action<WorldDescription>? about = null)
     {
         var config = new ServerConfig
         {
@@ -60,6 +62,7 @@ public sealed class TutorialFlowTests : IDisposable
             PlaceStarterShip = false,
         };
         rules?.Invoke(config.Rules);
+        about?.Invoke(config.World);
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         _repos.Add(repo);
         if (stored is not null)
@@ -75,7 +78,8 @@ public sealed class TutorialFlowTests : IDisposable
         {
             ContentFingerprint = TestJoin.Fingerprint,
             PlayerName = "Kid",
-            Features = new[] { ClientFeatures.Packs1, ClientFeatures.Choices1 },
+            // Without goals1 it is a client of v2026.12.30.
+            Features = goals ? new[] { ClientFeatures.Packs1, ClientFeatures.Choices1, ClientFeatures.Goals1 } : new[] { ClientFeatures.Packs1, ClientFeatures.Choices1 },
         }));
         return (server, transport, server.Sessions[1]);
     }
@@ -211,6 +215,73 @@ public sealed class TutorialFlowTests : IDisposable
         Assert.Equal("b2.5", server.ChipStepForTest(p, Tutorial));
     }
 
+    [Fact]
+    public void AWorldSwitchedToSandbox_AsksNobodyToEat()
+    {
+        var (server, transport, p) = World("gamemode");
+        SkipTo(server, p, "b2.2");
+        Deliver(server, p, new AdminCommandIntent { Command = "set_world_mode", StringArg = "sandbox" });
+        Assert.Equal("sandbox", server.WorldModeForTest());
+        Assert.True(Skipped(p, "b2.2"));
+        Assert.Equal("b2.5", server.ChipStepForTest(p, Tutorial));
+        Assert.Equal("story.tutorial.b2.home.chip", transport.To<ShipAiLine>(p).Last().ObjectiveKey);
+    }
+
+    // ---------------- Worlds without a market ----------------
+
+    /// <summary>Nobody to trade with: no station, no settlement. The part goes through without a trade.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithoutStationsAndSettlements_NobodyIsSentToAVendor(bool freeFlight)
+    {
+        var (server, transport, p) = World("nomarket_" + freeFlight, r => r.FreeSpaceFlight = freeFlight, about: w =>
+        {
+            w.Settlements = Frequency.Off;
+            w.SpaceStations = Frequency.Off;
+        });
+        Assert.False(server.WorldPredicateForTest(p, StoryWorldPredicates.SettlementReachable));
+        FlyThroughPartSix(server, p);
+
+        Assert.True(Skipped(p, "b6.4") && Skipped(p, "b6.4a"));
+        Assert.True(Done(p, "b6.5") || Skipped(p, "b6.5"));
+        Assert.DoesNotContain("story.tutorial.b6.vendor.start", transport.LineKeys(p));
+        Assert.Contains("story.tutorial.graduated", transport.LineKeys(p));
+    }
+
+    /// <summary>Settlements exist, but only a ruin is here, and nobody can fly to another one.</summary>
+    [Fact]
+    public void WithoutFlight_AndOnlyRuinsHere_NobodyIsSentToAVendor()
+    {
+        var (server, transport, p) = World("nomarket_here", r => r.FreeSpaceFlight = false);
+        Assert.True(server.WorldPredicateForTest(p, StoryWorldPredicates.Settlements));
+        server.SettlementListForTest.RemoveAll(v => !v.Ruined);
+        server.SettlementListForTest.Add(new SettlementInstance { Ruined = true });
+        Assert.False(server.WorldPredicateForTest(p, StoryWorldPredicates.SettlementReachable));
+        FlyThroughPartSix(server, p);
+        Assert.True(Skipped(p, "b6.4a"));
+        Assert.Contains("story.tutorial.graduated", transport.LineKeys(p));
+    }
+
+    /// <summary>Does what each task of part 6 asks; a task that needs a trade fails the test.</summary>
+    private void FlyThroughPartSix(SvGameServer server, PlayerSession p)
+    {
+        foreach (string part in new[] { "b1", "b2", "b3", "b4", "b5" })
+        {
+            Deliver(server, p, new StoryPackIntent { PackId = Tutorial, Action = StoryPackActions.SkipChapter, ChapterId = part });
+        }
+
+        for (int i = 0; i < 20 && server.ChipStepForTest(p, Tutorial) is { } chip; i++)
+        {
+            var step = Steps.Single(s => s.Id == chip);
+            Assert.False(step.Objective.Event.StartsWith("trade", StringComparison.Ordinal), $"{chip} asks for a trade");
+            server.RaiseGameEventForTest(p, step.Objective.Event, (step.Objective.Arg ?? string.Empty).Split('|')[0], step.Objective.Required);
+            server.TickStoryPacksForTest(p);
+        }
+
+        Assert.Contains(StoryPackKeys.Done(Tutorial), p.State.Milestones);
+    }
+
     // ---------------- Markers ----------------
 
     [Fact]
@@ -323,6 +394,61 @@ public sealed class TutorialFlowTests : IDisposable
         Deliver(server, p, press); // pressed again: the next task stays
         Assert.False(Skipped(p, "b3.2"));
         Assert.Equal("b3.2", server.ChipStepForTest(p, Tutorial));
+    }
+
+    // ---------------- A client of v2026.12.30 ----------------
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOlderClient_GetsTheSentenceOfANewLine_AndNoButtonItCannotLabel(bool current)
+    {
+        var (server, transport, p) = World("client_" + current, goals: current);
+        SkipTo(server, p, "b3.1");
+        server.TickStoryPacksForTest(p, 185);
+        server.TickStoryPacksForTest(p, 420);
+        var offer = Assert.Single(transport.Lines(p, SvGameServer.StepOfferSkipLine));
+        Assert.Equal(current ? 2 : 0, offer.Choices.Length);
+        Assert.Equal(string.Empty, offer.Text); // that line it has
+        SkipTo(server, p, "b3.2");
+
+        foreach (string key in new[] { "story.tutorial.b3.mine.hint", "story.tutorial.b3.job.start" })
+        {
+            string text = transport.Lines(p, key).First().Text;
+            Assert.Equal(current ? string.Empty : server.ComposeLegacyTextForTest("en", key), text);
+        }
+
+        Assert.All(transport.Lines(p).Where(l => l.LineKey.Length > 0 && !OlderClientTexts.Spoken.Contains(l.LineKey)), l => Assert.Equal(string.Empty, l.Text));
+    }
+
+    /// <summary>The set holds keys the game has, every sentence comes out whole, and a stand-in has no slot to fill.</summary>
+    [Fact]
+    public void EveryTextForAnOlderClient_IsComplete()
+    {
+        var (server, _, _) = World("client_texts");
+        foreach (var (code, locale) in new[] { ("en", GameLocale.English), ("de", GameLocale.German) })
+        {
+            var loc = _content.CreateLocalizer(locale);
+            foreach (string key in OlderClientTexts.Spoken)
+            {
+                Assert.True(loc.Has(key), key);
+                string text = server.ComposeLegacyTextForTest(code, key, "A\u001FB");
+                Assert.False(text.Contains('{', StringComparison.Ordinal) || text.StartsWith('['), text);
+            }
+
+            Assert.All(OlderClientTexts.Labels, key => Assert.True(loc.Has(key), key));
+            foreach (var (key, standIn) in OlderClientTexts.StandIns)
+            {
+                Assert.True(loc.Has(key) && loc.Has(standIn), key);
+                Assert.DoesNotContain("{", loc.Get(standIn), StringComparison.Ordinal);
+            }
+        }
+
+        // Every text of the newest mission is covered, one way or the other.
+        var known = OlderClientTexts.Spoken.Concat(OlderClientTexts.StandIns.Keys).ToHashSet();
+        var tools = _content.Stories[StoryRegistry.DefaultStoryId].Chapters.SelectMany(c => c.Missions).Single(m => m.Id == "m_tools");
+        Assert.Contains(tools.TitleKey, known);
+        Assert.All(tools.Steps.SelectMany(s => new[] { s.Explain.StartKey, s.Explain.HintKey, s.Explain.DoneKey, s.Explain.ChipKey }).Where(k => !string.IsNullOrEmpty(k)), k => Assert.Contains(k, known));
     }
 
     [Fact]

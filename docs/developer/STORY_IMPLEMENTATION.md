@@ -1081,7 +1081,9 @@ steps (VEGA's `m_observatory.2` does the same per step; pinned by
 `SoundersShrineRouteTests.EverySoundersWhereStep_MarksItsPlaceSecondsAfterItsStart_BeforeItsHintSaysSo`);
 `offerSkipAfter` (600 s) on a `must` step → `vega.step.offer_skip`. For a client with `choices1` the line
 carries two buttons (#4838): *Keep trying* (the continue control) and *Skip step*, the ordinary `StoryPackActions.SkipStep` for
-the step the line is about, so a step done meanwhile is left alone. The hint alone comes again (#4839): 600 s later without
+the step the line is about, so a step done meanwhile is left alone. A client without `goals1` (v2026.12.30) has none of the texts
+added since; `OlderClientTexts` lists them, sends the sentence along with the key, leaves the skip offer's buttons out and puts a
+known key on the objective line and in the Journal. The hint alone comes again (#4839): 600 s later without
 progress, then after twice as long each time (`HintRepeatSeconds`), and whenever the player presses **Show hint again** in the
 Journal (`showHint`), where the instruction and the hint of the task that is up can be read (`NetStoryStep.StartKey` /
 `HintKey`, the same two on `NetStoryMissionStep`). Pack defaults in `escalate`, per-step override; `0`

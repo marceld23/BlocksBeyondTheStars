@@ -341,9 +341,11 @@
           "explain": { "startKey": "story.tutorial.b6.dock.start", "chipKey": "story.tutorial.b6.dock.chip", "hintKey": "story.tutorial.b6.dock.hint" }
         },
         {
-          // Stands in for b6.4 where no station can be reached (#1924): a settlement vendor is a market too.
+          // Stands in for b6.4 where no station can be reached (#1924): a settlement vendor is a market too. #4837: only where
+          // the player can get to a settlement; without one the lesson is left out, and the trading step (b6.5) with it.
           "id": "b6.4a", "kind": "do", "tier": "must",
           "objective": { "event": "trade:barter" },
+          "feasibleIf": [ "any:[world:settlement_reachable,all:[world:free_flight,world:settlements]]" ],
           "explain": { "startKey": "story.tutorial.b6.vendor.start", "chipKey": "story.tutorial.b6.vendor.chip", "hintKey": "story.tutorial.b6.vendor.hint" }
         },
         {

@@ -66,6 +66,7 @@ public sealed partial class GameServer
             SendInventory(s);
             SendOwnedShips(s);
             SendPlayerState(s); // CanFly follows the mode
+            LessonsFollowTheMode(s); // #4837: no open food lesson in a Sandbox
             Send(s, new ServerMessage
             {
                 Text = Localize(s.Locale, "srv.worldmode.set")
