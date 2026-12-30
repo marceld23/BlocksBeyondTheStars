@@ -547,6 +547,7 @@ namespace BlocksBeyondTheStars.Client
             y = AddDisassemblyRows(item, y);
 
             y = BelongsToRow(Cats.OfItem(item), y + 6f, PickCategory); // #3108: picks the page's category filter
+            y = WhereToFindSection(item, y); // #4845
             return NeededForSection(item, y); // #3112
         }
 

@@ -516,7 +516,7 @@ public sealed partial class GameServer
     private bool PayWreckClaimPrice(PlayerSession session, ShipDefinition def, string action)
     {
         var price = WreckClaimPrice.Of(def);
-        if (price.Count == 0 || !Rules.CraftingCostsMaterialsFor(session.State.ModeOverride) || session.State.InstantBuild)
+        if (price.Count == 0 || WreckClaimIsFree(session))
         {
             return true;
         }
@@ -535,6 +535,14 @@ public sealed partial class GameServer
         SendInventory(session);
         return true;
     }
+
+    /// <summary>Whether claiming costs this player nothing whatever the wreck's price says (Sandbox, creative, instant build).</summary>
+    private bool WreckClaimIsFree(PlayerSession session)
+        => !Rules.CraftingCostsMaterialsFor(session.State.ModeOverride) || session.State.InstantBuild;
+
+    /// <summary>The claim price a wreck's card shows this player (#4850): none where it would not be taken.</summary>
+    private string ShownWreckPrice(PlayerSession session, ShipDefinition? design)
+        => WreckClaimIsFree(session) ? string.Empty : WreckClaimPrice.Wire(design);
 
     /// <summary>A price as the player reads it: "12× Titanium Ore, 6× Guardian Plate", in their language.</summary>
     private string WreckPriceText(string locale, IEnumerable<ItemAmount> items)
@@ -613,7 +621,7 @@ public sealed partial class GameServer
             Claimable = _wreckStamped && _wreck is not null && !_wreckClaimed && WreckRepairRemaining == 0,
             Claimed = _wreckClaimed,
             Needs = string.Join(",", WreckRepairCells().Select(c => c.BlockKey).Distinct()),
-            Price = _wreckClaimed ? string.Empty : WreckClaimPrice.Wire(_wreck is null ? null : _content.GetShip(_wreck.ShipType)),
+            Price = _wreckClaimed ? string.Empty : ShownWreckPrice(session, _wreck is null ? null : _content.GetShip(_wreck.ShipType)),
         });
 
     private void HandleRepairWreck(PlayerSession session, RepairWreckIntent intent)

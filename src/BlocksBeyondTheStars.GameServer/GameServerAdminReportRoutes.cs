@@ -116,7 +116,7 @@ public sealed partial class GameServer
     /// then says only that feedback was sent. Rate-limited like a report, quietly (the feedback itself went through).</summary>
     private void FileFeedbackReport(PlayerSession session, string description, string? feedbackTitle)
     {
-        if (!description.StartsWith("[feedback] ", StringComparison.Ordinal))
+        if (!IsFormReport(description))
         {
             return; // a developer's /bump, not the F1 dialog
         }

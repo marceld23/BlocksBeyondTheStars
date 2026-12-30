@@ -261,7 +261,7 @@ Shader "BlocksBeyondTheStars/WeatherBit"
             // A line: its head bright and round, its tail thinner and fainter.
             half4 BitStreak(Varyings i)
             {
-                float v = i.at.y;
+                float v = max(i.at.y, 0.0); // #4846: at a multisampled edge it can fall just below 0, and its root would be NaN
                 float fromHead = (1.0 - v) * i.shape.x;
                 float across = (i.at.x * 2.0 - 1.0) / lerp(0.40, 1.0, sqrt(v));
                 float round = saturate(1.0 - fromHead / (i.shape.y * 0.9));

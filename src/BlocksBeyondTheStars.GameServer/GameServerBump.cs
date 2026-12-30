@@ -121,6 +121,10 @@ public sealed partial class GameServer
     internal IReadOnlyList<string> BumpNearbyPlayerNamesForTest(PlayerSession session)
         => BumpNearbyPlayers(session, 24.0 * 24.0).Select(o => o.State.Name ?? string.Empty).ToList();
 
+    /// <summary>Whether a bump came from the feedback form (F1/F2, the Test Pilot), which marks its text with a prefix — not
+    /// from a <c>/bump</c> typed into the chat.</summary>
+    private static bool IsFormReport(string description) => description.StartsWith("[feedback] ", StringComparison.Ordinal);
+
     /// <summary>Bounds + cleans a client-supplied bump description before it is written to the log and a
     /// JSON snapshot: cap the length (a runaway paste can't bloat the file) and strip control characters
     /// including CR/LF, which would otherwise forge extra log lines (audit 2026-07-05).</summary>
@@ -466,12 +470,13 @@ public sealed partial class GameServer
             }
 
             _log.Info($"Bump #{_bumpCount} captured for {p.Name}: \"{description}\"{(hasImage ? " (+screenshot)" : string.Empty)} -> {file}");
-            Send(session, new ServerMessage
+            if (!IsFormReport(description)) // #4850: the form thanks its reporter itself; a second line would cover that
             {
-                Text = Localize(session.Locale, "srv.misc.bump_saved")
-                    .Replace("{number}", _bumpCount.ToString())
-                    .Replace("{file}", Path.GetFileName(file)),
-            });
+                Send(session, new ServerMessage
+                {
+                    Text = Localize(session.Locale, "srv.misc.report_saved").Replace("{number}", _bumpCount.ToString()),
+                });
+            }
 
             // Forward the snapshot to the report inbox when a crash-upload sink is configured: singleplayer
             // gets the key from the bundled launcher, fleet worlds from the WorldHost. The image rides along

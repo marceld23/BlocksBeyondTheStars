@@ -68,7 +68,7 @@ What each tier gets:
 | Longer reach of lava, crystal and glow-plant light | yes | yes | classic reach | classic reach | classic reach |
 | Glowing haze, lava mist (§22), pools of lamp light (§21) | yes | yes | yes | yes | as its preset |
 | Balls of light around crystals and glowing plants (§21) | up to 160 | up to 80 | no | no | no |
-| Bloom | stronger outdoors, from above white | as High | LDR buffer: only near-white blooms | as Low | as Low |
+| Bloom | stronger outdoors, from above white | as High | as High | LDR buffer: only near-white blooms | as Potato |
 | Depth of field in play | yes | yes | no | no | no |
 | Clouds (§10) | heaps that shade themselves, with small heads on them, ten more low ones | heaps that shade themselves | heaps, plain shading | as Low | as Low |
 | Water (§11) | clear shallows, depth, ripples, mirrored sky and shore | as High | own colour, more cover at a flat view, a sheen of sky | as Low | as Low |
@@ -263,7 +263,12 @@ world; the only fixed directions are that shade never turns green and that moonl
   lie buried under rock while the player stands in the open do not count.
 - **Bloom** (`GameLook.Bloom`, called from `UrpScenePost`): outdoors the threshold lies above white (1.15), so sunlit
   sand and snow do not glow, and the intensity is raised by 1.3; aboard and in a home the values fade back to the
-  classic ones (the "home" share).
+  classic ones (the "home" share). One pixel counts for at most 64 (`BloomInputCap`, #4846; no lamp or spark comes near it):
+  the bloom clamps a broken pixel (NaN or infinite) to Unity's limit of 65472 and spreads it into a white disc over half the
+  picture. The other half of that guard is `BbtsValidColour` (`FxCommon.hlsl`): the block shaders, `LitColor` and `FxDebris`
+  pass their final colour through it, and an invalid or negative value comes out black. It tests the bits (`asuint`), because
+  a compiler may drop `isnan`, and is empty in the browser build, whose limits (WebGL 2) and buffer need none of it. A new
+  shader that ends in a division, a root or a power of a value that can go negative ends in it too.
 - **The grade** (`UrpScenePost.ApplyGradeNow`): outdoors only 0.35 of the cosiness slider's warmth and softness reaches
   the picture, because the sunlight itself is golden there, and the darkest tones are lifted a little (more by day than
   at night). On top of the biome's grade the look adds 6 each to saturation and contrast, the slider its own share. A
@@ -322,8 +327,8 @@ world; the only fixed directions are that shade never turns green and that moonl
 **Tiers.** Light, shade, the star's, the evening's and the moon's light, the sky, its great body and the glowing haze: every tier and
 the browser. The haze over the far land: wherever the far view is on. The clear air around the eye with its soft veil,
 the clean day, the moon's side, the thin glow and the longer emitter reach: High and Medium on a desktop; elsewhere their
-globals are 0 and the shaders keep the plain rules. Bloom runs on every preset, but Low and Potato render to an LDR buffer,
-where only near-white pixels cross the threshold. Depth of field: desktop class on Medium and High, never with *Reduced
+globals are 0 and the shaders keep the plain rules. Bloom runs on every preset, but Potato and the browser's Low render to an
+LDR buffer, where only near-white pixels cross the threshold. Depth of field: desktop class on Medium and High, never with *Reduced
 effects*, so never in the browser.
 
 **Known limits.** Each world shader still calls the light functions itself (block, transparent, meadow, plant, far

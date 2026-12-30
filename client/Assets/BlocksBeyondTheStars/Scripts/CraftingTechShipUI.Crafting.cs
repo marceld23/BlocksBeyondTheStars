@@ -556,6 +556,7 @@ namespace BlocksBeyondTheStars.Client
             AddPinButton(r.Key, y); // beside the craft button: keep this recipe on the HUD (CraftingTechShipUI.Feel.cs)
             y += 70f;
             y = BelongsToRow(Cats.OfItem(outItem.Item), y, PickCategory); // #3108
+            y = WhereToFindSection(outItem.Item, y); // #4845
             return NeededForSection(outItem.Item, y); // #3112: what it goes into
         }
 

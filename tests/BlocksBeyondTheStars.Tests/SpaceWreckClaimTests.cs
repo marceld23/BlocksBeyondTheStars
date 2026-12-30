@@ -345,6 +345,25 @@ public sealed class SpaceWreckClaimTests : IDisposable
     }
 
     [Fact]
+    public void WhereNothingCostsAnything_TheCardNamesNoClaimPrice()
+    {
+        // #4850: a claim there takes nothing, but the card still asked for titanium ore and Guardian plates.
+        var t = new RecordingTransport();
+        var server = NewServer("swclaim_free", t, out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Mechanic");
+            p.State.InstantBuild = true;
+            string id = EnterSpaceAtPinnedWreck(server, repo, p, Drone);
+            SpacewalkAt(server, p, id);
+
+            var card = t.To<WreckRepairStatus>(p).Single(m => m.WreckId == id);
+            Assert.True(card.Remaining > 0 && card.NeedCounts.Length > 0); // which block goes where is still worth knowing
+            Assert.Equal(string.Empty, card.Price);
+        }
+    }
+
+    [Fact]
     public void TwoPlayers_RepairTogether_AndBothSeeIt()
     {
         var t = new RecordingTransport();

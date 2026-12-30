@@ -2444,7 +2444,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
                     col = i.bl; // capture diagnostics: the baked block light as the mesher wrote it
                 }
 
-                return half4(col, 1);
+                return half4(BbtsValidColour(col), 1);
             }
             ENDHLSL
         }

@@ -104,6 +104,17 @@ float3 BbtsScanWave(float3 wp)
     return _Sc_ScanWaveCol.rgb * (lead * 2.2 + trail + lines) * (_Sc_ScanWaveCol.a * (0.35 + 0.65 * fade));
 }
 
+// #4846: what a surface may hand to the frame. One invalid pixel (NaN, infinity) became a screen-wide white disc in the bloom, so it
+// turns black here; every other colour passes unchanged. The bits are asked, not isnan(): the compiler may drop that, and what max()
+// makes of NaN differs between graphics interfaces. The browser draws into an 8-bit picture that cannot hold such a value.
+float3 BbtsValidColour(float3 col)
+{
+#if !defined(SHADER_API_GLES3) && !defined(SHADER_API_WEBGPU)
+    col = any((asuint(col) & 0x7F800000) == 0x7F800000) ? float3(0, 0, 0) : max(col, 0.0);
+#endif
+    return col;
+}
+
 // Cheap value noise (no texture) for the procedural FX shaders.
 float BbtsHash21(float2 p)
 {

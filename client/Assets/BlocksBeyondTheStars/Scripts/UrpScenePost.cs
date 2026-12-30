@@ -129,6 +129,8 @@ namespace BlocksBeyondTheStars.Client
                 bloom.scatter.Override(0.6f);
             }
 
+            bloom.clamp.Override(BloomInputCap);
+
             _vignette = profile.Add<Vignette>(true);
             _vignette.intensity.Override(BaseVignette);
             _vignette.smoothness.Override(0.4f);
@@ -444,6 +446,10 @@ namespace BlocksBeyondTheStars.Client
         private const float ContrastOffset = 3f;
 
         private const float PlayBloomThreshold = 0.9f, PlayBloomIntensity = 0.5f;
+
+        /// <summary>#4846: how bright one pixel may at most count for the bloom (Unity's own limit is 65472). A single broken pixel
+        /// was spread to a white disc of a third of the screen; with this it stays a small bright spot.</summary>
+        private const float BloomInputCap = 64f;
 
         private static float Smooth01(float x)
         {

@@ -170,52 +170,13 @@ namespace BlocksBeyondTheStars.Client
             _shipRepairTrack.gameObject.SetActive(hullShort); // the empty track sat behind the breach text (#1368)
             _shipRepairProg.text = hullShort
                 ? $"{loc.Get("ui.shiprepair.hull")}  {(int)sr.Hull}/{(int)sr.HullMax}"
-                : string.Format(loc.Get(sr.MissingCells == 1 ? "ui.shiprepair.cells_missing_one" : "ui.shiprepair.cells_missing"), sr.MissingCells); // singular for one ("1 Hüllenzelle fehlt", #1368)
+                : MissingCellsText(loc, sr.MissingCells);
             if (hullShort)
             {
                 UiHolo.SetBar(_shipRepairBar, sr.Hull / sr.HullMax, 230f);
             }
 
-            // List the materials the full repair needs (item:count pairs from the server), localized — and the bench
-            // each is made at. The panel alone once sent a pilot to a factory: it said "Eisenplatte ×10", the crafting
-            // list's first "Eisenplatte" card was the factory twin, so a factory looked required (2026-10-09).
-            string needs = string.Empty;
-            if (!string.IsNullOrEmpty(sr.Needs))
-            {
-                var parts = sr.Needs.Split(',');
-                var benches = new string[parts.Length];
-                bool oneBench = true;
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    var kv = parts[i].Split(':');
-                    string name = loc.Get($"item.{kv[0]}.name");
-                    if (name.StartsWith("item.")) { name = loc.Get($"block.{kv[0]}.name"); } // fall back for raw block keys
-                    parts[i] = kv.Length > 1 ? $"{name} ×{kv[1]}" : name;
-                    benches[i] = RepairMaterialBench(kv[0], loc);
-                    oneBench &= benches[i] == benches[0];
-                }
-
-                if (oneBench && benches[0].Length > 0)
-                {
-                    needs = "  " + string.Join(", ", parts) + " · " + benches[0]; // one bench for everything: name it once
-                }
-                else
-                {
-                    for (int i = 0; i < parts.Length; i++)
-                    {
-                        if (benches[i].Length > 0) { parts[i] += " · " + benches[i]; }
-                    }
-
-                    needs = "  " + string.Join(", ", parts);
-                }
-            }
-
-            // The breach count already leads the panel when the hull is full — only repeat it next to the
-            // materials while the top line is busy showing hull numbers.
-            string cells = hullShort && sr.MissingCells > 0 ? $"  ({sr.MissingCells} {loc.Get("ui.shiprepair.cells")})" : string.Empty;
-            // #1561: say what is still short — the server computes CanAfford but the panel never showed it, so a
-            // player with "Material vorhanden" (a hull-plating MODULE, no plates) saw a button that did nothing.
-            string missing = sr.CanAfford ? string.Empty : "\n" + loc.Get("ui.shiprepair.missing");
+            string materials = RepairMaterialsText(loc, sr, hullShort);
 
             // How to trigger the repair from HERE. The panel used to say "press R at the cockpit" everywhere — in the
             // pilot seat (where R is the target lock), out on the pad and on a gamepad that left the player stuck
@@ -239,12 +200,58 @@ namespace BlocksBeyondTheStars.Client
                 how = loc.Get(where).Replace("{key}", KeyPhrase(loc, InputAction.RepairWreck));
             }
 
-            _shipRepairHint.text = how + "\n" + loc.Get("ui.shiprepair.needs") + needs + cells + missing;
+            _shipRepairHint.text = how + materials;
 
             _shipRepairBtn.gameObject.SetActive(touch);
             var t = _shipRepairBtn.GetComponentInChildren<Text>();
             if (t != null) { t.text = loc.Get("ui.shiprepair.repair"); }
             _shipRepairBtn.interactable = sr.CanAfford;
+        }
+
+        /// <summary>"3 hull cells missing" — singular for one ("1 Hüllenzelle fehlt", #1368).</summary>
+        private static string MissingCellsText(BlocksBeyondTheStars.Shared.Localization.Localizer loc, int cells)
+            => string.Format(loc.Get(cells == 1 ? "ui.shiprepair.cells_missing_one" : "ui.shiprepair.cells_missing"), cells);
+
+        /// <summary>The repair card's lines about material, each starting a new line: what the full repair needs (item:count
+        /// pairs from the server), localized — and the bench each is made at. The panel alone once sent a pilot to a factory: it
+        /// said "Eisenplatte ×10", the crafting list's first "Eisenplatte" card was the factory twin, so a factory looked required
+        /// (2026-10-09). Where a repair costs nothing (#4850: Sandbox, creative) the server names no material and the card
+        /// says nothing about cost.</summary>
+        private string RepairMaterialsText(BlocksBeyondTheStars.Shared.Localization.Localizer loc, ShipRepairStatus sr, bool hullShort)
+        {
+            // The breach count already leads the panel when the hull is full — only repeat it while the top line is busy
+            // showing hull numbers.
+            bool nameCells = hullShort && sr.MissingCells > 0;
+            if (string.IsNullOrEmpty(sr.Needs))
+            {
+                return nameCells ? "\n" + MissingCellsText(loc, sr.MissingCells) : string.Empty;
+            }
+
+            var parts = sr.Needs.Split(',');
+            var benches = new string[parts.Length];
+            bool oneBench = true;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var kv = parts[i].Split(':');
+                string name = loc.Get($"item.{kv[0]}.name");
+                if (name.StartsWith("item.")) { name = loc.Get($"block.{kv[0]}.name"); } // fall back for raw block keys
+                parts[i] = kv.Length > 1 ? $"{name} ×{kv[1]}" : name;
+                benches[i] = RepairMaterialBench(kv[0], loc);
+                oneBench &= benches[i] == benches[0];
+            }
+
+            oneBench &= benches[0].Length > 0; // one bench for everything: name it once
+            for (int i = 0; i < parts.Length && !oneBench; i++)
+            {
+                if (benches[i].Length > 0) { parts[i] += " · " + benches[i]; }
+            }
+
+            string needs = string.Join(", ", parts) + (oneBench ? " · " + benches[0] : string.Empty);
+            string cells = nameCells ? $"  ({sr.MissingCells} {loc.Get("ui.shiprepair.cells")})" : string.Empty;
+            // #1561: say what is still short — the server computes CanAfford but the panel never showed it, so a
+            // player with "Material vorhanden" (a hull-plating MODULE, no plates) saw a button that did nothing.
+            string missing = sr.CanAfford ? string.Empty : "\n" + loc.Get("ui.shiprepair.missing");
+            return "\n" + loc.Get("ui.shiprepair.needs") + "  " + needs + cells + missing;
         }
 
         /// <summary>A tap the touch layer's full-screen look pad caught first (its canvas lies above the HUD, so the HUD's own

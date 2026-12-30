@@ -22,7 +22,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// <see cref="DeepCheckEvery"/>-th access (and <c>TestContentTripwireTests</c> at the end of the run) compares a checksum
 /// over every definition table. A mismatch fails the test that noticed it, names the tables that changed and the test
 /// classes that took the shared copy last, and swaps in a clean copy for the rest of the run. Not checked, because they
-/// change at run time by design: the planet maps decoded on demand, the lazy category and market-value caches and the
+/// change at run time by design: the planet maps decoded on demand, the lazy category, market-value and item-source caches and the
 /// locale tables.</para>
 /// <para>The client suite has a twin of this file (<c>tests/BlocksBeyondTheStars.Client.Tests/Helpers/TestContent.cs</c>):
 /// the two test projects do not reference each other.</para>
@@ -40,7 +40,7 @@ public static class TestContent
     /// <summary>The <c>GameContent</c> fields that change while tests read the content, so the tripwire skips them.</summary>
     private static readonly HashSet<string> RuntimeFields = new(StringComparer.Ordinal)
     {
-        "_categories", "_marketValues",
+        "_categories", "_marketValues", "_sources",
         "_locales", "_lazyLocales", "_localeCoverageManifest", "_localeGate",
         "_planetMaps", "_planetMapLock", "_planetMapSource",
     };

@@ -96,7 +96,7 @@ Shader "BlocksBeyondTheStars/FxDebris"
                 col += BbtsFxLights(i.wp, N, albedo);
                 col += albedo * (_Emission + i.tone.z * 1.5);
                 col = BbtsApplyHaze(col, i.wp, 1.0);
-                return half4(col, 1.0);
+                return half4(BbtsValidColour(col), 1.0);
             }
             ENDHLSL
         }
