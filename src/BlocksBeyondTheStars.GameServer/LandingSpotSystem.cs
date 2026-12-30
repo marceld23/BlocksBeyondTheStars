@@ -364,13 +364,14 @@ internal sealed partial class LandingSpotSystem
         var ship = ShipOf(session);
         var pads = PadsNear(ship, wish.X, wish.Z, out bool over);
         var against = PadRefusal.None;
-        if (over && FirstFree(session, ground, pads, forRing: false, out against) is { } under && LeadTo(session, under, why))
+        PadPlace? free = over ? FirstFree(session, ground, pads, forRing: false, out against) : null;
+        why = why.Length == 0 ? against.Text : why; // the pad they meant cannot be had: that goes with every other place
+        if (free is { } under && LeadTo(session, under, why))
         {
             return;
         }
 
         ground.Forget();
-        why = why.Length == 0 ? against.Text : why;
         var there = Judge(session, ground, ship, wish.X, wish.Z, null);
         if (there.Ok && !ground.Missed)
         {

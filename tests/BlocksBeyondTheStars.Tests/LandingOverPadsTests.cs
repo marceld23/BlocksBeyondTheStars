@@ -86,8 +86,9 @@ public sealed class LandingOverPadsTests : IDisposable
 
         var ring = Ring(Ada, fields[0].X, fields[0].Y + 24, fields[0].Z);
         Assert.Equal((fields[1].X, fields[1].Z, LandingGrades.Good), (ring.X, ring.Z, ring.Grade));
-        var guide = _w.Ask(Ada, fields[0].X, fields[0].Z);
-        Assert.Equal(fields[1], CellOf(guide));
+        Assert.Equal(string.Empty, _w.Ask(Ada, ring.X, ring.Z).Reason);
+        var guide = _w.Ask(Ada, fields[0].X, fields[0].Z); // the outline was still on the taken one
+        Assert.Equal((fields[1], Taken), (CellOf(guide), guide.Reason));
         TouchDown(Ada, guide);
         Assert.Equal(fields[1], _w.Server.HeldBasePadForTest(Ada));
     }
