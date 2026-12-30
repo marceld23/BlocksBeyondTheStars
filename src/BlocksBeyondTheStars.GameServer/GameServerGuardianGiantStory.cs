@@ -336,7 +336,7 @@ public sealed partial class GameServer
     /// <summary>What the player's story knows for the giant lines: the VEGA data pack's beats this player heard, and the finale.</summary>
     internal GuardianGiantLore GuardianGiantLoreOf(PlayerSession s)
     {
-        if (_story is null || ReferenceEquals(_story, StoryRegistry.Default)
+        if (_story is null || RunsBuiltInStandIn(_story.Id)
             || !string.Equals(_story.Id, StoryRegistry.DefaultStoryId, StringComparison.OrdinalIgnoreCase))
         {
             return GuardianGiantLore.Neutral; // no VEGA story — or only its built-in stand-in, which carries no pack texts

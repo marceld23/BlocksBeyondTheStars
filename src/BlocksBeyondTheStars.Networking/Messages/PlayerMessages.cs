@@ -135,6 +135,10 @@ public sealed class SetSeatedIntent
     /// down. Sent with <see cref="Active"/> false, so an older server reads it as "stands up", which changes nothing there.
     /// The next message without this flag gets the player up again.</summary>
     public bool Lying { get; set; }
+
+    /// <summary>#4848: together with <see cref="Lying"/>, the player chose "Sleep until morning". An older server ignores it and
+    /// the player just lies down. The wish ends with the next message of this kind.</summary>
+    public bool UntilMorning { get; set; }
 }
 
 public sealed class PlayerStateUpdate

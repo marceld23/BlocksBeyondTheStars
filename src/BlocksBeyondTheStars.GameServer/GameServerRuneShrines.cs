@@ -29,11 +29,13 @@ public sealed partial class GameServer
     /// world type without them (no air, no solid ground, a structure whitelist without monuments), or none near enough. A shrine
     /// a settlement, a rail line, a lodge, a buried ruin or a monument was stamped over is skipped. Pure seed arithmetic plus the
     /// memoised ground samples of the cells in reach: no chunk is loaded, and a stone a player mined since is not noticed.
+    /// <paramref name="accept"/> (#4841) may refuse a shrine by the middle of its altar's top.
     /// </summary>
-    internal Vector3i? NearestRuneShrine(Vector3f from, int maxDistance = RuneShrineSearchRadius)
+    internal Vector3i? NearestRuneShrine(Vector3f from, int maxDistance = RuneShrineSearchRadius, System.Func<Vector3f, bool>? accept = null)
     {
         int x = (int)System.Math.Floor(from.X), z = (int)System.Math.Floor(from.Z);
-        return _generator.TryFindNearestRuneShrine(_world.Planet, x, z, maxDistance, s => s.Complete && !RuneShrineBuiltOver(s),
+        return _generator.TryFindNearestRuneShrine(_world.Planet, x, z, maxDistance, s => s.Complete && !RuneShrineBuiltOver(s)
+                && (accept is null || accept(new Vector3f(s.Altar.X + 0.5f, s.Altar.Y + 1f, s.Altar.Z + 0.5f))),
             out var shrine)
             ? shrine.Altar
             : null;

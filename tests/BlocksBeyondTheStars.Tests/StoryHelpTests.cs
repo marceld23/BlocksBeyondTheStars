@@ -183,7 +183,7 @@ public sealed class StoryHelpTests : IDisposable
     }
 
     private void ToTheObservatorysChapter(SvGameServer server)
-        => server.AdminAdvanceStory((int)Math.Ceiling(_content.Stories[V].Beats[2].Threshold / server.StoryScaleForTest / 2f) + 1);
+        => server.AdminAdvanceStory((int)Math.Ceiling(_content.Stories[V].ForPace(true).Beats[2].Threshold / server.StoryScaleForTest / 2f) + 1);
 
     private static int Said(RecordingTransport t, PlayerSession p) => t.LineKeys(p).Count(k => k is Signal or Next);
 
@@ -470,7 +470,7 @@ public sealed class StoryHelpTests : IDisposable
         Play(server, ann, 40);
         Assert.Equal(0, Said(t, ann)); // Ann has not read it, but it moves nothing any more
 
-        server.AdminAdvanceStory((int)Math.Ceiling(_content.Stories[V].Beats[5].Threshold / server.StoryScaleForTest / 2f) + 1);
+        server.AdminAdvanceStory((int)Math.Ceiling(_content.Stories[V].ForPace(true).Beats[5].Threshold / server.StoryScaleForTest / 2f) + 1);
         Assert.Contains(server.LeadsForTest(ann), l => l.Kind == StoryLeadTypes.Monument && !l.Done);
         ScenesOver(server, ann);
         Again(server, ann);

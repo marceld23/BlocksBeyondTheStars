@@ -272,6 +272,7 @@ public sealed class StoryFindabilityTests : IDisposable
             // Only texts at or below the CURRENT knowledge level can surface — and each exactly once.
             // (One milestone puts the first points on the arc: level 1. The join's own spawn-system mapping
             // used to do that; since #2460 (N4) the spawn system counts nothing.)
+            server.BeginStoryForTest(); // #4830
             server.RecordStoryMilestoneForTest();
             int level = server.WorldKnowledgeLevel();
             Assert.True(level < 3, $"fresh world at knowledge {level} — the gate below would be meaningless");

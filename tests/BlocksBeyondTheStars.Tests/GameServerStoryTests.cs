@@ -32,7 +32,8 @@ public sealed class GameServerStoryTests : IDisposable
         _content = TestContent.Shared;
     }
 
-    private void Run(string world, Action<SvGameServer> body)
+    /// <param name="older">A world from before the new pace (#4831): the authored thresholds these tests count with.</param>
+    private void Run(string world, Action<SvGameServer> body, bool older = false)
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var st = new LoopbackServerTransport(new LoopbackLink());
@@ -44,8 +45,14 @@ public sealed class GameServerStoryTests : IDisposable
             PlaceStarterShip = false,
             PlaceSettlements = false,
         };
+        if (older)
+        {
+            repo.AsOlderPaceWorld(config);
+        }
+
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
+        server.BeginStoryForTest(); // #4830
         try
         {
             body(server);
@@ -81,7 +88,7 @@ public sealed class GameServerStoryTests : IDisposable
             var snap = server.StorySnapshot;
             Assert.Equal(5, snap.Fragments);
             Assert.Equal(3, snap.BeatsRevealed); // thresholds 0,6,14 crossed; 24 not yet
-        });
+        }, older: true);
     }
 
     [Fact]
@@ -109,7 +116,7 @@ public sealed class GameServerStoryTests : IDisposable
             Assert.Equal(100, snap.Kills);
             // capped at 40 -> progress 40 -> beats at thresholds 0,6,14,24,36 (B5=50 unreached) = 5
             Assert.Equal(5, snap.BeatsRevealed);
-        });
+        }, older: true);
     }
 
     /// <summary>#4716: a player saw the number beside the task stand still after flying to another planet. The planet never matters:

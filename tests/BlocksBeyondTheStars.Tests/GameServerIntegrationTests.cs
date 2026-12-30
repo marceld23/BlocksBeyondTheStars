@@ -148,13 +148,13 @@ public sealed class GameServerIntegrationTests : IDisposable
         JoinAndDrain(server, client, "Smith");
 
         var player = server.Sessions[1].State;
-        player.Inventory.Add("iron_ore", 4, 99); // workshop recipe: 2 ore -> 1 ingot
+        player.Inventory.Add("iron_ore", 6, 99); // workshop recipe: 3 ore -> 2 ingots
 
         client.Send(NetCodec.Encode(new CraftIntent { RecipeKey = "iron_ingot", Count = 2 }), DeliveryMode.ReliableOrdered);
         server.Tick(0.1);
 
         Assert.Equal(0, player.Inventory.CountOf("iron_ore"));
-        Assert.Equal(2, player.Inventory.CountOf("iron_ingot"));
+        Assert.Equal(4, player.Inventory.CountOf("iron_ingot"));
     }
 
     [Fact]
@@ -181,9 +181,10 @@ public sealed class GameServerIntegrationTests : IDisposable
 
         var player = server.Sessions[1].State;
         // Provide all materials for the titanium drill, but do NOT unlock its blueprint.
-        player.Inventory.Add("titanium_plate", 6, 99);
+        player.Inventory.Add("titanium_plate", 4, 99);
         player.Inventory.Add("cable", 4, 99);
         player.Inventory.Add("energy_cell_1", 2, 99);
+        player.Inventory.Add("iron_plate", 4, 99);
 
         client.Send(NetCodec.Encode(new CraftIntent { RecipeKey = "titanium_drill" }), DeliveryMode.ReliableOrdered);
         server.Tick(0.1);

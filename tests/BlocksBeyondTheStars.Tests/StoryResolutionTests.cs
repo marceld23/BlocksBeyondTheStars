@@ -41,6 +41,7 @@ public sealed class StoryResolutionTests : IDisposable
     /// the argument duel (the authored correct rebuttals, in order: 0, 1, 2, 0).</summary>
     private static void WinTheFinale(SvGameServer server, BlocksBeyondTheStars.GameServer.PlayerSession pilot, string name)
     {
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 300 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();

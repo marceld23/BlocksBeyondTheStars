@@ -115,6 +115,7 @@ public sealed class PlaytestCatalogEventRulesTests
     [Theory]
     [InlineData("standard")]
     [InlineData("hard")]
+    [InlineData("adventure")]
     public void InAWorldThatHurts_TheSameSteps_AreFine(string preset)
     {
         Assert.Empty(At(Task(GameEventKeys.DefeatAny, preset: preset)));

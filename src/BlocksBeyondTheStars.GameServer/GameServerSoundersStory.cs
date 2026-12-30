@@ -105,19 +105,17 @@ public sealed partial class GameServer
                           || string.Equals(site.Kind, MelodySiteKindRing, StringComparison.Ordinal);
         if (shrineLike && InSoundersChapter(s, "s2") && !s.State.Milestones.Contains(SoundersShrineRewardMilestone))
         {
-            return new MelodyPuzzleSpec
-            {
-                Id = SoundersIds.PuzzleShrineEcho,
-                Mode = MelodyPuzzleMode.Repeat,
-                Target = ShrineEchoTune,
-                Rounds = 3,
-                Instrument = SoundersIds.InstrumentChoir,
-            };
+            return ShrineEchoGame(s, site, forDisc: false);
         }
 
         if (shrineLike && InSoundersChapter(s, "s6") && !s.State.Milestones.Contains(SoundersIds.MilestoneSongLearned))
         {
             return SongOfReturnSpec();
+        }
+
+        if (shrineLike && ShrineOffersDisc(s, site)) // #4842
+        {
+            return ShrineEchoGame(s, site, forDisc: true);
         }
 
         if (string.Equals(site.Id, ChoirTowerSiteKey, StringComparison.Ordinal) && InSoundersChapter(s, "s8")
@@ -128,6 +126,20 @@ public sealed partial class GameServer
         }
 
         return null;
+    }
+
+    /// <summary>The echo game at <paramref name="site"/>, remembered for its reward: chapter 2's, or a disc (#4842).</summary>
+    private MelodyPuzzleSpec ShrineEchoGame(PlayerSession s, MelodySite site, bool forDisc)
+    {
+        _soundersState.NoteShrine(s.State.PlayerId, site.LocationId, site.CentreF, forDisc);
+        return new MelodyPuzzleSpec
+        {
+            Id = SoundersIds.PuzzleShrineEcho,
+            Mode = MelodyPuzzleMode.Repeat,
+            Target = ShrineEchoTune,
+            Rounds = 3,
+            Instrument = SoundersIds.InstrumentChoir,
+        };
     }
 
     /// <summary>Chapter 6's Song of Return at a singing shrine: ORNEMIS from memory, the spelling line shows every letter's
@@ -158,9 +170,16 @@ public sealed partial class GameServer
         IdleSeconds = 30f,
     };
 
-    /// <summary>Chapter 2's reward: the Song Spindle and the first disc, once per player.</summary>
+    /// <summary>Chapter 2's reward: the Song Spindle and the first disc, once per player. From chapter 3 on a disc
+    /// (<see cref="GiveShrineDisc"/>).</summary>
     private void OnShrineEchoSolved(PlayerSession s)
     {
+        if (_soundersState.PlayedForDisc(s.State.PlayerId))
+        {
+            GiveShrineDisc(s);
+            return;
+        }
+
         if (!IsStoryPackActive(s, SoundersIds.PackId) || !SetSoundersMilestone(s, SoundersShrineRewardMilestone))
         {
             return;
@@ -168,6 +187,11 @@ public sealed partial class GameServer
 
         GiveSoundersItem(s, SoundersIds.SongSpindle, 1);
         GiveSoundersItem(s, SoundersIds.DiscBeginning, 1);
+        if (_soundersState.ShrineOf(s.State.PlayerId, _world.LocationId) is { } shrine)
+        {
+            MarkShrineGaveDisc(s, shrine);
+            _repo.SavePlayer(s.State);
+        }
     }
 
     /// <summary>Chapter 6: the ship is "tuned" — the pack system's <c>visibleIf</c> holds from now on and the next pack

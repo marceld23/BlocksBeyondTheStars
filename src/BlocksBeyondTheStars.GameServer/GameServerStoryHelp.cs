@@ -48,6 +48,16 @@ internal sealed class StoryHelpState
 
     /// <summary>When VEGA last said something to the player.</summary>
     public double LineAt { get; set; } = double.NegativeInfinity;
+
+    /// <summary>The Journal shows that the story waits (#4832).</summary>
+    public bool WaitShown { get; set; }
+
+    /// <summary>The basic training's step and its count (#4832), and the seconds the player played without moving it.</summary>
+    public string TrainingStep { get; set; } = string.Empty;
+
+    public int TrainingCount { get; set; }
+
+    public double TrainingIdleSeconds { get; set; }
 }
 
 /// <summary>
@@ -96,6 +106,23 @@ public sealed partial class GameServer
     private bool FollowsStory(PlayerSession s)
         => _story is not null && StoryTrackStarted(s)
            && string.Equals(s.State.TrackedStoryId, _story.Id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>#4844: the player pinned a story in the Journal that has something to do right now — the world's own, or a side
+    /// story of theirs. A pinned story that waits or is over does not silence the training.</summary>
+    private bool FollowsAnyStory(PlayerSession s)
+        => FollowsStory(s)
+           || (s.State.TrackedStoryId.Length > 0 && TryGetPlayerPack(s.State.TrackedStoryId, out var pack) && !pack.IsTutorial
+               && PackObjectiveOf(s, pack) is not null);
+
+    /// <summary>#4844: one voice at a time. While the basic training has the objective line, a side story gives no hint, no marker
+    /// and no skip offer; it speaks again when the training is through or the player follows a story.</summary>
+    private bool TrainingHoldsSideStory(PlayerSession s, CompiledPack pack)
+        => !pack.IsTutorial && !pack.IsStoryMissions && TutorialPackRunning(s) && !FollowsAnyStory(s);
+
+    /// <summary>Whether the pack's steps give no help now: the training while a story is followed, a side story while the training
+    /// is open.</summary>
+    private bool PackHelpWaits(PlayerSession s, CompiledPack pack)
+        => pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
 
     /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story.</summary>
     private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s);
@@ -242,9 +269,16 @@ public sealed partial class GameServer
 
     /// <summary>Names one thing the player can do for the story where they are: the nearest net fragment, a settlement's job, a
     /// job from their own ship's board, a monument that still counts, else the chapter's current lead. False when there is nothing
-    /// concrete. With the finale open only the finale counts.</summary>
+    /// concrete. With the finale open only the finale counts. While the story waits for a better drill, that comes first
+    /// (#4832).</summary>
     private bool SayNextStep(PlayerSession s)
     {
+        if (StoryWaitingFor() is { } wait)
+        {
+            SendVegaLine(s, NextStepLine, 1, Localize(s.Locale, wait.ChipKey));
+            return true;
+        }
+
         if (!FinaleOpen && !InSpace(s.State.PlayerId) && _worlds.Find(s.CurrentLocationId ?? string.Empty) is { } world
             && SayStepOnThisWorld(s, world))
         {

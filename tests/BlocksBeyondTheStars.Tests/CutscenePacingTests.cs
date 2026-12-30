@@ -271,7 +271,7 @@ public sealed class CutscenePacingTests : IDisposable
         Wait(server, p, 5);
         Assert.True(Queued(p, "ch2.open")); // chapter 2 lies ahead: nothing overtook it
 
-        server.AdminAdvanceStory(25); // beats 1–5: the world is in chapter 3 ("The Guardian") now
+        server.AdminAdvanceStory(30); // beats 1–5: the world is in chapter 3 ("The Guardian") now
         Assert.Equal("guardian", server.TrackChapterIdForTest(p));
         server.TickCutscenesForTest(p);
         Assert.False(Queued(p, "ch2.open"));

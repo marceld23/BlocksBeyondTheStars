@@ -27,6 +27,28 @@ machines by the peaceful-world factor (one wrapper, `StoryScale`; see "Chapter l
 peaceful-world pacing"). Beats fire when the score crosses a threshold (not on a specific find), so a linear arc works in
 a random world. Diminishing returns / a kill cap stop combat grind from trivialising pacing.
 
+**A new world's pace** (`GameServerStoryPace.cs`, #4830–#4832, #4835). Two sets of worlds: `WorldMetadata.PacingVersion >= 1`
+(created with it, `GameServer.NewPacing`) and older ones, which keep their thresholds for good.
+- *Counting starts with the story* (every world, #4830): until some player has started the story track
+  (`StoryState.Begun`, saved with the story's row; an older row counts as begun when more than one beat is revealed or a
+  saved player carries `story:<id>:started`), machine kills, delivered missions and mapped systems add nothing. Net
+  fragments, the once-per-save firsts and the admin commands always count.
+- *Two threshold lists* (#4831): a beat's `newThreshold` is what a new world reads, `threshold` what an older one reads
+  (VEGA 0, 8, 20, 34, 48, 60, 74, 90, 108, 128, 151, 176, 204 against 0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176,
+  204). `StoryDefinition.ForPace` puts the world's list into `_story`, so every reader has the right one; a pack without
+  `newThreshold` has one list for all.
+- *The wait before "The Guardian"* (#4831): a beat's `waitsFor { drillTier, orScore, textKey, chipKey }` holds it back in a
+  new world although its score is reached, until some player has ever owned a drill of that tier (`WorldMetadata.BestDrillTier`,
+  noted once a second from the backpack and the active ship's hold, whatever way the drill came) or the score is `orScore`
+  (scaled like every threshold). It never holds in Sandbox, in Creative mode, with all blueprints unlocked or with story
+  density Dense, nor against an admin's fast-forward. The 1 Hz pass asks again, so a changed mode or density opens it.
+  **`GameServer.StoryWaitingFor()`** is the one question "what does the story wait for": the objective chip, the Journal
+  (a `NetStoryLead` of type `wait`) and VEGA's "next step" line read it.
+- *Half count* (#4835): in Hard Survival with the new pace (`HardPacing`) every second destroyed machine counts. The
+  Journal's number still shows every machine (`StoryState.HalvedKills`).
+- *"Start the story now"* (#4832): when the basic training has not moved for 15 minutes of play, VEGA mentions the Journal's
+  button once per player (`vega.hint.story_start_now`), in a quiet moment only.
+
 **Three progress drivers** all feed the same score:
 - **Net fragments** — text-only pickups placed deterministically on planet surfaces (datacube-style) from
   the active pack's still-needed, weighted pool; reach-checked pickup opens an archive-text reader and
@@ -451,7 +473,7 @@ everyone else it does as before (`TrainingHoldsStory`). The readers:
 | `MissionStartAllowed` | missions are handed out |
 | `MarkerFitsTheChip` | a story mission's step gets its help marker; a training step still only while it is on the chip |
 | `OpportunityTipsOpen`, and `HintHeldByTutorial` for the opportunity tips | open, also the ones a later lesson teaches |
-| `TickStoryPacksFor` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) |
+| `TickStoryPacksFor`, `StoryPacksOnJoin` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) and a join does not repeat its step — also while a side story with an open step is followed (#4844, `FollowsAnyStory`); otherwise a side story's help waits while the training is open (`TrainingHoldsSideStory`) |
 | `TickStoryMissions` | the other way round: a mission's help clock stands still while the training holds the story |
 | `LiveVegaChip` (`TutorialActive`), `IncidentStagingRefusal`, `StoryTrackStartReason` | unchanged: the training is still open, no mini events start in it, and the track's start rule comes before any pin |
 
@@ -546,6 +568,10 @@ letting go, and the hand-out has a second group:
   is through leaves the list, like every mission of an earlier chapter.
 - *Bonus:* a kept mission finished late pays under **its own** chapter's key (`PayLeadBonus(mission.StoryChapterId)`), with
   the limits below.
+- **Side by side — `beside`** (#4832, `StoryMission.Beside`): such a mission neither waits for another nor makes one wait
+  (`StartBesideMission`; handed out after 30 s of silence from VEGA). It is let go with its chapter like any other. The chip
+  shows the first running one in data order; the steps of the others keep their help and their evidence
+  (`StepsBesideTheChip`) and speak when they are done.
 - A mission in the last chapter is never let go anyway; `keep` changes nothing there (validator warning). In a player pack
   it is an error; on a mission that only stands in for one that is not kept, a warning.
 
@@ -577,6 +603,7 @@ Journal badge, and "Skip mission" sends `StoryPackIntent{PackId = <world story>,
 | 1 signature | *Follow the Signal* | find a net fragment (lead `fragment`, `world:fragments_left`) — stand-in: help a settlement (lead `settlement_help`, `world:settlements`) |
 | 2 service | *The Sealed Observatory* (`world:observatory_reachable`) | visit it (lead `unique_site:observatory`) → read the post's last log (`lore:read` observatory; `alreadyDoneIf lore:observatory_log`; marker `unique_site:observatory` after 5 s) |
 | 2 service | *The Deep Archive* — stands in (`world:vaults`) | read the notes in a buried vault (`lore:read` vault; `alreadyDoneIf lore:vault_plaque`) |
+| 2 service | *Better Tools* (`not:world:better_drill_owned`; **beside** the others; #4832) | get a titanium plate → build a titanium drill (both `craft:any`; a better drill counts, and so does carrying what the recipe makes; `alreadyDoneIf world:better_drill_owned`). Also in older worlds, where nothing waits for it |
 | 2 service | *The Sky-Light* (`world:sps_towers`; **kept**; #3899, after the observatory or its stand-in) | reach a guide tower (`sps_tower:found`; `alreadyDoneIf world:sps_tower_near`; marker `nearest_sps_tower` after 5 s; a text variant while `not:world:sps_tower_known`) → read its relay console (`lore:read` sps_tower; `alreadyDoneIf` `lore:tower_ships` or `lore:tower_echo_1`). No stand-in: without towers it is skipped silently |
 | 3 guardian | *What the Stones Remember* | read a monument's runes (lead `monument`) → help a settlement (lead `settlement_help`, `world:settlements`) |
 | 4 verdict | *The Long Quiet* (`world:derelict_reachable`) | board the derelict (lead `unique_site:derelict`) → find its cargo manifest (`lore:read` derelict; `alreadyDoneIf lore:derelict_manifest`) |
@@ -876,7 +903,7 @@ player pack not opted out — since #2466 a tutorial also by the world's tutoria
 `defaultEnabled`) and the `world:` registry. The predicates
 (`StoryWorldPredicates.All`, held equal to the server registry by `StoryConditionTests`): place — `station_in_system`
 (= the dock lesson's skip rule), `settlement_reachable`, `airless`, `fragment_on_world`, `player_near`; rules —
-`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `oxygen`, `hazards`, `creative` (incl. a per-player mode
+`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `hunger_harmless`, `oxygen`, `hazards`, `creative` (incl. a per-player mode
 override), `creative_flight`, `instant_travel`, `return_to_ship`, `starter_teleporter`, `base_visitors`,
 `space_stations`, `story_active`; since #2469 the tutorial's feasibility checks `food_plants_near`, `trees_near` (bounded
 probes of the loaded blocks around the player, run when a step activates), `shape_block_carried`, `research_ready`,
@@ -1256,7 +1283,7 @@ out, not switched off for the world) brings its own, for that player only. The a
   now skips non-procedural systems too, so neither moves the other. The body is `<id>-world` at a calm orbit. Wormholes
   never touch a non-`sys*` system (`IsStoryLockedSystem`). The star map names a pack system in the player's language
   (`StarMapSystemName`).
-- **Vocabulary** (#3349): `world:monuments`, `world:shrine` (and #3415 `world:shrine_reachable` — the lead's rule
+- **Vocabulary** (#3349): `world:monuments` (with runes: fossils do not count, #4841), `world:shrine` (and #3415 `world:shrine_reachable` — the lead's rule
   `UniqueSiteFollowable`: the Sounders' shrine steps fall back to the ring of rune stones without it); marker providers
   `nearest_monument`, `nearest_rune_shrine` (#3416: the altar of the nearest complete rune shrine on the player's world,
   `RuneShrineSpot` → `NearestRuneShrine`; nothing — and no line — without one, the probe repeats like any miss),

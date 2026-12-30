@@ -181,7 +181,10 @@ validators report unknown fields (the C# tests read every pack strictly).
   `research:…` …) and per-chapter story missions (`missions[]`, steps that may bridge onto a lead) — see
   [STORY_IMPLEMENTATION.md](STORY_IMPLEMENTATION.md#chapter-leads-the-chapter-bonus-and-peaceful-world-pacing-2475) and
   [§ Story missions](STORY_IMPLEMENTATION.md#story-missions-per-chapter-2476). Beats still unlock by score, never behind
-  a quest.
+  a quest. A beat may have a second threshold for worlds created with the newer pace (`newThreshold`, #4831) and, only
+  there, a condition that holds it back for a few points (`waitsFor { drillTier, orScore, textKey, chipKey }`): `orScore`
+  must not lie below the beat's own `newThreshold` and should not lie above the next beat's, so the story always goes on by
+  itself, and the two texts tell the player what helps (the Journal's sentence and the chip's few words).
 
 ### A world story's missions (`chapters[].missions[]`)
 
@@ -193,6 +196,7 @@ validators report unknown fields (the C# tests read every pack strictly).
 | `alternative` | a mission of the same chapter that runs only standing in for this one |
 | `skippable` (default `true`) | the Journal offers *Skip mission* while it runs |
 | `keep` (default `false`) | the mission **stays open after its chapter** (#3892) — see below |
+| `beside` (default `false`) | the mission runs **next to** the others (#4832): it waits for none and none waits for it. For a task that takes long and must not block the chapter's search |
 | `steps` | ordinary `do` steps, each with a `chipKey` (its Journal line); a step may bridge onto a lead (`"objective": { "type": "Lead", "target": "<lead word>" }`) |
 
 **When to use `keep`.** The chapter a player is in follows the world's *shared* score, and some chapters last a single

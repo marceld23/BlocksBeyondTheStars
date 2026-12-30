@@ -333,7 +333,7 @@ public sealed partial class GameServer
                 var (state, _) = WeatherProjection.At(episode, offset, boost, summit);
                 // #3041, #3994: the body's own season, at the pad's latitude.
                 double warmth = SeasonOf(body.Id, planet, planet.DayLengthSeconds, p.CenterZ, circ).Warmth;
-                float temp = TemperatureAt(planet, sim, state, timeOfDay, breathable,
+                float temp = TemperatureAt(planet, sim, state, timeOfDay + (p.CenterX / (double)circ), breathable, // #4849: the local sun
                     new BlocksBeyondTheStars.Shared.Geometry.Vector3f(p.CenterX, standY, p.CenterZ), warmth);
                 pads[i].Weather = state;
                 pads[i].Precipitation = WeatherProjection.Precipitation(state, planet, temp, sim.Precip);

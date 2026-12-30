@@ -26,7 +26,7 @@ public sealed class HungerTests : IDisposable
         _content = TestContent.Shared;
     }
 
-    private SvGameServer Started(out SqliteWorldRepository repo)
+    private SvGameServer Started(out SqliteWorldRepository repo, bool hungerHurts = true)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hunger"));
         var st = new LoopbackServerTransport(new LoopbackLink());
@@ -38,6 +38,7 @@ public sealed class HungerTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
         };
+        config.Rules.HungerHurts = hungerHurts;
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -120,6 +121,31 @@ public sealed class HungerTests : IDisposable
 
             server.Tick(5.0);
             Assert.True(p.State.Health < 100f, "Empty hunger should cost health.");
+        }
+    }
+
+    /// <summary>#4834: in an Adventure world the bar runs down to nothing and nothing happens.</summary>
+    [Fact]
+    public void AnEmptyStomach_DoesNoHarm_InAnAdventureWorld()
+    {
+        var server = Started(out var repo, hungerHurts: false);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Adventurer");
+            ClearStarterFood(p.State);
+            p.State.AboardShip = false;
+            p.State.Position = new Vector3f(0, 64, 0);
+            p.State.Hunger = 1f;
+            p.State.Health = 80f;
+
+            for (int i = 0; i < 6; i++)
+            {
+                p.State.Oxygen = 100f;
+                server.Tick(1.0);
+            }
+
+            Assert.Equal(0f, p.State.Hunger);
+            Assert.Equal(80f, p.State.Health);
         }
     }
 

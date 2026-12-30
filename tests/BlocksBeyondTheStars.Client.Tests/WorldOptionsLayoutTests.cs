@@ -262,7 +262,7 @@ public sealed class WorldOptionsLayoutTests
         string scripts = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
         string create = File.ReadAllText(Path.Combine(scripts, "UiSaveSelect.Create.cs"));
         Assert.Contains("long seed = WorldSeedInput.Resolve(_worldOptions.SeedText, new System.Random());", create, StringComparison.Ordinal);
-        Assert.Contains("Launch(world, UnlockAll(), AllShips(), Kit(), _mode == 2, LaunchOptions(), Flight(), seed);", create, StringComparison.Ordinal);
+        Assert.Contains("headStart, seed);", create, StringComparison.Ordinal);
         Assert.DoesNotContain("ui.save.random_short", create, StringComparison.Ordinal);
 
         string options = File.ReadAllText(Path.Combine(scripts, "WorldCreationOptions.cs"));

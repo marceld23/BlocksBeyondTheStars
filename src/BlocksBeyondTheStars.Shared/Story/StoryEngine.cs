@@ -43,9 +43,11 @@ public static class StoryEngine
     /// advances <see cref="StoryState.BeatsRevealed"/>. Returns the newly revealed beats (in order) for the
     /// caller to speak/persist; returns an empty list when nothing crossed. Monotonic: a later call with the
     /// same or lower progress reveals nothing. A beat only reveals once its predecessor has, so an
-    /// out-of-order (lower) threshold can never skip ahead.
+    /// out-of-order (lower) threshold can never skip ahead. <paramref name="waits"/> (#4831) may hold the arc before a beat
+    /// whose threshold is reached; the later beats wait with it.
     /// </summary>
-    public static IReadOnlyList<StoryBeat> AdvanceBeats(StoryDefinition def, StoryState state, float progressScale = 1f)
+    public static IReadOnlyList<StoryBeat> AdvanceBeats(StoryDefinition def, StoryState state, float progressScale = 1f,
+        Func<StoryBeat, bool>? waits = null)
     {
         if (def is null) throw new ArgumentNullException(nameof(def));
         if (state is null) throw new ArgumentNullException(nameof(state));
@@ -54,7 +56,8 @@ public static class StoryEngine
         var beats = def.Beats;
         List<StoryBeat>? revealed = null;
 
-        while (state.BeatsRevealed < beats.Count && beats[state.BeatsRevealed].Threshold <= progress)
+        while (state.BeatsRevealed < beats.Count && beats[state.BeatsRevealed].Threshold <= progress
+               && waits?.Invoke(beats[state.BeatsRevealed]) != true)
         {
             (revealed ??= new List<StoryBeat>()).Add(beats[state.BeatsRevealed]);
             state.BeatsRevealed++;

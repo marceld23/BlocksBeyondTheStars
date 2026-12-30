@@ -44,6 +44,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.Bandits] = _ => BanditsActive,
         [StoryWorldPredicates.FreeFlight] = _ => Rules.FreeSpaceFlight,
         [StoryWorldPredicates.Hunger] = _ => Rules.HungerConsumption != HungerConsumption.Off,
+        [StoryWorldPredicates.HungerHarmless] = _ => Rules.HungerConsumption != HungerConsumption.Off && !Rules.HungerHurts,
         [StoryWorldPredicates.Oxygen] = _ => Rules.OxygenConsumption != OxygenConsumption.Off,
         [StoryWorldPredicates.Hazards] = _ => Rules.EnvironmentalHazards != HazardLevel.Off,
         [StoryWorldPredicates.Creative] = s => !Rules.CraftingCostsMaterialsFor(s.State.ModeOverride),
@@ -145,7 +146,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.FestivalChristmas] = s => ActiveFestivalsFor(s).Contains("christmas", StringComparer.Ordinal),
 
         // #3349: the Sounders story pack — rune stones to play on the player's world, the Singing Shrine in the galaxy.
-        [StoryWorldPredicates.Monuments] = s => _worlds.Find(s.CurrentLocationId)?.Monuments.Count > 0,
+        [StoryWorldPredicates.Monuments] = s => _worlds.Find(s.CurrentLocationId)?.Monuments.Exists(m => !WorldGeneration.MonumentGenerator.IsFossil(m.Archetype)) == true, // #4841: as nearest_monument
         [StoryWorldPredicates.Shrine] = _ => UniqueSiteTarget("shrine") is { } shrine && UniqueSiteExists("shrine", shrine),
         [StoryWorldPredicates.ShrineReachable] = s => UniqueSiteFollowable(s, "shrine"), // #3415: the lead's rule
         // #3910: the Sounders' chapters 9–11 (GameServerSoundersStory.OtherSide.cs).
@@ -168,6 +169,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.HackingChipCarried] = HackingChipCarried,
         [StoryWorldPredicates.SpaceBosses] = _ => SpaceBossesAllowed,
         [StoryWorldPredicates.EchoFreed] = _ => EchoFreedInSave,
+        [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };

@@ -111,6 +111,10 @@ runs (`WorldHostApp.Create` / `ReportHostApp.Create`) in-process on a loopback p
   `.Lean(nameof(ServerConfig.PlaceSettlements))`. Use it in a test that needs no structure; never in one that asserts
   something about a structure or what lives in one (a vendor, a chest, a mission giver) — there the lean world can make
   an `Assert.Empty` or a "not found" pass for the wrong reason.
+- **`repo.AsOlderPaceWorld(config)`** ([Helpers/OlderPaceWorld.cs](../../tests/BlocksBeyondTheStars.Tests/Helpers/OlderPaceWorld.cs),
+  #4831) makes the empty save a world from before the new pace: the story's authored thresholds, no wait before "The
+  Guardian". Without it a test's world is a new one. Machines and missions count for the story only once somebody has started
+  it: a test without a player says `server.BeginStoryForTest()` (#4830).
 - **The festivals' clock is pinned.** Every `GameServer` a test builds reads the festival calendar (#3001) at
   [`TestFestivalClock.QuietDay`](../../tests/BlocksBeyondTheStars.Tests/TestFestivalClock.cs) — a day with no festival, set
   once by a module initializer through `GameServer.FestivalClockDefaultForTest` — so the suite never depends on the real date

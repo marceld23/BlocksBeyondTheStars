@@ -218,11 +218,45 @@ public sealed class AttackerDirectionTests : IDisposable
         => transport.Sent.Count(x => x.Conn == p.ConnectionId && x.Msg is ShipAiLine { LineKey: "vega.hint.radar_scanner" });
 
     [Fact]
-    public void TheFirstBlow_WithoutARadarScanner_MakesVegaNameIt_Once()
+    public void TheFirstBlows_BeforeABetterDrillIsWithinReach_SayNothing_AndKeepTheHint()
+    {
+        // #4829: the scanner needs an ore only the titanium drill breaks — naming it in the first minutes helps nobody.
+        var transport = new RecordingTransport();
+        var server = Started(transport);
+        var (p, feet) = Pad(server);
+        AngryAnimal(server, feet, 2.5f, out _);
+
+        server.Tick(0.1);
+        Assert.True(p.Sync.LastHitSeq > 0, "the angry animal in reach did not bite");
+        Assert.Equal(0, RadarHints(transport, p));
+        Assert.DoesNotContain("vega:hint:" + SvGameServer.RadarScannerHint, p.State.Milestones);
+
+        p.State.UnlockedBlueprints.Add("titanium_drill"); // the blueprint is known now: the next blow brings it up
+        for (int i = 0; i < 30 && RadarHints(transport, p) == 0; i++)
+        {
+            server.Tick(0.1);
+        }
+
+        Assert.Equal(1, RadarHints(transport, p));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABlow_WithoutARadarScanner_MakesVegaNameIt_Once(bool drillBuilt)
     {
         var transport = new RecordingTransport();
         var server = Started(transport);
         var (p, feet) = Pad(server);
+        if (drillBuilt)
+        {
+            p.State.Inventory.SetSlot(5, new ItemStack("titanium_drill", 1)); // found or bought, the blueprint never learned
+        }
+        else
+        {
+            p.State.UnlockedBlueprints.Add("titanium_drill");
+        }
+
         AngryAnimal(server, feet, 2.5f, out _);
 
         server.Tick(0.1);
@@ -240,6 +274,7 @@ public sealed class AttackerDirectionTests : IDisposable
         var transport = new RecordingTransport();
         var server = Started(transport);
         var (p, feet) = Pad(server);
+        p.State.UnlockedBlueprints.Add("titanium_drill");
         p.State.Equipment.SetSlot((int)EquipSlot.Module2, new ItemStack(SvGameServer.RadarScannerItem, 1));
         AngryAnimal(server, feet, 2.5f, out _);
 

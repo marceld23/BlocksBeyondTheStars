@@ -273,7 +273,7 @@ players can know (the §C entries above).
 
 The `vega` beat track. **Beats fire on a story-progress threshold (net fragments + capped machine kills +
 milestones), not on a specific fragment** — see
-[STORY_VEGA_PROTOCOL_CONCEPT.md](STORY_VEGA_PROTOCOL_CONCEPT.md) §6. Order fixed; triggers are thresholds.
+[STORY_VEGA_PROTOCOL_CONCEPT.md](STORY_VEGA_PROTOCOL_CONCEPT.md) §6. Order fixed; triggers are thresholds (in new worlds B5 also waits for a better drill or a few more points, #4831).
 
 | # | Working title | Reveals | Touches |
 |---|---|---|---|

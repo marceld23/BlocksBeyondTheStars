@@ -40,6 +40,8 @@
   "textsTitleKey": "story.sounders.archive",
   // #3415: every "where" step (onStart.reveal) marks its place a few seconds after its start line — the hints say "I marked
   // it", so the marker must not wait for the built-in 360 s. A unique site on another world is named with its system.
+  // #4841: s1.2, s3.4, s4.4, s5.2, s5.3, s9.5 and s10.3 mark the nearest place that still counts for them, whatever provider
+  // they name, and look again after every partial success and on every new world (GameServerSoundersStory.Places.cs).
   "escalate": { "markerAfter": 5 },
   "systems": [
     { "id": "ornemis", "nameKey": "story.sounders.system.ornemis", "planetType": "sounder_world", "bodyName": "Soaniri",
@@ -55,7 +57,7 @@
           "onStart": { "reveal": "nearest_monument" }, "feasibleIf": [ "world:monuments" ], "alternative": "s1.2a",
           "explain": { "startKey": "story.sounders.s1.play.start", "chipKey": "story.sounders.s1.play.chip",
                        "hintKey": "story.sounders.s1.play.hint", "doneKey": "story.sounders.s1.play.done" } },
-        { "id": "s1.2a", "objective": { "event": "rune:played", "required": 3 },
+        { "id": "s1.2a", "objective": { "event": "rune:played", "required": 3 }, "onStart": { "reveal": "nearest_rune_shrine" },
           "explain": { "startKey": "story.sounders.s1.play.start", "chipKey": "story.sounders.s1.play.chip",
                        "hintKey": "story.sounders.s1.play.hint_away", "doneKey": "story.sounders.s1.play.done" } },
         { "id": "s1.3", "kind": "read", "explain": { "startKey": "story.sounders.s1.together.start" } }
@@ -84,7 +86,8 @@
       "id": "s3", "titleKey": "story.sounders.ch.s3", "summaryKey": "story.sounders.ch.s3.sum", "openCutscene": "snd.part",
       "steps": [
         { "id": "s3.1", "objective": { "event": "build:any", "arg": "song_spindle" },
-          "explain": { "startKey": "story.sounders.s3.place.start", "chipKey": "story.sounders.s3.place.chip" } },
+          "explain": { "startKey": "story.sounders.s3.place.start", "chipKey": "story.sounders.s3.place.chip",
+                       "hintKey": "story.sounders.s3.place.hint" } },
         { "id": "s3.2", "objective": { "event": "disc:decoded", "arg": "song_disc_beginning" },
           "onComplete": { "cutscene": "snd.decoded" },
           "explain": { "startKey": "story.sounders.s3.decode.start", "chipKey": "story.sounders.s3.decode.chip",
@@ -107,7 +110,7 @@
                        "hintKey": "story.sounders.s4.research.hint", "doneKey": "story.sounders.s4.research.done" } },
         { "id": "s4.3", "objective": { "event": "craft:any", "arg": "resonance_blaster" },
           "explain": { "startKey": "story.sounders.s4.blaster.start", "chipKey": "story.sounders.s4.blaster.chip",
-                       "doneKey": "story.sounders.s4.blaster.done" } },
+                       "hintKey": "story.sounders.s4.blaster.hint", "doneKey": "story.sounders.s4.blaster.done" } },
         { "id": "s4.4", "objective": { "event": "chamber:opened" },
           "onStart": { "reveal": "nearest_monument" }, "onComplete": { "cutscene": "snd.chamber" },
           "explain": { "startKey": "story.sounders.s4.chamber.start", "chipKey": "story.sounders.s4.chamber.chip",
@@ -135,10 +138,10 @@
           "explain": { "startKey": "story.sounders.s5.elora.start_away", "chipKey": "story.sounders.s5.elora.chip_away",
                        "hintKey": "story.sounders.s5.elora.hint", "doneKey": "story.sounders.s5.elora.done" } },
         { "id": "s5.2", "objective": { "event": "echo:questioned", "arg": "kamo|feya", "required": 2 },
-          "onComplete": { "cutscene": "snd.great_song" },
+          "onStart": { "reveal": "nearest_rune_shrine" }, "onComplete": { "cutscene": "snd.great_song" },
           "explain": { "startKey": "story.sounders.s5.more.start", "chipKey": "story.sounders.s5.more.chip",
                        "hintKey": "story.sounders.s5.more.hint" } },
-        { "id": "s5.3", "objective": { "event": "echo:questioned", "arg": "tini" },
+        { "id": "s5.3", "objective": { "event": "echo:questioned", "arg": "tini" }, "onStart": { "reveal": "nearest_rune_shrine" },
           "explain": { "startKey": "story.sounders.s5.tini.start", "chipKey": "story.sounders.s5.tini.chip",
                        "hintKey": "story.sounders.s5.tini.hint", "doneKey": "story.sounders.s5.tini.done" } },
         { "id": "s5.4", "kind": "read", "explain": { "startKey": "story.sounders.s5.truth.start" } }
@@ -171,7 +174,8 @@
                        "hintKey": "story.sounders.s7.jump.hint" } },
         { "id": "s7.2", "objective": { "event": "visit:body", "arg": "ornemis-world" },
           "onComplete": { "cutscene": "snd.landing" },
-          "explain": { "startKey": "story.sounders.s7.land.start", "chipKey": "story.sounders.s7.land.chip" } },
+          "explain": { "startKey": "story.sounders.s7.land.start", "chipKey": "story.sounders.s7.land.chip",
+                       "hintKey": "story.sounders.s7.land.hint" } },
         { "id": "s7.3", "objective": { "event": "dialog:done", "arg": "snd_eldest" },
           "onStart": { "reveal": "pack_site:mirun" }, "onComplete": { "cutscene": "snd.elder" },
           "explain": { "startKey": "story.sounders.s7.eldest.start", "chipKey": "story.sounders.s7.eldest.chip",

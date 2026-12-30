@@ -88,6 +88,9 @@ public sealed partial class GameServer
     /// <summary>Spoken when a MUST step has been open for the skip-offer time.</summary>
     internal const string StepOfferSkipLine = "vega.step.offer_skip";
 
+    /// <summary>The same for a side story: {0} = the story, {1} = the step.</summary>
+    internal const string StepOfferSkipNamedLine = "vega.step.offer_skip_named";
+
     /// <summary>Spoken when an optional chapter is offered ({0} = the chapter title) — to a client without buttons; one with
     /// them (#2499) hears <see cref="ChapterOfferChoiceLine"/> with [Later] / [Start now].</summary>
     internal const string ChapterOfferLine = "vega.chapter.offer";
@@ -1606,8 +1609,7 @@ public sealed partial class GameServer
             count += amount;
             if (count >= step.Required)
             {
-                bool wasChip = ChipStepOf(actor, step.Pack) == step;
-                CompleteStep(actor, step, silent: !(wasChip || step.IsReact));
+                CompleteStep(actor, step, silent: !(step.IsReact || StepSpeaksWhenDone(actor, step)));
                 completed = true;
             }
             else
@@ -1616,6 +1618,7 @@ public sealed partial class GameServer
                 if (actor.Story.StepEscalation.TryGetValue(step.ProgressKey, out var esc))
                 {
                     esc.Since = actor.Story.StoryPackPlaySeconds; // progress resets the help clock
+                    RenewSoundersMarker(step, esc); // #4841
                 }
 
                 chipMoved = true;
@@ -1780,9 +1783,9 @@ public sealed partial class GameServer
         {
             if (ChipStepOf(s, pack, optional: false) is { } mandatory)
             {
-                if (pack.IsTutorial && FollowsStory(s))
+                if (PackHelpWaits(s, pack))
                 {
-                    HoldStepHelp(s, mandatory); // #4727: the training waits in the Journal, one voice at a time
+                    HoldStepHelp(s, mandatory); // #4727, #4844: one voice at a time
                 }
                 else
                 {
@@ -1792,7 +1795,14 @@ public sealed partial class GameServer
 
             if (ChipStepOf(s, pack, optional: true) is { } deepDive)
             {
-                EscalateStep(s, deepDive);
+                if (TrainingHoldsSideStory(s, pack))
+                {
+                    HoldStepHelp(s, deepDive);
+                }
+                else
+                {
+                    EscalateStep(s, deepDive);
+                }
             }
         }
 
@@ -1897,6 +1907,7 @@ public sealed partial class GameServer
         }
 
         string reveal = step.Def.OnStart?.Reveal ?? string.Empty;
+        RenewSoundersMarkerElsewhere(s, step, esc); // #4841
         if (!esc.MarkerSent && markerAfter > 0 && open >= markerAfter && reveal.Length > 0 && MarkerProbeDue(s, esc)
             && MarkerFitsTheChip(s, step, esc))
         {
@@ -1915,8 +1926,23 @@ public sealed partial class GameServer
             && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true))
         {
             esc.OfferSent = true;
-            SendPackLine(s, step.Pack, StepOfferSkipLine);
+            SendSkipOffer(s, step);
         }
+    }
+
+    /// <summary>The skip offer. A side story's names the story and the step (#4843): two stories may be open, and "this step" did
+    /// not say whose.</summary>
+    private void SendSkipOffer(PlayerSession s, CompiledStep step)
+    {
+        string story = step.Pack.Def.NameKey is { Length: > 0 } nameKey ? Localize(s.Locale, nameKey) : string.Empty;
+        string chip = StepChipKey(s, step) is { Length: > 0 } chipKey ? Localize(s.Locale, chipKey) : string.Empty;
+        if (step.Pack.IsTutorial || step.Pack.IsStoryMissions || story.Length == 0 || chip.Length == 0 || chip.Contains('{', StringComparison.Ordinal))
+        {
+            SendPackLine(s, step.Pack, StepOfferSkipLine);
+            return;
+        }
+
+        SendPackLine(s, step.Pack, StepOfferSkipNamedLine, story + LineText.ArgSeparator + chip);
     }
 
     /// <summary>#2490: whether a marker probe may run now — never tried, a new location since the last miss, or
@@ -1943,6 +1969,11 @@ public sealed partial class GameServer
     /// whether a marker went up.</summary>
     private bool MarkRevealTarget(PlayerSession s, CompiledStep step, string reveal)
     {
+        if (IsSoundersPlaceStep(step))
+        {
+            return MarkSoundersPlace(s, step); // #4841: the nearest place that still counts for this step
+        }
+
         if (StoryRevealProviders.ArgumentOf(reveal, StoryRevealProviders.UniqueSite) is { } siteKind)
         {
             return MarkUniqueSiteReveal(s, step, siteKind); // #3415: the site's world named off-site, its spot marked on arrival
@@ -2134,10 +2165,11 @@ public sealed partial class GameServer
         }
 
         _stepListenersDirty = true;
+        CompleteStepsAlreadyCounted(s); // #4827
         AdvancePlayer(s);
         foreach (var pack in PlayerPacks)
         {
-            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey))
+            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey) && !PackHelpWaits(s, pack))
             {
                 SpeakStepStart(s, chip);
             }

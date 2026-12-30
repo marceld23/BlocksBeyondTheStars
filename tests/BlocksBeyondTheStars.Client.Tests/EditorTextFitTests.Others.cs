@@ -59,7 +59,9 @@ public sealed partial class EditorTextFitTests
         Wrap("New world: Hard Survival hint (707 × 150 at 15)", 707f, 8, 15, "ui.save.hard_hint"),
         Wrap("New world: Sandbox hint (707 at 15, six lines + the flight line)", 707f, 6, 15, "ui.save.sandbox_hint"),
         Wrap("New world: flight line under the Sandbox hint (707 at 15)", 707f, 2, 15, "ui.save.creative_flight") with { Sample = "Leertaste" },
-        FitLine("New world: flight line in the Creative box (683 px, 14 → 13)", 683f, 13, 14, "ui.save.creative_flight") with { Sample = "Leertaste" },
+        Wrap("New world: Adventure hint (707 × 150 at 15)", 707f, 8, 15, "ui.save.adventure_hint"),
+        Wrap("New world: the lines on the mode cards (201 × 68 at 14)", 201f, 4, 14, "ui.save.mode_sandbox_line", "ui.save.mode_adventure_line",
+            "ui.save.mode_explorer_line", "ui.save.mode_hard_line"),
         IconButton("New world: World options (229 × 46)", 229f, 46f, "ui.worldopt.open"),
         // #4043: the browser menu's desktop hint (UiMainMenu.BuildDesktopHint, a 676-wide card): the kicker (upper case) in
         // 592 px, the line in 628 × 60 at 15 (three lines), the link in 400 px at 18.

@@ -182,7 +182,7 @@ public sealed class PlayerModeOverrideTests : IDisposable
         // And the survival world now crafts free for exactly this player.
         client.Send(NetCodec.Encode(new CraftIntent { RecipeKey = "iron_ingot", Count = 3 }), DeliveryMode.ReliableOrdered);
         server.Tick(0.1);
-        Assert.Equal(3, self.Inventory.CountOf("iron_ingot"));
+        Assert.Equal(6, self.Inventory.CountOf("iron_ingot")); // three crafts, two ingots each
     }
 
     [Fact]

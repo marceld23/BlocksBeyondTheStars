@@ -42,6 +42,7 @@ public sealed class GameServerStoryCombatTests : IDisposable
         };
         var server = new SvGameServer(config, _content, st, repo);
         server.Start(); // default rules: Survival + PlanetEnemies Normal
+        server.BeginStoryForTest(); // #4830: machines and mapped systems count from the start of the story on
         return server;
     }
 

@@ -284,7 +284,7 @@ public sealed partial class GameServer
     private float CrystalTemperatureAt(Vector3f at)
     {
         var (weather, _) = BiomeWeatherAt(at);
-        return ApplyLocalSources(at, CurrentTemperature(weather, _dayFraction, at));
+        return ApplyLocalSources(at, CurrentTemperature(weather, at));
     }
 
     /// <summary>The founded base whose zone holds this cell on the current world, or null.</summary>

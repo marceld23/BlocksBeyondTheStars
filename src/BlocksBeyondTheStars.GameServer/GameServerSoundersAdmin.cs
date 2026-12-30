@@ -147,8 +147,7 @@ public sealed partial class GameServer
 
         if (_soundersEchoes.TryGetValue(s.State.PlayerId, out var standing))
         {
-            RemoveSounderNpc(standing.NpcId);
-            _soundersEchoes.Remove(s.State.PlayerId);
+            ReleaseSoundersEcho(s.State.PlayerId, standing);
         }
 
         var p = s.State.Position;

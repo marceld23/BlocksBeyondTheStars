@@ -144,9 +144,9 @@ public sealed class VegaStoryPackTests : IDisposable
     private static IEnumerable<string> Beats(int upTo) => Enumerable.Range(0, upTo + 1).Select(Beat);
 
     // Milestones (×2 points each) the world needs to reach a beat's threshold at Normal density.
-    private const int ToB1 = 3;
-    private const int ToB5 = 25;
-    private const int ToB8 = 52;
+    private const int ToB1 = 4;
+    private const int ToB5 = 30;
+    private const int ToB8 = 54;
 
     // ---------------- The manifest ----------------
 
@@ -492,7 +492,7 @@ public sealed class VegaStoryPackTests : IDisposable
         int knowledge = rookie.State.KnowledgePoints;
         Ready(server, rookie);
 
-        server.AdminAdvanceStory(11); // B9 while the newcomer trains
+        server.AdminAdvanceStory(10); // B9 while the newcomer trains
         Assert.True(Has(crew, Beat(9)));
         Assert.DoesNotContain(transport.LineKeys(rookie), k => k.StartsWith("story.vega.beat", StringComparison.Ordinal));
         Assert.False(server.StoryStateForTest("Rookie")!.Started);
@@ -567,7 +567,7 @@ public sealed class VegaStoryPackTests : IDisposable
         var p = Join(server, 1, "Crew");
         server.SkipTutorialForTest(p);
 
-        server.AdminAdvanceStory(7); // B2 opens chapter 2
+        server.AdminAdvanceStory(10); // B2 opens chapter 2
         Drain(server, p); // #2474: the line waits with its scene
 
         Assert.True(Has(p, StoryPackKeys.CutsceneSent(V, "ch2.open")));

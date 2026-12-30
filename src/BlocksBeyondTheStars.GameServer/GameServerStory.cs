@@ -158,14 +158,14 @@ public sealed partial class GameServer
         }
         else if (stored is null && !string.IsNullOrEmpty(Rules.StoryId) && _content.TryGetWorldStory(Rules.StoryId, out var chosen))
         {
-            _story = chosen; // fresh save, world option chose a specific pack
+            _story = PacedStory(chosen); // fresh save, world option chose a specific pack
             _storyState.StoryId = chosen.Id;
         }
         else
         {
             // Fresh save (no choice), or the save holds nothing but rows of packs this build lacks → the built-in
             // default. SelectActiveStoryRow already preferred any real row, so this never writes zeros over one.
-            _story = _content.DefaultStory;
+            _story = PacedStory(_content.DefaultStory);
             _storyState.StoryId = _story.Id;
         }
 
@@ -179,8 +179,11 @@ public sealed partial class GameServer
     /// admin switches back to a story the save already ran, #2506).</summary>
     private void ApplyStoryRow(StoredStoryState stored, StoryDefinition def)
     {
-        _story = def;
+        _story = PacedStory(def);
         _storyState.StoryId = stored.StoryId;
+        _storyState.Begun = stored.Begun ?? StoryBegunInOlderSave(stored); // #4830
+        _storyState.HalfKill = stored.HalfKill;
+        _storyState.HalvedKills = stored.HalvedKills;
         _storyState.FragmentsFound = stored.FragmentsFound;
         _storyState.MachineKills = stored.MachineKills;
         _storyState.Milestones = stored.Milestones;
@@ -222,6 +225,9 @@ public sealed partial class GameServer
             MilestoneKeys = _storyState.MilestoneKeys.ToList(),
             BodiesWithoutFragment = _storyState.BodiesWithoutFragment,
             CoreGuardsDefeated = _storyState.CoreGuardsDefeated.ToList(),
+            Begun = _storyState.Begun,
+            HalfKill = _storyState.HalfKill,
+            HalvedKills = _storyState.HalvedKills,
         });
     }
 
@@ -247,10 +253,11 @@ public sealed partial class GameServer
     }
 
     /// <summary>Records a Guardian-machine kill (space UFO / ground robot / scan-drone). Advances the arc; the
-    /// contribution is capped in <see cref="StoryEngine"/> so combat can't be farmed past the fragments.</summary>
+    /// contribution is capped in <see cref="StoryEngine"/> so combat can't be farmed past the fragments. Nothing before
+    /// somebody started the story (#4830); every second one in Hard Survival (#4835).</summary>
     public void RecordStoryMachineKill()
     {
-        if (!StoryActive)
+        if (!StoryCounts || HalvesThisKill())
         {
             return;
         }
@@ -260,10 +267,11 @@ public sealed partial class GameServer
     }
 
     /// <summary>Records a repeatable story milestone: a star system newly mapped, a settlement helped (mission
-    /// turned in). The once-per-save firsts go through <see cref="RecordStoryMilestone(string)"/>.</summary>
+    /// turned in). Nothing before somebody started the story (#4830). The once-per-save firsts, which always count, go
+    /// through <see cref="RecordStoryMilestone(string)"/>.</summary>
     public void RecordStoryMilestone()
     {
-        if (!StoryActive)
+        if (!StoryCounts)
         {
             return;
         }
@@ -289,15 +297,16 @@ public sealed partial class GameServer
     }
 
     /// <summary>Reveals any beats the current progress newly crossed (to every online player who hasn't heard
-    /// them), persists the state and broadcasts the updated meter.</summary>
-    private void AdvanceStory()
+    /// them), persists the state and broadcasts the updated meter. <paramref name="passGate"/> (#4831): an admin's
+    /// fast-forward does not wait for a better drill.</summary>
+    private void AdvanceStory(bool passGate = false)
     {
         if (_story is null)
         {
             return;
         }
 
-        foreach (var beat in StoryEngine.AdvanceBeats(_story, _storyState, StoryScale)) // #2475: the one scale wrapper
+        foreach (var beat in StoryEngine.AdvanceBeats(_story, _storyState, StoryScale, passGate ? null : StoryWaitsBefore)) // #2475: the one scale wrapper
         {
             RevealBeatToAll(beat);
         }
@@ -525,7 +534,7 @@ public sealed partial class GameServer
             Progress = StoryProgressShown(), // #2475: the one scale wrapper, clamped for the meter
             ProgressTarget = target,
             FragmentsFound = _storyState.FragmentsFound,
-            MachineKills = _storyState.MachineKills,
+            MachineKills = _storyState.MachineKills + _storyState.HalvedKills, // the Journal counts what was destroyed (#4835)
             Milestones = _storyState.Milestones,
             BeatsRevealed = _storyState.BeatsRevealed,
             GuardianSystemRevealed = _storyState.GuardianSystemRevealed,
@@ -666,7 +675,7 @@ public sealed partial class GameServer
             }
 
             ResetStoryState(target);
-            _story = def;
+            _story = def is null ? null : PacedStory(def);
             _storyRowHeldFor = null;
             var row = def is null ? null : FindStoryRow(def.Id);
             if (def is not null && row is not null)
@@ -822,6 +831,9 @@ public sealed partial class GameServer
     {
         _storyState.StoryId = storyId;
         _storyState.FragmentsFound = 0;
+        _storyState.Begun = false;
+        _storyState.HalfKill = false;
+        _storyState.HalvedKills = 0;
         _storyState.MachineKills = 0;
         _storyState.Milestones = 0;
         _storyState.BeatsRevealed = 0;
@@ -1017,7 +1029,7 @@ public sealed partial class GameServer
         }
 
         _storyState.Milestones += System.Math.Max(1, steps);
-        AdvanceStory();
+        AdvanceStory(passGate: true);
         return _storyState.BeatsRevealed;
     }
 
@@ -1034,7 +1046,7 @@ public sealed partial class GameServer
         double scale = System.Math.Max(0.05, StoryScale); // #2475: the one scale wrapper (a peaceful world needs fewer)
         int needed = (int)System.Math.Ceiling(target / (double)System.Math.Max(1, _story.MilestoneWeight) / scale) + 2;
         _storyState.Milestones += needed;
-        AdvanceStory(); // reveals every crossed beat + the finale, persists + broadcasts once
+        AdvanceStory(passGate: true); // reveals every crossed beat + the finale, persists + broadcasts once
     }
 
     /// <summary>Admin QA: reveal every story fragment and personal memory to one player so the full lore reads
@@ -1055,6 +1067,7 @@ public sealed partial class GameServer
             sent++;
         }
 
+        AdvanceStory(passGate: true);
         while (UnlockNextPlayerMemory(session))
         {
             // unlock every remaining personal memory for this player (each call reveals the next one)

@@ -37,7 +37,7 @@ public sealed class RestAndCellWiringTests
     public void TheOwnRest_IsReported_AndShownInTheThirdPersonView()
     {
         string rest = Script("PlayerController.Rest.cs");
-        Assert.Contains("Game.Network?.SendLieDown(cell.x, cell.y, cell.z);", rest);
+        Assert.Contains("Game.Network?.SendLieDown(cell.x, cell.y, cell.z, untilMorning);", rest);
         Assert.Contains("Avatar.SetVisible(ThirdPerson);", rest);
         Assert.Contains("InputMap.Down(InputAction.ToggleThirdPerson)", rest);
         Assert.Contains("Avatar?.LayInBed(middle, _restPlace.HeadYawDegrees);", rest);

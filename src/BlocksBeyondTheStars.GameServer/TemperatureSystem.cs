@@ -28,13 +28,13 @@ internal interface ITemperatureHost : IServerHost
     bool InSealedBaseRoom(Vector3i cell);
 
     // The active world's climate (GameServerWeather.cs) and generator
-    /// <summary>The active world's time of day (the server's <c>_dayFraction</c>) — follows the world cursor, so read it
-    /// at use time.</summary>
-    double DayFraction { get; }
+    /// <summary>The day fraction of the sun the player stands under: the local time at their longitude, on a spacewalk the
+    /// world clock (#4849).</summary>
+    double SunDayFraction(Shared.State.PlayerState p);
 
     (string State, float Intensity) BiomeWeatherAt(Vector3f pos);
 
-    float CurrentTemperature(string weather, double timeOfDay, Vector3f pos);
+    float CurrentTemperature(string weather, Vector3f pos);
 
     /// <summary>The active world's generator (the server's <c>_generator</c>) — follows the world cursor, so read it at
     /// use time.</summary>
@@ -232,11 +232,11 @@ internal sealed class TemperatureSystem
         vacuum = p.InEva || (p.AboveAtmosphere && !_host.InStation(p.PlayerId));
         if (vacuum)
         {
-            return VacuumTemperature(_host.DayFraction);
+            return VacuumTemperature(_host.SunDayFraction(p));
         }
 
         var (weather, _) = _host.BiomeWeatherAt(p.Position);
-        float t = _host.CurrentTemperature(weather, _host.DayFraction, p.Position);
+        float t = _host.CurrentTemperature(weather, p.Position);
         if (_host.InSpsLab(p.Position))
         {
             t = GameServer.SpsLabInsideC; // 2026-09: the abandoned SPS modules are colder than the snow outside them feels

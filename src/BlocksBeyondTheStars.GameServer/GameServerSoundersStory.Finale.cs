@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Sounders;
@@ -33,25 +34,16 @@ public sealed partial class GameServer
     /// <summary>How many Young Voices besides Roll.</summary>
     private const int YoungVoiceCount = 4;
 
-    private readonly List<int> _youngVoices = new();
-    private string _youngVoicesLocation = string.Empty;
+    private readonly SoundersStoryState _soundersState = new();
     private readonly Dictionary<string, string> _storySoundis = new(StringComparer.Ordinal);
-    private double _soundersStoryTickAt;
 
-    /// <summary>One pass a second over the active world's players: Echoes, the tower, the story Soundi — and (#3910) the
+    /// <summary>One pass a second and world (#4840) over the active world's players: Echoes, the tower, the story Soundi — and (#3910) the
     /// figures and the choir of the other side.</summary>
     private void TickSoundersStory()
     {
-        if (_uptime < _soundersStoryTickAt)
+        if (!_soundersState.PassDue(_world.LocationId, _uptime))
         {
             return;
-        }
-
-        _soundersStoryTickAt = _uptime + 1.0;
-        if (!string.Equals(_youngVoicesLocation, _world.LocationId, StringComparison.Ordinal))
-        {
-            _youngVoices.Clear(); // NPCs are per world: another world is active now
-            _youngVoicesLocation = _world.LocationId;
         }
 
         foreach (var s in JoinedInActiveWorld())
@@ -91,19 +83,27 @@ public sealed partial class GameServer
     /// <summary>Roll in the middle of the platform, the others in a ring inside the pipes — once per world load.</summary>
     private void EnsureYoungVoices(MelodySite tower)
     {
-        if (_youngVoices.Count > 0)
+        var voices = _soundersState.YoungVoicesOf(_world.LocationId);
+        if (voices.Exists(v => _npcs.Contains(v)))
         {
             return;
         }
 
+        voices.Clear(); // the first time, or the world was unloaded and took them with it
         var c = tower.CentreF;
-        _youngVoices.Add(SpawnSounderNpc(SoundersIds.Sounder, new Vector3f(c.X, c.Y, c.Z), "Roll", "roll", leash: 1.0f));
+        voices.Add(PlaceYoungVoice(new Vector3f(c.X, c.Y, c.Z), "Roll", "roll", leash: 1.0f));
         for (int i = 0; i < YoungVoiceCount; i++)
         {
             double angle = (i + 0.5) * Math.PI * 2 / YoungVoiceCount;
             var pos = new Vector3f(c.X + (float)(Math.Sin(angle) * 2.2), c.Y, c.Z + (float)(Math.Cos(angle) * 2.2));
-            _youngVoices.Add(SpawnSounderNpc(SoundersIds.Sounder, pos, string.Empty, string.Empty, leash: 0.8f, size: 0.9f));
+            voices.Add(PlaceYoungVoice(pos, string.Empty, string.Empty, leash: 0.8f, size: 0.9f));
         }
+    }
+
+    private ServerNpc PlaceYoungVoice(Vector3f pos, string name, string characterId, float leash, float size = 0f)
+    {
+        int id = SpawnSounderNpc(SoundersIds.Sounder, pos, name, characterId, leash, size);
+        return _npcs.Find(n => n.Id == id)!;
     }
 
     /// <summary>The Bridge Song was played: the Qualis come, calm and glowing, and the milestone holds the moment.</summary>
@@ -211,13 +211,13 @@ public sealed partial class GameServer
     /// <summary>Test seam: one pass of the story tick now (skips the 1 s throttle).</summary>
     internal void TickSoundersStoryForTest()
     {
-        _soundersStoryTickAt = 0;
+        _soundersState.ForcePass(_world.LocationId);
         TickSoundersStory();
     }
 
     /// <summary>Test seam: the id of the story Soundi near <paramref name="playerId"/>, or null.</summary>
     internal string? StorySoundiForTest(string playerId) => _storySoundis.TryGetValue(playerId, out string? id) ? id : null;
 
-    /// <summary>Test seam: how many Young Voices (Roll included) stand on the tower.</summary>
-    internal int YoungVoiceCountForTest => _youngVoices.Count;
+    /// <summary>Test seam: how many Young Voices (Roll included) stand on the active world's tower.</summary>
+    internal int YoungVoiceCountForTest => _soundersState.YoungVoicesOf(_world.LocationId).Count(v => _npcs.Contains(v));
 }

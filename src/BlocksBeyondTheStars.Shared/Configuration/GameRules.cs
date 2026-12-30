@@ -379,6 +379,12 @@ public sealed class GameRules
     /// the field and read <see cref="SignPolicy.Auto"/>.</summary>
     public SignPolicy Signs { get; set; } = SignPolicy.Auto;
 
+    /// <summary>Sleep until morning (world option, #4848): how many players must choose it in a bed before the night is skipped.
+    /// Only the world's own clock moves. Live-editable by the world admin (<c>SetWorldRulesIntent.NightSkip</c>) and settable
+    /// by the operator (<c>night-skip</c> switch). Old saves deserialize without the field and read
+    /// <see cref="NightSkipRule.All"/>.</summary>
+    public NightSkipRule NightSkip { get; set; } = NightSkipRule.All;
+
     /// <summary>The mode a player effectively plays (#1121): the world's <see cref="GameMode"/> unless the
     /// world admin gave them a per-player override. Every mode-derived rule below has a <c>…For</c> twin
     /// taking the player's override, so one family world can mix survival and creative players.</summary>

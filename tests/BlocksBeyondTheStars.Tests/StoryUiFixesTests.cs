@@ -88,6 +88,7 @@ public sealed class StoryUiFixesTests : IDisposable
 
     private static void CompleteTheArc(SvGameServer server)
     {
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 400 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();
@@ -216,9 +217,9 @@ public sealed class StoryUiFixesTests : IDisposable
         Assert.Equal(new[] { 0 }, server.StoryStateForTest("Pilot")!.HeardBeats); // B0 at the first join (the prologue's page)
         server.StartStoryTrackForTest(p); // #2470: the story reaches a player once their track started
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
-            server.RecordStoryMilestoneForTest(); // score 6: B1
+            server.RecordStoryMilestoneForTest(); // score 8: B1
         }
 
         Assert.Equal(new[] { 0, 1 }, server.StoryStateForTest("Pilot")!.HeardBeats);
@@ -237,7 +238,8 @@ public sealed class StoryUiFixesTests : IDisposable
         var transport = new RecordingTransport();
         var server = Boot("latecomer", transport);
         server.AddLocalPlayer("Host");
-        for (int i = 0; i < 3; i++)
+        server.BeginStoryForTest(); // #4830
+        for (int i = 0; i < 4; i++)
         {
             server.RecordStoryMilestoneForTest();
         }

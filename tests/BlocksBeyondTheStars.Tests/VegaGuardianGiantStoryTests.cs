@@ -101,7 +101,7 @@ public sealed class VegaGuardianGiantStoryTests : IDisposable
     /// <summary>Adds the milestones the world still needs to reveal beat <paramref name="beat"/>.</summary>
     private void AdvanceTo(SvGameServer server, int beat)
     {
-        int target = (_content.Stories[V].Beats[beat].Threshold + 1) / 2;
+        int target = (_content.Stories[V].ForPace(true).Beats[beat].Threshold + 1) / 2;
         int missing = target - server.StorySnapshot.Milestones;
         if (missing > 0)
         {

@@ -188,7 +188,7 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (tankKey != "heal_tank")
             {
-                TryLieDown(tankHit, onShip: false);
+                OfferRest(tankHit, onShip: false);
             }
         }
 
@@ -277,7 +277,7 @@ namespace BlocksBeyondTheStars.Client
                     Game.Network?.SendUseStation("quarters");
                     if (QuartersBedCell(out var quarters, out bool quartersOnShip))
                     {
-                        TryLieDown(quarters, quartersOnShip);
+                        OfferRest(quarters, quartersOnShip);
                     }
 
                     break;

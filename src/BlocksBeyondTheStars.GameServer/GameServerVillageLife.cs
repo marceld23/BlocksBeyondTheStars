@@ -669,7 +669,7 @@ public sealed partial class GameServer
             return string.Empty;
         }
 
-        string precip = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, at));
+        string precip = PrecipitationFor(state, CurrentTemperature(state, at));
         if (def.Key == "blizzard" || precip is "snow" or "hail")
         {
             return VillageChatterNeeds.WeatherSnow;

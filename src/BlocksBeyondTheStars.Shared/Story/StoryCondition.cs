@@ -643,6 +643,9 @@ public static class StoryWorldPredicates
     /// <summary>Hunger drains (food matters).</summary>
     public const string Hunger = "hunger";
 
+    /// <summary>#4834: hunger drains, but an empty stomach does no harm (an Adventure world).</summary>
+    public const string HungerHarmless = "hunger_harmless";
+
     /// <summary>Oxygen drains (air matters).</summary>
     public const string Oxygen = "oxygen";
 
@@ -948,6 +951,9 @@ public static class StoryWorldPredicates
     /// workshop, dropped by a Hunter or found in a crate.</summary>
     public const string HackingChipCarried = "hacking_chip_carried";
 
+    /// <summary>#4832: the player has or had a drill of titanium tier or better.</summary>
+    public const string BetterDrillOwned = "better_drill_owned";
+
     /// <summary>#3899: the world's rules allow a space boss (the escort cruiser) — free space flight, PvE space combat, the
     /// hostile machines in space not Off, and ship weapons that may hit them. Without them VEGA's mission "ECHO's Call" is
     /// skipped.</summary>
@@ -966,7 +972,7 @@ public static class StoryWorldPredicates
     public static readonly IReadOnlyList<string> All = new[]
     {
         StationInSystem, SettlementReachable, Airless, FragmentOnWorld, PlayerNear,
-        Enemies, SpaceEnemies, Bandits, FreeFlight, Hunger, Oxygen, Hazards, Creative, CreativeFlight,
+        Enemies, SpaceEnemies, Bandits, FreeFlight, Hunger, HungerHarmless, Oxygen, Hazards, Creative, CreativeFlight,
         InstantTravel, ReturnToShip, StarterTeleporter, BaseVisitors, SpaceStations, StoryActive,
         FoodPlantsNear, TreesNear, ShapeBlockCarried, ResearchReady, AllBlueprints, NewWorldInSystem,
         FragmentsLeft, ObservatoryReachable, DerelictReachable, Settlements, Vaults, SpaceWrecks,
@@ -983,5 +989,6 @@ public static class StoryWorldPredicates
         GuardianGiants, GuardianGiantNear, OnFoot,
         SpsTowers, SpsTowerNear, SpsTowerLitNear, SpsTowerKnown, SpsGuardPostKnown, SpsGuardAwake,
         SpsTowerLitByPlayer, HackingChipCarried, SpaceBosses, EchoFreed,
+        BetterDrillOwned,
     };
 }

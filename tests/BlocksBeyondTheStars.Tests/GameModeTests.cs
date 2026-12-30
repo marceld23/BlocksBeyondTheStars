@@ -76,7 +76,7 @@ public sealed class GameModeTests : IDisposable
         server.Tick(0.1);
 
         // No materials were present, but Creative mode produces the output for free.
-        Assert.Equal(3, player.Inventory.CountOf("iron_ingot"));
+        Assert.Equal(6, player.Inventory.CountOf("iron_ingot")); // three crafts, two ingots each
     }
 
     [Fact]

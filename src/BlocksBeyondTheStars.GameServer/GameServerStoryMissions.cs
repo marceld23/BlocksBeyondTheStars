@@ -30,6 +30,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// alternative of a kept mission is kept too). A kept mission never starts beside a running one; a mission without the switch
 /// starts exactly as before, so at most one kept mission and one of the current chapter run at a time — the chip shows the
 /// current chapter's first. The Journal lists the running kept ones after the chapter's own.</item>
+/// <item><b>Side by side</b> (#4832, <see cref="StoryMission.Beside"/>): such a mission waits for none and holds none up, so it
+/// runs next to a search that may take long. The chip shows the first in data order; the others keep their help and their
+/// evidence (<see cref="StepsBesideTheChip"/>).</item>
 /// <item><b>Lead bridges</b> (<see cref="StoryObjectiveTypes.Lead"/>): a step that is one of the chapter-lead words is followed
 /// exactly like that lead (the lead listener's events, the lead's evidence, the heal tank's spot), shows the lead's own
 /// place-aware text on the chip where it can be followed from here (its own chip text elsewhere) and marks the lead's place.</item>
@@ -206,7 +209,7 @@ public sealed partial class GameServer
 
             if (!changed)
             {
-                changed = StartNextMission(s, pack, current);
+                changed = StartNextMission(s, pack, current) || StartBesideMission(s, pack, current);
             }
 
             if (!changed)
@@ -231,6 +234,11 @@ public sealed partial class GameServer
         bool keptRuns = false;
         foreach (var mission in pack.Missions)
         {
+            if (mission.Def.Beside)
+            {
+                continue; // #4832: it neither waits nor makes one wait (StartBesideMission)
+            }
+
             if (mission.StoryChapterIndex == current)
             {
                 if (ChapterRuns(s, mission.Chapter))
@@ -268,7 +276,7 @@ public sealed partial class GameServer
         foreach (var mission in pack.Missions)
         {
             bool inGroup = earlier ? mission.Keep && mission.StoryChapterIndex < current : mission.StoryChapterIndex == current;
-            if (!inGroup || mission.IsAlternative || ChapterDoneOrSkipped(s, mission.Chapter) || (mission.Keep && keptRuns))
+            if (!inGroup || mission.IsAlternative || mission.Def.Beside || ChapterDoneOrSkipped(s, mission.Chapter) || (mission.Keep && keptRuns))
             {
                 continue;
             }
@@ -509,8 +517,7 @@ public sealed partial class GameServer
             return;
         }
 
-        bool wasChip = ChipStepOf(s, step.Pack) == step;
-        CompleteStep(s, step, silent: !wasChip);
+        CompleteStep(s, step, silent: !StepSpeaksWhenDone(s, step));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -523,7 +530,7 @@ public sealed partial class GameServer
     /// (a hint line after a while without progress).</summary>
     private void TickStoryMissions(PlayerSession s)
     {
-        if (!StoryMissionsRunFor(s, out _))
+        if (!StoryMissionsRunFor(s, out var pack))
         {
             return;
         }
@@ -539,6 +546,21 @@ public sealed partial class GameServer
             return;
         }
 
+        var beside = StepsBesideTheChip(s, pack, step);
+        TickMissionStep(s, step);
+        foreach (var other in beside)
+        {
+            if (!StepComplete(s, other) && StepActive(s, other))
+            {
+                TickMissionStep(s, other);
+            }
+        }
+    }
+
+    /// <summary><see cref="TickStoryMissions"/> for one running step: it gives way, is followed by its evidence, or gets its
+    /// help.</summary>
+    private void TickMissionStep(PlayerSession s, CompiledStep step)
+    {
         if (step.FeasibleIf is not null && !EvaluateStoryCondition(step.FeasibleIf, s))
         {
             MarkStepSkipped(s, step);

@@ -40,6 +40,18 @@ public sealed partial class GameServer
     /// <summary>Seconds between two rune-stone scans for one player.</summary>
     private const double EchoScanSeconds = 2.0;
 
+    /// <summary>Seconds at the same rune stones before VEGA says why no Echo comes (#4844).</summary>
+    private const double EchoWaitSeconds = 4.0;
+
+    /// <summary>Spoken when the hearing disc is not in the worn chest piece.</summary>
+    internal const string SoundersEchoNoDiscLine = "vega.sounders.echo_no_disc";
+
+    /// <summary>Spoken at stones where, or near which, an Echo was heard already.</summary>
+    internal const string SoundersEchoUsedLine = "vega.sounders.echo_used";
+
+    /// <summary>Spoken when only Tini is left and one of the others was heard on this world.</summary>
+    internal const string SoundersEchoTiniLine = "vega.sounders.echo_tini";
+
     /// <summary>Per-player milestone of the place an Echo appeared: <c>snd:echo_site:&lt;id&gt;:&lt;location&gt;:&lt;x&gt;:&lt;z&gt;</c>.</summary>
     private const string EchoSitePrefix = "snd:echo_site:";
 
@@ -67,23 +79,88 @@ public sealed partial class GameServer
                         || (echo.FadeAt <= 0 && !SoundersEchoMayStay(s));
             if (fade)
             {
-                RemoveSounderNpc(echo.NpcId);
-                _soundersEchoes.Remove(pid);
+                ReleaseSoundersEcho(pid, echo);
             }
 
             return;
         }
 
-        if (!SoundersEchoMayStay(s) || NextSoundersEcho(s.State.Milestones) is not { } next
-            || (_echoScanAt.TryGetValue(pid, out double at) && _uptime < at))
+        if (!InSoundersChapter(s, "s5") || NextSoundersEcho(s.State.Milestones) is not { } next)
+        {
+            return;
+        }
+
+        if (!SoundersEchoMayStay(s))
+        {
+            ExplainMissingHearingDisc(s);
+            return;
+        }
+
+        if (_echoScanAt.TryGetValue(pid, out double at) && _uptime < at)
         {
             return;
         }
 
         _echoScanAt[pid] = _uptime + EchoScanSeconds;
-        if (TryFindRuneGroup(s.State.Position, out var centre) && EchoSiteAllowed(s.State.Milestones, next, centre))
+        if (!TryFindRuneGroup(s.State.Position, out var centre))
+        {
+            _soundersState.StopWaiting(pid);
+        }
+        else if (EchoSiteBlocking(s.State.Milestones, next, centre, 0f) is not { } blockedBy)
         {
             SpawnSoundersEcho(s, next, centre);
+        }
+        else if (string.Equals(next, "tini", StringComparison.Ordinal))
+        {
+            ExplainSilentStones(s, centre, SoundersEchoTiniLine, _world.LocationId);
+        }
+        else
+        {
+            ExplainSilentStones(s, centre, SoundersEchoUsedLine, blockedBy);
+        }
+    }
+
+    /// <summary>#4844: no Echo is heard without the hearing disc in the worn chest piece. A look of its own, so putting the disc
+    /// in brings the Echo at once.</summary>
+    private void ExplainMissingHearingDisc(PlayerSession s)
+    {
+        string pid = s.State.PlayerId;
+        if (!_soundersState.WaitLookDue(pid, _uptime, EchoScanSeconds))
+        {
+            return;
+        }
+
+        if (!TryFindRuneGroup(s.State.Position, out var centre))
+        {
+            _soundersState.StopWaiting(pid);
+            return;
+        }
+
+        string area = string.Format(CultureInfo.InvariantCulture, "{0}:{1:0}:{2:0}", _world.LocationId,
+            MathF.Floor(centre.X / EchoSiteSpacing), MathF.Floor(centre.Z / EchoSiteSpacing));
+        ExplainSilentStones(s, centre, SoundersEchoNoDiscLine, area);
+    }
+
+    /// <summary>#4844: the player stands at rune stones where no Echo can come and waits: VEGA says why, once per
+    /// <paramref name="about"/>. A player who only walks past hears nothing.</summary>
+    private void ExplainSilentStones(PlayerSession s, Vector3f centre, string line, string about)
+    {
+        double waited = _soundersState.WaitedAt(s.State.PlayerId, _world.LocationId, centre, _world.Circumference, _uptime);
+        if (waited >= EchoWaitSeconds && SoundersPack is { } pack)
+        {
+            TellSoundersOnce(s, pack, line, about);
+        }
+    }
+
+    /// <summary>The Echo goes, out of ITS world: the player may have left it, while others keep it resident (#4840; NPC ids are
+    /// counted per world).</summary>
+    private void ReleaseSoundersEcho(string playerId, SoundersEcho echo)
+    {
+        _soundersEchoes.Remove(playerId);
+        if (_worlds.Find(echo.LocationId) is { } world
+            && world.Npcs.RemoveAll(n => n.Id == echo.NpcId && SounderRules.IsEcho(n.Look)) > 0)
+        {
+            world.NpcListDirty = true; // goes out with that world's next flush
         }
     }
 
@@ -145,9 +222,15 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether <paramref name="echoId"/> may come through at <paramref name="centre"/>: far enough from the places the
-    /// other Echoes appeared, and — for Tini — on a world none of them was met on.</summary>
-    private bool EchoSiteAllowed(HashSet<string> milestones, string echoId, Vector3f centre)
+    /// other Echoes appeared, and — for Tini — on a world none of them was met on. <paramref name="margin"/>: blocks added to the spacing.</summary>
+    private bool EchoSiteAllowed(HashSet<string> milestones, string echoId, Vector3f centre, float margin = 0f)
+        => EchoSiteBlocking(milestones, echoId, centre, margin) is null;
+
+    /// <summary>The place of another Echo (its milestone) that keeps <paramref name="echoId"/> from coming through here, or
+    /// null.</summary>
+    private string? EchoSiteBlocking(HashSet<string> milestones, string echoId, Vector3f centre, float margin)
     {
+        float spacing = EchoSiteSpacing + margin;
         foreach (string key in milestones)
         {
             if (!TryParseEchoSite(key, out string id, out string location, out float x, out float z)
@@ -158,13 +241,13 @@ public sealed partial class GameServer
             }
 
             if (string.Equals(echoId, "tini", StringComparison.Ordinal)
-                || WrapDistSq(centre, new Vector3f(x, centre.Y, z)) < EchoSiteSpacing * EchoSiteSpacing)
+                || WrapDistSq(centre, new Vector3f(x, centre.Y, z)) < spacing * spacing)
             {
-                return false;
+                return key;
             }
         }
 
-        return true;
+        return null;
     }
 
     private static bool TryParseEchoSite(string key, out string id, out string location, out float x, out float z)

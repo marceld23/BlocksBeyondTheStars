@@ -35,7 +35,8 @@ namespace BlocksBeyondTheStars.Client
         // Resting in a bed (#2823): E on a bed or a crew bunk still sets the home spawn and now also lays the player down.
         // Control freezes (the look stays free), the view settles onto the pillow and looks up and out over the foot of the
         // bed, the screen dims warm (UrpScenePost.SetRest), the music turns quiet and VEGA says good night. Any move, jump,
-        // crouch or E gets up and eases it all back. No time skip, no bonus. The body stays where it stood (the bed's own
+        // crouch or E gets up and eases it all back. Lying down alone skips no time and gives no bonus; "Sleep until morning" is a
+        // choice of its own (#4848, OfferRest), and the server lets the morning come. The body stays where it stood (the bed's own
         // collider boxes never fight the capsule, and getting up needs no free cell) — only the camera lies down. #4573: the
         // others see the figure lying in the bed (the server shows it there), and in the third-person view so does the player.
         private const float RestEaseSeconds = 1.5f;    // the warm dim and the quiet music fall (and rise again) over this long
@@ -152,14 +153,36 @@ namespace BlocksBeyondTheStars.Client
             Game?.Network?.SendSetSeated(false);
         }
 
+        private bool CanLieDown(Vector3Int cell, bool onShip)
+            => Game != null && Camera != null && !_restCell.HasValue && !_seatCell.HasValue && _train.Frame == null
+               && !_flying && !_climbing && !_pullingUp && _controller.enabled && _controller.isGrounded
+               && RestPose(cell, onShip, out _, out _);
+
+        /// <summary>#4848: E at a bed or a bunk asks "just rest or sleep until morning?" — a button each, so a pad and a finger can
+        /// choose too. Where the world does not know or allow the choice, the player lies down at once.</summary>
+        private void OfferRest(Vector3Int cell, bool onShip)
+        {
+            if (!CanLieDown(cell, onShip))
+            {
+                return;
+            }
+
+            if (!NightSkipChoice.Offered(Game.Rules) || Game.Views.VendorChoice == null
+                || !Game.Views.VendorChoice.TryOfferPair(
+                    Game.Localizer?.Get("ui.rest.choice_title") ?? "Go to bed",
+                    Game.Localizer?.Get("ui.rest.choice_rest") ?? "Just rest ({key:Interact})", () => TryLieDown(cell, onShip, untilMorning: false),
+                    Game.Localizer?.Get("ui.rest.choice_sleep") ?? "Sleep until morning", () => TryLieDown(cell, onShip, untilMorning: true)))
+            {
+                TryLieDown(cell, onShip, untilMorning: false);
+            }
+        }
+
         /// <summary>#2823: lays the player down on a bed or a crew bunk (see the rest fields) — only from solid footing on foot:
         /// not flying, climbing, seated, riding or in mid-air, where the body would be left hanging. The caller has already
         /// asked for the home spawn; a refusal there (someone else's bed, a derelict) still lets you rest.</summary>
-        private void TryLieDown(Vector3Int cell, bool onShip)
+        private void TryLieDown(Vector3Int cell, bool onShip, bool untilMorning)
         {
-            if (Game == null || Camera == null || _restCell.HasValue || _seatCell.HasValue || _train.Frame != null
-                || _flying || _climbing || _pullingUp || !_controller.enabled || !_controller.isGrounded
-                || !RestPose(cell, onShip, out _, out _))
+            if (!CanLieDown(cell, onShip))
             {
                 return;
             }
@@ -184,7 +207,7 @@ namespace BlocksBeyondTheStars.Client
             // on nothing around the bed.
             ClearAimReadouts();
 
-            Game.Network?.SendLieDown(cell.x, cell.y, cell.z); // #4573: the others see it
+            Game.Network?.SendLieDown(cell.x, cell.y, cell.z, untilMorning); // #4573: the others see it
             ShowRestBody();
             SayGoodNight();
         }

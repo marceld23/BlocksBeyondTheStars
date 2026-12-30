@@ -329,6 +329,7 @@ public sealed class NpcRadioTests : IDisposable
             // Only the VENDOR is known (the settler-legend thread lives with them: known + knowledge 1) — the
             // quartermaster stays a stranger so no camp/food call interferes. Knowledge 1 needs some shared story
             // progress: since #2460 (N4) the join's spawn system no longer pays a milestone, so one is seeded here.
+            server.BeginStoryForTest(); // #4830
             server.RecordStoryMilestoneForTest();
             Assert.True(server.WorldKnowledgeLevel() >= 1);
             string settlement = server.BoardSettlementNameForTest();

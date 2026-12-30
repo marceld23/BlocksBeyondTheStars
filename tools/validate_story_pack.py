@@ -103,7 +103,7 @@ SHOT_MAX_SECONDS = 120
 # Fallbacks when the C# sources are not next to the data folder (they are read from there when present).
 FALLBACK_PREDICATES = [
     "station_in_system", "settlement_reachable", "airless", "fragment_on_world", "player_near", "enemies",
-    "space_enemies", "bandits", "free_flight", "hunger", "oxygen", "hazards", "creative", "creative_flight",
+    "space_enemies", "bandits", "free_flight", "hunger", "hunger_harmless", "oxygen", "hazards", "creative", "creative_flight",
     "instant_travel", "return_to_ship", "starter_teleporter", "base_visitors", "space_stations", "story_active",
     "food_plants_near", "trees_near", "shape_block_carried", "research_ready", "all_blueprints", "new_world_in_system",
     "fragments_left", "observatory_reachable", "derelict_reachable", "settlements", "vaults", "space_wrecks",
@@ -123,6 +123,7 @@ FALLBACK_PREDICATES = [
     "guardian_giants", "guardian_giant_near",
     "sps_towers", "sps_tower_near", "sps_tower_lit_near", "sps_tower_known", "sps_guard_post_known", "sps_guard_awake",
     "sps_tower_lit_by_player", "hacking_chip_carried", "space_bosses", "echo_freed",
+    "better_drill_owned",  # #4832
 ]
 # #3349: the marker providers (StoryRevealProviders) without an argument.
 REVEAL_PROVIDERS = ["nearest_settlement", "nearest_food_plant", "nearest_station", "nearest_monument", "nearest_rune_shrine",
@@ -155,7 +156,7 @@ KNOWN_FIELDS = {
         "id", "titleKey", "summaryKey", "optional", "requires", "offerWhen", "autoCompleteIf", "autoStart",
         "openCutscene", "closeCutscene", "fromBeat", "fromEvent", "leads", "steps", "skippable", "missions", "visibleIf",
     },
-    "mission": {"id", "titleKey", "summaryKey", "feasibleIf", "alternative", "skippable", "keep", "steps"},
+    "mission": {"id", "titleKey", "summaryKey", "feasibleIf", "alternative", "skippable", "keep", "beside", "steps"},
     "lead": {"type", "objKey"},
     "step": {
         "id", "kind", "tier", "legacyKey", "objective", "requires", "feasibleIf", "alternative", "alreadyDoneIf",
@@ -167,7 +168,8 @@ KNOWN_FIELDS = {
     "hook": {"cutscene", "reveal"},
     "insight": {"event", "minBeat", "textKey", "onceKey"},
     "finale": {"type", "cutscenes"},
-    "beat": {"index", "title", "textKey", "threshold", "knowledgeReward", "cutscene"},
+    "beat": {"index", "title", "textKey", "threshold", "newThreshold", "waitsFor", "knowledgeReward", "cutscene"},
+    "beat_gate": {"drillTier", "orScore", "textKey", "chipKey"},  # #4831
     "cutscene_file": {"cutscenes"},
     "cutscene": {"id", "tier", "chapter", "template", "replaceLineKeys", "music", "arg", "shots", "options"},
     "shot": {"camera", "duration", "captions", "grade", "sfx"},
@@ -708,6 +710,7 @@ class Validator:
                 key("chapters.leads", built_in, CHIP)
 
         last = None
+        last_new = None
         for i, beat in enumerate(beats):
             self.unknown_fields(pid, f"beats[{i}]", beat, "beat")
             if beat.get("index") != i:
@@ -716,6 +719,21 @@ class Validator:
             if last is not None and threshold < last:
                 r.error(pid, f"beats[{i}]", f"threshold {threshold} is below the previous {last}")
             last = threshold
+            # #4831: the thresholds a new world reads, and what its arc waits for before the beat.
+            threshold_new = beat.get("newThreshold", threshold)
+            if last_new is not None and threshold_new < last_new:
+                r.error(pid, f"beats[{i}].newThreshold", f"{threshold_new} is below the previous beat's in a new world")
+            last_new = threshold_new
+            gate = beat.get("waitsFor")
+            if gate is not None:
+                gp = f"beats[{i}].waitsFor"
+                self.unknown_fields(pid, gp, gate, "beat_gate")
+                if i == 0 or gate.get("drillTier", 0) < 1 or gate.get("orScore", 0) < threshold_new:
+                    r.error(pid, gp, "needs a drillTier of at least 1 and an orScore at or above the beat's threshold, and never stands on the first beat")
+                if not gate.get("textKey") or not gate.get("chipKey"):
+                    r.error(pid, gp, "needs a textKey (the Journal) and a chipKey (the objective line)")
+                key(f"{gp}.textKey", gate.get("textKey"))
+                key(f"{gp}.chipKey", gate.get("chipKey"), CHIP)
             if not beat.get("textKey"):
                 r.error(pid, f"beats[{i}]", "the beat has no textKey")
             key(f"beats[{i}].textKey", beat.get("textKey"))
@@ -1053,6 +1071,9 @@ class Validator:
                 if alternative and (alternative == mid or not any(isinstance(o, dict) and o.get("id") == alternative for o in missions)):
                     r.error(pid, f"{mp}.alternative", f"'{alternative}' is not another mission of chapter '{chapter.get('id')}'")
                 check_mission_keep(mp, chapter, missions, mission, last_chapter)
+                if mission.get("beside") and (player_pack or mission.get("keep") or alternative
+                                              or any(isinstance(o, dict) and o.get("alternative") == mid for o in missions)):
+                    r.error(pid, f"{mp}.beside", "beside is read on a world story's missions only, never together with keep or an alternative")  # #4832
                 steps = mission.get("steps") or []
                 if not steps:
                     r.error(pid, f"{mp}.steps", "a mission needs at least one step")

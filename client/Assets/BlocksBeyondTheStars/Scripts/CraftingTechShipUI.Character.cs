@@ -92,6 +92,7 @@ namespace BlocksBeyondTheStars.Client
             y = AddSignRuleRow(rules, y); // #4249: who may put up signs (same file)
             y = AddFrontierAndBaseVisitorsRows(rules, y);
             y = AddFriendlyVisitorsAndIncidentsRows(rules, y);
+            y = AddNightSkipRow(rules, y);
             y = AddFestivalsRow(rules, y);
             y = AddPlayerModeRows(rules, y);
 
@@ -501,6 +502,21 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return y;
+        }
+
+        /// <summary>#4848: how many players must sleep in a bed to skip the night, with a line that says who counts (only when the
+        /// server knows the rule). Returns the y below.</summary>
+        private float AddNightSkipRow(ServerRules rules, float y)
+        {
+            if (!NightSkipChoice.Known(rules))
+            {
+                return y;
+            }
+
+            y = StepRow(y, L("ui.worldopt.night"), NightSkipChoice.Steps, NightSkipChoice.LabelPrefix, rules.NightSkip,
+                v => Game?.Network?.SendSetWorldRules(nightSkip: v));
+            UiKit.AddText(_listContent, 16, y - 12f, 760, 30, L("ui.worldopt.night.hint"), 15, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            return y + 28f;
         }
 
         /// <summary>The festivals switch (only when the server sends a value). Returns the y below.</summary>

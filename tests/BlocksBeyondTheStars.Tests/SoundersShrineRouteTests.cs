@@ -114,7 +114,8 @@ public sealed class SoundersShrineRouteTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "s1.2", "s2.1", "s2.1a", "s3.4", "s4.4", "s5.1", "s5.1a", "s6.2", "s6.2a", "s7.1", "s7.3", "s8.1",
+                "s1.2", "s1.2a", "s2.1", "s2.1a", "s3.4", "s4.4", "s5.1", "s5.1a", "s5.2", "s5.3", // #4841: s1.2a, the Echoes
+                "s6.2", "s6.2a", "s7.1", "s7.3", "s8.1",
                 "s9.1", "s9.1a", "s9.5", "s10.3", "s11.1", "s11.1a", "s11.2", // #3910: Mirun, the gates, the Choir Tower
             },
             where.Select(s => s.Id));

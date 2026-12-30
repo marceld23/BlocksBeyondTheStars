@@ -35,6 +35,7 @@ public sealed partial class GameServer
     {
         var p = session.State;
         p.RestPlace = intent.Lying ? BedPlaceFor(p, intent) : null; // #4573: every other message of this kind gets the player up
+        _nightSkipSystem.RestChanged(session, intent.Lying && intent.UntilMorning); // #4848
         if (!intent.Active || OffGround(p.PlayerId))
         {
             p.Seated = false;

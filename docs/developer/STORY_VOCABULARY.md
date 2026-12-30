@@ -296,7 +296,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-104 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+106 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -311,6 +311,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:base_core_ready` | The player carries a base core (backpack or hold) or has crafted one before. |
 | `world:base_here` | A base the player owns — or an ally's or a crewmate's (E32) — stands on the player's body. |
 | `world:base_visitors` | Visitors (settlers, scouts, robbers) come to player bases. |
+| `world:better_drill_owned` | The player has or had a drill of titanium tier or better. |
 | `world:climbing` | The player is climbing a wall right now (the climbing pose). |
 | `world:companion_owned` | The player has a companion (a tamed animal of theirs). |
 | `world:creative` | Crafting costs nothing for this player (Creative, incl. a per-player mode override). |
@@ -349,6 +350,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:hostile_near` | Something hostile — a machine, a hostile animal, a robber — is close to the player on their world. |
 | `world:hull_damaged` | The player's active ship has lost hull points (it never heals by itself). |
 | `world:hunger` | Hunger drains (food matters). |
+| `world:hunger_harmless` | Hunger drains, but an empty stomach does no harm (an Adventure world). |
 | `world:in_ornemis` | The player is in Ornemis, the Sounders' home system — on Soaniri or anywhere else in it. The Sounders' chapter "The Threshold" sends a player who is there to the Eldest in Mirun; anywhere else VEGA translates a rune stone instead. |
 | `world:instant_travel` | The Instant Travel rule is on (the map reaches unvisited worlds). |
 | `world:job_active` | The player has a job from a mission board (or a settlement's job chain) in progress. |

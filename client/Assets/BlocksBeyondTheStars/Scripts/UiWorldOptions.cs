@@ -115,9 +115,9 @@ namespace BlocksBeyondTheStars.Client
             // Row pitch. The hard constraint is `78 + headers + rows*RowH <= FooterY` — a column that
             // grows past that line does not scroll or clip, it slides UNDER the footer buttons, which
             // then swallow its clicks (#983: the 11th left row, "keep ship", was unreachable at 62).
-            // 56 is the pitch the advanced page already uses and leaves the longer column 22 px of air.
+            // 54 leaves both columns 22 px of air or more now that the right one has twelve rows (#4848).
             // WorldOptionsLayoutTests holds the sums, so the next added row fails in CI, not on screen.
-            const float RowH = 56f;
+            const float RowH = 54f;
 
             void Row(bool leftCol, string label, string[] steps, System.Func<int> get, System.Action<int> set)
             {
@@ -196,9 +196,9 @@ namespace BlocksBeyondTheStars.Client
 
             // Stories (#2472, was the "Story" header + the storyline and pace sliders): ONE row "Stories: VEGA · Tutorial
             // Auto ›" that opens the Stories page — main story, pace and the tutorial's world rule. The page is a sub-page
-            // because its choices never fitted this column; with the seed row (#4082) the column ends at y 722, 56 px above the
-            // footer (WorldOptionsLayoutTests) — room for one more row, not for a page of choices.
+            // because its choices never fitted this column; WorldOptionsLayoutTests holds the sums.
             ry += 10f;
+            Row(false, shell.L("ui.worldopt.night"), L5("ui.worldopt.night"), () => opt.NightSkip, v => opt.NightSkip = v); // #4848
             System.Action refreshStories = null;
             LinkRow(false, shell.L("ui.worldopt.stories"),
                 () => opt.Stories.Summary(shell.Content?.Stories, shell.L, key => HasText(shell, key)),

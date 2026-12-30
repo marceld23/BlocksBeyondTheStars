@@ -102,6 +102,30 @@ public sealed class SingingPlantsTests : IDisposable
         Assert.False(SvGameServer.EndsWithSongPhrase(Array.Empty<int>()));
     }
 
+    /// <summary>#4840: the plants' clock belongs to their world — another occupied world does not make it run faster.</summary>
+    [Fact]
+    public void TheEchoFlower_WaitsForItsOwnWorldsClock()
+    {
+        var server = Started("echo_two", out var transport);
+        var mirun = Site(server, SvGameServer.MirunSiteKey);
+        var player = OnFoot(server, "Singer", new Vector3i(mirun.X - 2, mirun.FloorY + 1, mirun.Z - 4));
+        string home = player.CurrentLocationId;
+        string other = server.Galaxy.AllBodies().First(b => b.Id != home && b.Kind is CelestialKind.Planet or CelestialKind.Moon
+            && !string.IsNullOrEmpty(b.PlanetType)).Id;
+        server.AddLocalPlayer("Guest");
+        server.Travel("Guest", other);
+        Assert.True(server.ActivateWorldForTest(home));
+
+        Play(server, player, 0, 1, 2);
+        Assert.True(server.ActivateWorldForTest(other));
+        server.TickSingingPlantsForTest(5.0);
+        Assert.True(server.ActivateWorldForTest(home));
+        server.TickSingingPlantsForTest(0.6);
+        Assert.Empty(Echoes(transport, player));
+        server.TickSingingPlantsForTest(0.8);
+        Assert.Single(Echoes(transport, player));
+    }
+
     [Fact]
     public void TheEchoFlower_SingsBackTheLastEightTones_OnceThePlayerIsQuiet()
     {

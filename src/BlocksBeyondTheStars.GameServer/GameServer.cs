@@ -6941,6 +6941,7 @@ public sealed partial class GameServer
             BaseVisitors = r.BaseVisitors,
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
             Incidents = r.Incidents.ToString(), // #4152: "Off" / "Rare" / "Normal" (empty = a server without the rule)
+            NightSkip = r.NightSkip.ToString(), // #4848 (empty = a server without the rule)
             TutorialPolicy = r.TutorialPolicy.ToString(), // #2466
             Festivals = r.Festivals ? "On" : "Off", // #3001 (empty = a server without festivals)
             FestivalPick = r.FestivalPick ?? string.Empty,
@@ -7049,6 +7050,7 @@ public sealed partial class GameServer
         }
 
         ApplyIncidentRuleIntent(intent.Incidents); // #4152: "Off"/"Rare"/"Normal" — live: the next due roll reads it
+        ApplyNightSkipRule(intent.NightSkip); // #4848: how many must lie down to skip the night
         ApplyFestivalRuleIntent(intent); // #3001: the festivals switch and the manual pick
 
         bool tutorialPolicyChanged = false;

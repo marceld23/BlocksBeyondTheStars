@@ -79,6 +79,7 @@ public sealed partial class GameServer
         }
 
         session.State.Milestones.Add(SongDiscs.GotMilestone(disc));
+        RenewSoundersMarkers(session); // #4841
         if (!container.Items.Any(i => string.Equals(i.Item, disc, System.StringComparison.Ordinal)))
         {
             container.Items.Add(new ItemStack(disc, 1));

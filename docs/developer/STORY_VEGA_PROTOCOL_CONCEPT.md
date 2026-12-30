@@ -282,7 +282,8 @@ The canonical, generation-ready structure is [LORE_STRUCTURE.md](LORE_STRUCTURE.
   "seen beats" set and per-player unlocked **player memories**.
 - **Beats fire on a threshold score**, not on a specific event:
   `progress = fragments·Wf + min(machineKills, cap)·Wk + milestones·Wm` (weights from the active pack). This
-  is the solution to "story in a random world".
+  is the solution to "story in a random world". In a world created since #4831 one beat, "The Guardian", also waits for a
+  better drill or a few more points ([STORY_IMPLEMENTATION.md](STORY_IMPLEMENTATION.md#how-it-works)).
 - Surface a **"Star network: NN %"** meter (Map tab) **and a dedicated new Story Log tab** (§ plan P3;
   separate from the existing Codex/Wiki, which is untouched) that lists fragments found, the beat history,
   and unlocked memories — all re-readable.
@@ -438,7 +439,7 @@ canon fact, entity, or a reveal/ordering change — **update LORE_STRUCTURE.md i
 - Scan-drone frequency: the **`PlanetDrones` rule** was added (a share of planet spawns become hovering
   scan-drones; see `GameServerEnemies`), not a re-use of the `PlanetEnemies` cap alone.
 - Concrete numeric weights/thresholds: tuned and shipped in `data/stories/vega_protocol/story.json`
-  (`fragmentWeight 3`, `killWeight 1`, `milestoneWeight 2`, `killContributionCap 40`, beat thresholds 0…204).
+  (`fragmentWeight 3`, `killWeight 1`, `milestoneWeight 2`, `killContributionCap 40`, beat thresholds 0…204, a second list for new worlds since #4831).
 
 **Still open:**
 - The shipped corpus is a **minimal first slice** (one net fragment per category, four memories, five flavour

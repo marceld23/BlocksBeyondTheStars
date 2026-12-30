@@ -102,6 +102,7 @@ public sealed class BodyArrivalTests : IDisposable
     [Fact]
     public void AJumpBetweenTheStars_BooksTheJump_BeforeTheVisit()
     {
+        _server.BeginStoryForTest(); // #4830: a new system counts for the story once somebody has started it
         Launch(_ada);
         _server.LandOnBody("Ada", _near.Id);
         _transport.Sent.Clear();

@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Configuration;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,16 +20,12 @@ namespace BlocksBeyondTheStars.Client
             private Text _nameLabel;
             private InputField _nameInput;
 
-            // Mode: Explorer (normal) vs Creative (everything unlocked + a starter set; survival mechanics stay on) vs
-            // Sandbox (#662: free crafting, no oxygen/hunger, peaceful, everything unlocked).
-            private int _mode; // 0 Explorer · 1 Creative · 2 Sandbox · 3 Hard Survival (#3765)
-            private readonly bool[] _optBlueprints = { true };
-            private readonly bool[] _optShips = { true };
-            private readonly bool[] _optKit = { true };
-            private readonly Button[] _modeCards = new Button[4];
-            private GameObject _creativePanel, _sandboxHint, _hardHint;
+            // The mode word (WorldModes); the cards are WorldModes.Offered, in its order (#4834).
+            private string _mode = WorldModes.Explorer;
+            private readonly Button[] _modeCards = new Button[WorldModes.Offered.Count];
+            private Text _modeHint;
 
-            // Four cards share the row the three used to fill (#3765); the rows under them are MyWorldsLayout (#4039).
+            // The rows under the cards are MyWorldsLayout (#4039).
             private const float ModeCardW = MyWorldsLayout.ModeCardW, ModeCardH = MyWorldsLayout.ModeCardH, ModeCardStep = MyWorldsLayout.ModeCardStep;
             private readonly WorldCreationOptions _worldOptions = new WorldCreationOptions();
             private GameObject _optionsOverlay;
@@ -96,22 +93,24 @@ namespace BlocksBeyondTheStars.Client
                 BuildNameRow(c);
 
                 UiKit.AddText(c, 32f, 148f, 600f, 24f, _shell.L("ui.save.mode"), 16, UiKit.TextCol, TextAnchor.MiddleLeft);
-                string[] titles = { "ui.save.mode_explorer", "ui.save.mode_creative", "ui.save.mode_sandbox", "ui.save.mode_hard" };
-                string[] lines = { "ui.save.mode_explorer_line", "ui.save.mode_creative_line", "ui.save.mode_sandbox_line", "ui.save.mode_hard_line" };
-                string[] icons = { "btn_singleplayer", "btn_editors", "cat_blocks", "cat_weapons" };
                 for (int i = 0; i < _modeCards.Length; i++)
                 {
-                    int mode = i;
-                    _modeCards[i] = AddModeCard(c, MyWorldsLayout.Margin + i * ModeCardStep, MyWorldsLayout.ModeCardsY, _shell.L(titles[i]),
-                        _shell.L(lines[i]), icons[i], () =>
+                    string mode = WorldModes.Offered[i];
+                    string title = WorldModes.NameKey(mode);
+                    _modeCards[i] = AddModeCard(c, MyWorldsLayout.Margin + i * ModeCardStep, MyWorldsLayout.ModeCardsY, _shell.L(title),
+                        _shell.L(title + "_line"), ModeIcon(mode), () =>
                         {
                             _mode = mode;
                             RefreshMode();
                         });
                 }
 
-                BuildCreativeOptions(c);
-                // #4039: beside the mode box under the fourth card — in a row of its own the hosting row's divider ran through it.
+                // A few lines under the first three cards say what the chosen mode does, "World options…" beside them.
+                _modeHint = UiKit.AddText(c, MyWorldsLayout.Margin, MyWorldsLayout.ModeBoxY + MyWorldsLayout.HintInset, MyWorldsLayout.ModeBoxW,
+                    MyWorldsLayout.HintH, string.Empty, 15, UiKit.CyanDim, TextAnchor.UpperLeft);
+                _modeHint.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+                // #4039: beside the mode hint under the fourth card — in a row of its own the hosting row's divider ran through it.
                 UiKit.AddTierButton(c, MyWorldsLayout.OptionsX, MyWorldsLayout.OptionsY, MyWorldsLayout.OptionsW, MyWorldsLayout.OptionsH,
                     _shell.L("ui.worldopt.open"), () =>
                 {
@@ -125,7 +124,7 @@ namespace BlocksBeyondTheStars.Client
                 UiKit.DockBottom((RectTransform)cancel.transform, PaneH);
                 UiKit.DockBottom((RectTransform)create.transform, PaneH);
                 _list.GateUntilLoaded(create); // the duplicate-name check needs the list (#3259)
-                RefreshMode(); // start on Explorer (sub-options hidden)
+                RefreshMode(); // start on Explorer (no hint)
             }
 
             // The name is sanitized AS IT IS TYPED, so the box always shows exactly what the save will be called — no silent
@@ -184,71 +183,35 @@ namespace BlocksBeyondTheStars.Client
                 return card;
             }
 
+            private static string ModeIcon(string mode) => mode switch
+            {
+                WorldModes.Sandbox => "cat_blocks",
+                WorldModes.Adventure => "cat_planet",
+                WorldModes.Hard => "cat_weapons",
+                _ => "btn_singleplayer",
+            };
+
             private void RefreshMode()
             {
                 for (int i = 0; i < _modeCards.Length; i++)
                 {
                     // The chosen mode reads as chosen: the cyan frame tint, the others plain.
-                    ((Image)_modeCards[i].targetGraphic).color = i == _mode ? UiKit.Cyan : Color.white;
+                    ((Image)_modeCards[i].targetGraphic).color = WorldModes.Offered[i] == _mode ? UiKit.Cyan : Color.white;
                 }
 
-                _creativePanel.SetActive(_mode == 1);
-                _sandboxHint.SetActive(_mode == 2);
-                _hardHint.SetActive(_mode == 3);
+                _modeHint.text = ModeHint(_mode);
             }
 
-            // Creative sub-options (a checklist; shown only when Creative is selected) and the Sandbox hint — under the first
-            // three cards, "World options…" beside them (#4039).
-            private void BuildCreativeOptions(Transform c)
+            /// <summary>The lines under the cards for the chosen mode; Explorer needs none.</summary>
+            private string ModeHint(string mode) => mode switch
             {
-                const float x = MyWorldsLayout.Margin, y = MyWorldsLayout.ModeBoxY, w = MyWorldsLayout.ModeBoxW;
-                var cp = UiKit.AddPanel(c, x, y, w, MyWorldsLayout.ModeBoxH, new Color(0.05f, 0.10f, 0.16f, 0.55f));
-                _creativePanel = cp.gameObject;
-                AddToggle(cp.transform, 8f, _shell.L("ui.save.opt_blueprints"), _optBlueprints);
-                AddToggle(cp.transform, 50f, _shell.L("ui.save.opt_ships"), _optShips);
-                AddToggle(cp.transform, 92f, _shell.L("ui.save.opt_kit"), _optKit);
-
-                // Flight is not a checkbox — it comes with both non-Explorer modes — but it has to be SAID, or it stays as
-                // invisible as the /fly command it replaces. #2502: "double-tap {key:Jump}" — the device in hand's jump key.
-                string flightHint = HudUi.ExpandKeyTokens(_shell.Localizer, _shell.L("ui.save.creative_flight"));
-                var flight = UiKit.AddText(cp.transform, 12f, 134f, w - 24f, 22f, flightHint, 14, UiKit.Cyan, TextAnchor.MiddleLeft);
-                UiKit.FitLabelSingleLine(flight, w - 24f, 13, 14); // the narrower box (#4039): a long translation shrinks, not clips
-
-                // Sandbox: no checklist — everything is on by design; a short hint says what the mode does.
-                const float hintY = y + MyWorldsLayout.HintInset;
-                var sh = UiKit.AddText(c, x, hintY, w, MyWorldsLayout.HintH, _shell.L("ui.save.sandbox_hint") + "\n" + flightHint, 15,
-                    UiKit.CyanDim, TextAnchor.UpperLeft);
-                sh.horizontalOverflow = HorizontalWrapMode.Wrap;
-                _sandboxHint = sh.gameObject;
-
-                // Hard Survival (#3765): no checklist either — a few lines say what the mode sets and how a death works.
-                var hh = UiKit.AddText(c, x, hintY, w, MyWorldsLayout.HintH, _shell.L("ui.save.hard_hint"), 15,
-                    UiKit.CyanDim, TextAnchor.UpperLeft);
-                hh.horizontalOverflow = HorizontalWrapMode.Wrap;
-                _hardHint = hh.gameObject;
-            }
-
-            private static void AddToggle(Transform parent, float y, string label, bool[] state)
-            {
-                Button b = null;
-                string Fmt() => (state[0] ? "[X]  " : "[  ]  ") + label;
-                b = UiKit.AddButton(parent, 12f, y, 600f, 38f, Fmt(), () =>
-                {
-                    state[0] = !state[0];
-                    var t = b.GetComponentInChildren<Text>();
-                    if (t != null) t.text = Fmt();
-                });
-            }
-
-            // Creative honours the checklist; Sandbox forces every grant on (free crafting makes blueprints moot, but
-            // owning all ships + the kit keeps testing friction-free). Both non-Explorer modes fly.
-            private bool UnlockAll() => _mode == 2 || (_mode == 1 && _optBlueprints[0]);
-            private bool AllShips() => _mode == 2 || (_mode == 1 && _optShips[0]);
-            private bool Kit() => _mode == 2 || (_mode == 1 && _optKit[0]);
-            private bool Flight() => _mode == 1 || _mode == 2;
-
-            /// <summary>The world options the launch uses: the player's own — under Hard Survival with that mode's rules on top.</summary>
-            private WorldCreationOptions LaunchOptions() => _mode == 3 ? WorldCreationOptions.HardSurvival(_worldOptions) : _worldOptions;
+                // Flight comes with the mode, but it has to be SAID or nobody finds it. #2502: "double-tap {key:Jump}" — the
+                // device in hand's jump key.
+                WorldModes.Sandbox => _shell.L("ui.save.sandbox_hint") + "\n" + HudUi.ExpandKeyTokens(_shell.Localizer, _shell.L("ui.save.creative_flight")),
+                WorldModes.Adventure => _shell.L("ui.save.adventure_hint"),
+                WorldModes.Hard => _shell.L("ui.save.hard_hint"),
+                _ => string.Empty,
+            };
 
             // Create validates instead of half-working: an empty name and a name that already exists both say so, right
             // above the box, and nothing is launched.
@@ -275,7 +238,9 @@ namespace BlocksBeyondTheStars.Client
                 // #4078: the seed is never left to the server's "derive it from the name" — World options' seed field, or a
                 // random one when it is empty, so the name stays a label.
                 long seed = WorldSeedInput.Resolve(_worldOptions.SeedText, new System.Random());
-                Launch(world, UnlockAll(), AllShips(), Kit(), _mode == 2, LaunchOptions(), Flight(), seed);
+                bool headStart = WorldModes.HasHeadStart(_mode); // every blueprint, every ship, the starter kit and free flight
+                Launch(world, headStart, headStart, headStart, _mode == WorldModes.Sandbox, WorldCreationOptions.ForMode(_mode, _worldOptions),
+                    headStart, seed);
             }
 
             // ── Open to friends (hosting, #3664) — under both views ─────────────────────────────

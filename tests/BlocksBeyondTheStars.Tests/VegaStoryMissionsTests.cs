@@ -120,7 +120,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
     /// <summary>Adds the milestones the world still needs to reveal beat <paramref name="beat"/> (a world with machines).</summary>
     private void AdvanceTo(SvGameServer server, int beat)
     {
-        int threshold = Vega.Beats[beat].Threshold;
+        int threshold = Vega.ForPace(true).Beats[beat].Threshold;
         int target = (threshold + 1) / 2;
         int missing = target - server.StorySnapshot.Milestones;
         if (missing > 0)
@@ -163,7 +163,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
         {
             ["awakening"] = Array.Empty<string>(),
             ["signature"] = new[] { "m_signal" },
-            ["service"] = new[] { "m_observatory", "m_archive", "m_sky_light" }, // #3899: the sky-light after the observatory
+            ["service"] = new[] { "m_observatory", "m_archive", "m_tools", "m_sky_light" }, // #3899: the sky-light after the observatory; #4832: better tools beside them
             ["guardian"] = new[] { "m_runes" },
             ["verdict"] = new[] { "m_long_quiet", "m_wrecks", "m_fallen_giant", "m_giant_echo" }, // #3685: the giant after the derelict
             ["what_you_are"] = new[] { "m_radar", "m_sleeper" }, // #3899: the sleeper after the radar
@@ -220,7 +220,7 @@ public sealed class VegaStoryMissionsTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "m_signal", "m_observatory", "m_archive", "m_sky_light", "m_runes", "m_long_quiet", "m_wrecks", "m_fallen_giant", "m_giant_echo",
+                "m_signal", "m_observatory", "m_archive", "m_tools", "m_sky_light", "m_runes", "m_long_quiet", "m_wrecks", "m_fallen_giant", "m_giant_echo",
                 "m_radar", "m_sleeper", "m_jump", "m_echo_call", "m_survey",
             },
             server.StoryMissionIdsForTest);

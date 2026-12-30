@@ -102,6 +102,8 @@ public sealed class ChatSlashCommandsTests
     [InlineData("/cruiser echo", "summon_cruiser", "echo")]
     [InlineData("/cruiser", "summon_cruiser", "")] // pinned: an empty string, not null
     [InlineData("/gamemode creative", "set_world_mode", "creative")]
+    [InlineData("/gamemode adventure", "set_world_mode", "adventure")]
+    [InlineData("/gamemode hard", "set_world_mode", "hard")]
     [InlineData("/gamemode", "set_world_mode", null)]
     [InlineData("/modus sandbox", "set_world_mode", "sandbox")]
     [InlineData("/modus", "set_world_mode", null)]

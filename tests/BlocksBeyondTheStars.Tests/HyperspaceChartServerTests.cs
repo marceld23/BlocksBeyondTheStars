@@ -169,6 +169,7 @@ public sealed class HyperspaceChartServerTests : IDisposable
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         server.AddLocalPlayer("Pilot");
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 300 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();

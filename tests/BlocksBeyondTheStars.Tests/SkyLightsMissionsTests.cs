@@ -215,7 +215,7 @@ public sealed class SkyLightsMissionsTests : IDisposable
     {
         // Chapter and order: after the observatory (or its stand-in), after the radar, after the jump generator.
         string[] In(string chapter) => Vega.Chapters.Single(c => c.Id == chapter).Missions.Select(m => m.Id).ToArray();
-        Assert.Equal(new[] { "m_observatory", "m_archive", "m_sky_light" }, In("service"));
+        Assert.Equal(new[] { "m_observatory", "m_archive", "m_tools", "m_sky_light" }, In("service"));
         Assert.Equal(new[] { "m_radar", "m_sleeper" }, In("what_you_are"));
         Assert.Equal(new[] { "m_jump", "m_echo_call" }, In("sleeps"));
         Assert.Equal(new[] { 2, 5, 6 }, new[] { "service", "what_you_are", "sleeps" }.Select(c => Vega.Chapters.FindIndex(x => x.Id == c)));
@@ -315,6 +315,7 @@ public sealed class SkyLightsMissionsTests : IDisposable
         var p = SpsTowerLifeWorlds.Join(server, 1, "Pilot");
         Assert.True(server.EvaluateStoryConditionForTest("world:sps_towers", p));
         Assert.False(server.EvaluateStoryConditionForTest("world:sps_tower_known", p));
+        p.State.Milestones.Add(SvGameServer.BetterDrillKey); // #4832: no "Better Tools" on the chip
         SpsTowerLifeWorlds.AdvanceTo(server, 2); // chapter 2, "The Service"
 
         var before = SkipTo(server, p, "m_sky_light");
@@ -370,6 +371,7 @@ public sealed class SkyLightsMissionsTests : IDisposable
         Assert.True(server.UseSpsTowerConsoleForTest(reader, tower)); // …and one of them read its console already
         Assert.True(Has(reader, "lore:tower_ships"));
 
+        near.State.Milestones.Add(SvGameServer.BetterDrillKey); // #4832: no "Better Tools" on the chip
         SpsTowerLifeWorlds.AdvanceTo(server, 2);
         SkipTo(server, near, "m_sky_light");
         Assert.True(Has(near, StepDone("m_sky_light.1"))); // standing at the tower: the first step is through, silently

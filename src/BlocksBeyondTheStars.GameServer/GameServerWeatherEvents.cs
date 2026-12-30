@@ -141,7 +141,7 @@ public sealed partial class GameServer
         // Acid eats through a suit, embers scorch it, meteorite grit shreds it. All three are survivable
         // and readable: the suit buffer goes first, health only once it's gone. #2063: acid bites by its PRECIPITATION,
         // not by the event's name — a storm that rains acid (a type's `precipitation`, the toxic storm) burns like acid rain.
-        string precip = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, p.Position));
+        string precip = PrecipitationFor(state, CurrentTemperature(state, p.Position));
         float bite = precip == "acid" ? (state == "toxic_storm" ? 1.3f : 1.0f)
             : state switch
             {
@@ -182,7 +182,7 @@ public sealed partial class GameServer
 
         var at = new Vector3f(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f);
         var (state, intensity) = BiomeWeatherAt(at);
-        string precip = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, at));
+        string precip = PrecipitationFor(state, CurrentTemperature(state, at));
         double factor = precip switch
         {
             "rain" => 1.0 + 0.9 * intensity,     // a downpour nearly halves the wait
@@ -286,8 +286,8 @@ public sealed partial class GameServer
             return SnowFallsNearAnyPlayer(); // #3994: a northern winter may snow while the south has summer
         }
 
-        string precip = PrecipitationFor(_weatherState, CurrentTemperature(_weatherState, _dayFraction));
-        return precip is "snow" && CurrentTemperature(_weatherState, _dayFraction) <= 1f;
+        string precip = PrecipitationFor(_weatherState, CurrentTemperature(_weatherState));
+        return precip is "snow" && CurrentTemperature(_weatherState) <= 1f;
     }
 
     private void AccumulateDeposits(WeatherDepositKind kind)
@@ -546,7 +546,7 @@ public sealed partial class GameServer
         }
 
         bool byLatitude = ActiveWorldHasHemispheres; // #3994: each drift thaws by its own hemisphere's season
-        bool warm = !byLatitude && CurrentTemperature(_weatherState, _dayFraction) > 2f;
+        bool warm = !byLatitude && CurrentTemperature(_weatherState) > 2f;
         if (!byLatitude && !warm && !force)
         {
             return; // still freezing — the snow stays

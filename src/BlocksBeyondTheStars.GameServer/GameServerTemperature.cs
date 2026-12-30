@@ -64,11 +64,11 @@ public sealed partial class GameServer : ITemperatureHost
 
     bool ITemperatureHost.InSealedBaseRoom(Vector3i cell) => InSealedBaseRoom(cell);
 
-    double ITemperatureHost.DayFraction => _dayFraction;
+    double ITemperatureHost.SunDayFraction(PlayerState p) => SunDayFraction(p);
 
     (string State, float Intensity) ITemperatureHost.BiomeWeatherAt(Vector3f pos) => BiomeWeatherAt(pos);
 
-    float ITemperatureHost.CurrentTemperature(string weather, double timeOfDay, Vector3f pos) => CurrentTemperature(weather, timeOfDay, pos);
+    float ITemperatureHost.CurrentTemperature(string weather, Vector3f pos) => CurrentTemperature(weather, pos);
 
     WorldGenerator ITemperatureHost.Generator => _generator;
 

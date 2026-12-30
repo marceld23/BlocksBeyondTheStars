@@ -855,7 +855,12 @@ public sealed partial class GameServer
     {
         var lead = cache.Current;
         string identity = lead?.Identity ?? string.Empty;
-        if (!FinaleOpen && MissionChipStep(s) is { } step)
+        if (StoryWaitingFor() is not null)
+        {
+            lead = SettlementWhileWaiting(cache); // #4832: the chip says "or help settlements" — the marker shows where
+            identity = "wait:" + (lead?.Identity ?? string.Empty);
+        }
+        else if (!FinaleOpen && MissionChipStep(s) is { } step)
         {
             // #2476: a story mission on the chip marks its own target — a lead bridge's place where it can be followed from
             // here — and nothing else (the lead's marker would point somewhere the chip does not talk about).
@@ -910,6 +915,12 @@ public sealed partial class GameServer
         if (!StoryActive || _story is null)
         {
             return (string.Empty, string.Empty, ObjectiveSources.None);
+        }
+
+        // #4832: the story waits for a better drill — nothing else on the chip would move it on.
+        if (s.SupportsPacks && StoryTrackStarted(s) && StoryWaitingFor() is { } wait)
+        {
+            return (wait.ChipKey, string.Empty, ObjectiveSources.Story);
         }
 
         // #2476: a running story mission is the chapter's compass while it runs — it takes the lead's place on the chip (its lead
@@ -974,21 +985,4 @@ public sealed partial class GameServer
 
     /// <summary>Test seam: the Journal's lead rows for a player.</summary>
     internal NetStoryLead[] JournalLeadsForTest(PlayerSession s) => JournalLeads(s);
-
-    /// <summary>Test seam: records that a unique site's world skipped the site (a world stamped before the sites existed,
-    /// #1129) — what the first load of such a world writes.</summary>
-    internal void RecordUniqueSiteSkipForTest(string bodyId, string siteKind)
-    {
-        _meta.Placements.Add(new Shared.State.StructurePlacementRecord
-        {
-            LocationId = bodyId,
-            Kind = "unique:" + UniqueSiteKey(siteKind),
-            Index = 0,
-            Placed = false,
-        });
-        foreach (var s in _sessions.Values)
-        {
-            s.Story.StoryLeads.Valid = false;
-        }
-    }
 }

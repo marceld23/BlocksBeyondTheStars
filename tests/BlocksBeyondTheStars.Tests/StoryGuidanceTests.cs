@@ -358,7 +358,7 @@ public sealed class StoryGuidanceTests : IDisposable
     {
         var (server, _) = World("lane", TutorialOff);
         var p = Join(server, 1, "Pilot");
-        server.AdminAdvanceStory((_content.Stories[V].Beats[2].Threshold + 1) / 2); // chapter 2: the observatory
+        server.AdminAdvanceStory((_content.Stories[V].ForPace(true).Beats[2].Threshold + 1) / 2); // chapter 2: the observatory
         var site = server.Galaxy.FindBody(server.UniqueSiteBodyForTest("observatory")!)!;
         var here = server.Galaxy.Systems.First(s => s.Id != site.SystemId && s.Bodies.Count > 0);
         p.CurrentLocationId = here.Bodies[0].Id;

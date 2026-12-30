@@ -269,14 +269,17 @@ public static class PlaytestWorldPresets
     /// <summary>The create-world panel's Sandbox (Creative, every blueprint, every ship, the creative kit).</summary>
     public const string Sandbox = "sandbox";
 
-    /// <summary>Hard Survival.</summary>
+    /// <summary>Hard Survival. Spelled like the mode word (<see cref="Configuration.WorldModes.Hard"/>).</summary>
     public const string Hard = "hard";
+
+    /// <summary>Adventure, where an empty stomach does no harm (#4834). Spelled like the mode word.</summary>
+    public const string Adventure = "adventure";
 
     /// <summary>The tutorial rule "off" — the default of a prepared world.</summary>
     public const string TutorialOff = "off";
 
     /// <summary>Every preset.</summary>
-    public static readonly IReadOnlyList<string> All = new[] { Standard, Peaceful, Sandbox, Hard };
+    public static readonly IReadOnlyList<string> All = new[] { Standard, Peaceful, Sandbox, Hard, Adventure };
 
     /// <summary>Every tutorial rule, as the server's <c>--tutorial</c> argument spells them.</summary>
     public static readonly IReadOnlyList<string> TutorialRules = new[] { "auto", "courses", "optin", TutorialOff };

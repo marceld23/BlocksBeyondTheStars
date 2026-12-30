@@ -5,6 +5,7 @@ using BlocksBeyondTheStars.Networking;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
+using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.State;
 using Xunit;
@@ -93,6 +94,49 @@ public sealed class AdminWorldModeTests : IDisposable
         Assert.Equal("creative", server.WorldModeForTest());
         Assert.Equal("Survival", rules!.GameMode); // Creative is the head start: survival rules stay on
         Assert.True(status!.CanFly);
+    }
+
+    /// <summary>#4834, #4835: every switch from every mode to every other one, in a world that starts like a hosted one
+    /// (space combat off). The client hears at once whether an empty stomach hurts, and Hard Survival lets the ships fight.</summary>
+    [Fact]
+    public void EverySwitch_NamesTheNewMode_TellsTheClientAboutHunger_AndArmsHardSurvival()
+    {
+        using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "switches"));
+        var link = new LoopbackLink();
+        using var st = new LoopbackServerTransport(link);
+        using var client = new LoopbackClientTransport(link);
+        ServerRules? sent = null;
+        client.PayloadReceived += payload => sent = NetCodec.Decode(payload) as ServerRules ?? sent;
+        var config = new ServerConfig { WorldName = "switches", Seed = 1, AutoSaveIntervalMinutes = 9999 };
+        var server = new SvGameServer(config, _content, st, repo);
+        server.Start();
+        var rules = config.Rules; // after the start: from then on the world owns its rules
+        Assert.Equal(SpaceCombatMode.Off, rules.SpaceCombat); // the server's own default, as on a hosted world
+        client.Connect("loopback", 0);
+        client.Send(NetCodec.Encode(new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = "Justus" }), DeliveryMode.ReliableOrdered);
+        server.Tick(0.1);
+        client.Poll();
+
+        Command(client, server, WorldModes.Hard);
+        Assert.Equal(SpaceCombatMode.PvE, rules.SpaceCombat);
+        Assert.Equal(ShipWeaponMode.NpcsOnly, rules.ShipWeapons);
+        Assert.Equal(AlienActivity.Frequent, rules.SpaceNpcEnemies);
+        Assert.Equal(OxygenConsumption.Normal, rules.OxygenConsumption);
+        Assert.Equal(HungerConsumption.Normal, rules.HungerConsumption);
+
+        foreach (string from in WorldModes.All)
+        {
+            foreach (string to in WorldModes.All)
+            {
+                Command(client, server, from);
+                Command(client, server, to);
+
+                Assert.Equal(to, server.WorldModeForTest());
+                Assert.Equal(to switch { WorldModes.Sandbox => HungerRule.Off, WorldModes.Adventure => HungerRule.Harmless, _ => HungerRule.On }, sent!.Hunger);
+                Assert.Equal(to == WorldModes.Hard ? AlienActivity.Extreme : AlienActivity.Normal, rules.PlanetEnemies);
+                Assert.Equal(to == WorldModes.Hard ? DeathPenalty.Revive : DeathPenalty.Light, rules.DeathPenalty);
+            }
+        }
     }
 
     [Fact]

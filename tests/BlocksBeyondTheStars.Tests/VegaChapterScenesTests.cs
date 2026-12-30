@@ -170,10 +170,10 @@ public sealed class VegaChapterScenesTests : IDisposable
     private bool IsFinaleScene(string id) => Vega.Finale.Cutscenes.ContainsValue(id);
 
     // Milestones (×2 points each) the world needs to reach a beat's threshold at Normal density.
-    private const int ToB1 = 3;
-    private const int ToB3 = 12;
-    private const int ToB4 = 18;
-    private const int ToB5 = 25;
+    private const int ToB1 = 4;
+    private const int ToB3 = 17;
+    private const int ToB4 = 24;
+    private const int ToB5 = 30;
 
     // ---------------- The data ----------------
 
@@ -526,7 +526,7 @@ public sealed class VegaChapterScenesTests : IDisposable
         Assert.Contains("story.vega.beat05", transport.LineKeys(p)); // the newest beat, as before the chapter scenes
         Assert.True(Has(p, StoryPackKeys.CutsceneSeen(V, "ch3.open")));
 
-        server.AdminAdvanceStory(33 - ToB5); // B6 opens chapter 4
+        server.AdminAdvanceStory(37 - ToB5); // B6 opens chapter 4
         Drain(server, p);
         Assert.Empty(transport.Plays(p, V));
         Assert.Contains("story.vega.beat06", transport.LineKeys(p));

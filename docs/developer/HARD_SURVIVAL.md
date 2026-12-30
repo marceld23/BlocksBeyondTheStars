@@ -1,28 +1,50 @@
 # Hard Survival, the fallen (#3765) and the bare fist (#4621)
 
 A young player's wish: *"an apocalypse mode with extremely many machines … oxygen and hunger run down slowly, and a
-death means you can look at the world but nothing else; in multiplayer the others can bring you back."* Creative mode
-stays; Hard Survival is a **fourth mode** of the new-world screen. This note says what the mode is made of and how the
-death rule works.
+death means you can look at the world but nothing else; in multiplayer the others can bring you back."* Hard Survival is
+the **fourth mode** of the new-world screen. This note says what the mode is made of and how the death rule works.
+(Oxygen and hunger ran down slowly until 2026-12; since #4835 they run at the normal rate.)
 
-## The mode is six existing rules plus one death rule
+## The modes are one table of rules
 
-The fourth card (`UiSaveSelect.Create.cs`, mode 3) launches the bundled server with the player's world options and
-`WorldCreationOptions.HardSurvival` on top:
+`WorldModes` (`Shared/Configuration/WorldModes.cs`) is the one place that says which modes exist, which of them the
+new-world screen offers and in which order (`Offered`: Sandbox, Adventure, Explorer, Hard Survival; Creative is still
+known, but no card any more) and which rules each sets (`Apply`). The new-world screen (`WorldCreationOptions.ForMode`, on
+top of the player's world options), `/gamemode`, the save's sidecar and the world list all read it.
+
+**Adventure** (#4834) is Explorer with `GameRules.HungerHurts` off (`--hunger-harm false`): the food bar stays and runs
+down, but an empty stomach costs no health. The client hears it as `ServerRules.Hunger` = `Harmless` and asks one place,
+`HungerView.EmptyStomachHurts` (Client.Core): the bar then never blinks or beeps, and no damage is called starving. On the
+server VEGA's hunger tips give way to one line that says so (`vega.hint.hunger_harmless`), and the tutorial's lesson about
+the bars has a variant (`world:hunger_harmless`).
+
+**Hard Survival** sets:
 
 | Rule | Value | Server switch |
 |---|---|---|
 | Alien enemies (planets) | Extreme | `--planet-enemies Extreme` |
 | Bandits | Extreme | `--bandits Extreme` |
+| Enemies in space | Frequent | `--space-npcs Frequent` |
+| Space combat, ship weapons | on where they were off (PvE, NpcsOnly) | `--space-combat PvE --ship-weapons NpcsOnly` |
 | Environmental hazards | Hard | `--hazards Hard` |
-| Oxygen consumption | Slow | `--oxygen Slow` |
-| Hunger | Slow | `--hunger Slow` |
+| Oxygen consumption, hunger | Normal | none, it is the default |
 | Death | **Revive** | `--death-penalty Revive` |
 
-`/gamemode hard` (also `überlebenskampf`) sets the same six rules on a running world (`GameServerWorldMode.cs`);
-leaving the mode puts the death rule back to Light and leaves the levels where they are.
+`/gamemode hard` (also `überlebenskampf`) sets the same rules on a running world (`GameServerWorldMode.cs`). Leaving the
+mode puts a level that still stands at Hard Survival's value back to normal; one that an admin changed stays, and so does
+space combat. A Hard Survival world from before keeps the rules in its save.
 
-There is **no stored mode**. As with Creative and Sandbox the mode is read back from the rules: a world whose rules
+**Machines come back sooner** (#4835, `GameServerEnemies.cs`), only while `HardPacing` holds — the mode is on and the world
+was created with the new pace (`WorldMetadata.PacingVersion`):
+
+| | Explorer, and every older world | Hard Survival in a new world |
+|---|---|---|
+| A free slot is refilled after | 20–45 s | 10–20 s |
+| Pause after a destroyed machine | 10 s | 5 s |
+
+The number of machines at once is the same, and after the Guardian's defeat `RemnantPaceFactor` slows both down.
+
+There is **no stored mode**. As with the others the mode is read back from the rules (`WorldModes.Of`): a world whose rules
 carry `DeathPenalty.Revive` is Hard Survival — in the server (`CurrentWorldMode`), in the save's sidecar
 (`WorldSaveSummary.ModeOf` → `"hard"`) and in the world list (`SavedWorld.ModeKeyOf` → `ui.save.mode_hard`). Sandbox
 wins over it (nothing dies in a sandbox).
@@ -161,7 +183,7 @@ client shows its ordinary choice screen, whose answer the server refuses until a
 
 `FallenTests` (server: falling, the capsule, the gate, the medkit there and only there, alone after a minute,
 everybody fallen, leaving, the crash marker, the mode in the sidecar), `HardSurvivalWiringTests` (client: the banner's
-rule, the world list, the fourth card's launch options, the wiring), `BareFistTests` (server: the mode, the tier limit, the
+rule, the world list, the mode cards' launch options, the wiring), `HardSurvivalPaceTests` (server: the refills in new and old worlds), `WorldModesTests` and `AdminWorldModeTests` (the table, every switch), `BareFistTests` (server: the mode, the tier limit, the
 growing price, the floor, a tool in the hand,
 the rhythm against the wooden pickaxe's), `GuardianDamageModeTests` (server: the robots' damage in each mode, the scan drone's, a switch on a running world), and one test each
 in `TankSpiderTests` (the burst), `GuardianGiantServerTests` (the blows) and `GuardianTrainTests` (the guards, the roof cannons).

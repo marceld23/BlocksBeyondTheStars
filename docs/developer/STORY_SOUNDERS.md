@@ -112,7 +112,7 @@ scream always warns before they attack, the usual flee and respawn rules apply, 
 Resonance Blaster calm them.
 
 **Finding the places (#3415).** Every "where" step (`onStart.reveal`) marks its place 5 s after its start line (the pack's
-`escalate.markerAfter`), because the hints say "I marked it". The shrine steps (s2.1, s5.1, s6.2, reveal
+`escalate.markerAfter`); VEGA says "I marked it" only when a marker went up. The shrine steps (s2.1, s5.1, s6.2, reveal
 `unique_site:shrine`) first mark the nearest complete **rune shrine** of the player's world (#3416, `NearestRuneShrine`;
 on the unique shrine's own world the nearer of the two). Without one — an older world, a planet type without them — they
 show the way to the Singing Shrine, which exists once per galaxy, on one world: they name its world and system from another
@@ -122,8 +122,33 @@ and s6.2a stand in (the ring, any rune stones); they mark the nearest complete r
 (`nearest_rune_shrine`) and say nothing when there is none — no far place. The texts speak of "a singing shrine": the Shrine of the Eight Voices is the
 oldest and biggest, a ring of eight rune stones works the same.
 
+**Only places that count (#4841).** The steps that search for something — s1.2/s1.2a, s3.4, s4.4, s5.2, s5.3, s9.5, s10.3 —
+do not mark what their provider names but what `GameServerSoundersStory.Places.cs` finds for this step and this player: a
+monument with runes or a rune shrine (never a fossil), a shrine that gave this player no disc yet or a relic cache they may
+open, a monument whose chamber is still closed (and not refused for lack of room), stones far enough from the other Echoes
+(for Tini a world without any), a gate whose crack is open. Gates far away are taken from the generated data, gates in
+loaded chunks are counted. Such a marker is not spent: partial progress and arriving on another world start the search again
+(the same place stays silent), and a place that is used up while the marker stands moves it or takes it down.
+`nearest_monument` and `world:monuments` leave fossils out for every pack.
+
+**Discs from the singing shrines (#4842).** From chapter 3 on (disc 1 decoded) the echo game at any singing shrine or ring
+gives the player their next missing disc of `SongDiscs.LootOrder`, once per shrine, world and player
+(`GameServerSoundersStory.ShrineDiscs.cs`, milestone `snd:shrine_disc:…`; a shrine within 12 blocks of a used one is the
+same). Relic caches keep giving theirs. The game does not start while s9.1a wants the stone's word, while the Crossing disc
+is in the socket or when no disc is missing. Chapter 2's shrine counts as used from now on; a save from before may get a disc
+there too. When a world has no monument left for s4.4, VEGA says so once per world.
+
+**One voice at a time (#4844).** While the basic training is open the pack's hints, markers and skip offers wait
+(`TrainingHoldsSideStory`), unless the player follows a story in the Journal (`FollowsAnyStory`) — then the training waits.
+Start lines, scenes and answers are not held back. A player who waits at rune stones where no Echo can come hears why
+(`ExplainSilentStones`): no hearing disc in the worn chest piece, an Echo heard nearby, or Tini on the wrong world — once
+per place and reason, after 4 seconds.
+
+**One beat per world (#4840).** `TickSoundersStory` runs once per occupied world and tick at the same uptime, so its throttle
+is per world (`SoundersStoryState.PassDue`), like the singing plants' clock and the list of the Young Voices.
+
 **The chamber and the spindle say what to do (#3679).** A tester carried two Song Spindles in the backpack and did not
-understand "a hiding place at a monument". s4.4 marks the nearest monument (`nearest_monument`) and its texts say exactly
+understand "a hiding place at a monument". s4.4 marks the nearest monument with a closed chamber and its texts say exactly
 what opens a chamber: hold the Resonance Blaster, aim at one of the monument's rune stones, press `{key:Place}` — the
 ground opens and stairs lead down into the chamber under it (`GameServerSoundChambers.cs`); the hint adds that the melody
 bar is only music here and that another monument helps when one refuses (open already, no room). s4.5 says the disc lies
@@ -246,6 +271,7 @@ The runtime owns `story:sounders:…`. The pack's own flags live under `snd:`:
 | `snd:disc:<item>` | a story disc was decoded (or its decode step skipped, #3425) |
 | `snd:got:<item>` | a story disc was handed out (loot, a chamber, the recorder, the shrine, the skip catch-up) |
 | `snd:shrine_reward` | the shrine (or a ring) gave the Song Spindle and disc 1 — or chapter 2 was skipped and the catch-up did |
+| `snd:shrine_disc:<location>:<x>:<z>` | that singing shrine gave the player something (#4842) — it gives them nothing more |
 | `snd:catchup:<item>` | the skip catch-up handed over a disc a skipped step would have found or a piece it would have made (once) |
 | `snd:echo:<id>` | an Echo was questioned to the end |
 | `snd:song_learned` | the Song of Return was played (or chapter 6 skipped) — Ornemis shows on this player's star map |

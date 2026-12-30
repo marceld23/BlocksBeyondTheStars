@@ -128,7 +128,7 @@ public sealed partial class GameServer
             ForgetWadePlan(e.Id);
             BroadcastToWorld(new PlanetEnemyDefeated { Id = e.Id }); // the body breaks apart with the burst
             BroadcastPlanetEnemies();
-            _enemySpawnTimer = System.Math.Min(_enemySpawnTimer, -EnemyKillSpawnGrace); // a breather, as after a defeat
+            HoldEnemySpawnsAfterKill(); // a breather, as after a defeat
             BurstTankSpider(e);
             if (!ReferenceEquals(_worlds.Active, world))
             {

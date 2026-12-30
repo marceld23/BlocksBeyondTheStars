@@ -526,7 +526,7 @@ public sealed partial class GameServer
             // #2658: at a base the life support gives air but no food — a player who expected it to feed them like the
             // ship or a station learns that the heal tank does. Once, while breathing base air, hungry and not at a tank.
             if (p.LifeSupportSource == 3 && !p.AboardShip && !InStation(p.PlayerId) && p.Hunger < 50f
-                && !session.Hazards.NearHealTank && Rules.HungerEnabledFor(p.ModeOverride))
+                && !session.Hazards.NearHealTank && Rules.StarvesFor(p.ModeOverride))
             {
                 ShipAiHintOnce(session, "base_hunger");
             }
@@ -580,6 +580,7 @@ public sealed partial class GameServer
         ReadEchoMemoryCore(session); // #3902: a carried memory core of ECHO read into the Journal
         TickStoryPacksFor(session); // #2466: player packs — start, advance, offers, help escalation (active play time)
         TryStartStoryTrack(session); // #2470: the world story's start rule (also with no player pack installed)
+        TickStoryPace(session); // #4831: a better drill noted, the wait before "The Guardian"; #4832: "Start the story now"
         TickStoryLeads(session); // #2475: leads followed by evidence (research, module, a site, the heal tank) + the marker
         TickStoryMissions(session); // #2476: VEGA's story missions — handed out, let go, followed by evidence, help escalation
         TickSkyLightMissions(session); // #3899: mission steps followed by what holds now; ECHO's cruiser for a pilot who follows her call

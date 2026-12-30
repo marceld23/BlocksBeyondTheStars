@@ -98,6 +98,10 @@ public sealed class WorldMetadata
     /// ⇒ 0, the old pace.</summary>
     public int PacingVersion { get; set; }
 
+    /// <summary>#4831: the best tier of a drill any player of this world ever owned, however they got it. It never falls:
+    /// a drill lost or given away still counts. Absent in older saves ⇒ 0, noted again when an owner is seen.</summary>
+    public int BestDrillTier { get; set; }
+
     /// <summary>Whether a Creative option of the save (every blueprint, every ship, the starter kit) is on.</summary>
     public bool HasCreativeHeadStart() => CreativeUnlockAllBlueprints || CreativeStartAllShips || CreativeStarterKit;
 
