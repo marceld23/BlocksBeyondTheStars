@@ -3380,6 +3380,7 @@
   "ui.save.delete_no": "Cancel",
   "ui.save.mode": "Mode",
   "ui.save.mode_explorer": "Explorer",
+  "ui.save.mode_adventure": "Adventure",
   "ui.save.mode_creative": "Creative",
   "ui.save.mode_sandbox": "Sandbox",
   "ui.save.sandbox_hint": "Free building: crafting costs no materials, no oxygen or food use, no enemies and no damage — with all blueprints, ships and the starter kit unlocked. Perfect for testing and building.",

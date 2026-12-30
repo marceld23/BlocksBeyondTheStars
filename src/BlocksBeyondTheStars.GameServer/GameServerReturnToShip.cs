@@ -140,10 +140,11 @@ public sealed partial class GameServer
     /// <summary>#2969: a player who builds rather than survives — a Sandbox world, a Creative world, or a per-player Creative
     /// override — uses "Back to my ship" without the three-minute cooldown. Nothing there is worth waiting out: the
     /// cooldown keeps a survival world's walk home meaningful, which a world with free flight or no needs does not have.
-    /// The other gates (on foot, own ship landed here, not in a fight or falling) stay.</summary>
+    /// The other gates (on foot, own ship landed here, not in a fight or falling) stay. Adventure and Hard Survival are survival
+    /// worlds and keep the cooldown.</summary>
     private bool ReturnToShipWithoutCooldown(PlayerSession session)
         => Rules.ModeFor(session.State.ModeOverride) == Shared.Configuration.GameMode.Creative
-            || CurrentWorldMode() != WorldModeExplorer;
+            || Shared.Configuration.WorldModes.HasHeadStart(CurrentWorldMode());
 
     /// <summary>The player was part of a blow less than the grace ago, or a robber is still waiting for their answer.
     /// The grace runs on <see cref="GateClock"/>, so it also runs out behind the pause menu (#2558).</summary>

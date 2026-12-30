@@ -279,6 +279,7 @@ public static class ServerConfigOptions
         Switch("ufos", Choice<AlienActivity>((c, v) => c.Rules.AlienUfos = v), "Alien UFO activity (world option)."),
         Switch("oxygen", Choice<OxygenConsumption>((c, v) => c.Rules.OxygenConsumption = v), "Oxygen consumption (world option)."),
         Switch("hunger", ApplyHunger, "Hunger tier (Off, Slow, Normal, Fast) or the legacy boolean (true = Normal, false = Off)."),
+        Switch("hunger-harm", Bool((c, v) => c.Rules.HungerHurts = v), "Whether an empty stomach costs health; false = the food bar runs down without harm (the Adventure mode)."),
         Switch("hazards", Choice<HazardLevel>((c, v) => c.Rules.EnvironmentalHazards = v), "Environmental hazard level (world option)."),
         Switch("death-penalty", Choice<DeathPenalty>((c, v) => c.Rules.DeathPenalty = v), "Death penalty (world option)."),
         Switch("keep-inventory", Bool((c, v) => c.Rules.KeepInventoryOnDeath = v), "Keep the inventory on death."),

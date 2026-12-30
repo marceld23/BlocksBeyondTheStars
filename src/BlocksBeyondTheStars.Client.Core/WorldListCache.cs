@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using BlocksBeyondTheStars.Shared.Configuration;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -13,19 +14,23 @@ namespace BlocksBeyondTheStars.Client
     public sealed class SavedWorld
     {
         /// <summary>The sidecar's <see cref="Mode"/> of a normal world (the server's <c>WorldSaveSummary.ModeExplorer</c>).</summary>
-        public const string ModeExplorer = "explorer";
+        public const string ModeExplorer = WorldModes.Explorer;
+
+        /// <summary>The sidecar's <see cref="Mode"/> of an Adventure world: an empty stomach does no harm
+        /// (<c>WorldSaveSummary.ModeAdventure</c>).</summary>
+        public const string ModeAdventure = WorldModes.Adventure;
 
         /// <summary>The sidecar's <see cref="Mode"/> of a head-start world — a Creative world option is set
         /// (<c>WorldSaveSummary.ModeCreative</c>).</summary>
-        public const string ModeCreative = "creative";
+        public const string ModeCreative = WorldModes.Creative;
 
         /// <summary>The sidecar's <see cref="Mode"/> of a sandbox world — its rules run in Creative mode
         /// (<c>WorldSaveSummary.ModeSandbox</c>).</summary>
-        public const string ModeSandbox = "sandbox";
+        public const string ModeSandbox = WorldModes.Sandbox;
 
         /// <summary>The sidecar's <see cref="Mode"/> of a Hard Survival world (#3765,
         /// <c>WorldSaveSummary.ModeHard</c>).</summary>
-        public const string ModeHard = "hard";
+        public const string ModeHard = WorldModes.Hard;
 
         public SavedWorld(string name, DateTime lastWriteUtc, long playtimeSeconds)
             : this(name, lastWriteUtc, playtimeSeconds, string.Empty)
@@ -72,27 +77,20 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The locale key naming <see cref="Mode"/> (<see cref="ModeKeyOf"/>); empty when the mode is unknown.</summary>
         public string ModeKey => ModeKeyOf(Mode);
 
-        /// <summary>The locale key naming a sidecar mode (#3664): <c>ui.save.mode_explorer</c>, <c>ui.save.mode_creative</c> or
-        /// <c>ui.save.mode_sandbox</c> — the labels of the new-world mode choice; matched case-blind. Empty for an empty or
-        /// unknown mode, so the caller shows nothing rather than a raw key.</summary>
+        /// <summary>The locale key naming a sidecar mode (#3664, <see cref="WorldModes.NameKey"/>) — the labels of the new-world
+        /// mode choice; matched case-blind. Empty for an empty or unknown mode, so the caller shows nothing rather than a raw
+        /// key.</summary>
         public static string ModeKeyOf(string? mode)
         {
-            if (string.Equals(mode, ModeExplorer, StringComparison.OrdinalIgnoreCase))
+            foreach (string known in WorldModes.All)
             {
-                return "ui.save.mode_explorer";
+                if (string.Equals(mode, known, StringComparison.OrdinalIgnoreCase))
+                {
+                    return WorldModes.NameKey(known);
+                }
             }
 
-            if (string.Equals(mode, ModeCreative, StringComparison.OrdinalIgnoreCase))
-            {
-                return "ui.save.mode_creative";
-            }
-
-            if (string.Equals(mode, ModeHard, StringComparison.OrdinalIgnoreCase))
-            {
-                return "ui.save.mode_hard"; // #3765
-            }
-
-            return string.Equals(mode, ModeSandbox, StringComparison.OrdinalIgnoreCase) ? "ui.save.mode_sandbox" : string.Empty;
+            return string.Empty;
         }
     }
 

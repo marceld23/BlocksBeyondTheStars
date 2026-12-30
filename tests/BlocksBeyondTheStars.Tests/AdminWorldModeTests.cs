@@ -33,12 +33,14 @@ public sealed class AdminWorldModeTests : IDisposable
     [InlineData("Entdecker", "explorer")]
     [InlineData("survival", "explorer")]
     [InlineData("kreativ", "creative")]
+    [InlineData("adventure", "adventure")]
+    [InlineData("Abenteuer", "adventure")]
     [InlineData("SANDBOX", "sandbox")]
     [InlineData("sandkasten", "sandbox")]
     [InlineData("minecraft", null)]
     public void ModeWords_EnglishAndGerman(string word, string? mode)
     {
-        Assert.Equal(mode, SvGameServer.WorldModeFromWord(word));
+        Assert.Equal(mode, BlocksBeyondTheStars.Shared.Configuration.WorldModes.FromWord(word));
     }
 
     [Fact]

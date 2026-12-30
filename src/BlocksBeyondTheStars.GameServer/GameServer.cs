@@ -537,6 +537,7 @@ public sealed partial class GameServer
             // Born after ship-as-object: no stamped hulls can exist in this save, so the legacy
             // stamp-residue cleanup (#870) must never touch it.
             CreatedWithShipObjects = true,
+            PacingVersion = WorldMetadata.CurrentPacingVersion, // only a world born with it has the new pace
         };
     }
 
@@ -2072,7 +2073,7 @@ public sealed partial class GameServer
                     TryAutoEatRation(session); // suit auto-feeds a stored ration before starvation
                 }
 
-                if (p.Hunger <= 0f)
+                if (p.Hunger <= 0f && Rules.HungerHurts)
                 {
                     DamagePlayer(p, (float)(dt * 3));
                 }
@@ -6916,6 +6917,7 @@ public sealed partial class GameServer
             KeepShipOnDeath = r.KeepShipOnDeath,
             OxygenEnabled = r.OxygenEnabledFor(over),
             OxygenDrainPerSecond = r.OxygenEnabledFor(over) ? r.OxygenDrainPerSecond : 0f, // #4535
+            Hunger = !r.HungerEnabledFor(over) ? HungerRule.Off : r.HungerHurts ? HungerRule.On : HungerRule.Harmless,
             AdminCheatsActive = r.CheatsAllowed,
             CreatureAbundance = r.CreatureAbundance.ToString(),
             PlanetEnemies = r.PlanetEnemies.ToString(),

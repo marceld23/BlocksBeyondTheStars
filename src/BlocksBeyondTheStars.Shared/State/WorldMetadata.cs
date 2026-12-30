@@ -89,6 +89,18 @@ public sealed class WorldMetadata
     /// Absent in the JSON ⇒ 1, the version every save carried before the check existed.</summary>
     public int SaveVersion { get; set; } = 1;
 
+    /// <summary>The pace a new world is created with. 1 = the VEGA story's later thresholds, its wait for a better drill
+    /// before "The Guardian", and the machines' faster return in Hard Survival.</summary>
+    public const int CurrentPacingVersion = 1;
+
+    /// <summary>The pace this world was created with (<see cref="CurrentPacingVersion"/>), written once and never raised: a
+    /// world somebody already plays keeps the story thresholds and the machine pace it began with. Absent in older saves
+    /// ⇒ 0, the old pace.</summary>
+    public int PacingVersion { get; set; }
+
+    /// <summary>Whether a Creative option of the save (every blueprint, every ship, the starter kit) is on.</summary>
+    public bool HasCreativeHeadStart() => CreativeUnlockAllBlueprints || CreativeStartAllShips || CreativeStarterKit;
+
     /// <summary>Total wall-clock seconds this world has been actively played (accumulated server-side only
     /// while at least one player is joined, so an idle dedicated server doesn't inflate it). Shown in the HUD
     /// and the save picker. 0 on saves from before playtime tracking existed.</summary>

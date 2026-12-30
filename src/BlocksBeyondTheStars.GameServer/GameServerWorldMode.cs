@@ -7,46 +7,30 @@ using BlocksBeyondTheStars.Shared.Configuration;
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
-/// The world mode by chat command (#1927, "switch between Explorer, Creative and Sandbox with chat commands"). The three
-/// modes of the new-world screen used to be creation-only launch flags baked into the save — Explorer = Survival;
-/// Creative = Survival + free flight + all blueprints, all ships and the creative kit; Sandbox = the Creative game mode
-/// (free crafting, no oxygen or hunger, no planet enemies) + all of that. <c>/gamemode explorer|creative|sandbox</c> sets
-/// the same switches on a running world: saved with it (rules override + metadata), sent to everyone at once. Going
-/// back to Explorer grants nothing new and takes nothing back. World management like the per-player <c>/mode</c>
-/// (#1121), so the admin role is the gate, not the cheats option.
+/// The world mode by chat command (#1927). The modes of the new-world screen used to be creation-only launch flags baked into
+/// the save. <c>/gamemode explorer|adventure|creative|sandbox|hard</c> sets the same switches on a running world: saved with
+/// it (rules override + metadata), sent to everyone at once. What a mode is made of stands in <see cref="WorldModes"/>, the
+/// one table the server, the save's sidecar and the client share. Leaving Creative or Sandbox grants nothing new and takes
+/// nothing back. World management like the per-player <c>/mode</c> (#1121), so the admin role is the gate, not the cheats
+/// option.
 /// </summary>
 public sealed partial class GameServer
 {
-    internal const string WorldModeExplorer = "explorer";
-    internal const string WorldModeCreative = "creative";
-    internal const string WorldModeSandbox = "sandbox";
+    /// <summary>The world's mode (<see cref="WorldModes"/>), read back from the switches it sets.</summary>
+    private string CurrentWorldMode() => WorldModes.Of(Rules, _meta.HasCreativeHeadStart());
 
-    /// <summary>#3765: Hard Survival — Explorer with many enemies, slow needs and the death rule
-    /// <see cref="DeathPenalty.Revive"/> (which is what names the mode).</summary>
-    internal const string WorldModeHard = "hard";
+    /// <summary>The world was created with the new pace (<see cref="Shared.State.WorldMetadata.PacingVersion"/>): the later
+    /// story thresholds and the wait before "The Guardian". An older world keeps its own.</summary>
+    internal bool NewPacing => _meta.PacingVersion >= 1;
 
-    /// <summary>A typed mode word — English as on the new-world screen, the German words, and "survival" for Explorer.</summary>
-    internal static string? WorldModeFromWord(string? word) => (word ?? string.Empty).Trim().ToLowerInvariant() switch
-    {
-        "explorer" or "entdecker" or "survival" or "überleben" or "ueberleben" => WorldModeExplorer,
-        "creative" or "kreativ" => WorldModeCreative,
-        "sandbox" or "sandkasten" => WorldModeSandbox,
-        "hard" or "hardsurvival" or "überlebenskampf" or "ueberlebenskampf" => WorldModeHard,
-        _ => null,
-    };
-
-    /// <summary>The world's mode in those words, read back from the switches it sets.</summary>
-    private string CurrentWorldMode()
-        => Rules.GameMode == GameMode.Creative ? WorldModeSandbox
-            : Rules.DeathPenalty == DeathPenalty.Revive ? WorldModeHard
-            : Rules.CreativeFlight || _meta.CreativeUnlockAllBlueprints || _meta.CreativeStartAllShips || _meta.CreativeStarterKit
-                ? WorldModeCreative
-                : WorldModeExplorer;
+    /// <summary>Hard Survival in a world with the new pace: machines come back faster, and because of that a destroyed one
+    /// counts half for the story. An older world keeps both as they were, also when <c>/gamemode hard</c> is set on it.</summary>
+    internal bool HardPacing => NewPacing && CurrentWorldMode() == WorldModes.Hard;
 
     /// <summary>The mode's name as the new-world screen shows it, in the reader's language.</summary>
-    private string WorldModeName(string locale, string mode) => Localize(locale, "ui.save.mode_" + mode);
+    private string WorldModeName(string locale, string mode) => Localize(locale, WorldModes.NameKey(mode));
 
-    /// <summary><c>/gamemode [explorer|creative|sandbox]</c>: without a word it names the current mode.</summary>
+    /// <summary><c>/gamemode [explorer|adventure|creative|sandbox|hard]</c>: without a word it names the current mode.</summary>
     private void AdminSetWorldMode(PlayerSession session, string? argument)
     {
         if (string.IsNullOrWhiteSpace(argument))
@@ -58,13 +42,13 @@ public sealed partial class GameServer
             return;
         }
 
-        if (WorldModeFromWord(argument) is not { } mode)
+        if (WorldModes.FromWord(argument) is not { } mode)
         {
             Reject(session, "admin", "@srv.worldmode.usage");
             return;
         }
 
-        bool downgrade = mode == WorldModeExplorer && CurrentWorldMode() != WorldModeExplorer;
+        bool downgrade = !WorldModes.HasHeadStart(mode) && WorldModes.HasHeadStart(CurrentWorldMode());
         ApplyWorldMode(mode);
         _meta.RulesOverride = Rules.Clone(); // the world owns its rules — the next launch reads them from the save
         _repo.SaveMetadata(_meta);
@@ -99,29 +83,17 @@ public sealed partial class GameServer
         CheatLog(session.State, $"set the world mode to {mode}");
     }
 
-    /// <summary>The switches behind a mode — exactly what the new-world screen passes at creation.</summary>
+    /// <summary>The switches behind a mode (<see cref="WorldModes.Apply"/>) — what the new-world screen passes at creation.</summary>
     private void ApplyWorldMode(string mode)
     {
-        bool hard = mode == WorldModeHard;
-        bool extras = mode != WorldModeExplorer && !hard;
-        if (hard)
+        bool extras = WorldModes.HasHeadStart(mode);
+        bool wasFatal = Rules.DeathPenalty == DeathPenalty.Revive;
+        WorldModes.Apply(Rules, mode, CurrentWorldMode());
+        if (wasFatal && Rules.DeathPenalty != DeathPenalty.Revive)
         {
-            // Exactly what the new-world screen's fourth card launches a world with.
-            Rules.PlanetEnemies = AlienActivity.Extreme;
-            Rules.Bandits = AlienActivity.Extreme;
-            Rules.EnvironmentalHazards = HazardLevel.Hard;
-            Rules.OxygenConsumption = OxygenConsumption.Slow;
-            Rules.HungerConsumption = HungerConsumption.Slow;
-            Rules.DeathPenalty = DeathPenalty.Revive;
-        }
-        else if (Rules.DeathPenalty == DeathPenalty.Revive)
-        {
-            Rules.DeathPenalty = DeathPenalty.Light; // leaving Hard Survival: the ordinary death again (the levels stay)
             ReleaseFallenForRestart(); // whoever is watching right now may start again at the ship (GameServerFallen.cs)
         }
 
-        Rules.GameMode = mode == WorldModeSandbox ? GameMode.Creative : GameMode.Survival;
-        Rules.CreativeFlight = extras;
         _meta.CreativeUnlockAllBlueprints = extras;
         _meta.CreativeStartAllShips = extras;
         _meta.CreativeStarterKit = extras; // granted once per world (CreativeKitGranted) however often the mode flips

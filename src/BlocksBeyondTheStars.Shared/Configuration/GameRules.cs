@@ -172,6 +172,11 @@ public sealed class GameRules
     /// A difficulty tier mirroring <see cref="OxygenConsumption"/> so admins can soften or sharpen it.</summary>
     public HungerConsumption HungerConsumption { get; set; } = HungerConsumption.Normal;
 
+    /// <summary>Whether an empty stomach costs health. OFF is what makes a world an Adventure world (<see cref="WorldModes"/>):
+    /// the food bar stays and runs down as set, but at zero nothing happens. Old saves deserialize without the field and keep
+    /// the ON default.</summary>
+    public bool HungerHurts { get; set; } = true;
+
     public DeathPenalty DeathPenalty { get; set; } = DeathPenalty.Light;
     public bool KeepInventoryOnDeath { get; set; }
     public bool KeepShipOnDeath { get; set; } = true;
@@ -430,6 +435,9 @@ public sealed class GameRules
     /// <summary>Per-player twin of <see cref="HungerEnabled"/> (#1121).</summary>
     public bool HungerEnabledFor(PlayerModeOverride over)
         => ModeFor(over) != GameMode.Creative && HungerConsumption != HungerConsumption.Off;
+
+    /// <summary>Whether this player loses health on an empty stomach (<see cref="HungerHurts"/>).</summary>
+    public bool StarvesFor(PlayerModeOverride over) => HungerEnabledFor(over) && HungerHurts;
 
     /// <summary>Hunger lost per second outside the ship, derived from the configured tier. Softened and tiered
     /// after Severin playtest #2 (nearly starved twice in the first minutes): at Normal a full bar now lasts
