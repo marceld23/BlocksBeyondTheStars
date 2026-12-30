@@ -584,7 +584,8 @@ namespace BlocksBeyondTheStars.Client
 
             // The in-game menu is framed as the ship's computer, so it carries its own heading
             // ("Ship Interface", localized) instead of the game title.
-            UiKit.AddLogo(root, 40, TitleY, 600, TitleH, L("ui.shipmenu.title"), 24);
+            UiKit.AddLogo(root, 40, TitleY, MenuGoalLine.X - 52f, TitleH, L("ui.shipmenu.title"), 24);
+            MenuGoalLine.Add(root, Game, TitleY, TitleH); // #4839: the goal stays in sight on every tab
 
             _header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
             _header.SetParent(root, false);

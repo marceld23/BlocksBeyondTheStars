@@ -92,6 +92,11 @@ public static class ClientFeatures
     /// <summary>#4790: the client can fly a ship over a planet (dive, land anywhere, climb) and knows the messages 386 to 403 — the
     /// Unity client announces it. A client without it is sent none of them; it sees others take off and land as before.</summary>
     public const string AtmosphereFlight1 = "atmosflight1";
+
+    /// <summary>#4839: the client has the texts of the next goal (<c>vega.goal.*</c>, several arguments packed like
+    /// <see cref="ShipAiLine.LineArg"/>) — the Unity client announces it. A client without it keeps the chip it always had:
+    /// it would show the raw key.</summary>
+    public const string Goals1 = "goals1";
 }
 
 /// <summary>

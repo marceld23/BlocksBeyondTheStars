@@ -137,13 +137,18 @@ public sealed class StoryUiFixesTests : IDisposable
     }
 
     [Fact]
-    public void WithoutAStory_TheEmptyChipHasNoSource()
+    public void WithoutAStory_TheChipHasANextGoal_AndForAnOlderClientNoSource()
     {
         var transport = new RecordingTransport();
         var server = Boot("nosource", transport, c => c.Rules.StoryId = "none");
         var p = server.AddLocalPlayer("Pilot");
         FinishTutorial(server, p);
 
+        // #4839: this chip was empty.
+        Assert.StartsWith("vega.goal.", server.ObjectiveKeyForTest("Pilot"), StringComparison.Ordinal);
+        Assert.Equal(ObjectiveSources.Goal, server.ObjectiveSourceForTest("Pilot"));
+
+        p.ClientFeatures.Remove(ClientFeatures.Goals1);
         Assert.Equal(string.Empty, server.ObjectiveKeyForTest("Pilot"));
         Assert.Equal(ObjectiveSources.None, server.ObjectiveSourceForTest("Pilot"));
     }

@@ -449,10 +449,11 @@ keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a play
 row is the line, the Journal's `ObjectiveList` takes the next ones:
 1. a fallen player's way back, alone (source `rescue`, never muted);
 2. the finale in the Guardian system, the tracked story, the basic training, VEGA's finale or lead, a course, the other player
-   packs, an open mini event (`StoryChipCandidates`, as described above);
+   packs, an open mini event (`StoryChipCandidates`, as described above). A started course whose next step has an unmet `requires`
+   names the course or the blueprint that comes first (`GameServerCourseWaits.cs`), in its own place here and in the Journal's
+   chapter row (`NetStoryChapter.RequiresKeys`);
 3. the **next goal** (source `goal`, follows the hints mute): the training waits for the player to walk → hand in a finished
-   mission → the course (or blueprint) a started course waits for, read from the unmet `requires` of its next step
-   (`GameServerNextGoalCourses.cs`) → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
+   mission → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
    gear they can make → the board of the station or of a new village → a world of this star system they never landed on → a
    new star system, or the jump generator that leads there → the board of a known village;
 4. the story's general "explore" (it names no task, so a goal goes before it), or without a story a home, then "you are free".

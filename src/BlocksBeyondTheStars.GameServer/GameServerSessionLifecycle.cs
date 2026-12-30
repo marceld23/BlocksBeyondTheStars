@@ -168,6 +168,7 @@ public sealed partial class GameServer
         session.ClientFeatures.Add(ClientFeatures.DialogClose1);
         session.ClientFeatures.Add(ClientFeatures.OtherSide1);
         session.ClientFeatures.Add(ClientFeatures.AtmosphereFlight1);
+        session.ClientFeatures.Add(ClientFeatures.Goals1); // #4839
     }
 
     /// <summary>The network join's <see cref="LoadJoiningPlayer"/>: false after a corrupted record, which is kept untouched for

@@ -22,6 +22,12 @@ public sealed class StepEscalationState
     /// <summary>The hint line went out.</summary>
     public bool HintSent { get; set; }
 
+    /// <summary>#4839: <see cref="PlayerSessionStory.StoryPackPlaySeconds"/> before which the hint is not repeated, and how long the
+    /// next wait is.</summary>
+    public double HintAgainAt { get; set; }
+
+    public double HintGap { get; set; } = GameServer.HintRepeatSeconds;
+
     /// <summary>The marker went up (#2490: only then — a provider that found nothing retries).</summary>
     public bool MarkerSent { get; set; }
 
@@ -1649,7 +1655,7 @@ public sealed partial class GameServer
     private static readonly bool[] ChipChapterPasses = { false, true };
 
     /// <summary>A pack objective for the chip.</summary>
-    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "");
+    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "", string Arg = "");
 
     /// <summary>The step of a pack that owns the chip: the first active blocking do step of the first running chapter
     /// (non-optional chapters in order first, then optional ones), or null — also while that step waits (#3673,
@@ -1694,7 +1700,7 @@ public sealed partial class GameServer
     {
         if (ChipStepOf(s, pack, optional) is not { } step)
         {
-            return null;
+            return optional == false ? null : WaitingCourseObjective(s, pack); // #4839: a course that waits says what for
         }
 
         string key;
@@ -1878,7 +1884,8 @@ public sealed partial class GameServer
     /// <summary>The help escalation of one chip step on active play time (synthesis §3.1): after <c>hintAfter</c> the hint
     /// line (an open CORE step of a non-optional chapter then stops blocking), after <c>markerAfter</c> a marker for this
     /// session only on a "where" step (#2570: it stays until the step is done or skipped), after <c>offerSkipAfter</c> the
-    /// skip offer on a MUST step. Each fires once per session; progress restarts the clock. A marker whose provider found
+    /// skip offer on a MUST step. Each fires once per session, only the hint comes again (#4839, <see cref="HintRepeatSeconds"/>);
+    /// progress restarts the clock. A marker whose provider found
     /// nothing (the site is on another world, no ore in reach yet) is not spent (#2490): it tries again when the player's
     /// location changes, or after <see cref="MarkerRetrySeconds"/> on the same spot. During the basic training only the step
     /// on the objective chip gets a marker (#2570, <see cref="MarkerFitsTheChip"/>).</summary>
@@ -1898,12 +1905,17 @@ public sealed partial class GameServer
         if (!esc.HintSent && hintAfter > 0 && open >= hintAfter)
         {
             esc.HintSent = true;
-            SendPackLine(s, step.Pack, StepHintKey(s, step));
+            SayStepHint(s, step, esc);
             if (!step.Chapter.Optional && step.Tier == StoryStepTiers.Core)
             {
                 esc.Deferred = true; // an open extra from now on: it still counts, the chapter goes on
                 AdvancePack(s, step.Pack);
             }
+        }
+        else if (esc.HintSent && hintAfter > 0 && open >= hintAfter && s.Story.StoryPackPlaySeconds >= esc.HintAgainAt)
+        {
+            esc.HintGap *= 2.0;
+            SayStepHint(s, step, esc); // #4839: still stuck
         }
 
         string reveal = step.Def.OnStart?.Reveal ?? string.Empty;
@@ -1931,18 +1943,18 @@ public sealed partial class GameServer
     }
 
     /// <summary>The skip offer. A side story's names the story and the step (#4843): two stories may be open, and "this step" did
-    /// not say whose.</summary>
+    /// not say whose. Both carry the button that skips exactly this step (#4838).</summary>
     private void SendSkipOffer(PlayerSession s, CompiledStep step)
     {
         string story = step.Pack.Def.NameKey is { Length: > 0 } nameKey ? Localize(s.Locale, nameKey) : string.Empty;
         string chip = StepChipKey(s, step) is { Length: > 0 } chipKey ? Localize(s.Locale, chipKey) : string.Empty;
         if (step.Pack.IsTutorial || step.Pack.IsStoryMissions || story.Length == 0 || chip.Length == 0 || chip.Contains('{', StringComparison.Ordinal))
         {
-            SendPackLine(s, step.Pack, StepOfferSkipLine);
+            SendPackLine(s, step.Pack, StepOfferSkipLine, choices: SkipStepChoices(step));
             return;
         }
 
-        SendPackLine(s, step.Pack, StepOfferSkipNamedLine, story + LineText.ArgSeparator + chip);
+        SendPackLine(s, step.Pack, StepOfferSkipNamedLine, story + LineText.ArgSeparator + chip, choices: SkipStepChoices(step));
     }
 
     /// <summary>#2490: whether a marker probe may run now — never tried, a new location since the last miss, or
@@ -2072,7 +2084,7 @@ public sealed partial class GameServer
 
         if (reveal == StoryRevealProviders.NearestFoodPlant)
         {
-            return NearestBlockOf(s, FoodPlantBlocks) is { } plant ? new Vector3f(plant.X + 0.5f, plant.Y + 0.5f, plant.Z + 0.5f) : null; // #2469
+            return NearestBlockOf(s, EdibleBerryPlantsFor(s)) is { } plant ? new Vector3f(plant.X + 0.5f, plant.Y + 0.5f, plant.Z + 0.5f) : null; // #2469
         }
 
         if (reveal == StoryRevealProviders.NearestSettlement)
@@ -2166,6 +2178,7 @@ public sealed partial class GameServer
 
         _stepListenersDirty = true;
         CompleteStepsAlreadyCounted(s); // #4827
+        CloseStepsTheRulesRuleOut(s); // #4837
         AdvancePlayer(s);
         foreach (var pack in PlayerPacks)
         {

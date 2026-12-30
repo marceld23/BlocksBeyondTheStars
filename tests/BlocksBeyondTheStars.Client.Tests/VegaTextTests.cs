@@ -392,7 +392,8 @@ public sealed class VegaTextTests
         Assert.Equal(VegaText.TouchMenuFallbackKey, VegaText.TouchFallbackKey(prompt: false));
         Assert.Equal("ACT", en[VegaText.TouchPromptFallbackKey]); // the label the touch layout prints on that button
         Assert.Equal("AKTION", de[VegaText.TouchPromptFallbackKey]);
-        Assert.Equal("the on-screen action menu", en[VegaText.TouchMenuFallbackKey]);
-        Assert.True(de.ContainsKey(VegaText.TouchMenuFallbackKey));
+        // #4836: VEGA's sentence names the same button, in quotes, so it fits after "press" and after "with".
+        Assert.Contains(en[VegaText.TouchPromptFallbackKey], en[VegaText.TouchMenuFallbackKey], StringComparison.Ordinal);
+        Assert.Contains(de[VegaText.TouchPromptFallbackKey], de[VegaText.TouchMenuFallbackKey], StringComparison.Ordinal);
     }
 }

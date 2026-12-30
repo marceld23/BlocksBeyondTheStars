@@ -133,6 +133,7 @@ public sealed partial class GameServer
         if (s.Story.StepEscalation.TryGetValue(step.ProgressKey, out var esc))
         {
             esc.Since += 1.0;
+            esc.HintAgainAt += 1.0;
         }
     }
 

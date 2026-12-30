@@ -100,5 +100,9 @@ public sealed partial class GameServer : IJournalHost
 
     string IJournalHost.StepStartKey(PlayerSession s, CompiledStep step) => StepStartKey(s, step);
 
+    string IJournalHost.StepHintKey(PlayerSession s, CompiledStep step) => StepHintKey(s, step);
+
+    string IJournalHost.CourseNeedKey(PlayerSession s, CompiledChapter ch) => NeedOf(s, ch)?.NameKey ?? string.Empty;
+
     IEnumerable<VegaChip> IJournalHost.ChipCandidates(PlayerSession session, bool tutorialActive) => ChipCandidates(session, tutorialActive);
 }

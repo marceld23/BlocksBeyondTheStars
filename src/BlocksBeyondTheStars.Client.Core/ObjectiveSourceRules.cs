@@ -48,10 +48,12 @@ namespace BlocksBeyondTheStars.Client
                 : ObjectiveSources.Tutorial;
         }
 
-        /// <summary>Whether the VEGA hints switch hides the chip. Only the optional story coaching follows it; the
-        /// tutorial, the finale, a mission — and any source this client does not know yet — always show.</summary>
+        /// <summary>Whether the VEGA hints switch hides the chip. Only optional coaching follows it — the story's, and (#4839)
+        /// the next goal when nothing else is open; the tutorial, the finale, a mission, a fallen player's way back — and any
+        /// source this client does not know yet — always show.</summary>
         public static bool HiddenByHintsMute(string? effectiveSource, bool hintsOn)
-            => !hintsOn && string.Equals(effectiveSource, ObjectiveSources.Story, StringComparison.Ordinal);
+            => !hintsOn && (string.Equals(effectiveSource, ObjectiveSources.Story, StringComparison.Ordinal)
+                            || string.Equals(effectiveSource, ObjectiveSources.Goal, StringComparison.Ordinal));
 
         /// <summary>Whether the player's tutorial is running — the Settings button offers "Skip tutorial" then and
         /// "Restart tutorial" otherwise. A server that sends the source says it outright, whatever the chip shows; for

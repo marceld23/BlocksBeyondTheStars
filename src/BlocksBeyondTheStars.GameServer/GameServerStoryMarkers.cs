@@ -134,6 +134,8 @@ public sealed partial class GameServer
                 PackId = _story?.Id ?? string.Empty,
             });
         }
+
+        AddNextGoalMarker(viewer, into); // #4839
     }
 
     /// <summary>#2742: the id prefix of a chapter lead's marker on the wire (then the lead's identity).</summary>
@@ -151,9 +153,13 @@ public sealed partial class GameServer
                && !s.Vega.VegaHintsMuted && LeadsActive && StoryTrackStarted(s);
     }
 
+    /// <summary>What <see cref="AddStoryMarkers"/> would show now as one comparable string: the stories' and the next goal's
+    /// (#4839).</summary>
+    private string StoryMarkerSignature(PlayerSession s) => StepMarkerSignature(s) + NextGoalMarkerId(s);
+
     /// <summary>#2570: the story markers the player sees now as one comparable string (their progress keys, #2742: and their
     /// chapter lead's); empty — and no allocation — without any.</summary>
-    private string StoryMarkerSignature(PlayerSession s)
+    private string StepMarkerSignature(PlayerSession s)
     {
         string loc = s.CurrentLocationId;
         if (string.IsNullOrEmpty(loc))

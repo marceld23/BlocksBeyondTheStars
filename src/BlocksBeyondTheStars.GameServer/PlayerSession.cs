@@ -305,6 +305,10 @@ public sealed class PlayerSession
     /// or taken from it.</summary>
     public bool SupportsAtmosphereFlight => ClientFeatures.Contains(Networking.Messages.ClientFeatures.AtmosphereFlight1);
 
+    /// <summary>#4839: the client has the texts of the next goal (<c>goals1</c>); without it the chip stays empty when no
+    /// story, training or mission is open, as before.</summary>
+    public bool SupportsGoals => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Goals1);
+
     /// <summary>#3904: true while the player is on the other side — the same world, in a player state. Session state, false
     /// by default. The other-side core (<c>GameServerOtherSide*.cs</c>) owns it and is the only writer; everybody else only
     /// reads it (what a player may do over there, who sees whom, which chunk variant they get).</summary>

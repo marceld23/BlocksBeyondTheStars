@@ -181,10 +181,12 @@ public sealed class VegaObjectiveRefreshTests : IDisposable
         }
 
         Assert.Equal(0, server.NetFragmentCount);
-        string after = server.ObjectiveKeyForTest("Reader")!;
-        Assert.StartsWith(Shared.Story.StoryLeads.ObjPrefix, after);              // no fragment left here: a stand-in or "explore"
-        Assert.NotEqual(Shared.Story.StoryLeads.FragmentOnKey, after);
+        // #4839: a concrete next goal may stand before the story's "explore"; the story's own row is what this is about.
+        string after = server.ObjectiveOrderForTest(p).Select(o => o.Key).First(k => k.StartsWith(Shared.Story.StoryLeads.ObjPrefix, StringComparison.Ordinal));
+        Assert.NotEqual(Shared.Story.StoryLeads.FragmentOnKey, after); // no fragment left here: a stand-in or "explore"
         Assert.NotEqual(Shared.Story.StoryLeads.FragmentHereKey, after);
+        p.ClientFeatures.Remove(ClientFeatures.Goals1); // without the goals the story's row is the chip
+        Assert.Equal(after, server.ObjectiveKeyForTest("Reader"));
         Assert.Equal(string.Empty, server.ObjectiveArgForTest("Reader"));       // …and no body name to show
         server.Stop();
     }

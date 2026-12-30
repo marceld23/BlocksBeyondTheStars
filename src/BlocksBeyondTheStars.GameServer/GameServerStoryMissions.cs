@@ -627,6 +627,7 @@ public sealed partial class GameServer
         }
         else
         {
+            ShowStepHintOnRequest(s, pack, intent, action);
             return;
         }
 
@@ -645,7 +646,7 @@ public sealed partial class GameServer
         }
 
         int current = TrackChapterIndex(s);
-        var chip = MissionChipStep(s);
+        var chip = StoryWaitingFor() is null ? MissionChipStep(s) : null; // #4832: the wait is on the chip then, and marked in the Journal
         var rows = new List<NetStoryMission>();
         foreach (var mission in pack.Missions)
         {
@@ -714,6 +715,8 @@ public sealed partial class GameServer
                 Progress = done ? step.Required : progress,
                 Target = step.Required,
                 OnChip = step == chip,
+                StartKey = active ? StepStartKey(s, step) : string.Empty,
+                HintKey = active ? StepHintKey(s, step) : string.Empty,
             });
         }
 

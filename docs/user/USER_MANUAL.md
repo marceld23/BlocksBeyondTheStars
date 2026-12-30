@@ -770,7 +770,8 @@ separate unlock; admins can still disable it through server world rules.
   DataQubes*) and **Me** (*Character · Photos · Alliances*); a tab with several pages shows them as a bar under the
   tabs. On a gamepad **LB/RB** switch tabs. **Pause** and **Close** are the two buttons at the top right; just left of
   them, on every tab, stand your **credits** (see §5 → Trade → *Vendors / market*). The console
-  covers the game completely; VEGA's objective line steps aside while it is open, and a line VEGA says meanwhile
+  covers the game completely; your **current goal** has a place of its own in the top row, between the title and your credits,
+  on every tab. A line VEGA says meanwhile
   shows above the console. The **Inventory** shows its pages (*Backpack · Suit · Cargo hold · Samples*) as a bar at the
   top; while no item is picked, the right column shows **your figure** — as on the *Me* tab, but **in the gear you
   wear**, and it changes the moment you put a piece on or take it off (2026-12) — and beside it a short **overview**
@@ -838,10 +839,13 @@ separate unlock; admins can still disable it through server world rules.
   has a **Go to blueprint** button. An item's detail (Crafting, backpack, cargo hold) shows **Needed for**: what you can
   craft with it, the blueprints whose research costs it and the modules and ships built from it — each a button to
   that page.
-- **Where do I find it?** An ingredient that comes from nature — ore, wood, water, berries — says so when you are short of
-  it: how deep to dig where you stand (*Here: dig, from 6 blocks deep.*), or which worlds have it, and the other ways to
-  get it (traders, chests, wrecks, robbers …). The item's own page has the same under **Where to find it**, with more
-  worlds and a button to the Codex. Very rare worlds are not given away: you only read that there are some.
+- **Where do I find it?** An ingredient that comes from nature — ore, wood, water, berries, meat, honey — says so when you are short of
+  it: how deep to dig where you stand (*Here: dig, from 6 blocks deep.*), or which worlds have it, and the easiest other
+  ways to get it (rocks in space, traders, chests, wrecks …). An ore your first tools cannot break also names the tool
+  (*You need: Titanium Drill.*), and a liquid like oil the **Fluid Pump**. **Water** and **salt** show both: what you make them from and where they are found. The
+  item's own page has the same under **Where to find it**, with more worlds, every way and a button to the Codex. Very
+  rare worlds are not given away: you only read that there are some. If your save is too old to have a material at all, the
+  line says that too, so you do not search in vain.
 - **Codex → Enemies** (#2971) — every kind of enemy, from space drones (and their **commanders**, #4449), Guardian UFOs (saucers of the old exploration
   network the Guardian core turned into hunters — not aliens, #3288), cruisers, raider ships and hunter shuttles to the scan
   drones (and the **commander scan drone**), Guardian robots (with a sword, with a laser, the **Boarding Guardian** with a
@@ -1340,7 +1344,7 @@ round.
   **Settings → Display & HUD → Show credits** (off by default) adds a small tile under those bars with your
   **credits**; the Tab menu shows them either way. Every change of your credits — a sale, a purchase, a mission
   reward — shows for a moment in the pickup row above the hotbar (*"+35 Cr"*, *"−60 Cr"*).
-- **Compass** (bottom-right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
+- **Compass** (top right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
   moves around the dial marks north (the map is north-up, so the two agree). A blue **arrow on the rim** points
   the way to your ship and stays readable however far off it is; the little light blue **rocket** inside the dial is the
   ship itself and the amber pin the waypoint, and the captions under the dial ("Ship 114 m", "Waypoint 138 m") give
@@ -1351,9 +1355,9 @@ round.
   ("Goal 85 m"). Turn
   until the arrow points to the top of the dial and walk; VEGA reminds you of this once you are a long way from
   the hull.
-- **VEGA panel** — the ship AI speaks through a typewriter speech panel with a persistent **objective
-  chip** directly below it (live progress, e.g. "mine 1/3") during the basic training. Advance lines with **N** or the **Continue** button in
-  the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
+- **VEGA panel** — the ship AI speaks through a typewriter speech panel. Your current goal stays on the **objective
+  chip** at the top right, under the radar and the clock (live progress, e.g. "mine 1/3"). Advance lines with
+  **N** or the **Continue** button in the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
   auto-dismiss), and further lines wait in the queue. **N** also works while the **Tab menu** (the inventory and its
   other tabs), the **bio lab**, the **map** (on a planet or in flight), a **crate** or your **bag** is open: VEGA's line
   rises above that screen, so you can read on without closing it. Beside a **conversation** with a resident or the
@@ -1572,9 +1576,9 @@ round.
 - **Sleep until morning.** Choose it when you press **E** on a bed. If it is dark at your bed and enough players chose it,
   it is morning a few seconds later. Get up before that and nothing happens. By day you can lie down too and stay in bed:
   it works as soon as it is dark. When you play alone, you are enough. With others, everybody **on foot on this world** has
-  to join in; players who are flying, in space, on a station or on another world do not count. The game tells everybody on
+  to join in; players who are flying, in space, on a station, in a train or speeder or on another world do not count. The game tells everybody on
   the world who wants to sleep and how many are still missing. It is morning **at your bed**: far away on the same world it
-  may be noon. Only the clock of this world moves on. Machines, crops, base yield, missions and the calendar do not jump.
+  may be noon. Whoever chose it over there helps you, but sleeps on until morning comes to their own bed. Only the clock of this world moves on. Machines, crops, base yield, missions and the calendar do not jump.
   A station and a ship in space have no night, so you can only rest there. **World rule** (when you create a world, or in
   the Character tab → world rules: *Skip the night by sleeping*, world admin; or launch with
   `--night-skip off|1|2|3|all`): Off, 1, 2 or 3 players, or everyone (**the default**, in older worlds too). If fewer
@@ -1970,7 +1974,7 @@ players.
   time you join a world, so after a restart the tool shown in hand is the tool that swings.
   Tier-2 blocks (machine housings, factory terminals, titanium/platinum/tungsten and the rare ores) will not
   budge for the starter drill — and since titanium ore is itself tier 2, you cannot dig your first titanium on a world.
-  It comes from **trade**, from some **metallic asteroids** (the ship's laser breaks them), from **jobs** or from the
+  It comes from **trade**, from **metallic asteroids** (the ship's laser breaks them), from **jobs** or from the
   crates of a **giant wreck**. The reliable road is open from the start: the **trade
   console** aboard your ship sells **titanium ore** for credits (short of credits? sell it some iron ore first; a
   general trader and a mining station's ore exchange sell titanium ore too), and a **forge** — a
@@ -1980,7 +1984,9 @@ players.
   the drill that opens tier 2. VEGA's tip at the first tier gate names these ways. Steel is not needed for it any more:
   steel takes nickel, which not every star system has.
 - **Your first better weapon:** the **gauss pistol** (25 damage, one shot a second) or, up close, the **vibro-knife**.
-  After your first few wins VEGA names both once, as long as you own nothing better than the starting weapons.
+  Research the blueprint at the cockpit, then build the weapon at the workshop; the vibro-knife needs the **machete**
+  blueprint first. After your first few wins VEGA names both once, as long as you own nothing better than the starting
+  weapons. If you already know the blueprint of a better weapon, she reminds you to build it instead.
 - Some powered drills (titanium drill, mining beam, guardian laser drill) **draw suit energy with every swing**; with
   an empty suit the swing is refused. The basic and diamond drills need no energy, so you can always keep mining.
 - **Guardian laser drill** (tier 3; blueprint after the mining beam, built from guardian plates): instead of drilling
@@ -2667,14 +2673,14 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
 ### VEGA — the ship AI
 - **Basic training (new players):** VEGA walks you through six short parts — every lesson is *explain → try it →
-  the game checks it*, one at a time, with the current task on the objective chip — **directly below VEGA's text**:
-  1. **First steps** — walking and looking around, jumping and crouching, VEGA and the goal right below her text, the
+  the game checks it*, one at a time, with the current task on the objective line — **on the right, below the compass**:
+  1. **First steps** — walking and looking around, jumping and crouching, VEGA and where your task is shown, the
      quick bar (slot 1 drill, slot 2 scanner), the menu and the Codex.
-  2. **Staying alive** — health, air and food, eating, berries from bushes, the suit's ration dispenser, the blue
-     ship marker on the compass (top right) and the way back: walk **40 m** away — the compass's "Ship … m" counts
+  2. **Staying alive** — health, oxygen, energy and food, berries from plants, eating, the suit's ration dispenser, the blue
+     rocket on the compass (top right), your ship, and the way back: walk **40 m** away — the compass's "Ship … m" counts
      along, and VEGA says when you are far enough — then find your way back to the ship (lost? pause menu → *Back to my
      ship*), the lamp, cold and heat, and that fainting only wakes you up again.
-  3. **Mining and carrying** — mining, iron ore a few blocks down, rock that is too hard for your drill, the
+  3. **Mining and carrying** — mining, the starter job *First Iron* (Tab menu → Logbook → Missions), iron ore a few blocks down, rock that is too hard for your drill, the
      backpack, gear that only works while worn (take the lamp off and put it back on), the cargo hold.
   4. **Crafting and building** — iron ingots and a plate at the ship's workshop, placing blocks, turning shaped
      blocks, a campfire.
@@ -2699,18 +2705,20 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     once (skip it with **Esc** or its **Skip** button; the Journal's **Watch again** has the bigger moments).
   - **No dead ends:** a lesson your world cannot offer is skipped or swapped — with **no station in your system**
     you trade with a settlement vendor instead of docking; with **space flight switched off** the flight lessons are
-    skipped; without hunger there is no eating lesson; in an **Adventure** world VEGA says that an empty stomach does no
+    skipped; without hunger there is no berry and no eating lesson (a **Sandbox** world, or a player whose mode an admin set to creative); in an **Adventure** world VEGA says that an empty stomach does no
     harm; in **Creative** crafting is free and the research lesson is
     skipped; a lesson like the berries or the campfire is skipped where no bush or tree grows nearby.
-  - **Help when stuck:** after about three minutes on one task VEGA gives a more concrete hint; for "where?" tasks
-    (iron ore, for example) she later marks the nearest spot (for the berries already after two minutes) — only for you — with a **violet goal flag** on your planet map
+  - **Help when stuck:** after about three minutes on one task VEGA gives a more concrete hint, and some lessons (eating or
+    putting on gear, for example) then step aside: the training goes on, and they still count when you do them later. For "where?" tasks
+    (iron ore, for example) she marks the nearest spot, for the iron and the berries already after two minutes — only for you — with a **violet goal flag** on your planet map
     (**M**), labelled with the task, and on your **compass** ("Goal 85 m"). The flag stays until you have done or
     skipped the task (on another world it waits for your return); during the basic training she marks only the task
     shown on the objective bar. For docking she sets the nearest
     **station as your flight target**, so the radar and the arrow at the screen edge lead you there (in flight, or
-    already before you launch; a target you set yourself is kept); after ten minutes she offers to skip the step in the
-    Journal. Nothing is ever timed and you can never fail a lesson.
-  - **Skipping and replaying** — all in the **Journal** (Tab menu → Journal → the training): **Skip step** ("I know
+    already before you launch; a target you set yourself is kept); after ten minutes she offers to skip the step, with two
+    buttons: **Keep trying** (your continue key) and **Skip step** (click or tap it, or **hold** the continue key). The Journal has
+    the same button. Nothing is ever timed and you can never fail a lesson.
+  - **Skipping and replaying** — all in the **Journal** (Tab menu → Logbook → Journal → the training): **Skip step** ("I know
     this"), **Skip part**, **Start part over**, **Replay** for a part you finished, **Skip all — I know the game**,
     **Restart from the beginning** (runs it again from part 1 — for anyone, experienced players included, and without
     the opening narration) and **Switch off**. Some lessons you already did early simply tick off by themselves. **Skip
@@ -5196,7 +5204,8 @@ called **stories**:
   the world — then **VEGA's notes** and your own **Notes**. A **★** marks a story you finished by playing it (a skipped
   training gets no badge), a **•** that something waits there (a short course on offer, a story you can start).
 - **The training's page** shows its status, **What to do now** — the task of the running part ("Step 4 of 8: Dock at
-  a station", with its counter), **Skip step** and **More in the Codex** where there is more to read, and for the part
+  a station", with its counter), below it the full instruction and VEGA's hint, **Skip step**, **Show hint again** (VEGA says
+  the hint once more) and **More in the Codex** where there is more to read, and for the part
   **Skip part** and **Start part over** — then every part with its state (*done*, *skipped*, *now*, *coming up*; short
   courses *offered* with **Start** / **Later**, *available*, or *locked* with what they still need) and **Replay** for a
   part you finished. A course with nothing left to practise reads **✔ done — nothing left to practise** and has no
@@ -5219,11 +5228,20 @@ called **stories**:
 - **Coming back after a while:** if the world's story moved on by several moments while you were away, VEGA says it once
   ("I have news for you: 3 new entries in your Journal") instead of reading every one out — they are waiting in the
   Journal, and its tab shows the badge.
-- **The objective display** (the chip under VEGA's panel) names the story in front of the goal: "Training: Dock at a
+- **The objective display** (the chip at the top right, under the radar) names the story in front of the goal: "Training: Dock at a
   station", "VEGA: A signal on Kepler-3 b". It shows one goal — the order is: the finale while you are in the Guardian's
   system, then the story you **track** (pin one in the Journal), the basic training, VEGA's story, a short course or a
-  mission, other stories. VEGA's story goal hides when you switch the **VEGA hints** off; the training, the finale and a
-  mission always show.
+  mission, other stories.
+- **You always have a goal.** When no story has a task for you, the display shows what you can do next: hand in a finished
+  mission, go on with a mission you took, take a new one, research a useful blueprint, make better gear you have everything
+  for, visit a village's mission board (marked on the map and the compass), or fly to a world where you never landed. It only
+  shows what you can really do in this world. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
+  visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
+- **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
+  the Journal writes it behind the course (*now — needs: Workshop and titanium*).
+- **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a
+  story mission and the way back after you have fallen always show.
+- **Stuck?** VEGA says the hint for a task again when you make no progress for about ten minutes.
 - **Show all objectives** (Character tab, also in the pause menu's Settings under Display & HUD): up to three goals — one per story —
   instead of one; the extra lines hide while you type in the chat.
 
@@ -5290,8 +5308,9 @@ called **stories**:
   worlds created with this version or later).
 - **Better tools before "The Guardian".** In a world created with this version or later the story waits once: before the
   chapter *The Guardian*, until any player of the world has owned a **titanium drill** (or a better one; built, found, bought
-  or as a gift). The chip then says "Build a titanium drill, or help settlements", and the Journal says why. You do not have to
-  build one: with a few more jobs, fragments or machines the story goes on as well. In Sandbox and Creative worlds, in worlds with
+  or as a gift). The chip then says "Build a titanium drill, or help settlements" (in a world without settlements "… or explore
+  new systems"), and the Journal says why. You do not have to
+  build one: with a few more jobs, fragments, machines or newly mapped star systems the story goes on as well. In Sandbox and Creative worlds, in worlds with
   all blueprints unlocked and with the fast story pace it never waits.
 - **Fragment signals.** Once your story has started, VEGA marks every net fragment you have not read yet on the world you
   are on, on the map and on your compass — also while the chip shows something else, while the basic training is still
@@ -5310,7 +5329,7 @@ called **stories**:
   says so once; the Journal notes it beside the lead.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
   (during the basic training only if you **track** the story in the Journal: its **Track** button), with a few words from
-  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *Better Tools* (get a titanium plate, then build a titanium drill — it runs beside the chapter's other mission, and you do not get it if you have or had such a drill), *What the Stones Remember* (read a monument's runes, then
+  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *Better Tools* (get a titanium plate, then build a titanium drill — found, bought or given ones count too; it runs beside the chapter's other mission, and you do not get it if you have or had such a drill), *What the Stones Remember* (read a monument's runes, then
   help a settlement), *The Long Quiet* (board the old derelict and find her cargo manifest) and after it *The Fallen
   Giant* (find one of the huge fallen machines and scan it — then VEGA remembers who built them; on a world without them she
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
@@ -5444,7 +5463,7 @@ Bridge Song, the last three to **the other side** (see below):
    shrine), and others hide in **relic caches** at monuments and in the humming recorder of the alien debris
    field; a disc you lose before decoding it turns up again at the next shrine or cache. A disc that is not part of the story (the
    light or calm disc, a little song disc) only sings a tune — while the story waits for a disc, VEGA tells you which one.
-4. **Alien blueprints.** Two discs carry building plans that appear in your **Blueprints** list (near the top, in tier 1)
+4. **Alien blueprints.** Two discs carry building plans that appear in your **Blueprints** list (in tier 1, sorted from A to Z)
    only after you decoded them. Researching both takes 70 knowledge, 4 data fragments, obsidian, crystal and rune stones;
    obsidian comes from hot volcano worlds and needs a **titanium drill**. The two are the **Resonance Blaster** (right mouse button — gamepad: a short tap of **LB** alone, or the left trigger if
    you switched the triggers on; it pushes and stuns hostile creatures and machines for a moment
@@ -8018,7 +8037,7 @@ you still find as wrecks) and the creative kit;
 damage at all** — no lava or fall hurts you, aggressive animals and space hostiles leave you and your ship alone — and the
 inventory's **All items** page.
 **`/gamemode hard`** (also `überlebenskampf`) turns the world into **Hard Survival** (see *Death & respawn*): machines
-and bandits Extreme, enemies in space Frequent, hazards Hard, oxygen and hunger Normal, and a death means watching until
+and bandits Extreme, enemies in space Frequent (Extreme stays), hazards Hard, oxygen and hunger Normal, and a death means watching until
 revived. Where space combat was off (a hosted world), it is switched on, so your ship can defend itself; it stays on
 afterwards. Switching to another mode ends that death rule and puts the levels back to normal; a level you changed by hand
 in the world rules stays as you set it.

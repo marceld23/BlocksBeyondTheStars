@@ -233,7 +233,7 @@ namespace BlocksBeyondTheStars.Client
         public static string ChapterIcon(NetStoryChapter chapter)
             => chapter.NothingLeft ? Icon(StoryChapterStates.Done) : Icon(chapter.State);
 
-        /// <summary>The state word after a chapter row — for a locked chapter with what it still needs; "done — nothing left to
+        /// <summary>The state word after a chapter row — for a locked chapter, and a running one that waits (#4839), with what it still needs; "done — nothing left to
         /// practise" when its Replay / Start would end at once (#2500, <see cref="NetStoryChapter.NothingLeft"/>).</summary>
         public static string StateText(NetStoryChapter chapter, Func<string, string> localize, Func<string, bool>? has = null)
         {
@@ -244,7 +244,7 @@ namespace BlocksBeyondTheStars.Client
 
             string state = string.IsNullOrEmpty(chapter.State) ? StoryChapterStates.Upcoming : chapter.State;
             string word = localize("ui.journal.state." + state);
-            if (state != StoryChapterStates.Locked || chapter.RequiresKeys.Length == 0)
+            if ((state != StoryChapterStates.Locked && state != StoryChapterStates.Active) || chapter.RequiresKeys.Length == 0)
             {
                 return word;
             }
@@ -347,13 +347,49 @@ namespace BlocksBeyondTheStars.Client
             return counter.Length > 0 ? line + "  " + counter : line;
         }
 
-        /// <summary>The buttons of a task: Skip step (when it may be skipped and is not an open extra) and More (the Codex).</summary>
+        /// <summary>#4839: the full instruction and the hint of the task that is up, each on a row of its own below its short line; a
+        /// text this client does not have leaves no row.</summary>
+        public static List<string> HelpLines(string? startKey, string? hintKey, Func<string, string> localize,
+            Func<string, string>? compose = null, Func<string, bool>? has = null)
+        {
+            var lines = new List<string>();
+            if (Text(startKey) is { } start)
+            {
+                lines.Add(start);
+            }
+
+            if (Text(hintKey) is { } hint)
+            {
+                lines.Add(Format(localize("ui.journal.hint_row"), hint));
+            }
+
+            return lines;
+
+            string? Text(string? key)
+            {
+                if (string.IsNullOrEmpty(key) || (has != null && !has(key!)))
+                {
+                    return null;
+                }
+
+                string text = localize(key!);
+                return compose != null ? compose(text) : text;
+            }
+        }
+
+        /// <summary>The buttons of a task: Skip step (when it may be skipped and is not an open extra), Show hint again (#4839, the
+        /// task that is up, when it has a hint) and More (the Codex).</summary>
         public static List<JournalAction> StepActions(NetStoryStep step)
         {
             var actions = new List<JournalAction>();
             if (step.Skippable && !step.Extra)
             {
                 actions.Add(new JournalAction("ui.journal.skip_step", StoryPackActions.SkipStep, step.ChapterId, step.Id));
+            }
+
+            if (step.OnChip && !string.IsNullOrEmpty(step.HintKey))
+            {
+                actions.Add(new JournalAction(ShowHintKey, StoryPackActions.ShowHint, step.ChapterId, step.Id));
             }
 
             if (!string.IsNullOrEmpty(step.MoreGuide))
@@ -363,6 +399,8 @@ namespace BlocksBeyondTheStars.Client
 
             return actions;
         }
+
+        private const string ShowHintKey = "ui.journal.show_hint";
 
         /// <summary>The Codex chapters the "More" button can open directly; any other <c>moreGuide</c> (a guide article id such
         /// as <c>welcome</c>) opens the Guide chapter, where the articles are.</summary>
@@ -533,13 +571,19 @@ namespace BlocksBeyondTheStars.Client
             return Icon(state) + "  " + text;
         }
 
-        /// <summary>#2476: the buttons under a running mission — "Skip mission" (the world story's id with the mission's id).</summary>
+        /// <summary>#2476: the buttons under a running mission — "Skip mission" (the world story's id with the mission's id), and
+        /// since #4839 "Show hint again" for its running step.</summary>
         public static List<JournalAction> MissionActions(NetStoryMission mission)
         {
             var actions = new List<JournalAction>();
             if (mission.State == StoryChapterStates.Active && mission.Skippable)
             {
                 actions.Add(new JournalAction("ui.journal.skip_mission", StoryPackActions.SkipChapter, mission.Id));
+            }
+
+            if (mission.Steps.FirstOrDefault(st => st.OnChip && !string.IsNullOrEmpty(st.HintKey)) is { } step)
+            {
+                actions.Add(new JournalAction(ShowHintKey, StoryPackActions.ShowHint, mission.Id, step.Id));
             }
 
             return actions;

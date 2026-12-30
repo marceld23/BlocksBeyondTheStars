@@ -468,6 +468,14 @@ namespace BlocksBeyondTheStars.Client
             set => SetFeature(ClientFeatures.RobotTalk1, value);
         }
 
+        /// <summary>#4839: whether this client announces <c>goals1</c> — it has the texts of the next goal. Set by the Unity
+        /// client before the join.</summary>
+        public bool ShowsNextGoal
+        {
+            get => HasFeature(ClientFeatures.Goals1);
+            set => SetFeature(ClientFeatures.Goals1, value);
+        }
+
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;
 
         private void SetFeature(string word, bool on)

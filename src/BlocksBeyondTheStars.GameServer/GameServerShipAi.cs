@@ -115,7 +115,7 @@ public sealed partial class GameServer
     /// <item>the VEGA lead — likewise (#2475: the chapter lead as <c>story.vega.obj.*</c>; an older client <c>story.obj.*</c>);</item>
     /// <item>a tutorial deep-dive step or a mission-bridge step;</item>
     /// <item>the other player packs by priority;</item>
-    /// <item>nothing.</item>
+    /// <item>the player's next goal (#4839, <see cref="ChipCandidates"/>); nothing for a client without its texts.</item>
     /// </list>
     /// An older client (no <c>packs1</c>) sees pack objectives only as a tutorial step's old <c>vega.obj.&lt;stage&gt;</c>.
     /// </summary>
@@ -132,8 +132,9 @@ public sealed partial class GameServer
 
     /// <summary>The player's objectives in the chip order of synthesis §5.3 (see <see cref="LiveVegaChip"/>): the first is
     /// the chip; the Journal's <see cref="ObjectiveList"/> takes the first row of each story from the rest (#2471). A story
-    /// may come up more than once (a pin repeats its own rank). Lazy, so the chip alone costs what it always did.</summary>
-    private IEnumerable<VegaChip> ChipCandidates(PlayerSession session, bool tutorialActive)
+    /// may come up more than once (a pin repeats its own rank). Lazy, so the chip alone costs what it always did.
+    /// <see cref="ChipCandidates"/> puts the next goal behind it (#4839).</summary>
+    private IEnumerable<VegaChip> StoryChipCandidates(PlayerSession session, bool tutorialActive)
     {
         var p = session.State;
         if (FinaleObjectiveOverridesTutorial(p))
@@ -211,7 +212,7 @@ public sealed partial class GameServer
     }
 
     private static VegaChip PackChip(PackObjective objective, bool tutorialActive)
-        => new(objective.Key, string.Empty, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId);
+        => new(objective.Key, objective.Arg, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId);
 
     /// <summary>Objective-chip-only update (no new speech) — e.g. the mining counter ticking up.</summary>
     private void SendVegaObjective(PlayerSession session)
@@ -229,6 +230,7 @@ public sealed partial class GameServer
             SendVegaObjective(session);
         }
 
+        PointAtNextGoal(session);
         RevealFragmentSignals(session);
     }
 
