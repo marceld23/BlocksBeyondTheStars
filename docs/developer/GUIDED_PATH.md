@@ -115,12 +115,15 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
 
 - **My path** in Crafting, Blueprints and Ship: *Now* (the targets of the orders with their parts), *Helpful* (a suggestion without a
   counter), open themes; *Build* and *Later* are one page away, *All* is the old menu. `GuidedMenu` in `Client.Core` does the sorting, so
-  the tests can prove that no card gets lost: Now + Helpful + themes + before + Build + Later = All.
+  the tests can prove that no card gets lost: Now + Helpful + themes + before + Build + Later = All. In the Blueprints tab *Build* is called
+  *Researched*. A tab that has nothing for the running step says so and leads to the one that has. Details:
+  [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md).
 - **Later** always says two things: when it comes by itself, and how to have it sooner ("Or research it: from 45 knowledge").
 - **On the screen** the parts of the current target are pinned while the player has pinned nothing (`PinTargets` decides, `HudPinnedRecipe` draws).
   Off with VEGA's hints or with the Journal button "Parts on the screen" (`ClientSettings.PathPartsOnHud`, nothing is sent). A target behind an
   unknown blueprint is shown as that blueprint first.
-- **Toasts** for blueprints that are not on the path yet stay silent; the menu shows them as before.
+- **Toasts** for blueprints that are not on the path yet stay silent; the menu shows them as before (`GuidedMenu.Announces`). The dot on a tab
+  lights only for a blueprint that a running step needs (`GuidedMenu.Asks`).
 
 ## Measuring how long it takes
 

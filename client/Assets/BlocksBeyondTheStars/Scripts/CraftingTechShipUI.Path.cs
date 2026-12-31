@@ -257,7 +257,7 @@ namespace BlocksBeyondTheStars.Client
                 _choices.Toggle(key, group.OpenByDefault);
                 RebuildList();
             });
-            var t = UiKit.AddText(b.transform, 16f, 0f, 748f, 46f, (open ? "▼  " : "►  ") + title + "  (" + cards.Count + ")", 20, UiKit.Cyan,
+            var t = UiKit.AddText(b.transform, 16f, 0f, 748f, 46f, (open ? "▾  " : "▸  ") + title + "  (" + cards.Count + ")", 20, UiKit.Cyan,
                 TextAnchor.MiddleLeft, FontStyle.Bold);
             UiKit.FitLabel(t, 13, 20);
             y += 54f;

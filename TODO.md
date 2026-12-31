@@ -34,6 +34,11 @@ Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-gi
 - ✅ **The foundation (#4866–#4868).** `data/guided_path.json` gives every blueprint exactly one place; `GuidedPathPlanner` is the one plan of parts for menu, screen and tips; the setting
   (guided or free) belongs to the player, the world only gives the default (on in Adventure). Older clients are free players. The save notes when each story step was through; `BlocksBeyondTheStars.Tools steps` prints it.
 - ✅ **Nickel and neodymium ore at the ship's trade console (#4865)**, and "where to find it" names the console before the traders.
+- ✅ **The menu tells the truth, for everybody (#4861–#4863).** A card's badge names the first real reason (blueprint, factory, materials, station, room); page, filter
+  and folded groups stay for the session; recipes and items of hidden blueprints stay out of lists, search and Codex.
+- ✅ **VEGA names something useful, for everybody (#4864).** Her tips follow running steps and missions, then better gear, then a short list in `data/categories.json`; else she is silent.
+- ✅ **The question and the switch (#4868).** VEGA asks behind the training question; the Journal has "My path: guided / free"; older saves hear about it once.
+- ✅ **My path in Crafting, Blueprints and Ship (#4869)**, the parts of the current step on the screen (#4870), and tips, courses, toasts and the next goal that stay on the path (#4871).
 
 ---
 ### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)

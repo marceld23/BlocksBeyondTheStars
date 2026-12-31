@@ -810,7 +810,10 @@ separate unlock; admins can still disable it through server world rules.
   **Crafting** list puts what you can craft right now on top, then the recipes that only lack materials, then the
   factory recipes with no terminal in reach, then the locked ones — each group **A–Z in your game language** (Ä next
   to A in German, not after Z); its **"Craftable now"** toggle (*Jetzt baubar*) keeps only the top group, which is
-  then simply alphabetical. Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
+  then simply alphabetical. The **badge** on a card names the first thing in the way: *Blueprint missing*, *Only at a factory terminal*,
+  materials, *Station not nearby*, *Backpack full* — or that you can make it now. The menu remembers the page, the filter and the
+  folded groups of each tab while you play. In a blueprint's details the blueprints it builds on are buttons that take you there.
+  Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
   (workbench, forge, …), Blueprints to your ship's **cockpit**, Ship to the **workshop module** aboard. The **gate row**
   above the list names the block you need (with its icon), how far away the nearest one is and in which
   direction; **Show** marks it on your compass, **Craft one →** jumps to its recipe when you don't own one yet.
@@ -5273,7 +5276,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   - **Now** — your task, the thing it asks for, and below it every part that is still missing, in the order in which you make
     them, with *have / need*. The raw materials stand in one line under it.
   - **Helpful** — good gear for this part of the story. A suggestion, not a duty.
-  - **Build** — everything you can make with what you already know: walls, lamps, doors, furniture. Sorted by category.
+  - **Build** — everything you can make with what you already know: walls, lamps, doors, furniture. Sorted by category. In *Blueprints*
+    this page is called **Researched** and holds what you know already.
   - **Later** — everything else. Each card says when it comes to you by itself ("Comes in chapter 5"), and how you can have it
     sooner ("Or research it: from 45 knowledge").
   - **All** — the whole menu, as without the path.
