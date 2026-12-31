@@ -112,23 +112,14 @@ public sealed class GuidedPathPlanner
     /// <param name="count">How many are still wanted; what the player has of the target itself is not taken off.</param>
     /// <param name="have">How many of an amount's item (or group) the player has; null = plan from nothing.</param>
     public GuidedPlan ForTarget(string? target, int count = 1, Func<ItemAmount, int>? have = null)
+        => ForTargets(new[] { (target, count) }, have);
+
+    /// <summary>One plan for several targets that all have to be made, out of one stock: what two of them need is added up, and
+    /// what the player has is taken off once. The targets stand last. A word nobody knows is passed over.</summary>
+    public GuidedPlan ForTargets(IEnumerable<(string? Target, int Count)> targets, Func<ItemAmount, int>? have = null)
     {
-        var (kind, key) = PathTargets.Parse(target);
-        switch (kind)
-        {
-            case PathTargetKind.Craft:
-                return _content.GetRecipe(key) is { } recipe ? ForRecipe(recipe, key, count, have) : GuidedPlan.Empty;
-            case PathTargetKind.Item:
-                return RecipeFor(key) is { } made ? ForRecipe(made, key, count, have) : ForFound(key, count);
-            case PathTargetKind.Module:
-                return _content.GetShipModule(key) is { } module ? ForCost(key, module.RequiredBlueprint, module.BuildCost, have) : GuidedPlan.Empty;
-            case PathTargetKind.Ship:
-                return _content.GetShip(key) is { } ship ? ForCost(key, ship.RequiredBlueprint, ship.CraftCost, have) : GuidedPlan.Empty;
-            case PathTargetKind.Research:
-                return _content.GetBlueprint(key) is { } blueprint ? ForCost(key, null, blueprint.UnlockCost, have) : GuidedPlan.Empty;
-            default:
-                return GuidedPlan.Empty;
-        }
+        var jobs = targets.Select(t => JobOf(t.Target, Math.Max(1, t.Count))).OfType<Job>().ToList();
+        return jobs.Count == 0 ? GuidedPlan.Empty : new Walk(this, have, jobs).Plan();
     }
 
     /// <summary>The blueprint a target word cannot do without; null = none. The one rule for server, menu and screen.</summary>
@@ -182,37 +173,52 @@ public sealed class GuidedPathPlanner
 
     private static int Batches(int wanted, int perCraft) => (Math.Max(1, wanted) + perCraft - 1) / perCraft;
 
-    private GuidedPlan ForRecipe(RecipeDefinition recipe, string wantedItem, int count, Func<ItemAmount, int>? have)
+    /// <summary>One target of a plan.</summary>
+    /// <param name="Target">Its own line; null for something found, which is a material itself.</param>
+    /// <param name="Counted">An item whose number already is what is still missing: the player's stock of it is spoken for.</param>
+    private sealed record Job(PathPart? Target, string? Blueprint, IReadOnlyList<ItemAmount> Cost, int Batches, CraftingStation Station, string? Counted);
+
+    private Job? JobOf(string? target, int count)
     {
-        string item = recipe.Outputs.Exists(o => o.Item == wantedItem) ? wantedItem : recipe.Outputs.FirstOrDefault()?.Item ?? recipe.Key;
-        var walk = new Walk(this, have, recipe.RequiredBlueprint);
-        walk.Station(recipe.Station);
-        int batches = Batches(count, OutputOf(recipe, item));
-        return walk.Plan(recipe.Inputs, batches, new PathPart(recipe.Key, item, string.Empty, Math.Max(1, count), 0, PathPartKind.Target));
+        var (kind, key) = PathTargets.Parse(target);
+        return kind switch
+        {
+            PathTargetKind.Craft when _content.GetRecipe(key) is { } recipe => MakeJob(recipe, key, count, null),
+            PathTargetKind.Item when RecipeFor(key) is { } made => MakeJob(made, key, count, key),
+            PathTargetKind.Item => new Job(null, null, new[] { new ItemAmount(key, count) }, 1, CraftingStation.Hand, key),
+            PathTargetKind.Module when _content.GetShipModule(key) is { } module => CostJob(key, module.RequiredBlueprint, module.BuildCost),
+            PathTargetKind.Ship when _content.GetShip(key) is { } ship => CostJob(key, ship.RequiredBlueprint, ship.CraftCost),
+            PathTargetKind.Research when _content.GetBlueprint(key) is { } blueprint => CostJob(key, null, blueprint.UnlockCost),
+            _ => null,
+        };
     }
 
-    private GuidedPlan ForCost(string key, string? blueprint, IEnumerable<ItemAmount> cost, Func<ItemAmount, int>? have)
-        => new Walk(this, have, blueprint).Plan(cost, 1, new PathPart(key, key, string.Empty, 1, 0, PathPartKind.Target));
+    private static Job MakeJob(RecipeDefinition recipe, string wantedItem, int count, string? counted)
+    {
+        string item = recipe.Outputs.Exists(o => o.Item == wantedItem) ? wantedItem : recipe.Outputs.FirstOrDefault()?.Item ?? recipe.Key;
+        return new Job(new PathPart(recipe.Key, item, string.Empty, count, 0, PathPartKind.Target), recipe.RequiredBlueprint, recipe.Inputs,
+            Batches(count, OutputOf(recipe, item)), recipe.Station, counted);
+    }
 
-    private static GuidedPlan ForFound(string item, int count) => new(Array.Empty<PathPart>(),
-        new[] { new PathPart(item, item, string.Empty, Math.Max(1, count), 0, PathPartKind.Material) }, Array.Empty<CraftingStation>());
+    private static Job CostJob(string key, string? blueprint, IReadOnlyList<ItemAmount> cost)
+        => new(new PathPart(key, key, string.Empty, 1, 0, PathPartKind.Target), blueprint, cost, 1, CraftingStation.Hand, null);
 
-    /// <summary>One plan being worked out. First the order, depth first; then the amounts from the target downwards with the
+    /// <summary>One plan being worked out. First the order, depth first; then the amounts from the targets downwards with the
     /// needs added up, because rounding up to whole crafts branch by branch would ask for too much.</summary>
     private sealed class Walk
     {
         private readonly GuidedPathPlanner _planner;
         private readonly Func<ItemAmount, int>? _have;
-        private readonly string? _blueprint;
+        private readonly List<Job> _jobs;
         private readonly List<Node> _order = new();
         private readonly Dictionary<string, Node> _nodes = new(StringComparer.Ordinal);
         private readonly List<CraftingStation> _stations = new();
 
-        public Walk(GuidedPathPlanner planner, Func<ItemAmount, int>? have, string? blueprint)
+        public Walk(GuidedPathPlanner planner, Func<ItemAmount, int>? have, List<Job> jobs)
         {
             _planner = planner;
             _have = have;
-            _blueprint = blueprint;
+            _jobs = jobs;
         }
 
         private sealed class Node
@@ -223,7 +229,7 @@ public sealed class GuidedPathPlanner
             public int Need;
         }
 
-        public void Station(CraftingStation station)
+        private void Station(CraftingStation station)
         {
             if (station is not (CraftingStation.Hand or CraftingStation.Workshop) && !_stations.Contains(station))
             {
@@ -231,11 +237,17 @@ public sealed class GuidedPathPlanner
             }
         }
 
-        public GuidedPlan Plan(IEnumerable<ItemAmount> cost, int batches, PathPart target)
+        public GuidedPlan Plan()
         {
-            var wanted = cost.Where(c => !string.IsNullOrEmpty(c.Item)).ToList();
-            wanted.ForEach(c => Visit(c));
-            wanted.ForEach(c => _nodes[KeyOf(c)].Need += c.Count * batches);
+            foreach (var job in _jobs)
+            {
+                Station(job.Station);
+                foreach (var cost in job.Cost.Where(c => !string.IsNullOrEmpty(c.Item)))
+                {
+                    Visit(cost);
+                    _nodes[KeyOf(cost)].Need += cost.Count * job.Batches;
+                }
+            }
 
             var parts = new List<PathPart>();
             var materials = new List<PathPart>();
@@ -248,7 +260,8 @@ public sealed class GuidedPathPlanner
                 }
 
                 var asked = new ItemAmount(node.Amount.Item, node.Need) { Group = node.Amount.Group };
-                int have = Math.Min(node.Need, Math.Max(0, _have?.Invoke(asked) ?? 0));
+                int owned = _jobs.Exists(j => j.Counted == asked.Item) ? 0 : _have?.Invoke(asked) ?? 0;
+                int have = Math.Min(node.Need, Math.Max(0, owned));
                 bool made = node.Kind == PathPartKind.Part;
                 (node.Kind == PathPartKind.Material ? materials : parts).Add(new PathPart(
                     node.Recipe?.Key ?? node.Amount.Item, node.Amount.Item, node.Amount.Group, node.Need, have, node.Kind));
@@ -265,7 +278,7 @@ public sealed class GuidedPathPlanner
 
             parts.Reverse();
             materials.Reverse();
-            parts.Add(target);
+            parts.AddRange(_jobs.Select(j => j.Target).OfType<PathPart>());
             return new GuidedPlan(parts, materials, _stations);
         }
 
@@ -284,7 +297,7 @@ public sealed class GuidedPathPlanner
             if (_planner.RecipeFor(amount.Item) is { } recipe)
             {
                 node.Recipe = recipe;
-                bool own = string.IsNullOrEmpty(recipe.RequiredBlueprint) || recipe.RequiredBlueprint == _blueprint;
+                bool own = string.IsNullOrEmpty(recipe.RequiredBlueprint) || _jobs.Exists(j => j.Blueprint == recipe.RequiredBlueprint);
                 node.Kind = own ? PathPartKind.Part : PathPartKind.Gear;
                 if (own)
                 {
