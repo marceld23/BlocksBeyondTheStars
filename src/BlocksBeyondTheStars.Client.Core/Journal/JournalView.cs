@@ -455,8 +455,12 @@ namespace BlocksBeyondTheStars.Client
 
             if (pack.Started)
             {
-                actions.Add(new JournalAction(SkippedWhole(pack) ? "ui.journal.start_basic_training" : "ui.journal.restart_pack",
-                    StoryPackActions.RestartPack));
+                if (pack.Chapters.Length == 0 || pack.Chapters.Any(c => !c.Optional)) // a restart plays the mandatory chapters again: VEGA's projects have none
+                {
+                    actions.Add(new JournalAction(SkippedWhole(pack) ? "ui.journal.start_basic_training" : "ui.journal.restart_pack",
+                        StoryPackActions.RestartPack));
+                }
+
                 actions.Add(new JournalAction("ui.journal.off", StoryPackActions.OptOut));
             }
 
