@@ -360,4 +360,5 @@ public sealed class GuidedPathSettingTests : IDisposable
             Assert.True(en.Has(key) && de.Has(key), key);
             Assert.NotEqual(en.Get(key), de.Get(key));
         }
-    }}
+    }
+}
