@@ -330,6 +330,10 @@ namespace BlocksBeyondTheStars.Client
             "stories/festival_stars/locales/uk.json",
             "stories/festival_stars/locales/zh.json",
             "stories/festival_stars/story.json", // #3007: the festival challenge packs
+            "stories/quests/locales/de.json", "stories/quests/locales/en.json", "stories/quests/locales/es.json", "stories/quests/locales/fr.json", "stories/quests/locales/it.json",
+            "stories/quests/locales/ja.json", "stories/quests/locales/ko.json", "stories/quests/locales/nl.json", "stories/quests/locales/pl.json", "stories/quests/locales/pt.json",
+            "stories/quests/locales/ru.json", "stories/quests/locales/tr.json", "stories/quests/locales/uk.json", "stories/quests/locales/zh.json",
+            "stories/quests/story.json", // #4876: VEGA's projects
             "stories/sounders/cutscenes.json",
             "stories/sounders/locales/de.json",
             "stories/sounders/locales/en.json",
