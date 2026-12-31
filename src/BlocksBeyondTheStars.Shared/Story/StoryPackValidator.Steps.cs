@@ -84,7 +84,7 @@ public static partial class StoryPackValidator
         {
             if (!StoryRevealProviders.IsKnown(reveal))
             {
-                run.Error($"{sp}.onStart.reveal", $"unknown marker provider '{reveal}' ({StoryRevealProviders.NearestOre}:<block>, {StoryRevealProviders.NearestSettlement}, {StoryRevealProviders.NearestFoodPlant}, {StoryRevealProviders.NearestStation}, {StoryRevealProviders.UniqueSite}:<site>, {StoryRevealProviders.NearestMonument}, {StoryRevealProviders.NearestRuneShrine}, {StoryRevealProviders.NearestSpsTower}, {StoryRevealProviders.NearestSpsGuard}, {StoryRevealProviders.PackSite}:<id>, {StoryRevealProviders.StorySystem}:<id>)");
+                run.Error($"{sp}.onStart.reveal", $"unknown marker provider '{reveal}' ({StoryRevealProviders.NearestOre}:<block>, {StoryRevealProviders.NearestSettlement}, {StoryRevealProviders.NearestFoodPlant}, {StoryRevealProviders.NearestStation}, {StoryRevealProviders.UniqueSite}:<site>, {StoryRevealProviders.NearestMonument}, {StoryRevealProviders.NearestRuneShrine}, {StoryRevealProviders.NearestSpsTower}, {StoryRevealProviders.NearestSpsGuard}, {StoryRevealProviders.NearestWreck}, {StoryRevealProviders.PackSite}:<id>, {StoryRevealProviders.StorySystem}:<id>)");
             }
             else if (reveal.StartsWith(StoryRevealProviders.StorySystem + ":", StringComparison.Ordinal))
             {
@@ -98,6 +98,7 @@ public static partial class StoryPackValidator
             }
         }
 
+        ValidateStepGifts(run, owner, step, sp); // #4876
         run.Cutscene($"{sp}.onStart.cutscene", step.OnStart?.Cutscene);
         run.Cutscene($"{sp}.onComplete.cutscene", step.OnComplete?.Cutscene);
         foreach (var (hint, hi) in (step.HintRefs ?? new List<string>()).Select((h, i) => (h, i)))

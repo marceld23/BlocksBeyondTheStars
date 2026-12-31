@@ -8037,6 +8037,8 @@
   "srv.travel.surface_only": "You can only land on a planet, moon or asteroid.",
   "srv.unlock.already": "Already unlocked.",
   "srv.path.blueprint": "VEGA gives you a blueprint: {name}",
+  "srv.path.items": "VEGA gives you: {name}",
+  "srv.path.items_room": "Your backpack is full! VEGA is keeping {name} for you. Make some room, then she packs it in.",
   "srv.unlock.cockpit": "Research happens at your ship's cockpit — go there to unlock blueprints.",
   "srv.unlock.done": "Blueprint unlocked: {name}",
   "srv.unlock.knowledge": "Not enough knowledge — scan more to research this.",
