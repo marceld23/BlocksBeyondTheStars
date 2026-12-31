@@ -431,19 +431,21 @@ def _hull_openings(d: ShipDesign, hull) -> None:
 LAYOUT_BLOCKS = {"engine": "engine_nozzle", "light": "light_white"}
 
 
-def _layout(key: str) -> list[tuple[int, int, int, str]]:
+def _layout(key: str) -> tuple[list[tuple[int, int, int, str]], tuple[int, int, int]]:
     """The block cells of a shipped small-ship layout (data/ship_layouts/ship_<key>.json), moved to start at 0;
-    builder-only ids are mapped to plain blocks; stations and doors are left out (an empty, packed-up ship)."""
+    builder-only ids are mapped to plain blocks; stations and doors are left out (an empty, packed-up ship).
+    Second: how far they moved."""
     t = json.loads((LAYOUTS / f"ship_{key}.json").read_text(encoding="utf-8"))
     cells = [(c["x"], c["y"], c["z"], LAYOUT_BLOCKS.get(c["id"], c["id"])) for c in t["cells"] if c["kind"] == "block"]
     mx, my, mz = (min(c[i] for c in cells) for i in range(3))
-    return [(x - mx, y - my, z - mz, b) for x, y, z, b in cells]
+    return [(x - mx, y - my, z - mz, b) for x, y, z, b in cells], (mx, my, mz)
 
 
 def _park(d: ShipDesign, key: str, x: int, y: int, z: int, tint: int, floor_y: int) -> tuple[int, int, int, int]:
     """Parks a small ship with its first cell at (x, y, z), its hull dyed `tint`; paints a yellow parking box on the
     floor row round it. Returns its footprint (x0, z0, x1, z1)."""
-    cells = _layout(key)
+    cells, (mx, my, mz) = _layout(key)
+    d.parked_ship(key, x - mx, y - my, z - mz)
     for cx, cy, cz, b in cells:
         if b == "iron_wall":
             m = Mat("iron_wall", tint=tint)

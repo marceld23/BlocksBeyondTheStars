@@ -93,6 +93,7 @@ public sealed partial class GameServer
             Index = index,
             Fresh = true,
             Trimmed = template.HullTrim,
+            ParkedTrimmed = template.ParkedShips.Count > 0,
             Atmosphere = !_world.Planet.IsAirless,
         };
         Finish(BuildGiantWreckLayout(plan, WorldLoadPace.Whole));

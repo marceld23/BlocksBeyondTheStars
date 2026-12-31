@@ -628,6 +628,7 @@ namespace BlocksBeyondTheStars.Client
             MarkChunkAndNeighborsDirty(coord);
             DeferLitNeighbours(coord); // #2951: its lamps reach the edge and corner neighbours too
             DeferGiantNeighbours(coord, blocks); // a giant's trunk tells the crown cells of the chunks around it what they are
+            DeferBellNeighbours(coord, blocks); // #4891: a standing ship's engine may be drawn by a chunk that only touches this one
             _lastChunkArrivalTime = Time.time; // feed the view-settle gate (#390)
 
             // #1113: remember this chunk's map cell for the session — the chunk itself may unload again

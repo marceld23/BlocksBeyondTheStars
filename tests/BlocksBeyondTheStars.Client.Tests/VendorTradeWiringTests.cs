@@ -26,7 +26,9 @@ public sealed class VendorTradeWiringTests
         "GameBootstrap.BiomeLooks.cs", "GameBootstrap.Calendar.cs", "GameBootstrap.ChunkPipeline.cs", "GameBootstrap.ChunkStreaming.cs", "GameBootstrap.CityMachines.cs", "GameBootstrap.cs", "GameBootstrap.Detail.cs", "GameBootstrap.Entities.cs",
         "GameBootstrap.Environment.cs", "GameBootstrap.Feel.cs", "GameBootstrap.FilmWorld.cs", "GameBootstrap.GiantTreeEdge.cs", "GameBootstrap.Knowledge.cs", "GameBootstrap.LookTier.cs", "GameBootstrap.Meadow.cs", "GameBootstrap.Melody.cs", "GameBootstrap.Menus.cs",
         "GameBootstrap.Messages.cs", "GameBootstrap.OtherSide.cs", "GameBootstrap.Places.cs",
-        "GameBootstrap.PlayerState.cs", "GameBootstrap.Posters.cs", "GameBootstrap.Pvp.cs", "GameBootstrap.SoundersItems.cs", "GameBootstrap.Space.cs", "GameBootstrap.Stations.cs",
+        "GameBootstrap.PlayerState.cs", "GameBootstrap.Posters.cs", "GameBootstrap.Pvp.cs", "GameBootstrap.SoundersItems.cs", "GameBootstrap.Space.cs",
+        "GameBootstrap.StandingBells.cs", // #4891
+        "GameBootstrap.Stations.cs",
         "GameBootstrap.Story.cs",
         "GameBootstrap.Structures.cs",
         "GameBootstrap.VehicleWorkshop.cs", // #4260

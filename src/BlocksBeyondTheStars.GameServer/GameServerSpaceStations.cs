@@ -895,7 +895,6 @@ public sealed partial class GameServer
         SendPlayerState(session);
         SendLandedShips(session); // the return world's parked ship objects
         SendShipPlacement(session);
-        SendShipStations(session);
         SendPlanetPois(session);
         SendEnvironment(session);
         SendCreatures(session);

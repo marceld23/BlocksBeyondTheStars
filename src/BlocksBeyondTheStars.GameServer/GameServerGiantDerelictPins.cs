@@ -15,8 +15,10 @@ namespace BlocksBeyondTheStars.GameServer;
 /// is rebuilt on every server run — from the template, the ruin pass (<see cref="GiantShipGenerator.RuinRevision"/>), the
 /// ship-mode decay (<see cref="DerelictGenerator.ShipDecayRevision"/>) and the content's block properties. So the save pins all
 /// of it in <see cref="Shared.State.WorldMetadata.GiantWreckDesigns"/> — <c>key|template fingerprint|r&lt;ruin&gt;|d&lt;decay&gt;|b&lt;base
-/// hash&gt;[|t1]</c> (<see cref="GiantDerelictLayout.BaseHash"/>: the decayed wreck by block KEYS, dyes, shapes, doors, arrival
-/// and bay; <c>t1</c> = built with the ship's trim, #4766: a pin without it is a wreck from before and is rebuilt plain) — and its flight spot in <see cref="Shared.State.WorldMetadata.GiantWreckSpots"/>, written the first time.
+/// hash&gt;[|t1|t2]</c> (<see cref="GiantDerelictLayout.BaseHash"/>: the decayed wreck by block KEYS, dyes, shapes, doors, arrival
+/// and bay; <c>t1</c> = built with the ship's trim, #4766: a pin without it is a wreck from before and is rebuilt plain;
+/// <c>t2</c> = the ships parked inside wear theirs too, #4890, which the base hash leaves out: a later change to a small ship's look
+/// never keeps a wreck away) — and its flight spot in <see cref="Shared.State.WorldMetadata.GiantWreckSpots"/>, written the first time.
 /// <list type="bullet">
 /// <item>Anything differs and the save holds something of the wreck (its delta blob, its interior overlay, door records): it
 /// <b>stays away</b> for this run — off the star map, no contact — with a warning; nothing stored is touched, and it comes back
@@ -43,6 +45,9 @@ public sealed partial class GameServer
         /// <summary>#4766: built with the ship's trim (<see cref="GiantShipTrim"/>).</summary>
         public bool Trim;
 
+        /// <summary>#4890: the ships parked inside wear their trim too (<see cref="ParkedShipTrim"/>).</summary>
+        public bool Parked;
+
         public static GiantPin Parse(string text)
         {
             var parts = text.Split('|');
@@ -61,21 +66,22 @@ public sealed partial class GameServer
                 {
                     pin.Base = p.Substring(1);
                 }
-                else if (p == TrimMark)
+                else if (p is TrimMark or ParkedMark)
                 {
                     pin.Trim = true;
+                    pin.Parked = p == ParkedMark;
                 }
             }
 
             return pin;
         }
 
-        private const string TrimMark = "t1";
+        private const string TrimMark = "t1", ParkedMark = "t2";
 
-        public static string Format(string key, string fingerprint, string baseHash, bool trim)
+        public static string Format(string key, string fingerprint, string baseHash, (bool Hull, bool Parked) trims)
             => key + "|" + fingerprint + "|r" + GiantShipGenerator.RuinRevision.ToString(CultureInfo.InvariantCulture)
                + "|d" + DerelictGenerator.ShipDecayRevision.ToString(CultureInfo.InvariantCulture) + "|b" + baseHash
-               + (trim ? "|" + TrimMark : string.Empty);
+               + (trims.Parked ? "|" + ParkedMark : trims.Hull ? "|" + TrimMark : string.Empty);
 
         /// <summary>Whether the template and the revisions are still what the pin says (the base hash is checked at the build).</summary>
         public bool SameRecipe(StructureTemplate? t)
@@ -117,11 +123,15 @@ public sealed partial class GameServer
         return GiantWreckPlacer.PickDesign(GiantWreckPlacer.Untaken(GiantWreckCandidates(), taken), _meta.Seed, id);
     }
 
-    /// <summary>#4766: whether a wreck is built with its ship's trim: a pinned one as its pin says, so a wreck somebody has seen
-    /// never changes; one that is built for the first time, or anew because its ship changed, with it.</summary>
-    private bool GiantWreckTrimmed(string id, StructureTemplate template)
-        => template.HullTrim
-           && (!_meta.GiantWreckDesigns.TryGetValue(id, out var raw) || GiantPin.Parse(raw) is var pin && (pin.Trim || !pin.SameRecipe(template)));
+    /// <summary>#4766, #4890: whether a wreck is built with its ship's trim, and with that of the ships parked inside: a pinned one as
+    /// its pin says, so a wreck somebody has seen never changes; one that is built for the first time, or anew because its ship
+    /// changed, with both.</summary>
+    private (bool Hull, bool Parked) GiantWreckTrims(string id, StructureTemplate template)
+    {
+        var pin = _meta.GiantWreckDesigns.TryGetValue(id, out var raw) ? GiantPin.Parse(raw) : null;
+        bool anew = pin is null || !pin.SameRecipe(template);
+        return (template.HullTrim && (anew || pin!.Trim), template.ParkedShips.Count > 0 && (anew || pin!.Parked));
+    }
 
     /// <summary>The designs the save already pins for the world's giant wrecks (#3764) — a wreck built once keeps its ship,
     /// and no wreck picked afresh takes one of these while another design is free.</summary>
@@ -176,7 +186,7 @@ public sealed partial class GameServer
     /// flight spot is then placed anew. <paramref name="dirty"/>: the metadata needs a write.</summary>
     private bool PinGiantDesign(GiantDerelictSite site, string baseHash, out bool dirty)
     {
-        string pin = GiantPin.Format(site.Template.Key, GiantShipGenerator.Fingerprint(site.Template), baseHash, site.Trimmed);
+        string pin = GiantPin.Format(site.Template.Key, GiantShipGenerator.Fingerprint(site.Template), baseHash, site.Trims);
         dirty = false;
         bool rebased = false;
         if (!_meta.GiantWreckDesigns.TryGetValue(site.Id, out var had) || had != pin)

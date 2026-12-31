@@ -91,6 +91,7 @@ GLASS = ("glass", "glass_clear")
 SHIP_HEADER_FIELDS = {
     "key", "name", "giantShip", "nameKey", "weight", "minTerrainGeneration", "groundRow", "style", "pack",
     "planetTypes", "pinOnly", "ruinStrength", "ruinZones", "tier", "kind", "civilization", "hullTrim",
+    "parkedShips",
 }
 DIRS = {"up": (0, 1, 0), "down": (0, -1, 0), "left": (-1, 0, 0), "right": (1, 0, 0), "front": (0, 0, 1),
         "back": (0, 0, -1)}
@@ -197,6 +198,11 @@ class ShipDesign(Design):
         if hollow and carve:
             self.fill(t.bore, CLEAR)
         return t
+
+    def parked_ship(self, ship: str, x: int, y: int, z: int) -> None:
+        """Notes that a small ship of the game stands here (`parkedShips`): the cell (0, 0, 0) of its layout lies at x, y, z,
+        its stern toward -z. The script writes the plain hull itself; the game lays the ship's own trim over it."""
+        self.header.setdefault("parkedShips", []).append({"ship": ship, "x": x, "y": y, "z": z})
 
     # --- decks and windows ------------------------------------------------------------------------------------------
     def deck(self, hull: Hull, y: int, m, hatches: Iterable[tuple[int, int, int, int]] = (), x0: int | None = None,
@@ -601,8 +607,12 @@ class ShipDesign(Design):
 
     # --- finishing, checks, output ----------------------------------------------------------------------------------
     def translate(self, dx: int, dy: int = 0, dz: int = 0) -> None:
-        """Moves everything — cells, markers, ruin zones, the ground row and the registered hulls."""
+        """Moves everything — cells, markers, ruin zones, the parked ships, the ground row and the registered hulls."""
         super().translate(dx, dy, dz)
+        for ship in self.header.get("parkedShips", []):
+            ship["x"] += dx
+            ship["y"] += dy
+            ship["z"] += dz
         self.hulls = [h.moved(dx, dy, dz) for h in self.hulls]
 
     def finish(self) -> int:

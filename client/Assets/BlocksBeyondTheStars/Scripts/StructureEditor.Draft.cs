@@ -45,6 +45,7 @@ namespace BlocksBeyondTheStars.Client
             public float gsStrength;
             public int gsMinGeneration;
             public List<ZoneJson> gsZones = new();
+            public List<ParkedShipJson> gsParked = new();
             public string entryPool = string.Empty, sourceKey = string.Empty;
             public List<string> sourceKeys = new(), sourceValues = new();
             public bool hasEntryExtras;
@@ -72,7 +73,8 @@ namespace BlocksBeyondTheStars.Client
                 moduleMode = _moduleMode, landmarkMode = _landmarkMode, giantShipMode = _giantShipMode, entryMode = _entryMode, underground = _underground,
                 lmRuin = _lmRuin, lmAtmosphere = _lmAtmosphere, lmInhabited = _lmInhabited, lmProfile = _lmProfile, lmNameKey = _lmNameKey,
                 lmSeat = _lmSeat, lmStrength = _lmStrength, lmMinGeneration = _lmMinGeneration, zones = ToZoneJsons(_zones),
-                gsStyle = _gsStyle, gsNameKey = _gsNameKey, gsStrength = _gsStrength, gsMinGeneration = _gsMinGeneration, gsZones = ToZoneJsons(_gsZones),
+                gsStyle = _gsStyle, gsNameKey = _gsNameKey, gsStrength = _gsStrength, gsMinGeneration = _gsKept.MinGeneration,
+                gsZones = ToZoneJsons(_gsKept.Zones), gsParked = ToParkedJsons(_gsKept.Parked),
                 entryPool = _entryPool, sourceKey = _sourceKey, hasEntryExtras = _entryExtras != null, entryExtras = _entryExtras ?? new EntryJson(),
                 civ = _civ.Civilization, civPool = _civ.CivPool, propPool = _civ.PropPool, civProtection = _civ.Protection,
                 cells = cells,
@@ -165,9 +167,8 @@ namespace BlocksBeyondTheStars.Client
             _lmProfile = string.IsNullOrEmpty(d.lmProfile) ? LandmarkRules.ProfileMasonry : d.lmProfile;
             (_lmNameKey, _lmSeat, _lmStrength, _lmMinGeneration) = (d.lmNameKey ?? string.Empty, d.lmSeat ?? string.Empty, d.lmStrength, d.lmMinGeneration);
             LoadZones(FromZoneJsons(d.zones));
-            (_gsStyle, _gsNameKey, _gsStrength, _gsMinGeneration) = (d.gsStyle ?? string.Empty, d.gsNameKey ?? string.Empty, d.gsStrength, d.gsMinGeneration);
-            _gsZones.Clear();
-            _gsZones.AddRange(FromZoneJsons(d.gsZones));
+            (_gsStyle, _gsNameKey, _gsStrength) = (d.gsStyle ?? string.Empty, d.gsNameKey ?? string.Empty, d.gsStrength);
+            _gsKept.Take(FromZoneJsons(d.gsZones), FromParkedJsons(d.gsParked), d.gsMinGeneration);
             _entryPool = string.IsNullOrEmpty(d.entryPool) ? StructureStampRules.PoolSettlement : d.entryPool;
             _sourceKey = d.sourceKey ?? string.Empty;
             _sourceValues.Clear();

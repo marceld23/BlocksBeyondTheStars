@@ -62,6 +62,11 @@ public sealed class AtmosphereFlightEndTests : IDisposable
             Assert.Equal(ship == "parked", _arena.ShipStands(_ada));
         }
 
+        if (ship == "parked")
+        {
+            AssertKnowsTheStations();
+        }
+
         Assert.True(_ada.State.Position.Y < 1000f);
         _arena.Hush();
         _arena.Tick(0.5);
@@ -154,6 +159,27 @@ public sealed class AtmosphereFlightEndTests : IDisposable
         Assert.False(_ada.State.AboveAtmosphere);
         Assert.True(_ada.Flight.Airborne);
         Assert.NotEmpty(_arena.Transport.To<PlayerStateUpdate>(_ada));
+    }
+
+    /// <summary>#4892: the lift-off emptied the list of the ship's stations; without a new one the client shows no console on the cockpit,
+    /// and neither E nor the repair works there.</summary>
+    private void AssertKnowsTheStations()
+    {
+        var cockpit = Assert.Single(_arena.Transport.To<ShipStations>(_ada)[^1].Stations, s => s.Type == "cockpit");
+        _arena.AssertAtTheShip(_ada, new Vector3f(cockpit.X, cockpit.Y, cockpit.Z));
+    }
+
+    [Fact]
+    public void AnObserverWhoStops_KnowsTheStationsOfTheShipThatStandsAgain()
+    {
+        Command("spectate", "on");
+        Assert.False(_arena.ShipStands(_ada));
+        _arena.Hush();
+
+        Command("spectate", "off");
+
+        Assert.True(_arena.ShipStands(_ada));
+        AssertKnowsTheStations();
     }
 
     private AirborneState Ended() => _arena.Transport.To<AirborneState>(_ada)[^1];

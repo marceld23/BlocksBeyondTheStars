@@ -64,6 +64,22 @@ public sealed class HullDetailWiringTests
         Assert.DoesNotContain("ColliderTris", part);
     }
 
+    /// <summary>#4891: the other way to a bell needs no plan, because an engine block of a parked or crashed ship names its side. The
+    /// flat casing panel goes with it, and an engine the hull's own plan draws keeps that one bell.</summary>
+    [Fact]
+    public void AShipThatStandsInTheWorld_GetsItsBellsFromItsEngineBlocks()
+    {
+        Assert.Contains("AddStandingBells(data, build, paintTint);", Script("ChunkMesher.cs"));
+        Assert.Contains("StandingEngineCells.Clear();", Script("ChunkMesher.BuildContext.cs"));
+        string part = Script("ChunkMesher.StandingBells.cs");
+        Assert.Contains("PlanDraws(ctx, ", part);
+        Assert.Contains("CubeFacing.FrontOf(shape)", part);
+        Assert.DoesNotContain("ColliderVerts", part);
+        Assert.DoesNotContain("ColliderTris", part);
+        Assert.Contains("MarkBellReachDirty(m.X, m.Y, m.Z, oldId);", Script("GameBootstrap.ChunkPipeline.cs"));
+        Assert.Contains("DeferBellNeighbours(coord, blocks);", Script("GameBootstrap.ChunkStreaming.cs"));
+    }
+
     [Fact]
     public void ADisplayShip_MakesNoColliderMesh()
     {

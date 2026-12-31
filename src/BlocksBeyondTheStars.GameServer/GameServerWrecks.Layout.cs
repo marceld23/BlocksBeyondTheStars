@@ -48,7 +48,7 @@ public sealed partial class GameServer
         {
             var trim = _content.GetShipTrim(pick.Design.Key); // #4767
             var built = WreckGenerator.GenerateFromLayout(pick.Design, pick.Layout, seed, _content,
-                wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: trim); // #4444: failing lamps from generation 56
+                wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: trim, engines: true); // #4444: failing lamps from generation 56
             return new WreckPlan(pick.Design, built, built.Origin, pick.Design.Key, WreckLayoutPin(pick.Layout, trim is not null));
         }
 
@@ -82,13 +82,15 @@ public sealed partial class GameServer
     };
 
     /// <summary>The kit-layout line a layout wreck is recorded with: source, revision, the layout's fingerprint and — #4767 —
-    /// that it was stamped with its ship's trim. A wreck recorded without that mark stays the plain hull its blocks are.</summary>
+    /// that it was stamped with its ship's trim, and with the side of its engines (#4891). A wreck recorded without a mark stays what its
+    /// blocks are.</summary>
     private static string WreckLayoutPin(ShipLayout layout, bool trimmed)
     {
         var pin = new MarkerSettings()
             .Set("src", WreckLayoutSource)
             .Set("rev", WreckGenerator.LayoutRevision)
-            .Set("fp", WreckGenerator.LayoutFingerprint(layout));
+            .Set("fp", WreckGenerator.LayoutFingerprint(layout))
+            .Set(StandingShipEngines.Pin, 1);
         return (trimmed ? pin.Set(WreckGenerator.TrimPin, 1) : pin).ToString();
     }
 
@@ -115,7 +117,8 @@ public sealed partial class GameServer
 
         var built = WreckGenerator.GenerateFromLayout(design!, layout!, seed, _content,
             wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), // the generation never changes: the stamped wreck again
-            trim: pin.GetInt(WreckGenerator.TrimPin, 0) != 0 ? _content.GetShipTrim(design!.Key) : null);
+            trim: pin.GetInt(WreckGenerator.TrimPin, 0) != 0 ? _content.GetShipTrim(design!.Key) : null,
+            engines: pin.GetInt(StandingShipEngines.Pin, 0) != 0);
         return new WreckPlan(design, built, built.Origin, rec.Template, rec.KitLayout);
     }
 

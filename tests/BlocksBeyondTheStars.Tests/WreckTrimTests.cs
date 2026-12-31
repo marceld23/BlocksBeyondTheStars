@@ -145,6 +145,37 @@ public sealed class WreckTrimTests : IDisposable
         Assert.True(formed > 0 && dyed > 0 == dyes && scorched > 0, $"{formed} formed, {dyed} dyed, {scorched} scorched");
     }
 
+    /// <summary>#4891: the engine blocks say where their exhaust goes, those the decay took get it with the repair, and nothing else changes.</summary>
+    [Theory]
+    [MemberData(nameof(Ships))]
+    public void TheEnginesOfAWreck_KnowTheirSide_AndNothingElseChanges(string ship)
+    {
+        var design = Content.GetShip(ship)!;
+        ushort nozzle = StandingShipEngines.BlockOf(Content);
+        int marked = 0;
+        for (long seed = 1; seed <= 20; seed++)
+        {
+            var plain = Build(ship, seed, trimmed: true);
+            var w = WreckGenerator.GenerateFromLayout(design, Content.GetShipLayout(design.Layout)!, seed, Content, wreckSigns: true,
+                trim: Content.GetShipTrim(ship), engines: true);
+            Assert.Equal(plain.Markers.Select(m => (m.Type, m.LocalPos)), w.Markers.Select(m => (m.Type, m.LocalPos)));
+            foreach (var c in Cells(plain))
+            {
+                Assert.Equal(plain.IntactAt(c.X, c.Y, c.Z), w.IntactAt(c.X, c.Y, c.Z));
+                Assert.Equal((plain.Get(c.X, c.Y, c.Z), plain.ModifierAt(c.X, c.Y, c.Z)), (w.Get(c.X, c.Y, c.Z), w.ModifierAt(c.X, c.Y, c.Z)));
+                int intact = plain.IntactShapeAt(c.X, c.Y, c.Z), stands = plain.ShapeAt(c.X, c.Y, c.Z);
+                bool engine = plain.IntactAt(c.X, c.Y, c.Z) == nozzle && intact == 0;
+                Assert.Equal(engine ? StandingShipEngines.MarkFor() : intact, w.IntactShapeAt(c.X, c.Y, c.Z));
+                Assert.Equal(engine && plain.Get(c.X, c.Y, c.Z) == nozzle && stands == 0 ? StandingShipEngines.MarkFor() : stands, w.ShapeAt(c.X, c.Y, c.Z));
+                marked += engine ? 1 : 0;
+            }
+        }
+
+        Assert.True(marked > 0 || OriginOf(ship) == "alien", $"{ship} has no engine");
+    }
+
+    private static string OriginOf(string ship) => Build(ship, 1, trimmed: true).Origin;
+
     private SvGameServer Boot(string name, long seed, out SqliteWorldRepository repo)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, name));
@@ -199,7 +230,7 @@ public sealed class WreckTrimTests : IDisposable
                 if (server.WreckForTest is { FromLayout: true } w && Content.GetShipTrim(w.ShipType) is not null)
                 {
                     var pin = MarkerSettings.Parse(server.PlacementRecordsForTest.Single(r => r.Kind == "wreck").KitLayout);
-                    Assert.Equal(1, pin.GetInt(WreckGenerator.TrimPin, 0));
+                    Assert.Equal((1, 1), (pin.GetInt(WreckGenerator.TrimPin, 0), pin.GetInt(StandingShipEngines.Pin, 0)));
                     var o = server.WreckOriginForTest;
                     ushort bed = Content.GetBlock("bed")!.NumericId.Value; // takes its two-cell form in the world
                     foreach (var c in Cells(w).Where(c => w.ShapeAt(c.X, c.Y, c.Z) != 0 && w.Get(c.X, c.Y, c.Z) is var b && b != 0 && b != bed))
@@ -215,14 +246,15 @@ public sealed class WreckTrimTests : IDisposable
         }
 
         Assert.NotNull(found.Name);
-        for (int run = 0; run < 2; run++) // as recorded, then as a build from before the trims recorded it
+        for (int run = 0; run < 3; run++) // as recorded, as a build from before the trims recorded it, and as one from before the engines (#4891)
         {
-            if (run == 1)
+            if (run > 0)
             {
+                string mark = run == 1 ? WreckGenerator.TrimPin : StandingShipEngines.Pin;
                 EditMetadata(found.Name!, meta =>
                 {
                     var rec = meta.Placements.Single(r => r.Kind == "wreck");
-                    rec.KitLayout = string.Join(";", rec.KitLayout!.Split(';').Where(p => !p.StartsWith("trim=", StringComparison.Ordinal)));
+                    rec.KitLayout = string.Join(";", rec.KitLayout!.Split(';').Where(p => !p.StartsWith(mark + "=", StringComparison.Ordinal)));
                 });
             }
 
@@ -233,6 +265,7 @@ public sealed class WreckTrimTests : IDisposable
                 Assert.Equal(found.Ship, w.ShipType);
                 Assert.Equal(found.Repairs, again.WreckRepairRemaining);
                 Assert.True(run == 0 ? Forms(w) == found.Forms : Forms(w) < found.Forms, $"run {run}: {Forms(w)} of {found.Forms} forms");
+                Assert.Equal(run < 2, Cells(w).Any(c => CubeFacing.FrontOf(w.IntactShapeAt(c.X, c.Y, c.Z)) >= 0));
                 again.Stop();
             }
         }

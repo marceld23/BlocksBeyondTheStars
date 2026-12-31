@@ -1002,6 +1002,7 @@ public sealed class LanPlaytestRegressionTests : IDisposable
         Assert.Equal(body.Id, host.CurrentLocationId);
         Assert.False(host.State.AboardShip); // woke at the home tank, on foot
         AssertShipPlacementFollowsTheReset(transport, host);
+        Assert.Contains(transport.To<ShipStations>(host)[^1].Stations, s => s.Type == "cockpit"); // #4892: …and the parked ship's stations
         AssertDoorsFollowTheReset(transport, host); // same gap for the door objects (#1429)
     }
 }

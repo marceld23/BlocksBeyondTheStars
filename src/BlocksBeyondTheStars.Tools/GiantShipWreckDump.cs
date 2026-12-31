@@ -21,7 +21,7 @@ internal static class GiantShipWreckDump
 
             case "planet":
                 {
-                    var layout = GiantShipGenerator.BuildPlanet(t, seed, turns, content, "grass", atmosphere, trim: true);
+                    var layout = GiantShipGenerator.BuildPlanet(t, seed, turns, content, "grass", atmosphere, trim: true, parked: true);
                     var s = layout.Structure;
                     return ToTemplate(t, content, setting, seed, s.Width, s.Height, s.Length, s.Markers,
                         (x, y, z) => (s.Get(x, y, z), s.GetModifier(x, y, z), s.GetShape(x, y, z), layout.IsCavity(x, y, z)), layout.GroundRow);
@@ -29,7 +29,7 @@ internal static class GiantShipWreckDump
 
             case "space":
                 {
-                    var s = GiantShipGenerator.BuildSpace(t, seed, content, trim: true).WithTrim();
+                    var s = GiantShipGenerator.BuildSpace(t, seed, content, trim: true, parked: true).WithTrim();
                     return ToTemplate(t, content, setting, seed, s.Width, s.Height, s.Length, s.Markers,
                         (x, y, z) => (s.Get(x, y, z), s.GetModifier(x, y, z), s.GetShape(x, y, z), false), 0);
                 }

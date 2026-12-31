@@ -60,8 +60,8 @@ public sealed partial class GameServer
         /// <summary>The ship it is (pinned at the first build).</summary>
         public StructureTemplate Template { get; set; } = null!;
 
-        /// <summary>#4766: built with its ship's trim (<see cref="GiantWreckTrimmed"/>).</summary>
-        public bool Trimmed { get; init; }
+        /// <summary>#4766, #4890: built with its ship's trim, and with that of the ships parked inside (<see cref="GiantWreckTrims"/>).</summary>
+        public (bool Hull, bool Parked) Trims { get; init; }
 
         public bool Built { get; set; }
 
@@ -184,7 +184,7 @@ public sealed partial class GameServer
                     SystemId = sys.Id,
                     Index = DerelictIndex(body.Id),
                     Template = template,
-                    Trimmed = GiantWreckTrimmed(body.Id, template),
+                    Trims = GiantWreckTrims(body.Id, template),
                 };
             }
         }

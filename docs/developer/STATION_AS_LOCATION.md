@@ -53,7 +53,10 @@ path and is cleanly isolated from any planet.
   run finds the station world freshly reloaded, and the search reads without loading.
 - **Ship decor.** Boarding sends an **empty** `ShipStations` list (and the server sends an empty list
   wherever no ship is parked, instead of nothing), so the client drops the previous ship's room decor
-  (`StationDecorView`) and its interaction prompts; leaving sends the parked ship's list again.
+  (`StationDecorView`) and its interaction prompts; leaving sends the parked ship's list again. A take-off by hand empties
+  the list too (the stations fly off with the ship), so **every way that parks the ship again has to send it**: a landing does,
+  and `SendWorldScopedLists` does for the ways home that reset the world (a lost ship, a death, an own heal tank). Without the list
+  the cockpit has no console, no E and no repair (#4892).
 
 ## Player-station doors and the refreshed interior (#2607)
 

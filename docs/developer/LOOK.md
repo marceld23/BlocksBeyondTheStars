@@ -2344,7 +2344,8 @@ that colour. From below a ship shows hull metal and not the coloured floors of i
 
 **Where.** Every ship: your own, other players', landed, in flight, docked, in the menu, on the way down or up, traders, bandits,
 Guardian ships, the escort cruiser, stations, wrecks and giant ships in space, and the preview of the ship editor. A station a player
-built gets bells but no plates. The standard vehicles have the plan of a small ship. Planets, bases, trains, vehicles built at a workshop and other items in the hand are meshed without a plan, so they are what they were.
+built gets bells but no plates. The standard vehicles have the plan of a small ship. Planets, bases, trains, vehicles built at a workshop and other items in the hand are meshed without a plan, so they are what they were. One thing on a planet and
+inside a giant wreck does have bells: a ship that stands there as blocks, see *Standing ships* below.
 
 **How.**
 
@@ -2372,6 +2373,14 @@ built gets bells but no plates. The standard vehicles have the plan of a small s
 - **The callers** (`Scripts/HullDetails.cs`): `PlanFor` for a ship's cells, `LandedHullDetails` for parked ships (a new poster or a new
   block meshes only the chunks that change), `StructureHullDetails` for stations and wrecks (the plan is made on a worker; after a block is changed,
   the details beside it go until the structure is next built as a whole), `EditorHullDetails` for the ship editor.
+- **Standing ships** (#4891: crashed on a planet, parked in the giant carrier; `ChunkMesher.StandingBells.cs`,
+  `Client.Core/Hulls/StandingEngines.cs`). They are world blocks and have no plan. The server stores in each of their engine blocks the side its
+  exhaust leaves through (`StandingShipEngines`), and touching blocks with the same side are one engine, by the same rule as in flight
+  (`EngineGroups`), across chunk borders too. The chunk with the engine's lowest block draws the bell, turned by `EngineFrame`. A block behind the
+  engine takes the bell away, a mined engine block makes it smaller. The throat is dark, because a wreck has no power, unless somebody
+  gave the block a glow. An engine block without a side is somebody's building block and stays the plain cube. Where a hull's plan draws the
+  bell already (a parked ship seen from outside the wreck) there is no second one. Raised plates are not drawn on standing ships.
+  An edit where chunks meet in an edge or corner re-meshes the diagonal chunks too when an engine is beside it (`MarkBellReachDirty`).
 
 **Tiers.** High: round bells with soft edges, plates with soft edges in four patterns. Medium: the same bells, plates with hard sides, no
 second sheet. Low and the browser: bells with hard edges, half of the plates, no slats. Potato: a plain ring for a bell and the old flat panels instead of plates;

@@ -193,6 +193,7 @@ public sealed partial class GameServer
                 Revision = GiantShipGenerator.RuinRevision,
                 Fresh = true,
                 Trimmed = template.HullTrim,
+                ParkedTrimmed = template.ParkedShips.Count > 0,
                 Atmosphere = !planet.IsAirless,
             };
             foreach (string cut in BuildGiantWreckLayout(plan, pace))
@@ -226,7 +227,7 @@ public sealed partial class GameServer
         var into = new LandmarkBuild();
         var build = GiantShipGenerator.BuildPlanetInSlices(plan.Template, plan.Seed, plan.Turns, _content, LandmarkSurfaceBlock(), plan.Atmosphere,
             into, abandonBeds: AbandonedBeds.Applies(_generator.TerrainGeneration),
-            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: plan.Trimmed);
+            wreckSigns: WreckSigns.Applies(_generator.TerrainGeneration), trim: plan.Trimmed, parked: plan.ParkedTrimmed);
         foreach (string cut in Raise(build, pace))
         {
             yield return cut;
@@ -275,6 +276,9 @@ public sealed partial class GameServer
 
     // ---------------------------------------------------------------- the record
 
+    /// <summary>#4890: the record's <see cref="WreckGenerator.TrimPin"/> of a wreck whose parked ships wear their trim as well.</summary>
+    private const int ParkedTrimMark = 2;
+
     private string GiantWreckPin(LandmarkPlan plan, bool atmosphere)
     {
         var pin = new MarkerSettings()
@@ -284,7 +288,8 @@ public sealed partial class GameServer
             .Set(GiantWreckAirPin, atmosphere ? 1 : 0)
             .Set(GiantWreckFingerprintPin, GiantShipGenerator.Fingerprint(plan.Template))
             .Set(LandmarkStoragePin, LandmarkOverlayStorage);
-        return (plan.Trimmed ? pin.Set(WreckGenerator.TrimPin, 1) : pin).ToString();
+        int trim = plan.ParkedTrimmed ? ParkedTrimMark : plan.Trimmed ? 1 : 0;
+        return (trim != 0 ? pin.Set(WreckGenerator.TrimPin, trim) : pin).ToString();
     }
 
     /// <summary>The plan a placed record pins — null (warned) when its ship left the content, or changed since it was stamped
@@ -323,6 +328,7 @@ public sealed partial class GameServer
             Seat = rec.Seat,
             Index = rec.Index,
             Trimmed = pin.GetInt(WreckGenerator.TrimPin, 0) != 0,
+            ParkedTrimmed = pin.GetInt(WreckGenerator.TrimPin, 0) >= ParkedTrimMark,
             Atmosphere = pin.GetInt(GiantWreckAirPin, _world.Planet.IsAirless ? 0 : 1) != 0,
         };
     }

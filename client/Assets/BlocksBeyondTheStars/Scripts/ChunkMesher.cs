@@ -448,7 +448,7 @@ namespace BlocksBeyondTheStars.Client
                 // Emission (ores/crystals/lava/light blocks glow — the bloom pass catches them, and they
                 // stay lit at night). Packed into the vertex-colour alpha for the atlas shader.
                 float emission = atlas != null ? traits.EmissionOf(id) : 0f;
-                WearCasing(build, id, ref uv, ref matR, ref matG, ref emission); // #4763: a ship's engine block, ChunkMesher.HullDetail.cs
+                WearCasing(build, id, x, y, z, ref uv, ref matR, ref matG, ref emission); // #4763, #4891: a ship's engine block, ChunkMesher.HullDetail.cs
                 // Flora flag (TEXCOORD1.y): the block shader desaturates + re-tints these. With a tint
                 // resolver every SPECIES rolls its own per-world colour (TEXCOORD2.yzw); without one the
                 // shader falls back to the planet's uniform flora hue. Tree trunks (wood_log) take their own
@@ -1425,6 +1425,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             AddHullDetails(data, build, paintTint); // #4763, #4764
+            AddStandingBells(data, build, paintTint); // #4891, ChunkMesher.StandingBells.cs
             build.GiantConifers.AddCaps(data); // boughs around a giant conifer's bare top, before the normals are worked out
 
             // Flat per-face normals + bounds computed analytically here (every face owns its own

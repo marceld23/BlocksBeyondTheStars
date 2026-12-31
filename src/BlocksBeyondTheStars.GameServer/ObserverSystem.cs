@@ -35,6 +35,8 @@ internal interface IObserverHost : IServerHost
 
     void PlaceLandedShip();
 
+    void SendShipStations(PlayerSession session);
+
     void EndAtmosphereFlight(PlayerSession session, FlightEnd reason, bool parkShip = false);
 
     // Messaging
@@ -155,6 +157,7 @@ internal sealed class ObserverSystem
             {
                 _host.ClaimPadOrReject(session, session.CurrentLocationId, -1); // take a pad again (any free one)
                 _host.PlaceLandedShip();
+                _host.SendShipStations(session); // it may stand on another pad now
             }
 
             _host.BroadcastLandingPads(session); // the re-claimed pad is taken again — everyone's map must show it (#1020)

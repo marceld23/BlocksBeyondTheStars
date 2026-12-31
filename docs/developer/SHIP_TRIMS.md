@@ -96,6 +96,14 @@ A wreck without that mark is rebuilt plain, for good. A claimed wreck becomes a 
 other. If the trim file of a hull is changed later, a standing planet wreck keeps its blocks and forms and only its repair
 would ask for the new form; keep that in mind when you change a trim that has shipped.
 
+**Engines (#4891).** A crashed ship stands in the world as plain blocks, so nothing else tells the client where its stern is. Its
+engine blocks store the side their exhaust leaves through, as the front of a cube (`StandingShipEngines`, `CubeFacing`), and the client
+puts the round bell of a flying ship there ([LOOK.md](LOOK.md) §28). To every rule the block is still a whole cube, and mined it is
+the plain item. The record says `engines=1`; one without it is a wreck from before and is rebuilt without. An engine the decay
+took gets its side back with the repair. In space a wreck needs none of this: its hull has a plan like every ship in flight.
+
+**Ships parked in a giant wreck (#4890)** wear their trims too, see [GIANT_SHIPS.md](GIANT_SHIPS.md) §4.2.
+
 ## Making a trim
 
 ```bash

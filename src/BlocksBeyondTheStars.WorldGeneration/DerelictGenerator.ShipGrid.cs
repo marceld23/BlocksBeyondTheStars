@@ -337,6 +337,9 @@ public static partial class DerelictGenerator
         /// <summary>#4766: lays a giant ship's trim over the finished wreck (no running lights: the ship has no power).</summary>
         public void LayTrim(GiantShipTrim trim) => trim.Lay(_b, _mods, _shapes, lights: false);
 
+        /// <summary>#4890: lays the look of the ships parked inside over the finished wreck.</summary>
+        public void LayParked(ParkedShipTrim parked, Func<Vector3i, bool> taken) => parked.Lay(_b, _mods, _shapes, taken);
+
         private static List<KeyValuePair<int, T>> Sorted<T>(Dictionary<int, T> d)
         {
             var list = new List<KeyValuePair<int, T>>(d);
