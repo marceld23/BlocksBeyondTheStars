@@ -867,12 +867,13 @@
       // the jobs keep their own rewards — the "no rewards" rule covers the pack's own fields only. The player takes and hands
       // in the jobs in the Missions tab, exactly as without the course. Offered once the comm radio is researched; never to a
       // player who did every job already (the offer skips a course that is through by evidence). The first working circuit's
-      // hand-in shows a banner (tut.first_circuit). A job whose blueprint is still missing says so (variant).
+      // hand-in shows a banner (tut.first_circuit). A job whose blueprint is still missing says so (variant). #4875: on the
+      // guided path VEGA starts it herself, whatever lesson the training is at.
       "id": "c8",
       "titleKey": "story.tutorial.ch.c8",
       "summaryKey": "story.tutorial.ch.c8.sum",
       "optional": true,
-      "requires": [ "chapter:tutorial:b5", "blueprint:comm_radio" ],
+      "requires": [ "any:[chapter:tutorial:b5,world:guided_path]", "blueprint:comm_radio" ],
       "offerWhen": [ "blueprint:comm_radio" ],
       "openCutscene": "tut.course",
       "closeCutscene": "tut.done",
