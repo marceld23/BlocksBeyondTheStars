@@ -396,7 +396,9 @@
       "sells": [
         { "item": "iron_ore", "count": 4, "exclusive": true },
         { "item": "titanium_ore", "exclusive": true },
-        { "item": "lead_ore", "exclusive": true }
+        { "item": "lead_ore", "exclusive": true },
+        { "item": "nickel_ore", "exclusive": true },
+        { "item": "neodymium_ore", "exclusive": true }
       ],
       "buys": ["@ores"]
     }

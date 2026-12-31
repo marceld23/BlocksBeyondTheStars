@@ -39,7 +39,7 @@ public sealed class ItemSourceTextTests
     {
         string titanium = Line("titanium_ore", "varied");
         Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 4 deep), Crystal Asteroid (from 4 deep) and ", titanium);
-        Assert.EndsWith(" more. You need: Titanium Drill. Also: rocks in space (ship's laser), traders.", titanium);
+        Assert.EndsWith(" more. You need: Titanium Drill. Also: your ship's trade console, rocks in space (ship's laser), traders.", titanium);
         Assert.StartsWith("No veins on this world. Found on: Ice Planet (from 8 deep), ", Line("nickel_ore", "varied"));
         Assert.StartsWith("No veins on this world. Found on: Metallic Asteroid (from 34 deep), Crystal Asteroid (from 38 deep) and ", Line("neodymium_ore", "varied"));
         Assert.StartsWith("Keine Adern auf dieser Welt. Zu finden auf: Metallasteroid (ab Tiefe 4), ", Line("titanium_ore", "varied", GameLocale.German));
@@ -48,7 +48,7 @@ public sealed class ItemSourceTextTests
     [Fact]
     public void AnOreTheStartingToolsDoNotBreak_NamesTheTool_AndKeepsTheOtherWays()
     {
-        Assert.Equal("Here: dig, from 12 blocks deep. You need: Titanium Drill. Also: rocks in space (ship's laser), traders.", Line("titanium_ore", "lava"));
+        Assert.Equal("Here: dig, from 12 blocks deep. You need: Titanium Drill. Also: your ship's trade console, rocks in space (ship's laser), traders.", Line("titanium_ore", "lava"));
         Assert.StartsWith("Hier: graben, ab 12 Blöcken Tiefe. Du brauchst: Titanbohrer. Auch: ", Line("titanium_ore", "lava", GameLocale.German));
         var page = ItemSourceText.Page(Content, "titanium_ore", Content.GetPlanet("lava"), Generation, Loc(GameLocale.English).Get);
         Assert.Equal(3, page.Count);

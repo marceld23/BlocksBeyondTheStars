@@ -37,6 +37,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly (SourceKinds Kind, string Key)[] KindKeys =
         {
             (SourceKinds.DataCaches, "ui.where.data_caches"),
+            (SourceKinds.ShipConsole, "ui.where.console"), // #4865: the player has it with them
             (SourceKinds.Digging, "ui.where.digging"),
             (SourceKinds.Water, "ui.where.water"),
             (SourceKinds.Plants, "ui.where.plants"),

@@ -3157,6 +3157,7 @@
   "ui.where.wrecks": "wrecks",
   "ui.where.chests": "treasure chests",
   "ui.where.traders": "traders",
+  "ui.where.console": "your ship's trade console",
   "ui.where.gifts": "gifts",
   "ui.where.space_rocks": "rocks in space (ship's laser)",
   "ui.where.data_caches": "buried data caches",

@@ -5190,8 +5190,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     **visiting trader ship** on some visits. Buying it takes the place of the research **materials** only: you still
     need enough **knowledge** and the **blueprints before it** (until then the row says *Not yet*), but not your
     cockpit — the blueprint is yours right there. Knowledge itself can never be bought.
-  - **Your ship's trade console** sells a little iron, titanium and lead ore — a bit dearer than a vendor — and buys
-    ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
+  - **Your ship's trade console** sells a little iron, titanium, lead, nickel and neodymium ore — a bit dearer than a
+    vendor — and buys ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
     exchange** of a mining station and the **data exchange** of a research station keep a large stock of their goods,
     so their prices hardly move.
   - In **Creative** buying costs nothing, and selling is switched off: every price reads **0 Cr**, you can buy with
