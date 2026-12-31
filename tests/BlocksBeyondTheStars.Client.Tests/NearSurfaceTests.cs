@@ -301,7 +301,7 @@ public sealed class NearSurfaceTests
     {
         foreach (string shader in new[] { "BlockAtlas", "BlockAtlasTransparent", "LitColor", "FarTerrain", "Atmosphere", "Cloud" })
         {
-            Assert.Single(Regex.Matches(Read("Shaders", shader + ".shader"), "#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS( BBTS_MIDDLE_BLOCKS)?\n", RegexOptions.None, TimeSpan.FromSeconds(5)));
+            Assert.Single(Regex.Matches(Read("Shaders", shader + ".shader"), "#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS( BBTS_MIDDLE_BLOCKS)?\n", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5)));
         }
 
         Assert.Contains("#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)\n#define BBTS_FINE_SWITCH(type, name) static const type name = (type)0\n"
