@@ -583,8 +583,6 @@ enough: the code behind the branch still claims its registers (47 instead of 37)
 instructions outside every branch), and a frame on Low took 1.1 ms longer for a picture that was the same. A new switch
 that is 0 on both tiers is declared through `BBTS_FINE_SWITCH` (`Shaders/DesktopSwitch.hlsl`); one that is on for Low on the desktop, or read by
 other shaders alone, through `BBTS_DESKTOP_SWITCH` ([WEBCLIENT_FEASIBILITY.md](WEBCLIENT_FEASIBILITY.md) § "Shader size on WebGL 2"). `PlainBlocksShaderStripper` leaves out the combinations nothing draws.
-Medium has a version of its own for three of them (`BBTS_MIDDLE_BLOCKS`: blocks, water and glass, models), without what only High ever
-sets; such a global is declared through `BBTS_HIGH_SWITCH` ([ADVANCED_GRAPHICS.md](ADVANCED_GRAPHICS.md) § "One table for what a preset draws").
 
 **Work whose result is nothing is behind a real branch** (`UNITY_BRANCH` or `[branch]`), on every tier. For a plain `if` or `? :` the compiler
 often works out both sides and picks one, and a texture read outside a branch is always paid. The big ones: the lamp

@@ -80,10 +80,6 @@ namespace BlocksBeyondTheStars.Client
         /// short version is not built together with the traced light.</summary>
         public static bool FineBlocksOff;
 
-        /// <summary>Medium draws the blocks, the water and the models with High's shader version instead of its own (#4886), the same
-        /// picture: <c>middleblocks=off</c>.</summary>
-        public static bool MiddleBlocksOff;
-
         /// <summary>Giant trees are cut where the drawn chunks end, as before: <c>treeedge=off</c>.</summary>
         public static bool TreeEdgeOff;
 
@@ -135,7 +131,6 @@ namespace BlocksBeyondTheStars.Client
                 case "neardetail": NearDetailOff = true; return true;
                 case "surfaceforms": SurfaceForms.Off = true; return true;
                 case "fineblocks": FineBlocksOff = true; return true;
-                case "middleblocks": MiddleBlocksOff = true; return true;
                 case "treeedge": TreeEdgeOff = true; return true;
                 case "fargroves": FarGrovesOff = true; return true;
                 case "shallows": ShallowsOff = true; return true;

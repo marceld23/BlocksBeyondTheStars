@@ -8,7 +8,7 @@ public sealed class SweepPlanTests
 {
     private static readonly string[] Known =
     {
-        "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "middleblocks", "fineblocks", "ssao", "halfpixels", "growthforms",
+        "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "fineblocks", "ssao", "halfpixels", "growthforms",
     };
 
     [Theory]
@@ -40,12 +40,12 @@ public sealed class SweepPlanTests
     }
 
     [Fact]
-    public void Medium_StandsForItsTenParts()
+    public void Medium_StandsForItsNineParts()
     {
         var skipped = new List<string>();
         var plan = SweepPlan.Parse("Medium", Known, skipped);
         Assert.Equal(
-            new[] { "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "middleblocks", "fineblocks", "ssao", "halfpixels" },
+            new[] { "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "fineblocks", "ssao", "halfpixels" },
             plan.ConvertAll(e => e.Name));
         Assert.Empty(skipped);
     }
@@ -61,8 +61,8 @@ public sealed class SweepPlanTests
     public void ANamedList_TakesMoreParts_AndNoPartTwice()
     {
         var plan = SweepPlan.Parse("medium, growthforms,,msaa", Known, new List<string>());
-        Assert.Equal(11, plan.Count);
-        Assert.Equal("growthforms", plan[10].Name);
+        Assert.Equal(10, plan.Count);
+        Assert.Equal("growthforms", plan[9].Name);
     }
 
     /// <summary>A preset does not have every part. The run goes on without it, and a group misses as a whole: measured without one

@@ -257,8 +257,7 @@ one at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs
 The parts of the look with a switch in `LookProbe` are in the list, together with half the pixels (`halfpixels`), the 3D resolution a slow
 graphics card gets, with its sharpening pass (`scale075`), the two kinds of edge smoothing (`msaa`, `smaa`), a shorter shadow distance
 (`shadow50`), post-processing and the "Details (High)" extras. Some parts only one preset has. On Medium that is `crownmid` (the tufts of the
-crowns), `fineblocks` (Low's shaders instead of its own) and `middleblocks` (High's shaders instead of its own: the same picture, and its cost
-comes out negative when Medium's own version saves time). On High it is `dof`, `softdist` (the blur of the far haze) and `shadow50`. `msaa` is
+crowns) and `fineblocks` (Low's short shaders instead of the ones Medium shares with High). On High it is `dof`, `softdist` (the blur of the far haze) and `shadow50`. `msaa` is
 left out where the picture has one sample anyway: on Medium with SMAA on. Missing are the parts that are built into meshes and
 figures, or read when a thing is made (`bevel`, `giantboughs`, `animals`, `felt`, `hand`, `cabin`, `critters`, `sleepers`, `faces`, `fargroves`), and three
 that the sweep's scene does not show: `cabinlamps` and `cabinstrips` light nothing outdoors, `weatherbits` has nothing to draw in the clear

@@ -57,14 +57,14 @@ public sealed class WebGl2ShaderSizeTests
     {
         var plain = new Regex(@"^\s*(uniform\s+)?(float|half)4?\s+(" + string.Join("|", Switches) + @")\s*;", RegexOptions.Multiline | RegexOptions.ExplicitCapture, RegexTimeout);
         var offenders = ShaderFiles().Where(f => plain.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
-        Assert.True(offenders.Count == 0, "Declare these through BBTS_DESKTOP_SWITCH, BBTS_FINE_SWITCH or BBTS_HIGH_SWITCH (DesktopSwitch.hlsl), or a WebGL 2 tab translates the part behind them: " + string.Join(", ", offenders));
+        Assert.True(offenders.Count == 0, "Declare these through BBTS_DESKTOP_SWITCH or BBTS_FINE_SWITCH (DesktopSwitch.hlsl), or a WebGL 2 tab translates the part behind them: " + string.Join(", ", offenders));
     }
 
     /// <summary>A name in a macro is a constant 0 in a WebGL 2 tab: a global that can be on there would silently stay off.</summary>
     [Fact]
     public void TheMacro_HoldsOnlyTheListedSwitches()
     {
-        var used = new Regex(@"^\s*BBTS_(DESKTOP|FINE|HIGH)_SWITCH\(\s*float4?\s*,\s*(?<v>\w+)\s*\)\s*;", RegexOptions.Multiline | RegexOptions.ExplicitCapture, RegexTimeout);
+        var used = new Regex(@"^\s*BBTS_(DESKTOP|FINE)_SWITCH\(\s*float4?\s*,\s*(?<v>\w+)\s*\)\s*;", RegexOptions.Multiline | RegexOptions.ExplicitCapture, RegexTimeout);
         var names = ShaderFiles().SelectMany(f => used.Matches(File.ReadAllText(f)).Select(m => m.Groups["v"].Value)).Distinct(StringComparer.Ordinal);
         Assert.Equal(Switches.Order(StringComparer.Ordinal), names.Order(StringComparer.Ordinal));
     }
@@ -98,15 +98,14 @@ public sealed class WebGl2ShaderSizeTests
         Assert.Contains("bool active = s != null && s.Preset == QualityPreset.High && DesktopClass;", Script("HighDetails.cs"));
     }
 
-    /// <summary>The short version of Low and Potato is a keyword, and so is Medium's, so without this every shader that has them would double
-    /// or treble its variants, and with them the first start of a tab. The browser has the zeros built in and never sets a keyword.</summary>
+    /// <summary>The short version of Low and Potato is a keyword, so without this every shader that has it would double its variants, and
+    /// with them the first start of a tab. The browser has the same zeros built in and never sets the keyword.</summary>
     [Fact]
     public void TheShortVersion_AddsNoVariantToABrowserBuild()
     {
         string stripper = File.ReadAllText(Path.Combine(Folder("Editor"), "PlainBlocksShaderStripper.cs"));
         Assert.Contains("bool browser = EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL;", stripper);
-        Assert.Contains("bool isPlain = keywords.IsEnabled(plain), isMiddle = middle.isValid && keywords.IsEnabled(middle);", stripper);
-        Assert.Contains("(isPlain || isMiddle) && (browser || ", stripper);
+        Assert.Contains("keywords.IsEnabled(plain) && (browser || ", stripper);
         Assert.DoesNotContain("shader.name", stripper); // every shader with the keyword, not a list that can fall behind
         Assert.Contains("&& Application.platform != RuntimePlatform.WebGLPlayer;", Script("GameLook.Near.cs"));
     }

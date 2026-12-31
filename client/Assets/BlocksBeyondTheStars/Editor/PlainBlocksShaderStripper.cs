@@ -11,9 +11,8 @@ namespace BlocksBeyondTheStars.Client.EditorTools
 {
     /// <summary>
     /// Leaves out the versions of the world's shaders that no device ever draws: the short one of Low and Potato
-    /// (<see cref="GameLook.PlainBlocksKeyword"/>) and Medium's (<see cref="GameLook.MiddleBlocksKeyword"/>) together with the traced
-    /// light, which is High's alone, or with each other, and in the browser both altogether, because there every version is short
-    /// already. So a browser build has no variant more for the keywords.
+    /// (<see cref="GameLook.PlainBlocksKeyword"/>) together with the traced light, which is High's alone, and in the browser the
+    /// short one altogether, because there every version is short already. So a browser build has no variant more for the keyword.
     /// </summary>
     public sealed class PlainBlocksShaderStripper : IPreprocessShaders
     {
@@ -24,15 +23,12 @@ namespace BlocksBeyondTheStars.Client.EditorTools
         public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> data)
         {
             var plain = shader.keywordSpace.FindKeyword(GameLook.PlainBlocksKeyword); // not valid = a shader without a short version
-            var middle = shader.keywordSpace.FindKeyword(GameLook.MiddleBlocksKeyword); // fewer shaders have this one
             var traced = shader.keywordSpace.FindKeyword(TracedKeyword);
             bool browser = EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL;
             for (int i = data.Count - 1; plain.isValid && i >= 0; i--)
             {
                 var keywords = data[i].shaderKeywordSet;
-                bool isPlain = keywords.IsEnabled(plain), isMiddle = middle.isValid && keywords.IsEnabled(middle);
-                bool isTraced = traced.isValid && keywords.IsEnabled(traced);
-                if ((isPlain && isMiddle) || ((isPlain || isMiddle) && (browser || isTraced)))
+                if (keywords.IsEnabled(plain) && (browser || (traced.isValid && keywords.IsEnabled(traced))))
                 {
                     data.RemoveAt(i);
                 }

@@ -505,14 +505,13 @@ PerfProbe (`-perfProbe -perfPreset <name>`) writes the GPU p50/p90 next to the w
 
 **What Medium could save** is measured with `-perfOutdoor 15 -perfSweep medium -perfSweepRounds 3`; the list of its parts is in
 [CLIENT_TESTING.md](CLIENT_TESTING.md). These are switches of the probe; the preset itself is unchanged. `fineblocks` (the short shaders
-of Low) is an upper limit, it takes the whole finer look away. A part switched off this way still pays for its place in the shader,
-so leaving it out at compile time would save somewhat more.
+of Low) is an upper limit, it takes the whole finer look away.
 
 ### One table for what a preset draws, and a lighter Medium (#4884–#4888)
 
 Medium is what a new desktop install starts on, so it has to run on weaker graphics cards too. On a Radeon 780M (a processor's
 built-in graphics, 1920 × 1080, view distance 8) it did not: about 50 ms of GPU time a frame, 20 fps, where Low needs 17 ms. Medium got
-lighter in three steps; **High, Low, Potato and the browser draw what they drew before.**
+lighter in two steps; **High, Low, Potato and the browser draw what they drew before.**
 
 **1. The numbers** that a measurement moves are one Unity-free table, `GraphicsTierRules` in Client.Core: change them there and nowhere
 else (`GraphicsTierRulesTests` pins the other presets).
@@ -533,14 +532,13 @@ a camera that draws to the screen has no smoothing unless it is given SMAA: `App
 the main menu for the backdrop's; the build editors take nothing of the preset's look but the smoothing (`SmoothEdges`, which leaves High's four
 samples alone). `GraphicsTierRulesTests` lists every script that makes a camera. One that draws into a texture has the texture's samples.
 
-**2. A shader version of its own** (`BBTS_MIDDLE_BLOCKS` in `BlockAtlas`, `BlockAtlasTransparent` and `LitColor`). Medium used to draw with
-High's shaders and zeros in the globals of High's parts; behind a branch that never runs they still kept their registers. A
-global that only High ever sets is declared with `BBTS_HIGH_SWITCH` (`DesktopSwitch.hlsl`): a constant 0 in every other version. ⚠ Only for
-one that is 0 on Medium at all times — one that is merely smaller there would lose its value without a word. `GameLook.Near.cs` turns on
-this version, `BBTS_PLAIN_BLOCKS` (Low and Potato) or neither (High), `ShaderPrewarm` warms the one the preset draws with, and
-`PlainBlocksShaderStripper` keeps the browser and the traced light free of it.
+**Not a step: a shader version of its own.** Medium draws with High's shaders and zeros in the globals of High's parts; a version of the
+blocks, the water and the models without those parts was built and measured on 2026-12-31 (three rounds outdoors, view distance 8), and it
+made the picture 0.30 ms *slower* on the Radeon 780M (0.08 to 0.46 ms; 1920 × 1080) and 0.31 ms faster on the RTX 2000 Ada (0.27 to 0.34 ms;
+1600 × 900). It was dropped (#4886), because the card it was meant for gained nothing and it cost a keyword, more shader variants
+and a rule for every new switch of High.
 
-**3. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
+**2. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
 measurement on Medium on the same graphics card, and only while the game chose the preset and the player left the *3D resolution* alone:
 
 - GPU p90 over 25 ms (without a GPU time: a median over 35 ms, so a frame rate held at 30 is not slow) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,

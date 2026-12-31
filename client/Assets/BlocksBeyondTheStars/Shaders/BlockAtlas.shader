@@ -66,7 +66,7 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
             // Low and Potato: the version without the finer light, the near relief and the ground's knee. Their globals
             // are 0 there anyway, but behind a branch the shader still kept their registers and part of their sums, about a fifth
             // of a frame on Low. GameLook.Near.cs sets it; the browser has the zeros as constants and is built without it.
-            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS BBTS_MIDDLE_BLOCKS
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             // Staged crowns: the instanced variant draws the near micro-block clusters (CrownClusters.cs).
             // Everything it adds sits behind the two instancing variants (arrays, or #4046's buffer on the graphics
             // card) — the chunk meshes' variant is unchanged.
@@ -92,10 +92,10 @@ Shader "BlocksBeyondTheStars/BlockAtlas"
 
             // Globals fed by Sky/player via Shader.SetGlobal* — kept outside any per-material cbuffer.
             #include "DesktopSwitch.hlsl"
-            BBTS_HIGH_SWITCH(float, _Sc_Relief);     // #3055: 1 = High-preset parallax on (desktop), else 0
+            BBTS_FINE_SWITCH(float, _Sc_Relief);     // #3055: 1 = High-preset parallax on (desktop), else 0
             // #3057: the room the camera stands in (RoomReflections.cs) — its cube, box and blend weight (w = 0: none).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            BBTS_HIGH_SWITCH(float4, _Sc_RoomProbe);  // xyz = probe position (world), w = weight 0..1
+            BBTS_FINE_SWITCH(float4, _Sc_RoomProbe);  // xyz = probe position (world), w = weight 0..1
             float4 _Sc_RoomMin;    // xyz = room box min (world)
             float4 _Sc_RoomMax;    // xyz = room box max (world), w = the cube's last mip
             float4 _Sc_Light;

@@ -66,7 +66,7 @@ public sealed class SweepWiringTests
         foreach (var (gate, part) in new[]
         {
             ("if (samples > 1)", "msaa"), ("if (GameLook.FocusBlur)", "dof"), ("if (sky != null && sky.DistanceSoftEnabled)", "softdist"),
-            ("if (FxKit.Preset == QualityPreset.Medium)", "middleblocks"),
+            ("if (FxKit.Preset == QualityPreset.Medium)", "fineblocks"),
         })
         {
             int at = parts.IndexOf(gate, StringComparison.Ordinal);
@@ -76,7 +76,6 @@ public sealed class SweepWiringTests
 
         Assert.Contains("urp.upscalingFilter = on ? filter : UpscalingFilterSelection.FSR;", parts);
         Assert.Contains("yield return (\"smaa\", on => cam.antialiasing = on ? smoothing : AntialiasingMode.None);", parts);
-        Assert.Contains("case \"middleblocks\": MiddleBlocksOff = true; return true;", Script("LookProbe.cs"));
     }
 
     /// <summary>A part that brings the camera's look back must not undo the run's own <c>msaa=</c> or <c>shadowdist=</c>, which the look
