@@ -24,6 +24,7 @@ internal sealed class CraftHintIndex
     private readonly GameContent _content;
     private List<Hint>? _all;
     private Dictionary<string, List<Hint>>? _byMaterial;
+    private Dictionary<string, HashSet<string>>? _madeInto;
 
     /// <summary>Stores the reference only; built once in <c>GameServer.ConstructSystems</c> (ADR 0019).</summary>
     internal CraftHintIndex(GameContent content)
@@ -55,6 +56,30 @@ internal sealed class CraftHintIndex
 
         return _byMaterial.TryGetValue(material, out var hints) ? hints : None;
     }
+
+    /// <summary>The better things a tip's item goes into (the hand scanner into the advanced scanner), and what those go into.
+    /// Who has one of them needs the simple one no more. Not for blocks, and no materials: only things carried one by one.</summary>
+    internal IReadOnlyCollection<string> MadeInto(string item)
+    {
+        _madeInto ??= All.Where(h => h.Tip >= 0).Select(h => h.Item).Distinct().Where(IsSingleThing)
+            .ToDictionary(i => i.Key, i => FollowUp(i.Key, new HashSet<string>(StringComparer.Ordinal)), StringComparer.Ordinal);
+        return _madeInto.TryGetValue(item, out var better) ? better : Array.Empty<string>();
+    }
+
+    private HashSet<string> FollowUp(string item, HashSet<string> found)
+    {
+        foreach (var product in _content.Recipes.Values.Where(r => r.Inputs.Exists(i => i.Item == item)).SelectMany(r => r.Outputs))
+        {
+            if (_content.GetItem(product.Item) is { } better && IsSingleThing(better) && found.Add(better.Key))
+            {
+                FollowUp(better.Key, found);
+            }
+        }
+
+        return found;
+    }
+
+    private static bool IsSingleThing(ItemDefinition item) => item.MaxStack == 1 && string.IsNullOrEmpty(item.PlacesBlock);
 
     /// <summary>Whether VEGA may send a player to this recipe at all: nothing that is bought, and nothing that needs a found
     /// factory or the matter forge.</summary>

@@ -70,6 +70,7 @@ public sealed class CraftHintsTests : IDisposable
 
         p.State.UnlockedBlueprints.Clear();
         p.State.StepProgress.Clear();
+        p.State.Milestones.Add(StoryPackKeys.Started(T));
         p.State.AboardShip = false;
         p.State.Position = new Vector3f(0.5f, 120f, 0.5f);
         return (server, p);
@@ -172,6 +173,56 @@ public sealed class CraftHintsTests : IDisposable
         p.Ships[p.ActiveShipId].Modules.Remove("refinery");
         p.State.AchievementCounters[AchievementCounters.Craft("forge")] = 1;
         Assert.NotEqual("forge", server.CraftTipForTest(p)?.Key);
+    }
+
+    /// <summary>The better thing is made from the simple one: whoever has it does not need the simple one again.</summary>
+    [Theory]
+    [InlineData("hand_scanner", "advanced_scanner")]
+    [InlineData("comm_radio", "system_radio")]
+    [InlineData("comm_radio", "galaxy_radio")]
+    [InlineData("climbing_gloves", "climbing_claws")]
+    public void AThingThatWasMadeIntoABetterOne_IsNotNamedAgain(string simple, string better)
+    {
+        var (server, p) = World();
+        p.State.UnlockedBlueprints.Add(simple);
+        GiveFor(p, simple);
+        Assert.Equal(simple, server.CraftTipForTest(p)!.Value.Key);
+        p.State.Equipment.SetSlot(0, new ItemStack(better, 1));
+        Assert.NotEqual(simple, server.CraftTipForTest(p)?.Key);
+    }
+
+    [Fact]
+    public void ALabInTheShip_IsALab()
+    {
+        var (server, p) = World();
+        p.State.UnlockedBlueprints.Add("bio_lab");
+        GiveFor(p, "bio_lab");
+        p.State.AchievementCounters[AchievementCounters.Craft("workbench")] = 1;
+        p.State.AchievementCounters[AchievementCounters.Craft("forge")] = 1;
+        p.State.AchievementCounters[AchievementCounters.Craft("crate")] = 1;
+        Assert.Equal("bio_lab", server.CraftTipForTest(p)?.Key);
+        p.Ships[p.ActiveShipId].Modules.Add("bio_lab");
+        Assert.NotEqual("bio_lab", server.CraftTipForTest(p)?.Key);
+    }
+
+    /// <summary>A story the player put away keeps its counters, so that they can come back to it. Until then it wants nothing.</summary>
+    [Fact]
+    public void AStepOfAStoryThatIsSwitchedOff_IsNoReason()
+    {
+        var (server, p) = World();
+        p.State.StepProgress[T + ":b4.2"] = 0;
+        Give(p, "iron_ingot", 2);
+        Assert.Equal("iron_plate", server.CraftTipForTest(p)!.Value.Key);
+        p.State.Inventory.Remove("iron_ingot", 2);
+        Assert.Equal(Name("iron_plate"), server.NeededForForTest(p, "iron_ore"));
+
+        p.State.Milestones.Add(StoryPackKeys.OptOut(T));
+        Assert.Equal(Name("forge"), server.NeededForForTest(p, "iron_ore"));
+        Give(p, "iron_ingot", 2);
+        Assert.Null(server.CraftTipForTest(p));
+
+        p.State.Milestones.Remove(StoryPackKeys.OptOut(T));
+        Assert.Equal("iron_plate", server.CraftTipForTest(p)!.Value.Key);
     }
 
     /// <summary>The list in the data names only things a player can really make, and nothing is a hint that is bought.</summary>
