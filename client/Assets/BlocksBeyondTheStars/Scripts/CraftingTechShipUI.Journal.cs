@@ -84,6 +84,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             y = JournalButtons(y + 4f, 0f, pack.Id, JournalPackPage.PackActions(pack));
+            y = JournalPackPage.IsTutorial(pack) ? AddPathSwitch(pack.Id, y) : y;
 
             // What to do now: the running parts' tasks, the chip's first.
             var running = pack.Chapters.Where(c => c.State == StoryChapterStates.Active || c.State == StoryChapterStates.Replay).ToList();
@@ -202,6 +203,18 @@ namespace BlocksBeyondTheStars.Client
             if (action.OpensCodex)
             {
                 Menu?.OpenWiki(JournalPackPage.CodexChapter(action.Codex));
+                return;
+            }
+
+            if (action.Action == JournalPathSwitch.PartsAction)
+            {
+                if (Game?.Settings is { } settings)
+                {
+                    settings.PathPartsOnHud = !settings.PathPartsOnHud; // the client's own: nothing is sent
+                    settings.Save();
+                    RebuildList();
+                }
+
                 return;
             }
 
@@ -373,6 +386,7 @@ namespace BlocksBeyondTheStars.Client
                 // #2471: pin the story's lead to the objective display — once the player's own story has started.
                 var entry = Game?.StoryPackStates?.Packs.FirstOrDefault(p => string.Equals(p.Id, s.StoryId, System.StringComparison.OrdinalIgnoreCase));
                 y = AddStoryTrackSwitch(entry, y);
+                y = AddPathSwitch(s.StoryId, y);
 
                 // #2470: the player's story track. A current server always names the world's chapter; before the track
                 // starts (VEGA begins after the basic training) the story is held for this player.
@@ -449,6 +463,21 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return y;
+        }
+
+        /// <summary>#4868: the switch of the guided path with a line that says what it does; nothing where there is no path to
+        /// offer. Returns the y below.</summary>
+        private float AddPathSwitch(string packId, float y)
+        {
+            var settings = Game?.Settings;
+            var actions = JournalPathSwitch.Actions(Game?.GuidedPath, settings == null || settings.PathPartsOnHud, settings == null || settings.VegaHints);
+            if (actions.Count == 0)
+            {
+                return y;
+            }
+
+            y = JournalButtons(y, 0f, packId, actions);
+            return JournalRow(y, 8f, 760f, L("ui.journal.path_hint"), 16, UiKit.CyanDim, FontStyle.Normal);
         }
 
         /// <summary>#1124/#2497: "Watch the ending again" when <paramref name="endingButton"/> is set. Returns the y below.</summary>
