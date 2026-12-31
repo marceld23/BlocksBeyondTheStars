@@ -23,11 +23,12 @@ internal sealed class GuidedView
     /// <summary>The player's section of the path.</summary>
     public string Section { get; init; } = string.Empty;
 
-    /// <summary>The target of the step on the objective line; null when it needs nothing built.</summary>
-    public GuidedTarget? Now { get; init; }
-
     /// <summary>The targets of every running step, the objective line's first, then the section's gear in file order.</summary>
     public IReadOnlyList<GuidedTarget> Targets { get; init; } = Array.Empty<GuidedTarget>();
+
+    /// <summary>How many of <see cref="Targets"/> come from running steps. They stay open until the step is done; the gear
+    /// behind them is through once the player has it.</summary>
+    public int Running { get; init; }
 
     /// <summary>Blueprints on the way to the targets, missing prerequisites included: key → order (0 = first).</summary>
     public IReadOnlyDictionary<string, int> Blueprints { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);

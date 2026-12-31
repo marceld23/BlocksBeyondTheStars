@@ -394,10 +394,10 @@ public sealed partial class GameServer
         var p = session.State;
         string key = "vega:hint:" + hintId;
         if (p.Milestones.Contains(key) || HintMutedFor(session, kind) || HintHeldByTutorial(session, hintId)
-            || TutorialHoldsHint(session, hintId))
+            || TutorialHoldsHint(session, hintId) || _guidedPathSystem.HoldsHint(session, hintId))
         {
-            // told — muted (kept for later, #2462) — a tutorial step teaches it (#2469, G12) — or the basic training has not
-            // reached its topic yet (#2549, gates.holdHints: kept for its next occasion, the flag stays unset)
+            // told — muted (kept for later, #2462) — a tutorial step teaches it (#2469, G12) — or the basic training or the
+            // guided path has not reached its topic yet (#2549, #4871: kept for its next occasion, the flag stays unset)
             return;
         }
 
