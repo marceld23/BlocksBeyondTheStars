@@ -143,7 +143,7 @@ if ([string]::IsNullOrWhiteSpace($env:GLITCH_DEPLOY_TOKEN)) {
 # Deploy via the OFFICIAL Glitch CLI (glitch-deploy-basic: plain POSIX shell, runs under Git Bash —
 # no Node/npm needed). Same pinned commit as the release pipeline's publish-glitch job.
 $cliDir = Join-Path $repo 'artifacts/glitch-cli'
-$cliPin = '71e6e7c6b2e159502c43cae62f9cbc4b332009d3'
+$cliPin = '0a4b6ca9eafd2894159a9e9a50e6e3325b05c4d1'
 if (-not (Test-Path (Join-Path $cliDir 'bin/glitch-deploy-basic'))) {
     Write-Host 'Fetching the Glitch deploy CLI (pinned) ...' -ForegroundColor Cyan
     git clone --no-checkout https://github.com/Glitch-Gaming-Platform/Glitch-Cli-Deploy.git $cliDir

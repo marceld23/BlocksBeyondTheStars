@@ -850,10 +850,13 @@ jobs:
           name: player-webgl
           path: player-webgl
 
+      # The pin has to follow the store's API: since December 2026 the tool declares that it can upload to Azure
+      # storage, and the older pin got HTTP 500 at the start of every upload of v2026.12.31.
+      # Read the tool's diff before moving the pin; glitch-only.yml and publish-glitch-webgl.ps1 use the same one.
       - name: Get the Glitch deploy CLI (pinned)
         run: |
           git clone --no-checkout https://github.com/Glitch-Gaming-Platform/Glitch-Cli-Deploy.git glitch-cli
-          git -C glitch-cli checkout 71e6e7c6b2e159502c43cae62f9cbc4b332009d3
+          git -C glitch-cli checkout 0a4b6ca9eafd2894159a9e9a50e6e3325b05c4d1
           chmod +x glitch-cli/bin/glitch-deploy-basic
 
       - name: Upload to glitch.fun
