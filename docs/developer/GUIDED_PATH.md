@@ -79,6 +79,15 @@ They are the optional chapters of the side pack `data/stories/quests` ("VEGA's p
 a station, bionics, matter. The sixth, the crystal workshop, is the short course `c8` of the training pack. Free players find them in the Journal.
 A step may give things: `onComplete.blueprints` and `onComplete.items` ([STORY_PACK_AUTHORING.md](STORY_PACK_AUTHORING.md)).
 
+What is special about this pack (`GameServerQuestPack.cs`), for guided and free players alike:
+
+- A client without `path1` never hears of it (`PackShownTo`): no Journal entry, no line, no step.
+- Single steps cannot be skipped, only a whole project. Started again, it goes on where the player left it, and nothing is given twice.
+- A running step looks again every second whether it is done already (the titanium plates were bought, not made) or cannot be done any more
+  (a friend salvaged the last wreck); then its stand-in takes over.
+- What there was no room for is a debt (`story:quests:step:<id>:owes`) that survives a restart.
+- `QuestPackTests` pins the blueprints of `quests` in `data/guided_path.json` to what the steps give: change both together.
+
 ## One plan for menu, screen and tips
 
 `GameContent.PathPlanner` (`GuidedPathPlanner`) answers "what does this take, and what of it is missing?". A target is a word of
