@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🔒 AI backend without orjson — Dependabot alerts #58–#60 (critical, high, medium) — 2026-12-31 (lock file only)
+
+- ✅ `ai-backend/uv.lock`: `langsmith` 0.8.18 → 0.18.5 and `langgraph-sdk` 0.4.12 → 0.4.17. Both now use `meteorjson`, the fork by Trail of Bits, so orjson 3.11.9 leaves the lock.
+  orjson itself has no fixed release (GHSA-x24x-6cph-g679, GHSA-8w9h-qcf8-jg86, GHSA-xx49-6mph-j9xm). New in the lock: `meteorjson`, `httpx2`, `httpcore2`, `httpx2-jsfetch`, `truststore`.
+- **Exposure:** none found. The service only has orjson installed through these two packages; in a run of all four text flows nothing called it.
+- **Checked:** old and new lock side by side against a stand-in LLM endpoint: the same answers from `/npc-line`, `/npc-lines`, `/mission-text` and `/mission-plan`, the same fallbacks when the
+  model fails, no connection to any other host. OSV knows no advisory for any package in the new lock.
+- ⬜ Roll the new AI image onto the VPS (`deploy.yml`, service `ai`).
+- ⬜ `meteorjson` is maintained until 2027-05-31 only: look again before then at what `langsmith` and `langgraph-sdk` use.
+- ⬜ Pillow alerts #61/#62 (`tools/ai-assets`, `tools/planet_maps`; `ImageMath`, which no tool uses): bump both locks once Pillow 13.1.0 is out (planned for 2027-01-02).
+
+---
 ### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)
 
 - ✅ `glitch-only.yml` gates the store upload with the shared `tests.yml` (full tier), exactly as `release.yml` does. Its own copy ran the whole suite on one runner: 107 minutes for
