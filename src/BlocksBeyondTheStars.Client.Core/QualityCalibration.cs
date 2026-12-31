@@ -114,10 +114,10 @@ namespace BlocksBeyondTheStars.Client
         /// 50 fps gains nothing from a heavier preset (High adds CPU work too: grass shells, decals, the room probe).</summary>
         public const float CpuMedianLimitMs = 20f;
 
-        /// <summary>GPU time of High relative to Medium in the same world spot (#3283). PerfProbe 2026-12-25 on the reference
-        /// laptop measured 2.0 × standing and walking and 2.3 × on open ground (GPU p90), against a Medium that was dearer than
-        /// today's: since #4885 High costs more times as much, though not a millisecond more. The runs, the machine and the
-        /// numbers: docs/developer/ADVANCED_GRAPHICS.md § "Automatic preset calibration".</summary>
+        /// <summary>GPU time of High relative to Medium in the same world spot (#3283). PerfProbe 2026-12-31 on the reference
+        /// laptop, with the lighter Medium of #4885, measured 2.3 × standing and on open ground and 2.7 × walking (GPU p90). The
+        /// factor lies at the top end, because a world sample is mostly taken while the player walks. The runs, the machine and
+        /// the numbers: docs/developer/ADVANCED_GRAPHICS.md § "Automatic preset calibration".</summary>
         public const float HighGpuCostFactor = 2.7f;
 
         /// <summary>The shares of the 3D picture's width and height that a slow graphics card may draw Medium with (#4887), from the

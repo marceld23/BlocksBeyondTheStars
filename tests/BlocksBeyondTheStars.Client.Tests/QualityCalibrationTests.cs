@@ -79,16 +79,16 @@ public sealed class QualityCalibrationTests
     [Theory]
     [InlineData(4.9f, QualityCalibration.High)]
     [InlineData(5.0f, QualityCalibration.Medium)] // High would need 13.5 ms here, past the 13.3 ms a step up may fill
-    [InlineData(9.1f, QualityCalibration.Medium)] // the reference laptop standing still, before #4885
-    [InlineData(16.2f, QualityCalibration.Medium)] // and walking
+    [InlineData(6.5f, QualityCalibration.Medium)] // the reference laptop standing still
+    [InlineData(8.06f, QualityCalibration.Medium)] // and walking
     public void StartStep_CountsHighAsDearAsItWasMeasured(float mediumGpuP90, int expected)
     {
         Assert.Equal(expected, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(Stats(16.7f, 18f, mediumGpuP90)), Gpu, string.Empty));
 
-        // PerfProbe 2026-12-25, GPU p90 in the same three spots (ADVANCED_GRAPHICS.md), against the Medium before #4885. High kept its
-        // cost and Medium became cheaper, by a quarter at the very most: the factor lies above these ratios, but not far.
-        float[] ratios = { 18.6f / 9.08f, 32.78f / 16.21f, 33.2f / 14.45f };
-        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Max(), ratios.Max() / 0.75f);
+        // PerfProbe 2026-12-31, GPU p90 of High and Medium standing, walking and outdoors (ADVANCED_GRAPHICS.md). The factor lies at the
+        // top end, where the walk is, and not far above it: every tenth more keeps High from cards that could draw it.
+        float[] ratios = { 14.91f / 6.50f, 21.61f / 8.06f, 22.42f / 9.75f };
+        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Max(), ratios.Max() * 1.05f);
     }
 
     [Fact]
