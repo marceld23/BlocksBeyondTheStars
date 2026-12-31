@@ -371,6 +371,9 @@ A VEGA line can carry **buttons** (`ShipAiLine.Choices`, see STORY_IMPLEMENTATIO
   something to skip, `SkipPack` sends `story.tutorial.skipped_hint` ("All right, no training. If you ever want it, it
   waits in your Journal.") before `AdvancePlayer`, so it comes ahead of the VEGA story's lines. The client drops the
   training's lines still waiting in the panel (`PackId == tutorial`). A Journal skip without the question gets no hint.
+- **The second question** (#4868). Where the guided path is available, `story.tutorial.ask_path` follows directly behind the first: "Shall I always show you the next thing to build, one after
+  the other? You can change this in your Journal at any time." with *Yes, show me* and *No, I'd rather explore*. "I know the game" at the first one throws it away and stores *free*. *Yes* is on the continue control. Unanswered, the world's
+  default stays (guided in Adventure). Details: [GUIDED_PATH.md](GUIDED_PATH.md).
 - **Course offers.** A client with `choices1` hears `vega.chapter.offer_choice` ("New short course: {0}. Want to try it
   now? It also waits in your Journal.") with **[Later]** (the continue control → `declineChapter`, the Journal's Later)
   and **[Start now]** (deliberate → `startChapter`). "Later" is the default on purpose: a player tapping through VEGA's
@@ -546,7 +549,7 @@ follow-up after each job (below).
 
 | Course | Needs (`requires`) | Offered (`offerWhen`) |
 |---|---|---|
-| **C8 Crystal workshop** (part Crystal net) | `chapter:tutorial:b5`, `blueprint:comm_radio` (the Journal says "needs: Comm Radio") | `blueprint:comm_radio` — the comm radio researched opens the Crystal Net tab (synthesis §3.2) |
+| **C8 Crystal workshop** (part Crystal net) | `any:[chapter:tutorial:b5,world:guided_path]`, `blueprint:comm_radio` (on the guided path the course is a project: VEGA starts it, gives the blueprint of each job and does not wait for lesson 5, #4875; the Journal says "needs: Comm Radio") | `blueprint:comm_radio` — the comm radio researched opens the Crystal Net tab (synthesis §3.2) |
 | **C14 Factory and automation** (Crystal net) | `chapter:tutorial:b4` | `any:[world:factory_near, blueprint:fabricator]` — VEGA's `factory_near` tip moment, or the fabricator blueprint researched |
 
 **Hard prerequisites** (synthesis §3.2): C14's machine lesson needs a machine circuit (C8.5 — the workshop's fifth job, or such

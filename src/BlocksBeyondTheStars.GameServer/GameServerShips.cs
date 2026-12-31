@@ -90,6 +90,9 @@ public sealed partial class GameServer
         return id;
     }
 
+    private const string ShipBlueprintLocked = "Blueprint not unlocked.";
+    private const string ShipMaterialsMissing = "Missing materials.";
+
     /// <summary>Crafts a new ship of the given type (validates blueprint + materials). Returns success + message.</summary>
     public (bool Ok, string Message) CraftShip(string playerId, string shipType)
     {
@@ -114,13 +117,13 @@ public sealed partial class GameServer
 
         if (string.IsNullOrEmpty(def.RequiredBlueprint) && _content.UserShipByKey(shipType) is null)
         {
-            return (false, "Blueprint not unlocked."); // #3606: a shipped hull without a blueprint (the starter) is never for sale
+            return (false, ShipBlueprintLocked); // #3606: a shipped hull without a blueprint (the starter) is never for sale
         }
 
         var p = session.State;
         if (!string.IsNullOrEmpty(def.RequiredBlueprint) && !p.UnlockedBlueprints.Contains(def.RequiredBlueprint!))
         {
-            return (false, "Blueprint not unlocked.");
+            return (false, ShipBlueprintLocked);
         }
 
         bool free = !Rules.CraftingCostsMaterialsFor(p.ModeOverride) || p.InstantBuild;
@@ -129,7 +132,7 @@ public sealed partial class GameServer
         {
             if (!pool.Has(def.CraftCost))
             {
-                return (false, "Missing materials.");
+                return (false, ShipMaterialsMissing);
             }
 
             pool.Remove(def.CraftCost);
@@ -143,6 +146,7 @@ public sealed partial class GameServer
             Text = Localize(session.Locale, "srv.misc.ship_crafted")
                 .Replace("{name}", def.DisplayName ?? LocalizedName(session.Locale, def.NameKey, shipType)),
         });
+        RaiseGameEvent(session, GameEventKeys.ShipCrafted, shipType); // #4878
         return (true, id);
     }
 
@@ -213,6 +217,11 @@ public sealed partial class GameServer
         }
 
         BroadcastOwnedShips();
+        if (!_shipPlaced && _current is { Joined: true } flying)
+        {
+            SendInventory(flying); // #4870: in flight nobody is reseated, and the client kept showing the old ship's hold
+        }
+
         return true;
     }
 
@@ -316,7 +325,19 @@ public sealed partial class GameServer
     }
 
     private void HandleCraftShip(PlayerSession session, CraftShipIntent intent)
-        => CraftShip(session.State.PlayerId, intent.ShipType);
+    {
+        var (ok, message) = CraftShip(session.State.PlayerId, intent.ShipType);
+        if (!ok)
+        {
+            // #4878: a refusal without a word leaves a player at "build your ship"; CraftShip's own texts stay for its callers.
+            Reject(session, "craft_ship", message switch
+            {
+                ShipBlueprintLocked => "@srv.craft.blueprint_locked",
+                ShipMaterialsMissing => "@srv.craft.missing_materials",
+                _ => message,
+            });
+        }
+    }
 
     private void HandleSwitchShip(PlayerSession session, SwitchShipIntent intent)
     {

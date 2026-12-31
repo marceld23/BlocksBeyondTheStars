@@ -43,7 +43,7 @@ client on High the graphics shall look as good as they can; on Potato the deskto
   toggles between the two, and the automatic calibration never steps above Low. The browser then gets what its preset
   gets, minus what needs a desktop-class client.
 - The first package built this way is the game look of 2026-11-22 ([LOOK.md](../LOOK.md), its table at the top). High
-  and Medium get everything (crown clusters, plant bodies, grass clumps, fur, depth of field, soft form edges, the
+  and Medium get everything (crown clusters, plant bodies, grass clumps, fur, depth of field — High only since #4885 —, soft form edges, the
   longer emitter reach). **Low** gets none of the near geometry — the mesher does not even record its cells — keeps the
   classic emitter reach, draws needle and palm crowns as far forms on the outer crown cells plus the spire, device forms
   with hard edges, rounded avatar and tool parts, and bakes the plant far pictures on the desktop. **Potato** is Low
@@ -58,5 +58,10 @@ client on High the graphics shall look as good as they can; on Potato the deskto
   browser cannot even compile (Unity's real-time indirect light, compute shaders): desktop High only, and it adds a
   rule of its own — such a technique may not be in a build for a target that cannot run it, and may not cost the other
   tiers a shader variant, a pass or a byte of download.
+- **Medium has to run on weaker graphics cards** (2026-12-31, #4884): it is what a new desktop install starts on. What costs a lot and is
+  hardly missed there is High's alone — depth of field in play, the blur of the soft distance, shadows beyond 50 m, extra samples per
+  pixel. The numbers a measurement moves are in one table (`Client.Core/GraphicsTierRules.cs`), and on a slow card the game draws
+  its 3D picture with fewer pixels
+  ([ADVANCED_GRAPHICS.md](../ADVANCED_GRAPHICS.md) § "One table for what a preset draws").
 - The Art Bible's rule 7 (preset-gated effects) and the strategy's small-hardware constraint stay; this ADR says which
   way the gating points: up for desktop High, down to a working floor for Potato and the browser.

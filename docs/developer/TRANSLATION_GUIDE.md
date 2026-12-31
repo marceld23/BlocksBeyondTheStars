@@ -173,8 +173,8 @@ like her name — uk «Найстаріший храм» is "the oldest shrine" 
 ## Step 2 — Story packs
 
 Same flat-JSON drill for `data/stories/<id>/locales/<code>.json` (copy the key list from the
-pack's `en.json`). Both shipped packs have all twelve community files: `vega_protocol` (the VEGA story) and
-`tutorial` (the basic training and its short courses, #2459). A pack's keys are looked up over the base table, and a
+pack's `en.json`). Every shipped pack has all twelve community files, among them `vega_protocol` (the VEGA story),
+`tutorial` (the basic training and its short courses, #2459) and `quests` (VEGA's projects, #4876). A pack's keys are looked up over the base table, and a
 key missing from a pack's `<code>.json` reads that pack's English. A **new** pack file (a new pack, or the first
 `<code>.json` of a pack) must also be listed in the WebGL `FallbackManifest`
 (`client/Assets/BlocksBeyondTheStars/Scripts/StreamingAssetsCache.cs`), which

@@ -265,7 +265,7 @@ Travel by the map and a hyperjump work from the air as well: `BeginTransit` ends
 
 ## Messages
 
-Definitions: `AtmosphereFlightMessages.cs` and `WorldPrepareMessages.cs`; registered in `NetCodec.Later.cs`. The next free id is 404.
+Definitions: `AtmosphereFlightMessages.cs` and `WorldPrepareMessages.cs`; registered in `NetCodec.Later.cs`. Id 404 is the guided path's ([GUIDED_PATH.md](GUIDED_PATH.md)).
 
 | Id | Message | From | Purpose |
 |---|---|---|---|

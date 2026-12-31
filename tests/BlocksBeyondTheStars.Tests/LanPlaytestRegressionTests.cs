@@ -795,7 +795,13 @@ public sealed class LanPlaytestRegressionTests : IDisposable
         server.EnterSpace("Ann"); // the hauler lifts off B
         Assert.Equal("space:" + bodyB, server.SpaceInstanceIdForTest("Ann"));
 
+        server.OwnedShips[starterId].Cargo.Add("iron_plate", 7, 99);
+        int before = transport.Sent.Count;
         Assert.True(server.SwitchShip(starterId)); // rebuilt in THIS orbit
+        var told = transport.Sent.Skip(before).Where(x => x.Conn == ann.ConnectionId).Select(x => x.Msg).ToList();
+        int hold = told.FindLastIndex(m => m is InventoryUpdate); // the hold of the ship she sits in now, after the ship list
+        Assert.True(hold > told.FindLastIndex(m => m is OwnedShips));
+        Assert.Contains(((InventoryUpdate)told[hold]).Cargo, x => x.Item == "iron_plate" && x.Count == 7);
 
         Assert.Equal(bodyB, server.Ship.CurrentLocationId);
         Assert.NotEqual(bodyA, server.OwnedShips[starterId].CurrentLocationId);

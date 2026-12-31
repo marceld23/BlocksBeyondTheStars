@@ -254,6 +254,8 @@ refreshed 2026-10-23.
   chapter and step reference, key tokens, conditions, per-player state, the tutorial world rule, validation — and the
   shipped basic training: its content, teaching verbs and UI flags, gates, the hint hold, the migration of old
   onboarding state, older clients, how to add a chapter.
+- [GUIDED_PATH.md](GUIDED_PATH.md) — the guided path: `data/guided_path.json`, where a new blueprint gets its place, gifts, orders, rewards and
+  VEGA's projects, the one plan of parts for menu, screen and tips, the message, and how long each story step takes.
 - [CUTSCENES.md](CUTSCENES.md) — data-driven cutscenes: the `cutscenes.json` format (tiers, shots, cameras, captions,
   options), the pack bindings, validation, the wire messages, the per-player seen ledger, pacing and SP/MP rules.
 - [INTRO_FILM_SET.md](INTRO_FILM_SET.md) — the landscape of the start film (#4770): the baked piece of a world, how to bake and check
@@ -336,3 +338,4 @@ ones are marked, not deleted.
 - [0024 — The look package: deep light and shade, own colours per world, and a look slider](adr/0024-look-package-and-look-slider.md)
 - [0025 — Flying over planets happens in the real world, and a ship lands where the pilot wants](adr/0025-flying-over-planets-in-the-real-world.md)
 - [0026 — World modes as one table, a story that may wait once, and a next goal for everybody](adr/0026-world-modes-story-pace-and-the-next-goal.md)
+- [0027 — The guided path sorts, gives and recommends, and never locks anything](adr/0027-guided-path-sort-give-never-lock.md)

@@ -60,31 +60,18 @@ namespace BlocksBeyondTheStars.Client
                 return MarketPage();
             }
 
+            if (ShowsPathPage)
+            {
+                return BuildPathPage(0f); // #4869
+            }
+
             // #3182: "Ship parts" holds the ship-building blocks; the modules (the jump generator …) are built in the Ship tab.
             float y = _category == "ship" ? ShipModulesHint(0f) : 0f;
-            var entries = new List<(RecipeDefinition r, string outItem, bool can)>();
-            foreach (var r in Game.Content.Recipes.Values)
-            {
-                var outItem = r.Outputs.FirstOrDefault();
-                if (outItem == null)
-                {
-                    continue;
-                }
-
-                if (!CraftItemInCategory(outItem.Item)
-                    || !MatchesSearchIn(RecipeTitle(r, outItem.Item), Cats.OfItem(outItem.Item))) // #3107: or its category
-                {
-                    continue;
-                }
-
-                bool can = CanCraft(r, 1, out _);
-                if (_craftableOnly && !can)
-                {
-                    continue;
-                }
-
-                entries.Add((r, outItem.Item, can));
-            }
+            var entries = Game.Content.Recipes.Values
+                .Where(r => r.Outputs.Count > 0 && RecipeShown(r) // #4863: a hidden blueprint's recipe is as secret as itself
+                            && CraftItemInCategory(r.Outputs[0].Item)
+                            && MatchesSearchIn(RecipeTitle(r, r.Outputs[0].Item), Cats.OfItem(r.Outputs[0].Item)) // #3107: or its category
+                            && (!FilterOn || BadgeOf(r) == CardBadge.Ready));
 
             // Reachability ordering (#826): craftable first, blueprint-unlocked-but-missing-materials in the
             // middle, blueprint-locked last; within a tier A–Z by the card title in the game language (#2566 — it
@@ -95,27 +82,20 @@ namespace BlocksBeyondTheStars.Client
             // terminal offering it is in reach it sorts BEHIND its twin (tier 2), and with one in reach the twins share
             // a title and the bench card still comes first — a factory "Eisenplatte" above the workbench one sent a
             // pilot repairing at the cockpit looking for a factory (2026-10-09).
-            entries = entries
-                .OrderBy(e => ReachTier(e.r.RequiredBlueprint, e.r.Inputs, stationInReach: !IsFactoryRecipeAway(e.r)))
-                .ThenBy(e => RecipeTitle(e.r, e.outItem), NameOrder)
-                .ThenBy(e => e.r.Station == CraftingStation.Factory ? 1 : 0)
+            var shown = entries
+                .OrderBy(r => ReachTier(r.RequiredBlueprint, r.Inputs, stationInReach: !IsFactoryRecipeAway(r)))
+                .ThenBy(r => RecipeTitle(r, r.Outputs[0].Item), NameOrder)
+                .ThenBy(r => r.Station == CraftingStation.Factory ? 1 : 0)
                 .ToList();
-
-            foreach (var e in entries)
+            var why = SearchReasons();
+            foreach (var r in shown)
             {
-                string key = e.r.Key;
-                string badge = e.can ? L("ui.craft.ready") : L("ui.craft.blocked");
-                // The factory twin names its terminal — two cards reading "Eisenplatte" with the same icon told a
-                // player nothing about which one the ship's workshop makes.
-                string cardTitle = RecipeTitle(e.r, e.outItem);
-                if (e.r.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Factory)
-                {
-                    cardTitle += " · " + L("ui.craft.station_factory");
-                }
+                y = RecipeCard(r, WithReason(BadgeLook(BadgeOf(r)), why(r.RequiredBlueprint)), y);
+            }
 
-                AddCard(y, cardTitle, IconFor(e.outItem), badge,
-                    e.can ? UiKit.Ok : new Color(1f, 0.5f, 0.5f), key, () => { _selected = key; RebuildDetail(); }, contentKey: e.outItem);
-                y += 88f;
+            if (FilterOn && shown.Count == 0)
+            {
+                y = EmptyPageLine(y); // #4862: say why there is nothing
             }
 
             return CrossTabSection(y); // #3182: what the search finds in the Blueprints and Ship tabs
@@ -459,7 +439,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var r = Game.Content.GetRecipe(_selected);
-            if (r == null)
+            if (r == null || !RecipeShown(r))
             {
                 return 0f;
             }

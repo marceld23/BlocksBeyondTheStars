@@ -25,6 +25,10 @@ try
             RequireArgs(args, 3, "info <savesRoot> <worldName>");
             return WorldInfo(args[1], args[2]);
 
+        case "steps":
+            RequireArgs(args, 3, "steps <savesRoot> <worldName> [playerId]");
+            return StepTimes(args[1], args[2], args.Length > 3 ? args[3] : null);
+
         case "backup":
             RequireArgs(args, 3, "backup <savesRoot> <worldName>");
             return Backup(args[1], args[2]);
@@ -67,6 +71,7 @@ static void PrintUsage()
     Console.WriteLine("Usage:");
     Console.WriteLine("  BlocksBeyondTheStars.Tools validate [dataDir]          Validate data-driven content definitions");
     Console.WriteLine("  BlocksBeyondTheStars.Tools info <savesRoot> <world>    Show world metadata and stats");
+    Console.WriteLine("  BlocksBeyondTheStars.Tools steps <savesRoot> <world> [player]  When each story step was through, in time played");
     Console.WriteLine("  BlocksBeyondTheStars.Tools backup <savesRoot> <world>  Create a consistent world backup");
     Console.WriteLine("  BlocksBeyondTheStars.Tools export-pack <savesRoot> <world> <outFile>          Export admin content pack");
     Console.WriteLine("  BlocksBeyondTheStars.Tools import-pack <savesRoot> <world> <inFile> [dataDir]  Import & validate a content pack");
@@ -165,6 +170,19 @@ static int WorldInfo(string savesRoot, string world)
     }
 
     return 0;
+}
+
+static int StepTimes(string savesRoot, string world, string? player)
+{
+    var paths = new SaveGamePaths(savesRoot, world);
+    if (!WorldRepositoryFactory.IsPostgreSql(ToolConfig(savesRoot, world)) && !File.Exists(paths.DatabaseFile))
+    {
+        Console.Error.WriteLine($"No world database at {paths.DatabaseFile}");
+        return 1;
+    }
+
+    using var repo = OpenToolRepository(savesRoot, world);
+    return BlocksBeyondTheStars.Tools.StepTimesTool.Run(repo, player, Console.Out);
 }
 
 static int Backup(string savesRoot, string world)

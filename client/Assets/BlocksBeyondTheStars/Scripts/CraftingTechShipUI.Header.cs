@@ -329,9 +329,14 @@ namespace BlocksBeyondTheStars.Client
                 // materials, the card status's own test. #3104: the Blueprints strip carries a search like the Crafting tab's;
                 // its knowledge balance and data fragments live in the list header (BuildTechList).
                 AddSearchBox(p, ListX, StripY, 470, StripH);
+                if (!FilterOffered)
+                {
+                    return;
+                }
+
                 string toggle = _mode == Mode.Tech ? L("ui.tech.researchable_now") : L("ui.craft.craftable_now");
                 var t = UiKit.AddButton(p, ListX + 488f, StripY, 300, StripH, (_craftableOnly ? "[x] " : "[ ] ") + toggle,
-                    () => { _craftableOnly = !_craftableOnly; BuildHeader(); RebuildList(); });
+                    ToggleFilter);
                 if (_craftableOnly)
                 {
                     t.GetComponent<Image>().color = UiKit.Cyan;

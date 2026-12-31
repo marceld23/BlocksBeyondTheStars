@@ -27,6 +27,30 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — ✅ 2026-12-31 (PR #4889; server + Shared + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
+
+Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-give-never-lock.md). How: [GUIDED_PATH.md](docs/developer/GUIDED_PATH.md).
+
+- ✅ **The foundation (#4866–#4868).** `data/guided_path.json` gives every blueprint exactly one place; `GuidedPathPlanner` is the one plan of parts for menu, screen and tips; the setting
+  (guided or free) belongs to the player, the world only gives the default (on in Adventure). Older clients are free players. The save notes when each story step was through; `BlocksBeyondTheStars.Tools steps` prints it.
+- ✅ **Nickel and neodymium ore at the ship's trade console (#4865)**, and "where to find it" names the console before the traders.
+- ✅ **The menu tells the truth, for everybody (#4861–#4863).** A card's badge names the first real reason (blueprint, factory, materials, station, room); page, filter
+  and folded groups stay for the session; recipes and items of hidden blueprints stay out of lists, search and Codex.
+- ✅ **VEGA names something useful, for everybody (#4864).** Her tips follow running steps and missions, then better gear, then a short list in `data/categories.json`; else she is silent.
+- ✅ **The question and the switch (#4868).** VEGA asks behind the training question; the Journal has "My path: guided / free"; older saves hear about it once.
+- ✅ **My path in Crafting, Blueprints and Ship (#4869)**, the parts of the current step on the screen (#4870), and tips, courses, toasts and the next goal that stay on the path (#4871).
+- ✅ **The story hands out what it needs (#4872–#4875).** On the guided path a chapter brings its blueprints, VEGA's jobs in the workshop, for the radar and for the jump engine start by themselves, one at a time,
+  a finished section pays a reward instead of knowledge, somebody stuck in the training still gets the story, and the crystal workshop opens a job at a time.
+- ✅ **VEGA's projects, for everybody (#4876–#4881).** Five side stories in the Journal lead step by step to a bio lab, a ship of one's own, a station, the matter forge and bionics, and
+  give the blueprints on the way (`data/stories/quests`). A step of a side pack can give blueprints and items; what does not fit waits. Also new for everybody: a refused ship says why, and
+  blocks and doors set on a station from outside count for "build something".
+- ✅ **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, and on a slow graphics card fewer 3D pixels from the next start on. Measured on a Radeon 780M (1920 × 1080, view distance 8):
+  outdoors 48.3 → 31.9 ms of GPU time a frame, and another 7.8 ms less at a 3D resolution of 75 %. High, Low, Potato and the browser stay as they are. A shader version of its own was built, measured and dropped.
+- ⬜ **A play test with real beginners:** does the first hour answer "what do I build now?" (GUIDED_PATH.md).
+- ⬜ **A look by eye:** the My path pages, the card on the screen, the badges; Medium in motion (edges without multisampling, the end of the shadows at 50 m, leaf clusters to tufts at 12–18 m).
+- ⬜ **Small leftover:** two tasks that run side by side and need the same material each count the same pieces.
+
+---
 ### 🔒 AI backend without orjson — Dependabot alerts #58–#60 (critical, high, medium) — 2026-12-31 (lock file only)
 
 - ✅ `ai-backend/uv.lock`: `langsmith` 0.8.18 → 0.18.5 and `langgraph-sdk` 0.4.12 → 0.4.17. Both now use `meteorjson`, the fork by Trail of Bits, so orjson 3.11.9 leaves the lock.

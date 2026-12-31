@@ -117,6 +117,8 @@ public sealed class OreSourcesTests
     {
         SourceKinds Of(string item) => Content.Sources.Of(item).Kinds;
         Assert.True(Of("titanium_ore").HasFlag(SourceKinds.Traders));    // market.json
+        Assert.All(new[] { "titanium_ore", "nickel_ore", "neodymium_ore" }, ore => Assert.True(Of(ore).HasFlag(SourceKinds.ShipConsole), ore)); // #4865
+        Assert.False(Of("cobalt_ore").HasFlag(SourceKinds.ShipConsole));
         Assert.True(Of("titanium_plate").HasFlag(SourceKinds.Wrecks));   // space_salvage.json
         Assert.True(Of("guardian_plate").HasFlag(SourceKinds.Machines)); // enemies.json
         Assert.True(Of("robber_cloth").HasFlag(SourceKinds.Robbers));

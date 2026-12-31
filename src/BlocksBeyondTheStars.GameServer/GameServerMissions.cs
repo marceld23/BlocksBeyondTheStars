@@ -438,6 +438,7 @@ public sealed partial class GameServer
         completed.Credits = creditsPaid; // #4239: the "complete" toast names the credits
         Send(session, completed);
         OnAchievementMissionCompleted(session); // "Helping Hand" / "Quartermaster's Friend" (#1102)
+        WorkHandedIn(session, missionId); // #4875: before the bridge, whose next step would ask for research
         RaiseGameEvent(session, GameEventKeys.MissionTurnedIn, missionId); // #2465: the mission bridge
         if (IsBoardMissionId(missionId) && !IsShipBoardMission(missionId)) // #3087: nobody at the ship's board to call
         {

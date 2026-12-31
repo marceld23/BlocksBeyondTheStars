@@ -33,7 +33,7 @@ namespace BlocksBeyondTheStars.Client
     /// (at a chosen place instead, PerfProbe.Spot.cs), <c>-perfSweep [list]</c>
     /// and <c>-perfSweepRounds &lt;n&gt;</c> (at that spot, each cost-bearing part off and on again in one run, PerfProbe.Sweep.cs),
     /// <c>-lookOff a,b</c> (the whole run without these parts of the look, <see cref="LookProbe"/>),
-    /// <c>-perfPreset &lt;name&gt;</c>, <c>-perfVd &lt;n&gt;</c>, and <c>-perfFeature "ssao=off|half|full,depth=off,
+    /// <c>-perfPreset &lt;name&gt;</c>, <c>-perfVd &lt;n&gt;</c>, <c>-perfSize 1920x1080</c> (the window, <see cref="ProbeWindow"/>), and <c>-perfFeature "ssao=off|half|full,depth=off,
     /// smaa=off,scatter=off,softdist=off,shadowmap=2048,shadowdist=40"</c> (isolate one preset feature's cost — see #374;
     /// <c>softdist=off</c> drops the soft-distance blur of #3462).
     /// The numbers are a coarse CPU/GC baseline (wall-clock frame times), not a GPU profile — for the deep
@@ -113,7 +113,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (string.Equals(a, "-perfVd", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[i + 1], out var v))
                 {
-                    vd = Mathf.Clamp(v, 1, 8);
+                    vd = Mathf.Clamp(v, 1, 16); // as far as the settings row goes; a browser tab below stays at 8
                 }
                 else if (string.Equals(a, "-perfOut", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
@@ -209,9 +209,21 @@ namespace BlocksBeyondTheStars.Client
             // Optional settings overrides for comparable runs. Snapshot the real settings file first and
             // restore it on exit — AppShell may persist settings mid-run, and the probe must never change
             // what the player actually configured.
-            if (!string.IsNullOrEmpty(_presetOverride) || _vdOverride > 0)
+            var size = ProbeWindow.SizeFrom(Environment.GetCommandLineArgs(), out bool sizeGiven);
+            if (sizeGiven && size == null)
+            {
+                Debug.LogWarning($"[PerfProbe] {ProbeWindow.Flag} needs a size like 1920x1080 — ignored.");
+            }
+
+            if (!string.IsNullOrEmpty(_presetOverride) || _vdOverride > 0 || size != null)
             {
                 BackupSettingsFile();
+                if (size != null)
+                {
+                    (shell.Settings.WindowedWidth, shell.Settings.WindowedHeight) = size.Value;
+                    shell.Settings.Window = WindowMode.Windowed;
+                }
+
                 if (!string.IsNullOrEmpty(_presetOverride)
                     && Enum.TryParse<QualityPreset>(_presetOverride, ignoreCase: true, out var qp))
                 {

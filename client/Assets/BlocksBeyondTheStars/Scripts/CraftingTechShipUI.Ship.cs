@@ -31,6 +31,11 @@ namespace BlocksBeyondTheStars.Client
                 return BuildHullPaintList();
             }
 
+            if (ShowsPathPage)
+            {
+                return BuildPathPage(0f); // #4869
+            }
+
             if (_category == "all" || _category == "fleet")
             {
                 foreach (var s in Game.OwnedShips)
@@ -42,70 +47,59 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            float top = y;
+            var why = SearchReasons();
             string kind = ModuleKind(); // #3109: a module kind picked in the sidebar narrows the list
-            if (_category == "all" || _category == "modules" || kind != null)
+            if (ListsAll || _category == "modules" || kind != null)
             {
                 if (_category == "modules")
                 {
-                    y = AddFitSummary(y); // what the active ship carries + the one-of-each rule (#1268)
+                    top = y = AddFitSummary(y); // what the active ship carries + the one-of-each rule (#1268)
                 }
 
-                // Same reachability ordering as the craft list (#826): buildable → materials missing →
-                // blueprint locked, simpler modules first inside each tier. Fitted modules come first —
-                // the tab used to be a pure build catalogue that showed "Craftable" for a module already
-                // aboard, with a Build button the server then refused (#1268).
-                // #4433: a built-in module only comes with its ship — listed only on the ship that carries it.
-                var modules = Game.Content.ShipModules.Values.Where(m => !m.Mandatory && (!m.BuiltIn || ModuleFitted(m)))
-                    .OrderByDescending(ModuleFitted)
-                    .ThenBy(m => ReachTier(m.RequiredBlueprint, m.BuildCost))
-                    .ThenBy(m => m.BuildCost.Count)
-                    .ThenBy(m => Game.Content.MaxInputDepth(m.BuildCost))
-                    .ThenBy(m => m.BuildCost.Sum(c => c.Count));
-                foreach (var m in modules)
+                y = ModuleCards(kind, why, y);
+            }
+
+            if (ListsAll || _category == "build")
+            {
+                foreach (var s in Game.Content.Ships.Values.Where(s => !string.IsNullOrEmpty(s.RequiredBlueprint)
+                    && MatchesSearchIn(L($"ship.{s.Key}.name"), Cats.OfShip(s.Key)) && (!FilterOn || BadgeOf(s) == CardBadge.Ready)))
                 {
-                    if ((kind != null && !Cats.OfModule(m.Key).Contains(kind))
-                        || !MatchesSearchIn(L($"module.{m.Key}.name"), Cats.OfModule(m.Key))) // #3107: or its kind
-                    {
-                        continue;
-                    }
-
-                    bool fitted = ModuleFitted(m);
-                    bool can = FreeCrafting() || (HasAll(m.BuildCost) && BlueprintOk(m.RequiredBlueprint));
-                    if (_craftableOnly && !can && !fitted)
-                    {
-                        continue;
-                    }
-
-                    string badge = fitted ? L("ui.ship.installed") : can ? L("ui.craft.ready") : L("ui.craft.blocked");
-                    var badgeColor = fitted ? UiKit.Cyan : can ? UiKit.Ok : new Color(1f, 0.5f, 0.5f);
-                    AddCard(y, L($"module.{m.Key}.name"), "cat_modules", badge, badgeColor,
-                        "mod:" + m.Key, () => { _selected = "mod:" + m.Key; RebuildDetail(); }, contentKey: m.Key);
-                    y += 88f;
+                    y = ShipTypeCard(s, WithReason(BadgeLook(BadgeOf(s)), why(s.RequiredBlueprint)), y);
                 }
             }
 
-            if (_category == "all" || _category == "build")
+            if (FilterOn && y <= top && _category != "fleet")
             {
-                foreach (var s in Game.Content.Ships.Values.Where(s => !string.IsNullOrEmpty(s.RequiredBlueprint)))
-                {
-                    if (!MatchesSearchIn(L($"ship.{s.Key}.name"), Cats.OfShip(s.Key)))
-                    {
-                        continue;
-                    }
-
-                    bool can = FreeCrafting() || (HasAll(s.CraftCost) && BlueprintOk(s.RequiredBlueprint));
-                    if (_craftableOnly && !can)
-                    {
-                        continue;
-                    }
-
-                    AddCard(y, L($"ship.{s.Key}.name"), "cat_buildship", can ? L("ui.craft.ready") : L("ui.craft.blocked"),
-                        can ? UiKit.Ok : new Color(1f, 0.5f, 0.5f), "newship:" + s.Key, () => { _selected = "newship:" + s.Key; RebuildDetail(); });
-                    y += 88f;
-                }
+                y = EmptyPageLine(y); // #4862: say why there is nothing
             }
 
             return CrossTabSection(y); // #3182: what the search finds in the Crafting and Blueprints tabs
+        }
+
+        /// <summary>The module cards of the Ship tab's list; <paramref name="kind"/> narrows them to a module kind.</summary>
+        private float ModuleCards(string kind, System.Func<string, PathReason> why, float y)
+        {
+            // Same reachability ordering as the craft list (#826): buildable → materials missing →
+            // blueprint locked, simpler modules first inside each tier. Fitted modules come first —
+            // the tab used to be a pure build catalogue that showed "Craftable" for a module already
+            // aboard, with a Build button the server then refused (#1268).
+            // #4433: a built-in module only comes with its ship — listed only on the ship that carries it.
+            var modules = Game.Content.ShipModules.Values.Where(m => !m.Mandatory && (!m.BuiltIn || ModuleFitted(m)))
+                .Where(m => (kind == null || Cats.OfModule(m.Key).Contains(kind))
+                            && MatchesSearchIn(L($"module.{m.Key}.name"), Cats.OfModule(m.Key)) // #3107: or its kind
+                            && (!FilterOn || ModuleFitted(m) || BadgeOf(m) == CardBadge.Ready))
+                .OrderByDescending(ModuleFitted)
+                .ThenBy(m => ReachTier(m.RequiredBlueprint, m.BuildCost))
+                .ThenBy(m => m.BuildCost.Count)
+                .ThenBy(m => Game.Content.MaxInputDepth(m.BuildCost))
+                .ThenBy(m => m.BuildCost.Sum(c => c.Count));
+            foreach (var m in modules)
+            {
+                y = ModuleCard(m, ModuleFitted(m) ? ModuleStatus(m) : WithReason(ModuleStatus(m), why(m.RequiredBlueprint)), y);
+            }
+
+            return y;
         }
 
         /// <summary>Whether the ACTIVE ship carries this module (the combat status streams its fit).</summary>
@@ -377,9 +371,11 @@ namespace BlocksBeyondTheStars.Client
                     return y;
                 }
 
-                // #4433/#4434: a built-in module is never built; an afterburner is no use in a ship without a boost.
+                // #4433/#4434: a built-in module is never built; an afterburner is no use in a ship without a boost, and a lower
+                // tier none beside the better one (#4861). The words are the card's.
+                var badge = BadgeOf(m);
                 string unbuildable = m.BuiltIn ? "ui.ship.built_in"
-                    : Game.ShipCombat != null && Game.ShipCombat.NoBoost && ShipManeuverRules.BoostOnly(m) ? "ui.ship.no_boost_module"
+                    : badge is CardBadge.NoBoost or CardBadge.BetterFitted ? CraftGate.BadgeKey(badge)
                     : null;
                 if (unbuildable != null)
                 {

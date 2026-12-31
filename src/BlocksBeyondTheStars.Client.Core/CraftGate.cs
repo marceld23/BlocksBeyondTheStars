@@ -37,6 +37,32 @@ namespace BlocksBeyondTheStars.Client
         NeedStation = 7,
     }
 
+    /// <summary>What a card of the production menus says (#4861): ready, or the first thing that is really in the way.</summary>
+    public enum CardBadge
+    {
+        Ready = 0,
+
+        /// <summary>The blueprint is missing. Named first: until then material and stations do not matter.</summary>
+        NeedBlueprint = 1,
+
+        /// <summary>Only a terminal of a found factory makes it, and none is in reach.</summary>
+        OnlyAtFactory = 2,
+
+        NeedMaterials = 3,
+
+        /// <summary>The station — for a ship module the ship's workshop — is out of reach.</summary>
+        NeedStation = 4,
+
+        /// <summary>The result does not fit into the backpack.</summary>
+        NoRoom = 5,
+
+        /// <summary>A ship module: the ship carries a higher tier that does its job.</summary>
+        BetterFitted = 6,
+
+        /// <summary>A ship module that only feeds the boost, for a ship without one.</summary>
+        NoBoost = 7,
+    }
+
     /// <summary>
     /// What the crafting gate reads about the player right now: plain values from the last server updates, plus two
     /// answers only the Unity side can give (the factory terminal in reach, the station set). The menu passes those as
@@ -94,6 +120,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>True when the server says a crafting station is usable right now (hand: always).</summary>
         public Func<CraftingStation, bool> StationAvailable { get; }
+
+        /// <summary>The same player with another hold: the guided path counts the one it remembers (<see cref="PathHold"/>).</summary>
+        public CraftGateInput WithCargo(NetItemStack[] cargo) => new CraftGateInput(Content, Creative, UnlockedBlueprints, Personal, cargo,
+            Equipment, Aboard, PersonalSlots, CargoSlots, FactoryAway, StationAvailable);
     }
 
     /// <summary>
@@ -241,6 +271,72 @@ namespace BlocksBeyondTheStars.Client
             return HasAll(cost, input) ? 0 : 1;
         }
 
+        /// <summary>#4861: the badge of a recipe's card. The order is the list's (<see cref="ReachTier"/>), not that of
+        /// <see cref="Check"/>: a factory recipe says "only at a factory" before it sends anybody out for material. It is
+        /// <see cref="CardBadge.Ready"/> exactly when the craft button is live.</summary>
+        public static CardBadge BadgeOf(RecipeDefinition r, in CraftGateInput input)
+        {
+            if (!input.Creative)
+            {
+                bool factory = r.Station == CraftingStation.Factory;
+                var badge = BadgeOf(r.RequiredBlueprint, r.Inputs, input, factory || input.StationAvailable(r.Station));
+                if (badge != CardBadge.NeedBlueprint && factory && input.FactoryAway(r))
+                {
+                    return CardBadge.OnlyAtFactory;
+                }
+
+                if (badge != CardBadge.Ready)
+                {
+                    return badge;
+                }
+            }
+
+            return ResultFits(r, input) ? CardBadge.Ready : CardBadge.NoRoom;
+        }
+
+        /// <summary>#4861: the badge of a ship module that is not fitted. What the ship has no use for comes first, as on the
+        /// server: that is refused whatever the player brings, in free building too.</summary>
+        public static CardBadge BadgeOf(ShipModuleDefinition module, in CraftGateInput input, bool placeInReach, IEnumerable<string>? fitted, bool noBoost)
+            => NoUse(module, input.Content, fitted, noBoost) ?? BadgeOf(module.RequiredBlueprint, module.BuildCost, input, placeInReach);
+
+        /// <summary>Why the server would refuse a module whatever the player brings; null = it would not. A module that is
+        /// fitted itself reads <see cref="CardBadge.BetterFitted"/> too: ask for one that is not.</summary>
+        public static CardBadge? NoUse(ShipModuleDefinition module, GameContent content, IEnumerable<string>? fitted, bool noBoost)
+            => noBoost && ShipManeuverRules.BoostOnly(module) ? CardBadge.NoBoost
+                : TuningGarageScreen.IsFitted(content, module.Key, fitted) ? CardBadge.BetterFitted
+                : (CardBadge?)null;
+
+        /// <summary>#4861: the badge of a ship type's card, and of a module the ship has use for.</summary>
+        /// <param name="placeInReach">Whether the player is where it is built (a module: aboard, at the ship's workshop). That
+        /// counts in free building too, as on the server.</param>
+        public static CardBadge BadgeOf(string? blueprint, IEnumerable<ItemAmount> cost, in CraftGateInput input, bool placeInReach = true)
+        {
+            if (input.Creative)
+            {
+                return placeInReach ? CardBadge.Ready : CardBadge.NeedStation;
+            }
+
+            if (!BlueprintOk(blueprint, input))
+            {
+                return CardBadge.NeedBlueprint;
+            }
+
+            return !HasAll(cost, input) ? CardBadge.NeedMaterials : placeInReach ? CardBadge.Ready : CardBadge.NeedStation;
+        }
+
+        /// <summary>The locale key of a badge.</summary>
+        public static string BadgeKey(CardBadge badge) => badge switch
+        {
+            CardBadge.NeedBlueprint => "ui.craft.badge_blueprint",
+            CardBadge.OnlyAtFactory => "ui.craft.badge_factory",
+            CardBadge.NeedMaterials => "ui.craft.blocked",
+            CardBadge.NeedStation => "ui.craft.badge_station",
+            CardBadge.NoRoom => "ui.craft.badge_room",
+            CardBadge.BetterFitted => "srv.module.superseded",
+            CardBadge.NoBoost => "ui.ship.no_boost_module",
+            _ => "ui.craft.ready",
+        };
+
         /// <summary>True when no blueprint is required or the player has researched it.</summary>
         public static bool BlueprintOk(string? bp, in CraftGateInput input)
             => string.IsNullOrEmpty(bp) || input.UnlockedBlueprints.Contains(bp);
@@ -326,31 +422,14 @@ namespace BlocksBeyondTheStars.Client
             return (null, 1);
         }
 
-        /// <summary>The recipe an ingredient's breakdown shows: one a beginner can follow, so without a blueprint and not a
-        /// factory's or a market's. Of those the item's own recipe (its key is the item's: polymer from the workshop, not from
-        /// oil), then the first that needs no pumped liquid, then the first at all: water is melted snow, not filtered mud. An
-        /// item without such a recipe shows the one it is taken apart by (<see cref="DisassembleRecipe"/>, which follows the
-        /// server and stays as it is).</summary>
+        /// <summary>The recipe an ingredient's breakdown shows: the one a beginner can follow
+        /// (<see cref="GuidedPathPlanner.EasyRecipeFor"/>, the same choice the guided path makes). An item without such a
+        /// recipe shows the one it is taken apart by (<see cref="DisassembleRecipe"/>, which follows the server and stays as
+        /// it is).</summary>
         public static (RecipeDefinition?, int) BreakdownRecipe(string item, GameContent content)
-        {
-            var easy = content.Recipes.Values.Where(r => string.IsNullOrEmpty(r.RequiredBlueprint)
-                && r.Station is not (CraftingStation.Factory or CraftingStation.Market)).ToList();
-            foreach (var among in new[]
-                     {
-                         easy.Where(r => r.Key == item),
-                         easy.Where(r => !r.Inputs.Any(i => content.Sources.Of(i.Item).Liquid != null)),
-                         easy,
-                     })
-            {
-                var (recipe, perCraft) = DisassembleRecipe(item, among);
-                if (recipe != null)
-                {
-                    return (recipe, perCraft);
-                }
-            }
-
-            return DisassembleRecipe(item, content.Recipes.Values);
-        }
+            => content.PathPlanner.EasyRecipeFor(item) is { } easy
+                ? DisassembleRecipe(item, new[] { easy })
+                : DisassembleRecipe(item, content.Recipes.Values);
 
         /// <summary>Mutable copy of an inventory snapshot for the fit dry-run (occupied slots only).</summary>
         private sealed class SimStack

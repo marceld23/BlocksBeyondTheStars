@@ -810,7 +810,10 @@ separate unlock; admins can still disable it through server world rules.
   **Crafting** list puts what you can craft right now on top, then the recipes that only lack materials, then the
   factory recipes with no terminal in reach, then the locked ones — each group **A–Z in your game language** (Ä next
   to A in German, not after Z); its **"Craftable now"** toggle (*Jetzt baubar*) keeps only the top group, which is
-  then simply alphabetical. Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
+  then simply alphabetical. The **badge** on a card names the first thing in the way: *Blueprint missing*, *Only at a factory terminal*,
+  materials, *Station out of reach*, *Backpack full* — or that you can make it now. The menu remembers the page, the filter and the
+  folded groups of each tab while you play. In a blueprint's details the blueprints it builds on are buttons that take you there.
+  Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
   (workbench, forge, …), Blueprints to your ship's **cockpit**, Ship to the **workshop module** aboard. The **gate row**
   above the list names the block you need (with its icon), how far away the nearest one is and in which
   direction; **Show** marks it on your compass, **Craft one →** jumps to its recipe when you don't own one yet.
@@ -868,7 +871,8 @@ separate unlock; admins can still disable it through server world rules.
   window loses focus** — opens the pause menu when you switch to another window (not while another menu, the chat,
   the death screen or a cutscene is up — the same moments in which Esc does not open it).
 - **Graphics → 3D resolution** (desktop): draws the world at 50–100 % of the screen's resolution and sharpens it; the
-  menus and the HUD stay crisp. Lower runs faster.
+  menus and the HUD stay crisp. Lower runs faster. On a slow graphics card the game may lower it by itself (see *Quality preset*); the
+  row then shows both values, such as **100 % (automatic: 75 %)**, and as soon as you move it, it is yours.
 - **Accessibility:** **Story text size** and a **dark box behind story text** for the cutscene and story lines (the
   size also applies to the speaker's box, the reading frame, banners and the credits; title cards keep theirs);
   **Colour vision** (*Standard · Red-green weakness · Blue-yellow weakness*) changes the signal colours for "good" and
@@ -895,9 +899,12 @@ separate unlock; admins can still disable it through server world rules.
   above Low). **High** comes only after
   the game has measured about half a minute of real play on Medium with room to spare. It then switches at the **next start**,
   never while you play. A laptop running on battery does not step up.
+- **Medium on a slow graphics card:** if that half minute of play on Medium was too slow, the game keeps Medium and draws the 3D world with
+  a little fewer pixels from the **next start** on (85, 75 or 65 %); menus and texts stay sharp. When there is room again, it goes back up. It
+  does so only while the game chose the preset itself and you have not touched **3D resolution**.
 - **Your choice wins:** once you pick a preset yourself, the game never changes it again. A game you already had keeps
   the preset it had before this update.
-- **When the world runs slowly** (well under 25 frames per second for half a minute), a short note says that a lower
+- **When the world runs slowly** (well under 25 frames per second for half a minute), a short note says that a lower 3D resolution, a lower
   preset or a shorter view distance helps. It shows once per session and changes nothing by itself.
 
 ### View distance and far view (Settings → Graphics)
@@ -1059,7 +1066,7 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   switching this applies as the world streams in.)
 - **Soft particles**: dust, mist and smoke no longer cut a hard line into the ground (Medium and up).
 - **Soft distance** (only on worlds with air): far away, inside the haze, the block textures soften a little toward
-  their colour, so the distant landscape stops flickering when you move. On **Medium** and up (not in the browser) the
+  their colour, so the distant landscape stops flickering when you move. On **High** (not in the browser) the
   far landscape beyond the loaded blocks also gets a very slight blur — the mountains read as far away; the blocks
   around you are never blurred. Both follow the world's clear-weather view, so a storm, the night or fog still haze the
   view in but do not smear your buildings closer by. **Settings → Graphics → Soft distance** switches **both** off (your
@@ -1169,9 +1176,8 @@ frame rate and never changes a world's own colours or how the game plays.
   Natural rock, soil and grass show **terrain steps** — broken edges and set-back walls that run through several blocks,
   with the same bright, cut edges as whole blocks. Only nature's own ground gets them: a block you placed stays a plain cube, and so does the rock around a
   tunnel or a room you **dug out yourself** — walls you cut out of a mountain stay flat (in old worlds too).
-  The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
-  the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
-  clouds. On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
+  **High** reaches farther than Medium and adds ten more low clouds; and only on High the view focuses on what is in the middle of the
+  picture, and the background well behind it goes soft (a look into the distance stays sharp; off with **Reduced effects**). On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
   look like a stack of blocks.
 - **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; by day the air
   around you is clear and the land behind it lies in cooler, paler layers; behind the last land stand soft mountain
@@ -2754,6 +2760,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     for and that ruins or wrecks are nearby wait until part 5 is done, rock too hard for your drill until part 3 — and
     then come the next time it happens (the next crystal, the next ruin, the next hard rock). Without the training
     (switched off, skipped or finished) VEGA tells them right away as before.
+  - **VEGA's tips about making things** ("You can make this now", "this ore is what you are short of") name something you have a use
+    for: first what a running task or an accepted mission needs, then a better drill, weapon or protection, then a short list
+    of useful things. When there is nothing worth a word, she says nothing. On the guided path all of these tips stay with your
+    current task and the gear for this part of the story.
   - A game version from before the new tutorial still follows the nine old lessons on a new server.
 - **Short courses (after the basic training — or after skipping it, and on a *Short courses only* world):** deeper
   lessons you choose yourself — VEGA offers one when it fits what you are doing (at most one offer every minute and a half, never during the basic training), and the Journal lists them
@@ -5190,8 +5200,8 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     **visiting trader ship** on some visits. Buying it takes the place of the research **materials** only: you still
     need enough **knowledge** and the **blueprints before it** (until then the row says *Not yet*), but not your
     cockpit — the blueprint is yours right there. Knowledge itself can never be bought.
-  - **Your ship's trade console** sells a little iron, titanium and lead ore — a bit dearer than a vendor — and buys
-    ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
+  - **Your ship's trade console** sells a little iron, titanium, lead, nickel and neodymium ore — a bit dearer than a
+    vendor — and buys ores for half their value, so you can always turn ore into credits and get your first titanium. The **ore
     exchange** of a mining station and the **data exchange** of a research station keep a large stock of their goods,
     so their prices hardly move.
   - In **Creative** buying costs nothing, and selling is switched off: every price reads **0 Cr**, you can buy with
@@ -5253,6 +5263,38 @@ called **stories**:
 - **Stuck?** VEGA says the hint for a task again when you make no progress for about ten minutes.
 - **Show all objectives** (Character tab, also in the pause menu's Settings under Display & HUD): up to three goals — one per story —
   instead of one; the extra lines hide while you type in the chat.
+
+### The guided path: one thing after the other
+
+Blocks Beyond the Stars has about 150 blueprints and more than 500 things to make. If that is a lot at once, let VEGA lead you.
+**The guided path** shows you one task at a time and exactly the parts you need for it. **Nothing is locked:** everything else
+stays one page away, and you may research, build and visit whatever you like at any time.
+
+- **Switching it on or off:** at the very first start, right after the question about the training, VEGA asks "Shall I always show you
+  the next thing to build?". Without an answer it is on in an **Adventure** world and off in the other modes; "I know the game"
+  leaves it off. You can change it at any time: **menu → Logbook → Journal → The VEGA Protocol**, the button **My path: guided / My path: free** (also on the
+  page of the basic training). Each player decides for themselves, also in multiplayer, and nobody loses anything. In a world you
+  played before, VEGA mentions the button once.
+- **My path** is the first page of *Crafting*, *Blueprints* and *Ship*:
+  - **Now** — your task, the thing it asks for, and below it every part that is still missing, in the order in which you make
+    them, with *have / need*. The raw materials stand in one line under it.
+  - **Helpful** — good gear for this part of the story. A suggestion, not a duty.
+  - **Build** — everything you can make with what you already know: walls, lamps, doors, furniture. Sorted by category. In *Blueprints*
+    this page is called **Researched** and holds what you know already.
+  - **Later** — everything else. Each card says when it comes to you by itself ("Comes in chapter 5"), and how you can have it
+    sooner ("Or research it: from 45 knowledge").
+  - **All** — the whole menu, as without the path.
+- **VEGA gives you blueprints.** What the story needs next she hands over herself: the **titanium drill**, the **radar array** and the
+  **jump generator**. You need no knowledge points for them. Your knowledge is there for everything you *want* to have.
+- **Story tasks wait for you.** The mission around such a blueprint does not end when the chapter moves on. When you have done it, you get
+  a **reward** that helps with the next one.
+- **VEGA's projects** come one after the other between the story's tasks, each with its blueprints as a gift: a **bio lab**, a **ship of your
+  own**, the **crystal workshop**, a **station**, the **matter forge** and **bionics**. No time for one? VEGA offers to leave it for
+  now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path. The
+  crystal workshop stands in the Journal with VEGA's short courses.
+- **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
+  which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
+  takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.
 
 ### Story: how VEGA's story starts
 - **The prologue** is the first thing you see in a new world with VEGA's story: you wake in the pilot's seat of a small

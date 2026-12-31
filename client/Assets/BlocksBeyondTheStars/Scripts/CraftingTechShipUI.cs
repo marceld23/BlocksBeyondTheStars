@@ -44,12 +44,6 @@ namespace BlocksBeyondTheStars.Client
         private string _selected = string.Empty;
         private string _search = string.Empty;
 
-        // Celebration state (craft/unlock juice): the card with this content key pulses until the
-        // deadline and a floating label announces the result. Fed by CraftCompleted + the
-        // unlocked-blueprints diff in Update.
-        private string _celebrateKey;
-        private float _celebrateUntil;
-        private System.Collections.Generic.HashSet<string> _knownBlueprints;
         private bool _craftHooked;
         private bool _craftableOnly;
         private int _lastDataHash = -1;
@@ -89,16 +83,20 @@ namespace BlocksBeyondTheStars.Client
             _shipPreview?.SetActive(false); // re-enabled by the paint detail pane when that category is shown
             // The Inventory tab has no "all" page (its pages are Backpack / Suit / Cargo hold / Samples) — landing on "all"
             // showed an orphaned card list without the grid or the stow button, so it opens on the backpack.
-            _category = !string.IsNullOrEmpty(_pendingCategory) ? _pendingCategory
-                : mode == Mode.Inventory ? "personal" : "all";
+            _category = !string.IsNullOrEmpty(_pendingCategory) ? _pendingCategory : StartPage(mode);
             _pendingCategory = null;
             _selected = string.Empty;
             _search = string.Empty;
-            _craftableOnly = false;
+            _craftableOnly = IsProduction(mode) && _choices.Filter(mode.ToString()); // #4862: as the player left it
             _invFilter = string.Empty;
             _invSort = 0;
             _lastDataHash = -1;
             _listPage = _detailPage = null; // a fresh open / tab switch always scrolls both panes to the top
+            if (!_canvas.enabled && ActivePath != null)
+            {
+                Celebration.Rebaseline(); // #4869: what VEGA handed over meanwhile is no unlock
+            }
+
             _canvas.enabled = true;
             BuildHeader();
             RebuildSidebar();
@@ -217,7 +215,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (!_craftHooked && Game.Network != null)
             {
-                Game.Network.CraftCompleted += OnCraftResult;
+                Game.Network.CraftCompleted += Celebration.OnCraftResult;
                 _craftHooked = true;
             }
 
@@ -240,7 +238,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            DetectBlueprintUnlocks();
+            Celebration.DetectBlueprintUnlocks();
 
             // Item↔slot signature so a pure quick-bar swap (count + length unchanged) still triggers a rebuild
             // (B58). Manual unchecked loop — LINQ Sum on large hash products would overflow.
@@ -275,7 +273,7 @@ namespace BlocksBeyondTheStars.Client
                     // changed every few seconds and rebuilt the open Inventory tab under the cursor — the item
                     // beneath a half-confirmed "throw away" click silently became a different one. The footer
                     // message refreshes in place instead (see Update).
-                    + (Game.InSpace ? 7777 : 0)
+                    + (Game.InSpace ? 7777 : 0) + PathHash() // #4863, #4869
                     // Aboard / ship-interior state drives the Map tab dimming + travel-button gating, so a change
                     // (board/leave the ship with the menu open) must rebuild the header + map buttons.
                     + (Game.Aboard ? 8887 : 0) + (Game.LoadingPlanetType?.GetHashCode() ?? 0)
@@ -385,168 +383,13 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Craft success → the crafted item's card pulses + a "+ item" label floats up (the
-        /// failure path already reads via the feedback line + error tone).</summary>
-        private void OnCraftResult(BlocksBeyondTheStars.Networking.Messages.CraftResult m)
-        {
-            if (!m.Success || Game?.Content == null
-                || !Game.Content.Recipes.TryGetValue(m.RecipeKey ?? string.Empty, out var recipe))
-            {
-                return;
-            }
-
-            var output = recipe.Outputs.FirstOrDefault();
-            if (output == null)
-            {
-                return;
-            }
-
-            // The transmuter gets its own matter-synthesis sting over the generic craft feedback.
-            if (recipe.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Transmuter)
-            {
-                ClientAudio.Instance?.Cue("matter_synth", 0.8f);
-            }
-
-            // A factory craft is a heavy machine stamping out the goods — play the press clunk.
-            if (recipe.Station == BlocksBeyondTheStars.Shared.Definitions.CraftingStation.Factory)
-            {
-                ClientAudio.Instance?.Cue("factory_craft", 0.9f);
-            }
-
-            _celebrateKey = output.Item;
-            _celebrateUntil = Time.unscaledTime + 2.5f;
-            SpawnFloatLabel("+ " + ItemName(output.Item), UiKit.Ok);
-            _lastDataHash = 0; // force a rebuild so the pulsing card attaches
-        }
-
-        /// <summary>Client-side blueprint-unlock detection: the server confirms an unlock only via the
-        /// inventory snapshot (no dedicated message), so diff the unlocked set. The first observation
-        /// just baselines, and a multi-key jump is a join/admin snapshot — neither fires the fanfare.</summary>
-        private void DetectBlueprintUnlocks()
-        {
-            var cur = Game.UnlockedBlueprints;
-            if (cur == null)
-            {
-                return;
-            }
-
-            if (_knownBlueprints == null)
-            {
-                _knownBlueprints = new System.Collections.Generic.HashSet<string>(cur);
-                return;
-            }
-
-            string fresh = null;
-            int freshCount = 0;
-            foreach (var key in cur)
-            {
-                if (!_knownBlueprints.Contains(key))
-                {
-                    fresh = key;
-                    freshCount++;
-                }
-            }
-
-            if (freshCount == 0)
-            {
-                return;
-            }
-
-            _knownBlueprints = new System.Collections.Generic.HashSet<string>(cur);
-            if (freshCount > 1)
-            {
-                return;
-            }
-
-            _celebrateKey = fresh;
-            _celebrateUntil = Time.unscaledTime + 3f;
-            ClientAudio.Instance?.Sting("sting_blueprint", "tech_unlock", 0.8f); // the accent, else the plain unlock chime
-            SpawnFloatLabel(L($"blueprint.{fresh}.name") + " — " + L("ui.tech.unlocked"), UiKit.Cyan);
-            _lastDataHash = 0; // rebuild so the unlocked node pulses + statuses refresh
-        }
-
-        /// <summary>A celebration label that rises from the centre of the menu and fades out.</summary>
-        private void SpawnFloatLabel(string text, Color color)
-        {
-            if (_canvas == null)
-            {
-                return;
-            }
-
-            var t = UiKit.AddText(_canvas.transform, W * 0.5f - 400f, H * 0.42f, 800f, 44f, text, 30,
-                color, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.raycastTarget = false;
-            t.gameObject.AddComponent<FloatLabel>();
-        }
-
-        private sealed class FloatLabel : MonoBehaviour
-        {
-            private const float Life = 1.6f;
-            private float _t;
-            private Text _text;
-
-            private void Awake() => _text = GetComponent<Text>();
-
-            private void Update()
-            {
-                _t += Time.unscaledDeltaTime;
-                transform.localPosition += Vector3.up * (Time.unscaledDeltaTime * 46f);
-                if (_text != null)
-                {
-                    var c = _text.color;
-                    c.a = Mathf.Clamp01(1f - _t / Life);
-                    _text.color = c;
-                }
-
-                if (_t >= Life)
-                {
-                    Destroy(gameObject);
-                }
-            }
-        }
-
-        /// <summary>Pulses a card's background toward a celebratory green-cyan until the deadline.</summary>
-        private sealed class CardPulse : MonoBehaviour
-        {
-            public float Until;
-
-            private Image _img;
-            private Color _base;
-
-            private void Awake()
-            {
-                _img = GetComponent<Image>();
-                if (_img != null)
-                {
-                    _base = _img.color;
-                }
-            }
-
-            private void Update()
-            {
-                if (_img == null || Time.unscaledTime >= Until)
-                {
-                    if (_img != null)
-                    {
-                        _img.color = _base;
-                    }
-
-                    Destroy(this);
-                    return;
-                }
-
-                float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
-                _img.color = Color.Lerp(_base, new Color(0.30f, 0.95f, 0.75f, 0.95f), k * 0.6f);
-            }
-        }
-
         // --- construction ---
 
         private void OnDestroy()
         {
             if (_craftHooked && Game?.Network != null)
             {
-                Game.Network.CraftCompleted -= OnCraftResult;
+                Game.Network.CraftCompleted -= Celebration.OnCraftResult;
             }
 
             // Top-level canvas — destroy it with the component so the menu doesn't linger after teardown.
@@ -641,7 +484,8 @@ namespace BlocksBeyondTheStars.Client
 
         // --- sidebar (categories) ---
 
-        private void RebuildSidebar()
+        /// <param name="selectPicked">The player just picked an entry: the pad stays on it.</param>
+        private void RebuildSidebar(bool selectPicked = false)
         {
             ClearChildren(_sidebar);
             if (WideList)
@@ -669,17 +513,15 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 string k = key;
-                var b = UiKit.AddButton(_sidebar, 0, y, 290, 52, label, () =>
-                {
-                    _category = k;
-                    _selected = string.Empty;
-                    RebuildList();
-                    RebuildDetail();
-                }, SidebarIconName(icon));
+                var b = UiKit.AddButton(_sidebar, 0, y, 290, 52, label, () => PickPage(k), SidebarIconName(icon));
                 ApplySidebarItemIcon(b, icon); // #3103: a category shows a real item (the speeder for Travel & Transport)
                 if (_category == key)
                 {
                     b.GetComponent<Image>().color = UiKit.Cyan;
+                    if (selectPicked)
+                    {
+                        SelectOnBuild(b);
+                    }
                 }
 
                 y += 58f;
@@ -690,7 +532,7 @@ namespace BlocksBeyondTheStars.Client
 
         private List<(string key, string label, string icon)> Categories()
         {
-            var list = new List<(string, string, string)> { ("all", L("ui.craft.cat_all"), "cat_all") };
+            var list = new List<(string, string, string)>(PathPageEntries()) { ("all", L("ui.craft.cat_all"), "cat_all") };
             switch (_mode)
             {
                 case Mode.Crafting:
@@ -702,11 +544,7 @@ namespace BlocksBeyondTheStars.Client
                     list.AddRange(TechCategoryEntries()); // #3104: the same categories, not the raw blueprint field
                     break;
                 case Mode.Ship:
-                    list.Add(("modules", L("ui.ship.cat_modules"), "cat_modules"));
-                    list.AddRange(ModuleKindEntries()); // #3109: the modules by kind, right under "Modules"
-                    list.Add(("fleet", L("ui.ship.cat_fleet"), "cat_fleet"));
-                    list.Add(("build", L("ui.ship.cat_build"), "cat_buildship"));
-                    list.Add(("paint", L("ui.ship.cat_paint"), "cat_suit"));
+                    list.AddRange(ShipPageEntries());
                     break;
                 case Mode.Inventory:
                     list.Clear();

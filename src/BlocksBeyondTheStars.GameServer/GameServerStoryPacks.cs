@@ -551,9 +551,11 @@ public sealed partial class GameServer
     internal static bool StepActive(PlayerSession s, CompiledStep step) => s.State.StepProgress.ContainsKey(step.ProgressKey);
 
     /// <summary>A client without <c>packs1</c> follows only a tutorial's steps with a legacy stage (synthesis §5.7) — and no
-    /// story mission (#2476: it has neither the Journal nor the chip text for one; it keeps the story chip it knows).</summary>
+    /// story mission (#2476: it has neither the Journal nor the chip text for one; it keeps the story chip it knows). VEGA's
+    /// projects exist only for a client that has their texts (<see cref="PackShownTo"/>).</summary>
     internal static bool StepRunsForClient(PlayerSession s, CompiledStep step)
-        => s.SupportsPacks || (!step.Pack.IsTutorial && !step.Pack.IsStoryMissions) || step.LegacyStageId is not null;
+        => PackShownTo(s, step.Pack.Id)
+           && (s.SupportsPacks || (!step.Pack.IsTutorial && !step.Pack.IsStoryMissions) || step.LegacyStageId is not null);
 
     /// <summary>Whether a do step holds up its chapter: every do step of an optional chapter; in a non-optional chapter a
     /// MUST step, and a CORE step until its hint time has passed (then it is an open extra).</summary>
@@ -1007,7 +1009,8 @@ public sealed partial class GameServer
                     continue;
                 }
 
-                if (replay ? StepSpentForReplay(s, step) : StepAlreadyDone(s, step))
+                // A project's step stays done in a replay too: its ship or station stands, and the event never comes twice.
+                if (replay && !IsQuestPack(step.Pack.Id) ? StepSpentForReplay(s, step) : StepAlreadyDone(s, step))
                 {
                     CompleteStep(s, step, silent: true);
                     changed = true;
@@ -1236,8 +1239,13 @@ public sealed partial class GameServer
         var m = MilestonesOf(s);
         bool replay = ChapterReplaying(s, step.Chapter);
         bool first = !StepDoneOrSkipped(s, step);
+        if (first)
+        {
+            NoteStepTime(s, step, skipped: false);
+        }
+
         m.Add(replay ? StoryPackKeys.StepReplay(step.Pack.Id, step.Id) : StoryPackKeys.StepDone(step.Pack.Id, step.Id));
-        if (replay && first)
+        if (replay && (first || IsQuestPack(step.Pack.Id))) // a project left twice still knows what was done (ResumeLeftQuest)
         {
             m.Add(StoryPackKeys.StepDone(step.Pack.Id, step.Id));
         }
@@ -1278,6 +1286,7 @@ public sealed partial class GameServer
                 legacyKey: step.LegacyStageId is { } stage ? StoryLegacy.DoneLineOf(stage) : null);
         }
 
+        GiveStepGifts(s, step); // #4876
         _repo.SavePlayer(s.State);
     }
 
@@ -1287,6 +1296,11 @@ public sealed partial class GameServer
         var m = MilestonesOf(s);
         bool replay = ChapterReplaying(s, step.Chapter);
         bool first = !StepDoneOrSkipped(s, step);
+        if (first)
+        {
+            NoteStepTime(s, step, skipped: true);
+        }
+
         m.Add(replay ? StoryPackKeys.StepReplay(step.Pack.Id, step.Id) : StoryPackKeys.StepSkipped(step.Pack.Id, step.Id));
         if (replay && first)
         {
@@ -1420,6 +1434,7 @@ public sealed partial class GameServer
         {
             if (pack.ChaptersById.TryGetValue(id ?? string.Empty, out var suggested) && suggested.Optional
                 && !(skip && suggested.OfferWhen is not null)
+                && !(pack.IsTutorial && _guidedPathSystem.HoldsCourse(s, suggested.Id))
                 && !ChapterDoneOrSkipped(s, suggested)
                 && !m.Contains(StoryPackKeys.ChapterDeclined(pack.Id, suggested.Id))
                 && !m.Contains(StoryPackKeys.ChapterActive(pack.Id, suggested.Id))
@@ -1441,13 +1456,14 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Stamps the pack done once every non-optional chapter is through. A tutorial writes all nine legacy stage
+    /// <summary>Stamps the pack done once every non-optional chapter is through (<see cref="PackThrough"/>: in a pack without
+    /// one, every chapter the player can have). A tutorial writes all nine legacy stage
     /// keys (an older build then sees a finished onboarding) and an older client hears the old send-off — unless
     /// <paramref name="legacySendOff"/> is off (the silent skip of a "Short courses only" world, #2498: no training, no
     /// send-off).</summary>
     private bool CheckPackDone(PlayerSession s, CompiledPack pack, bool legacySendOff = true)
     {
-        if (PackDone(s, pack) || !pack.Chapters.Where(c => !c.Optional).All(c => ChapterFinished(s, c)))
+        if (PackDone(s, pack) || !PackThrough(s, pack))
         {
             return false;
         }
@@ -1655,7 +1671,7 @@ public sealed partial class GameServer
     private static readonly bool[] ChipChapterPasses = { false, true };
 
     /// <summary>A pack objective for the chip.</summary>
-    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "", string Arg = "");
+    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "", string Arg = "", string ChapterId = "");
 
     /// <summary>The step of a pack that owns the chip: the first active blocking do step of the first running chapter
     /// (non-optional chapters in order first, then optional ones), or null — also while that step waits (#3673,
@@ -1724,7 +1740,7 @@ public sealed partial class GameServer
 
         string source = step.IsMission ? ObjectiveSources.Mission : pack.IsTutorial ? ObjectiveSources.Tutorial : ObjectiveSources.Story;
         s.State.StepProgress.TryGetValue(step.ProgressKey, out int count);
-        return new PackObjective(pack.Id, key, count, step.Required, source, step.Id);
+        return new PackObjective(pack.Id, key, count, step.Required, source, step.Id, ChapterId: step.Chapter.Id);
     }
 
     /// <summary>Rank 3 of the chip order: a tutorial pack's mandatory part ("basic training").</summary>
@@ -1776,6 +1792,7 @@ public sealed partial class GameServer
     /// packs, offers optional chapters and escalates help on the chip steps.</summary>
     private void TickStoryPacksFor(PlayerSession s)
     {
+        CountActivePlay(s); // #4866
         TickPackExtrasFor(s); // #3347/#3350/#3357: pack texts, hidden blueprints, pack systems
         if (PlayerPacks.Count == 0)
         {
@@ -1785,6 +1802,8 @@ public sealed partial class GameServer
         s.Story.StoryPackPlaySeconds += 1.0;
         AdvancePlayer(s, offers: true);
         CatchUpSoundersSkips(s); // #3425: a skipped Sounders step hands over what it would have given — never stranded
+        RecheckQuestSteps(s);
+        HandOverOwedGifts(s);
         foreach (var pack in PlayerPacks)
         {
             HelpWithStep(s, pack, optional: false);
@@ -1803,7 +1822,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (PackHelpWaits(s, pack))
+        if (PackHelpWaits(s, pack, step))
         {
             HoldStepHelp(s, step);
         }
@@ -1861,6 +1880,7 @@ public sealed partial class GameServer
                 || m.Contains(StoryPackKeys.ChapterOffered(pack.Id, ch.Id))
                 || m.Contains(StoryPackKeys.ChapterDeclined(pack.Id, ch.Id))
                 || m.Contains(StoryPackKeys.ChapterActive(pack.Id, ch.Id))
+                || (pack.IsTutorial && _guidedPathSystem.HoldsCourse(s, ch.Id)) // #4871: its time on the guided path comes later
                 || !EvaluateStoryCondition(ch.Requires, s)
                 || !ChapterVisible(s, ch) // #2482: a course the world rules out (combat off, a singleplayer world)
                 || !EvaluateStoryCondition(ch.OfferWhen, s)
@@ -1934,7 +1954,7 @@ public sealed partial class GameServer
 
         if (!esc.OfferSent && offerAfter > 0 && open >= offerAfter
             && (step.Tier == StoryStepTiers.Must || (step.Chapter.Optional && !step.Pack.IsStoryMissions)) // a course step blocks; VEGA's missions never nag
-            && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true))
+            && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true) && !LeavesAsAWhole(s, step))
         {
             esc.OfferSent = true;
             SendSkipOffer(s, step);
@@ -2021,6 +2041,11 @@ public sealed partial class GameServer
 
             SendPackLine(s, step.Pack, StoryNarratorLines.StepMarkedStation, station.Name, waypointId: station.Id);
             return true;
+        }
+
+        if (reveal == StoryRevealProviders.NearestWreck)
+        {
+            return MarkNearestSalvage(s, step);
         }
 
         if (StoryRevealProviders.ArgumentOf(reveal, StoryRevealProviders.StorySystem) is { } storySystem)
@@ -2198,7 +2223,7 @@ public sealed partial class GameServer
         AdvancePlayer(s);
         foreach (var pack in PlayerPacks)
         {
-            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey) && !PackHelpWaits(s, pack))
+            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey) && !PackHelpWaits(s, pack, chip))
             {
                 SpeakStepStart(s, chip);
             }

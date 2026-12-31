@@ -97,6 +97,11 @@ public static class ClientFeatures
     /// <see cref="ShipAiLine.LineArg"/>) — the Unity client announces it. A client without it keeps the chip it always had:
     /// it would show the raw key.</summary>
     public const string Goals1 = "goals1";
+
+    /// <summary>#4868: the client shows the guided path (<see cref="GuidedPathState"/>), draws its question and has VEGA's
+    /// projects and their texts — the Unity client announces it. Without it nothing of that is sent and the player is free,
+    /// as before.</summary>
+    public const string Path1 = "path1";
 }
 
 /// <summary>

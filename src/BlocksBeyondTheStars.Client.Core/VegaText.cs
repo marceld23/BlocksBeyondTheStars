@@ -267,6 +267,7 @@ namespace BlocksBeyondTheStars.Client
             BlocksBeyondTheStars.Shared.Story.StoryNarratorLines.ChapterNothingLeft => true, // #2500: the answer to a click
             BlocksBeyondTheStars.Shared.Story.StoryNarratorLines.LeadNeedsJump => true,
             BlocksBeyondTheStars.Shared.Story.StoryNarratorLines.NextStep => true,
+            "story.tutorial.ask_path" => true, // #4868: a question is no advice to read again
             _ => false,
         };
 

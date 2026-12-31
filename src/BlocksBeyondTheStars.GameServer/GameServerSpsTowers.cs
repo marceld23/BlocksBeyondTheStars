@@ -37,9 +37,10 @@ public sealed partial class GameServer
 
     /// <summary>Whether this save can still gain a guide tower: the world is of the sky-lights' terrain generation
     /// (<see cref="WorldDescription.SkyLightsGeneration"/>, or the kind's raised <c>minGeneration</c>) and the towers are
-    /// switched on — the host's <c>PlaceSpsTowers</c>, the world option, the kind in <c>data/structure_types.json</c>.</summary>
+    /// switched on — the host's <c>PlaceSpsTowers</c>, the world option, the kind in <c>data/structure_types.json</c>, and the
+    /// structures the towers' odds are multiplied with (<see cref="SpsTowerOdds"/>).</summary>
     internal bool SpsTowersPossible
-        => _config.PlaceSpsTowers && _meta.Description.SpsTowers != Frequency.Off
+        => _config.PlaceSpsTowers && _meta.Description.SpsTowers != Frequency.Off && _meta.Description.Settlements != Frequency.Off
            && _content.StructureTypes.Get(StructureTypeRules.SpsTower) is { Enabled: true } rules
            && _meta.Description.TerrainGeneration >= System.Math.Max(WorldDescription.SkyLightsGeneration, rules.MinGeneration);
 

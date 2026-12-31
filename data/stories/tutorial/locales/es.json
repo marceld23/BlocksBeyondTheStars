@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "¡Entrenamiento básico completado! Ya puedes sobrevivir, construir, investigar y volar. Cursos cortos: menú ({key:UiMenu}) → “Bitácora” → “Diario”.",
   "story.tutorial.refresher": "Tu registro de entrenamiento está escaso. ¿Quieres un repaso? Reinicia el tutorial: menú ({key:UiMenu}) → “Bitácora” → “Diario”.",
   "story.tutorial.ask_skip": "¿Quieres que te muestre lo básico? Si ya conoces el juego, puedes omitir el entrenamiento.",
+  "story.tutorial.ask_path": "¿Quieres que te muestre siempre la siguiente cosa que construir, una tras otra? Puedes cambiarlo en tu Diario en cualquier momento.",
   "story.tutorial.skipped_hint": "De acuerdo, sin entrenamiento. Si alguna vez lo quieres, lo encuentras aquí: menú ({key:UiMenu}) → “Bitácora” → “Diario”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Seis partes",

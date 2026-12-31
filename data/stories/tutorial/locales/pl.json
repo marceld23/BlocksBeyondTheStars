@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Podstawowe szkolenie ukończone! Potrafisz przetrwać, budować, badać i latać. Krótkie kursy: menu ({key:UiMenu}) → „Kronika” → „Dziennik”.",
   "story.tutorial.refresher": "Twój dziennik szkolenia wygląda skąpo. Chcesz coś powtórzyć? Uruchom samouczek od nowa: menu ({key:UiMenu}) → „Kronika” → „Dziennik”.",
   "story.tutorial.ask_skip": "Chcesz, żebym pokazała ci podstawy? Jeśli znasz już grę, możesz pominąć szkolenie.",
+  "story.tutorial.ask_path": "Mam ci zawsze pokazywać, co zbudować dalej, krok po kroku? W Dzienniku możesz to zmienić w każdej chwili.",
   "story.tutorial.skipped_hint": "Dobrze, bez szkolenia. Jeśli kiedyś zechcesz je przejść, znajdziesz je tutaj: menu ({key:UiMenu}) → „Kronika” → „Dziennik”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Sześć części",

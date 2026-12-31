@@ -1,0 +1,158 @@
+{
+  // "VEGA's projects" (VEGAs Projekte), epic #4860: five bigger things to do, one optional chapter each — bio research (#4877),
+  // a ship of your own (#4878), a place for visitors (#4879), from stone to teleporter (#4880) and eyes for the dark (#4881).
+  // On the guided path VEGA starts them one after the other (data/guided_path.json); everybody else starts them in the Journal.
+  // Nothing offers them (no "offerWhen"). They work with the world's story switched off.
+  //
+  // Gifts (#4876): "onComplete" gives blueprints, whatever they build on in the tech tree, and the rare parts of the next step.
+  // A step that can be infeasible and gives a blueprint needs a stand-in that gives the same one (the validators check it).
+  // No step can be skipped by itself ("skippable": false): a later one would wait for a plan nobody gave. A whole project can be
+  // left and goes on later where the player stopped (GameServerQuestPack.cs, with the 1 Hz second look at a running step).
+  //
+  // A client without "path1" has no texts for this pack: for it the pack does not exist.
+  "id": "quests",
+  "nameKey": "story.quests.name",
+  "shortNameKey": "story.quests.short",
+  "descriptionKey": "story.quests.desc",
+  "kind": "side",
+  "scope": "player",
+  "priority": 30,
+  "narrator": {
+    "id": "vega", "nameKey": "ui.vega.name", "icon": "icon_vega", "color": "#5FD8FF",
+    "voice": [ "vega_chatter_1", "vega_chatter_2", "vega_chatter_3" ], "lineStart": "ai_blip"
+  },
+  "start": { "after": [ "any:[chapter:tutorial:b1, not:pack:tutorial:enabled]" ], "earlyOptIn": true },
+  "chapters": [
+    {
+      // Bio research: samples, the lab, an extract, the detoxifier, a mixture of the player's own.
+      "id": "bio", "titleKey": "story.quests.ch.bio", "summaryKey": "story.quests.ch.bio.sum", "optional": true,
+      "steps": [
+        { "id": "bio.1", "skippable": false, "objective": { "event": "sample:taken", "arg": "plant", "required": 2 },
+          "explain": { "startKey": "story.quests.bio.1.start", "chipKey": "story.quests.bio.1.chip", "hintKey": "story.quests.bio.1.hint" } },
+        { "id": "bio.2", "skippable": false, "objective": { "event": "scan:any", "required": 3 },
+          "onComplete": { "blueprints": [ "bio_lab" ], "items": [ { "item": "circuit_board", "count": 2 }, { "item": "steel", "count": 4 }, { "item": "crystal", "count": 2 }, { "item": "polymer", "count": 2 } ] },
+          "explain": { "startKey": "story.quests.bio.2.start", "chipKey": "story.quests.bio.2.chip", "hintKey": "story.quests.bio.2.hint", "doneKey": "story.quests.bio.2.done" } },
+        { "id": "bio.3", "skippable": false, "hintRefs": [ "bio_lab_unlocked" ], "objective": { "event": "biolab:used", "arg": "analyse" },
+          "explain": { "startKey": "story.quests.bio.3.start", "chipKey": "story.quests.bio.3.chip", "hintKey": "story.quests.bio.3.hint" } },
+        { "id": "bio.4", "skippable": false, "objective": { "event": "biolab:used", "arg": "mix|synthesis" },
+          "onComplete": { "blueprints": [ "detoxifier" ], "items": [ { "item": "circuit_board", "count": 2 } ] },
+          "explain": { "startKey": "story.quests.bio.4.start", "chipKey": "story.quests.bio.4.chip", "hintKey": "story.quests.bio.4.hint", "doneKey": "story.quests.bio.4.done" } },
+        { "id": "bio.5", "skippable": false, "objective": { "event": "sample:taken", "arg": "animal" }, "feasibleIf": [ "world:creatures" ], "alternative": "bio.5a",
+          "onComplete": { "items": [ { "item": "salt", "count": 2 }, { "item": "crystal", "count": 2 } ] },
+          "explain": { "startKey": "story.quests.bio.5.start", "chipKey": "story.quests.bio.5.chip", "hintKey": "story.quests.bio.5.hint" } },
+        { "id": "bio.5a", "skippable": false, "objective": { "event": "sample:taken", "arg": "plant" },
+          "onComplete": { "items": [ { "item": "salt", "count": 2 }, { "item": "crystal", "count": 2 } ] },
+          "explain": { "startKey": "story.quests.bio.5a.start", "chipKey": "story.quests.bio.5a.chip", "hintKey": "story.quests.bio.5a.hint" } },
+        { "id": "bio.6", "skippable": false, "objective": { "event": "craft:any", "arg": "detoxifier" },
+          "onComplete": { "blueprints": [ "bio_synthesis" ] },
+          "explain": { "startKey": "story.quests.bio.6.start", "chipKey": "story.quests.bio.6.chip", "hintKey": "story.quests.bio.6.hint", "doneKey": "story.quests.bio.6.done" } },
+        { "id": "bio.7", "skippable": false, "objective": { "event": "biolab:used", "arg": "synthesis" },
+          "explain": { "startKey": "story.quests.bio.7.start", "chipKey": "story.quests.bio.7.chip", "hintKey": "story.quests.bio.7.hint", "doneKey": "story.quests.bio.7.done" } }
+      ]
+    },
+    {
+      // A ship of your own: a wreck in space (scans where there is none), the docking module, an old record, the Guard Fighter.
+      // Only one star system in three has no wreck and no debris field, but that one would hold the player for good.
+      "id": "ship", "titleKey": "story.quests.ch.ship", "summaryKey": "story.quests.ch.ship.sum", "optional": true,
+      "visibleIf": [ "world:free_flight" ], "requires": [ "any:[world:better_drill_owned, blueprint:titanium_drill]" ],
+      "steps": [
+        { "id": "ship.1", "skippable": false, "objective": { "event": "space:enter", "arg": "launch" }, "alreadyDoneIf": [ "world:in_space" ],
+          "explain": { "startKey": "story.quests.ship.1.start", "chipKey": "story.quests.ship.1.chip", "hintKey": "story.quests.ship.1.hint" } },
+        { "id": "ship.2", "skippable": false, "objective": { "event": "salvage:found", "arg": "wreck|debris" },
+          "feasibleIf": [ "world:salvage_in_system" ], "alternative": "ship.2a", "onStart": { "reveal": "nearest_wreck" }, "escalate": { "markerAfter": 5 },
+          "onComplete": { "blueprints": [ "docking_module" ] },
+          "explain": { "startKey": "story.quests.ship.2.start", "chipKey": "story.quests.ship.2.chip", "hintKey": "story.quests.ship.2.hint", "doneKey": "story.quests.ship.2.done" } },
+        { "id": "ship.2a", "skippable": false, "objective": { "event": "scan:any", "required": 3 },
+          "onComplete": { "blueprints": [ "docking_module" ] },
+          "explain": { "startKey": "story.quests.ship.2a.start", "chipKey": "story.quests.ship.2a.chip", "hintKey": "story.quests.ship.2a.hint", "doneKey": "story.quests.ship.2a.done" } },
+        { "id": "ship.3", "skippable": false, "objective": { "event": "module:built", "arg": "docking_module" }, "alreadyDoneIf": [ "world:docking_module_fitted" ],
+          "onComplete": { "items": [ { "item": "light_alloy", "count": 4 } ] },
+          "explain": { "startKey": "story.quests.ship.3.start", "chipKey": "story.quests.ship.3.chip", "hintKey": "story.quests.ship.3.hint" } },
+        // The old texts belong to the world's story: without it there is nothing to read — nor for a player who read them all.
+        { "id": "ship.4", "skippable": false, "objective": { "event": "lore:read" }, "alternative": "ship.4a",
+          "feasibleIf": [ "world:story_active", "world:lore_unread", "any:[world:planet_wrecks, world:vaults, world:settlements, world:monuments, world:sps_towers]" ],
+          "onComplete": { "blueprints": [ "ship_star_dart" ] },
+          "explain": { "startKey": "story.quests.ship.4.start", "chipKey": "story.quests.ship.4.chip", "hintKey": "story.quests.ship.4.hint", "doneKey": "story.quests.ship.4.done" } },
+        { "id": "ship.4a", "skippable": false, "objective": { "event": "scan:any" },
+          "onComplete": { "blueprints": [ "ship_star_dart" ] },
+          "explain": { "startKey": "story.quests.ship.4a.start", "chipKey": "story.quests.ship.4a.chip", "hintKey": "story.quests.ship.4a.hint", "doneKey": "story.quests.ship.4a.done" } },
+        { "id": "ship.5", "skippable": false, "objective": { "event": "craft:any", "arg": "titanium_plate|factory_titanium_plate", "required": 14 },
+          "alreadyDoneIf": [ "any:[world:star_dart_titanium, world:star_dart_owned]" ],
+          "onComplete": { "items": [ { "item": "circuit_board", "count": 2 }, { "item": "energy_cell_1", "count": 3 } ] },
+          "explain": { "startKey": "story.quests.ship.5.start", "chipKey": "story.quests.ship.5.chip", "hintKey": "story.quests.ship.5.hint", "doneKey": "story.quests.ship.5.done" } },
+        { "id": "ship.6", "skippable": false, "objective": { "event": "ship:crafted", "arg": "star_dart" }, "alreadyDoneIf": [ "world:star_dart_owned" ],
+          "explain": { "startKey": "story.quests.ship.6.start", "chipKey": "story.quests.ship.6.chip", "hintKey": "story.quests.ship.6.hint" } },
+        { "id": "ship.7", "skippable": false, "hintRefs": [ "guard_fighter" ], "objective": { "event": "ship:switched" },
+          "explain": { "startKey": "story.quests.ship.7.start", "chipKey": "story.quests.ship.7.chip", "hintKey": "story.quests.ship.7.hint", "doneKey": "story.quests.ship.7.done" } }
+      ]
+    },
+    {
+      // A place for visitors: a station of their own — or a base in a world without free flight.
+      "id": "station", "titleKey": "story.quests.ch.station", "summaryKey": "story.quests.ch.station.sum", "optional": true,
+      "steps": [
+        { "id": "station.1", "skippable": false, "objective": { "event": "station:core_deployed" }, "feasibleIf": [ "world:free_flight" ], "alternative": "station.1a",
+          "alreadyDoneIf": [ "world:station_owned" ],
+          "onComplete": { "items": [ { "item": "metal_panel", "count": 10 }, { "item": "door_hinge", "count": 1 } ] },
+          "explain": { "startKey": "story.quests.station.1.start", "chipKey": "story.quests.station.1.chip", "hintKey": "story.quests.station.1.hint" } },
+        { "id": "station.1a", "skippable": false, "objective": { "event": "base:founded" }, "alreadyDoneIf": [ "world:base_here" ],
+          "explain": { "startKey": "story.quests.station.1a.start", "chipKey": "story.quests.station.1a.chip", "hintKey": "story.quests.station.1a.hint" } },
+        { "id": "station.2", "skippable": false, "objective": { "event": "station:commissioned" }, "feasibleIf": [ "world:free_flight" ], "alternative": "station.2a",
+          "alreadyDoneIf": [ "world:station_owned" ],
+          "onComplete": { "blueprints": [ "station_container" ] },
+          "explain": { "startKey": "story.quests.station.2.start", "chipKey": "story.quests.station.2.chip", "hintKey": "story.quests.station.2.hint", "doneKey": "story.quests.station.2.done" } },
+        { "id": "station.2a", "skippable": false, "objective": { "event": "build:any", "required": 10 },
+          "onComplete": { "blueprints": [ "station_container" ] },
+          "explain": { "startKey": "story.quests.station.2a.start", "chipKey": "story.quests.station.2a.chip", "hintKey": "story.quests.station.2a.hint", "doneKey": "story.quests.station.2a.done" } },
+        { "id": "station.3", "skippable": false, "objective": { "event": "build:any", "arg": "station_container" },
+          "onComplete": { "blueprints": [ "station_mission_board" ], "items": [ { "item": "circuit_board", "count": 1 } ] },
+          "explain": { "startKey": "story.quests.station.3.start", "chipKey": "story.quests.station.3.chip", "hintKey": "story.quests.station.3.hint", "doneKey": "story.quests.station.3.done" } },
+        { "id": "station.4", "skippable": false, "objective": { "event": "build:any", "arg": "mission_board" },
+          "onComplete": { "blueprints": [ "station_vendor" ], "items": [ { "item": "circuit_board", "count": 2 }, { "item": "energy_cell_1", "count": 1 } ] },
+          "explain": { "startKey": "story.quests.station.4.start", "chipKey": "story.quests.station.4.chip", "hintKey": "story.quests.station.4.hint", "doneKey": "story.quests.station.4.done" } },
+        { "id": "station.5", "skippable": false, "objective": { "event": "build:any", "arg": "station_vendor" },
+          "explain": { "startKey": "story.quests.station.5.start", "chipKey": "story.quests.station.5.chip", "hintKey": "story.quests.station.5.hint", "doneKey": "story.quests.station.5.done" } }
+      ]
+    },
+    {
+      // From stone to teleporter: the matter forge, ore made from dust, two beam blocks. The jump generator is what a player
+      // keeps from the end of the story's middle; it also holds with the story off, and the Journal can name it.
+      "id": "matter", "titleKey": "story.quests.ch.matter", "summaryKey": "story.quests.ch.matter.sum", "optional": true, "requires": [ "blueprint:jump_generator" ],
+      "steps": [
+        { "id": "matter.1", "skippable": false, "objective": { "event": "mine:any", "required": 64 },
+          "onComplete": { "blueprints": [ "matter_forge" ], "items": [ { "item": "circuit_board", "count": 2 }, { "item": "energy_cell_1", "count": 3 } ] },
+          "explain": { "startKey": "story.quests.matter.1.start", "chipKey": "story.quests.matter.1.chip", "hintKey": "story.quests.matter.1.hint", "doneKey": "story.quests.matter.1.done" } },
+        { "id": "matter.2", "skippable": false, "objective": { "event": "craft:any", "arg": "matter_forge" },
+          "explain": { "startKey": "story.quests.matter.2.start", "chipKey": "story.quests.matter.2.chip", "hintKey": "story.quests.matter.2.hint" } },
+        { "id": "matter.3", "skippable": false, "objective": { "event": "craft:any", "arg": "compact_stone|compact_basalt|compact_sand|compact_dirt|compact_mud|compact_ash" },
+          "onComplete": { "items": [ { "item": "matter_dust", "count": 3 }, { "item": "energy_cell_1", "count": 1 } ] },
+          "explain": { "startKey": "story.quests.matter.3.start", "chipKey": "story.quests.matter.3.chip", "hintKey": "story.quests.matter.3.hint", "doneKey": "story.quests.matter.3.done" } },
+        { "id": "matter.4", "skippable": false, "objective": { "event": "craft:any", "arg": "synth_iron_ore|synth_copper_ore|synth_silicate|synth_carbon" },
+          "onComplete": { "blueprints": [ "beam_block" ], "items": [ { "item": "crystal", "count": 4 }, { "item": "polymer", "count": 4 } ] },
+          "explain": { "startKey": "story.quests.matter.4.start", "chipKey": "story.quests.matter.4.chip", "hintKey": "story.quests.matter.4.hint", "doneKey": "story.quests.matter.4.done" } },
+        { "id": "matter.5", "skippable": false, "objective": { "event": "build:any", "arg": "beam_block", "required": 2 },
+          "explain": { "startKey": "story.quests.matter.5.start", "chipKey": "story.quests.matter.5.chip", "hintKey": "story.quests.matter.5.hint", "doneKey": "story.quests.matter.5.done" } }
+      ]
+    },
+    {
+      // Eyes for the dark: the first implant, Night Eyes I. A free player can come here before the world's story has told what
+      // the players are — so no text of this chapter hints at it.
+      "id": "bionics", "titleKey": "story.quests.ch.bionics", "summaryKey": "story.quests.ch.bionics.sum", "optional": true, "requires": [ "blueprint:jump_generator" ],
+      "steps": [
+        { "id": "bionics.1", "skippable": false, "objective": { "event": "lamp:toggled", "arg": "off" },
+          "explain": { "startKey": "story.quests.bionics.1.start", "chipKey": "story.quests.bionics.1.chip", "hintKey": "story.quests.bionics.1.hint", "doneKey": "story.quests.bionics.1.done" } },
+        { "id": "bionics.2", "skippable": false, "objective": { "event": "sample:taken", "required": 2 },
+          "onComplete": { "blueprints": [ "bionics" ], "items": [ { "item": "crystal", "count": 4 }, { "item": "circuit_board", "count": 2 } ] },
+          "explain": { "startKey": "story.quests.bionics.2.start", "chipKey": "story.quests.bionics.2.chip", "hintKey": "story.quests.bionics.2.hint", "doneKey": "story.quests.bionics.2.done" } },
+        { "id": "bionics.3", "skippable": false, "objective": { "event": "craft:any", "arg": "neurochip", "required": 2 },
+          "onComplete": { "blueprints": [ "cyber_eyes" ], "items": [ { "item": "glass", "count": 3 } ] },
+          "explain": { "startKey": "story.quests.bionics.3.start", "chipKey": "story.quests.bionics.3.chip", "hintKey": "story.quests.bionics.3.hint", "doneKey": "story.quests.bionics.3.done" } },
+        { "id": "bionics.4", "skippable": false, "objective": { "event": "craft:any", "arg": "night_eyes_1" },
+          "explain": { "startKey": "story.quests.bionics.4.start", "chipKey": "story.quests.bionics.4.chip", "hintKey": "story.quests.bionics.4.hint" } },
+        { "id": "bionics.5", "skippable": false, "objective": { "event": "body:installed", "arg": "night_eyes_1" },
+          "explain": { "startKey": "story.quests.bionics.5.start", "chipKey": "story.quests.bionics.5.chip", "hintKey": "story.quests.bionics.5.hint" } },
+        { "id": "bionics.6", "skippable": false, "objective": { "event": "lamp:toggled", "arg": "off" },
+          "explain": { "startKey": "story.quests.bionics.6.start", "chipKey": "story.quests.bionics.6.chip", "hintKey": "story.quests.bionics.6.hint", "doneKey": "story.quests.bionics.6.done" } }
+      ]
+    }
+  ]
+}

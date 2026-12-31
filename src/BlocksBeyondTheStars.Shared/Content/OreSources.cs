@@ -31,6 +31,10 @@ public enum SourceKinds
 
     /// <summary>The data caches buried in the rock of most worlds.</summary>
     DataCaches = 1 << 13,
+
+    /// <summary>#4865: the trade console aboard the player's own ship — always at hand, so a player who is short of an ore
+    /// reads that before "traders".</summary>
+    ShipConsole = 1 << 14,
 }
 
 /// <summary>One planet type whose ground holds an item: from which depth on, and how much of it.</summary>
@@ -360,9 +364,13 @@ public sealed class OreSources
 
     private void AddTrade(GameContent content)
     {
-        foreach (var offer in content.Market.Counters.Values.SelectMany(c => c.Sells))
+        foreach (var counter in content.Market.Counters)
         {
-            Add(offer.Item, SourceKinds.Traders);
+            var kind = counter.Key == MarketCounters.ConsoleTheme ? SourceKinds.ShipConsole : SourceKinds.Traders;
+            foreach (var offer in counter.Value.Sells)
+            {
+                Add(offer.Item, kind);
+            }
         }
     }
 

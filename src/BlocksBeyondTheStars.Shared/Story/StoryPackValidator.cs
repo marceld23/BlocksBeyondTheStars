@@ -57,6 +57,9 @@ public sealed class StoryPackValidationContext
     /// <summary>Whether a ship module key exists (a <c>module:</c> lead, #2475); null = skip.</summary>
     public Func<string, bool>? ModuleExists { get; set; }
 
+    /// <summary>Whether an item key exists (a step's gifts, #4876); null = skip.</summary>
+    public Func<string, bool>? ItemExists { get; set; }
+
     /// <summary>#3347/#3357: whether a planet type exists (a pack system's world, a character's planet types); null = skip.</summary>
     public Func<string, bool>? PlanetExists { get; set; }
 
@@ -94,7 +97,8 @@ public sealed class StoryPackValidationContext
 /// text without a slot, lead bridges naming a lead a player can follow; #3892: <c>keep</c> on a world story's missions only,
 /// a warning where it changes nothing), <c>lore:</c> conditions naming a lore text that
 /// exists, a tutorial pays no rewards (its own fields: a mission it bridges onto keeps the rewards it has in
-/// <c>data/missions.json</c>, #2481 — the Crystal workshop course), every locale key exists in English and
+/// <c>data/missions.json</c>, #2481 — the Crystal workshop course), a step's gifts (#4876: on a side pack's <c>onComplete</c>
+/// only, existing keys, and a stand-in with the same blueprints where the step can be infeasible), every locale key exists in English and
 /// German, every cutscene binding resolves in the pack's <c>cutscenes.json</c> and every cutscene follows the tier, camera,
 /// caption and budget rules (#2467, <see cref="ValidateCutscenes"/>), the short name fits (≤ 10 characters), and the text budget
 /// (basic-training lines ≤ 120 EN / 145 DE, other step lines ≤ 200 / 240, chip ≤ 45 / 53; a <c>{key:…}</c> token counts

@@ -172,6 +172,14 @@ public sealed partial class GameServer
         [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
         [StoryWorldPredicates.TitaniumPlateCarried] = s => CarriesItem(s, TitaniumPlateItem),
         [StoryWorldPredicates.FirstIronOpen] = s => s.State.Missions.All(m => m.MissionId != FirstIronMissionId), // #4837
+        // #4860: the guided path and VEGA's projects (GameServerQuestPlaces.cs).
+        [StoryWorldPredicates.GuidedPath] = s => _guidedPathSystem.GuidedFor(s),
+        [StoryWorldPredicates.SalvageInSystem] = SalvageInSystem,
+        [StoryWorldPredicates.StarDartOwned] = s => OwnsShipType(s, GuardFighterShip),
+        [StoryWorldPredicates.DockingModuleFitted] = s => FittedInAnyShip(s, "docking_module"),
+        [StoryWorldPredicates.StarDartTitanium] = CarriesStarDartTitanium,
+        [StoryWorldPredicates.InSpace] = s => InSpace(s.State.PlayerId),
+        [StoryWorldPredicates.LoreUnread] = s => UnreadLore(s, LorePlaceInWorld).Any(),
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };
@@ -225,7 +233,8 @@ public sealed partial class GameServer
         if (!_content.Stories.TryGetValue(packId, out var pack)
             || !string.Equals(StoryRegistry.EffectiveScope(pack), StoryRegistry.ScopePlayer, StringComparison.Ordinal)
             || who.State.Milestones.Contains(StoryPackKeys.OptOut(pack.Id))
-            || StoryPackDisabledInWorld(pack.Id)) // #3347: the world switched this side story off
+            || StoryPackDisabledInWorld(pack.Id) // #3347: the world switched this side story off
+            || !PackShownTo(who, pack.Id))
         {
             return false;
         }

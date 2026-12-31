@@ -107,7 +107,7 @@ namespace BlocksBeyondTheStars.Client
             switch (tab)
             {
                 case Mode.Crafting:
-                    foreach (var r in Game.Content.Recipes.Values.Where(r => r.Outputs.Count > 0))
+                    foreach (var r in Game.Content.Recipes.Values.Where(r => r.Outputs.Count > 0 && RecipeShown(r))) // #4863
                     {
                         Consider(RecipeTitle(r, r.Outputs[0].Item), Cats.OfItem(r.Outputs[0].Item), "all", r.Key);
                     }

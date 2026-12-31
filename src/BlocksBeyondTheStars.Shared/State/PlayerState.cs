@@ -329,6 +329,19 @@ public sealed class PlayerState
     /// order of synthesis §5.3). Persisted additively like <see cref="StepProgress"/>.</summary>
     public string TrackedStoryId { get; set; } = string.Empty;
 
+    /// <summary>#4868: the player's own choice for the guided path (<see cref="Content.PathModes"/>): empty = never chosen,
+    /// the world's default counts (<see cref="WorldMetadata.GuidedPathDefault"/>). Persisted additively; an older build drops
+    /// it on re-save and the default counts again.</summary>
+    public string PathMode { get; set; } = string.Empty;
+
+    /// <summary>#4866: the seconds this player really played, over all sessions (1 Hz; not while the world is held, not while
+    /// they neither move nor look around). Persisted additively.</summary>
+    public int ActivePlaySeconds { get; set; }
+
+    /// <summary>#4866: when a story step was through for the first time — key <c>&lt;pack&gt;:&lt;step&gt;</c>, value
+    /// <see cref="ActivePlaySeconds"/> then (at least 1), negative when it was skipped. Persisted additively.</summary>
+    public Dictionary<string, int> StepTimes { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>#4832: the basic training's step (<see cref="StepProgress"/> key) that stands still, and the seconds of play
     /// without progress on it, over all sessions — until VEGA has mentioned "Start the story now". Persisted additively; an
     /// older build drops both on re-save, and the time starts over.</summary>

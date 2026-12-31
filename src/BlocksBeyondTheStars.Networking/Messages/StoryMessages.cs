@@ -515,6 +515,13 @@ public static class StoryPackActions
     /// included): the server answers with <see cref="CutscenePlay"/> <c>Replay = true</c> — only for a scene the player has
     /// already been shown and that is replayable (spoiler guard). Changes no state.</summary>
     public const string ReplayCutscene = "replayCutscene";
+
+    /// <summary>#4868: "Show me what to build next, one thing after the other": the guided path on for this player.
+    /// <see cref="StoryPackIntent.PackId"/> is ignored. The answer is <see cref="GuidedPathState"/>.</summary>
+    public const string PathGuided = "pathGuided";
+
+    /// <summary>#4868: "I'd rather look around myself": the guided path off for this player.</summary>
+    public const string PathFree = "pathFree";
 }
 
 /// <summary>

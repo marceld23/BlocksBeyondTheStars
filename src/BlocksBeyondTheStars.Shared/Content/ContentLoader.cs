@@ -255,6 +255,9 @@ public static partial class ContentLoader
         // The credit market (epic #4243) is optional the same way: no market.json → nothing has a value and no counter trades.
         content.SetMarket(LoadOptional<MarketDefinition>(Path.Combine(dataDir, "market.json")));
 
+        // The guided path (#4867) is optional the same way: no guided_path.json → nobody can be guided.
+        content.SetGuidedPath(LoadOptional<GuidedPathDefinition>(Path.Combine(dataDir, "guided_path.json")));
+
         // The growth forms (terrain generation 62) are optional the same way: no growth.json → no world grows any.
         // Said aloud all the same: a server without the file grows another world from the same seed.
         string growthFile = Path.Combine(dataDir, "growth.json");

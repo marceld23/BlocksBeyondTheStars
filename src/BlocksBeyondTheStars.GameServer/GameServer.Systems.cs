@@ -26,6 +26,7 @@ public sealed partial class GameServer : IServerHost
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
     private CoreGuardSystem _coreGuardSystem = null!;
+    private CraftHintIndex _craftHintIndex = null!;
     private CrewSystem _crewSystem = null!;
     private DoorLockSystem _doorLockSystem = null!;
     private EquipmentSystem _equipmentSystem = null!;
@@ -33,6 +34,7 @@ public sealed partial class GameServer : IServerHost
     private FurnishingReturnSystem _furnishingReturnSystem = null!;
     private GuardianTruceSystem _guardianTruceSystem = null!;
     private GuardianTrainSystem _guardianTrainSystem = null!;
+    private GuidedPathSystem _guidedPathSystem = null!;
     private HostileStandDownSystem _hostileStandDownSystem = null!;
     // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs) — no field.
     private JournalSystem _journalSystem = null!;
@@ -73,6 +75,7 @@ public sealed partial class GameServer : IServerHost
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);
         _coreGuardSystem = new CoreGuardSystem(this, _log);
+        _craftHintIndex = new CraftHintIndex(_content);
         _crewSystem = new CrewSystem(this, _repo, _log);
         _doorLockSystem = new DoorLockSystem(this, _content, _repo, _log);
         _equipmentSystem = new EquipmentSystem(this, _content, _log);
@@ -80,6 +83,7 @@ public sealed partial class GameServer : IServerHost
         _furnishingReturnSystem = new FurnishingReturnSystem(_repo, _log);
         _guardianTruceSystem = new GuardianTruceSystem(this, _content);
         _guardianTrainSystem = new GuardianTrainSystem(this, _log);
+        _guidedPathSystem = new GuidedPathSystem(this, _content);
         _hostileStandDownSystem = new HostileStandDownSystem(this, _log);
         // HullRepair: a one-shot pass, built where Start runs it (GameServerHullRepair.cs).
         _journalSystem = new JournalSystem(this, _content);

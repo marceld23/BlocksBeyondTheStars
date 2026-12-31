@@ -74,6 +74,9 @@ public static class WorldModes
     /// <summary>Whether a mode comes with free flight, every blueprint, every ship and the starter kit.</summary>
     public static bool HasHeadStart(string mode) => mode is Sandbox or Creative;
 
+    /// <summary>#4868: whether a new world of this mode shows its players the guided path unless they choose otherwise.</summary>
+    public static bool StartsGuided(string mode) => mode == Adventure;
+
     /// <summary>
     /// Sets the rules a mode is made of on a running world that is in <paramref name="from"/> now.
     /// <para>Entering Hard Survival sets all of its levels, and switches space combat on where it was off (a hosted world):

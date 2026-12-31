@@ -44,6 +44,9 @@ public sealed class PlayerSessionStory
     /// <summary>#4839: the player's next goal and when it was last looked at.</summary>
     internal NextGoalState NextGoal { get; } = new();
 
+    /// <summary>#4860: the player's guided path — what their client has of it, and the clock of their play.</summary>
+    internal GuidedPathMemory Path { get; } = new();
+
     /// <summary>#2471: server uptime of the last Journal push (the coalescing clock).</summary>
     public double JournalPushedAt { get; set; } = double.NegativeInfinity;
 
@@ -92,4 +95,11 @@ public sealed class PlayerSessionStory
     /// walk — when it stops holding, the step's help clock restarts and VEGA says its start line again. RAM only: a rejoin
     /// finds the wait anew.</summary>
     public HashSet<string> WaitingSteps { get; } = new(System.StringComparer.Ordinal);
+
+    /// <summary>#4876: the finished steps (<c>&lt;pack&gt;:&lt;step&gt;</c>) whose items still wait for room — the saved truth is
+    /// the milestone <c>…:owes</c>; null = not looked up yet. RAM only.</summary>
+    public List<string>? OwedGifts { get; set; }
+
+    /// <summary>#4876: server uptime from which VEGA may ask for room again. RAM only.</summary>
+    public double GiftRoomLineAt { get; set; } = double.NegativeInfinity;
 }

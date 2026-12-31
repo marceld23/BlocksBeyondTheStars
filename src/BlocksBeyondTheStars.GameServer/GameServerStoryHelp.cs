@@ -129,12 +129,33 @@ public sealed partial class GameServer
         => PlayerPacks.Any(p => p.IsTutorial && ChipStepOf(s, p, optional: true) is not null);
 
     /// <summary>Whether the pack's steps give no help now: the training and its courses while a story is followed, a side story
-    /// while one of them speaks.</summary>
-    private bool PackHelpWaits(PlayerSession s, CompiledPack pack)
-        => pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
+    /// while one of them speaks. #4871: on the guided path the project speaks unless the player follows another story, and the
+    /// basic training is quiet while an order, a mission or a project runs — unless the player pinned it.</summary>
+    private bool PackHelpWaits(PlayerSession s, CompiledPack pack, CompiledStep step)
+    {
+        if (OnPathStory(s))
+        {
+            if (IsRunningQuest(s, step.Chapter))
+            {
+                return FollowsAnyStory(s) && !string.Equals(s.State.TrackedStoryId, pack.Id, StringComparison.OrdinalIgnoreCase);
+            }
 
-    /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story.</summary>
-    private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s);
+            if (pack.IsTutorial && !step.Chapter.Optional && (MissionChipStep(s) is not null || RunningQuest(s) is not null)
+                && !string.Equals(s.State.TrackedStoryId, pack.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
+    }
+
+    /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story, nor on the guided
+    /// path, whose story starts beside it.</summary>
+    private bool TrainingHoldsStory(PlayerSession s) => TutorialPackRunning(s) && !StoryRunsBesideTraining(s);
+
+    /// <summary>The player gets the story's tasks, and the tips that go with them, although the training is open.</summary>
+    private bool StoryRunsBesideTraining(PlayerSession s) => FollowsStory(s) || OnPathStory(s);
 
     /// <summary>One second in which a step's help waits: its clock stands still instead of running out unheard.</summary>
     private static void HoldStepHelp(PlayerSession s, CompiledStep step)
@@ -197,15 +218,24 @@ public sealed partial class GameServer
         s.Vega.VegaTipReadyAt = Math.Max(s.Vega.VegaTipReadyAt, _uptime + VegaTipGap); // the tips keep their distance
     }
 
+    /// <summary>Where the player is and looks: on foot their own place, at the helm the ship's.</summary>
+    private (Vector3f At, float Yaw, bool Flying) PoseForHelp(PlayerSession s)
+    {
+        var p = s.State;
+        if (!_playerInstance.TryGetValue(p.PlayerId, out var id) || !_spaceInstances.TryGetValue(id, out var flight))
+        {
+            return (p.Position, p.Yaw, false);
+        }
+
+        return (PilotPositionIn(flight, p.PlayerId), flight.PlayerPoses.TryGetValue(p.PlayerId, out var pose) ? pose.Yaw : p.Yaw, true);
+    }
+
     /// <summary>Notes where the player is, whether they moved or looked around, and whether something hurt them or their
     /// ship.</summary>
     private void ObserveForStoryHelp(PlayerSession s, StoryHelpState help)
     {
         var p = s.State;
-        var flight = _playerInstance.TryGetValue(p.PlayerId, out var id) && _spaceInstances.TryGetValue(id, out var found) ? found : null;
-        bool flying = flight is not null;
-        var at = flight is null ? p.Position : PilotPositionIn(flight, p.PlayerId);
-        float yaw = flight is not null && flight.PlayerPoses.TryGetValue(p.PlayerId, out var pose) ? pose.Yaw : p.Yaw;
+        var (at, yaw, flying) = PoseForHelp(s);
         if (!at.Equals(help.Position) || yaw != help.Yaw || p.Pitch != help.Pitch)
         {
             help.Position = at;

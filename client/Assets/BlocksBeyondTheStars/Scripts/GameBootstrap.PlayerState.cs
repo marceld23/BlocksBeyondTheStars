@@ -267,6 +267,10 @@ namespace BlocksBeyondTheStars.Client
         public IEnumerable<string> WornKeys() => _player.WornKeys();
         public NetItemStack[] Cargo => _player.Cargo;
 
+        /// <summary>The hold as the guided path counts it (#4870): as it was when the player was last aboard. Never for what can
+        /// be crafted right now — that is <see cref="Cargo"/>.</summary>
+        public NetItemStack[] PathCargo => _player.Hold.Stacks;
+
         /// <summary>Item gains since the last HUD drain, aggregated per inventory update — the HUD
         /// pickup feed (#745) consumes these. Base item key + amount gained.</summary>
         public Queue<(string Item, int Gained)> PickupGains => _player.PickupGains;
@@ -435,6 +439,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Whether a blueprint may say "you know enough for it": never a hidden one, and on the guided path only one of
+        /// the path (#4871).</summary>
+        private bool BlueprintAnnounced(BlueprintDefinition bp, ICollection<string> known)
+            => Network.IsBlueprintShown(bp, known) && GuidedMenu.Announces(bp.Key, _story.GuidedPath, Content);
+
         /// <summary>Start's subscriptions for the player's own state: vitals, inventory, ship placement, the bio lab,
         /// unlocks, achievements and respawn. Called once from <see cref="Start"/>, before the transport connects.</summary>
         private void WirePlayerState()
@@ -446,7 +455,7 @@ namespace BlocksBeyondTheStars.Client
                 // The pickup feed (#745: the join's first update is the baseline, gains while a menu is open are dropped),
                 // the inventory, worn gear and cargo, the blueprints (#1535: an omitted list is "unchanged"), the research
                 // toast (#763) and the knowledge total — the rules live in PlayerClientState.
-                _player.OnInventory(m, MenuOpen, Content, Network.IsBlueprintShown);
+                _player.OnInventory(m, MenuOpen, Content, BlueprintAnnounced);
                 ObserveCredits(m.Credits); // #4227 the wallet; #4236 a change after the join's baseline raises CreditsChanged
             };
             Network.ShipPlacementReceived += m => ShipPosition = new Vector3(m.X, m.Y, m.Z);

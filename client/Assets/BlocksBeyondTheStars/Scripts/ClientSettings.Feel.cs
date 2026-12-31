@@ -68,13 +68,13 @@ namespace BlocksBeyondTheStars.Client
         public float RenderScale = 1f;
 
         /// <summary>Sets the pipeline's render scale: the preset's (<paramref name="presetScale"/>) times the player's
-        /// own, and — when the PLAYER turned the 3D resolution down on desktop — the sharpening upscaler (FSR 1)
+        /// own and the automatic one, and — when either of those two is below 1 on desktop — the sharpening upscaler (FSR 1)
         /// instead of a plain stretch. A preset's own scale alone never asks for it: the cheapest preset renders
         /// smaller to save time on a weak machine, and the upscaler is one more full-screen pass.</summary>
         private void ApplyRenderScale(UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp, float presetScale)
         {
             bool browser = Application.platform == RuntimePlatform.WebGLPlayer;
-            float own = browser ? 1f : Mathf.Clamp(RenderScale, RenderScaleMin, 1f);
+            float own = browser ? 1f : DrawnScale;
             urp.renderScale = Mathf.Clamp(presetScale * own, 0.35f, 1f);
             urp.upscalingFilter = own < 0.999f
                 ? UnityEngine.Rendering.Universal.UpscalingFilterSelection.FSR
@@ -83,6 +83,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The recipe pinned to the HUD (its key), or empty: the card that shows what is still missing.</summary>
         public string PinnedRecipe = string.Empty;
+
+        /// <summary>On the guided path the pinned card names the parts of the current target while the player pinned nothing
+        /// (#4870). Off: taken off with the button in the Journal.</summary>
+        public bool PathPartsOnHud = true;
 
         /// <summary>The pad's button names follow the connected pad's own name (<c>PadGlyphTable.Detect</c>);
         /// <see cref="PadGlyphs"/> is then only the fallback for a pad whose name says nothing.</summary>

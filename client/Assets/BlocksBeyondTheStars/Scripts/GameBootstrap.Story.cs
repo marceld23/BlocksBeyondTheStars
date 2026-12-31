@@ -74,6 +74,9 @@ namespace BlocksBeyondTheStars.Client
         /// "Show all objectives" lines. Null until a current server sent it.</summary>
         public ObjectiveList Objectives => _story.Objectives;
 
+        /// <summary>#4869: the player's guided path; null until a current server sent it.</summary>
+        public GuidedPathState GuidedPath => _story.GuidedPath;
+
         /// <summary>#2471: bumped whenever the stories or the objective list arrive — the open Journal redraws on a change.</summary>
         public int JournalVersion => _story.JournalVersion;
 
@@ -143,6 +146,7 @@ namespace BlocksBeyondTheStars.Client
             };
             Network.StoryPackStatesReceived += m => _story.OnStoryPackStates(m, Content); // #2471: the Journal's stories
             Network.ObjectiveListReceived += m => _story.OnObjectiveList(m); // #2471: the objectives in the chip order
+            Network.GuidedPathStateReceived += m => { _story.OnGuidedPathState(m); _player.Hold.OnPath(m); }; // #4869: the guided path
             Network.VegaJournalReceived += m => _story.OnVegaJournal(m, Content);
             Network.RelayNetworkReceived += m => _story.OnRelayNetwork(m); // #1125: server-authoritative, render-only
             Network.StoryStateReceived += m => _story.OnStoryState(m, Content);

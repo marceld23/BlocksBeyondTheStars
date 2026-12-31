@@ -13,7 +13,8 @@ namespace BlocksBeyondTheStars.Client
     /// chose by hand is never touched. The rules live in <see cref="QualityCalibration"/>; this class feeds them:
     /// <list type="bullet">
     ///   <item><see cref="SessionStart"/> (AppShell, before the first Apply) takes Medium → High when the last world
-    ///   measurement (<see cref="WorldPerfWatch"/>) showed room for it on this GPU (#3281).</item>
+    ///   measurement (<see cref="WorldPerfWatch"/>) showed room for it on this GPU (#3281), and draws Medium with fewer 3D
+    ///   pixels when it was too slow there (#4887). The preset itself never goes down for a slow world.</item>
     ///   <item>The shell sample — studio logo, splash, main menu, all before the same backdrop — steps one notch per
     ///   session, once the main menu is up: down when even the menu struggles, up at most to Medium. The menu backdrop is a
     ///   space scene without terrain, so it cannot vouch for High. The first-start film is not measured
@@ -47,7 +48,7 @@ namespace BlocksBeyondTheStars.Client
         public static bool MayStepUp()
             => QualityCalibration.MayStepUp(SystemInfo.graphicsDeviceName, OnBattery);
 
-        private static bool OnBattery => SystemInfo.batteryStatus == BatteryStatus.Discharging;
+        public static bool OnBattery => SystemInfo.batteryStatus == BatteryStatus.Discharging;
 
         /// <summary>The GPU as the calibration remembers it (a fixed stand-in when the platform hides the name).</summary>
         public static string DeviceKey => QualityCalibration.DeviceKey(SystemInfo.graphicsDeviceName);
@@ -66,12 +67,30 @@ namespace BlocksBeyondTheStars.Client
             next = (int)ClientSettings.AllowedPreset((QualityPreset)next); // #3946: never above what the platform offers
             if (next == (int)settings.Preset)
             {
+                ChooseScale(settings, gpu);
                 return;
             }
 
             Debug.Log($"[AutoQuality] Session start: {settings.Preset} → {(QualityPreset)next} (world sample at "
                 + $"{(QualityPreset)settings.AutoWorldPreset}: {settings.AutoWorldSample.Stats}).");
             settings.Preset = (QualityPreset)next;
+            settings.AutoRenderScale = 1f;
+            settings.Save();
+        }
+
+        /// <summary>Medium's 3D resolution for this session (<see cref="QualityCalibration.MediumScale"/>, #4887).</summary>
+        private static void ChooseScale(ClientSettings settings, string gpu)
+        {
+            float before = settings.AutoRenderScale;
+            settings.AutoRenderScale = settings.AutoScaleAllowed
+                ? QualityCalibration.MediumScale(settings.AutoWorldSample, settings.AutoScaleNow, gpu) : 1f;
+            if (Mathf.Abs(settings.AutoRenderScale - before) < 0.001f)
+            {
+                return;
+            }
+
+            Debug.Log($"[AutoQuality] Session start: 3D resolution {before:0.00} → {settings.AutoRenderScale:0.00} (world sample at "
+                + $"{(QualityPreset)settings.AutoWorldPreset}, scale {settings.AutoWorldSample.Scale:0.00}: {settings.AutoWorldSample.Stats}).");
             settings.Save();
         }
 
@@ -152,6 +171,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             settings.Preset = after;
+            settings.AutoRenderScale = 1f; // it was measured for the preset before
             settings.Apply();
             settings.Save(); // the next launch starts on the calibrated preset right away
         }

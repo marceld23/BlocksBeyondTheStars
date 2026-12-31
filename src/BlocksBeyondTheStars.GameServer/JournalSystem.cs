@@ -124,7 +124,11 @@ internal sealed class JournalSystem
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>Something the Journal shows changed for this player; the next <see cref="TickJournal"/> sends it.</summary>
-    internal static void MarkJournalDirty(PlayerSession s) => s.Story.JournalDirty = true;
+    internal static void MarkJournalDirty(PlayerSession s)
+    {
+        s.Story.JournalDirty = true;
+        s.Story.Path.Dirty = true; // #4869: it follows the same steps
+    }
 
     /// <summary>Per server tick (wherever the players are — in space too): pushes the Journal of every dirty session whose
     /// last push is at least <see cref="JournalPushGapSeconds"/> old. Cheap while nothing changed (one flag per session).</summary>
@@ -220,7 +224,8 @@ internal sealed class JournalSystem
             packs.Add(world);
         }
 
-        foreach (var pack in _host.PlayerPacks.Where(p => !p.IsTutorial && !_host.StoryPackDisabledInWorld(p.Id))) // #3347
+        foreach (var pack in _host.PlayerPacks.Where(p => !p.IsTutorial && !_host.StoryPackDisabledInWorld(p.Id) // #3347
+                     && GameServer.PackShownTo(s, p.Id)))
         {
             packs.Add(NetPackOf(s, pack));
         }
@@ -228,7 +233,7 @@ internal sealed class JournalSystem
         return new StoryPackStates
         {
             Packs = packs.ToArray(),
-            TrackedPackId = s.State.TrackedStoryId ?? string.Empty,
+            TrackedPackId = GameServer.PackShownTo(s, s.State.TrackedStoryId ?? string.Empty) ? s.State.TrackedStoryId ?? string.Empty : string.Empty,
             TutorialPolicy = _host.Rules.TutorialPolicy.ToString(),
         };
     }
@@ -278,10 +283,9 @@ internal sealed class JournalSystem
         // but the engine walks the new chapters, so the Journal would read "done" and "running" at once. While a
         // non-optional chapter is neither done nor skipped the pack shows as running, without the done mark; once the last
         // one is through it is done again. (A replay of a finished chapter does not take the mark away, as before.)
-        bool done = GameServer.PackDone(s, pack) && mandatory.All(c => GameServer.ChapterDoneOrSkipped(s, c));
-        bool badge = done && (mandatory.Count > 0
-            ? mandatory.All(c => m.Contains(StoryPackKeys.ChapterDone(pack.Id, c.Id)))
-            : pack.Chapters.All(c => m.Contains(StoryPackKeys.ChapterDone(pack.Id, c.Id))));
+        var counting = GameServer.ChaptersThatCount(pack, c => _host.ChapterVisible(s, c));
+        bool done = GameServer.PackDone(s, pack) && counting.All(c => GameServer.ChapterDoneOrSkipped(s, c));
+        bool badge = done && counting.All(c => m.Contains(StoryPackKeys.ChapterDone(pack.Id, c.Id)));
         return new NetStoryPack
         {
             Id = pack.Id,
@@ -386,9 +390,9 @@ internal sealed class JournalSystem
 
         void Collect(StoryCondition? c)
         {
-            if (c is null || c.Kind == StoryConditionKind.Not)
+            if (c is null || c.Kind == StoryConditionKind.Not || _host.EvaluateStoryCondition(c, s))
             {
-                return;
+                return; // what holds needs nothing — an "any" with one branch met does not name the others
             }
 
             if (c.Kind is StoryConditionKind.All or StoryConditionKind.Any)
@@ -398,11 +402,6 @@ internal sealed class JournalSystem
                     Collect(child);
                 }
 
-                return;
-            }
-
-            if (_host.EvaluateStoryCondition(c, s))
-            {
                 return;
             }
 

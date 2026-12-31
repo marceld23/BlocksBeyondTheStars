@@ -69,6 +69,7 @@ public sealed class StoryPackValidationTests
             MissionExists = id => content.Missions.ContainsKey(id),
             BlueprintExists = key => content.GetBlueprint(key) is not null,
             BlockExists = key => content.GetBlock(key) is not null,
+            ItemExists = key => content.GetItem(key) is not null, // #4876: a step's gifts
             ModuleExists = key => content.GetShipModule(key) is not null, // #2475: module: leads
             PlanetExists = key => content.GetPlanet(key) is not null, // #3357: a pack system's world, a character's planet types
             LoreExists = key => installed.Values.Any(p => p.LoreSites.Any(l => l.Key == key)), // #2476: lore: conditions
@@ -358,6 +359,61 @@ public sealed class StoryPackValidationTests
     [InlineData("nearest_ore:no_such_block", "does not exist")]
     public void ABadMarkerProvider_IsAnError(string reveal, string fragment) => AssertError(Side(d => Step(d).OnStart.Reveal = reveal), fragment);
 
+    // ---------------- What a step gives (#4876) ----------------
+
+    private static StoryStepHook Gives(string blueprint) => new() { Blueprints = { blueprint } };
+
+    /// <summary>The probe with a step that can be infeasible and gives the bio lab, and its stand-in.</summary>
+    private static StoryDefinition Gift(Action<StoryStep, StoryStep>? edit = null) => Side(d =>
+    {
+        var step = Step(d);
+        step.OnComplete = Gives("bio_lab");
+        step.OnComplete.Items.Add(new BlocksBeyondTheStars.Shared.Definitions.ItemAmount("steel", 2));
+        step.FeasibleIf.Add("world:creatures");
+        step.Alternative = "c1.2";
+        var stand = new StoryStep
+        {
+            Id = "c1.2",
+            Objective = new StoryStepObjective { Event = GameEventKeys.CraftAny },
+            Explain = new StoryStepExplain { ChipKey = "vega.obj.mine" },
+            OnComplete = Gives("bio_lab"),
+        };
+        edit?.Invoke(step, stand);
+        d.Chapters[0].Steps.Add(stand);
+    });
+
+    [Fact]
+    public void AGiftWithAStandInThatGivesTheSame_IsClean() => Assert.Empty(Errors(StoryPackValidator.Validate(Gift(), Context())));
+
+    [Fact]
+    public void AGiftThatCouldGetLost_IsAnError()
+    {
+        AssertError(Gift((step, _) => step.Alternative = string.Empty), "needs a stand-in");
+        AssertError(Gift((_, stand) => stand.OnComplete = new StoryStepHook()), "must give the same blueprints");
+        AssertError(Gift((_, stand) => stand.OnComplete = Gives("detoxifier")), "must give the same blueprints");
+        AssertError(Gift((_, stand) => stand.FeasibleIf.Add("world:free_flight")), "has a 'feasibleIf' itself");
+    }
+
+    [Fact]
+    public void AGiftOfSomethingThatDoesNotExist_IsAnError()
+    {
+        AssertError(Gift((step, _) => step.OnComplete.Blueprints.Add("moon_cheese")), "blueprint 'moon_cheese' does not exist");
+        AssertError(Gift((step, _) => step.OnComplete.Items[0].Item = "moon_cheese"), "item 'moon_cheese' does not exist");
+        AssertError(Gift((step, _) => step.OnComplete.Items[0].Count = 0), "count must be at least 1");
+    }
+
+    [Fact]
+    public void GiftsBelongToAFinishedStepOfASideStory()
+    {
+        AssertError(Side(d => Step(d).OnStart = Gives("bio_lab")), "on onComplete only");
+        var training = Gift();
+        training.Kind = StoryRegistry.KindTutorial;
+        AssertError(training, "only a side pack's steps give");
+        var world = Gift();
+        world.Scope = StoryRegistry.ScopeWorld;
+        AssertError(world, "only a side pack's steps give");
+    }
+
     [Fact]
     public void ARepeatedStepId_IsAnError()
         => AssertError(Side(d => d.Chapters[0].Steps.Add(new StoryStep { Id = "c1.1", Objective = new StoryStepObjective { Event = GameEventKeys.CraftAny } })), "used twice");
@@ -563,7 +619,7 @@ public sealed class StoryPackValidationTests
             "Error: chapters[0].steps[0].legacyKey: only a tutorial pack may name legacy keys",
             "Error: chapters[0].steps[0].requires[0]: blueprint 'no_such_blueprint' does not exist",
             "Error: chapters[0].steps[0].alternative: 'c9.9' is not another step of chapter 'c1'",
-            "Error: chapters[0].steps[0].onStart.reveal: unknown marker provider 'nearest_whatever' (nearest_ore:<block>, nearest_settlement, nearest_food_plant, nearest_station, unique_site:<site>, nearest_monument, nearest_rune_shrine, nearest_sps_tower, nearest_sps_guard, pack_site:<id>, story_system:<id>)",
+            "Error: chapters[0].steps[0].onStart.reveal: unknown marker provider 'nearest_whatever' (nearest_ore:<block>, nearest_settlement, nearest_food_plant, nearest_station, unique_site:<site>, nearest_monument, nearest_rune_shrine, nearest_sps_tower, nearest_sps_guard, nearest_wreck, pack_site:<id>, story_system:<id>)",
             "Error: chapters[0].steps[0].hintRefs[0]: an empty hint id",
             "Error: graduation.counter: 'graduated' is not an achievement counter ('<verb>:<thing>')",
             "Error: graduation.suggest[0]: 'c1' is not an optional chapter of this pack",

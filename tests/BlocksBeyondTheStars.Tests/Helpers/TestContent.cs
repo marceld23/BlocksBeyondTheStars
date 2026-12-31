@@ -40,7 +40,7 @@ public static class TestContent
     /// <summary>The <c>GameContent</c> fields that change while tests read the content, so the tripwire skips them.</summary>
     private static readonly HashSet<string> RuntimeFields = new(StringComparer.Ordinal)
     {
-        "_categories", "_marketValues", "_sources",
+        "_categories", "_marketValues", "_sources", "_pathPlanner",
         "_locales", "_lazyLocales", "_localeCoverageManifest", "_localeGate",
         "_planetMaps", "_planetMapLock", "_planetMapSource",
     };

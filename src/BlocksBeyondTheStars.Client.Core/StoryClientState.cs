@@ -68,6 +68,9 @@ namespace BlocksBeyondTheStars.Client
         /// "Show all objectives" lines. Null until a current server sent it.</summary>
         public ObjectiveList? Objectives { get; private set; }
 
+        /// <summary>#4869: the player's guided path (tag 404); null until a current server sent it.</summary>
+        public GuidedPathState? GuidedPath { get; private set; }
+
         /// <summary>#2471: bumped whenever the stories or the objective list arrive — the open Journal redraws on a change.</summary>
         public int JournalVersion { get; private set; }
 
@@ -131,6 +134,13 @@ namespace BlocksBeyondTheStars.Client
         public void OnObjectiveList(ObjectiveList m)
         {
             Objectives = m; // #2471: the objectives in the chip order (live progress, "show all objectives")
+            JournalVersion++;
+        }
+
+        /// <summary>#4869: takes the guided path; the open Journal redraws its switch.</summary>
+        public void OnGuidedPathState(GuidedPathState m)
+        {
+            GuidedPath = m;
             JournalVersion++;
         }
 

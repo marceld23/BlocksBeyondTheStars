@@ -44,8 +44,15 @@ public sealed partial class GameServer
 
         if (costs)
         {
-            facts.Blueprint = UsefulBlueprint(s);
-            ReadCraft(s, facts);
+            if (_guidedPathSystem.ViewOf(s) is { } view)
+            {
+                ReadPathGoals(s, view, facts); // #4871
+            }
+            else
+            {
+                facts.Blueprint = UsefulBlueprint(s);
+                ReadCraft(s, facts);
+            }
         }
 
         ReadPlacesToFlyTo(s, facts);
@@ -207,7 +214,8 @@ public sealed partial class GameServer
     {
         foreach (var def in AvailableMissionsFor(s.State, NoBoardHere))
         {
-            if (def.Source == MissionSource.System && !TakenAtBoard(def) && MissionPossible(s, def, onWorld))
+            if (def.Source == MissionSource.System && !TakenAtBoard(def) && MissionPossible(s, def, onWorld)
+                && !_guidedPathSystem.HoldsMission(s, def.Id))
             {
                 return new GoalThing(def.Id, MissionTitleFor(s, def));
             }
@@ -334,8 +342,7 @@ public sealed partial class GameServer
             if (recipe.Outputs.Count == 0 || recipe.Inputs.Count == 0 || recipe.Station is CraftingStation.Market or CraftingStation.Factory
                 || (!string.IsNullOrEmpty(recipe.RequiredBlueprint) && !p.UnlockedBlueprints.Contains(recipe.RequiredBlueprint))
                 || _content.GetItem(recipe.Outputs[0].Item) is not { } item || BetterAt(s, item) is not { } rank || rank >= bestRank
-                || !(aboard.Has(recipe.Inputs) || here.Has(recipe.Inputs)) // before the look around for a bench
-                || CraftPlaceOf(s, recipe) is not { } place || !(place.Aboard ? aboard : here).Has(recipe.Inputs))
+                || PlaceToMake(s, recipe, here, aboard) is not { } place)
             {
                 continue;
             }
@@ -345,6 +352,11 @@ public sealed partial class GameServer
             facts.CraftAt = place.Name;
         }
     }
+
+    /// <summary>Where the player can make this now, with the materials that can be used there; null when nowhere.</summary>
+    private (string Name, bool Aboard)? PlaceToMake(PlayerSession s, RecipeDefinition recipe, MaterialPool here, MaterialPool aboard)
+        => (aboard.Has(recipe.Inputs) || here.Has(recipe.Inputs)) // before the look around for a bench
+           && CraftPlaceOf(s, recipe) is { } place && (place.Aboard ? aboard : here).Has(recipe.Inputs) ? place : null;
 
     /// <summary>Where the player can use a station: in the hand (no name), in their own ship, or at the block they stand at. Null
     /// when they have none. A goal the line already shows stays when they walk away from the block.</summary>
@@ -403,6 +415,11 @@ public sealed partial class GameServer
         if (system is not null)
         {
             facts.System = new GoalThing(system.Id, StarMapSystemName(s, system));
+        }
+
+        if (JumpComesLater(s))
+        {
+            return; // #4871: on the guided path the generator has its place
         }
 
         facts.NeedsJumpGenerator = !jumps;

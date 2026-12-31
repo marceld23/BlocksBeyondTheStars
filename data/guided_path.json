@@ -1,0 +1,120 @@
+{
+  "sections": [
+    {
+      "id": "training", "chapters": [], "number": 0,
+      "gear": ["paint_tool", "climbing_gloves", "field_kitchen", "oxygen_tank_1", "gauss_pistol", "boots"]
+    },
+    {
+      "id": "ch1", "chapters": ["awakening", "signature"], "number": 1,
+      "gear": ["field_medkit", "helmet", "comm_radio"],
+      "reward": [{ "item": "data_fragment", "count": 6 }, { "item": "iron_plate", "count": 40 }]
+    },
+    {
+      "id": "ch2", "chapters": ["service"], "number": 2, "gifts": ["titanium_drill"], "order": "m_tools",
+      "gear": ["armor_legs", "suit_liner_1", "cargo_expansion_1"],
+      "reward": [{ "item": "titanium_plate", "count": 6 }, { "item": "data_fragment", "count": 6 }]
+    },
+    {
+      "id": "ch3", "chapters": ["guardian"], "number": 3,
+      "gear": ["armor_chest", "oxygen_tank_2", "terrain_scanner"]
+    },
+    { "id": "ch4", "chapters": ["verdict"], "number": 4 },
+    {
+      "id": "ch5", "chapters": ["what_you_are"], "number": 5, "gifts": ["radar_array"], "order": "m_radar",
+      "gear": ["hull_plating", "ship_cannon_1"],
+      "reward": [{ "item": "titanium_plate", "count": 60 }, { "item": "data_fragment", "count": 5 }]
+    },
+    {
+      "id": "ch6", "chapters": ["sleeps"], "number": 6, "gifts": ["jump_generator"], "order": "m_jump",
+      "gear": ["shield_generator", "laser_pistol", "ion_pulse"],
+      "reward": [{ "item": "titanium_plate", "count": 40 }, { "item": "data_fragment", "count": 8 }]
+    },
+    { "id": "after", "chapters": ["core", "resolution"], "number": 7 }
+  ],
+  "quests": [
+    {
+      "id": "bio", "pack": "quests", "chapter": "bio", "from": "ch3",
+      "blueprints": ["bio_lab", "detoxifier", "bio_synthesis"]
+    },
+    {
+      "id": "ship", "pack": "quests", "chapter": "ship", "from": "ch4",
+      "blueprints": ["docking_module", "ship_star_dart"]
+    },
+    {
+      "id": "crystal", "pack": "tutorial", "chapter": "c8", "from": "ch4",
+      "startGifts": ["comm_radio"],
+      "blueprints": ["crystal_conduit", "crystal_sound", "crystal_sensors", "crystal_logic", "fabricator", "crystal_mechanics"],
+      "orders": [
+        { "mission": "crystal_workshop_1", "gives": "crystal_conduit", "build": ["crystal_switch", "crystal_conduit", "light_white"] },
+        { "mission": "crystal_workshop_2", "gives": "crystal_sound", "build": ["step_plate", "chime"] },
+        { "mission": "crystal_workshop_3", "gives": "crystal_sensors", "build": ["daylight_sensor", "light_white"] },
+        { "mission": "crystal_workshop_4", "gives": "crystal_logic", "build": ["logic_block", "door_slide"] },
+        { "mission": "crystal_workshop_5", "gives": "fabricator", "build": ["fabricator", "crystal_button"] },
+        { "mission": "crystal_workshop_6", "gives": "crystal_mechanics", "build": ["phase_block"] }
+      ]
+    },
+    {
+      "id": "station", "pack": "quests", "chapter": "station", "from": "ch5",
+      "blueprints": ["station_container", "station_mission_board", "station_vendor"]
+    },
+    {
+      "id": "matter", "pack": "quests", "chapter": "matter", "from": "after",
+      "blueprints": ["matter_forge", "beam_block"]
+    },
+    {
+      "id": "bionics", "pack": "quests", "chapter": "bionics", "from": "after",
+      "blueprints": ["bionics", "cyber_eyes"]
+    }
+  ],
+  "themes": [
+    {
+      "id": "tools", "opens": "section:ch3",
+      "blueprints": ["suit_lamp", "machete", "binoculars", "shape_tool", "camera", "glass_clear", "advanced_scanner", "weather_scanner",
+        "archaeology", "fluid_pump", "terrain_blaster", "diamond_drill", "mining_beam", "ressaw_tech", "guardian_drill"]
+    },
+    {
+      "id": "explore", "opens": "section:ch4",
+      "blueprints": ["climbing_claws", "energy_rope_gun", "spring_boots", "oxygen_tank_3", "oxygen_extractor", "suit_liner_2", "suit_liner_3",
+        "distru_suit", "jetpack", "glider", "suit_battery", "stealth_suit", "thermal_binoculars", "speeder", "monorail"]
+    },
+    {
+      "id": "shipyard", "opens": "quest:ship",
+      "blueprints": ["cargo_expansion_2", "cargo_expansion_3", "oxygen_generator", "planet_scanner", "asteroid_breaker", "tractor_beam", "afterburner",
+        "maneuvering_thrusters", "ai_core_mk2", "ai_core_mk3", "refinery", "ship_builder", "ship_scout", "ship_hauler", "ship_corvette", "ship_courier"]
+    },
+    {
+      "id": "weapons", "opens": "section:ch6",
+      "blueprints": ["titan_boots", "titan_helmet", "titan_legs", "titan_chest", "shock_gloves", "energy_gloves", "vibro_knife", "plasma_sword",
+        "energy_bow", "plasma_blaster", "atom_blaster", "guardian_gear", "guardian_sword", "guardian_spear"]
+    },
+    {
+      "id": "ship_weapons", "opens": "section:ch6",
+      "blueprints": ["laser_cannon_2", "scatter_cannon", "point_defense", "missile_launcher", "ship_sensor", "ship_hammerhead", "ship_thunderbolt",
+        "ship_deathblock"]
+    },
+    {
+      "id": "navigation", "opens": "section:ch6",
+      "blueprints": ["system_radio", "radar_scanner", "galaxy_radio", "quantum_scanner", "suit_teleporter", "quantum_teleporter"]
+    },
+    { "id": "station", "opens": "quest:station", "blueprints": ["station_profession_posts", "sentry_post", "radio_beacon"] },
+    {
+      "id": "bio", "opens": "quest:bio",
+      "blueprints": ["heal_tank", "stasis_projector", "bio_refining", "decontaminator", "bio_tuning", "creature_translator"]
+    },
+    {
+      "id": "crystal", "opens": "quest:crystal",
+      "blueprints": ["crystal_signals", "crystal_piston", "crystal_lift", "auto_drill_1", "auto_drill_2", "auto_drill_3", "drill_laser", "caller"]
+    },
+    { "id": "matter", "opens": "quest:matter", "blueprints": ["door_energy", "matter_resynth", "matter_sender", "matter_receiver"] },
+    {
+      "id": "bionics", "opens": "quest:bionics",
+      "blueprints": ["clone_tank", "bionic_breath", "bionic_skin", "cyber_legs", "cyber_nerves", "cyber_muscles", "bio_crossing", "bionics_2"]
+    }
+  ],
+  "secret": ["guardian_speeder", "sounder_spindle", "sounder_resonance", "sounder_obsidian", "sounder_voice", "sounder_crossing"],
+  "holdHints": {
+    "crystal_mined": "crystal", "crystal_researchable": "crystal", "crystal_researched": "crystal",
+    "first_sample": "bio", "scanner_unknown": "ch3", "radar_scanner": "ch6"
+  },
+  "holdCourses": { "c2": "ch2", "c5": "ch6", "c6": "ship", "c8": "crystal", "c10": "bio", "c14": "crystal", "c17": "station" }
+}

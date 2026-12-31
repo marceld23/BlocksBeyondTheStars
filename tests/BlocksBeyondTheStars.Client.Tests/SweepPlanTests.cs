@@ -6,7 +6,10 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>PerfProbe's sweep: what its list means, the order of its rounds, and what its samples say a part costs.</summary>
 public sealed class SweepPlanTests
 {
-    private static readonly string[] Known = { "msaa", "crowns", "nearshadows", "surfaceforms", "growthforms", "shadow50", "fineblocks" };
+    private static readonly string[] Known =
+    {
+        "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "fineblocks", "ssao", "halfpixels", "growthforms",
+    };
 
     [Theory]
     [InlineData("game.exe|-perfProbe", null)] // no sweep at all
@@ -37,23 +40,29 @@ public sealed class SweepPlanTests
     }
 
     [Fact]
-    public void Medium_StandsForItsSevenEntries()
+    public void Medium_StandsForItsNineParts()
     {
         var skipped = new List<string>();
         var plan = SweepPlan.Parse("Medium", Known, skipped);
         Assert.Equal(
-            new[] { "msaa", "nearshadows", "surfaceforms", "shadow50", "growthforms", "fineblocks", "msaa.nearshadows.surfaceforms" },
+            new[] { "msaa", "smaa", "nearshadows", "surfaceforms", "crowns", "crownmid", "fineblocks", "ssao", "halfpixels" },
             plan.ConvertAll(e => e.Name));
-        Assert.Equal(new[] { "msaa", "nearshadows", "surfaceforms" }, plan[6].Parts); // a dot switches them together
         Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public void ADot_SwitchesPartsTogether()
+    {
+        var plan = SweepPlan.Parse("smaa.nearshadows.surfaceforms", Known, new List<string>());
+        Assert.Equal(new[] { "smaa", "nearshadows", "surfaceforms" }, Assert.Single(plan).Parts);
     }
 
     [Fact]
     public void ANamedList_TakesMoreParts_AndNoPartTwice()
     {
-        var plan = SweepPlan.Parse("medium, crowns,,msaa", Known, new List<string>());
-        Assert.Equal(8, plan.Count);
-        Assert.Equal("crowns", plan[7].Name);
+        var plan = SweepPlan.Parse("medium, growthforms,,msaa", Known, new List<string>());
+        Assert.Equal(10, plan.Count);
+        Assert.Equal("growthforms", plan[9].Name);
     }
 
     /// <summary>A preset does not have every part. The run goes on without it, and a group misses as a whole: measured without one

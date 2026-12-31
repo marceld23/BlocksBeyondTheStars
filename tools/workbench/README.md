@@ -87,6 +87,11 @@ software checked every program start one after the other, about four per second 
 - PowerShell cuts an unquoted `-name:value` in two. Quote such switches (`'-nodeReuse:false'`, `'-p:X=Y'`).
 - Look at the exit code, not only at the count of errors: a build that never started also reports none.
 - PowerShell reads typographic quotation marks as quotes. Put texts that contain them into a file, never into a command.
+- To measure frame times, keep both kinds of work away: take the heavy lane and inside it the light one
+  (`job_queue.py heavy <who> -- uv run --no-project python tools/workbench/job_queue.py light <who> -- <the run>`). A second game rendering beside it once doubled the measured GPU time.
+- A laptop with two graphics cards measures a weak one too: `-force-device-index 1` starts the game on the second card. Read the card's name in the
+  probe's report before believing a number.
+- Tests read `data/` while they run. Merge nothing into a worktree and edit no data there while a test of it runs or waits: it would test a mixture.
 - `client_compile_check.py --reference <worktree>` borrows the Unity files of a checkout in which Unity has compiled the client once, so a fresh
   worktree can be checked without opening Unity in it.
 

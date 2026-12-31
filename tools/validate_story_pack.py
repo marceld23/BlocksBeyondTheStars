@@ -14,7 +14,8 @@ The checks are the same as the C# StoryPackValidator (StoryPackValidationTests),
 ids (unique, not reserved, key-safe), kind/scope (a tutorial is player-scoped, a player pack has no beats, a world
 pack has beats), every condition parses and names existing packs/chapters/steps/blueprints/lore texts, mission-bridge
 targets exist in data/missions.json, event keys are published (warning), 'ui:' only in a player pack's step objectives,
-marker providers, legacy keys (tutorial only), alternatives, a world chapter's story missions (#2476: ids that are no
+marker providers, legacy keys (tutorial only), alternatives, a side step's gifts (#4876: blueprints and items on onComplete of a
+side pack, existing keys, a stand-in with the same blueprints where the step can be infeasible), a world chapter's story missions (#2476: ids that are no
 chapter's, a title, feasibility, an alternative of the same chapter, do steps with a chip text without a {0}, lead
 bridges naming a lead a player can follow; #3892: 'keep' on a world story's missions only, a warning where it changes
 nothing), a tutorial pays no rewards (its own fields — a mission it bridges onto keeps
@@ -125,10 +126,12 @@ FALLBACK_PREDICATES = [
     "sps_tower_lit_by_player", "hacking_chip_carried", "space_bosses", "echo_freed",
     "better_drill_owned", "titanium_plate_carried",  # #4832
     "first_iron_open",  # #4837
+    "guided_path", "salvage_in_system", "star_dart_owned", "docking_module_fitted", "star_dart_titanium",
+    "in_space", "lore_unread",
 ]
 # #3349: the marker providers (StoryRevealProviders) without an argument.
 REVEAL_PROVIDERS = ["nearest_settlement", "nearest_food_plant", "nearest_station", "nearest_monument", "nearest_rune_shrine",
-                    "nearest_sps_tower", "nearest_sps_guard"]
+                    "nearest_sps_tower", "nearest_sps_guard", "nearest_wreck"]
 # #3357: where a pack system goes on the star map (StoryPackSystemPlacements).
 SYSTEM_PLACEMENTS = ["edge", "inside"]
 # #3347: milestone families the game writes - a pack's milestonePrefix may not be one (StoryPackMilestones).
@@ -166,7 +169,7 @@ KNOWN_FIELDS = {
     "objective": {"event", "arg", "required", "type", "target"},
     "explain": {"startKey", "chipKey", "hintKey", "doneKey", "midKey", "moreGuide"},
     "variant": {"when", "startKey", "chipKey", "hintKey", "doneKey", "midKey"},
-    "hook": {"cutscene", "reveal"},
+    "hook": {"cutscene", "reveal", "blueprints", "items"},  # #4876: the gifts
     "insight": {"event", "minBeat", "textKey", "onceKey"},
     "finale": {"type", "cutscenes"},
     "beat": {"index", "title", "textKey", "threshold", "newThreshold", "waitsFor", "knowledgeReward", "cutscene"},
@@ -432,7 +435,7 @@ class Validator:
         self.report = report
         repo = data_dir.parent
         shared = repo / "src" / "BlocksBeyondTheStars.Shared" / "Story"
-        self.predicates = set(csharp_constants(shared / "StoryCondition.cs", "StoryWorldPredicates") or FALLBACK_PREDICATES)
+        self.predicates = set(csharp_constants(shared / "StoryWorldPredicates.cs", "StoryWorldPredicates") or FALLBACK_PREDICATES)
         # Event keys are the constants with a ':' (the others are argument words such as "launch" or "flight").
         self.events = {e for e in csharp_constants(shared / "GameEventKeys.cs", "GameEventKeys") if ":" in e and not e.endswith(":")}
         self.events |= {
@@ -445,6 +448,7 @@ class Validator:
         self.base_de = self.load_table(data_dir / "locales" / "de.json")
         self.missions = {m.get("id") for m in self.load_list(data_dir / "missions.json")}
         self.blueprints = {b.get("key") for b in self.load_list(data_dir / "blueprints.json")}
+        self.items = {i.get("key") for i in self.load_list(data_dir / "items.json")}  # #4876
         self.modules = {m.get("key") for m in self.load_list(data_dir / "ship_modules.json")}
         self.blocks = {b.get("key") for b in self.load_list(data_dir / "blocks.json")}
         self.packs: dict[str, dict] = {}
@@ -583,6 +587,39 @@ class Validator:
                 condition(f"{sp}.visibleIf[{vi}]", text)
         if (pack.get("systems") or []) and not player_pack:
             r.error(pid, "systems", "only a player pack's systems are revealed (per player)")
+
+    def check_step_gifts(self, pid: str, sp: str, step: dict, steps: list, side_pack: bool) -> None:
+        """#4876: what a step gives - on onComplete of a side pack only, existing keys; a step that can be infeasible needs a
+        stand-in that gives the same blueprints and is always feasible (else a later step waits for a plan nobody gave)."""
+        r = self.report
+        start = step.get("onStart") or {}
+        if start.get("blueprints") or start.get("items"):
+            r.error(pid, f"{sp}.onStart", "gifts (blueprints, items) are given on onComplete only")
+        done = step.get("onComplete") or {}
+        blueprints, items = done.get("blueprints") or [], done.get("items") or []
+        if not blueprints and not items:
+            return
+        if not side_pack:
+            r.error(pid, f"{sp}.onComplete", "only a side pack's steps give blueprints or items")
+        for i, blueprint in enumerate(blueprints):
+            if not blueprint or (self.blueprints and blueprint not in self.blueprints):
+                r.error(pid, f"{sp}.onComplete.blueprints[{i}]", f"blueprint '{blueprint}' does not exist")
+        for i, entry in enumerate(items):
+            entry = entry if isinstance(entry, dict) else {}
+            if not entry.get("item") or (self.items and entry.get("item") not in self.items):
+                r.error(pid, f"{sp}.onComplete.items[{i}]", f"item '{entry.get('item')}' does not exist")
+            if not isinstance(entry.get("count"), int) or entry["count"] < 1:
+                r.error(pid, f"{sp}.onComplete.items[{i}].count", "count must be at least 1")
+        if not blueprints or not step.get("feasibleIf"):
+            return
+        stand = next((s for s in steps if s.get("id") == step.get("alternative")), None) if step.get("alternative") else None
+        if stand is None:
+            r.error(pid, f"{sp}.alternative", "a step that gives blueprints and has 'feasibleIf' needs a stand-in that gives them too")
+            return
+        if stand.get("feasibleIf"):
+            r.error(pid, f"{sp}.alternative", f"the stand-in '{stand.get('id')}' has a 'feasibleIf' itself: the blueprints could get lost")
+        if set((stand.get("onComplete") or {}).get("blueprints") or []) != set(blueprints):
+            r.error(pid, f"{sp}.alternative", f"the stand-in '{stand.get('id')}' must give the same blueprints ({', '.join(blueprints)})")
 
     def check_hidden_blueprints(self) -> None:
         """#3350: a hidden blueprint's hiddenUntil (data/blueprints.json) is a story condition - it must parse."""
@@ -992,6 +1029,7 @@ class Validator:
                     if hook in step:
                         self.unknown_fields(pid, f"{sp}.{hook}", step[hook], "hook")
                         cutscene(f"{sp}.{hook}.cutscene", (step[hook] or {}).get("cutscene"))
+                self.check_step_gifts(pid, sp, step, steps, player_pack and not tutorial)
                 if "escalate" in step:
                     self.unknown_fields(pid, f"{sp}.escalate", step["escalate"], "escalate")
                 reveal = (step.get("onStart") or {}).get("reveal", "")

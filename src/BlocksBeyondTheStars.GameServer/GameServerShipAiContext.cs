@@ -369,7 +369,7 @@ public sealed partial class GameServer
                 continue; // opportunity tips wait until eating, mining and crafting are taught (#2469: the tutorial's gate)
             }
 
-            if (HintHeldByTutorial(session, s.Id) && !(s.AfterScanStage && FollowsStory(session) && TutorialPackRunning(session)))
+            if (HintHeldByTutorial(session, s.Id) && !(s.AfterScanStage && StoryRunsBesideTraining(session) && TutorialPackRunning(session)))
             {
                 continue; // a tutorial step teaches this topic itself (#2469, G12: one teaching voice)
             }
@@ -386,6 +386,11 @@ public sealed partial class GameServer
                 }
 
                 continue;
+            }
+
+            if (_guidedPathSystem.HoldsHint(session, s.Id))
+            {
+                continue; // #4871: comes when the player's path has come that far
             }
 
             if (_uptime - session.Vega.VegaTipSince[s.Id] < s.Dwell)
@@ -461,6 +466,7 @@ public sealed partial class GameServer
         // #4574: the low-energy tip does the same with an energy cell in the pocket.
         string lineKey = spec.Id == "energy" && arg.Length > 0 ? "vega.hint.energy_cell"
             : spec.Id == BetterWeaponTip && arg.Length > 0 ? "vega.hint." + BetterWeaponBuildLine
+            : spec.Id == "craftable_now" && arg.Contains(VegaArgSeparator, System.StringComparison.Ordinal) ? CraftableForLine
             : !namesFood ? "vega.hint." + spec.Id
             : _content.GetItem(FirstEdibleItem(session) ?? string.Empty) is { Drink: true } ? "vega.hint.hunger_drink"
             : "vega.hint.hunger_food";
@@ -626,18 +632,9 @@ public sealed partial class GameServer
                     }
                 }
 
-                foreach (var (key, _) in probe.ExposedOres)
+                if (NeededOre(session, probe.ExposedOres) is { } needed)
                 {
-                    if (session.Vega.VegaTipMentioned.Contains("need:" + key))
-                    {
-                        continue;
-                    }
-
-                    if (MissingOreFor(p, key) is { } target)
-                    {
-                        Add("needed_ore_near", ItemDisplayName(session, key) + VegaArgSeparator + target, "need:" + key);
-                        break;
-                    }
+                    Add("needed_ore_near", ItemDisplayName(session, needed.Key) + VegaArgSeparator + needed.For, "need:" + needed.Key);
                 }
             }
 
@@ -681,12 +678,13 @@ public sealed partial class GameServer
         // --- Progression (#1079) — a recipe/blueprint sweep, so only when a tip could actually go out ---
         if (_uptime >= session.Vega.VegaTipReadyAt && OpportunityTipsOpen(session))
         {
-            if (CraftableNow(session) is { } recipe)
+            if (TipMaySpeak(session, "craftable_now") && CraftableNow(session) is { } craft)
             {
-                Add("craftable_now", recipe.Name, "craft:" + recipe.Key);
+                bool names = craft.For.Length > 0 && session.SupportsPath; // an older client has no text for "you need it for"
+                Add("craftable_now", names ? craft.Name + VegaArgSeparator + craft.For : craft.Name, "craft:" + craft.Key);
             }
 
-            if (AffordableBlueprint(session) is { } bp)
+            if (TipMaySpeak(session, "blueprint_affordable") && AffordableBlueprint(session) is { } bp)
             {
                 Add("blueprint_affordable", bp.Name, "bp:" + bp.Key);
             }
@@ -1052,148 +1050,10 @@ public sealed partial class GameServer
 
     /// <summary>#2469: whether the opportunity and progression tips may speak — the tutorial pack's <c>opportunityTips</c>
     /// gate (synthesis §5.3: eating, mining and crafting taught or skipped, or the tutorial off — today's moment), open when
-    /// no tutorial pack has a say — and for a player who follows the story whatever the training says (#4727).</summary>
+    /// no tutorial pack has a say — and whatever the training says for a player who follows the story (#4727) or whose story
+    /// runs beside it on the guided path (#4874).</summary>
     private bool OpportunityTipsOpen(PlayerSession session)
-        => FollowsStory(session) || (TutorialGate(session, StoryGateNames.OpportunityTips) ?? true);
-
-    /// <summary>The name of something the player could make or unlock if only they had more of this ore:
-    /// a known recipe using it directly (player short of the amount) or an unlockable blueprint whose
-    /// unlock cost lists it. Null when the ore is not on any shopping list.</summary>
-    private string? MissingOreFor(PlayerState p, string oreKey)
-    {
-        int have = p.Inventory.CountOf(oreKey);
-        foreach (var r in _content.Recipes.Values)
-        {
-            if (!string.IsNullOrEmpty(r.RequiredBlueprint) && !p.UnlockedBlueprints.Contains(r.RequiredBlueprint))
-            {
-                continue;
-            }
-
-            foreach (var input in r.Inputs)
-            {
-                if (input.Item == oreKey && have < input.Count && r.Outputs.Count > 0)
-                {
-                    return ItemDisplayNameFor(p, r.Outputs[0].Item);
-                }
-            }
-        }
-
-        foreach (var bp in _content.Blueprints.Values)
-        {
-            if (p.UnlockedBlueprints.Contains(bp.Key) || bp.Prerequisites.Any(pr => !p.UnlockedBlueprints.Contains(pr)) || BlueprintHiddenFor(p, bp)) // #3350
-            {
-                continue;
-            }
-
-            foreach (var cost in bp.UnlockCost)
-            {
-                if (cost.Item == oreKey && have < cost.Count)
-                {
-                    return LocalizedName(SessionLocaleOf(p), bp.NameKey, bp.Key);
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private string SessionLocaleOf(PlayerState p) => FindSessionByPlayerId(p.PlayerId)?.Locale ?? "en";
-
-    private string ItemDisplayNameFor(PlayerState p, string key)
-        => LocalizedName(SessionLocaleOf(p), _content.GetItem(key)?.NameKey ?? _content.GetBlock(key)?.NameKey, key);
-
-    /// <summary>A recipe the player can craft right now (blueprint known, every input in the inventory) whose
-    /// output they do not own yet and that VEGA has not mentioned this session.</summary>
-    private (string Key, string Name)? CraftableNow(PlayerSession session)
-    {
-        var p = session.State;
-        foreach (var r in _content.Recipes.Values)
-        {
-            if (r.Inputs.Count == 0 || r.Outputs.Count == 0 || session.Vega.VegaTipMentioned.Contains("craft:" + r.Key))
-            {
-                continue;
-            }
-
-            if (!string.IsNullOrEmpty(r.RequiredBlueprint) && !p.UnlockedBlueprints.Contains(r.RequiredBlueprint))
-            {
-                continue;
-            }
-
-            if (p.Inventory.CountOf(r.Outputs[0].Item) > 0)
-            {
-                continue; // they made (or found) one already — no need to point at the recipe
-            }
-
-            bool all = true;
-            foreach (var input in r.Inputs)
-            {
-                if (BackpackCountOf(p, input) < input.Count)
-                {
-                    all = false;
-                    break;
-                }
-            }
-
-            if (all)
-            {
-                return (r.Key, ItemDisplayName(session, r.Outputs[0].Item));
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>An ingredient in the backpack, a group ingredient's other members included (#2958: pale logs are wood).</summary>
-    private int BackpackCountOf(PlayerState p, ItemAmount need)
-    {
-        int n = p.Inventory.CountOf(need.Item);
-        foreach (var member in _content.GroupMembersOf(need))
-        {
-            if (member != need.Item)
-            {
-                n += p.Inventory.CountOf(member);
-            }
-        }
-
-        return n;
-    }
-
-    /// <summary>A locked blueprint whose prerequisites are met and whose knowledge + item cost the player
-    /// can pay right now, not yet mentioned this session — the most useful one first (<see cref="BlueprintTipRank"/>,
-    /// #4829), the data order among equals.</summary>
-    private (string Key, string Name)? AffordableBlueprint(PlayerSession session)
-    {
-        var p = session.State;
-        BlueprintDefinition? best = null;
-        int bestRank = int.MaxValue;
-        foreach (var bp in _content.Blueprints.Values)
-        {
-            if (p.UnlockedBlueprints.Contains(bp.Key) || session.Vega.VegaTipMentioned.Contains("bp:" + bp.Key) || BlueprintHiddenFor(session, bp) // #3350
-                || bp.KnowledgeCost > p.KnowledgePoints
-                || bp.Prerequisites.Any(pr => !p.UnlockedBlueprints.Contains(pr)))
-            {
-                continue;
-            }
-
-            bool all = true;
-            foreach (var cost in bp.UnlockCost)
-            {
-                if (BackpackCountOf(p, cost) < cost.Count)
-                {
-                    all = false;
-                    break;
-                }
-            }
-
-            if (all && BlueprintTipRank(session, bp) is var rank && rank < bestRank)
-            {
-                best = bp;
-                bestRank = rank;
-            }
-        }
-
-        return best is null ? null : (best.Key, LocalizedName(session.Locale, best.NameKey, best.Key));
-    }
+        => StoryRunsBesideTraining(session) || (TutorialGate(session, StoryGateNames.OpportunityTips) ?? true);
 
     // ---------------------------------------------------------------------------------------------
     // The block probe.

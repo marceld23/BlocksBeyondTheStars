@@ -174,6 +174,11 @@ validators report unknown fields (the C# tests read every pack strictly).
   step not started yet does not start (the chapter waits there), a started one leaves the chip and VEGA stays quiet about
   it; once the wait ends it goes on and is said again. The basic training's walk and jump lessons wait with
   `"waitWhile": [ "not:world:on_foot" ]` while the player flies the ship.
+- **A step may give what the next one needs** (#4876, side packs only): `"onComplete": { "blueprints": [ "bio_lab" ], "items": [ { "item":
+  "circuit_board", "count": 2 } ] }`. It is a gift, not a reward: blueprints come whatever they build on in the tech tree and count as no
+  research; items come once per player and go into the backpack, else into the hold of the player's own ship, else VEGA asks for room and
+  keeps them. Skipping a step gives nothing, so a step that a later one relies on is `"skippable": false`. A step with blueprints and a `feasibleIf`
+  needs an `alternative` that gives the same blueprints and has no `feasibleIf` itself — both validators check this.
 - **Missions, not steps, pay.** A step pays nothing. A job someone gives the player with a reward is a mission in
   `data/missions.json`; a step may bridge onto it (`"objective": { "type": "Mission", "target": "<mission id>" }` — the
   step completes when the mission is turned in, and the mission keeps its own rewards).

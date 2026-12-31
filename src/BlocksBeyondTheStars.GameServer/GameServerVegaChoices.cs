@@ -8,6 +8,12 @@ using BlocksBeyondTheStars.Shared.Configuration;
 
 namespace BlocksBeyondTheStars.GameServer;
 
+internal sealed partial class GuidedPathMemory
+{
+    /// <summary>VEGA asked about the path in this session: no hint about the switch on top of it.</summary>
+    public bool Asked { get; set; }
+}
+
 /// <summary>
 /// VEGA's buttons (#2499): lines that carry <see cref="ShipAiLine.Choices"/> for a client that draws them
 /// (<see cref="ClientFeatures.Choices1"/>, the Unity client). Three uses:
@@ -24,11 +30,21 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>The skip offer</b> after ten minutes on one step (#4838): <c>[Keep trying]</c> (the continue control, nothing is
 /// sent) and <c>[Skip step]</c> (deliberate: <see cref="StoryPackActions.SkipStep"/>, the Journal's own button) for the step
 /// the line is about — whatever is on the chip when the player answers.</item>
+/// <item><b>The question about the guided path</b> (#4868), right behind the first-start question: <c>[Yes]</c> (the continue
+/// control) and <c>[No]</c>. Both are sent. Whoever has never been asked hears once where the switch is
+/// (<see cref="TickPathSwitchHint"/>).</item>
 /// </list>
 /// Every choice comes back as an ordinary <see cref="StoryPackIntent"/>, validated like the Journal's (pause-whitelisted).
 /// </summary>
 public sealed partial class GameServer
 {
+    /// <summary>The question about the guided path (#4868), a line of the tutorial pack's locales.</summary>
+    internal const string AskPathLine = "story.tutorial.ask_path";
+
+    /// <summary>VEGA's line about the switch in the Journal (#4868), and its once-per-player key.</summary>
+    internal const string PathSwitchHintLine = "vega.hint.path_switch";
+    internal const string PathSwitchHintKey = "path:hint:switch";
+
     /// <summary>The first-start question (#2499) — a line of the tutorial pack's locales.</summary>
     internal const string AskSkipLine = "story.tutorial.ask_skip";
 
@@ -49,6 +65,10 @@ public sealed partial class GameServer
     internal const string ChoiceLater = "ui.vega.choice.later";
 
     internal const string ChoiceKeepTrying = "ui.vega.choice.keep_trying";
+
+    internal const string ChoicePathYes = "ui.vega.choice.path_yes";
+
+    internal const string ChoicePathNo = "ui.vega.choice.path_no";
 
     /// <summary>The Journal's own label for the same action.</summary>
     internal const string ChoiceSkipStep = "ui.journal.skip_step";
@@ -105,7 +125,54 @@ public sealed partial class GameServer
             ShipAiChoices.Encode(ChoiceLetsGo, ShipAiChoices.Continue, step.Pack.Id),
             ShipAiChoices.Encode(ChoiceKnowGame, StoryPackActions.SkipPack, step.Pack.Id),
         });
+        AskForThePath(s, step.Pack);
     }
+
+    /// <summary>#4868: "Shall I always show you the next thing to build?", directly behind the first-start question and as a line
+    /// of the same pack. "Let's go" sends nothing, so the server never learns of it — but it does not have to: the question
+    /// waits in the client's queue, "I know the game" throws the pack's waiting lines away, and after "Let's go" it comes up
+    /// before the first lesson. "Yes" is on the continue control: the path takes nothing away and can be switched off.</summary>
+    private void AskForThePath(PlayerSession s, CompiledPack training)
+    {
+        if (s.State.PathMode.Length > 0 || !_guidedPathSystem.Available(s))
+        {
+            return;
+        }
+
+        s.Story.Path.Asked = true;
+        SendPackLine(s, training, AskPathLine, choices: new[]
+        {
+            ShipAiChoices.Encode(ChoicePathYes, StoryPackActions.PathGuided, training.Id),
+            ShipAiChoices.Encode(ChoicePathNo, StoryPackActions.PathFree, training.Id),
+        });
+    }
+
+    /// <summary>#4868, 1 Hz per player: whoever has never been asked — an older save, a world without the first-start question —
+    /// hears once, in a quiet moment, that the Journal has a switch for the path. Not once a blueprint of the story is known:
+    /// that player has found their way.</summary>
+    private void TickPathSwitchHint(PlayerSession s)
+    {
+        if (s.State.PathMode.Length > 0 || s.Story.Path.Asked || s.State.Milestones.Contains(PathSwitchHintKey)
+            || !_guidedPathSystem.Available(s) || _guidedPathSystem.GuidedFor(s)
+            || _content.GuidedPath.Sections.Any(section => section.Gifts.Any(s.State.UnlockedBlueprints.Contains)))
+        {
+            return;
+        }
+
+        ObserveForStoryHelp(s, s.Story.Help);
+        if (!StoryHelpMaySpeak(s, s.Story.Help))
+        {
+            return;
+        }
+
+        s.State.Milestones.Add(PathSwitchHintKey);
+        _repo.SavePlayer(s.State);
+        SendVegaLine(s, PathSwitchHintLine, 1);
+        s.Vega.VegaTipReadyAt = Math.Max(s.Vega.VegaTipReadyAt, _uptime + VegaTipGap);
+    }
+
+    /// <summary>Test seam: one second of <see cref="TickPathSwitchHint"/>.</summary>
+    internal void TickPathSwitchHintForTest(PlayerSession s) => TickPathSwitchHint(s);
 
     /// <summary>A skip of <paramref name="pack"/> answers the open first-start question (#2499) when the question went out
     /// this session and the training still had something to skip — then VEGA says where the training waits. Spends the

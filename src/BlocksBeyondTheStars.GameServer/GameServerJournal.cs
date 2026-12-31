@@ -27,7 +27,11 @@ public sealed partial class GameServer : IJournalHost
 
     /// <summary>Per server tick (wherever the players are — in space too): pushes the Journal of every dirty session whose
     /// last push is at least <see cref="JournalPushGapSeconds"/> old.</summary>
-    private void TickJournal() => _journalSystem.TickJournal();
+    private void TickJournal()
+    {
+        _journalSystem.TickJournal();
+        _guidedPathSystem.Tick(); // #4869
+    }
 
     /// <summary>Sends the Journal's two messages to a <c>packs1</c> client where they differ from what it has —
     /// <paramref name="force"/> sends both (the join, a request).</summary>

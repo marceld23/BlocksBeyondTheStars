@@ -8,8 +8,8 @@ using UnityEngine.Rendering.Universal;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// Soft distance (#3462): on a world with air, a barely noticeable blur over the far third of the distance haze — Medium
-    /// and better on a desktop client, its own graphics switch ("Soft distance"). Owns the <c>BlocksBeyondTheStars/DistanceSoft</c>
+    /// Soft distance (#3462): on a world with air, a barely noticeable blur over the far third of the distance haze — High
+    /// on a desktop client, its own graphics switch ("Soft distance"). Owns the <c>BlocksBeyondTheStars/DistanceSoft</c>
     /// material and the <see cref="DistanceSoftPass"/>, and enqueues the pass on the gameplay camera and the capture clones
     /// (<see cref="Sky.WorldCameras"/>) whenever the Sky has a blend to draw (<see cref="Sky.DistanceBlur01"/>: air, the haze
     /// on, not indoors, not under water, no Reduced effects) and the flight view is not up. The texture softening (#3461)
@@ -32,7 +32,7 @@ namespace BlocksBeyondTheStars.Client
         private DistanceSoftPass _pass;
         private bool _loggedOn;
 
-        /// <summary>Whether this client may draw the soft distance: the player's switch, Medium or better, never in the
+        /// <summary>Whether this client may draw the soft distance: the player's switch, High, never in the
         /// browser or on another light device (<see cref="DistanceSoftLook.BlurAllowed"/>). The haze switch, Reduced effects
         /// and the world's air are the Sky's part.</summary>
         public static bool EnabledFor(ClientSettings s)

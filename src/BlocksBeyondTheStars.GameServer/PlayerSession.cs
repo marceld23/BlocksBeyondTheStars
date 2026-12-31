@@ -309,6 +309,10 @@ public sealed class PlayerSession
     /// story, training or mission is open, as before.</summary>
     public bool SupportsGoals => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Goals1);
 
+    /// <summary>#4868: the client shows the guided path and has VEGA's projects (<c>path1</c>); without it the player is free
+    /// and hears nothing of either.</summary>
+    public bool SupportsPath => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Path1);
+
     /// <summary>#3904: true while the player is on the other side — the same world, in a player state. Session state, false
     /// by default. The other-side core (<c>GameServerOtherSide*.cs</c>) owns it and is the only writer; everybody else only
     /// reads it (what a player may do over there, who sees whom, which chunk variant they get).</summary>

@@ -46,6 +46,7 @@ public sealed partial class GameServer
         public const string Training = "basic training through or off";
         public const string Veteran = "veteran";
         public const string Request = "player request";
+        public const string Path = "guided path";
         public const string Test = "test";
     }
 
@@ -544,6 +545,7 @@ public sealed partial class GameServer
             DeliverResolution(s, achievement: FinalBeatKey is { } finalBeat && s.Join.HadStoryKey(finalBeat));
         }
 
+        GivePathGifts(s); // #4873
         SendVegaObjective(s);
         _log.Info($"Story track of '{s.State.Name}' started ({reason}) in chapter '{chapter?.Id ?? "-"}' (world '{ChapterAt(WorldChapterIndex())?.Id ?? "-"}').");
     }

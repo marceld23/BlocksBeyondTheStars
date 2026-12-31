@@ -219,7 +219,7 @@ public sealed partial class GameServer
     /// Returns whether anything changed.</summary>
     private bool StartBesideMission(PlayerSession s, CompiledPack pack, int current)
     {
-        if (pack.Missions.Find(m => m.Def.Beside && m.StoryChapterIndex == current
+        if (pack.Missions.Find(m => m.Def.Beside && m.StoryChapterIndex == current && !RunsAsPathOrder(s, m)
                                     && !ChapterRuns(s, m.Chapter) && !ChapterDoneOrSkipped(s, m.Chapter)) is not { } mission
             || _uptime - s.Story.Help.LineAt < BesideMissionQuietSeconds || !MissionStartAllowed(s))
         {
@@ -258,7 +258,7 @@ public sealed partial class GameServer
     }
 
     private bool BesideMissionRuns(PlayerSession s, CompiledPack pack)
-        => pack.Missions.Exists(m => m.Def.Beside && ChapterRuns(s, m.Chapter));
+        => pack.Missions.Exists(m => (m.Def.Beside || OutlivesAsPathOrder(s, m)) && ChapterRuns(s, m.Chapter));
 
     /// <summary>Whether a finished step says its done line: the pack's step on the chip, and while missions run side by side the
     /// current step of each.</summary>
@@ -276,6 +276,7 @@ public sealed partial class GameServer
     private void TickStoryStartHint(PlayerSession s)
     {
         if (_story?.Start?.EarlyOptIn != true || !s.SupportsPacks || StoryTrackStarted(s)
+            || _guidedPathSystem.GuidedFor(s) // #4872: VEGA starts it for them (TickPathStoryStart)
             || s.State.Milestones.Contains(StoryStartHintKey) || TrainingStepOf(s) is not { } step)
         {
             return;

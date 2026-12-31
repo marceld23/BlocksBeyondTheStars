@@ -67,9 +67,11 @@ What each tier gets:
 | Haze that grows evenly over the far land (§1), with the far view on | yes | yes | yes | yes | yes |
 | Longer reach of lava, crystal and glow-plant light | yes | yes | classic reach | classic reach | classic reach |
 | Glowing haze, lava mist (§22), pools of lamp light (§21) | yes | yes | yes | yes | as its preset |
-| Balls of light around crystals and glowing plants (§21) | up to 160 | up to 80 | no | no | no |
+| Balls of light around crystals and glowing plants (§21) | up to 160, together at most 8 screens | up to 80, together at most 2.5 screens | no | no | no |
 | Bloom | stronger outdoors, from above white | as High | as High | LDR buffer: only near-white blooms | as Potato |
-| Depth of field in play | yes | yes | no | no | no |
+| Depth of field in play | yes | no (since #4885) | no | no | no |
+| The sun's shadows reach | 150 m | 50 m | 40 m | none | as its preset |
+| Edge smoothing | 4 samples and SMAA | SMAA (2 samples when a player switches SMAA off) | none | none | none |
 | Clouds (§10) | heaps that shade themselves, with small heads on them, ten more low ones | heaps that shade themselves | heaps, plain shading | as Low | as Low |
 | Water (§11) | clear shallows, depth, ripples, mirrored sky and shore | as High | own colour, more cover at a flat view, a sheen of sky | as Low | as Low |
 | Lava, ice, frost, ceiling lamps up close (§4) | plates, cracks, glints, a drawn lens; a second, finer lattice of cracks in the ice of lakes | plates, cracks, glints, a drawn lens | slow waves of glow, the tile | as Low | as Low |
@@ -78,8 +80,8 @@ What each tier gets:
 | Small growth in groups (§5) | the leaders of a group 60 m, the rest 26 m, a dark foot to 32 m | about a third of the things, 24 m and 13 m, no foot | no; the even tufts of *Ground details* where they ran | as Low | as Low |
 | Grass, flowers and plants part for walkers (§5) | yes | yes | no | no | no |
 | Plant bodies, vines | 32 m | 16 m | no (not recorded); baked far picture | no; the crossed tile picture | no; the crossed tile picture |
-| Crown clusters, crown forms, leaf picture | 48 m | 24 m | no (not recorded) | no | no |
-| Tufts on the leaf faces behind the clusters (§6) | no (not recorded) | 24 to 48 m | no (not recorded) | no | no |
+| Crown clusters, crown forms, leaf picture | 48 m, with a shadow of their own shape to 28 m | 18 m, shadow to 12 m | no (not recorded) | no | no |
+| Tufts on the leaf faces behind the clusters (§6) | no (not recorded) | 18 to 40 m | no (not recorded) | no | no |
 | Giant conifers with boughs and a spire (§6) | yes | yes | no, leaf cubes | no | no |
 | Needle and palm crowns beyond the clusters | far forms on every cell | far forms on every cell | far forms on the outer cells + spire | leaf-block shell | as its preset |
 | Fur, feathers, toes, rounded creature boxes | yes | half the felt | no | no | no |
@@ -115,7 +117,7 @@ from it. By day the first 80 metres or so show their full colour, and the land b
 and cooler than the one before. One body of the system stands large and low in the sky, pale by day and clear at night, with
 a moon beside it if there is one. A world without air has a thin glow along its horizon. Lava, crystals and glowing plants light a cliff, not only the blocks
 beside them, and the haze near them takes their colour. Creatures, avatars, doors and other models stand in the real sun
-of the world. With depth of field, what sits in the middle of the picture is sharp and the background well behind it
+of the world. With depth of field (High), what sits in the middle of the picture is sharp and the background well behind it
 goes soft.
 
 **How.** Every rule starts from the world's own colours — its star, its sky, its temperature. No rule picks a hue for a
@@ -328,8 +330,8 @@ world; the only fixed directions are that shade never turns green and that moonl
 the browser. The haze over the far land: wherever the far view is on. The clear air around the eye with its soft veil,
 the clean day, the moon's side, the thin glow and the longer emitter reach: High and Medium on a desktop; elsewhere their
 globals are 0 and the shaders keep the plain rules. Bloom runs on every preset, but Potato and the browser's Low render to an
-LDR buffer, where only near-white pixels cross the threshold. Depth of field: desktop class on Medium and High, never with *Reduced
-effects*, so never in the browser.
+LDR buffer, where only near-white pixels cross the threshold. Depth of field: desktop class on High, never with *Reduced
+effects*, so never in the browser (Medium had it until #4885).
 
 **Known limits.** Each world shader still calls the light functions itself (block, transparent, meadow, plant, far
 terrain, scatter, `LitColor`); a new term must be added to all of them or a seam shows between near and far ground. The
@@ -847,7 +849,7 @@ triangles, not measured. Other players and townspeople do not part the grass yet
 **What the player sees.** Near the camera a crown is a cluster of small cubes with real gaps between them that rock in
 the wind, with the leaf picture running across the cubes; very close to the eye the cubes shrink away so they do not
 fill the view. Farther out the crown is a closed block with a painted cube pattern, and dense forests get a closed
-canopy. On Medium small cubes stick out of that block's faces up to 48 m away, so its outline is one of leaves. Conifers are cones
+canopy. On Medium small cubes stick out of that block's faces up to 40 m away, so its outline is one of leaves. Conifers are cones
 of sloping boughs under a spire, the giant ones too; palms carry long feathered fronds and a rosette over the
 trunk. Their far stage keeps that outline.
 
@@ -891,9 +893,9 @@ trunk. Their far stage keeps that outline.
 - **Tufts of the middle distance** (#4729, `Scripts/CrownTufts.cs`, `Scripts/GameLook.CrownMid.cs`; Medium on a desktop only): the mesher
   records which faces of a leaf cell look into air, and each of them wears a tuft: three small cubes that stick 13 to 25 cm out of it, an
   instance of a shared mesh of 30 triangles. The painted cube behind stays, so nothing can open. A tuft has no fade: it grows out of its
-  face between 18 and 21 m, before the cluster in front of it thins out, and sinks back over the last 8 m before 48 m
+  face shortly before the cluster in front of it thins out, and sinks back over the last 8 m before 40 m
   (`BbtsCrownPartScale`, the same in the forward and the depth passes). It casts no shadow, the cube does, so only chunks in the view are drawn.
-  Boughs, fronds and crown bodies have none. A budget of 8,000 tufts a frame shortens the outer range by the rule of the clusters.
+  Boughs, fronds and crown bodies have none. A budget of 5,000 tufts a frame shortens the outer range by the rule of the clusters (`GraphicsTierRules.TuftBudget`).
   A chunk's tufts are made in steps of 256 faces or one buffer, and after 1 ms the rest waits for the next frame; until it is done the chunk shows the
   tufts it had. A chunk has up to about 900 of them, a third of a millisecond. In the trial one build held a frame for 6.4 ms; repeated in
   the editor, such stalls came from the garbage of growing lists and from making buffers. So the lists get their size at once and up to 16 batches with their buffers are used again (they go back with the preset and with the world). `LookProbe.CrownMidOff` (`crownmid=off`).
@@ -926,17 +928,17 @@ trunk. Their far stage keeps that outline.
 `Scripts/BlockShapeGeometry.CrownBodies.cs`, `Scripts/BlockShapeGeometry.CrownTufts.cs`. Tests: `CrownBodiesTests.cs`,
 `ChunkMesherCrownBodiesEditModeTests.cs`, `CrownFarFormsTests.cs`, `GiantTrunkFinderTests.cs`, `ChunkMesherCrownGiantsEditModeTests.cs`.
 
-**Tiers.** Clusters, crown forms and the leaf picture: desktop class, High 48 m, Medium 24 m; on Low, Potato and in the
+**Tiers.** Clusters, crown forms and the leaf picture: desktop class, High 48 m, Medium 18 m (24 m until #4885); on Low, Potato and in the
 browser the mesher records no crown cells (`RecordCrownCells`) and every crown is the closed block. Needle and palm
 crowns beyond the clusters (`CrownFarFormsTier`): on High and Medium every cell draws its far form; on Low only the
 crown's outer cells do, plus the spire (the cells inside are covered by them); on Potato they are the plain leaf-block
 shell, no spire. The browser follows its preset. Crown bodies: clusters like the others on High and Medium; on Low, Potato and
 in the browser the painted cube at every distance, standing still, with no face more than before (their neighbours keep
 hiding what they hid). Counted from the generator on fungal worlds, every chunk in reach and none culled: at most about
-11,400 clusters on High and 4,900 on Medium, leaves included, against a budget of 20,000 (`GameLook.CrownBudget`).
+11,400 clusters on High and, at the 24 m it had then, 4,900 on Medium, leaves included, against a budget of 20,000 (`GameLook.CrownBudget`).
 
 **What the tufts cost** (#4729, reference laptop, 1600 × 900, a dense wood with giants): on Medium 0.59 ms of the graphics card with
-7,945 tufts in view, of 10.9 ms for the whole picture. High had them in a trial from 48 to 72 m: 1.54 ms with 15,876 tufts, of 28 ms for the whole
+7,945 tufts in view (24 to 48 m, budget 8,000), of 10.9 ms for the whole picture. High had them in a trial from 48 to 72 m: 1.54 ms with 15,876 tufts, of 28 ms for the whole
 picture, for crowns that fill a few per cent of it. So High has none.
 The giant conifer's form was counted, not measured: a whole tree of middle size has 13,236 triangles in the chunk meshes instead of 7,256 (the smallest
 7,600 instead of 4,144, the largest 20,868 instead of 11,794), and 6 % fewer as clusters.
@@ -1966,7 +1968,8 @@ crystal blocks in such a cube are ground and get none. Where many glows stand to
 sources in sight count — lines of sight are followed a few at a time — and by day a plant keeps only a trace of its
 glow, a crystal most of it. The work is spread over the frames.
 
-**Tiers.** Lamp light: every tier and the browser. Halos: desktop class, at most 160 on High and 80 on Medium, and only
+**Tiers.** Lamp light: every tier and the browser. Halos: desktop class, at most 160 on High and 80 on Medium, together never more picture
+than 8 and 2.5 screens (`GraphicsTierRules.HaloScreens`), and only
 with *Soft particles* on; Low, Potato and the browser draw none.
 
 **Known limits.** The baked light keeps only the brightest lamp per colour channel, so two lamps of different colours do

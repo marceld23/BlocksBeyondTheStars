@@ -115,6 +115,15 @@ public sealed class PlayerSnapshot
     /// <summary>The pinned story (#2466, <see cref="PlayerState.TrackedStoryId"/>). Absent in older saves ⇒ automatic.</summary>
     public string TrackedStoryId { get; set; } = string.Empty;
 
+    /// <summary>The player's choice for the guided path (#4868, <see cref="PlayerState.PathMode"/>). Absent ⇒ never chosen.</summary>
+    public string? PathMode { get; set; }
+
+    /// <summary>Seconds really played (#4866, <see cref="PlayerState.ActivePlaySeconds"/>). Absent in older saves ⇒ 0.</summary>
+    public int ActivePlaySeconds { get; set; }
+
+    /// <summary>When a story step was through (#4866, <see cref="PlayerState.StepTimes"/>). Absent in older saves ⇒ empty.</summary>
+    public Dictionary<string, int>? StepTimes { get; set; }
+
     /// <summary>The training step that stands still, and for how long (#4832, <see cref="PlayerState.TrainingIdleStep"/>).
     /// Absent in older saves ⇒ the time starts at zero.</summary>
     public string? TrainingIdleStep { get; set; }
@@ -348,6 +357,9 @@ public static class StateMapper
         Wishes = p.Wishes.Count > 0 ? CloneWishes(p.Wishes) : null, // #2601
         StepProgress = p.StepProgress.Count > 0 ? new Dictionary<string, int>(p.StepProgress, System.StringComparer.Ordinal) : null,
         TrackedStoryId = p.TrackedStoryId,
+        PathMode = p.PathMode.Length > 0 ? p.PathMode : null, // #4868
+        ActivePlaySeconds = p.ActivePlaySeconds, // #4866
+        StepTimes = p.StepTimes.Count > 0 ? new Dictionary<string, int>(p.StepTimes, System.StringComparer.Ordinal) : null,
         TrainingIdleStep = p.TrainingIdleStep.Length > 0 ? p.TrainingIdleStep : null, // #4832
         TrainingIdleSeconds = p.TrainingIdleSeconds,
         CutsceneAnchors = p.CutsceneAnchors.Count > 0 ? CloneCutsceneAnchors(p.CutsceneAnchors) : null,
@@ -713,6 +725,11 @@ public static class StateMapper
             ? new Dictionary<string, int>(s.StepProgress, System.StringComparer.Ordinal)
             : new Dictionary<string, int>(System.StringComparer.Ordinal),
         TrackedStoryId = s.TrackedStoryId ?? string.Empty,
+        PathMode = s.PathMode ?? string.Empty, // #4868
+        ActivePlaySeconds = s.ActivePlaySeconds, // #4866
+        StepTimes = s.StepTimes != null
+            ? new Dictionary<string, int>(s.StepTimes, System.StringComparer.Ordinal)
+            : new Dictionary<string, int>(System.StringComparer.Ordinal),
         TrainingIdleStep = s.TrainingIdleStep ?? string.Empty, // #4832
         TrainingIdleSeconds = s.TrainingIdleSeconds,
         CutsceneAnchors = CloneCutsceneAnchors(s.CutsceneAnchors),

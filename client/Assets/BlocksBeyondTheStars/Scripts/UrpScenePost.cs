@@ -212,7 +212,7 @@ namespace BlocksBeyondTheStars.Client
         /// (<see cref="PlayerController.FocusDistance"/>, eased: quickly onto something near, slowly back out), and the
         /// background well behind it goes soft. A look into the distance stays sharp all over. The blur is URP's
         /// gaussian one, which only ever softens what lies BEHIND its start — the hand and the tool at the eye stay
-        /// sharp. Returns false when the blur is to be off (Low or Potato, a light device, reduced effects,
+        /// sharp. Returns false when the blur is to be off (any preset but High, a light device, reduced effects,
         /// a far look).</summary>
         private bool DriveFocusBlur()
         {

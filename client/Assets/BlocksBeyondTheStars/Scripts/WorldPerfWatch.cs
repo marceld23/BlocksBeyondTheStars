@@ -14,11 +14,11 @@ namespace BlocksBeyondTheStars.Client
     /// <list type="bullet">
     ///   <item><b>World measurement</b> (#3281, only while <see cref="ClientSettings.PresetAuto"/> is set): one sample of
     ///   <see cref="SampleSeconds"/> per session — wall-clock median/p90 and the GPU p90 (<see cref="GpuFrameTime"/>) —
-    ///   kept in the settings. The NEXT session start reads it to decide Medium → High
-    ///   (<see cref="AutoQualityCalibrator.SessionStart"/>); nothing changes while you play.</item>
+    ///   kept in the settings. The NEXT session start reads it to decide Medium → High, or with how many pixels Medium is
+    ///   drawn (<see cref="AutoQualityCalibrator.SessionStart"/>); nothing changes while you play.</item>
     ///   <item><b>Slow-world hint</b> (#3282, every preset, hand-picked or auto): when a whole window of
-    ///   <see cref="SlowWorldWatch.WindowSeconds"/> runs under 25 fps, one toast per session says that a lower preset or
-    ///   a shorter view distance helps. It never changes a setting.</item>
+    ///   <see cref="SlowWorldWatch.WindowSeconds"/> runs under 25 fps, one toast per session says that a lower 3D
+    ///   resolution, a lower preset or a shorter view distance helps. It never changes a setting.</item>
     /// </list>
     /// </summary>
     public sealed class WorldPerfWatch : MonoBehaviour
@@ -34,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly SlowWorldWatch _slow = new SlowWorldWatch();
         private float _settled;
         private float _sampled;
+        private float _sampledScale; // the 3D resolution the sample is being taken at
         private bool _sampleDone;
         private string _paused = string.Empty; // why the watch last stopped counting, logged once per change
 
@@ -112,6 +113,12 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (!Mathf.Approximately(settings.DrawnScale, _sampledScale))
+            {
+                _sampledScale = settings.DrawnScale; // the player moved the 3D resolution: start again
+                ResetSample();
+            }
+
             _wallMs.Add(ms);
             if (gpu > 0f)
             {
@@ -126,12 +133,30 @@ namespace BlocksBeyondTheStars.Client
 
             _sampleDone = true;
             var stats = FrameSampleStats.From(_wallMs, _gpuMs);
-            settings.RecordWorldSample(settings.Preset, stats, AutoQualityCalibrator.DeviceKey);
-            settings.Save();
-            bool high = settings.Preset == QualityPreset.Medium && QualityCalibration.WorldAllowsHigh(stats);
-            Debug.Log($"[AutoQuality] World sample on {settings.Preset}: {stats}"
-                + (settings.Preset == QualityPreset.Medium ? (high ? " — room for High from the next start." : " — no room for High.") : "."));
             ResetSample();
+            if (AutoQualityCalibrator.OnBattery && QualityCalibration.ScaleTooDear(stats))
+            {
+                Debug.Log($"[AutoQuality] Slow world sample on battery, not kept: {stats}."); // plugged in, the same machine may be fast enough
+                return;
+            }
+
+            settings.RecordWorldSample(settings.Preset, stats, AutoQualityCalibrator.DeviceKey, _sampledScale);
+            settings.Save();
+            Debug.Log($"[AutoQuality] World sample on {settings.Preset} at scale {_sampledScale:0.00}: {stats}{Outlook(settings)}.");
+        }
+
+        /// <summary>What the sample just kept means for the next start, for the log.</summary>
+        private static string Outlook(ClientSettings settings)
+        {
+            if (settings.Preset != QualityPreset.Medium)
+            {
+                return string.Empty;
+            }
+
+            var world = settings.AutoWorldSample;
+            bool high = world.Scale > 0.999f && QualityCalibration.WorldAllowsHigh(world.Stats);
+            float scale = settings.AutoScaleAllowed ? QualityCalibration.MediumScale(world, settings.AutoScaleNow, world.DeviceName) : settings.AutoScaleNow;
+            return high ? " — room for High from the next start" : $" — no room for High, 3D resolution {scale:0.00} from the next start";
         }
 
         private void ResetSample()

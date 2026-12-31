@@ -1153,6 +1153,7 @@ public sealed partial class GameServer
         if (s.Kind == "station" && DoorBlocks.IsDoorBlock(blockDef.Key))
         {
             float suitYaw = instance.PlayerPoses.TryGetValue(p.PlayerId, out var suitPose) ? suitPose.Yaw : 0f;
+            RaiseGameEvent(session, GameEventKeys.BuildAny, blockDef.Key); // #4879: before the door may commission the station
             BuildStationDoor(session, instance, s, pos, blockDef, suitYaw);
             return;
         }
@@ -1191,6 +1192,7 @@ public sealed partial class GameServer
         // keep an already-commissioned station's persisted build up to date.
         if (s.Kind == "station")
         {
+            RaiseGameEvent(session, GameEventKeys.BuildAny, blockDef.Key); // #4879: a station grows from outside too
             ResendStationDesignIfBoxChanged(instance, s, stationBoxBefore); // #2607
             PublishLaidOpenCells(s); // #3612: glass built into a shell lets the pilots see what lies behind it
             if (!s.Boardable)

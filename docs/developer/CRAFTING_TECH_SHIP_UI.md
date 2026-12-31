@@ -56,6 +56,19 @@ components, a category sidebar and blueprint state.
   now"** toggle (`ui.tech.researchable_now`; "Enough knowledge" before) keeps only the nodes whose
   `BlueprintResearch.StateOf` (Client.Core) is `Researchable` — the same test as the card status, the header's
   "next" line and the Tech badge, mirroring the server's unlock gates (prerequisites, knowledge, materials).
+- **The badge names the first real reason (#4861).** `CraftGate.BadgeOf` / `BadgeKey` answer for recipes, modules and ships, in
+  the order: blueprint missing → only at a factory terminal → materials missing → station out of reach → backpack full →
+  craftable. "Craftable" stands on a recipe card exactly when one craft would go through now. Before, only blueprint and materials
+  were looked at, so a card could promise what the button refused.
+- **The menu keeps its place (#4862).** `MenuChoices` (Client.Core, tested headless) holds the page, the filter and the folded groups of each
+  of the three tabs for the session. A jump ("Go to blueprint") is not remembered. The prerequisites of a blueprint are buttons that
+  lead there, and an empty filtered page says why it is empty.
+- **My path (#4869).** A guided player finds **My path**, **Build** (Blueprints: **Researched**) and **Later** in front of **All**, and the
+  categories only under **All**. `CraftingTechShipUI.Path.cs` draws, `GuidedMenu` (Client.Core) sorts: `GuidedMenuPath` reads the server's
+  message and works out what the steps ask for and why something is later, `GuidedMenuSorter` deals out the cards. Every card stands in
+  exactly one group, so My path + Build + Later = All (`GuidedMenuTests`). A search typed on one of these pages looks through
+  everything. A new step brings the tab back to My path the next time it is opened, never while a page is open. See
+  [GUIDED_PATH.md](GUIDED_PATH.md).
 - **Hidden blueprints (#3350).** A blueprint with `hiddenUntil` (a story condition, e.g.
   `milestone:snd:disc:song_disc_builders` — the Sounders' blueprints appear when the Song Disc that carries them is decoded)
   is not in the tree for a player until the condition holds for them: the server refuses to research it
@@ -63,7 +76,9 @@ components, a category sidebar and blueprint state.
   see (`BlueprintVisibility`, tag 328 — after the join and whenever the set changes, from the 1 Hz story pass). The client
   lists one only when that message names it or the player owns it (Client.Core `HiddenBlueprints.IsShown`, through
   `NetworkClient.IsBlueprintShown`): the tree, its "done/total" header, "next", the Tech badge, the cross-tab search,
-  "Leads to" and the "you now know enough for …" toast all skip it. VEGA's blueprint hints skip it on the server.
+  "Leads to" and the "you now know enough for …" toast all skip it. VEGA's blueprint hints skip it on the server. Since #4863 its
+  recipes and items stay out of sight too (`HiddenBlueprints.IsRecipeShown` / `IsItemShown`): crafting list, categories, search, "Needed
+  for" and the Codex. Free building shows every recipe.
 - **Always show "why".** A disabled action states the reason — missing material (with have/need
   counts), needs a station, needs a blueprint, or disabled by a server rule. The blocking reason is
   computed client-side so cards explain *before* you click; server reject text is still surfaced.
@@ -263,7 +278,8 @@ components, a category sidebar and blueprint state.
   `.Recipes` (ingredient rows, costs, the catalog gate and the wrappers over `CraftGate`), `.Stations` (station gates
   and the "Where?" locator) and `.Scaffolding` (uGUI cards, scroll views, search boxes and the text helpers);
   `.Categories`, `.Links` and `.InventoryFilter` hold the shared build categories, the jumps between the tabs with
-  "Needed for", and the inventory search/filter.
+  "Needed for", and the inventory search/filter; `.Path` draws the path pages, `.Cards` the cards of recipes, modules and ships, and
+  `.Celebrate` with its class `UnlockCelebration` the moment after a research.
 - `src/BlocksBeyondTheStars.Client.Core/CraftGate.cs` — the crafting rules, engine-free (#2932). `Check` names the
   first gate that blocks an order of N crafts as a `CraftBlock`, in the order of the reason line: in Creative only the
   room for the result; otherwise blueprint, materials, then the factory terminal or the recipe's station, and last

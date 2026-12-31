@@ -186,6 +186,7 @@ namespace BlocksBeyondTheStars.Client
         public event Action<CutscenePlay>? CutscenePlayReceived;                     // #2468: play a story pack's cutscene (tag 295)
         public event Action<ObjectiveList>? ObjectiveListReceived;                   // #2471: the objectives in the chip order (tag 299)
         public event Action<StoryPackStates>? StoryPackStatesReceived;               // #2471: the Journal's stories (tag 300)
+        public event Action<GuidedPathState>? GuidedPathStateReceived;               // #4869: the guided path (tag 404)
         public event Action<RelayNetworkState>? RelayNetworkReceived;                // #1125: SPS relay meters + jump lanes
         public event Action<NpcDialogState>? NpcDialogReceived;                      // #1127: NPC dialogue step (resolved text)
 
@@ -474,6 +475,14 @@ namespace BlocksBeyondTheStars.Client
         {
             get => HasFeature(ClientFeatures.Goals1);
             set => SetFeature(ClientFeatures.Goals1, value);
+        }
+
+        /// <summary>#4868: whether this client announces <c>path1</c> — it shows the guided path and VEGA's projects. Set by the
+        /// Unity client; off by default, so a headless client plays as before.</summary>
+        public bool ShowsGuidedPath
+        {
+            get => HasFeature(ClientFeatures.Path1);
+            set => SetFeature(ClientFeatures.Path1, value);
         }
 
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;

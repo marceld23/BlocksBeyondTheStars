@@ -81,6 +81,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 | `nearest_sps_guard` | `nearest_sps_guard` — the sleeper of the nearest guard post on the player's world (#3897): the guard where he stands once his capsule tank was opened (his post, or the settlement he went to), else the sealed tank. From a world without a guard post the narrator names a visited world that has one, like `nearest_sps_tower`. Nothing while no guard post is known (`world:sps_guard_post_known`). |
 | `nearest_sps_tower` | `nearest_sps_tower` — the relay console of the nearest guide tower on the player's world (#3895). On a world without one, when a tower stands on another body somebody visited, the narrator names that world and its system (inside its system the world becomes the space waypoint) — the spot is marked on arrival. Nothing while no tower is known anywhere (`world:sps_tower_known`). |
 | `nearest_station` | `nearest_station` — the nearest space station of the player's system (#2471, the dock lesson): in flight the station of the player's orbit nearest to their ship, landed the first station of the system. Not a ping on the ground but the client's space waypoint (`ShipAiLine.SpaceWaypointId`), so the radar and the edge arrow lead to it. |
+| `nearest_wreck` | `nearest_wreck` — the nearest place to salvage in the player's star system (#4878): a drifting wreck or a debris field they have not visited yet becomes their space waypoint. Nothing while there is none (`world:salvage_in_system`). |
 | `pack_site` | `pack_site:<id>` — a site the gameplay code registered for a pack (#3349, `GameServer.RegisterPackSite`: the Sounders' Choir Tower), while the player is on its world. Nothing elsewhere. |
 | `story_system` | `story_system:<id>` — a pack's star system (#3357, the manifest's `systems[]`): the system is put on the player's star map when they may see it, and the help line names it. Nothing while it is hidden for them. |
 | `unique_site` | `unique_site:<observatory\|shrine\|derelict>` — the spot of that one-of-a-kind site while the player is on its world (#2476: "read the observatory's last log" once they landed there). Elsewhere the narrator names the way, once per step (#3415): in the site's system its world becomes the space waypoint, from another system the line names the world and its system — the spot is marked on arrival. |
@@ -95,7 +96,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-143 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+145 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -113,7 +114,8 @@ amount.
 | `base:founded` | A base core founded a base. Arg: the body id. |
 | `base:sealed` | A base the player owns or shares with an ally holds air in a sealed room on the player's world (the 1 Hz check, only while a step listens). Arg: the body id. |
 | `base:walled` | The player stands inside a closed wall ring of a base they own or share with an ally (the 1 Hz check, only while a step listens). Arg: the body id. |
-| `biolab:used` | A bio-lab action worked. Arg: `analyse`, `mix`, `change`, `wash` or `seedling`. |
+| `biolab:used` | A bio-lab action worked. Arg: `analyse`, `mix`, `change`, `wash`, `seedling` or `synthesis` (#4877). |
+| `body:installed` | A body part was installed on the player. Arg: the item key. |
 | `build:any` | A block was placed. Arg: the block key (a blueprint paste: `blueprint_paste`, amount = blocks). |
 | `build:rotated` | A form or prop block was placed with an explicit turn of the rotate key. Arg: the block key. |
 | `capsule:opened` | A guard post's capsule tank was opened with a hacking chip (the sleeper wakes) — raised for the player who opened it and for every player within 24 blocks. Arg: the tower's id. A player who comes later talks to the sleeper instead (`dialog:done` with `sps_guard`; `world:sps_guard_awake`). |
@@ -214,6 +216,7 @@ amount.
 | `scan:tree` | A tree scanned with the hand scanner, once per TREE per player — the server walks from the scanned leaf or log to the trunk's foot and remembers that; a crown without a natural trunk does not count. Arg: the tree's kind by its crown — `conifer` (pine needles), `broadleaf`, `palm`, or the crown's block key. |
 | `ship:boosted` | The pilot's boost came on (once per boost, not while it is held). |
 | `ship:commissioned` | A self-built ship was commissioned. Arg: the ship id. |
+| `ship:crafted` | A finished ship came out of the shipyard's list for the player. Arg: the ship type. |
 | `ship:edited` | A block was built onto (or into) the player's parked ship on foot — the ship grows. Arg: the block key. |
 | `ship:evaded` | Hostile fire missed the pilot's ship because of a barrel roll. Arg: `heavy` (a heavy shot that would have hit). |
 | `ship:keel_placed` | A ship keel was laid: the construction site of a self-built ship. Arg: the new fleet id. |
@@ -296,7 +299,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-108 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+115 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -321,6 +324,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:debris_fields` | The world generates debris fields in space (the world option is not off). |
 | `world:derelict_reachable` | The derelict The Long Quiet exists and the player can get to it — the lead's rule. |
 | `world:docked` | The player is aboard a space station. |
+| `world:docking_module_fitted` | A docking module is fitted in one of the player's ships. |
 | `world:echo_freed` | ECHO, VEGA's sister core, was freed in this save — by anybody, at the bridge console of her cruiser's wreck. It stays true when that wreck is gone. |
 | `world:enemies` | Planet enemies (Guardian machines) are switched on. |
 | `world:factory_here` | A spawned factory stands on the player's world. |
@@ -345,6 +349,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:free_flight` | Free space flight is allowed (launch, dock, land). |
 | `world:guardian_giant_near` | A guardian giant (lying, awake or fallen) is within its found range of the player on their body. |
 | `world:guardian_giants` | This world can hold guardian giants — a giant lies on a body already, or the world is of the giants' terrain generation (`WorldDescription.GuardianGiantsGeneration`) and the structure is not switched off. Without them VEGA's mission "The Fallen Giant" gives way to its stand-in. |
+| `world:guided_path` | The player follows the guided path right now — their own choice, or the world's default. |
 | `world:hacking_chip_carried` | The player carries a hacking chip (the backpack, or the hold of their active ship) — forged in a workshop, dropped by a Hunter or found in a crate. |
 | `world:hazards` | Heat and cold stress the suit of this player — never in a Sandbox world. |
 | `world:herd_begging` | An animal of a begging herd came to beg the player within the last minute (the moment VEGA explains the Feed action). |
@@ -353,10 +358,12 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:hunger` | Hunger drains for this player (food matters) — never in a Sandbox world. |
 | `world:hunger_harmless` | Hunger drains, but an empty stomach does no harm (an Adventure world). |
 | `world:in_ornemis` | The player is in Ornemis, the Sounders' home system — on Soaniri or anywhere else in it. The Sounders' chapter "The Threshold" sends a player who is there to the Eldest in Mirun; anywhere else VEGA translates a rune stone instead. |
+| `world:in_space` | The player flies in space — at the helm or on a spacewalk, not while walking inside the ship. A step "launch" names it in `alreadyDoneIf`. |
 | `world:instant_travel` | The Instant Travel rule is on (the map reaches unvisited worlds). |
 | `world:job_active` | The player has a job from a mission board (or a settlement's job chain) in progress. |
 | `world:jump_ready` | The player's active ship has a jump generator fitted. |
 | `world:keel_laid` | The player has laid a ship keel — a self-built ship exists in their fleet, finished or not. |
+| `world:lore_unread` | An old text the player has not read yet can open for them now at one of the places a step may send them to — a wreck, a ruin, a vault, a data terminal, a settlement, a monument or a guide tower, where this world has them. |
 | `world:machine_catchup` | Running machines catch up on return (the world rule `MachineCatchUpMinutes` is not 0). |
 | `world:machine_circuit` | A machine of the player's has finished a job a signal started (the Crystal workshop's fifth job, or any such circuit since) — the "machine circuit" the automation lesson builds on. |
 | `world:module_affordable` | The player could build a ship module now — one their active ship lacks, its blueprint owned, its materials in the backpack or the hold (a free Creative build counts). |
@@ -374,6 +381,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:research_ready` | The player's knowledge already covers a blueprint they could research now (prerequisites met, no data fragment needed). |
 | `world:return_to_ship` | The pause menu offers "Back to my ship". |
 | `world:ruin_near` | VEGA's tip check found a ruin near the player in its last pass (a ruined settlement, a vault, a rail ruin). |
+| `world:salvage_in_system` | A wreck or another salvage site the player can reach lies in their star system. |
 | `world:scanner_unknown` | VEGA's tip check found the player digging a lot without knowing the terrain scanner in its last pass. |
 | `world:seed_carried` | The player carries something to plant — a sapling or a seed (an item that places a plant). |
 | `world:settlement_near` | VEGA's tip check found a settlement near the player (not yet inside it) in its last pass. |
@@ -395,6 +403,8 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:sps_tower_lit_near` | A guide tower whose lamps were turned blue is within its found range of the player on their body — the same for every player, whoever lit it. A step "light a tower" can name it in `alreadyDoneIf`. |
 | `world:sps_tower_near` | The ruin of a guide tower is within its found range of the player on their body. |
 | `world:sps_towers` | This save can have SPS guide towers — the world is of the sky-lights' terrain generation (`WorldDescription.SkyLightsGeneration`) and the towers are switched on (the host's `PlaceSpsTowers`, the world option, the structure kind), or a tower stands in it already. Without them the missions around the towers give way to their stand-ins. |
+| `world:star_dart_owned` | The player owns a ship of the type "Star Dart" — it need not be the active one. |
+| `world:star_dart_titanium` | The player carries the titanium plates a "Star Dart" takes — the backpack and the hold of their active ship together. |
 | `world:starter_teleporter` | Players get the starter teleporter. |
 | `world:station_core_ready` | The player carries a station core, or has the materials to craft one. |
 | `world:station_in_system` | A boardable space station orbits in the player's system (the dock lesson's feasibility, #1924). |

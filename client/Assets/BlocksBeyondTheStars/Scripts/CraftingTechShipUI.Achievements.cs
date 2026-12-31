@@ -226,7 +226,8 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(_listContent, 8, y, RowW, 36, L("ui.progress.title"), 24, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             y += 42f;
 
-            int bpTotal = Game?.Content?.Blueprints?.Count ?? 0;
+            // #4863: the hidden blueprints do not count until they show, as in the Blueprints tab.
+            int bpTotal = Game?.Content?.Blueprints?.Values.Count(BlueprintShown) ?? 0;
             int bpDone = Game?.UnlockedBlueprints?.Count ?? 0;
             var lines = new List<string>
             {

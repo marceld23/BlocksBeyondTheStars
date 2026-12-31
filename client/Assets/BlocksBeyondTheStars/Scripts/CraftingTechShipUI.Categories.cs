@@ -103,14 +103,14 @@ namespace BlocksBeyondTheStars.Client
             var crafted = new HashSet<string>(System.StringComparer.Ordinal);
             foreach (var r in Game.Content.Recipes.Values)
             {
-                if (r.Outputs.Count > 0)
+                if (r.Outputs.Count > 0 && RecipeShown(r))
                 {
                     crafted.Add(r.Outputs[0].Item);
                 }
             }
 
             var present = new HashSet<string>(crafted.SelectMany(i => Cats.OfItem(i)), System.StringComparer.Ordinal);
-            foreach (var e in CategoryEntries(present.Contains))
+            foreach (var e in CategoryEntries(c => ListsCategories && present.Contains(c)))
             {
                 yield return e;
             }
@@ -124,8 +124,30 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The Blueprints tab's category entries: every category with at least one blueprint.</summary>
         private IEnumerable<(string key, string label, string icon)> TechCategoryEntries()
         {
-            var present = new HashSet<string>(Game.Content.Blueprints.Keys.SelectMany(k => Cats.OfBlueprint(k)), System.StringComparer.Ordinal);
-            return CategoryEntries(present.Contains);
+            var present = new HashSet<string>(Game.Content.Blueprints.Values.Where(BlueprintShown).SelectMany(b => Cats.OfBlueprint(b.Key)),
+                System.StringComparer.Ordinal);
+            return CategoryEntries(c => ListsCategories && present.Contains(c));
+        }
+
+        /// <summary>The Ship tab's pages: the modules with their kinds (#3109) right below, the fleet, the ships to build, the paint.</summary>
+        private IEnumerable<(string key, string label, string icon)> ShipPageEntries()
+        {
+            if (ListsCategories)
+            {
+                yield return ("modules", L("ui.ship.cat_modules"), "cat_modules");
+                foreach (var kind in ModuleKindEntries())
+                {
+                    yield return kind;
+                }
+            }
+
+            yield return ("fleet", L("ui.ship.cat_fleet"), "cat_fleet");
+            if (ListsCategories)
+            {
+                yield return ("build", L("ui.ship.cat_build"), "cat_buildship");
+            }
+
+            yield return ("paint", L("ui.ship.cat_paint"), "cat_suit");
         }
 
         /// <summary>#3109: the Ship tab's module kinds — the categories of the buildable modules except "Ship" itself (they
@@ -145,7 +167,7 @@ namespace BlocksBeyondTheStars.Client
                 : null;
 
         /// <summary>Whether a recipe's output belongs to the Crafting tab's current category.</summary>
-        private bool CraftItemInCategory(string item) => _category == "all" || Cats.OfItem(item).Contains(_category);
+        private bool CraftItemInCategory(string item) => ListsAll || Cats.OfItem(item).Contains(_category);
 
         /// <summary>#3107: a search matches the name OR the name of a category the thing belongs to ("Crystal" lists the whole
         /// Crystal Net, "Transport" every vehicle).</summary>
@@ -226,6 +248,7 @@ namespace BlocksBeyondTheStars.Client
                 default: _category = key; break;
             }
 
+            KeepPage(); // #4862
             _search = _mode == Mode.Inventory ? _search : string.Empty;
             if (_mode != Mode.Inventory)
             {

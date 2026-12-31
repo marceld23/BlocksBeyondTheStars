@@ -147,7 +147,7 @@ internal sealed class BioLabSystem
         => !_host.Rules.CraftingCostsMaterialsFor(p.ModeOverride) || p.UnlockedBlueprints.Contains(blueprint);
 
     private void LabResult(PlayerSession session, int action, bool success, string messageKey, string itemKey = "",
-        int stability = 0, bool failed = false, int knowledge = 0, bool washed = false)
+        int stability = 0, bool failed = false, int knowledge = 0, bool washed = false, string usedAs = "")
     {
         _host.Send(session, new BioLabResult
         {
@@ -162,7 +162,7 @@ internal sealed class BioLabSystem
         });
         if (success)
         {
-            _host.RaiseGameEvent(session, Shared.Story.GameEventKeys.BioLabUsed, GameServer.BioLabActionArg(action)); // #2482: the gardener course
+            _host.RaiseGameEvent(session, Shared.Story.GameEventKeys.BioLabUsed, usedAs.Length > 0 ? usedAs : GameServer.BioLabActionArg(action)); // #2482: the gardener course
         }
     }
 
@@ -281,7 +281,8 @@ internal sealed class BioLabSystem
         }
 
         // Anything beyond a plain extract is the full mixer.
-        if ((carrier is not null || stabiliserProfile is not null || modifier is not null) && !BioUnlocked(p, BioItems.SynthesisBlueprint))
+        bool synthesis = carrier is not null || stabiliserProfile is not null || modifier is not null;
+        if (synthesis && !BioUnlocked(p, BioItems.SynthesisBlueprint))
         {
             LabResult(session, intent.Action, false, "srv.bio.need_synthesis");
             return;
@@ -347,7 +348,7 @@ internal sealed class BioLabSystem
         pool.Add(output, 1);
         _host.SendInventory(session);
         LabSound(session, "bio_lab_mix");
-        LabResult(session, intent.Action, true, "srv.bio.mixed", output, compound.Stability, washed: washed);
+        LabResult(session, intent.Action, true, "srv.bio.mixed", output, compound.Stability, washed: washed, usedAs: synthesis ? "synthesis" : string.Empty);
     }
 
     /// <summary>

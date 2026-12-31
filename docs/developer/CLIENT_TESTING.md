@@ -199,6 +199,16 @@ What a run reports (#4044), besides the frame times, the GPU time and the main a
 - **The screen** — resolution, refresh rate, render scale, MSAA and the rendering threading mode, without which a GPU
   time says little. The reference laptop renders 3840 × 2400; a 1080p display has less than a quarter of those pixels.
 
+Three switches make the runs of different machines comparable:
+
+- `-perfSize 1920x1080` opens the run's window with that many pixels (`ProbeWindow`; at most as large as the display). Without it the size comes
+  from the player's settings file; the game ignores Unity's `-screen-width`. The settings file is put back at the end of the run.
+- `-perfVd <1-16>` sets the view distance in chunks (a browser run's `perfVd=` ends at 8). Until 2026-12-31 the desktop switch ended at 8 too and
+  said nothing, so an older run noted with more may have been taken at 8.
+- `-force-device-index 1` is Unity's own switch and starts the game on the second graphics card of a computer that has two (0 is the first
+  one). So a laptop can also measure what its built-in graphics can do. The log names the card in its `[Graphics]` line; check it before
+  you trust a number.
+
 The idle phase stands where the player spawns — aboard the starter ship, so it measures a cabin — and the walk phase
 hovers 30 m up while fresh chunks stream in, so its GPU time swings from run to run. `-perfOutdoor <seconds>` adds a
 third phase that stands the player on open ground near the spawn (`PerfProbe.Outdoor.cs` looks for the nearest column of
@@ -232,7 +242,7 @@ one at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs
 `sweep:<part>`). What a part costs is the mean of its two neighbours minus its own sample.
 
 - **The list** names the parts, separated by commas; a dot joins parts that are switched off together
-  (`-perfSweep msaa,crowns,msaa.crowns`). `medium` stands for the parts Medium could save (`SweepPlan.MediumList`) and can be
+  (`-perfSweep msaa,crowns,msaa.crowns`). `medium` stands for the parts Medium spends its time on (`SweepPlan.MediumList`) and can be
   mixed with others (`medium,post`). Without a list every part of the preset is measured, which takes longer than a game day. A
   part the preset does not have is logged and skipped. With a list every part is switched off and on once before the first
   sample, so that no pipeline is built inside one.
@@ -246,8 +256,11 @@ one at a time, each between two samples of the full picture (`PerfProbe.Sweep.cs
   smallest and largest round, and what the main thread saves. `within noise` means less than 0.15 ms, or rounds that do not
   agree on the sign. A negative number says that the picture without the part is dearer.
 
-The parts of the look with a switch in `LookProbe` are in the list (`crownmid`, the tufts of the crowns, only on Medium, which alone has them), together with half the pixels, MSAA, a shorter shadow
-distance (`shadow50`), post-processing and the "Details (High)" extras. Missing are the parts that are built into meshes and
+The parts of the look with a switch in `LookProbe` are in the list, together with half the pixels (`halfpixels`), the 3D resolution a slow
+graphics card gets, with its sharpening pass (`scale075`), the two kinds of edge smoothing (`msaa`, `smaa`), a shorter shadow distance
+(`shadow50`), post-processing and the "Details (High)" extras. Some parts only one preset has. On Medium that is `crownmid` (the tufts of the
+crowns) and `fineblocks` (Low's short shaders instead of the ones Medium shares with High). On High it is `dof`, `softdist` (the blur of the far haze) and `shadow50`. `msaa` is
+left out where the picture has one sample anyway: on Medium with SMAA on. Missing are the parts that are built into meshes and
 figures, or read when a thing is made (`bevel`, `giantboughs`, `animals`, `felt`, `hand`, `cabin`, `critters`, `sleepers`, `faces`, `fargroves`), and three
 that the sweep's scene does not show: `cabinlamps` and `cabinstrips` light nothing outdoors, `weatherbits` has nothing to draw in the clear
 weather the sweep holds. For all of them compare two runs, one of them with `-lookOff <part,part>`; for the cabin lamps look at the idle

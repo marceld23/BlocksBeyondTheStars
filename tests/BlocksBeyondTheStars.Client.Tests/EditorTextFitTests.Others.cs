@@ -54,6 +54,7 @@ public sealed partial class EditorTextFitTests
             "ui.settings.show_all_objectives_hint", "ui.settings.third_person_view_hint"),
         Label("Settings: soft distance label (390 px at 20, #3462)", 390f, 20, "ui.settings.distance_softness"),
         Label("Settings: third-person view label (390 px at 20, #4027)", 390f, 20, "ui.settings.third_person_view"),
+        Label("Settings: 3D resolution with the automatic one (value box, 332 px at 20, #4887)", 332f, 20, "ui.settings.render_scale_auto"),
         // #4039: the New-world form's mode box narrowed to the first three cards (MyWorldsLayout.ModeBoxW = 707, hints 150 high
         // at 15: eight lines; the Sandbox hint shares them with the flight line) and "World options…" under the fourth card.
         Wrap("New world: Hard Survival hint (707 × 150 at 15)", 707f, 8, 15, "ui.save.hard_hint"),
