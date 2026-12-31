@@ -17,7 +17,12 @@ guided may research, craft and build everything a free player may, and whatever 
 | Changed by | the question at the very first start, and the switch in the Journal at any time (`StoryPackIntent` with `pathGuided` / `pathFree`) |
 
 An older client never sends `path1`. It gets no message of the path, no pack of projects and no changed text: its player is a
-free player. "I know this game already" at the training question also stores `free`.
+free player. "I know the game" at the training question also stores `free`.
+
+**The question** (`AskForThePath`, `GameServerVegaChoices.cs`) is a line of the tutorial pack, sent directly behind the training question. It waits in
+the client's queue, so "I know the game" throws it away together with the pack's other lines. Whoever was never asked (an older save, a
+world without the training question) hears once where the switch is (`vega.hint.path_switch`), unless they already know a blueprint
+the path would give them.
 
 ## The path file: `data/guided_path.json`
 
@@ -80,7 +85,9 @@ A step may give things: `onComplete.blueprints` and `onComplete.items` ([STORY_P
 | `research:<blueprint>` | know the blueprint |
 
 `ForTarget(target, count, have)` walks through the recipes and takes off what the player has, from the top down: with a finished drill
-no plate is asked for, with a finished plate no ingot. Nobody else adds up net amounts.
+no plate is asked for, with a finished plate no ingot. Nobody else adds up net amounts. It counts pieces; a quest counts runs of a
+recipe, and `PiecesOf(target, runs)` turns one into the other. Raw things are always found, never made (`RecipeFor` is null for ore, whatever
+a converter can do).
 
 ## The message
 
@@ -102,7 +109,9 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
   counter), open themes; *Build* and *Later* are one page away, *All* is the old menu. `GuidedMenu` in `Client.Core` does the sorting, so
   the tests can prove that no card gets lost: Now + Helpful + themes + before + Build + Later = All.
 - **Later** always says two things: when it comes by itself, and how to have it sooner ("Or research it: from 45 knowledge").
-- **On the screen** the parts of the current target are pinned while the player has pinned nothing.
+- **On the screen** the parts of the current target are pinned while the player has pinned nothing (`PinTargets` decides, `HudPinnedRecipe` draws).
+  Off with VEGA's hints or with the Journal button "Parts on the screen" (`ClientSettings.PathPartsOnHud`, nothing is sent). A target behind an
+  unknown blueprint is shown as that blueprint first.
 - **Toasts** for blueprints that are not on the path yet stay silent; the menu shows them as before.
 
 ## Measuring how long it takes

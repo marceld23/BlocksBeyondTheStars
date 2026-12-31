@@ -5260,9 +5260,11 @@ Blocks Beyond the Stars has about 150 blueprints and more than 500 things to mak
 **The guided path** shows you one task at a time and exactly the parts you need for it. **Nothing is locked:** everything else
 stays one page away, and you may research, build and visit whatever you like at any time.
 
-- **Switching it on or off:** at the very first start VEGA asks whether she should show you the way. In an **Adventure** world it
-  is on from the beginning, in the other modes it is off. You can change it at any time in the **Journal** — each player for
-  themselves, also in multiplayer. Your progress stays either way. "I know this game already" leaves it off.
+- **Switching it on or off:** at the very first start, right after the question about the training, VEGA asks "Shall I always show you
+  the next thing to build?". Without an answer it is on in an **Adventure** world and off in the other modes; "I know the game"
+  leaves it off. You can change it at any time: **menu → Logbook → Journal → The VEGA Protocol**, the button **My path: guided / My path: free** (also on the
+  page of the basic training). Each player decides for themselves, also in multiplayer, and nobody loses anything. In a world you
+  played before, VEGA mentions the button once.
 - **My path** is the first page of *Crafting*, *Blueprints* and *Ship*:
   - **Now** — your task, the thing it asks for, and below it every part that is still missing, in the order in which you make
     them, with *have / need*. The raw materials stand in one line under it.
@@ -5278,8 +5280,10 @@ stays one page away, and you may research, build and visit whatever you like at 
 - **VEGA's projects** come one after the other between the story's tasks, each with its blueprints as a gift: a **bio lab**, a **ship of your
   own**, the **crystal workshop**, a **station**, the **matter forge** and **bionics**. No time for one? VEGA offers to leave it for
   now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path.
-- **On the screen** a small card lists the parts for your current task until you pin a recipe of your own. It goes away with the
-  VEGA hints.
+- **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
+  which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
+  takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.
+
 ### Story: how VEGA's story starts
 - **The prologue** is the first thing you see in a new world with VEGA's story: you wake in the pilot's seat of a small
   ship, the camera moves around it on its own, the console blinks awake — and VEGA speaks her first words in a box on the

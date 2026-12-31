@@ -77,7 +77,7 @@ reverb and muffling are baked into the clips (`SampleKit`), and a mixer would be
 | Closing | `UiClosing.cs`. `UiPanel.HideCanvas` / `DestroyCanvas` fade the picture out over 0.12 s; the panel itself is closed at once. Instant under "Reduced effects" and outside play mode. |
 | Wheel | `UiWheel.cs`. A radial menu of any number of wedges; one sprite per count. Used by the emote wheel. The hotbar's four-wedge ring (`HotbarActionUi`) keeps its own code. |
 | Gear comparison | `Feel/GearCompare.cs`, `CraftingTechShipUI.Feel.cs`. The numbers of a wearable piece next to the piece worn in its slot, with ▲ / ▼. |
-| Pinned recipe | `HudUi.PinnedRecipe.cs`. A context card in the right column: have / need per ingredient. The pin is `ClientSettings.PinnedRecipe`. |
+| Pinned recipe | `HudPinnedRecipe.cs` (the card), `Client.Core/PinTargets.cs` (what stands on it). A context card in the right column: have / need per ingredient. The pin is `ClientSettings.PinnedRecipe`. Without a pin, a guided player sees the missing parts of the current step there ([GUIDED_PATH.md](GUIDED_PATH.md)). |
 | HUD off | `InputAction.ToggleHud` (F10), `GameBootstrap.Feel.cs`. Rides on `GameBootstrap.HudHidden`; a note names the key. Displays with a canvas of their own and marks in the world ask it too; VEGA, the chat lane and the sleepers' sign ask `PlayerHudOff`, so a scene that hides only the HUD keeps them (#4719, `HudOffWiringTests` lists them). |
 | Settings | `UiSettings.Feel.cs`, `ClientSettings.Feel.cs`. Resolution, monitor, pause on focus loss, 3D resolution (render scale + FSR 1), story text size and backdrop, colour vision (`UiPalette`), run / crouch as a toggle, pad glyphs by the pad's name (`PadGlyphTable.Detect`). |
 
