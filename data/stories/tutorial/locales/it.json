@@ -5,7 +5,7 @@
   "story.tutorial.graduated": "Addestramento base completato! Sai sopravvivere, costruire, fare ricerca e volare. Corsi brevi: menu ({key:UiMenu}) → “Registro” → “Diario”.",
   "story.tutorial.refresher": "Il tuo registro di addestramento sembra scarno. Vuoi un rapido ripasso? Ricomincia il tutorial: menu ({key:UiMenu}) → “Registro” → “Diario”.",
   "story.tutorial.ask_skip": "Vuoi che ti mostri le basi? Se conosci già il gioco, puoi saltare l'addestramento.",
-  "story.tutorial.ask_path": "Devo mostrarti sempre la prossima cosa da costruire, una dopo l'altra? Puoi cambiare questa impostazione nel tuo Diario in ցանկացած momento.",
+  "story.tutorial.ask_path": "Vuoi che ti mostri sempre la prossima cosa da costruire, una dopo l'altra? Puoi cambiarlo nel tuo Diario in qualsiasi momento.",
   "story.tutorial.skipped_hint": "Va bene, niente addestramento. Se un giorno lo vorrai, lo trovi qui: menu ({key:UiMenu}) → “Registro” → “Diario”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Sei parti",

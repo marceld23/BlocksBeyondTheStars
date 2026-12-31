@@ -96,7 +96,7 @@
   "story.vega.m.archive.1.done": "The Service wanted its knowledge passed on. Now it has reached us.",
   "story.vega.m.tools.title": "Better Tools",
   "story.vega.m.tools.1.start": "Titanium is too hard for our drill, and a better drill needs titanium plates. The trade console on the ship sells titanium, and some jobs pay with plates. Let us get the first one.",
-  "story.vega.m.tools.1.start_guided": "Titanium is too hard for our drill, but I still have the blueprint for a better one. It is yours now. It needs titanium plates. The trade console on the ship sells titanium, and some jobs pay with plates.",
+  "story.vega.m.tools.1.start_guided": "Titanium is too hard for our drill. I still have the blueprint for a better one, and now it is yours. It needs titanium plates: the ship's trade console sells titanium, and some jobs pay with plates.",
   "story.vega.m.tools.1.obj": "Get a titanium plate",
   "story.vega.m.tools.1.hint": "In space, your ship's scanner (last slot) shows what an asteroid holds. Use the laser on one with titanium ore. On a world, a forge makes plates from the ore. Aboard, the refinery module does it.",
   "story.vega.m.tools.2.start": "With titanium plates we can build a better drill. Research the titanium drill at the cockpit: menu ({key:UiMenu}), Blueprints tab. Then build it at a workbench or in the ship's workshop.",

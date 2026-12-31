@@ -5,7 +5,7 @@
   "story.tutorial.graduated": "Basistraining voltooid! Je kunt overleven, bouwen, onderzoeken en vliegen. Korte cursussen: menu ({key:UiMenu}) → “Logboek” → “Dagboek”.",
   "story.tutorial.refresher": "Je trainingslog ziet mager uit. Wil je een opfrisser? Start de tutorial opnieuw: menu ({key:UiMenu}) → “Logboek” → “Dagboek”.",
   "story.tutorial.ask_skip": "Zal ik je de basis laten zien? Als je het spel al kent, kun je de training overslaan.",
-  "story.tutorial.ask_path": "Zal ik je altijd het volgende laten zien om te bouwen, stap voor stap? Je kunt dit op elk moment wijzigen in je Dagboek.",
+  "story.tutorial.ask_path": "Zal ik je altijd laten zien wat je hierna bouwt, stap voor stap? Je kunt dit in je Dagboek op elk moment veranderen.",
   "story.tutorial.skipped_hint": "Oké, geen training. Wil je hem later toch, dan vind je hem hier: menu ({key:UiMenu}) → “Logboek” → “Dagboek”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Zes delen",

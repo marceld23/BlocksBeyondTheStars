@@ -5,7 +5,7 @@
   "story.tutorial.graduated": "基礎訓練、修了！生き延びることも、建てることも、研究も、飛ぶこともできるようになりました。ミニ講座：メニュー（{key:UiMenu}）→「ログブック」→「ジャーナル」。",
   "story.tutorial.refresher": "訓練ログが薄いですね。おさらいしますか？チュートリアルをやり直す：メニュー（{key:UiMenu}）→「ログブック」→「ジャーナル」。",
   "story.tutorial.ask_skip": "基本を教えましょうか？もうゲームを知っているなら、訓練はスキップできます。",
-  "story.tutorial.ask_path": "これからは、次に作るものをいつも1つずつ順番に案内しましょうか？ これはいつでもジャーナルで変更できます。",
+  "story.tutorial.ask_path": "これからいつも、次に作るものを1つずつ順番に教えましょうか？ジャーナルでいつでも変えられます。",
   "story.tutorial.skipped_hint": "わかりました、訓練はなしですね。やりたくなったら、ここにあります：メニュー（{key:UiMenu}）→「ログブック」→「ジャーナル」。",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "6つのパート",
