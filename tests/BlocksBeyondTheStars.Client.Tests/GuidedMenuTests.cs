@@ -190,7 +190,7 @@ public sealed class GuidedMenuTests
 
         var now = GuidedMenu.Groups(MenuTab.Crafting, GuidedMenuPages.Now, input)[0];
         Assert.Empty(now.Cards);
-        Assert.Equal(("iron_ore", 3), (Assert.Single(now.Collect).Item, now.Collect[0].Missing));
+        Assert.Equal(("iron_ore", 5), (Assert.Single(now.Collect).Item, now.Collect[0].Missing)); // the count is what is still to do
         Assert.Empty(GuidedMenu.Groups(MenuTab.Tech, GuidedMenuPages.Now, input)[0].Cards);
         Assert.False(GuidedMenu.Asks("detoxifier", input.State, Content));
     }
