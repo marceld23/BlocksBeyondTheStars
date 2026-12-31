@@ -62,6 +62,14 @@ connect it with the story.
 - **The training** never holds up the story of a guided player for good: after an hour of play, or half an hour with 45
   knowledge, VEGA starts the story and the lessons stay open.
 
+- **Tips and goals.** `ViewOf(s)` lists what leads to the running targets and to the section's gear: blueprints, recipes, materials. The
+  research, craft and ore tips and the next goal of a guided player come from it (`GameServerCraftHints.cs`,
+  `GameServerNextGoalPath.cs`); without a fitting one VEGA stays silent. `HoldsHint` and `HoldsCourse` keep back what belongs to a later
+  section; a held tip leaves no milestone, so it comes later or after switching to free.
+
+For free players the same tips changed too (#4864): a running step or accepted mission first, then better gear, then the short list `craftTips` in
+`data/categories.json`, then silence. Before that VEGA named the first of 527 recipes that fitted.
+
 What is remembered: milestones `path:section:<id>`, `path:gift:<blueprint>`, `path:reward:<section>` (`:due` while it waits for
 room), `path:hint:switch`, `path:on`. Never with the prefix `vega:` or `story:`, because those are counted elsewhere.
 

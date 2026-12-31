@@ -2754,6 +2754,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     for and that ruins or wrecks are nearby wait until part 5 is done, rock too hard for your drill until part 3 — and
     then come the next time it happens (the next crystal, the next ruin, the next hard rock). Without the training
     (switched off, skipped or finished) VEGA tells them right away as before.
+  - **VEGA's tips about making things** ("You can make this now", "this ore is what you are short of") name something you have a use
+    for: first what a running task or an accepted mission needs, then a better drill, weapon or protection, then a short list
+    of useful things. When there is nothing worth a word, she says nothing. On the guided path all of these tips stay with your
+    current task and the gear for this part of the story.
   - A game version from before the new tutorial still follows the nine old lessons on a new server.
 - **Short courses (after the basic training — or after skipping it, and on a *Short courses only* world):** deeper
   lessons you choose yourself — VEGA offers one when it fits what you are doing (at most one offer every minute and a half, never during the basic training), and the Journal lists them

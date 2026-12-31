@@ -133,15 +133,7 @@ internal sealed partial class GuidedPathSystem
 
     /// <summary>The plan of a target. A target counts the runs of a recipe, the planner counts pieces.</summary>
     internal GuidedPlan PlanOf(GuidedTarget target, Func<ItemAmount, int>? have = null)
-    {
-        int pieces = Math.Max(1, target.Count);
-        if (PathTargets.Parse(target.Target) is (PathTargetKind.Craft, var key) && _content.GetRecipe(key) is { Outputs.Count: > 0 } recipe)
-        {
-            pieces *= Math.Max(1, (recipe.Outputs.Find(o => o.Item == key) ?? recipe.Outputs[0]).Count);
-        }
-
-        return _content.PathPlanner.ForTarget(target.Target, pieces, have);
-    }
+        => _content.PathPlanner.ForTarget(target.Target, _content.PathPlanner.PiecesOf(target.Target, target.Count), have);
 
     /// <summary>The recipe that makes the target itself; null for a module, a ship, a blueprint or something that is found.</summary>
     internal RecipeDefinition? RecipeOf(GuidedTarget target) => PathTargets.Parse(target.Target) switch

@@ -466,7 +466,9 @@ comes before the travelling. `NextGoalRules` has the order and the texts without
 `GameServerNextGoalFacts.cs` reads what the player can really do: a fact the server would refuse (no tool for the block, no
 such enemies in this world, no jump lane) is not in it. It is looked at only while nothing above it is open, every 2 s, from
 lists the server holds anyway. A goal stays at least 15 s before a more important one takes the line; one that is done goes at
-once. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
+once. For a guided player (#4871, `GameServerNextGoalPath.cs`) the useful blueprint and the better gear are the ones on the path: the
+blueprint that comes next, else the next thing for the first open target (make it, get a material, build the missing station,
+fit the module); the jump goals wait until the generator is on the path or its blueprint is known. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
 flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
 a world in every mode: **a new state needs a goal, or it fails**.
 Where a mission is handed in (`GameServerNextGoalHandIn.cs`) follows the gates of `HandleTurnInMission`: change both together.
