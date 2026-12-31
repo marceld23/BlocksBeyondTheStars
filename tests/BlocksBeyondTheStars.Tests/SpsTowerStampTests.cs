@@ -205,6 +205,7 @@ public sealed class SpsTowerStampTests : IDisposable
     [InlineData("older_world")]
     [InlineData("host_off")]
     [InlineData("option_off")]
+    [InlineData("structures_off")]
     [InlineData("chance_zero")]
     public void NoTower_WhereNobodyLives_OnAnOlderWorld_OrWithTheSwitchesOff(string which)
     {
@@ -214,6 +215,7 @@ public sealed class SpsTowerStampTests : IDisposable
             {
                 c.PlaceSpsTowers = which != "host_off";
                 c.World.SpsTowers = which == "option_off" ? Frequency.Off : Frequency.Normal;
+                c.World.Settlements = which == "structures_off" ? Frequency.Off : c.World.Settlements;
             });
         Assert.Empty(server.SpsTowersForTest);
         Assert.Empty(server.Metadata.SpsTowers);
@@ -222,7 +224,7 @@ public sealed class SpsTowerStampTests : IDisposable
         Assert.DoesNotContain(server.FootprintsForTest, f => f.Kind == StructureTypeRules.SpsTower);
 
         // A body that was asked and said no pins a skip; a world that asks nobody decides nothing (it may ask again later).
-        bool decided = which is "no_settlement" or "chance_zero";
+        bool decided = which is "no_settlement" or "chance_zero" or "structures_off";
         Assert.Equal(decided, server.PlacementRecordsForTest.Any(r => r.Kind == SpsTowerRules.RecordKind));
         Assert.Equal(which is "no_settlement" or "chance_zero", server.SpsTowersPossible);
         var p = server.AddLocalPlayer("Ada");

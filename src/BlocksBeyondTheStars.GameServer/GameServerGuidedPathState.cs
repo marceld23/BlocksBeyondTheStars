@@ -144,6 +144,11 @@ public sealed partial class GameServer
         state.Orders = PathOrdersNow(s);
         state.QuestsThrough = _content.GuidedPath.Quests.Where(q => QuestBehind(s, q.Id)).Select(q => q.Id).ToArray();
         state.OpenThemes = _content.GuidedPath.Themes.Where(t => ThemeOpen(s, t)).Select(t => t.Id).ToArray();
+        if (!s.State.AboardShip && s.Ships.TryGetValue(s.ActiveShipId, out var ship)) // the ship CarriedOf counts
+        {
+            state.HoldTold = true;
+            state.Hold = DumpInventory(ship.Cargo);
+        }
     }
 
     /// <summary>A theme opens with a project that is behind the player, or with a section they reached — also when a reopened order

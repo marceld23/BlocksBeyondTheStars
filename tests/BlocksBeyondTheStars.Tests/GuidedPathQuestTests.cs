@@ -441,6 +441,22 @@ public sealed class GuidedPathQuestTests
         Assert.Empty(w.Transport.Lines(ada, SvGameServer.VegaChainNextResearchLine));
     }
 
+    /// <summary>Left and started again by hand: the blueprint of the job that is open now comes before VEGA speaks of it.</summary>
+    [Fact]
+    public void AWorkshopStartedAgain_BringsTheBlueprintFirst()
+    {
+        using var w = new GuidedStoryWorld(Courses, WorkshopOnly());
+        var ada = InChapterThree(w);
+        ada.State.UnlockedBlueprints.Add("comm_radio");
+        ada.State.Milestones.Add(StoryPackKeys.ChapterSkipped(Training, "c8"));
+        w.Pass(ada);
+        string gives = TestContent.Fresh().GuidedPath.Quests.Single(q => q.Id == "crystal").Orders[0].Gives;
+        Assert.DoesNotContain(gives, ada.State.UnlockedBlueprints);
+        w.Story(ada, new() { PackId = Training, Action = StoryPackActions.ReplayChapter, ChapterId = "c8" });
+        Assert.Contains(gives, ada.State.UnlockedBlueprints);
+        Assert.Empty(w.Transport.Lines(ada, "story.tutorial.c8.net.start")); // it asks for the research
+    }
+
     [Fact]
     public void ForAFreePlayer_TheJobsBringNoBlueprint()
     {

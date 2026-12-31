@@ -217,6 +217,11 @@ public sealed partial class GameServer
         }
 
         BroadcastOwnedShips();
+        if (!_shipPlaced && _current is { Joined: true } flying)
+        {
+            SendInventory(flying); // #4870: in flight nobody is reseated, and the client kept showing the old ship's hold
+        }
+
         return true;
     }
 

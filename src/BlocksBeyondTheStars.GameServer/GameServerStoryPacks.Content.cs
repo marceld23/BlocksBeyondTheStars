@@ -177,9 +177,9 @@ public sealed partial class GameServer
     {
         "wreck" => _meta.Description.PlanetWrecks != Frequency.Off,
         "vault" => _meta.Description.Vaults != Frequency.Off,
-        "settlement" => _meta.Description.Settlements != Frequency.Off,
+        "settlement" or "ruin" or "monument" => _meta.Description.Settlements != Frequency.Off, // one option for all three
         SpsTowerLoreSite => AnySpsTowerInSave() || SpsTowersPossible,
-        "ruin" or "data_terminal" or "monument" => true,
+        "data_terminal" => true,
         _ => false,
     };
 

@@ -333,14 +333,18 @@ public sealed class QuestPackTests : IDisposable
         Assert.DoesNotContain("story.quests.ship.1.start", transport.LineKeys(p));
     }
 
-    /// <summary>The texts of the guide towers stay unread for good in a world without towers: they do not count.</summary>
-    [Fact]
-    public void WhoHasReadEveryOldText_IsAskedToScanInstead()
+    /// <summary>Texts at places this world never makes stay unread for good and do not count: those of the guide towers without
+    /// towers, and without structures those of ruins, monuments and settlements too.</summary>
+    [Theory]
+    [InlineData(false, "sps_tower")]
+    [InlineData(true, "sps_tower", "settlement", "ruin", "monument")]
+    public void WhoHasReadEveryOldText_IsAskedToScanInstead(bool noStructures, params string[] unread)
     {
-        var (server, transport) = World("readall", c =>
+        var (server, transport) = World("readall" + noStructures, c =>
         {
             c.Rules.StoryId = StoryRegistry.DefaultStoryId;
-            c.PlaceSpsTowers = false;
+            c.PlaceSpsTowers = noStructures;
+            c.World.Settlements = noStructures ? Frequency.Off : c.World.Settlements;
         });
         var p = Join(server);
         p.State.UnlockedBlueprints.Add("titanium_drill");
@@ -349,7 +353,7 @@ public sealed class QuestPackTests : IDisposable
         server.TickStoryPacksForTest(p);
         Assert.Equal("ship.4", Step(server, p));
 
-        foreach (var text in _content.Stories[StoryRegistry.DefaultStoryId].LoreSites.Where(l => l.Site != "sps_tower"))
+        foreach (var text in _content.Stories[StoryRegistry.DefaultStoryId].LoreSites.Where(l => !unread.Contains(l.Site)))
         {
             p.State.Milestones.Add("lore:" + text.Key);
         }

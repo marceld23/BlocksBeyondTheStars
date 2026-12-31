@@ -40,6 +40,12 @@ public sealed class GuidedPathState
 
     /// <summary>The ids of the projects that are over for this player: done, skipped, or not to be had in this world.</summary>
     public string[] QuestsThrough { get; set; } = Array.Empty<string>();
+
+    /// <summary>The player is not aboard and <see cref="Hold"/> says what lies in their ship: the path counts it wherever they
+    /// stand. False aboard, where the <see cref="InventoryUpdate"/> says it.</summary>
+    public bool HoldTold { get; set; }
+
+    public NetItemStack[] Hold { get; set; } = Array.Empty<NetItemStack>();
 }
 
 /// <summary>One thing the player works on (<see cref="GuidedPathState.Orders"/>), with what has to be built for it.</summary>

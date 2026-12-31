@@ -131,12 +131,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A GPU p90 above this (40 fps) is too slow for the scale it was measured at.</summary>
         public const float ScaleDownGpuMs = 25f;
 
-        /// <summary>With a GPU time: a median above this (30 fps) is a slow frame, whoever is to blame.</summary>
-        public const float ScaleDownMedianMs = 1000f / 30f;
-
-        /// <summary>Without a GPU time: a median above this is too slow. A little more than 30 fps take, or a frame rate that VSync or the
-        /// player's own limit holds at 30 would count as slow.</summary>
-        public const float ScaleDownMedianOnlyMs = 35f;
+        /// <summary>A median above this is a slow frame: with a GPU time it tells whether the processor is to blame, without one it alone
+        /// asks for fewer pixels. A little more than 30 fps take, or a frame rate that VSync or the player's own limit holds at 30 would
+        /// count as slow.</summary>
+        public const float SlowMedianMs = 35f;
 
         /// <summary>A slow frame whose GPU p90 lies below this waits for the processor; fewer pixels would not help it.</summary>
         public const float SlowCpuGpuMs = 20f;
@@ -244,7 +242,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var s = world.Stats;
-            if (s.HasGpuTime && s.MedianMs > ScaleDownMedianMs && s.GpuP90Ms < SlowCpuGpuMs)
+            if (s.HasGpuTime && s.MedianMs > SlowMedianMs && s.GpuP90Ms < SlowCpuGpuMs)
             {
                 return current;
             }
@@ -265,7 +263,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Whether a world measurement asks for fewer pixels.</summary>
         public static bool ScaleTooDear(FrameSampleStats s)
-            => s.Frames > 0 && (s.HasGpuTime ? s.GpuP90Ms > ScaleDownGpuMs : s.MedianMs > ScaleDownMedianOnlyMs);
+            => s.Frames > 0 && (s.HasGpuTime ? s.GpuP90Ms > ScaleDownGpuMs : s.MedianMs > SlowMedianMs);
 
         /// <summary>What the measured frame would cost at another scale, in ms: the GPU time, or the median where there is none.</summary>
         public static float ScaledCost(WorldSampleRecord world, float scale)

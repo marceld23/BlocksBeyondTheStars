@@ -458,6 +458,7 @@ public sealed partial class GameServer
         }
 
         BeginReplay(s, ch);
+        GiveNextWorkPlan(s); // as in StartChapter
         _repo.SavePlayer(s.State);
         AdvancePlayer(s);
         SendVegaObjective(s);

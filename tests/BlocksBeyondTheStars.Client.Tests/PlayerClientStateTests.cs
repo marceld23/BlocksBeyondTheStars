@@ -153,7 +153,23 @@ public sealed class PlayerClientStateTests
         Ships("a"); // switched without stepping aboard: nobody told what is in there
         Assert.Empty(player.Hold.Stacks);
 
+        // Outside, the path's message says what lies in the ship, also what came in meanwhile.
+        void Told(params NetItemStack[] hold) => player.Hold.OnPath(new GuidedPathState { HoldTold = true, Hold = hold });
         Aboard("cable");
+        OnFoot();
+        Told(Stack(0, "cable", 10), Stack(1, "iron_plate", 40));
+        Assert.Equal(2, player.Hold.Stacks.Length);
+        Ships("b"); // switched outside: the next message says what the other ship holds, unless it holds the same
+        Assert.Equal(2, player.Hold.Stacks.Length);
+        Told();
+        Assert.Empty(player.Hold.Stacks);
+        Aboard("titanium_plate"); // aboard the live list counts at once
+        Assert.Equal("titanium_plate", Assert.Single(player.Hold.Stacks).Item);
+        Told(Stack(0, "cable", 10));
+        player.Hold.OnPath(new GuidedPathState());
+        Assert.Equal("titanium_plate", Assert.Single(player.Hold.Stacks).Item);
+
+        Told(Stack(0, "cable", 10));
         player.OnJoin("me");
         Assert.Empty(player.Hold.Stacks);
     }

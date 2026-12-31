@@ -206,6 +206,14 @@ public sealed class QualityCalibrationTests
         Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(33.4f, 34f)), 1f, Gpu)); // or by the player's own limit
     }
 
+    /// <summary>A frame rate the player holds at 30 is no slow processor: with room on the card the pixels come back.</summary>
+    [Fact]
+    public void AFrameRateHeldAtThirty_DoesNotKeepTheScaleDown()
+    {
+        Assert.Equal(0.75f, QualityCalibration.MediumScale(World(Stats(33.4f, 34f, gpuP90: 8f), scale: 0.65f), 0.65f, Gpu));
+        Assert.Equal(0.65f, QualityCalibration.MediumScale(World(Stats(40f, 45f, gpuP90: 8f), scale: 0.65f), 0.65f, Gpu)); // the processor's
+    }
+
     /// <summary>VSync shows 60, 30 or 20 fps, whatever the card really needs. A step up on that number would fall back at the next start,
     /// and again and again: without a GPU time the scale only goes down.</summary>
     [Fact]

@@ -383,6 +383,14 @@ public sealed class GuidedPathStoryTests
         Assert.True(Rewarded(ada, "ch2"));
         Assert.Equal(plates + 6, ada.Ships[ada.ActiveShipId].Cargo.CountOf("titanium_plate"));
 
+        // Outside, the path says what lies in the hold; aboard, the inventory does.
+        ada.State.AboardShip = false;
+        Assert.True(w.State(ada).HoldTold);
+        Assert.Equal(plates + 6, w.State(ada).Hold.Where(x => x.Item == "titanium_plate").Sum(x => x.Count));
+        ada.State.AboardShip = true;
+        Assert.False(w.State(ada).HoldTold);
+        Assert.Empty(w.State(ada).Hold);
+
         w.Restart(crash: true);
         ada = w.Join(1, "Ada");
         Assert.True(Rewarded(ada, "ch2"));

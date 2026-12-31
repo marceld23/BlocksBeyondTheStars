@@ -122,6 +122,7 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
 | `Orders[].Targets`, `Counts` | what is still to do, all of it; `Counts` in runs for `craft:`, in pieces for `item:` |
 | `Helpful`, `Earlier` | gear of this and of earlier sections as `research:` words |
 | `OpenThemes`, `QuestsThrough` | the themes that are open, the projects that are behind the player |
+| `HoldTold`, `Hold` | outside the ship: what lies in its hold, because the path counts it and the inventory message shows it only aboard (`PathHold`) |
 
 ## What the client shows
 
