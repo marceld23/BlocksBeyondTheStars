@@ -27,6 +27,15 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🕹️ glitch.fun refuses the upload of v2026.12.31: newer deploy tool — 2026-12-31 (workflows + script + docs only)
+
+- ✅ The store's deploy tool is pinned to `0a4b6ca` (before: `71e6e7c`, June 2026) in `release.yml`, `glitch-only.yml` and `scripts/publish-glitch-webgl.ps1`.
+  The upload of v2026.12.31 failed eleven times in a row with HTTP 500 at its first call; the older tool does not declare that it can upload to Azure storage,
+  which the store's own tool does since 2026-12-08. A local mock server that insists on it gives the old tool the same error and accepts the new one.
+- ⏳ Open: the proof against the real store. v2026.12.31 still has to get there (dispatch `glitch-only.yml` with this version after the merge); until then 2026.12.30 stays playable there.
+
+---
+
 ### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4855) — ✅ 2026-12-30 (PR #4852, `41b97d481`), released in v2026.12.31 (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-pace-and-the-next-goal.md). How: [HARD_SURVIVAL.md](docs/developer/HARD_SURVIVAL.md), [STORY_IMPLEMENTATION.md](docs/developer/STORY_IMPLEMENTATION.md),

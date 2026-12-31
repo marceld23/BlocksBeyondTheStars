@@ -630,8 +630,12 @@ Operational notes:
   `glitch-deploy-basic` shell variant from
   [Glitch-Cli-Deploy](https://github.com/Glitch-Gaming-Platform/Glitch-Cli-Deploy), pinned to a
   reviewed commit (`GLITCH_DEPLOY_TOKEN` secret; skips cleanly when unset; `--wait` until the CDN
-  reports ready). Local/manual path: `scripts/publish-glitch-webgl.ps1` (same CLI via `-Deploy`
-  under Git Bash, or ZIP for the Deploy Page).
+  reports ready). When every upload fails right at the start (`Could not start the upload. Please retry.`)
+  although the token is accepted, compare the pin with the tool's newest commit before repeating the job: in
+  December 2026 the tool learned uploads to Azure storage, and the pin from before that was refused for
+  v2026.12.31. The pin stands in `release.yml`, `glitch-only.yml` and `scripts/publish-glitch-webgl.ps1`.
+  Local/manual path: `scripts/publish-glitch-webgl.ps1` (same CLI via `-Deploy` under Git Bash, or ZIP for
+  the Deploy Page).
 
 ## Version policy (fleet)
 
