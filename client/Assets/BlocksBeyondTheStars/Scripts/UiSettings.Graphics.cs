@@ -30,6 +30,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 S.Preset = ClientSettings.AllowedPreset((QualityPreset)Wrap((int)S.Preset + dir, ClientSettings.PresetCount));
                 S.PresetAuto = false;
+                S.AutoRenderScale = 1f; // #4887: a preset picked by hand is drawn with all its pixels
                 ApplyPreset();
                 Rebuild();
             }, L("ui.settings.preset_info"));
@@ -155,7 +156,8 @@ namespace BlocksBeyondTheStars.Client
             Toggle(ref y, L("ui.settings.lens_flare"), S.LensFlare, () => { S.LensFlare = !S.LensFlare; ApplyLiveWorld(); Rebuild(); });
             Toggle(ref y, L("ui.settings.motion_blur"), S.MotionBlur, () => { S.MotionBlur = !S.MotionBlur; ApplyLiveWorld(); Rebuild(); });
             Toggle(ref y, L("ui.settings.distance_haze"), S.DistanceHaze, () => { S.DistanceHaze = !S.DistanceHaze; ApplyLiveWorld(); Rebuild(); });
-            // #3462: the soft distance on worlds with air — Medium+ on a desktop client; the browser never runs it, so no row.
+            // #3462: the soft distance on worlds with air, on a desktop client: the softer far textures, and on High the blur as well.
+            // The browser has no row.
             if (!ClientSettings.FarViewLightDevice)
             {
                 Toggle(ref y, L("ui.settings.distance_softness"), S.DistanceSoftness, () => { S.DistanceSoftness = !S.DistanceSoftness; ApplyLiveWorld(); Rebuild(); });

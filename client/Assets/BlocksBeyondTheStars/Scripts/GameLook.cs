@@ -50,10 +50,8 @@ namespace BlocksBeyondTheStars.Client
         public static readonly float CrownNear = 1.8f;
 
         /// <summary>Staged crowns: how many clusters a frame may submit before the range shrinks — a dense forest holds six
-        /// times the crown cells of a jungle — and how far the clusters cast their own shadows (beyond it the closed far
-        /// cube casts; the shadow passes are the larger half of the clusters' cost).</summary>
+        /// times the crown cells of a jungle.</summary>
         public static readonly float CrownBudget = 20000f;
-        public static readonly float CrownShadow = 28f;
 
         /// <summary>Soft blocks: the rounded border's width in tile units and the joint's darkness.</summary>
         public static readonly float SoftEdge = 0.13f;
@@ -182,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
         public static bool StagedCrowns => true;
 
         /// <summary>How far the real clusters of staged crowns are drawn right now, in metres (0 = not at all): by graphics
-        /// preset — High 48, Medium 24, Low and Potato none; never on a light device (browser, phone) — times the budget's
+        /// preset (<see cref="GraphicsTierRules.CrownRange"/>); never on a light device (browser, phone) — times the budget's
         /// factor. Follows a preset change live.</summary>
         public static float CrownRangeNow => CrownRangeWanted * _crownAdapt;
 
@@ -190,23 +188,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The range the preset asks for, also while a measurement takes the clusters away: the tufts of the middle
         /// distance start where the clusters end (GameLook.CrownMid.cs).</summary>
-        private static float CrownRangeByPreset
-        {
-            get
-            {
-                if (!HighDetails.DesktopClass)
-                {
-                    return 0f;
-                }
-
-                return FxKit.Preset switch
-                {
-                    QualityPreset.High => 48f,
-                    QualityPreset.Medium => 24f,
-                    _ => 0f,
-                };
-            }
-        }
+        private static float CrownRangeByPreset => HighDetails.DesktopClass ? GraphicsTierRules.CrownRange((int)FxKit.Preset) : 0f;
 
         private static float _crownAdapt = 1f;
 
@@ -229,9 +211,11 @@ namespace BlocksBeyondTheStars.Client
                 : submitted < budget * 0.8f ? Mathf.Min(1f, share * 1.01f) : share;
         }
 
-        /// <summary>How far the near clusters cast their own shadows right now: <see cref="CrownShadow"/>, never beyond the
-        /// middle of the cross-fade (there the far cube takes over anyway).</summary>
-        public static float CrownShadowNow => LookProbe.NearShadowsOff ? 0f : Mathf.Min(CrownShadow, CrownRangeNow - (0.5f * CrownFade));
+        /// <summary>How far the near clusters cast their own shadows right now: the preset's reach
+        /// (<see cref="GraphicsTierRules.CrownShadowReach"/>; the shadow passes are the larger half of the clusters' cost), never
+        /// beyond the middle of the cross-fade. From there on the closed far cube casts.</summary>
+        public static float CrownShadowNow => LookProbe.NearShadowsOff ? 0f
+            : Mathf.Min(GraphicsTierRules.CrownShadowReach((int)FxKit.Preset), CrownRangeNow - (0.5f * CrownFade));
 
         /// <summary>True: grass tops grow clumps of blades (the chunk mesher records the open edges of a grass top).</summary>
         public static bool GrassClumps => true;
@@ -404,8 +388,8 @@ namespace BlocksBeyondTheStars.Client
         /// (<see cref="PlainFigures"/>), so a figure never mixes round and sharp parts.</summary>
         public static float AvatarRoundShare => PlainFigures ? 0f : Mathf.Min(AvatarRound, 0.45f);
 
-        /// <summary>True when the play's depth of field may run: a desktop-class device on Medium or High.</summary>
-        public static bool FocusBlur => Dof > 0.01f && HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
+        /// <summary>True when the play's depth of field may run: a desktop-class device on High (#4885).</summary>
+        public static bool FocusBlur => Dof > 0.01f && HighDetails.DesktopClass && GraphicsTierRules.FocusBlur((int)FxKit.Preset);
 
         /// <summary>How far the creatures' hide tiles are calmed. Read once, when the hide tiles are loaded.</summary>
         public static float HideCalmNow => Mathf.Clamp01(HideCalm);

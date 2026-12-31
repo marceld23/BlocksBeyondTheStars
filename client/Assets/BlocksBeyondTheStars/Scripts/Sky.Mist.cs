@@ -32,7 +32,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly int DistSoftId = Shader.PropertyToID("_Sc_DistSoft"); // #3461/#3462, see AtmosphereCommon.hlsl
         private static readonly int DistSoftRangeId = Shader.PropertyToID("_Sc_DistSoftRange"); // #3481, see AtmosphereCommon.hlsl
 
-        /// <summary>#3462: the "Soft distance" switch, already gated to Medium+ on a desktop client
+        /// <summary>#3462: the "Soft distance" switch, already gated to High on a desktop client
         /// (<see cref="DistanceSoftView.EnabledFor"/>; wired by WorldRig, pushed live by the settings). Off until wired.</summary>
         public bool DistanceSoftEnabled;
 

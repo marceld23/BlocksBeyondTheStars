@@ -58,15 +58,24 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            float scale = Mathf.Clamp(S.RenderScale, ClientSettings.RenderScaleMin, 1f);
-            Stepper(ref y, L("ui.settings.render_scale"), (scale - ClientSettings.RenderScaleMin) / (1f - ClientSettings.RenderScaleMin),
-                () => SetRenderScale(scale - 0.1f), () => SetRenderScale(scale + 0.1f),
-                Mathf.RoundToInt(scale * 100f) + " %", L("ui.settings.render_scale_info"));
+            // The bar and the player's first step start from what is drawn, also where the calibration chose it (#4887).
+            float drawn = S.DrawnScale;
+            Stepper(ref y, L("ui.settings.render_scale"), (drawn - ClientSettings.RenderScaleMin) / (1f - ClientSettings.RenderScaleMin),
+                () => StepRenderScale(drawn, -1), () => StepRenderScale(drawn, 1), RenderScaleLabel(), L("ui.settings.render_scale_info"));
         }
 
-        private void SetRenderScale(float scale)
+        private string RenderScaleLabel()
         {
-            S.RenderScale = Mathf.Clamp(Mathf.Round(scale * 10f) / 10f, ClientSettings.RenderScaleMin, 1f);
+            string own = Mathf.RoundToInt(Mathf.Clamp(S.RenderScale, ClientSettings.RenderScaleMin, 1f) * 100f).ToString();
+            return S.AutoScaleNow > 0.999f ? own + " %"
+                : L("ui.settings.render_scale_auto").Replace("{own}", own).Replace("{auto}", Mathf.RoundToInt(S.AutoScaleNow * 100f).ToString());
+        }
+
+        private void StepRenderScale(float drawn, int direction)
+        {
+            S.RenderScale = QualityCalibration.NextOwnScale(drawn, direction, ClientSettings.RenderScaleMin);
+            S.RenderScaleByHand = true;
+            S.AutoRenderScale = 1f;
             S.Apply();
             Rebuild();
         }

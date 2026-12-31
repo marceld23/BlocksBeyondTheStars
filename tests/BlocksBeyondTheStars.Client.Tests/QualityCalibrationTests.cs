@@ -18,8 +18,8 @@ public sealed class QualityCalibrationTests
     private static FrameSampleStats Stats(float median, float p90, float gpuP90 = 0f, int frames = 900)
         => new FrameSampleStats(frames, median, p90, gpuP90);
 
-    private static WorldSampleRecord World(FrameSampleStats s, int preset = QualityCalibration.Medium, string gpu = Gpu)
-        => new WorldSampleRecord(preset, s, gpu);
+    private static WorldSampleRecord World(FrameSampleStats s, int preset = QualityCalibration.Medium, string gpu = Gpu, float scale = 1f)
+        => new WorldSampleRecord(preset, s, gpu, scale);
 
     [Fact]
     public void Stats_FromFrames_TakesMedianAndP90_AndGpuOnlyWhenMostFramesReportedIt()
@@ -77,17 +77,18 @@ public sealed class QualityCalibrationTests
     }
 
     [Theory]
-    [InlineData(6.0f, QualityCalibration.High)]
-    [InlineData(6.4f, QualityCalibration.Medium)] // High would need 14.1 ms here, past the 13.3 ms a step up may fill
-    [InlineData(9.1f, QualityCalibration.Medium)] // the reference laptop standing still
+    [InlineData(4.9f, QualityCalibration.High)]
+    [InlineData(5.0f, QualityCalibration.Medium)] // High would need 13.5 ms here, past the 13.3 ms a step up may fill
+    [InlineData(9.1f, QualityCalibration.Medium)] // the reference laptop standing still, before #4885
     [InlineData(16.2f, QualityCalibration.Medium)] // and walking
     public void StartStep_CountsHighAsDearAsItWasMeasured(float mediumGpuP90, int expected)
     {
         Assert.Equal(expected, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(Stats(16.7f, 18f, mediumGpuP90)), Gpu, string.Empty));
 
-        // PerfProbe 2026-12-25, GPU p90 in the same three spots (ADVANCED_GRAPHICS.md): the factor lies among the ratios.
+        // PerfProbe 2026-12-25, GPU p90 in the same three spots (ADVANCED_GRAPHICS.md), against the Medium before #4885. High kept its
+        // cost and Medium became cheaper, by a quarter at the very most: the factor lies above these ratios, but not far.
         float[] ratios = { 18.6f / 9.08f, 32.78f / 16.21f, 33.2f / 14.45f };
-        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Min(), ratios.Max());
+        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Max(), ratios.Max() / 0.75f);
     }
 
     [Fact]
@@ -173,6 +174,117 @@ public sealed class QualityCalibrationTests
 
         Assert.False(watch.Fired);
     }
+
+    /// <summary>What a slow card needs at another scale by the rule's own prediction, so the tests hold when the fixed share is moved.</summary>
+    private static float GpuFor(float predictedMs, float at)
+        => predictedMs / QualityCalibration.ScaledCost(World(Stats(40f, 45f, gpuP90: 1f)), at);
+
+    [Fact]
+    public void ASlowCard_DrawsMediumWithTheLargestScaleThatIsPredictedToFit()
+    {
+        var scales = QualityCalibration.MediumScales;
+        Assert.Equal(new[] { 1f, 0.85f, 0.75f, 0.65f }, scales);
+        for (int i = 1; i < scales.Count; i++)
+        {
+            float gpu = GpuFor(QualityCalibration.ScaleDownTargetMs - 0.1f, scales[i]);
+            if (gpu > QualityCalibration.ScaleDownGpuMs)
+            {
+                Assert.Equal(scales[i], QualityCalibration.MediumScale(World(Stats(40f, 45f, gpu)), 1f, Gpu));
+            }
+        }
+
+        Assert.Equal(0.65f, QualityCalibration.MediumScale(World(Stats(200f, 220f, gpuP90: 200f)), 1f, Gpu)); // nothing fits: the smallest
+        Assert.True(QualityCalibration.MediumScale(World(Stats(26f, 30f, gpuP90: 25.1f)), 1f, Gpu) < 1f);
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(26f, 30f, gpuP90: 24.9f)), 1f, Gpu));
+    }
+
+    [Fact]
+    public void WithoutAGpuTime_TheMedianDecides()
+    {
+        Assert.True(QualityCalibration.MediumScale(World(Stats(34f, 40f)), 1f, Gpu) < 1f);
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(33f, 60f)), 1f, Gpu)); // 30 fps, held by VSync
+    }
+
+    /// <summary>A frame that waits for the processor gains nothing from fewer pixels, and it must not look like room for more either.</summary>
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(0.75f)]
+    public void ASlowProcessor_ChangesNothing(float current)
+        => Assert.Equal(current, QualityCalibration.MediumScale(World(Stats(50f, 60f, gpuP90: 8f), scale: current), current, Gpu));
+
+    [Fact]
+    public void AScale_GoesUpOneStep_AndOnlyWithRoomForIt()
+    {
+        Assert.Equal(0.75f, QualityCalibration.MediumScale(World(Stats(17f, 20f, gpuP90: 5f), scale: 0.65f), 0.65f, Gpu));
+        Assert.Equal(0.85f, QualityCalibration.MediumScale(World(Stats(17f, 20f, gpuP90: 5f), scale: 0.75f), 0.75f, Gpu));
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(17f, 20f, gpuP90: 5f), scale: 0.85f), 0.85f, Gpu));
+        Assert.Equal(0.75f, QualityCalibration.MediumScale(World(Stats(22f, 25f, gpuP90: 19.9f), scale: 0.75f), 0.75f, Gpu)); // 0.85 would land above 20 ms
+    }
+
+    /// <summary>Start after start on the same machine, also on one whose fixed share is not the rule's: the scale settles, it never
+    /// swings between two steps.</summary>
+    [Theory]
+    [InlineData(0.15f)]
+    [InlineData(0.35f)]
+    [InlineData(0.55f)]
+    public void TheScale_Settles_WhateverTheMachine(float fixedShare)
+    {
+        for (float whole = 5f; whole <= 80f; whole += 0.5f)
+        {
+            float scale = 1f;
+            var seen = new List<float>();
+            for (int start = 0; start < 12; start++)
+            {
+                float gpu = whole * (fixedShare + ((1f - fixedShare) * scale * scale));
+                scale = QualityCalibration.MediumScale(World(Stats(System.Math.Max(16.7f, gpu), gpu * 1.1f, gpu), scale: scale), scale, Gpu);
+                seen.Add(scale);
+            }
+
+            Assert.Single(seen.Skip(6).Distinct());
+        }
+    }
+
+    [Fact]
+    public void AMeasurementOfAnotherPresetOrAnotherGpu_ShrinksNothing()
+    {
+        var slow = Stats(60f, 70f, gpuP90: 55f);
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(slow, QualityCalibration.High), 1f, Gpu));
+        Assert.Equal(1f, QualityCalibration.MediumScale(WorldSampleRecord.None, 1f, Gpu));
+        Assert.Equal(0.75f, QualityCalibration.MediumScale(WorldSampleRecord.None, 0.75f, Gpu)); // no news: the last scale stays
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(slow, gpu: "Intel(R) UHD Graphics"), 0.65f, Gpu)); // a new card starts with the whole picture
+    }
+
+    /// <summary>With fewer pixels every card looks fast: such a sample must not open the door to High.</summary>
+    [Fact]
+    public void ASampleWithFewerPixels_NeverCountsTowardHigh()
+    {
+        var fast = Stats(16.7f, 18f, gpuP90: 3f);
+        Assert.Equal(QualityCalibration.High, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(fast), Gpu, string.Empty));
+        Assert.Equal(QualityCalibration.Medium, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(fast, scale: 0.85f), Gpu, string.Empty));
+    }
+
+    /// <summary>A record from a settings file of an older version, or an empty one, was drawn with all pixels.</summary>
+    [Fact]
+    public void ARecordWithoutAScale_IsTheWholePicture()
+    {
+        Assert.Equal(1f, default(WorldSampleRecord).Scale);
+        Assert.Equal(1f, WorldSampleRecord.None.Scale);
+    }
+
+    [Theory]
+    [InlineData(1f, -1, 0.9f)]
+    [InlineData(1f, 1, 1f)]
+    [InlineData(0.8f, -1, 0.7f)]
+    [InlineData(0.8f, 1, 0.9f)]
+    [InlineData(0.85f, -1, 0.8f)] // from an automatic step: the next tenth, in the direction the player pressed
+    [InlineData(0.85f, 1, 0.9f)]
+    [InlineData(0.75f, -1, 0.7f)]
+    [InlineData(0.75f, 1, 0.8f)]
+    [InlineData(0.65f, -1, 0.6f)]
+    [InlineData(0.65f, 1, 0.7f)]
+    [InlineData(0.5f, -1, 0.5f)]
+    public void ThePlayersStep_GoesToTheNextTenth(float shown, int direction, float expected)
+        => Assert.Equal(expected, QualityCalibration.NextOwnScale(shown, direction, 0.5f), 4);
 
     [Fact]
     public void AHiddenGpuName_StillMatchesItsOwnMeasurement()

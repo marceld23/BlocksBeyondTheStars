@@ -7,24 +7,20 @@ namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
     /// The middle distance of the tree crowns (#4729): behind the near clusters every open leaf face wears a tuft of small cubes
-    /// (<see cref="CrownTufts"/>), so a crown out there has an outline of leaves and not of blocks. Medium only, 24 to 48 m, on a
-    /// desktop. High has none: its clusters reach 48 m, and tufts from there to 72 m took 1.54 ms of the graphics card for the few
-    /// crowns out there. The tufts begin where the clusters end at this moment, also when the budget has shortened those.
+    /// (<see cref="CrownTufts"/>), so a crown out there has an outline of leaves and not of blocks. Medium only, from the clusters'
+    /// end to <see cref="GraphicsTierRules.TuftReach"/>, on a desktop. High has none: its clusters reach 48 m, and tufts from there
+    /// to 72 m took 1.54 ms of the graphics card for the few crowns out there. The tufts begin where the clusters end at this
+    /// moment, also when the budget has shortened those.
     /// </summary>
     public static partial class GameLook
     {
-        /// <summary>How many tufts a frame may submit before their outer range shrinks.</summary>
-        private const float CrownMidBudget = 8000f;
-
-        private const float CrownMidRange = 48f; // metres
-
         private const float CrownMidShrink = 8f; // the metres at the outer end over which a tuft sinks back into its face
 
         private static float _crownMidAdapt = 1f;
 
         /// <summary>The outer range the preset asks for. None where the blocks are drawn by the short shaders, which know no tufts.</summary>
         private static float CrownMidWanted
-            => HighDetails.DesktopClass && FxKit.Preset == QualityPreset.Medium && !LookProbe.CrownMidOff && !PlainBlocks ? CrownMidRange : 0f;
+            => HighDetails.DesktopClass && FxKit.Preset == QualityPreset.Medium && !LookProbe.CrownMidOff && !PlainBlocks ? GraphicsTierRules.TuftReach((int)FxKit.Preset) : 0f;
 
         /// <summary>What the shader and the drawer share (<c>_Sc_LookCrownMid</c>), in metres from the eye: x = where a tuft starts
         /// to grow, y = where it is whole, z = where the last one is gone (0 = no tufts), w = the band before that over which it
@@ -48,6 +44,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Keeps the tufts inside their budget, by the rule of the near clusters: called once a frame with the tufts the last
         /// frame submitted.</summary>
         public static void AdaptCrownMid(int submitted)
-            => _crownMidAdapt = LookProbe.CrownMidOff ? _crownMidAdapt : AdaptedRange(_crownMidAdapt, submitted, CrownMidBudget);
+            => _crownMidAdapt = LookProbe.CrownMidOff ? _crownMidAdapt
+                : AdaptedRange(_crownMidAdapt, submitted, GraphicsTierRules.TuftBudget((int)FxKit.Preset));
     }
 }

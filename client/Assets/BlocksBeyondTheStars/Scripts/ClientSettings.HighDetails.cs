@@ -29,23 +29,33 @@ namespace BlocksBeyondTheStars.Client
         /// Needs a build that carries the technique and a graphics card with compute shaders (<see cref="IndirectLight"/>).</summary>
         public bool HighIndirectLight = true;
 
-        /// <summary>Shadow reach and the shadow map by preset (the single URP asset serves every level). Potato turns
-        /// shadows off; High reaches furthest. High on a desktop client (#3054) adds two cascades — the asset's 4-split
-        /// puts them at ~10/30/70/150 m, so the first cascade gets millimetre texels for crisp contact shadows — and
-        /// reaches 150 m; the sun's soft-shadow quality follows in <see cref="Sky"/>. Medium and below cover 70 m or
-        /// less, where a 2048 map is indistinguishable from 4096 at half the shadow render cost.</summary>
+        /// <summary>The shadow map by preset (the single URP asset serves every level); its reach is in
+        /// <see cref="ApplyTierNumbers"/>. High on a desktop client (#3054) adds two cascades — the asset's 4-split puts them at
+        /// ~10/30/70/150 m, so the first cascade gets millimetre texels for crisp contact shadows; the sun's soft-shadow quality
+        /// follows in <see cref="Sky"/>. Medium and below reach less far, and a 2048 map is indistinguishable from 4096 there at
+        /// half the shadow render cost.</summary>
         private void ApplyShadowTier(UniversalRenderPipelineAsset urp)
         {
             bool desktopHigh = Preset == QualityPreset.High && HighDetails.DesktopClass;
-            urp.shadowDistance = Preset switch
-            {
-                QualityPreset.Potato => 0f,
-                QualityPreset.Low => 40f,
-                QualityPreset.Medium => 70f,
-                _ => desktopHigh ? 150f : 90f,
-            };
             urp.shadowCascadeCount = desktopHigh ? 4 : 2;
             urp.mainLightShadowmapResolution = Preset >= QualityPreset.High ? 4096 : 2048;
+        }
+
+        /// <summary>Whether the edge smoothing after the drawing runs: the player's switch, from Medium on.</summary>
+        private bool SmaaOn => Smaa && Preset >= QualityPreset.Medium;
+
+        /// <summary>The numbers of <see cref="GraphicsTierRules"/> that live in the pipeline asset. <see cref="Apply"/> and
+        /// <see cref="ApplyCameraLook()"/> both set them: the SMAA switch calls only the second, and Medium's samples hang on it
+        /// (#4885).</summary>
+        private void ApplyTierNumbers()
+        {
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset urp)
+            {
+                return;
+            }
+
+            urp.msaaSampleCount = GraphicsTierRules.MsaaSamples((int)Preset, SmaaOn);
+            urp.shadowDistance = GraphicsTierRules.ShadowReach((int)Preset, HighDetails.DesktopClass);
         }
     }
 }
