@@ -37,6 +37,26 @@ namespace BlocksBeyondTheStars.Client
         NeedStation = 7,
     }
 
+    /// <summary>What a card of the production menus says (#4861): ready, or the first thing that is really in the way.</summary>
+    public enum CardBadge
+    {
+        Ready = 0,
+
+        /// <summary>The blueprint is missing. Named first: until then material and stations do not matter.</summary>
+        NeedBlueprint = 1,
+
+        /// <summary>Only a terminal of a found factory makes it, and none is in reach.</summary>
+        OnlyAtFactory = 2,
+
+        NeedMaterials = 3,
+
+        /// <summary>The station — for a ship module the ship's workshop — is out of reach.</summary>
+        NeedStation = 4,
+
+        /// <summary>The result does not fit into the backpack.</summary>
+        NoRoom = 5,
+    }
+
     /// <summary>
     /// What the crafting gate reads about the player right now: plain values from the last server updates, plus two
     /// answers only the Unity side can give (the factory terminal in reach, the station set). The menu passes those as
@@ -240,6 +260,57 @@ namespace BlocksBeyondTheStars.Client
 
             return HasAll(cost, input) ? 0 : 1;
         }
+
+        /// <summary>#4861: the badge of a recipe's card. The order is the list's (<see cref="ReachTier"/>), not that of
+        /// <see cref="Check"/>: a factory recipe says "only at a factory" before it sends anybody out for material. It is
+        /// <see cref="CardBadge.Ready"/> exactly when the craft button is live.</summary>
+        public static CardBadge BadgeOf(RecipeDefinition r, in CraftGateInput input)
+        {
+            if (!input.Creative)
+            {
+                bool factory = r.Station == CraftingStation.Factory;
+                var badge = BadgeOf(r.RequiredBlueprint, r.Inputs, input, factory || input.StationAvailable(r.Station));
+                if (badge != CardBadge.NeedBlueprint && factory && input.FactoryAway(r))
+                {
+                    return CardBadge.OnlyAtFactory;
+                }
+
+                if (badge != CardBadge.Ready)
+                {
+                    return badge;
+                }
+            }
+
+            return ResultFits(r, input) ? CardBadge.Ready : CardBadge.NoRoom;
+        }
+
+        /// <summary>#4861: the badge of a ship module's or a ship type's card.</summary>
+        /// <param name="placeInReach">Whether the player is where it is built (a module: aboard, at the ship's workshop).</param>
+        public static CardBadge BadgeOf(string? blueprint, IEnumerable<ItemAmount> cost, in CraftGateInput input, bool placeInReach = true)
+        {
+            if (input.Creative)
+            {
+                return CardBadge.Ready;
+            }
+
+            if (!BlueprintOk(blueprint, input))
+            {
+                return CardBadge.NeedBlueprint;
+            }
+
+            return !HasAll(cost, input) ? CardBadge.NeedMaterials : placeInReach ? CardBadge.Ready : CardBadge.NeedStation;
+        }
+
+        /// <summary>The locale key of a badge.</summary>
+        public static string BadgeKey(CardBadge badge) => badge switch
+        {
+            CardBadge.NeedBlueprint => "ui.craft.badge_blueprint",
+            CardBadge.OnlyAtFactory => "ui.craft.badge_factory",
+            CardBadge.NeedMaterials => "ui.craft.blocked",
+            CardBadge.NeedStation => "ui.craft.badge_station",
+            CardBadge.NoRoom => "ui.craft.badge_room",
+            _ => "ui.craft.ready",
+        };
 
         /// <summary>True when no blueprint is required or the player has researched it.</summary>
         public static bool BlueprintOk(string? bp, in CraftGateInput input)
