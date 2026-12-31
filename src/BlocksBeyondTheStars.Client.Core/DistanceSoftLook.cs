@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client
     /// <list type="bullet">
     /// <item><b>Texture softening</b> (#3461, every preset, the browser too): inside the haze the block textures fade toward
     /// their tile's average colour — the pixel detail that flickers at distance calms down, silhouettes stay crisp.</item>
-    /// <item><b>Soft distance</b> (#3462, Medium and better on a desktop client): a slight real blur beyond the streamed
+    /// <item><b>Soft distance</b> (#3462, High on a desktop client): a slight real blur beyond the streamed
     /// chunks — the seam to the coarse far terrain softens. The open sky, the sun, the stars and the moons and planets in
     /// the sky are never touched.</item>
     /// </list>
@@ -38,10 +38,6 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Where the blur band begins, as a share of the haze range (start → end); it is full at the haze end.</summary>
         public const float BandStartShare = 0.4f;
 
-        /// <summary>The lowest quality preset (as its index: 0 Potato, 1 Low, 2 Medium, 3 High) the soft distance runs on —
-        /// it needs the depth texture, which the two weakest presets switch off.</summary>
-        public const int BlurMinPreset = 2;
-
         /// <summary>Whether the world has air: a world sent with density 0 (moons, asteroids, the void, the crystal world)
         /// stays sharp to the horizon.</summary>
         public static bool HasAir(float density) => density > 0f;
@@ -49,8 +45,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The texture softening's strength (0 = off): only with the "Soft distance" switch on (#3480), air and the
         /// distance haze on, slightly stronger in thick air, capped low ("barely noticeable").</summary>
         /// <param name="density">The world's atmosphere density (0..1; 0 = no air).</param>
-        /// <param name="enabled">The player's "Soft distance" switch as stored (not gated to the blur's presets: on Low and
-        /// Potato it governs the texture softening alone; the browser has no row and keeps the default, on).</param>
+        /// <param name="enabled">The player's "Soft distance" switch as stored (not gated to the blur's presets: below
+        /// High it governs the texture softening alone; the browser has no row and keeps the default, on).</param>
         /// <param name="hazeOn">The player's "Distance haze" switch.</param>
         public static float TextureFade(float density, bool enabled, bool hazeOn)
             => enabled && hazeOn && HasAir(density) ? Lerp(TextureFadeThin, TextureFadeThick, density) : 0f;
@@ -84,11 +80,12 @@ namespace BlocksBeyondTheStars.Client
         public static float BlurBlend(float density, bool enabled, bool hazeOn, bool reducedEffects)
             => enabled && hazeOn && !reducedEffects && HasAir(density) ? Lerp(BlurBlendThin, BlurBlendThick, density) : 0f;
 
-        /// <summary>Whether a client may run the soft distance at all: Medium or better, never in the browser or on another
-        /// light device (the WebGPU render-texture pitfalls, and the frame budget there).</summary>
+        /// <summary>Whether a client may run the soft distance at all: the preset's table
+        /// (<see cref="GraphicsTierRules.SoftDistanceBlur"/>), never in the browser or on another light device (the WebGPU
+        /// render-texture pitfalls, and the frame budget there).</summary>
         /// <param name="preset">The quality preset as its index: 0 Potato, 1 Low, 2 Medium, 3 High.</param>
         /// <param name="lightDevice">A WebGL/WebGPU (or other light-device) client.</param>
-        public static bool BlurAllowed(int preset, bool lightDevice) => !lightDevice && preset >= BlurMinPreset;
+        public static bool BlurAllowed(int preset, bool lightDevice) => !lightDevice && GraphicsTierRules.SoftDistanceBlur(preset);
 
         /// <summary>Where the blur band begins (metres): <see cref="BandStartShare"/> of the way from the haze start to its
         /// end. A degenerate range (end not past start) puts it at the end.</summary>

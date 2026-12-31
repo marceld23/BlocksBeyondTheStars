@@ -47,7 +47,6 @@ namespace BlocksBeyondTheStars.Client
         private const float DayPlant = 0.35f, DayCrystalPlant = 0.5f, DayCrystal = 2.0f;
         private const float OreAir = 0.55f, OreHeart = 0.35f; // a crystal block is a glowing body itself: by day its halo and its point of light only frame it
         private const float OreAirNight = 0.95f, OreHeartNight = 0.75f; // by night they are the lights of the land
-        private const float ScreensHigh = 8f, ScreensMedium = 4f; // how much picture all cards around the eye may cover together
 
         // The share of one frame. A round through all chunks in reach takes seven frames, and then rests.
         private const int ChunksPerFrame = 450, SourcesPerFrame = 700, StepsPerFrame = 2500;
@@ -714,7 +713,7 @@ namespace BlocksBeyondTheStars.Client
                 screens += Mathf.Min(1f, 1.4f * wide * wide); // the share of a wide picture its card fills
             }
 
-            float most = FxKit.Preset >= QualityPreset.High ? ScreensHigh : ScreensMedium;
+            float most = GraphicsTierRules.HaloScreens((int)FxKit.Preset);
             return screens > most ? Mathf.Sqrt(most / screens) : 1f;
         }
 

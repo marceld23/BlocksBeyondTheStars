@@ -242,9 +242,9 @@ namespace BlocksBeyondTheStars.Client
 
         // Look effects (the "professional / sci-fi look" layer). Each is also preset-gated at runtime — these
         // toggles only matter from Medium upward; Potato/Low force the expensive ones off regardless.
-        /// <summary>Subpixel-morphological anti-aliasing (SMAA) on top of MSAA — smooths the shader/specular
-        /// edges MSAA can't (voxel highlights, normal-map relief). A post-pass, so it needs camera post-processing
-        /// on; gated to Medium+ (Potato/Low skip it for the frame-time budget). Applied in <see cref="ApplyCameraLook"/>.</summary>
+        /// <summary>Subpixel-morphological anti-aliasing (SMAA) — smooths the shader/specular edges MSAA can't (voxel
+        /// highlights, normal-map relief): on High on top of MSAA, on Medium instead of it. A post-pass, so it needs camera
+        /// post-processing on; gated to Medium+ (Potato/Low skip it for the frame-time budget). Applied in <see cref="ApplyCameraLook"/>.</summary>
         public bool Smaa = true;
         /// <summary>Global scene brightness, applied as a post-exposure lift on the colour grade so it affects every
         /// world uniformly (and is tunable per display). 1.0 = neutral; the default sits a touch above neutral so the
@@ -1298,18 +1298,12 @@ namespace BlocksBeyondTheStars.Client
                 is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
             {
                 ApplyShadowTier(urp);
+                ApplyTierNumbers(); // edge samples and shadow reach, from the table of the presets
 
-                // MSAA / HDR / render scale live in the same single URP asset, so without this they were baked
-                // on for EVERY preset (4x MSAA + HDR even on Potato and WebGL). Scale them with the preset:
-                // MSAA off on Potato/Low, 2x on Medium, the tuned 4x on High; HDR off on Potato only (bloom/
-                // grading fall back to LDR there); Potato additionally renders the 3D view at 75% resolution
-                // via URP renderScale — unlike a devicePixelRatio cap this keeps the UI text crisp.
-                urp.msaaSampleCount = Preset switch
-                {
-                    QualityPreset.Potato or QualityPreset.Low => 1,
-                    QualityPreset.Medium => 2,
-                    _ => 4,
-                };
+                // HDR / render scale live in the same single URP asset, so without this they were baked on for EVERY
+                // preset. HDR is off on Potato only (bloom/grading fall back to LDR there); Potato additionally
+                // renders the 3D view at 75% resolution via URP renderScale — unlike a devicePixelRatio cap this
+                // keeps the UI text crisp.
                 // On WebGL, Low must actually be low (#1424): the wasm main thread also runs the in-process
                 // singleplayer server and all chunk meshing, so Low additionally drops HDR and renders the 3D
                 // view at 80 % — between Potato (75 %) and the desktop presets (100 %). Desktop Low is unchanged.
@@ -1432,6 +1426,7 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="ActiveCameraData"/> is ever assigned (#1421).</summary>
         public void ApplyCameraLook(UniversalAdditionalCameraData cd)
         {
+            ApplyTierNumbers(); // before the way out: the SMAA switch of the main menu comes here without a camera
             if (cd == null)
             {
                 return;
@@ -1441,8 +1436,7 @@ namespace BlocksBeyondTheStars.Client
             cd.SetRenderer(IndirectLight.RendererFor(cd, RendererIndex)); // #4361: the gameplay camera's lit renderer on desktop High
             SsaoResolution.Follow(RendererIndex); // #4369: URP reads the SSAO's resolution from the volume stack, not from the renderer
 
-            bool smaa = Smaa && Preset >= QualityPreset.Medium;
-            cd.antialiasing = smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+            cd.antialiasing = SmaaOn ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
             cd.antialiasingQuality = AntialiasingQuality.High;
         }
 

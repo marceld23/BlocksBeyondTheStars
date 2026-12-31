@@ -8,7 +8,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
 /// #3461/#3462: the distance softness — the block textures fade toward their tile's average colour inside the haze, and
-/// on Medium+ desktop clients a slight blur softens the far third of the haze. Both only where the world has air, both
+/// on High on a desktop client a slight blur softens the far third of the haze. Both only where the world has air, both
 /// barely noticeable (<see cref="DistanceSoftLook"/>); the shader side is pinned as source text (it cannot run headless).
 /// </summary>
 public sealed class DistanceSoftLookTests
@@ -60,11 +60,11 @@ public sealed class DistanceSoftLookTests
     }
 
     [Fact]
-    public void TheBlur_RunsOnlyOnMediumAndBetter_AndNeverInTheBrowser()
+    public void TheBlur_RunsOnHighOnly_AndNeverInTheBrowser()
     {
         Assert.False(DistanceSoftLook.BlurAllowed(0, false)); // Potato: no depth texture
         Assert.False(DistanceSoftLook.BlurAllowed(1, false)); // Low
-        Assert.True(DistanceSoftLook.BlurAllowed(2, false));
+        Assert.False(DistanceSoftLook.BlurAllowed(2, false)); // #4885: Medium keeps the softer far textures, not the pass
         Assert.True(DistanceSoftLook.BlurAllowed(3, false));
         Assert.False(DistanceSoftLook.BlurAllowed(3, true));  // WebGL/WebGPU, whatever the preset
     }

@@ -181,7 +181,7 @@ namespace BlocksBeyondTheStars.Client
             yield return ("post", on => cam.renderPostProcessing = on);
             if (!IndirectLight.Active) // taking its renderer away behind its back breaks Unity's traced light for good; that one has a part of its own
             {
-                yield return ("ssao", on => { if (on) { s.ApplyCameraLook(); } else { cam.SetRenderer(1); } });
+                yield return ("ssao", on => { if (on) { ApplyLookOnly(s); } else { cam.SetRenderer(1); } });
             }
 
             Light sun = SunLight();
@@ -261,7 +261,7 @@ namespace BlocksBeyondTheStars.Client
             void Push()
             {
                 HighDetails.Configure(s);
-                s.ApplyCameraLook();
+                ApplyLookOnly(s);
             }
 
             if (s.HighRelief) { yield return ("relief", on => { s.HighRelief = on; Push(); }); }
@@ -271,6 +271,21 @@ namespace BlocksBeyondTheStars.Client
             if (s.HighVolumetricLight) { yield return ("volumetric", on => { s.HighVolumetricLight = on; Push(); }); }
             if (s.HighLampShadows) { yield return ("lampshadows", on => { s.HighLampShadows = on; Push(); }); }
             if (s.HighIndirectLight) { yield return ("traced", on => { s.HighIndirectLight = on; Push(); }); }
+        }
+
+        /// <summary>The camera's look back from the settings, with the run's own edge samples and shadow reach left as they are
+        /// (<c>-perfFeature msaa=…,shadowdist=…</c>, or a part that is switched off right now).</summary>
+        private static void ApplyLookOnly(ClientSettings settings)
+        {
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            int samples = urp != null ? urp.msaaSampleCount : 1;
+            float reach = urp != null ? urp.shadowDistance : 0f;
+            settings.ApplyCameraLook();
+            if (urp != null)
+            {
+                urp.msaaSampleCount = samples;
+                urp.shadowDistance = reach;
+            }
         }
 
         private static Light SunLight()

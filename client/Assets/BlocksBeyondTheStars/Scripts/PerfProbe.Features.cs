@@ -203,7 +203,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             HighDetails.Configure(settings);
-            settings.ApplyCameraLook(); // #4361: without the indirect light the gameplay camera goes back to its classic renderer
+            ApplyLookOnly(settings); // #4361: without the indirect light the gameplay camera goes back to its classic renderer
             tags.Add(key + "Off");
             return true;
         }
