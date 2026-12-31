@@ -137,28 +137,9 @@ public sealed partial class GameServer
     /// <see cref="ChipCandidates"/> puts the next goal behind it (#4839).</summary>
     private IEnumerable<VegaChip> StoryChipCandidates(PlayerSession session, bool tutorialActive)
     {
-        var p = session.State;
-        if (FinaleObjectiveOverridesTutorial(p))
+        foreach (var first in OnPathStory(session) ? GuidedChipCandidates(session, tutorialActive) : FreeChipCandidates(session, tutorialActive))
         {
-            yield return StoryChip(session, tutorialActive);
-        }
-
-        if (p.TrackedStoryId.Length > 0 && PinnedChip(session, tutorialActive) is { } pinned)
-        {
-            yield return pinned;
-        }
-
-        if (BasicTrainingObjective(session) is { } basic)
-        {
-            yield return PackChip(basic, tutorialActive);
-        }
-
-        // Ranks 4/5 only once the player's story track has started (#2470): before that the story is held for them — the
-        // chip never shows the story during the prologue, a read step's line or the gap between two lessons. Rank 5 is the
-        // chapter lead since #2475 (the finale is the core chapter's lead).
-        if (StoryTrackStarted(session) && StoryChip(session, tutorialActive) is { Key.Length: > 0 } story)
-        {
-            yield return story;
+            yield return first;
         }
 
         if (DeepDiveObjective(session) is { } deepDive)
@@ -182,6 +163,35 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>The first ranks for everybody who is not on the guided path (#4871: whose order is
+    /// <see cref="GuidedChipCandidates"/>).</summary>
+    private IEnumerable<VegaChip> FreeChipCandidates(PlayerSession session, bool tutorialActive)
+    {
+        var p = session.State;
+        if (FinaleObjectiveOverridesTutorial(p))
+        {
+            yield return StoryChip(session, tutorialActive);
+        }
+
+        if (p.TrackedStoryId.Length > 0 && PinnedChip(session, tutorialActive) is { } pinned)
+        {
+            yield return pinned;
+        }
+
+        if (BasicTrainingObjective(session) is { } basic)
+        {
+            yield return PackChip(basic, tutorialActive);
+        }
+
+        // Ranks 4/5 only once the player's story track has started (#2470): before that the story is held for them — the
+        // chip never shows the story during the prologue, a read step's line or the gap between two lessons. Rank 5 is the
+        // chapter lead since #2475 (the finale is the core chapter's lead).
+        if (StoryTrackStarted(session) && StoryChip(session, tutorialActive) is { Key.Length: > 0 } story)
+        {
+            yield return story;
+        }
+    }
+
     /// <summary>The world story's chip (#1110): the finale or the current lead (#2475: the chapter lead, <see cref="StoryObjectiveFor"/>
     /// — an older client keeps the old keys). It never has a counter (#4716): the story's points stand beside ONE task here
     /// and read as that task's count — "(8/204)" as fragments (#2537), "(2/16)" as monuments, while a machine kill moved it
@@ -195,7 +205,8 @@ public sealed partial class GameServer
             return new VegaChip(string.Empty, string.Empty, 0, 0, ObjectiveSources.None, tutorialActive);
         }
 
-        return new VegaChip(key, arg, 0, 0, source, tutorialActive, _story?.Id ?? string.Empty);
+        var chip = new VegaChip(key, arg, 0, 0, source, tutorialActive, _story?.Id ?? string.Empty);
+        return OnPathStory(session) ? WithStoryStep(session, chip) : chip;
     }
 
     /// <summary>The pinned story's chip, or null when it has no objective now (the order then goes on).</summary>
@@ -585,6 +596,7 @@ public sealed partial class GameServer
         TickStoryPacksFor(session); // #2466: player packs — start, advance, offers, help escalation (active play time)
         TryStartStoryTrack(session); // #2470: the world story's start rule (also with no player pack installed)
         TickStoryPace(session); // #4831: a better drill noted, the wait before "The Guardian"; #4832: "Start the story now"
+        TickGuidedPathStory(session); // #4873: gifts before the leads ask for them, rewards, projects
         TickStoryLeads(session); // #2475: leads followed by evidence (research, module, a site, the heal tank) + the marker
         TickStoryMissions(session); // #2476: VEGA's story missions — handed out, let go, followed by evidence, help escalation
         TickSkyLightMissions(session); // #3899: mission steps followed by what holds now; ECHO's cruiser for a pilot who follows her call

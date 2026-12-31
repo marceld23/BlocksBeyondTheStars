@@ -129,12 +129,29 @@ public sealed partial class GameServer
         => PlayerPacks.Any(p => p.IsTutorial && ChipStepOf(s, p, optional: true) is not null);
 
     /// <summary>Whether the pack's steps give no help now: the training and its courses while a story is followed, a side story
-    /// while one of them speaks.</summary>
-    private bool PackHelpWaits(PlayerSession s, CompiledPack pack)
-        => pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
+    /// while one of them speaks. #4871: on the guided path the project speaks unless the player follows another story, and the
+    /// basic training is quiet while an order, a mission or a project runs.</summary>
+    private bool PackHelpWaits(PlayerSession s, CompiledPack pack, CompiledStep step)
+    {
+        if (OnPathStory(s))
+        {
+            if (IsRunningQuest(s, step.Chapter))
+            {
+                return FollowsAnyStory(s) && !string.Equals(s.State.TrackedStoryId, pack.Id, StringComparison.OrdinalIgnoreCase);
+            }
 
-    /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story.</summary>
-    private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s);
+            if (pack.IsTutorial && !step.Chapter.Optional && (MissionChipStep(s) is not null || RunningQuest(s) is not null))
+            {
+                return true;
+            }
+        }
+
+        return pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
+    }
+
+    /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story, nor on the guided
+    /// path, whose story starts beside it.</summary>
+    private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s) && !OnPathStory(s);
 
     /// <summary>One second in which a step's help waits: its clock stands still instead of running out unheard.</summary>
     private static void HoldStepHelp(PlayerSession s, CompiledStep step)
