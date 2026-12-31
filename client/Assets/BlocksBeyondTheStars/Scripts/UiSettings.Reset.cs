@@ -139,6 +139,8 @@ namespace BlocksBeyondTheStars.Client
             S.HighVolumetricLight = d.HighVolumetricLight;
             S.HighLampShadows = d.HighLampShadows;
             S.HighIndirectLight = d.HighIndirectLight;
+            S.AutoRenderScale = d.AutoRenderScale; // chosen again at the next start, from the last world measurement
+            S.RenderScaleByHand = d.RenderScaleByHand;
             S.RenderScale = d.RenderScale; // the 3D resolution; set on the pipeline by the Apply that follows, as its row does
             UrpScenePost.Instance?.SetBrightness(S.Brightness);
             S.ApplyCameraLook(); // SMAA

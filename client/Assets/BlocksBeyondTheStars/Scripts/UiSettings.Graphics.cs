@@ -30,6 +30,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 S.Preset = ClientSettings.AllowedPreset((QualityPreset)Wrap((int)S.Preset + dir, ClientSettings.PresetCount));
                 S.PresetAuto = false;
+                S.AutoRenderScale = 1f; // #4887: a preset picked by hand is drawn with all its pixels
                 ApplyPreset();
                 Rebuild();
             }, L("ui.settings.preset_info"));
