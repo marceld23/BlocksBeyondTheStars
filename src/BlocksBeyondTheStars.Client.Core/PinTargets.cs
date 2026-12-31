@@ -189,7 +189,7 @@ namespace BlocksBeyondTheStars.Client
             var recipe = kind switch
             {
                 PathTargetKind.Craft => content.GetRecipe(key),
-                PathTargetKind.Item when content.CraftDepth(key) > 0 && !content.Sources.IsRaw(key) => content.PathPlanner.RecipeFor(key), // ore is dug up, whatever the transmuter can do
+                PathTargetKind.Item => content.PathPlanner.RecipeFor(key),
                 _ => null,
             };
             string? blueprint = kind switch
@@ -207,10 +207,8 @@ namespace BlocksBeyondTheStars.Client
             switch (kind)
             {
                 case PathTargetKind.Craft when recipe is { Outputs: { Count: > 0 } }:
-                    // The message counts runs of the recipe, the planner pieces.
-                    var output = recipe.Outputs.Find(o => o.Item == key) ?? recipe.Outputs[0];
-                    count *= Math.Max(1, output.Count);
-                    name = ItemName(output.Item);
+                    count = content.PathPlanner.PiecesOf(target, count); // the message counts runs of the recipe
+                    name = ItemName((recipe.Outputs.Find(o => o.Item == key) ?? recipe.Outputs[0]).Item);
                     break;
                 case PathTargetKind.Item when content.GetItem(key) is not null:
                     name = ItemName(key);

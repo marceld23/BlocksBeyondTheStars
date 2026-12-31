@@ -86,10 +86,12 @@ public sealed class GuidedPathPlanner
     }
 
     /// <summary>The one recipe a plan uses for this item: the easy one, else the first behind a blueprint that the player
-    /// makes at a station of their own. Null = the item is found or bought.</summary>
+    /// makes at a station of their own. Null = the item is found or bought; ore is dug up, whatever a converter can turn into it.</summary>
     public RecipeDefinition? RecipeFor(string item)
-        => EasyRecipeFor(item) ?? MadeBy(item).FirstOrDefault(r => r.Station
-            is not (CraftingStation.Factory or CraftingStation.Market or CraftingStation.Transmuter));
+        => _content.CraftDepth(item) <= 0 || _content.Sources.IsRaw(item)
+            ? null
+            : EasyRecipeFor(item) ?? MadeBy(item).FirstOrDefault(r => r.Station
+                is not (CraftingStation.Factory or CraftingStation.Market or CraftingStation.Transmuter));
 
     /// <summary>The plan of a target word (<see cref="PathTargets"/>).</summary>
     /// <param name="count">How many are still wanted; what the player has of the target itself is not taken off.</param>
@@ -135,6 +137,14 @@ public sealed class GuidedPathPlanner
 
     private IEnumerable<RecipeDefinition> MadeBy(string item)
         => _byOutput.TryGetValue(item, out var list) ? list : Enumerable.Empty<RecipeDefinition>();
+
+    /// <summary>A quest counts the runs of a recipe, a plan counts pieces: three runs of copper wire are six wires. Every
+    /// other target counts the same in both.</summary>
+    public int PiecesOf(string? target, int runs)
+        => Math.Max(1, runs) * (PathTargets.Parse(target) is (PathTargetKind.Craft, var key)
+            && _content.GetRecipe(key) is { Outputs.Count: > 0 } recipe
+                ? Math.Max(1, (recipe.Outputs.Find(o => o.Item == key) ?? recipe.Outputs[0]).Count)
+                : 1);
 
     private static int OutputOf(RecipeDefinition recipe, string item)
         => Math.Max(1, recipe.Outputs.Find(o => o.Item == item)?.Count ?? 1);
@@ -243,10 +253,9 @@ public sealed class GuidedPathPlanner
                 return; // known, or being visited right now: recipes that run in a circle end here
             }
 
-            var content = _planner._content;
             var node = new Node { Amount = amount, Kind = PathPartKind.Material };
             _nodes[key] = node;
-            if (content.CraftDepth(amount.Item) > 0 && !content.Sources.IsRaw(amount.Item) && _planner.RecipeFor(amount.Item) is { } recipe)
+            if (_planner.RecipeFor(amount.Item) is { } recipe)
             {
                 node.Recipe = recipe;
                 bool own = string.IsNullOrEmpty(recipe.RequiredBlueprint) || recipe.RequiredBlueprint == _blueprint;

@@ -123,4 +123,28 @@ public sealed class GuidedPathPlannerTests
         Assert.Equal((2, 1, 1), (ore.Need, ore.Have, ore.Missing));
         Assert.Empty(plan.Parts);
     }
+
+    /// <summary>A converter can turn other ore into titanium ore. Nobody who has to fetch ore is sent there.</summary>
+    [Fact]
+    public void Ore_IsDugUp_WhateverAConverterCanDo()
+    {
+        Assert.Contains(_c.Recipes.Values, r => r.Inputs.Count > 0 && r.Outputs.Exists(o => o.Item == "titanium_ore"));
+
+        var plan = Planner.ForTarget(PathTargets.Item("titanium_ore"), 4);
+
+        Assert.Null(Planner.RecipeFor("titanium_ore"));
+        Assert.Empty(plan.Parts);
+        Assert.Equal(4, Assert.Single(plan.Materials).Need);
+    }
+
+    [Fact]
+    public void Runs_BecomePieces_OnlyForARecipe()
+    {
+        int perRun = _c.GetRecipe("copper_wire")!.Outputs.Single().Count;
+        Assert.True(perRun > 1);
+        Assert.Equal(3 * perRun, Planner.PiecesOf(PathTargets.Craft("copper_wire"), 3));
+        Assert.Equal(3, Planner.PiecesOf(PathTargets.Item("copper_wire"), 3));
+        Assert.Equal(1, Planner.PiecesOf(PathTargets.Module("radar_array"), 0));
+        Assert.Equal(2, Planner.PiecesOf("craft:does_not_exist", 2));
+    }
 }
