@@ -8082,6 +8082,8 @@
   "srv.travel.surface_only": "Du kannst nur auf einem Planeten, Mond oder Asteroiden landen.",
   "srv.unlock.already": "Schon freigeschaltet.",
   "srv.path.blueprint": "VEGA gibt dir einen Bauplan: {name}",
+  "srv.path.items": "VEGA gibt dir: {name}",
+  "srv.path.items_room": "Dein Rucksack ist voll! VEGA hebt dir {name} auf. Mach etwas Platz, dann packt sie es dir ein.",
   "srv.unlock.cockpit": "Geforscht wird im Cockpit deines Schiffs — geh dorthin, um Baupläne freizuschalten.",
   "srv.unlock.done": "Bauplan freigeschaltet: {name}",
   "srv.unlock.knowledge": "Nicht genug Wissen — scanne mehr, um das zu erforschen.",

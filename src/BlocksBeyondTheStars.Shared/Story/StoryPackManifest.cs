@@ -590,8 +590,8 @@ public static class StoryRevealProviders
     /// guard post is known (<c>world:sps_guard_post_known</c>).</summary>
     public const string NearestSpsGuard = "nearest_sps_guard";
 
-    /// <summary><c>nearest_wreck</c> — the nearest place to salvage in the player's star system (#4878): a wreck on their world is
-    /// marked there; one on another world makes that world the space waypoint. Nothing while there is none
+    /// <summary><c>nearest_wreck</c> — the nearest place to salvage in the player's star system (#4878): a drifting wreck or a
+    /// debris field they have not visited yet becomes their space waypoint. Nothing while there is none
     /// (<c>world:salvage_in_system</c>).</summary>
     public const string NearestWreck = "nearest_wreck";
 

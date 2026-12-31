@@ -72,6 +72,11 @@ public sealed partial class GameServer
 
     private void ApplyStoryPackIntent(PlayerSession s, StoryPackIntent intent, string action)
     {
+        if (!PackShownTo(s, intent.PackId))
+        {
+            return;
+        }
+
         if (action == StoryPackActions.StartPack && _story is not null
             && string.Equals(_story.Id, intent.PackId, StringComparison.OrdinalIgnoreCase))
         {
@@ -209,7 +214,8 @@ public sealed partial class GameServer
     /// itself later only when it allows an early start.</summary>
     private bool CanStartPackOnRequest(PlayerSession s, CompiledPack pack)
     {
-        if ((pack.IsTutorial && Rules.TutorialPolicy == TutorialPolicy.Off) || StoryPackDisabledInWorld(pack.Id)) // #3347: nor a side story the world switched off
+        if ((pack.IsTutorial && Rules.TutorialPolicy == TutorialPolicy.Off) || StoryPackDisabledInWorld(pack.Id) // #3347: nor a side story the world switched off
+            || !PackShownTo(s, pack.Id))
         {
             return false;
         }
@@ -463,6 +469,7 @@ public sealed partial class GameServer
             s.Story.StepEscalation.Remove(step.ProgressKey);
         }
 
+        ResumeLeftQuest(s, ch);
         _stepListenersDirty = true;
         MarkJournalDirty(s);
     }

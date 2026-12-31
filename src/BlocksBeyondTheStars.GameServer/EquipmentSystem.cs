@@ -340,6 +340,7 @@ internal sealed class EquipmentSystem
         if (EquipSlots.IsBody((EquipSlot)slot))
         {
             _host.OnBodyPartInstalled(session);
+            _host.RaiseGameEvent(session, GameEventKeys.BodyInstalled, def.Key); // #4880
             return; // not a piece of gear put on: no tutorial step, no disc
         }
 

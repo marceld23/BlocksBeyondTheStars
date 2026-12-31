@@ -778,6 +778,14 @@ public static class StoryPackKeys
     /// <summary><c>story:&lt;pack&gt;:step:&lt;step&gt;:skipped</c> — the player skipped the step.</summary>
     public static string StepSkipped(string packId, string stepId) => StepDone(packId, stepId) + ":skipped";
 
+    /// <summary><c>story:&lt;pack&gt;:step:&lt;step&gt;:gave</c> — the player got the items the step gives (#4876: once, whatever
+    /// is replayed).</summary>
+    public static string StepGave(string packId, string stepId) => StepDone(packId, stepId) + ":gave";
+
+    /// <summary><c>story:&lt;pack&gt;:step:&lt;step&gt;:owes</c> — the step is done but there was no room for its items yet
+    /// (#4876); removed when they are handed over.</summary>
+    public static string StepOwes(string packId, string stepId) => StepDone(packId, stepId) + ":owes";
+
     /// <summary><c>story:&lt;pack&gt;:ch:&lt;chapter&gt;:done</c> — the chapter is done.</summary>
     public static string ChapterDone(string packId, string chapterId) => "story:" + packId + ":ch:" + chapterId + ":done";
 

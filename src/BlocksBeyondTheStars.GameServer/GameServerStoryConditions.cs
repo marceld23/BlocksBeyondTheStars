@@ -231,7 +231,8 @@ public sealed partial class GameServer
         if (!_content.Stories.TryGetValue(packId, out var pack)
             || !string.Equals(StoryRegistry.EffectiveScope(pack), StoryRegistry.ScopePlayer, StringComparison.Ordinal)
             || who.State.Milestones.Contains(StoryPackKeys.OptOut(pack.Id))
-            || StoryPackDisabledInWorld(pack.Id)) // #3347: the world switched this side story off
+            || StoryPackDisabledInWorld(pack.Id) // #3347: the world switched this side story off
+            || !PackShownTo(who, pack.Id))
         {
             return false;
         }
