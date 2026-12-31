@@ -173,7 +173,7 @@ public sealed partial class GameServer
         }
 
         SendInventory(s);
-        _repo.SavePlayer(s.State);
+        PersistFleet(s); // the hold is a row of its own: the note that the gift was given must not outlive the gift
         return true;
     }
 }

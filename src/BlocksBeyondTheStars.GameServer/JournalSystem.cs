@@ -390,9 +390,9 @@ internal sealed class JournalSystem
 
         void Collect(StoryCondition? c)
         {
-            if (c is null || c.Kind == StoryConditionKind.Not)
+            if (c is null || c.Kind == StoryConditionKind.Not || _host.EvaluateStoryCondition(c, s))
             {
-                return;
+                return; // what holds needs nothing — an "any" with one branch met does not name the others
             }
 
             if (c.Kind is StoryConditionKind.All or StoryConditionKind.Any)
@@ -402,11 +402,6 @@ internal sealed class JournalSystem
                     Collect(child);
                 }
 
-                return;
-            }
-
-            if (_host.EvaluateStoryCondition(c, s))
-            {
                 return;
             }
 

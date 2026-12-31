@@ -130,7 +130,7 @@ public sealed partial class GameServer
 
     /// <summary>Whether the pack's steps give no help now: the training and its courses while a story is followed, a side story
     /// while one of them speaks. #4871: on the guided path the project speaks unless the player follows another story, and the
-    /// basic training is quiet while an order, a mission or a project runs.</summary>
+    /// basic training is quiet while an order, a mission or a project runs — unless the player pinned it.</summary>
     private bool PackHelpWaits(PlayerSession s, CompiledPack pack, CompiledStep step)
     {
         if (OnPathStory(s))
@@ -140,7 +140,8 @@ public sealed partial class GameServer
                 return FollowsAnyStory(s) && !string.Equals(s.State.TrackedStoryId, pack.Id, StringComparison.OrdinalIgnoreCase);
             }
 
-            if (pack.IsTutorial && !step.Chapter.Optional && (MissionChipStep(s) is not null || RunningQuest(s) is not null))
+            if (pack.IsTutorial && !step.Chapter.Optional && (MissionChipStep(s) is not null || RunningQuest(s) is not null)
+                && !string.Equals(s.State.TrackedStoryId, pack.Id, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -151,7 +152,10 @@ public sealed partial class GameServer
 
     /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story, nor on the guided
     /// path, whose story starts beside it.</summary>
-    private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s) && !OnPathStory(s);
+    private bool TrainingHoldsStory(PlayerSession s) => TutorialPackRunning(s) && !StoryRunsBesideTraining(s);
+
+    /// <summary>The player gets the story's tasks, and the tips that go with them, although the training is open.</summary>
+    private bool StoryRunsBesideTraining(PlayerSession s) => FollowsStory(s) || OnPathStory(s);
 
     /// <summary>One second in which a step's help waits: its clock stands still instead of running out unheard.</summary>
     private static void HoldStepHelp(PlayerSession s, CompiledStep step)

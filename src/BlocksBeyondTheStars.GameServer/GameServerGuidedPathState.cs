@@ -76,7 +76,8 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>The first ranks of the objective line for a guided player whose story runs: finale, the pinned story, the order and
-    /// the chapter's mission, the project, the training, and only then the chapter's leads. What follows is everybody's
+    /// the chapter's mission, the project, a mission kept from an earlier chapter (its marker may be far away for hours), the
+    /// training, and only then the chapter's leads. What follows is everybody's
     /// (<see cref="StoryChipCandidates"/>).</summary>
     private IEnumerable<VegaChip> GuidedChipCandidates(PlayerSession s, bool tutorialActive)
     {
@@ -93,7 +94,8 @@ public sealed partial class GameServer
         }
 
         bool task = !finale && story.StepId.Length > 0;
-        if (task)
+        bool kept = task && IsKeptFromEarlier(s, story);
+        if (task && !kept)
         {
             yield return story;
         }
@@ -101,6 +103,11 @@ public sealed partial class GameServer
         if (QuestObjective(s) is { } quest)
         {
             yield return PackChip(quest, tutorialActive);
+        }
+
+        if (kept)
+        {
+            yield return story;
         }
 
         if (BasicTrainingObjective(s) is { } basic)
@@ -113,6 +120,11 @@ public sealed partial class GameServer
             yield return story;
         }
     }
+
+    /// <summary>The chip's mission belongs to a chapter the player has left behind, and it is not the path's order.</summary>
+    private bool IsKeptFromEarlier(PlayerSession s, VegaChip chip)
+        => StepOfChip(chip) is { } step && MissionOf(step.Chapter) is { } mission && mission != RunningPathOrder(s)
+           && mission.StoryChapterIndex != TrackChapterIndex(s);
 
     /// <summary>The story's chip with the step behind it, for the path's page: the mission's step, else the chapter.</summary>
     private VegaChip WithStoryStep(PlayerSession s, VegaChip chip)
