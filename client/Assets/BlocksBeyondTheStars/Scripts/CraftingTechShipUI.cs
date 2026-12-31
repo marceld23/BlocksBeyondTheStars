@@ -83,16 +83,20 @@ namespace BlocksBeyondTheStars.Client
             _shipPreview?.SetActive(false); // re-enabled by the paint detail pane when that category is shown
             // The Inventory tab has no "all" page (its pages are Backpack / Suit / Cargo hold / Samples) — landing on "all"
             // showed an orphaned card list without the grid or the stow button, so it opens on the backpack.
-            _category = !string.IsNullOrEmpty(_pendingCategory) ? _pendingCategory
-                : mode == Mode.Inventory ? "personal" : "all";
+            _category = !string.IsNullOrEmpty(_pendingCategory) ? _pendingCategory : StartPage(mode);
             _pendingCategory = null;
             _selected = string.Empty;
             _search = string.Empty;
-            _craftableOnly = false;
+            _craftableOnly = IsProduction(mode) && _choices.Filter(mode.ToString()); // #4862: as the player left it
             _invFilter = string.Empty;
             _invSort = 0;
             _lastDataHash = -1;
             _listPage = _detailPage = null; // a fresh open / tab switch always scrolls both panes to the top
+            if (!_canvas.enabled && ActivePath != null)
+            {
+                Celebration.Rebaseline(); // #4869: what VEGA handed over meanwhile is no unlock
+            }
+
             _canvas.enabled = true;
             BuildHeader();
             RebuildSidebar();
@@ -269,7 +273,7 @@ namespace BlocksBeyondTheStars.Client
                     // changed every few seconds and rebuilt the open Inventory tab under the cursor — the item
                     // beneath a half-confirmed "throw away" click silently became a different one. The footer
                     // message refreshes in place instead (see Update).
-                    + (Game.InSpace ? 7777 : 0)
+                    + (Game.InSpace ? 7777 : 0) + PathHash() // #4863, #4869
                     // Aboard / ship-interior state drives the Map tab dimming + travel-button gating, so a change
                     // (board/leave the ship with the menu open) must rebuild the header + map buttons.
                     + (Game.Aboard ? 8887 : 0) + (Game.LoadingPlanetType?.GetHashCode() ?? 0)
@@ -480,7 +484,8 @@ namespace BlocksBeyondTheStars.Client
 
         // --- sidebar (categories) ---
 
-        private void RebuildSidebar()
+        /// <param name="selectPicked">The player just picked an entry: the pad stays on it.</param>
+        private void RebuildSidebar(bool selectPicked = false)
         {
             ClearChildren(_sidebar);
             if (WideList)
@@ -508,17 +513,15 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 string k = key;
-                var b = UiKit.AddButton(_sidebar, 0, y, 290, 52, label, () =>
-                {
-                    _category = k;
-                    _selected = string.Empty;
-                    RebuildList();
-                    RebuildDetail();
-                }, SidebarIconName(icon));
+                var b = UiKit.AddButton(_sidebar, 0, y, 290, 52, label, () => PickPage(k), SidebarIconName(icon));
                 ApplySidebarItemIcon(b, icon); // #3103: a category shows a real item (the speeder for Travel & Transport)
                 if (_category == key)
                 {
                     b.GetComponent<Image>().color = UiKit.Cyan;
+                    if (selectPicked)
+                    {
+                        SelectOnBuild(b);
+                    }
                 }
 
                 y += 58f;
@@ -529,7 +532,7 @@ namespace BlocksBeyondTheStars.Client
 
         private List<(string key, string label, string icon)> Categories()
         {
-            var list = new List<(string, string, string)> { ("all", L("ui.craft.cat_all"), "cat_all") };
+            var list = new List<(string, string, string)>(PathPageEntries()) { ("all", L("ui.craft.cat_all"), "cat_all") };
             switch (_mode)
             {
                 case Mode.Crafting:
@@ -541,11 +544,7 @@ namespace BlocksBeyondTheStars.Client
                     list.AddRange(TechCategoryEntries()); // #3104: the same categories, not the raw blueprint field
                     break;
                 case Mode.Ship:
-                    list.Add(("modules", L("ui.ship.cat_modules"), "cat_modules"));
-                    list.AddRange(ModuleKindEntries()); // #3109: the modules by kind, right under "Modules"
-                    list.Add(("fleet", L("ui.ship.cat_fleet"), "cat_fleet"));
-                    list.Add(("build", L("ui.ship.cat_build"), "cat_buildship"));
-                    list.Add(("paint", L("ui.ship.cat_paint"), "cat_suit"));
+                    list.AddRange(ShipPageEntries());
                     break;
                 case Mode.Inventory:
                     list.Clear();

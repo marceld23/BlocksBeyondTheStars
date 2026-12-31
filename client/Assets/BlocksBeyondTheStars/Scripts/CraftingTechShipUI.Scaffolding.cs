@@ -62,7 +62,8 @@ namespace BlocksBeyondTheStars.Client
             }
 
             UiKit.AddText(card.transform, tx, 8, cw - tx - 16, 40, title, 24, UiKit.TextCol, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UiKit.AddText(card.transform, tx, 44, cw - tx - 16, 28, status, 18, statusCol, TextAnchor.MiddleLeft);
+            var line = UiKit.AddText(card.transform, tx, 44, cw - tx - 16, 28, status, 18, statusCol, TextAnchor.MiddleLeft);
+            UiKit.FitLabel(line, 12, 18);
 
             // Freshly crafted / freshly unlocked → the card pulses for a moment (celebration juice).
             if (Celebration.Celebrates(contentKey))

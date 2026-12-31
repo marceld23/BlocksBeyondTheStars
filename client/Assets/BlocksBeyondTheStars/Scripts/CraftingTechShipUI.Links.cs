@@ -25,9 +25,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The recipe whose card makes <paramref name="item"/> — the bench recipe before its factory twin.</summary>
         private RecipeDefinition RecipeForItem(string item)
             => Game.Content.Recipes.Values
-                .Where(r => r.Outputs.Count > 0 && r.Outputs[0].Item == item)
+                .Where(r => r.Outputs.Count > 0 && r.Outputs[0].Item == item && RecipeShown(r)) // #4863
                 .OrderBy(r => r.Station == CraftingStation.Factory ? 1 : 0)
                 .FirstOrDefault();
+
+        /// <summary>#4863: whether the menu names an item — not while only a hidden blueprint's recipe makes it.</summary>
+        private bool ItemShown(string item)
+            => FreeCrafting() || Game?.Network == null || Game.Network.IsItemShown(item, Game.Content, Game.UnlockedBlueprints);
 
         private void JumpToItemRecipe(string item)
         {
@@ -118,13 +122,13 @@ namespace BlocksBeyondTheStars.Client
             y += 6f;
             UiKit.AddText(_detail, 8, y, 620, 26, L("ui.craft.needed_for"), 20, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
             y += 30f;
-            var products = uses.Products
+            var products = uses.Products.Where(ItemShown) // #4863
                 .OrderBy(p => RecipeForItem(p) is { } r && !string.IsNullOrEmpty(r.RequiredBlueprint) && !BlueprintOk(r.RequiredBlueprint) ? 1 : 0)
                 .ThenBy(ItemName, NameOrder)
                 .Select(p => (ItemName(p), (System.Action)(() => JumpToItemRecipe(p))));
             y = UsesLine("ui.craft.needed_crafting", products.ToList(), y);
             y = UsesLine("ui.craft.needed_research",
-                uses.Blueprints.Select(b => (L($"blueprint.{b}.name"), (System.Action)(() => JumpToBlueprint(b)))).ToList(), y);
+                uses.Blueprints.Where(b => Game.Content.GetBlueprint(b) is not { } bp || BlueprintShown(bp)).Select(b => (L($"blueprint.{b}.name"), (System.Action)(() => JumpToBlueprint(b)))).ToList(), y);
             y = UsesLine("ui.craft.needed_modules",
                 uses.Modules.Select(m => (L($"module.{m}.name"), (System.Action)(() => JumpToModule(m)))).ToList(), y);
             return UsesLine("ui.craft.needed_ships",

@@ -77,6 +77,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2471: bumped whenever the stories or the objective list arrive — the open Journal redraws on a change.</summary>
         public int JournalVersion => _story.JournalVersion;
 
+        /// <summary>#4869: the player's guided path (tag 404) — null until a current server sent it.</summary>
+        public GuidedPathState GuidedPath => _story.GuidedPath;
+
         /// <summary>#2500: the stories this world runs that this client does not have (a newer build's pack) — the one-time
         /// notice VEGA's panel shows (<see cref="UnknownStoryPacks.TakeNotice"/>) and the neutral text their keys read as in the
         /// panel, on the chip and in the Journal. One per world session (this rig is rebuilt per world).</summary>
