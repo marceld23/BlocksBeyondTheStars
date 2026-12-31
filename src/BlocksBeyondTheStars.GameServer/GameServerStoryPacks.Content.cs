@@ -9,6 +9,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -137,16 +138,22 @@ public sealed partial class GameServer
     /// <summary>The lore texts of a site kind this player may find now: the world story's (by the world's knowledge level) and
     /// every active player pack's (by the player's chapter in it) — not read yet, with a key.</summary>
     private List<LoreSite> EligibleLoreSites(PlayerSession s, string site)
+        => UnreadLore(s, l => string.Equals(l.Site, site, StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+
+    /// <summary>The same for every place <paramref name="at"/> accepts. Lazy: who only asks whether there is one stops at the
+    /// first.</summary>
+    private IEnumerable<LoreSite> UnreadLore(PlayerSession s, Func<LoreSite, bool> at)
     {
-        var eligible = new List<LoreSite>();
         var read = s.State.Milestones;
-        bool Fits(LoreSite l) => string.Equals(l.Site, site, StringComparison.OrdinalIgnoreCase)
-                                 && !string.IsNullOrEmpty(l.Key) && !read.Contains(LoreMilestonePrefix + l.Key);
+        bool Fits(LoreSite l) => at(l) && !string.IsNullOrEmpty(l.Key) && !read.Contains(LoreMilestonePrefix + l.Key);
 
         if (StoryActive && _story is not null)
         {
             int knowledge = WorldKnowledgeLevel();
-            eligible.AddRange(_story.LoreSites.Where(l => Fits(l) && l.MinKnowledge <= knowledge));
+            foreach (var l in _story.LoreSites.Where(l => l.MinKnowledge <= knowledge && Fits(l)))
+            {
+                yield return l;
+            }
         }
 
         foreach (var pack in ActivePlayerPacks(s))
@@ -157,11 +164,24 @@ public sealed partial class GameServer
             }
 
             int chapter = PackChapterReached(s, pack);
-            eligible.AddRange(pack.Def.LoreSites.Where(l => Fits(l) && l.MinChapter <= chapter && !eligible.Contains(l)));
+            foreach (var l in pack.Def.LoreSites.Where(l => l.MinChapter <= chapter && Fits(l)))
+            {
+                yield return l;
+            }
         }
-
-        return eligible;
     }
+
+    /// <summary>The places <c>world:lore_unread</c> counts: those a player can look for, where this world makes them. The texts
+    /// of towers that can never stand here would otherwise stay unread for good.</summary>
+    private bool LorePlaceInWorld(LoreSite l) => l.Site switch
+    {
+        "wreck" => _meta.Description.PlanetWrecks != Frequency.Off,
+        "vault" => _meta.Description.Vaults != Frequency.Off,
+        "settlement" => _meta.Description.Settlements != Frequency.Off,
+        SpsTowerLoreSite => AnySpsTowerInSave() || SpsTowersPossible,
+        "ruin" or "data_terminal" or "monument" => true,
+        _ => false,
+    };
 
     // ---------------------------------------------------------------------------------------------
     // Dialogs and characters (#3347).

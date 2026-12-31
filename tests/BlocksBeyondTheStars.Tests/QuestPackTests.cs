@@ -321,6 +321,47 @@ public sealed class QuestPackTests : IDisposable
     }
 
     [Fact]
+    public void WhoIsInSpaceAlready_IsNotAskedToLaunch()
+    {
+        var (server, transport) = World("inspace");
+        var p = Join(server);
+        p.State.UnlockedBlueprints.Add("titanium_drill");
+        ParkNearSalvage(server, p);
+        server.HandleEnterSpaceForTest("Pilot");
+        Start(server, p, "ship");
+        Assert.Equal("ship.2", Step(server, p));
+        Assert.DoesNotContain("story.quests.ship.1.start", transport.LineKeys(p));
+    }
+
+    /// <summary>The texts of the guide towers stay unread for good in a world without towers: they do not count.</summary>
+    [Fact]
+    public void WhoHasReadEveryOldText_IsAskedToScanInstead()
+    {
+        var (server, transport) = World("readall", c =>
+        {
+            c.Rules.StoryId = StoryRegistry.DefaultStoryId;
+            c.PlaceSpsTowers = false;
+        });
+        var p = Join(server);
+        p.State.UnlockedBlueprints.Add("titanium_drill");
+        MarkDone(p, "ship.1", "ship.2", "ship.3");
+        Start(server, p, "ship");
+        server.TickStoryPacksForTest(p);
+        Assert.Equal("ship.4", Step(server, p));
+
+        foreach (var text in _content.Stories[StoryRegistry.DefaultStoryId].LoreSites.Where(l => l.Site != "sps_tower"))
+        {
+            p.State.Milestones.Add("lore:" + text.Key);
+        }
+
+        server.TickStoryPacksForTest(p);
+        Assert.Equal("ship.4a", Step(server, p));
+        Assert.Contains("story.quests.ship.4a.start", transport.LineKeys(p));
+        Event(server, p, GameEventKeys.ScanAny, "block");
+        Assert.True(Knows(p, "ship_star_dart"));
+    }
+
+    [Fact]
     public void AWreckThatIsGoneMeanwhile_HandsOverToTheScans()
     {
         var (server, transport) = World("gone");

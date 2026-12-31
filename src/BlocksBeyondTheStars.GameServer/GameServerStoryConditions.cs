@@ -178,6 +178,8 @@ public sealed partial class GameServer
         [StoryWorldPredicates.StarDartOwned] = s => OwnsShipType(s, GuardFighterShip),
         [StoryWorldPredicates.DockingModuleFitted] = s => FittedInAnyShip(s, "docking_module"),
         [StoryWorldPredicates.StarDartTitanium] = CarriesStarDartTitanium,
+        [StoryWorldPredicates.InSpace] = s => InSpace(s.State.PlayerId),
+        [StoryWorldPredicates.LoreUnread] = s => UnreadLore(s, LorePlaceInWorld).Any(),
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };
