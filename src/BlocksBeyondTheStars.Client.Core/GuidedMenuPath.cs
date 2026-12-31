@@ -146,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
         {
             var keys = words.Select(PathTargets.Parse).Where(t => t.Kind == PathTargetKind.Research).Select(t => t.Key).ToList();
             var near = new HashSet<string>(_input.State.Helpful.Concat(_input.State.Earlier).Select(w => PathTargets.Parse(w).Key), StringComparer.Ordinal);
-            return keys.Where(k => _content.GetBlueprint(k) is { } bp && bp.Prerequisites.All(p => Knows(p) || near.Contains(p))).ToList();
+            return keys.Where(k => _content.PathPlanner.GearInReach(k, Knows, near)).ToList();
         }
 
         private bool IsOpen(GuidedPathTheme theme)

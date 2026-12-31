@@ -210,6 +210,28 @@ public sealed class GuidedHintsTests : IDisposable
         Assert.Contains("oxygen_tank_1", named);
     }
 
+    /// <summary>The Ion Pulse builds on a blueprint VEGA hands out in the crystal workshop: until then it is not worked towards,
+    /// and nobody is sent to pay for the gift. The menu goes by the same rule.</summary>
+    [Fact]
+    public void GearThatWaitsForAGift_SendsNobodyToBuyTheGift()
+    {
+        var content = TestContent.Fresh();
+        content.GuidedPath.Sections[0].Gear = new List<string> { "hull_plating", "ship_cannon_1", "ion_pulse" };
+        var (server, _) = World(content);
+        var p = Join(server, 1, "Ada", guided: true);
+        p.State.KnowledgePoints = 500;
+        GiveFor(p, content.GetBlueprint("crystal_conduit")!.UnlockCost);
+        p.State.UnlockedBlueprints.UnionWith(new[] { "comm_radio", "hull_plating" });
+        Assert.Null(server.NextBlueprintTipForTest(p));
+        var view = server.GuidedPathForTest.ViewOf(p)!;
+        Assert.Contains("ship_cannon_1", view.Blueprints.Keys); // builds on gear of the path: that is fine
+        Assert.DoesNotContain("crystal_conduit", view.Blueprints.Keys);
+
+        p.State.UnlockedBlueprints.UnionWith(new[] { "ship_cannon_1", "crystal_conduit" });
+        GiveFor(p, content.GetBlueprint("ion_pulse")!.UnlockCost);
+        Assert.Equal("ion_pulse", server.NextBlueprintTipForTest(p));
+    }
+
     [Fact]
     public void GearThePlayerHasAlready_IsNoReasonToResearch()
     {
