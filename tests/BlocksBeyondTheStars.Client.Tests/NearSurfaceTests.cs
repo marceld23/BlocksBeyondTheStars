@@ -301,15 +301,15 @@ public sealed class NearSurfaceTests
     {
         foreach (string shader in new[] { "BlockAtlas", "BlockAtlasTransparent", "LitColor", "FarTerrain", "Atmosphere", "Cloud" })
         {
-            Assert.Single(Regex.Matches(Read("Shaders", shader + ".shader"), "#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS", RegexOptions.None, TimeSpan.FromSeconds(5)));
+            Assert.Single(Regex.Matches(Read("Shaders", shader + ".shader"), "#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS( BBTS_MIDDLE_BLOCKS)?\n", RegexOptions.None, TimeSpan.FromSeconds(5)));
         }
 
         Assert.Contains("#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS)\n#define BBTS_FINE_SWITCH(type, name) static const type name = (type)0\n"
             + "#else\n#define BBTS_FINE_SWITCH(type, name) type name\n#endif", Read("Shaders", "DesktopSwitch.hlsl"));
         foreach (var (file, name) in new[]
         {
-            ("AtmosphereCommon.hlsl", "float4, _Sc_LookEdge"), ("NearSurface.hlsl", "float4, _Sc_LookNear"), ("NearSurface.hlsl", "float, _Sc_LookNearFine"),
-            ("LookSurface.hlsl", "float4, _Sc_LookGround"), ("BlockAtlas.shader", "float, _Sc_SpaceEdges"), ("BlockAtlas.shader", "float, _Sc_Relief"),
+            ("AtmosphereCommon.hlsl", "float4, _Sc_LookEdge"), ("NearSurface.hlsl", "float4, _Sc_LookNear"),
+            ("LookSurface.hlsl", "float4, _Sc_LookGround"), ("BlockAtlas.shader", "float, _Sc_SpaceEdges"),
             ("BlockAtlas.shader", "float, _Sc_ScreenFx"), ("BlockAtlasTransparent.shader", "float, _Sc_ScreenFx"), ("FarTerrain.shader", "float, _Sc_ScreenFx"),
             ("Cloud.shader", "float, _Sc_ScreenFx"),
         })
@@ -323,7 +323,64 @@ public sealed class NearSurfaceTests
         string tiers = Read("Scripts", "GameLook.Tiers.cs"); // with the preset itself, or the old version stays until the next frame of the world
         int configure = tiers.IndexOf("public static void ConfigureTier(", StringComparison.Ordinal);
         Assert.True(tiers.IndexOf("PublishPlainBlocks();", configure, StringComparison.Ordinal) > configure);
-        Assert.Contains("keywords.IsEnabled(plain) && (browser || (traced.isValid && keywords.IsEnabled(traced)))", Read("Editor", "PlainBlocksShaderStripper.cs"));
+        Assert.Contains("(isPlain || isMiddle) && (browser || isTraced)", Read("Editor", "PlainBlocksShaderStripper.cs"));
+    }
+
+    /// <summary>#4886: Medium drew with High's shaders, whose parts for High were only switched off and still kept their registers. It has
+    /// a version of its own, in which the compiler knows the zeros. A global that is not always 0 on Medium must not be in it, and
+    /// High's version must stay the one without a keyword.</summary>
+    [Fact]
+    public void Medium_DrawsWithAVersionWithoutHighsParts()
+    {
+        foreach (string shader in new[] { "BlockAtlas", "BlockAtlasTransparent", "LitColor" })
+        {
+            Assert.Contains("#pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS BBTS_MIDDLE_BLOCKS\n", Read("Shaders", shader + ".shader"));
+        }
+
+        foreach (string shader in new[] { "FarTerrain", "Atmosphere", "Cloud" })
+        {
+            Assert.DoesNotContain("BBTS_MIDDLE_BLOCKS", Read("Shaders", shader + ".shader"));
+        }
+
+        Assert.Contains("#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS) || defined(BBTS_MIDDLE_BLOCKS)\n"
+            + "#define BBTS_HIGH_SWITCH(type, name) static const type name = (type)0\n#else\n#define BBTS_HIGH_SWITCH(type, name) type name\n#endif",
+            Read("Shaders", "DesktopSwitch.hlsl"));
+        var highs = Directory.EnumerateFiles(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Shaders"))
+            .Where(f => f.EndsWith(".shader", StringComparison.Ordinal) || f.EndsWith(".hlsl", StringComparison.Ordinal))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"^\s*BBTS_HIGH_SWITCH\(\s*float4?\s*,\s*(?<v>\w+)\s*\)\s*;", RegexOptions.Multiline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(5)))
+            .Select(m => m.Groups["v"].Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        Assert.Equal(new[] { "_Sc_LampVoxel", "_Sc_LookNearFine", "_Sc_Relief", "_Sc_RoomProbe" }, highs);
+
+        // Who sets them, and that it is on High alone.
+        Assert.Contains("bool active = s != null && s.Preset == QualityPreset.High && DesktopClass;", Read("Scripts", "HighDetails.cs"));
+        Assert.Contains("bool want = HighDetails.LampShadows && ", Read("Scripts", "LampVolume.cs"));
+        Assert.Contains("bool want = HighDetails.RoomReflections && ", Read("Scripts", "RoomReflections.cs"));
+        Assert.Contains("Shader.SetGlobalVector(RoomProbeId, Vector4.zero);", Read("Scripts", "LookPreviewLight.cs"));
+        Assert.Contains("Shader.SetGlobalFloat(LookNearFineId, FxKit.Preset >= QualityPreset.High ? 1f : 0f);", Read("Scripts", "GameLook.Near.cs"));
+    }
+
+    [Fact]
+    public void TheVersions_AreChosenWithThePreset_OneOrNone()
+    {
+        string look = Read("Scripts", "GameLook.Near.cs");
+        Assert.Contains("MiddleBlocks => HighDetails.DesktopClass && FxKit.Preset == QualityPreset.Medium && !PlainBlocks && !LookProbe.MiddleBlocksOff;", look);
+        int off = look.IndexOf("SetVersion(MiddleBlocksKeyword, middle, on: false);", StringComparison.Ordinal);
+        Assert.InRange(off, 0, look.IndexOf("SetVersion(PlainBlocksKeyword, plain, on: true);", StringComparison.Ordinal));
+        Assert.Contains("(isPlain && isMiddle) || ", Read("Editor", "PlainBlocksShaderStripper.cs"));
+        string prewarm = Read("Scripts", "ShaderPrewarm.cs"); // or the first world stutters while the version is compiled
+        Assert.Contains("if (middle) keywords.Add(GameLook.MiddleBlocksKeyword);", prewarm);
+        Assert.Contains("HighDetails.DesktopClass && FxKit.Preset < QualityPreset.High && !LookProbe.MiddleBlocksOff && System.Array.IndexOf(PlainShaders, shader) >= 0;", prewarm);
+    }
+
+    /// <summary>A lake's image of the shore is marched for on every pixel, also where it then counts for nothing. Medium leaves it out
+    /// there, as the sea does; High's way stays as it was.</summary>
+    [Fact]
+    public void ALakeOnMedium_SearchesNoImageThatIsNotSeen()
+    {
+        string water = Read("Shaders", "BlockAtlasTransparent.shader");
+        Assert.Contains(
+            "                    steps = dive ? 0 : steps;\n                    #ifdef BBTS_MIDDLE_BLOCKS\n                    steps = shoreSeen * mirror > 0.004 ? steps : 0;", water);
+        Assert.Single(Regex.Matches(water, "#ifdef BBTS_MIDDLE_BLOCKS", RegexOptions.None, TimeSpan.FromSeconds(5)));
     }
 
     /// <summary>What gives nothing on a pixel is left out by a real branch, on every tier: the lamps where no lamp's light reaches, the

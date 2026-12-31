@@ -64,7 +64,7 @@ Shader "BlocksBeyondTheStars/LitColor"
             // The traced light (desktop High); every build without the technique strips this variant.
             #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
-            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS BBTS_MIDDLE_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "IndirectLight.hlsl" // _Sc_IndirectLight
@@ -96,11 +96,11 @@ Shader "BlocksBeyondTheStars/LitColor"
             // which the new one replaces over a second. Read by furniture only (_Room).
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
             TEXTURECUBE(_Sc_RoomCubeLast);
-            BBTS_FINE_SWITCH(float4, _Sc_RoomProbe); // xyz = where it was taken, w = its weight 0..1 (0 = no room)
+            BBTS_HIGH_SWITCH(float4, _Sc_RoomProbe); // xyz = where it was taken, w = its weight 0..1 (0 = no room)
             float4 _Sc_RoomMin;   // xyz = the room's box
             float4 _Sc_RoomMax;   // ... w = the cube's last mip
             float _Sc_RoomFresh;  // the new picture's share 0..1
-            BBTS_FINE_SWITCH(float, _Sc_Relief);     // 1 = High on the desktop with its relief on: the drawn plates
+            BBTS_HIGH_SWITCH(float, _Sc_Relief);     // 1 = High on the desktop with its relief on: the drawn plates
 
             // SRP Batcher (#573): every per-MATERIAL property (i.e. everything in the Properties block above)
             // must sit in this one cbuffer, and its layout must be IDENTICAL in every pass of this SubShader —

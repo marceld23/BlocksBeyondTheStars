@@ -55,15 +55,34 @@ namespace BlocksBeyondTheStars.Client
         /// every device, and the short version has none.</summary>
         public static bool PlainBlocks => (FxKit.Preset < QualityPreset.Medium || LookProbe.FineBlocksOff) && Application.platform != RuntimePlatform.WebGLPlayer;
 
-        /// <summary>Turns the version on or off, with every change of the preset (<see cref="ConfigureTier"/>) and every frame with the
-        /// finer light, for the probe's switch.</summary>
+        /// <summary>Medium's version of the shaders for blocks, water and models (#4886): High's without the parts whose switches only
+        /// High ever sets (<c>BBTS_HIGH_SWITCH</c>). Behind a branch that never runs those parts still kept their registers.</summary>
+        public const string MiddleBlocksKeyword = "BBTS_MIDDLE_BLOCKS";
+
+        /// <summary>This preset draws with Medium's version: a desktop client on Medium. High draws without a keyword.</summary>
+        public static bool MiddleBlocks => HighDetails.DesktopClass && FxKit.Preset == QualityPreset.Medium && !PlainBlocks && !LookProbe.MiddleBlocksOff;
+
+        /// <summary>Chooses the version, one of the two or neither, with every change of the preset (<see cref="ConfigureTier"/>) and
+        /// every frame with the finer light, for the probe's switches.</summary>
         private static void PublishPlainBlocks()
         {
-            if (Shader.IsKeywordEnabled(PlainBlocksKeyword) != PlainBlocks)
+            bool plain = PlainBlocks, middle = MiddleBlocks;
+            SetVersion(PlainBlocksKeyword, plain, on: false); // the old one off first: never both
+            SetVersion(MiddleBlocksKeyword, middle, on: false);
+            SetVersion(PlainBlocksKeyword, plain, on: true);
+            SetVersion(MiddleBlocksKeyword, middle, on: true);
+        }
+
+        /// <summary>Switches a keyword that is not as <paramref name="wanted"/>, if that means switching it <paramref name="on"/>.</summary>
+        private static void SetVersion(string keyword, bool wanted, bool on)
+        {
+            if (wanted != on || Shader.IsKeywordEnabled(keyword) == on)
             {
-                if (PlainBlocks) Shader.EnableKeyword(PlainBlocksKeyword);
-                else Shader.DisableKeyword(PlainBlocksKeyword);
+                return;
             }
+
+            if (on) Shader.EnableKeyword(keyword);
+            else Shader.DisableKeyword(keyword);
         }
 
         /// <summary>Tells the block shader about the material up close, every frame with the finer light.</summary>

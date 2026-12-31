@@ -8,7 +8,7 @@
 // The browser, Low and Potato never draw any of it, so there the compiler gets to know the zeros and leaves the code out.
 #include "DesktopSwitch.hlsl"
 BBTS_FINE_SWITCH(float4, _Sc_LookNear);    // GameLook.Near.cs: x = the relief's strength, y = how calm the joints of flat ground are, z = the ground patches' share right before the eye, w = the wear of metal
-BBTS_FINE_SWITCH(float, _Sc_LookNearFine); // 1 on High: the forms reach farther, metal has scratches and a brushed mirror; 0 = Medium
+BBTS_HIGH_SWITCH(float, _Sc_LookNearFine); // 1 on High: the forms reach farther, metal has scratches and a brushed mirror; 0 = Medium
 
 // What the atlas knows of the tile at `uv` (BlockTextureAtlas.Surfaces.cs): r = who drew it (BbtsTileMask), g = its material,
 // b = how much lighter or darker the tile is than its block's own (the ground variants).
