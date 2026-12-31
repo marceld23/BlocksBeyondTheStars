@@ -22,7 +22,8 @@ namespace BlocksBeyondTheStars.Shared.Content;
 /// An item no list and no rule names lands in the categories whose <see cref="CategoryDefinition.FallbackFor"/> holds its
 /// item category, and a blueprint no list names inherits the categories of what it unlocks — so content added later is
 /// findable without touching the file. Every list is in the file's category order. Built once per content
-/// (<see cref="GameContent.Categories"/>); presentation only, no server rule reads it.
+/// (<see cref="GameContent.Categories"/>). No rule decides by it what is allowed; VEGA's tips read
+/// <see cref="CategoryCatalog.CraftTips"/>.
 /// </summary>
 public sealed class ContentCategories
 {
@@ -285,6 +286,7 @@ public sealed class ContentCategories
             problems.AddRange(Unknown(at, "item category", c.FallbackFor, kinds.Contains));
         }
 
+        problems.AddRange(Unknown("craftTips", "item", catalog.CraftTips, k => content.GetItem(k) is not null));
         return problems;
     }
 

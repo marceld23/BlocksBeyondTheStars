@@ -1,6 +1,9 @@
 // #3102: the build categories — ONE set for the crafting list, the blueprints, the ship modules, the cargo hold, the
 // backpack and the Sandbox catalogue. A thing may sit in several categories (the jetpack is "Travel & Transport" AND
-// "Suit & Survival"). Presentation only: no server rule reads this file.
+// "Suit & Survival"). No rule decides by this file what is allowed. VEGA's tips read "craftTips".
+//
+// "craftTips": the useful things VEGA may suggest to make ("you are carrying everything for ..."), the most useful first.
+// Better drills, weapons and protection come before them by themselves. What is not listed is never suggested.
 //
 // Membership of a category = its lists + its "derive" rules:
 //   weapon / vehicle / suitGear / consumable / materials — item rules (tool kind, vehicle, worn gear, item category)
@@ -16,6 +19,8 @@
     { "key": "building", "nameKey": "category.group.building.name" },
     { "key": "supplies", "nameKey": "category.group.supplies.name" }
   ],
+  "craftTips": [ "workbench", "forge", "campfire", "medpack", "hand_scanner", "crate", "base_core", "bed", "suit_lamp", "field_medkit",
+                 "terrain_scanner", "comm_radio", "climbing_gloves", "glider", "boat", "bio_sampler", "bio_lab", "speeder", "jetpack" ],
   "categories": [
     {
       "key": "movement", "nameKey": "category.movement.name", "group": "gear", "icon": "cat_fleet", "iconItem": "speeder",

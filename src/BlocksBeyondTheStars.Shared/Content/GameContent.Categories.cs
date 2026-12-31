@@ -11,11 +11,12 @@ public sealed partial class GameContent
     private CategoryCatalog? _categoryCatalog;
     private ContentCategories? _categories;
 
-    /// <summary>The raw category file as loaded (null when <c>data/categories.json</c> is absent) — for the content tests.</summary>
+    /// <summary>The raw category file as loaded (null when <c>data/categories.json</c> is absent) — for VEGA's
+    /// <see cref="Definitions.CategoryCatalog.CraftTips"/> and the content tests.</summary>
     public CategoryCatalog? CategoryCatalog => _categoryCatalog;
 
     /// <summary>Which categories every item, blueprint, ship module and ship belongs to. Resolved on first read (the
-    /// server never asks — the categories are presentation only); <see cref="ContentCategories.Empty"/> without the file.</summary>
+    /// server never asks: no rule goes by a category); <see cref="ContentCategories.Empty"/> without the file.</summary>
     public ContentCategories Categories => _categories ??= ContentCategories.Build(_categoryCatalog, this);
 
     /// <summary>Installs the category file (called by the content loader); null means no categories.</summary>

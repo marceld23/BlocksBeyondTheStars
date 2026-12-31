@@ -55,6 +55,7 @@ public sealed class GuidedPathPlanner
 {
     private readonly GameContent _content;
     private readonly Dictionary<string, List<RecipeDefinition>> _byOutput = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<ItemDefinition>> _byBlueprint = new(StringComparer.Ordinal);
 
     internal GuidedPathPlanner(GameContent content)
     {
@@ -71,7 +72,21 @@ public sealed class GuidedPathPlanner
                 list.Add(recipe);
             }
         }
+
+        foreach (var recipe in content.Recipes.Values.Where(r => !string.IsNullOrEmpty(r.RequiredBlueprint)))
+        {
+            if (!_byBlueprint.TryGetValue(recipe.RequiredBlueprint!, out var built))
+            {
+                _byBlueprint[recipe.RequiredBlueprint!] = built = new List<ItemDefinition>();
+            }
+
+            built.AddRange(recipe.Outputs.Select(o => content.GetItem(o.Item)).OfType<ItemDefinition>());
+        }
     }
+
+    /// <summary>The products of every recipe behind the blueprint, in file order (<see cref="GearRules.BuiltWith"/>).</summary>
+    public IReadOnlyList<ItemDefinition> BuiltWith(string blueprintKey)
+        => _byBlueprint.TryGetValue(blueprintKey, out var items) ? items : Array.Empty<ItemDefinition>();
 
     /// <summary>The recipe a beginner can follow for this item: without a blueprint and not a factory's or a market's. Of
     /// those the item's own recipe (its key is the item's: polymer from the workshop, not from oil), then the first that
