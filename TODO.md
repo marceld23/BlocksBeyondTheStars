@@ -39,6 +39,11 @@ Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-gi
 - ✅ **VEGA names something useful, for everybody (#4864).** Her tips follow running steps and missions, then better gear, then a short list in `data/categories.json`; else she is silent.
 - ✅ **The question and the switch (#4868).** VEGA asks behind the training question; the Journal has "My path: guided / free"; older saves hear about it once.
 - ✅ **My path in Crafting, Blueprints and Ship (#4869)**, the parts of the current step on the screen (#4870), and tips, courses, toasts and the next goal that stay on the path (#4871).
+- ✅ **VEGA's projects, for everybody (#4876–#4881).** Five side stories in the Journal lead step by step to a bio lab, a ship of one's own, a station, the matter forge and bionics, and
+  give the blueprints on the way (`data/stories/quests`). A step of a side pack can give blueprints and items; what does not fit waits. Also new for everybody: a refused ship says why, and
+  blocks and doors set on a station from outside count for "build something".
+- 🚧 **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, a shader version without High's parts, and on a slow graphics card fewer 3D pixels from the next start on.
+  High, Low, Potato and the browser stay as they are.
 
 ---
 ### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)
