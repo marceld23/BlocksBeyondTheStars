@@ -456,7 +456,7 @@ row is the line, the Journal's `ObjectiveList` takes the next ones:
    names the course or the blueprint that comes first (`GameServerCourseWaits.cs`), in its own place here and in the Journal's
    chapter row (`NetStoryChapter.RequiresKeys`);
    A player on the guided path has their own order here (#4871, `GuidedChipCandidates`): finale → the pinned story → the order or the chapter's
-   mission → the project → the basic training → the chapter's lead; then courses, side stories and mini events as for everybody;
+   mission → the project → a mission kept from an earlier chapter → the basic training → the chapter's lead; then courses, side stories and mini events as for everybody;
 3. the **next goal** (source `goal`, follows the hints mute): the training waits for the player to walk → hand in a finished
    mission → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
    gear they can make → the board of the station or of a new village → hand in a finished mission another world or a station
@@ -503,7 +503,7 @@ Code: `GameServerStoryHelp.cs`; the state is `StoryHelpState` on `PlayerSession.
 **The training and the story.** A player *follows* the story when their track started and it is pinned
 (`FollowsStory`: `PlayerState.TrackedStoryId`). For them the open basic training holds nothing of the story back; for
 everyone else it does as before (`TrainingHoldsStory`). On the guided path it holds nothing back either (#4871): the project's steps give help unless
-another story is pinned, and the basic training is quiet while an order, a mission or a project runs. The readers:
+another story is pinned, and the basic training is quiet while an order, a mission or a project runs, unless the player pinned it. The readers:
 
 | Reader | While the story is followed |
 |---|---|

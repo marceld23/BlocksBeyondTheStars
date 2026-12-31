@@ -74,7 +74,7 @@ For free players the same tips changed too (#4864): a running step or accepted m
 `data/categories.json`, then silence. Before that VEGA named the first of 527 recipes that fitted.
 
 What is remembered: milestones `path:section:<id>`, `path:gift:<blueprint>`, `path:reward:<section>` (`:due` while it waits for
-room), `path:quest:<id>`, `path:leave:<id>` (offered once), `path:skipped:<mission>`, `path:hint:switch`, `path:on`. Never with the prefix `vega:` or `story:`, because those are counted elsewhere.
+room), `path:quest:<id>`, `path:leave:<id>` (offered once), `path:made:<mission>:<recipe>` (a part of a job that was made, until the job is handed in), `path:skipped:<mission>`, `path:hint:switch`, `path:on`. Never with the prefix `vega:` or `story:`, because those are counted elsewhere.
 
 ### The projects
 
