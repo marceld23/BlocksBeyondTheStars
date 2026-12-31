@@ -27,6 +27,15 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — 🚧 2026-12-31 (branch `feat/guided-path`; server + Shared + Client.Core + client + shaders + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
+
+Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-give-never-lock.md). How: [GUIDED_PATH.md](docs/developer/GUIDED_PATH.md).
+
+- ✅ **The foundation (#4866–#4868).** `data/guided_path.json` gives every blueprint exactly one place; `GuidedPathPlanner` is the one plan of parts for menu, screen and tips; the setting
+  (guided or free) belongs to the player, the world only gives the default (on in Adventure). Older clients are free players. The save notes when each story step was through; `BlocksBeyondTheStars.Tools steps` prints it.
+- ✅ **Nickel and neodymium ore at the ship's trade console (#4865)**, and "where to find it" names the console before the traders.
+
+---
 ### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)
 
 - ✅ `glitch-only.yml` gates the store upload with the shared `tests.yml` (full tier), exactly as `release.yml` does. Its own copy ran the whole suite on one runner: 107 minutes for
