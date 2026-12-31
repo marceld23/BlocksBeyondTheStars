@@ -21,8 +21,9 @@ namespace BlocksBeyondTheStars.Client
         /// the written-out list would reach the length where Windows ends a path.</summary>
         public const string Medium = "medium";
 
-        /// <summary>What Medium could save, each part alone, and the three likely ones together: savings overlap, so they do not add up.</summary>
-        public const string MediumList = "msaa,nearshadows,surfaceforms,shadow50,growthforms,fineblocks,msaa.nearshadows.surfaceforms";
+        /// <summary>Where Medium's time goes, each part alone: savings overlap, so they do not add up. <c>msaa</c> is a part only for a player
+        /// without SMAA (<see cref="GraphicsTierRules.MsaaSamples"/>); otherwise the sweep skips it.</summary>
+        public const string MediumList = "msaa,smaa,nearshadows,surfaceforms,crowns,crownmid,middleblocks,fineblocks,ssao,halfpixels";
 
         public const int MaxRounds = 5;
 

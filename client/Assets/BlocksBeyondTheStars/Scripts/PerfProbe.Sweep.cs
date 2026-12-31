@@ -165,19 +165,35 @@ namespace BlocksBeyondTheStars.Client
         private static List<(string Name, Action<bool> Set)> AllSweepParts(
             ClientSettings s, UniversalRenderPipelineAsset urp, UniversalAdditionalCameraData cam)
         {
-            var parts = new List<(string Name, Action<bool> Set)>(SweepParts(s, urp, cam));
+            var parts = new List<(string Name, Action<bool> Set)>(PipelineParts(s, urp, cam));
+            parts.AddRange(DrawerParts());
+            parts.AddRange(LookParts());
+            parts.AddRange(HighDetailParts(s));
             parts.AddRange(RoundThreeParts(urp));
             return parts;
         }
 
-        /// <summary>The parts of the active preset with their switch: false takes the part away, true brings it back.</summary>
-        private static IEnumerable<(string Name, Action<bool> Set)> SweepParts(
+        /// <summary>The parts of the picture as a whole: pixels, edges, post-processing and shadows. This and the lists below hold the parts of
+        /// the active preset with their switch: false takes the part away, true brings it back.</summary>
+        private static IEnumerable<(string Name, Action<bool> Set)> PipelineParts(
             ClientSettings s, UniversalRenderPipelineAsset urp, UniversalAdditionalCameraData cam)
         {
             float scale = urp.renderScale;
             int samples = urp.msaaSampleCount;
+            var filter = urp.upscalingFilter;
+            var smoothing = cam.antialiasing;
             yield return ("halfpixels", on => urp.renderScale = on ? scale : scale * 0.7071f); // how much hangs on the pixel count
-            yield return ("msaa", on => urp.msaaSampleCount = on ? samples : 1);
+            yield return ("scale075", on => // as the calibration draws it on a slow card, with the pass that sharpens it
+            {
+                urp.renderScale = on ? scale : scale * 0.75f;
+                urp.upscalingFilter = on ? filter : UpscalingFilterSelection.FSR;
+            });
+            if (samples > 1) // Medium smooths its edges with SMAA alone: nothing to take away there
+            {
+                yield return ("msaa", on => urp.msaaSampleCount = on ? samples : 1);
+            }
+
+            yield return ("smaa", on => cam.antialiasing = on ? smoothing : AntialiasingMode.None);
             yield return ("post", on => cam.renderPostProcessing = on);
             if (!IndirectLight.Active) // taking its renderer away behind its back breaks Unity's traced light for good; that one has a part of its own
             {
@@ -189,11 +205,26 @@ namespace BlocksBeyondTheStars.Client
             yield return ("sunshadow", on => { if (sun != null) { sun.shadows = on ? shadows : LightShadows.None; } });
             yield return ("sunshadow16", on => LookProbe.SunShadowPipelineQuality = !on);
             yield return ("grassshadow", on => LookProbe.GrassShadowSingle = !on);
+        }
+
+        /// <summary>What <see cref="LookProbe"/> can leave out.</summary>
+        private static IEnumerable<(string Name, Action<bool> Set)> DrawerParts()
+        {
             yield return ("nearshadows", on => LookProbe.NearShadowsOff = !on);
             yield return ("crowns", on => LookProbe.CrownsOff = !on);
             yield return ("clumps", on => LookProbe.ClumpsOff = !on);
             yield return ("plants", on => LookProbe.PlantsOff = !on);
-            yield return ("dof", on => LookProbe.FocusBlurOff = !on);
+            if (GameLook.FocusBlur) // High only
+            {
+                yield return ("dof", on => LookProbe.FocusBlurOff = !on);
+            }
+
+            var sky = FindAnyObjectByType<Sky>();
+            if (sky != null && sky.DistanceSoftEnabled) // the blur pass of the far haze: High only
+            {
+                yield return ("softdist", on => sky.DistanceSoftEnabled = on);
+            }
+
             yield return ("glows", on => LookProbe.GlowsOff = !on);
             yield return ("ranges", on => LookProbe.RangesOff = !on);
             yield return ("clouds", on => LookProbe.CloudsOff = !on);
@@ -210,6 +241,11 @@ namespace BlocksBeyondTheStars.Client
             yield return ("treeedge", on => LookProbe.TreeEdgeOff = !on);
             yield return ("shallows", on => LookProbe.ShallowsOff = !on);
             yield return ("bigplanet", on => LookProbe.BigPlanetOff = !on);
+        }
+
+        /// <summary>The parts of the look with a switch of their own.</summary>
+        private static IEnumerable<(string Name, Action<bool> Set)> LookParts()
+        {
             yield return ("coolshade", on => GameLook.CoolShadeOff = !on);
             yield return ("meltlight", on => GameLook.MeltLightOff = !on);
             yield return ("highlights", on => GameLook.HighlightsOff = !on);
@@ -227,10 +263,6 @@ namespace BlocksBeyondTheStars.Client
             yield return ("cloudlight", on => AirLook.CloudLightOff = !on);
             yield return ("nightrim", on => AirLook.NightRimOff = !on);
             yield return ("thinglow", on => AirLook.ThinGlowOff = !on);
-            foreach (var part in HighDetailParts(s))
-            {
-                yield return part;
-            }
         }
 
         /// <summary>The third round of the look. Each package has one line here and the same token in <see cref="LookProbe.SwitchOff"/>;
@@ -246,7 +278,7 @@ namespace BlocksBeyondTheStars.Client
             // weather's particles either (it holds clear weather), nor the far trees and the small creatures, which are built anew at a switch.
 
             float reach = urp.shadowDistance;
-            if (reach > 50f) // Medium's reach against a shorter one; the rule for shadow-only chunks reads the value every time
+            if (reach > 50f) // High's reach against Medium's; the rule for shadow-only chunks reads the value every time
             {
                 yield return ("shadow50", on => urp.shadowDistance = on ? reach : 50f);
             }
