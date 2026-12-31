@@ -591,6 +591,7 @@ public sealed partial class GameServer
         RefreshVegaObjective(session); // #1859: the chip follows launches, stations, pickups and travel
         SyncStoryMarkers(session); // #2570: a step done or skipped takes its help marker off the map and the compass
         TickStoryHelp(session); // #4727: a lead only a jump can reach, and the next step when the story stands still
+        TickPathSwitchHint(session); // #4868: once, where the switch for the guided path is
     }
 
     /// <summary>The worlds the per-world loop ticks this server tick (filled by <see cref="Tick"/>): their players get the story

@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Grundausbildung geschafft! Du kannst überleben, bauen, forschen und fliegen. Kurze Kurse findest du hier: Menü ({key:UiMenu}) → „Logbuch“ → „Journal“.",
   "story.tutorial.refresher": "Dein Ausbildungsprotokoll ist recht dünn. Lust auf eine Auffrischung? Starte das Tutorial neu: Menü ({key:UiMenu}) → „Logbuch“ → „Journal“.",
   "story.tutorial.ask_skip": "Soll ich dir die Grundlagen zeigen? Wenn du das Spiel schon kennst, kannst du die Ausbildung überspringen.",
+  "story.tutorial.ask_path": "Soll ich dir immer zeigen, was du als Nächstes baust, eins nach dem anderen? Im Journal kannst du das jederzeit ändern.",
   "story.tutorial.skipped_hint": "Alles klar, keine Ausbildung. Willst du sie doch einmal, findest du sie hier: Menü ({key:UiMenu}) → „Logbuch“ → „Journal“.",
 
   "story.tutorial.cut.title_arg": "{0}",

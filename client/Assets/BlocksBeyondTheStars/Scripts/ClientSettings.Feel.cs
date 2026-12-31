@@ -84,6 +84,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The recipe pinned to the HUD (its key), or empty: the card that shows what is still missing.</summary>
         public string PinnedRecipe = string.Empty;
 
+        /// <summary>On the guided path the pinned card names the parts of the current target while the player pinned nothing
+        /// (#4870). Off: taken off with the button in the Journal.</summary>
+        public bool PathPartsOnHud = true;
+
         /// <summary>The pad's button names follow the connected pad's own name (<c>PadGlyphTable.Detect</c>);
         /// <see cref="PadGlyphs"/> is then only the fallback for a pad whose name says nothing.</summary>
         public bool PadGlyphsAuto = true;

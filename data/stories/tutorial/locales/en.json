@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Basic training complete! You can survive, build, research and fly. Short courses: menu ({key:UiMenu}) → “Logbook” → “Journal”.",
   "story.tutorial.refresher": "Your training log looks thin. Want a refresher? Restart the tutorial: menu ({key:UiMenu}) → “Logbook” → “Journal”.",
   "story.tutorial.ask_skip": "Want me to show you the basics? If you know the game already, you can skip the training.",
+  "story.tutorial.ask_path": "Shall I always show you the next thing to build, one after the other? You can change this in your Journal at any time.",
   "story.tutorial.skipped_hint": "All right, no training. If you ever want it, you find it here: menu ({key:UiMenu}) → “Logbook” → “Journal”.",
 
   "story.tutorial.cut.title_arg": "{0}",

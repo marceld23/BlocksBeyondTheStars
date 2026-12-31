@@ -74,6 +74,9 @@ namespace BlocksBeyondTheStars.Client
         /// "Show all objectives" lines. Null until a current server sent it.</summary>
         public ObjectiveList Objectives => _story.Objectives;
 
+        /// <summary>#4869: the player's guided path; null until a current server sent it.</summary>
+        public GuidedPathState GuidedPath => _story.GuidedPath;
+
         /// <summary>#2471: bumped whenever the stories or the objective list arrive — the open Journal redraws on a change.</summary>
         public int JournalVersion => _story.JournalVersion;
 

@@ -435,6 +435,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>Whether a blueprint may say "you know enough for it": never a hidden one, and on the guided path only one of
+        /// the path (#4871).</summary>
+        private bool BlueprintAnnounced(BlueprintDefinition bp, ICollection<string> known)
+            => Network.IsBlueprintShown(bp, known) && GuidedMenu.Announces(bp.Key, _story.GuidedPath, Content);
+
         /// <summary>Start's subscriptions for the player's own state: vitals, inventory, ship placement, the bio lab,
         /// unlocks, achievements and respawn. Called once from <see cref="Start"/>, before the transport connects.</summary>
         private void WirePlayerState()
@@ -446,7 +451,7 @@ namespace BlocksBeyondTheStars.Client
                 // The pickup feed (#745: the join's first update is the baseline, gains while a menu is open are dropped),
                 // the inventory, worn gear and cargo, the blueprints (#1535: an omitted list is "unchanged"), the research
                 // toast (#763) and the knowledge total — the rules live in PlayerClientState.
-                _player.OnInventory(m, MenuOpen, Content, Network.IsBlueprintShown);
+                _player.OnInventory(m, MenuOpen, Content, BlueprintAnnounced);
                 ObserveCredits(m.Credits); // #4227 the wallet; #4236 a change after the join's baseline raises CreditsChanged
             };
             Network.ShipPlacementReceived += m => ShipPosition = new Vector3(m.X, m.Y, m.Z);
