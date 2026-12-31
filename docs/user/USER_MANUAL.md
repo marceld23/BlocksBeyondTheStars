@@ -811,7 +811,7 @@ separate unlock; admins can still disable it through server world rules.
   factory recipes with no terminal in reach, then the locked ones — each group **A–Z in your game language** (Ä next
   to A in German, not after Z); its **"Craftable now"** toggle (*Jetzt baubar*) keeps only the top group, which is
   then simply alphabetical. The **badge** on a card names the first thing in the way: *Blueprint missing*, *Only at a factory terminal*,
-  materials, *Station not nearby*, *Backpack full* — or that you can make it now. The menu remembers the page, the filter and the
+  materials, *Station out of reach*, *Backpack full* — or that you can make it now. The menu remembers the page, the filter and the
   folded groups of each tab while you play. In a blueprint's details the blueprints it builds on are buttons that take you there.
   Crafting/Blueprints/Ship are **location-bound**: Crafting to a station **block**
   (workbench, forge, …), Blueprints to your ship's **cockpit**, Ship to the **workshop module** aboard. The **gate row**
