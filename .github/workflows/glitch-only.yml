@@ -10,7 +10,7 @@
 # (e.g. `2026.8.5-hotfix1` between releases), since the store shows it to players.
 #
 # Structure mirrors release.yml: the .NET suite gates the upload (nothing reaches the public store
-# unless the tests passed on this commit), and it runs in parallel with the ~15 min Unity build.
+# unless the tests passed on this commit), and it runs, sharded, in parallel with the Unity build.
 #
 # Requires the same secrets as the release path: UNITY_*, GLITCH_PORTAL_URL (baked into the player so
 # arcade sessions + cloud saves work), and GLITCH_DEPLOY_TOKEN / GLITCH_TITLE_ID for the upload.
@@ -63,41 +63,17 @@ jobs:
           echo "Building glitch.fun player version: $v"
 
   # Same gate as release.yml: nothing reaches the public store unless the suite passed on this commit.
+  # It is the same sharded matrix (reusable tests.yml, tier full, no -warnaserror), so it finishes inside
+  # the WebGL build it runs beside. Until v2026.12.31 this job ran the whole suite on ONE runner,
+  # which took 107 minutes by then and came close to the 150-minute limit the job had.
+  # Per-shard .trx artifacts land as glitch-test-results-<shard>.
   test:
     name: Full test suite (store gate)
-    runs-on: ubuntu-latest
-    # The whole suite on one runner. The limit is the second net behind the hang detection below (#3792,
-    # explained in tests.yml); GitHub's default would be six hours.
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Restore + build test projects
-        run: |
-          dotnet restore tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj
-          dotnet restore tests/BlocksBeyondTheStars.Client.Tests/BlocksBeyondTheStars.Client.Tests.csproj
-          dotnet build tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --no-restore -c Release
-          dotnet build tests/BlocksBeyondTheStars.Client.Tests/BlocksBeyondTheStars.Client.Tests.csproj --no-restore -c Release
-
-      - name: Test (full suite, Slow tier included)
-        run: |
-          dotnet test tests/BlocksBeyondTheStars.Tests/BlocksBeyondTheStars.Tests.csproj --no-build -c Release --logger "trx;LogFileName=server.trx" --results-directory TestResults --blame-hang --blame-hang-timeout 15m --blame-hang-dump-type none
-          dotnet test tests/BlocksBeyondTheStars.Client.Tests/BlocksBeyondTheStars.Client.Tests.csproj --no-build -c Release --logger "trx;LogFileName=clientcore.trx" --results-directory TestResults --blame-hang --blame-hang-timeout 15m --blame-hang-dump-type none
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: glitch-test-results
-          path: |
-            TestResults/*.trx
-            TestResults/**/Sequence_*.xml
-          if-no-files-found: ignore
+    uses: ./.github/workflows/tests.yml
+    with:
+      tier: full
+      warnaserror: false
+      artifact-prefix: glitch-test-results
 
   build:
     name: Build Unity player (WebGL)

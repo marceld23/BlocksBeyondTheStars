@@ -48,8 +48,9 @@ soak tests marked `[Trait("Category", "Slow")]` for a fast gate, while every pus
 12-runner matrix** (#716; four → six in #1254, six → ten on 2026-10-09, ten → twelve on 2026-11-14): the suite is CPU-bound and already scales ~perfectly with cores in-process
 (`xunit.runner.json` pins `maxParallelThreads: 4`, see #536), so the only way to go faster is more
 runners. The matrix lives in the reusable `.github/workflows/tests.yml` (#1067), called by `ci.yml`
-(PRs: fast tier + `-warnaserror` + duration guardrail; pushes to main: full tier) and by `release.yml`
-(the release gate: full tier, no `-warnaserror`) — so both run the identical build/filter/verify steps
+(PRs: fast tier + `-warnaserror` + duration guardrail; pushes to main: full tier) by `release.yml`
+(the release gate: full tier, no `-warnaserror`) and by `glitch-only.yml` (the gate of an out-of-band store upload,
+same settings; since 2026-12-31) — so all three run the identical build/filter/verify steps
 and the release gate finishes in ~10 min instead of the 33–36 min a single runner took. Every test job has a time
 limit and hang detection (#3792): a test that never returns fails its job within 15 minutes of silence and is named
 in the log — see [SERVER_TESTING.md](SERVER_TESTING.md) § *CI rules that will bite you*.
