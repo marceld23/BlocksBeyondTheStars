@@ -30,6 +30,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The tools CLI is a program of its own; this one file of it is tested as source (#4866). -->
+    <Compile Include="..\..\src\BlocksBeyondTheStars.Tools\StepTimesTool.cs" Link="Tools\StepTimesTool.cs" />
     <ProjectReference Include="..\..\src\BlocksBeyondTheStars.Shared\BlocksBeyondTheStars.Shared.csproj" />
     <ProjectReference Include="..\..\src\BlocksBeyondTheStars.WorldGeneration\BlocksBeyondTheStars.WorldGeneration.csproj" />
     <ProjectReference Include="..\..\src\BlocksBeyondTheStars.Persistence\BlocksBeyondTheStars.Persistence.csproj" />
