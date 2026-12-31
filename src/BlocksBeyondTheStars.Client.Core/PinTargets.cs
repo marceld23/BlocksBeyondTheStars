@@ -224,13 +224,6 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var card = new PinCard { Kind = kind, Key = key, NameKey = name, Count = count };
-            if (kind == PathTargetKind.Item && recipe is null)
-            {
-                // Found, not made: the count is what is still missing, so what the player holds is not taken off again.
-                card.Collect.Add(new PinLine(name, 0, count));
-                return card;
-            }
-
             AddParts(card, target, count, gate);
             card.Ready = card.Lines.Count == 0 && card.Collect.Count == 0;
             return card;

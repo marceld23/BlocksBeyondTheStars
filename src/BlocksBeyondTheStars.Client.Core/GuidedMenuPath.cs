@@ -106,9 +106,7 @@ namespace BlocksBeyondTheStars.Client
             else
             {
                 work.Card = CardOf(kind, key, count);
-                work.OwnPlan = kind == PathTargetKind.Item && work.Card is null
-                    ? Found(new ItemAmount(key, count))
-                    : _content.PathPlanner.ForTarget(word, PiecesOf(kind, key, count), Have);
+                work.OwnPlan = _content.PathPlanner.ForTarget(word, _content.PathPlanner.PiecesOf(word, count), Have);
                 foreach (var gear in work.OwnPlan.Parts.Where(p => p.Kind == PathPartKind.Gear && p.Missing > 0))
                 {
                     AddMissing(_content.GetRecipe(gear.Key)?.RequiredBlueprint, work.Research);
@@ -119,25 +117,14 @@ namespace BlocksBeyondTheStars.Client
             return work;
         }
 
-        /// <summary>A <c>craft:</c> target counts runs of its recipe, the planner counts pieces.</summary>
-        private int PiecesOf(PathTargetKind kind, string key, int count)
-            => kind == PathTargetKind.Craft && _content.GetRecipe(key) is { Outputs: { Count: > 0 } outputs }
-                ? count * Math.Max(1, (outputs.Find(o => o.Item == key) ?? outputs[0]).Count)
-                : count;
-
         private PathCard? CardOf(PathTargetKind kind, string key, int count) => kind switch
         {
             PathTargetKind.Craft when _content.GetRecipe(key) != null => new PathCard(PathCardKind.Recipe, key, count, isTarget: true),
-            PathTargetKind.Item when GuidedMenu.MakerOf(key, _content) is { } made => new PathCard(PathCardKind.Recipe, made.Key, count, isTarget: true),
+            PathTargetKind.Item when _content.PathPlanner.RecipeFor(key) is { } made => new PathCard(PathCardKind.Recipe, made.Key, count, isTarget: true),
             PathTargetKind.Module when _content.GetShipModule(key) != null => new PathCard(PathCardKind.Module, key, count, isTarget: true),
             PathTargetKind.Ship when _content.GetShip(key) != null => new PathCard(PathCardKind.Ship, key, count, isTarget: true),
             _ => null,
         };
-
-        private GuidedPlan Found(ItemAmount amount) => new GuidedPlan(Array.Empty<PathPart>(), new[]
-        {
-            new PathPart(amount.Item, amount.Item, string.Empty, amount.Count, Math.Min(amount.Count, Have(amount)), PathPartKind.Material),
-        }, Array.Empty<CraftingStation>());
 
         private int Have(ItemAmount amount) => CraftGate.Owned(amount, _input.Gate);
 

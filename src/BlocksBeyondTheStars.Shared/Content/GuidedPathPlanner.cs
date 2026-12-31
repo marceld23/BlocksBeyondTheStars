@@ -119,7 +119,7 @@ public sealed class GuidedPathPlanner
             case PathTargetKind.Craft:
                 return _content.GetRecipe(key) is { } recipe ? ForRecipe(recipe, key, count, have) : GuidedPlan.Empty;
             case PathTargetKind.Item:
-                return RecipeFor(key) is { } made ? ForRecipe(made, key, count, have) : ForFound(key, count, have);
+                return RecipeFor(key) is { } made ? ForRecipe(made, key, count, have) : ForFound(key, count);
             case PathTargetKind.Module:
                 return _content.GetShipModule(key) is { } module ? ForCost(key, module.RequiredBlueprint, module.BuildCost, have) : GuidedPlan.Empty;
             case PathTargetKind.Ship:
@@ -178,13 +178,8 @@ public sealed class GuidedPathPlanner
     private GuidedPlan ForCost(string key, string? blueprint, IEnumerable<ItemAmount> cost, Func<ItemAmount, int>? have)
         => new Walk(this, have, blueprint).Plan(cost, 1, new PathPart(key, key, string.Empty, 1, 0, PathPartKind.Target));
 
-    private static GuidedPlan ForFound(string item, int count, Func<ItemAmount, int>? have)
-    {
-        int need = Math.Max(1, count);
-        int got = Math.Min(need, Math.Max(0, have?.Invoke(new ItemAmount(item, need)) ?? 0));
-        return new GuidedPlan(Array.Empty<PathPart>(), new[] { new PathPart(item, item, string.Empty, need, got, PathPartKind.Material) },
-            Array.Empty<CraftingStation>());
-    }
+    private static GuidedPlan ForFound(string item, int count) => new(Array.Empty<PathPart>(),
+        new[] { new PathPart(item, item, string.Empty, Math.Max(1, count), 0, PathPartKind.Material) }, Array.Empty<CraftingStation>());
 
     /// <summary>One plan being worked out. First the order, depth first; then the amounts from the target downwards with the
     /// needs added up, because rounding up to whole crafts branch by branch would ask for too much.</summary>

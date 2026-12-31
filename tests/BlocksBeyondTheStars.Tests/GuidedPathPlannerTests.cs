@@ -115,12 +115,13 @@ public sealed class GuidedPathPlannerTests
         Assert.Same(GuidedPlan.Empty, Planner.ForTarget(null));
     }
 
+    /// <summary>The number of a target is what is still to do: what the player has was taken off before.</summary>
     [Fact]
     public void AFoundThing_IsAMaterial()
     {
         var plan = Planner.ForTarget(PathTargets.Item("neodymium_ore"), 2, _ => 1);
         var ore = Assert.Single(plan.Materials);
-        Assert.Equal((2, 1, 1), (ore.Need, ore.Have, ore.Missing));
+        Assert.Equal((2, 0, 2), (ore.Need, ore.Have, ore.Missing));
         Assert.Empty(plan.Parts);
     }
 

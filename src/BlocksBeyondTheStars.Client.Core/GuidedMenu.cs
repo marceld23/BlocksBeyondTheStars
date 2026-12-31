@@ -124,18 +124,13 @@ namespace BlocksBeyondTheStars.Client
             {
                 PathTargetKind.Research => key,
                 PathTargetKind.Craft => content.GetRecipe(key)?.RequiredBlueprint,
-                PathTargetKind.Item => MakerOf(key, content)?.RequiredBlueprint,
+                PathTargetKind.Item => content.PathPlanner.RecipeFor(key)?.RequiredBlueprint,
                 PathTargetKind.Module => content.GetShipModule(key)?.RequiredBlueprint,
                 PathTargetKind.Ship => content.GetShip(key)?.RequiredBlueprint,
                 _ => null,
             };
             return string.IsNullOrEmpty(blueprint) ? null : blueprint;
         }
-
-        /// <summary>The recipe that makes an item the player needs; null for one that is dug up or bought. Ore can be won back
-        /// from other things too, but nobody researches the detoxifier for a piece of iron ore — the planner's rule for parts.</summary>
-        internal static RecipeDefinition? MakerOf(string item, GameContent content)
-            => content.CraftDepth(item) > 0 && !content.Sources.IsRaw(item) ? content.PathPlanner.RecipeFor(item) : null;
 
         private static MenuTab TabOf(PathCardKind kind) => kind switch
         {
