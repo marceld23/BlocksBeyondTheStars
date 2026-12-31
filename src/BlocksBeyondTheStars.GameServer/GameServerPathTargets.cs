@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlocksBeyondTheStars.Shared.Bio;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Story;
@@ -97,6 +98,22 @@ public sealed partial class GameServer
             case GameEventKeys.BaseFounded:
                 AimAtOneOf(s, targets, new[] { BaseCoreBlock }, left);
                 break;
+            case GameEventKeys.BioLabUsed:
+                AimAtTool(s, targets, BioItems.Lab);
+                break;
+            case GameEventKeys.SampleTaken when step.Args.Contains(SampleKindArg(BioKind.Animal)):
+                AimAtTool(s, targets, BioItems.Sampler); // a plant or a crystal gives its sample by hand
+                break;
+        }
+    }
+
+    /// <summary>Something the step is done with, not something it uses up: one is enough, however often the step counts, and one
+    /// that was built before still stands somewhere.</summary>
+    private void AimAtTool(PlayerSession s, List<GuidedTarget> into, string item)
+    {
+        if (_content.GetItem(item) is { } tool && !HasOrMade(s, tool))
+        {
+            AimAtOneOf(s, into, new[] { item }, 1);
         }
     }
 
@@ -137,7 +154,7 @@ public sealed partial class GameServer
         var targets = new List<GuidedTarget>();
         foreach (string recipe in WorkOrderOf(missionId)?.Build ?? new List<string>())
         {
-            if (_content.GetRecipe(recipe) is not null && !s.Story.Path.Made.Contains(missionId + ":" + recipe))
+            if (_content.GetRecipe(recipe) is not null && !s.State.Milestones.Contains(PathMadeKey(missionId, recipe)))
             {
                 Aim(targets, PathTargets.Craft(recipe));
             }

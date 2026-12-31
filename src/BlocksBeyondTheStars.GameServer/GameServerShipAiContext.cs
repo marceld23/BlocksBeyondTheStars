@@ -369,7 +369,7 @@ public sealed partial class GameServer
                 continue; // opportunity tips wait until eating, mining and crafting are taught (#2469: the tutorial's gate)
             }
 
-            if (HintHeldByTutorial(session, s.Id) && !(s.AfterScanStage && FollowsStory(session) && TutorialPackRunning(session)))
+            if (HintHeldByTutorial(session, s.Id) && !(s.AfterScanStage && StoryRunsBesideTraining(session) && TutorialPackRunning(session)))
             {
                 continue; // a tutorial step teaches this topic itself (#2469, G12: one teaching voice)
             }
@@ -1050,9 +1050,10 @@ public sealed partial class GameServer
 
     /// <summary>#2469: whether the opportunity and progression tips may speak — the tutorial pack's <c>opportunityTips</c>
     /// gate (synthesis §5.3: eating, mining and crafting taught or skipped, or the tutorial off — today's moment), open when
-    /// no tutorial pack has a say — and for a player who follows the story whatever the training says (#4727).</summary>
+    /// no tutorial pack has a say — and whatever the training says for a player who follows the story (#4727) or whose story
+    /// runs beside it on the guided path (#4874).</summary>
     private bool OpportunityTipsOpen(PlayerSession session)
-        => FollowsStory(session) || (TutorialGate(session, StoryGateNames.OpportunityTips) ?? true);
+        => StoryRunsBesideTraining(session) || (TutorialGate(session, StoryGateNames.OpportunityTips) ?? true);
 
     // ---------------------------------------------------------------------------------------------
     // The block probe.

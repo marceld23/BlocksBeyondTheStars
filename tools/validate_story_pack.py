@@ -127,6 +127,7 @@ FALLBACK_PREDICATES = [
     "better_drill_owned", "titanium_plate_carried",  # #4832
     "first_iron_open",  # #4837
     "guided_path", "salvage_in_system", "star_dart_owned", "docking_module_fitted", "star_dart_titanium",
+    "in_space", "lore_unread",
 ]
 # #3349: the marker providers (StoryRevealProviders) without an argument.
 REVEAL_PROVIDERS = ["nearest_settlement", "nearest_food_plant", "nearest_station", "nearest_monument", "nearest_rune_shrine",

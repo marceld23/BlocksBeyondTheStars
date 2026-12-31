@@ -19,10 +19,6 @@ internal sealed partial class GuidedPathMemory
 
     /// <summary>Seconds of play the project had the player's attention and did not move.</summary>
     public int QuestIdleSeconds { get; set; }
-
-    /// <summary>What the player had in hand for the open job of a project (<c>mission:recipe</c>): once made it is not asked for
-    /// again, also when it is built in.</summary>
-    public HashSet<string> Made { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -44,6 +40,10 @@ public sealed partial class GameServer
 
     /// <summary>VEGA offered to leave the project.</summary>
     internal const string PathLeavePrefix = "path:leave:";
+
+    /// <summary>What the player had in hand for a job that is not handed in yet: once made it is not asked for again, also when
+    /// it is built in.</summary>
+    internal const string PathMadePrefix = "path:made:";
 
     /// <summary>The offer to leave a project for now ({0} = its title), and the button that does it.</summary>
     internal const string LeaveQuestLine = "vega.path.leave_quest";
@@ -153,9 +153,13 @@ public sealed partial class GameServer
         }
 
         GiveNextWorkPlan(s);
+        foreach (var (_, workshop) in RunningWorkshops(s))
+        {
+            NoteMadeForJob(s, QuestStepOf(s, workshop));
+        }
+
         if (QuestStepOf(s, running.Chapter) is { } step)
         {
-            NoteMadeForJob(s, step);
             TickLeaveOffer(s, running.Quest, step);
         }
     }
@@ -187,7 +191,6 @@ public sealed partial class GameServer
                 continue;
             }
 
-            GiveWorkPlan(s, quest); // before the first step speaks: it would ask for research
             if (StartChapter(s, chapter))
             {
                 _log.Info($"Project '{quest.Id}' started for '{s.State.Name}'.");
@@ -223,19 +226,40 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>The same for the running project: with a hand-in, before anybody hears of it — the next job's line must not ask for
-    /// research — and in every pass, for a player who came to the path in the middle.</summary>
-    private void GiveNextWorkPlan(PlayerSession s)
+    /// <summary>Every project made of jobs that runs, whoever started it — also beside another project.</summary>
+    private IEnumerable<(GuidedPathQuest Quest, CompiledChapter Chapter)> RunningWorkshops(PlayerSession s)
     {
-        if (RunningQuest(s) is { } running)
+        foreach (var quest in _content.GuidedPath.Quests)
         {
-            GiveWorkPlan(s, running.Quest);
+            if (quest.Orders.Count > 0 && OnPathStory(s) && QuestChapter(quest) is { } chapter && QuestChapterRuns(s, chapter))
+            {
+                yield return (quest, chapter);
+            }
         }
     }
 
-    private void NoteMadeForJob(PlayerSession s, CompiledStep step)
+    /// <summary>The same for what runs: at the start and with a hand-in, before anybody hears of it — the next step's line must
+    /// not ask for research — and in every pass, for a player who came to the path in the middle.</summary>
+    private void GiveNextWorkPlan(PlayerSession s)
     {
-        if (!step.IsMission || WorkOrderOf(step.Args[0]) is not { } job)
+        foreach (var (quest, _) in RunningWorkshops(s))
+        {
+            GiveWorkPlan(s, quest);
+        }
+    }
+
+    /// <summary>A mission was handed in: its parts are history, and the next job's blueprint is due.</summary>
+    private void WorkHandedIn(PlayerSession s, string missionId)
+    {
+        s.State.Milestones.RemoveWhere(m => m.StartsWith(PathMadeKey(missionId, string.Empty), StringComparison.Ordinal));
+        GiveNextWorkPlan(s);
+    }
+
+    private static string PathMadeKey(string missionId, string recipe) => PathMadePrefix + missionId + ":" + recipe;
+
+    private void NoteMadeForJob(PlayerSession s, CompiledStep? step)
+    {
+        if (step is not { IsMission: true } || WorkOrderOf(step.Args[0]) is not { } job)
         {
             return;
         }
@@ -243,9 +267,10 @@ public sealed partial class GameServer
         foreach (string key in job.Build)
         {
             if (_content.GetRecipe(key)?.Outputs.FirstOrDefault() is { } made && CarriedOf(s, made.Item) > 0
-                && s.Story.Path.Made.Add(job.Mission + ":" + key))
+                && s.State.Milestones.Add(PathMadeKey(job.Mission, key)))
             {
                 s.Story.Path.Dirty = true;
+                _repo.SavePlayer(s.State);
             }
         }
     }
@@ -258,8 +283,8 @@ public sealed partial class GameServer
     /// that.</summary>
     private bool LeavesAsAWhole(PlayerSession s, CompiledStep step) => IsRunningQuest(s, step.Chapter);
 
-    /// <summary>Offers once to leave the project. The time only counts while it is the player's task (an order or a mission goes
-    /// before it) and they are playing.</summary>
+    /// <summary>Offers once to leave the project. The time only counts while it is the player's task (an order, a mission or a
+    /// pinned story goes before it) and they are playing.</summary>
     private void TickLeaveOffer(PlayerSession s, GuidedPathQuest quest, CompiledStep step)
     {
         var path = s.Story.Path;
@@ -270,7 +295,7 @@ public sealed partial class GameServer
             path.QuestIdleSeconds = 0;
         }
 
-        if (MissionChipStep(s) is not null || _uptime - path.Clock.MovedAt >= StoryHelpAwaySeconds)
+        if (_uptime - path.Clock.MovedAt >= StoryHelpAwaySeconds || !HasTheObjectiveLine(s, step))
         {
             return;
         }

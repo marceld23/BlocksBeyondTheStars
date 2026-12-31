@@ -299,7 +299,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-113 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+115 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -358,10 +358,12 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:hunger` | Hunger drains for this player (food matters) — never in a Sandbox world. |
 | `world:hunger_harmless` | Hunger drains, but an empty stomach does no harm (an Adventure world). |
 | `world:in_ornemis` | The player is in Ornemis, the Sounders' home system — on Soaniri or anywhere else in it. The Sounders' chapter "The Threshold" sends a player who is there to the Eldest in Mirun; anywhere else VEGA translates a rune stone instead. |
+| `world:in_space` | The player flies in space — at the helm or on a spacewalk, not while walking inside the ship. A step "launch" names it in `alreadyDoneIf`. |
 | `world:instant_travel` | The Instant Travel rule is on (the map reaches unvisited worlds). |
 | `world:job_active` | The player has a job from a mission board (or a settlement's job chain) in progress. |
 | `world:jump_ready` | The player's active ship has a jump generator fitted. |
 | `world:keel_laid` | The player has laid a ship keel — a self-built ship exists in their fleet, finished or not. |
+| `world:lore_unread` | An old text the player has not read yet can open for them now at one of the places a step may send them to — a wreck, a ruin, a vault, a data terminal, a settlement, a monument or a guide tower, where this world has them. |
 | `world:machine_catchup` | Running machines catch up on return (the world rule `MachineCatchUpMinutes` is not 0). |
 | `world:machine_circuit` | A machine of the player's has finished a job a signal started (the Crystal workshop's fifth job, or any such circuit since) — the "machine circuit" the automation lesson builds on. |
 | `world:module_affordable` | The player could build a ship module now — one their active ship lacks, its blueprint owned, its materials in the backpack or the hold (a free Creative build counts). |

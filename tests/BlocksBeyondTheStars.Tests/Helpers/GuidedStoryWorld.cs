@@ -70,10 +70,15 @@ internal sealed class GuidedStoryWorld : IDisposable
         Server.Start();
     }
 
-    /// <summary>The server stops and starts again on the same save.</summary>
-    public void Restart()
+    /// <summary>The server stops and starts again on the same save; after a <paramref name="crash"/> with what it had written by
+    /// then.</summary>
+    public void Restart(bool crash = false)
     {
-        Server.Stop();
+        if (!crash)
+        {
+            Server.Stop();
+        }
+
         _repo.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Open();
@@ -195,13 +200,13 @@ internal sealed class GuidedStoryWorld : IDisposable
         {
             Fill(ship.Cargo);
         }
+    }
 
-        static void Fill(Inventory inventory)
+    public static void Fill(Inventory inventory)
+    {
+        for (int i = 0; i < inventory.SlotCount; i++)
         {
-            for (int i = 0; i < inventory.SlotCount; i++)
-            {
-                inventory.SetSlot(i, new ItemStack("stone", 1024));
-            }
+            inventory.SetSlot(i, new ItemStack("stone", 1024));
         }
     }
 }

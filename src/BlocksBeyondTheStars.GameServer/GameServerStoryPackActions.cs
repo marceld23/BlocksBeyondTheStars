@@ -438,6 +438,7 @@ public sealed partial class GameServer
             return false; // already running
         }
 
+        GiveNextWorkPlan(s); // #4875: before the first step speaks — it would ask for research
         _repo.SavePlayer(s.State);
         AdvancePlayer(s);
         SendVegaObjective(s);

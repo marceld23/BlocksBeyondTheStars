@@ -205,6 +205,31 @@ public sealed class GuidedPathStoryTests
         Assert.Equal(gifts, Known(ada));
     }
 
+    /// <summary>Whoever knew the blueprints before gets the ordinary lines: VEGA does not hand over what the player paid for.</summary>
+    [Fact]
+    public void WhoKnewTheBlueprints_IsNotToldOfAGift()
+    {
+        using var w = new GuidedStoryWorld();
+        var ada = w.Join(1, "Ada");
+        ada.State.UnlockedBlueprints.UnionWith(Gifts);
+        w.Reach("sleeps");
+        w.Settle(ada);
+        w.Event(ada, GameEventKeys.CraftAny, "titanium_plate");
+        w.Event(ada, GameEventKeys.CraftAny, "titanium_drill");
+        w.Settle(ada);
+        w.Event(ada, GameEventKeys.ModuleBuilt, "radar_array");
+        w.Settle(ada);
+
+        var lines = w.Transport.LineKeys(ada);
+        foreach (string step in new[] { "tools.1", "radar.2", "jump.2" })
+        {
+            Assert.Contains($"story.vega.m.{step}.start", lines);
+            Assert.DoesNotContain($"story.vega.m.{step}.start_guided", lines);
+        }
+
+        Assert.Empty(w.GiftToasts(ada));
+    }
+
     [Fact]
     public void WhoSkipsEveryOrder_StillHasEveryBlueprint_AndNoReward()
     {
@@ -342,6 +367,28 @@ public sealed class GuidedPathStoryTests
         Assert.Equal(plates + 6, Count(ada, "titanium_plate"));
     }
 
+    /// <summary>The backpack is full, so the reward goes into the hold: when the server dies right after, it is still there.</summary>
+    [Fact]
+    public void ARewardInTheHold_OutlivesACrash()
+    {
+        using var w = new GuidedStoryWorld();
+        var ada = w.Join(1, "Ada");
+        w.Reach("service");
+        w.Settle(ada);
+        int plates = ada.Ships[ada.ActiveShipId].Cargo.CountOf("titanium_plate");
+        Fill(ada.State.Inventory);
+        w.Event(ada, GameEventKeys.CraftAny, "titanium_plate");
+        w.Event(ada, GameEventKeys.CraftAny, "titanium_drill");
+        w.Settle(ada);
+        Assert.True(Rewarded(ada, "ch2"));
+        Assert.Equal(plates + 6, ada.Ships[ada.ActiveShipId].Cargo.CountOf("titanium_plate"));
+
+        w.Restart(crash: true);
+        ada = w.Join(1, "Ada");
+        Assert.True(Rewarded(ada, "ch2"));
+        Assert.Equal(plates + 6, ada.Ships[ada.ActiveShipId].Cargo.CountOf("titanium_plate"));
+    }
+
     [Fact]
     public void TheFirstChapterPays_WhoPlayedItOnThePath()
     {
@@ -456,6 +503,7 @@ public sealed class GuidedPathStoryTests
         Assert.DoesNotContain(StoryPackKeys.Started(Vega), ben.State.Milestones);
         Assert.Equal(string.Empty, ada.State.TrackedStoryId);
         Assert.NotNull(w.Server.ChipStepForTest(ada, Training)); // the lessons stay open
+        Assert.Equal((starts, false), (w.Server.OpportunityTipsOpenForTest(ada), w.Server.OpportunityTipsOpenForTest(ben))); // the tips go with the story
 
         if (starts)
         {
@@ -521,8 +569,26 @@ public sealed class GuidedPathStoryTests
         w.Settle(ada);
         Assert.StartsWith("story.vega.", w.Server.ObjectiveKeyForTest(ada.State.PlayerId), StringComparison.Ordinal);
 
+        bool TrainingHelps() => w.Transport.PackLines(ada, Training).Exists(l => l.LineKey.EndsWith(".hint", StringComparison.Ordinal)
+                                                                              || l.LineKey is SvGameServer.StepOfferSkipLine or SvGameServer.StepOfferSkipNamedLine);
+        w.Transport.Sent.Clear();
+        w.Play(ada, 600);
+        Assert.False(TrainingHelps()); // the order speaks
+
         ada.State.TrackedStoryId = Training;
         Assert.StartsWith("story.tutorial.", w.Server.ObjectiveKeyForTest(ada.State.PlayerId), StringComparison.Ordinal);
+        w.Play(ada, 600);
+        Assert.True(TrainingHelps()); // the lesson on the line gets its help
+    }
+
+    /// <summary>The Journal names what is really missing: the path has waived the lesson, not the comm radio.</summary>
+    [Fact]
+    public void TheLockedWorkshop_NamesOnlyWhatThePathStillAsksFor()
+    {
+        using var w = new GuidedStoryWorld(WithTraining);
+        string[] Needs(PlayerSession p) => w.Server.StoryPackStatesForTest(p).Packs.Single(x => x.Id == Training).Chapters.Single(c => c.Id == "c8").RequiresKeys;
+        Assert.Equal(new[] { "blueprint.comm_radio.name" }, Needs(w.Join(1, "Ada")));
+        Assert.Equal(2, Needs(w.Join(2, "Ben", guided: false)).Length);
     }
 
     /// <summary>What a mission asks for is a target; what it asks to be done is none.</summary>
@@ -538,5 +604,22 @@ public sealed class GuidedPathStoryTests
         using var w = new GuidedStoryWorld();
         var ada = w.Join(1, "Ada");
         Assert.Equal(target, string.Join(",", w.Server.TargetsOfStepForTest(ada, Vega, step).Select(t => t.Target)));
+    }
+
+    /// <summary>The lab and the sampler are tools: a target until the player has one, whatever became of it.</summary>
+    [Fact]
+    public void AStepDoneWithATool_AsksForTheTool_UntilItIsThere()
+    {
+        using var w = new GuidedStoryWorld();
+        var ada = w.Join(1, "Ada");
+        string Target(string step) => string.Join(",", w.Server.TargetsOfStepForTest(ada, SvGameServer.QuestPackId, step).Select(t => t.Target + " x" + t.Count));
+        Assert.Equal(string.Empty, Target("bio.1")); // plants are sampled by hand
+        Assert.Equal("craft:bio_lab x1", Target("bio.3"));
+        Assert.Equal("craft:bio_sampler x1", Target("bio.5"));
+
+        ada.State.AchievementCounters[AchievementCounters.Craft("bio_lab")] = 1; // it stands somewhere
+        ada.State.Inventory.Add("bio_sampler", 1, 1);
+        Assert.Equal(string.Empty, Target("bio.3"));
+        Assert.Equal(string.Empty, Target("bio.5"));
     }
 }

@@ -89,7 +89,7 @@
           { "id": "m_tools.1", "tier": "core",
             "objective": { "event": "craft:any", "arg": "titanium_plate|factory_titanium_plate|titanium_block_unpack|titanium_drill|mining_beam|guardian_drill|diamond_drill|ressaw_drill" },
             "alreadyDoneIf": [ "any:[world:titanium_plate_carried,world:better_drill_owned]" ],
-            "variants": [ { "when": "world:guided_path", "startKey": "story.vega.m.tools.1.start_guided" } ],
+            "variants": [ { "when": "all:[world:guided_path,milestone:path:gift:titanium_drill]", "startKey": "story.vega.m.tools.1.start_guided" } ],
             "explain": { "startKey": "story.vega.m.tools.1.start", "chipKey": "story.vega.m.tools.1.obj",
                          "hintKey": "story.vega.m.tools.1.hint" } },
           { "id": "m_tools.2", "tier": "core",
@@ -180,7 +180,7 @@
             "explain": { "startKey": "story.vega.m.radar.1.start", "chipKey": "story.vega.m.radar.1.obj",
                          "hintKey": "story.vega.m.hint.research" } },
           { "id": "m_radar.2", "tier": "core", "objective": { "type": "Lead", "target": "module:radar_array" },
-            "variants": [ { "when": "world:guided_path", "startKey": "story.vega.m.radar.2.start_guided" } ],
+            "variants": [ { "when": "all:[world:guided_path,milestone:path:gift:radar_array]", "startKey": "story.vega.m.radar.2.start_guided" } ],
             "explain": { "startKey": "story.vega.m.radar.2.start", "chipKey": "story.vega.m.radar.2.obj",
                          "hintKey": "story.vega.m.hint.module", "doneKey": "story.vega.m.radar.2.done" } } ] },
         // #3899: the sleeper (canon C20, C21) — after the radar: build a hacking chip, light a guide tower, open the capsule
@@ -223,7 +223,7 @@
             "explain": { "startKey": "story.vega.m.jump.1.start", "chipKey": "story.vega.m.jump.1.obj",
                          "hintKey": "story.vega.m.hint.research" } },
           { "id": "m_jump.2", "tier": "core", "objective": { "type": "Lead", "target": "module:jump_generator" },
-            "variants": [ { "when": "world:guided_path", "startKey": "story.vega.m.jump.2.start_guided" } ],
+            "variants": [ { "when": "all:[world:guided_path,milestone:path:gift:jump_generator]", "startKey": "story.vega.m.jump.2.start_guided" } ],
             "explain": { "startKey": "story.vega.m.jump.2.start", "chipKey": "story.vega.m.jump.2.obj",
                          "hintKey": "story.vega.m.hint.module", "doneKey": "story.vega.m.jump.2.done" } } ] },
         // #3899: ECHO's call (canon C22) — after the jump generator: fly out, beat the escort cruiser that carries VEGA's

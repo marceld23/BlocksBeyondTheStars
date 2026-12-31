@@ -7214,6 +7214,7 @@ public sealed partial class GameServer
     private void SendInventory(PlayerSession session)
     {
         NoteInventoryChangedForRewards(session); // #3082: a reward waiting for room gets another try next tick
+        session.Story.Path.Dirty |= _guidedPathSystem.GuidedFor(session); // #4869: what the path still asks for depends on what is carried
         if (!session.InJoinPlacement)
         {
             SendHeldSpecies(session); // #3732: name what arrives — during the join the full book does that

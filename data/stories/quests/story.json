@@ -56,7 +56,7 @@
       "id": "ship", "titleKey": "story.quests.ch.ship", "summaryKey": "story.quests.ch.ship.sum", "optional": true,
       "visibleIf": [ "world:free_flight" ], "requires": [ "any:[world:better_drill_owned, blueprint:titanium_drill]" ],
       "steps": [
-        { "id": "ship.1", "skippable": false, "objective": { "event": "space:enter", "arg": "launch" },
+        { "id": "ship.1", "skippable": false, "objective": { "event": "space:enter", "arg": "launch" }, "alreadyDoneIf": [ "world:in_space" ],
           "explain": { "startKey": "story.quests.ship.1.start", "chipKey": "story.quests.ship.1.chip", "hintKey": "story.quests.ship.1.hint" } },
         { "id": "ship.2", "skippable": false, "objective": { "event": "salvage:found", "arg": "wreck|debris" },
           "feasibleIf": [ "world:salvage_in_system" ], "alternative": "ship.2a", "onStart": { "reveal": "nearest_wreck" }, "escalate": { "markerAfter": 5 },
@@ -68,9 +68,9 @@
         { "id": "ship.3", "skippable": false, "objective": { "event": "module:built", "arg": "docking_module" }, "alreadyDoneIf": [ "world:docking_module_fitted" ],
           "onComplete": { "items": [ { "item": "light_alloy", "count": 4 } ] },
           "explain": { "startKey": "story.quests.ship.3.start", "chipKey": "story.quests.ship.3.chip", "hintKey": "story.quests.ship.3.hint" } },
-        // The old texts belong to the world's story: without it there is nothing to read.
+        // The old texts belong to the world's story: without it there is nothing to read — nor for a player who read them all.
         { "id": "ship.4", "skippable": false, "objective": { "event": "lore:read" }, "alternative": "ship.4a",
-          "feasibleIf": [ "world:story_active", "any:[world:planet_wrecks, world:vaults, world:settlements, world:monuments, world:sps_towers]" ],
+          "feasibleIf": [ "world:story_active", "world:lore_unread", "any:[world:planet_wrecks, world:vaults, world:settlements, world:monuments, world:sps_towers]" ],
           "onComplete": { "blueprints": [ "ship_star_dart" ] },
           "explain": { "startKey": "story.quests.ship.4.start", "chipKey": "story.quests.ship.4.chip", "hintKey": "story.quests.ship.4.hint", "doneKey": "story.quests.ship.4.done" } },
         { "id": "ship.4a", "skippable": false, "objective": { "event": "scan:any" },

@@ -390,6 +390,14 @@ public static class StoryWorldPredicates
     /// ship together.</summary>
     public const string StarDartTitanium = "star_dart_titanium";
 
+    /// <summary>#4878: the player flies in space — at the helm or on a spacewalk, not while walking inside the ship. A step
+    /// "launch" names it in <c>alreadyDoneIf</c>.</summary>
+    public const string InSpace = "in_space";
+
+    /// <summary>#4878: an old text the player has not read yet can open for them now at one of the places a step may send them to
+    /// — a wreck, a ruin, a vault, a data terminal, a settlement, a monument or a guide tower, where this world has them.</summary>
+    public const string LoreUnread = "lore_unread";
+
     /// <summary>Every known predicate, in documentation order.</summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
@@ -412,6 +420,6 @@ public static class StoryWorldPredicates
         SpsTowers, SpsTowerNear, SpsTowerLitNear, SpsTowerKnown, SpsGuardPostKnown, SpsGuardAwake,
         SpsTowerLitByPlayer, HackingChipCarried, SpaceBosses, EchoFreed,
         BetterDrillOwned, TitaniumPlateCarried, FirstIronOpen,
-        GuidedPath, SalvageInSystem, StarDartOwned, DockingModuleFitted, StarDartTitanium,
+        GuidedPath, SalvageInSystem, StarDartOwned, DockingModuleFitted, StarDartTitanium, InSpace, LoreUnread,
     };
 }
