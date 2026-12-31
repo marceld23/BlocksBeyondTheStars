@@ -186,20 +186,22 @@ public sealed partial class GameServer
         FinishRobotTalk(session, tc, Localize(session.Locale, RobotDialogs.ReactionKey(q, a)));
     }
 
-    /// <summary>"Tell me something!": its next own story line (no repeats until all were told) — every third time a
-    /// remembered answer instead, when there is one.</summary>
+    /// <summary>"Tell me something!": its next own story line (no repeats until all were told; what it was comes first,
+    /// <see cref="RobotStoryLines"/>) — every third time a remembered answer instead, when there is one.</summary>
     private string RobotTellLine(PlayerSession session, TamedCreature tc)
     {
         var counters = session.State.AchievementCounters;
         counters.TryGetValue(RobotDialogs.TellsCounter, out int told);
         counters[RobotDialogs.TellsCounter] = told + 1;
-        if ((told + 1) % RobotDialogs.RecallEvery == 0 && RobotDialogs.AnsweredQuestions(session.State.Milestones).Count > 0)
+        bool knowsImprint = KnowsOwnImprint(session);
+        if (RobotStoryLines.NextOpening(counters, knowsImprint) == 0
+            && (told + 1) % RobotDialogs.RecallEvery == 0 && RobotDialogs.AnsweredQuestions(session.State.Milestones).Count > 0)
         {
             return RobotRecallLine(session, tc);
         }
 
-        int slot = RobotChatter.ShuffledEntry(session.State.PlayerId, "tell", told, RobotDialogs.TellLines.Count);
-        return Localize(session.Locale, RobotChatter.LineKey(RobotDialogs.TellLines[slot])).Replace("{0}", CompanionDisplayName(tc));
+        int n = RobotStoryLines.Take(session.State.PlayerId, counters, asked: true, knowsImprint);
+        return Localize(session.Locale, RobotChatter.LineKey(n)).Replace("{0}", CompanionDisplayName(tc));
     }
 
     /// <summary>One remembered answer, the answered questions in turn; empty when none was answered yet.</summary>

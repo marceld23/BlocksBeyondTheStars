@@ -280,7 +280,7 @@ namespace BlocksBeyondTheStars.Client
             // reused across rebuilds — a leftover (e.g. an old "StartPlanet: rocky") would otherwise be read
             // verbatim and override current defaults, so a fresh build could still spawn the old start world.
             const string noConfigArg = " --no-config true";
-            // "Creative" world options (only set when the player picked them at creation; the server bakes them
+            // Head-start options (set when the player created a Sandbox world; the server bakes them
             // into the save on first launch, so they persist regardless of later launches).
             string creativeArgs =
                 (creativeUnlockAll ? " --unlock-all-blueprints true" : string.Empty) +
@@ -289,9 +289,7 @@ namespace BlocksBeyondTheStars.Client
                 // True sandbox (#662): free crafting + no oxygen/hunger + peaceful. Creation-only like the
                 // creative args — the server bakes the mode into the save's RulesOverride.
                 (sandbox ? " --game-mode Creative" : string.Empty) +
-                // Free flight. Sandbox gets it from --game-mode above; the "Creative" head-start mode stays
-                // Survival, so it needs saying explicitly — and it is the mode a Minecraft player picks when
-                // they want to fly.
+                // Free flight (double-tap the jump key).
                 (creativeFlight ? " --creative-flight true" : string.Empty);
             // World options (sliders at creation): non-default values only; the server bakes them into the
             // new save's rules/description, so later launches don't need to repeat them.

@@ -53,7 +53,7 @@ public sealed partial class GameServer
         var (state, intensity) = BiomeWeatherAt(at);
         return intensity >= DepositMinIntensity
             && WeatherProjection.IsSandstorm(state, _content.GetPlanet(_worlds.Active.PlanetType),
-                PrecipitationFor(state, CurrentTemperature(state, _dayFraction, at)));
+                PrecipitationFor(state, CurrentTemperature(state, at)));
     }
 
     private bool SandstormAtAnyPlayer()

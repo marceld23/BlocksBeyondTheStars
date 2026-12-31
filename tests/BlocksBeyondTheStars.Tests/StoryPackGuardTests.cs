@@ -165,6 +165,7 @@ public sealed class StoryPackGuardTests : IDisposable
         var server = Started(ContentWithTutorial(), "guard_rule", c => c.Rules.StoryId = "tutorial");
         Assert.Equal(StoryRegistry.DefaultStoryId, server.StorySnapshot.StoryId);
 
+        server.BeginStoryForTest(); // #4830
         server.RecordStoryMilestoneForTest();
         int milestones = server.StorySnapshot.Milestones;
         server.SetActiveStoryForTest("tutorial");
@@ -315,6 +316,7 @@ public sealed class StoryPackGuardTests : IDisposable
 
         var server = Started(broken, "held_row", repo: repo);
         Assert.Equal(StoryRegistry.DefaultStoryId, server.StorySnapshot.StoryId); // the stand-in for this session
+        server.BeginStoryForTest(); // #4830
         server.RecordStoryMilestoneForTest();
         server.Stop();
 
@@ -358,6 +360,7 @@ public sealed class StoryPackGuardTests : IDisposable
 
         var server = Started(broken, "held_vega", repo: repo);
         Assert.Equal(StoryRegistry.DefaultStoryId, server.StorySnapshot.StoryId);
+        server.BeginStoryForTest(); // #4830
         server.RecordStoryMilestoneForTest();
         server.Stop();
 
@@ -387,6 +390,7 @@ public sealed class StoryPackGuardTests : IDisposable
 
         Assert.True(server.SetActiveStory(StoryRegistry.DefaultStoryId));
         Assert.Equal(5, server.StorySnapshot.Milestones); // the row's progress, restored
+        server.BeginStoryForTest(); // #4830
         server.RecordStoryMilestoneForTest();
         server.Stop();
 

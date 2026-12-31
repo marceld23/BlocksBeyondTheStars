@@ -32,7 +32,7 @@ public sealed partial class GameServer
     {
         // Place: the player's own body / system.
         [StoryWorldPredicates.StationInSystem] = s => TradingStationsForCurrentSystem(s.CurrentLocationId).Any(), // = the dock lesson's skip rule (#2460); #2632: never a derelict
-        [StoryWorldPredicates.SettlementReachable] = s => _worlds.Find(s.CurrentLocationId)?.Settlements.Count > 0,
+        [StoryWorldPredicates.SettlementReachable] = s => _worlds.Find(s.CurrentLocationId)?.Settlements.Exists(v => !v.Ruined) == true, // #4837: ruins have no vendor and no board
         [StoryWorldPredicates.Airless] = s => !BodyBreathable(s.CurrentLocationId),
         [StoryWorldPredicates.FragmentOnWorld] = s => StoryActive && _worlds.Find(s.CurrentLocationId)?.NetFragments.Count > 0, // #2506: hidden while the story is off
         [StoryWorldPredicates.PlayerNear] = PlayerNear,
@@ -43,9 +43,10 @@ public sealed partial class GameServer
                                                    && (Rules.SpaceNpcEnemies != AlienActivity.Off || Rules.AlienUfos != AlienActivity.Off),
         [StoryWorldPredicates.Bandits] = _ => BanditsActive,
         [StoryWorldPredicates.FreeFlight] = _ => Rules.FreeSpaceFlight,
-        [StoryWorldPredicates.Hunger] = _ => Rules.HungerConsumption != HungerConsumption.Off,
-        [StoryWorldPredicates.Oxygen] = _ => Rules.OxygenConsumption != OxygenConsumption.Off,
-        [StoryWorldPredicates.Hazards] = _ => Rules.EnvironmentalHazards != HazardLevel.Off,
+        [StoryWorldPredicates.Hunger] = s => Rules.HungerEnabledFor(s.State.ModeOverride), // #4837: off in a Sandbox world, as the bar is
+        [StoryWorldPredicates.HungerHarmless] = s => Rules.HungerEnabledFor(s.State.ModeOverride) && !Rules.HungerHurts,
+        [StoryWorldPredicates.Oxygen] = s => Rules.OxygenEnabledFor(s.State.ModeOverride),
+        [StoryWorldPredicates.Hazards] = s => Rules.TemperatureHazardsEnabledFor(s.State.ModeOverride),
         [StoryWorldPredicates.Creative] = s => !Rules.CraftingCostsMaterialsFor(s.State.ModeOverride),
         [StoryWorldPredicates.CreativeFlight] = _ => Rules.CreativeFlight,
         [StoryWorldPredicates.InstantTravel] = _ => Rules.InstantTravel,
@@ -56,7 +57,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.StoryActive] = _ => StoryActive,
 
         // #2469: the tutorial's feasibility checks (GameServerTutorial.cs) — probes run only when a step activates.
-        [StoryWorldPredicates.FoodPlantsNear] = s => NearestBlockOf(s, FoodPlantBlocks) is not null,
+        [StoryWorldPredicates.FoodPlantsNear] = s => NearestBlockOf(s, EdibleBerryPlantsFor(s)) is not null,
         [StoryWorldPredicates.TreesNear] = s => NearestBlockOf(s, TreeBlocks) is not null,
         [StoryWorldPredicates.ShapeBlockCarried] = ShapeBlockCarried,
         [StoryWorldPredicates.ResearchReady] = ResearchReady,
@@ -145,7 +146,7 @@ public sealed partial class GameServer
         [StoryWorldPredicates.FestivalChristmas] = s => ActiveFestivalsFor(s).Contains("christmas", StringComparer.Ordinal),
 
         // #3349: the Sounders story pack — rune stones to play on the player's world, the Singing Shrine in the galaxy.
-        [StoryWorldPredicates.Monuments] = s => _worlds.Find(s.CurrentLocationId)?.Monuments.Count > 0,
+        [StoryWorldPredicates.Monuments] = s => _worlds.Find(s.CurrentLocationId)?.Monuments.Exists(m => !WorldGeneration.MonumentGenerator.IsFossil(m.Archetype)) == true, // #4841: as nearest_monument
         [StoryWorldPredicates.Shrine] = _ => UniqueSiteTarget("shrine") is { } shrine && UniqueSiteExists("shrine", shrine),
         [StoryWorldPredicates.ShrineReachable] = s => UniqueSiteFollowable(s, "shrine"), // #3415: the lead's rule
         // #3910: the Sounders' chapters 9–11 (GameServerSoundersStory.OtherSide.cs).
@@ -168,6 +169,9 @@ public sealed partial class GameServer
         [StoryWorldPredicates.HackingChipCarried] = HackingChipCarried,
         [StoryWorldPredicates.SpaceBosses] = _ => SpaceBossesAllowed,
         [StoryWorldPredicates.EchoFreed] = _ => EchoFreedInSave,
+        [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
+        [StoryWorldPredicates.TitaniumPlateCarried] = s => CarriesItem(s, TitaniumPlateItem),
+        [StoryWorldPredicates.FirstIronOpen] = s => s.State.Missions.All(m => m.MissionId != FirstIronMissionId), // #4837
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };

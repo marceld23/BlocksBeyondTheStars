@@ -11,6 +11,7 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Sounders;
 using BlocksBeyondTheStars.Shared.Story;
@@ -114,7 +115,8 @@ public sealed class SoundersShrineRouteTests : IDisposable
         Assert.Equal(
             new[]
             {
-                "s1.2", "s2.1", "s2.1a", "s3.4", "s4.4", "s5.1", "s5.1a", "s6.2", "s6.2a", "s7.1", "s7.3", "s8.1",
+                "s1.2", "s1.2a", "s2.1", "s2.1a", "s3.4", "s4.4", "s5.1", "s5.1a", "s5.2", "s5.3", // #4841: s1.2a, the Echoes
+                "s6.2", "s6.2a", "s7.1", "s7.3", "s8.1",
                 "s9.1", "s9.1a", "s9.5", "s10.3", "s11.1", "s11.1a", "s11.2", // #3910: Mirun, the gates, the Choir Tower
             },
             where.Select(s => s.Id));
@@ -278,6 +280,82 @@ public sealed class SoundersShrineRouteTests : IDisposable
         Assert.Single(t.LineKeys(p), k => k == SvGameServer.StepMarkedLine);
         Assert.Empty(t.Lines(p, SvGameServer.StepMarkedWorldLine));
         Assert.Empty(t.Lines(p, StoryNarratorLines.StepMarkedStation));
+    }
+
+    /// <summary>#4841: every "where" step looks again on a new world, the ones that take their provider's place (s9.1a) too. A
+    /// world without a shrine stays silent, and back home the marker still stands without another word.</summary>
+    [Theory]
+    [InlineData("chapter 2", "s2.1a")]
+    [InlineData("chapter 9", "s9.1a")]
+    public void ANewWorldsShrine_IsMarkedToo_WhileTheStepIsOpen(string chapter, string step)
+    {
+        var (server, t) = Boot("snd_route_new_" + step, WorldDescription.CurrentTerrainGeneration, seed: 20261108, startPlanet: "meadowlands");
+        var p = Join(server);
+        string home = p.CurrentLocationId;
+        string bare = FirstWorld(server, p, home, shrine: false), other = FirstWorld(server, p, home, shrine: true);
+        server.Travel(Pilot, home);
+        server.RecordUniqueSiteSkipForTest(server.UniqueSiteBodyForTest(SvGameServer.ShrineSiteKey)!, "shrine"); // no unique shrine
+        server.SoundersAdminForTest(p, chapter);
+        Assert.Equal(step, server.ChipStepForTest(p, Pack));
+        server.TickStoryPacksForTest(p, 6);
+        Assert.Single(server.StoryMarkersForTest(Pilot));
+        Assert.Equal(1, t.LineKeys(p).Count(k => k == SvGameServer.StepMarkedLine));
+
+        server.Travel(Pilot, bare);
+        server.TickStoryPacksForTest(p, 3);
+        Assert.Empty(server.StoryMarkersForTest(Pilot));
+        server.Travel(Pilot, home);
+        server.TickStoryPacksForTest(p, 3);
+        Assert.Single(server.StoryMarkersForTest(Pilot));
+        Assert.Equal(1, t.LineKeys(p).Count(k => k == SvGameServer.StepMarkedLine));
+
+        server.Travel(Pilot, other);
+        server.TickStoryPacksForTest(p, 3);
+        var altar = server.NearestRuneShrine(p.State.Position)!.Value;
+        var marker = Assert.Single(server.StoryMarkersForTest(Pilot));
+        Assert.Equal((altar.X + 0.5f, altar.Z + 0.5f), (marker.X, marker.Z));
+        Assert.Equal(2, t.LineKeys(p).Count(k => k == SvGameServer.StepMarkedLine));
+    }
+
+    /// <summary>Another world with, or without, a rune shrine in reach of its landing place.</summary>
+    private static string FirstWorld(SvGameServer server, PlayerSession p, string home, bool shrine)
+        => server.Galaxy.AllBodies()
+            .Where(b => b.Id != home && b.Kind is CelestialKind.Planet or CelestialKind.Moon && !string.IsNullOrEmpty(b.PlanetType))
+            .OrderBy(b => b.PlanetType == "meadowlands" == shrine ? 0 : 1)
+            .First(b =>
+            {
+                server.Travel(Pilot, b.Id);
+                return p.CurrentLocationId == b.Id && server.NearestRuneShrine(p.State.Position) is not null == shrine;
+            }).Id;
+
+    /// <summary>#4841: Elora (s5.1) is found at any three rune stones; only on a world without any does VEGA name the Singing
+    /// Shrine's world. A shrine marked at home does not keep her from naming it on the next world.</summary>
+    [Fact]
+    public void TheFirstEcho_NamesTheFarShrine_OnlyWhereNoStonesStand()
+    {
+        var (server, t) = Boot("snd_route_elora");
+        var p = Join(server);
+        FitJumpGenerator(p);
+        var (shrine, _) = ShrineFarFromHome(server, p);
+        string home = p.CurrentLocationId;
+        var monuments = (List<MonumentInstance>)server.MonumentInstancesForTest;
+        monuments.Clear();
+        var at = p.State.Position.ToBlock();
+        server.AddMonumentForTest(new Vector3i(at.X + 200, at.Y, at.Z), new Vector3i(at.X + 204, at.Y + 3, at.Z + 4), "circle",
+            new Vector3f(at.X + 202.5f, at.Y, at.Z + 2.5f));
+        server.SoundersAdminForTest(p, "chapter 5");
+        Assert.Equal("s5.1", server.ChipStepForTest(p, Pack));
+        server.TickStoryPacksForTest(p, 6);
+        Assert.Single(server.StoryMarkersForTest(Pilot));
+        Assert.Empty(t.Lines(p, SvGameServer.StepMarkedWorldLine));
+
+        var next = server.Galaxy.AllBodies().First(b => b.Id != home && b.SystemId == server.Galaxy.FindBody(home)!.SystemId
+            && b.Kind is CelestialKind.Planet or CelestialKind.Moon && !string.IsNullOrEmpty(b.PlanetType));
+        server.Travel(Pilot, next.Id);
+        ((List<MonumentInstance>)server.MonumentInstancesForTest).Clear();
+        server.TickStoryPacksForTest(p, 40);
+        Assert.StartsWith(shrine.Name, Assert.Single(t.Lines(p, SvGameServer.StepMarkedWorldLine)).LineArg, StringComparison.Ordinal);
+        Assert.Empty(server.StoryMarkersForTest(Pilot));
     }
 
     /// <summary>#3416: on an older world (no rune shrines) the ring stand-in marks nothing and says nothing — no far fallback —

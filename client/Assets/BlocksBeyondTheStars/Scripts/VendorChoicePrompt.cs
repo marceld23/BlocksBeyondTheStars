@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Client
     /// press away — the Talk button opens the NPC's dialogue. Market blocks you look at still open the market at once.
     /// <para>#2248: the same two-button question serves the ship's workshop once a bio lab module is fitted —
     /// "Workshop (E)" keeps crafting one key press away, the second button opens the bio lab
-    /// (<see cref="TryOfferPair"/>).</para>
+    /// (<see cref="TryOfferPair"/>). #4848: and a bed, "Just rest" or "Sleep until morning".</para>
     /// </summary>
     public sealed class VendorChoicePrompt : MonoBehaviour
     {

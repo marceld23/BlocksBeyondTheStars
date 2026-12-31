@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using System.Text;
+using BlocksBeyondTheStars.Shared.Configuration;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -89,9 +90,12 @@ namespace BlocksBeyondTheStars.Client
         public int DeathPenalty = 1;   // Light (server default)
 
         /// <summary>#3765, Hard Survival: the world's death rule is <c>Revive</c> — a player who dies watches until a
-        /// team-mate brings them back with a medkit. Set only by <see cref="HardSurvival"/> (the new-world screen's
-        /// fourth mode); it replaces the <see cref="DeathPenalty"/> step, which has no fifth position.</summary>
+        /// team-mate brings them back with a medkit. Set only by <see cref="ForMode"/>; it replaces the
+        /// <see cref="DeathPenalty"/> step, which has no fifth position.</summary>
         public bool ReviveOnDeath;
+
+        /// <summary>#4834: whether an empty stomach costs health. Off only in Adventure (<see cref="ForMode"/>).</summary>
+        public bool HungerHarms = true;
 
         /// <summary>Space combat (world rule): ON makes spawned space enemies actually fightable — enabling it
         /// sets both <c>SpaceCombat=PvE</c> and <c>ShipWeapons=NpcsOnly</c> (the server defaults BOTH to Off, so
@@ -102,6 +106,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Keep-ship-on-death (world rule, default ON = server default): ON recovers a ship lost in space
         /// combat intact to base; OFF leaves it a wreck the owner must repair before flying again.</summary>
         public bool KeepShip = true;
+
+        /// <summary>#4848: how many players must sleep in a bed to skip the night (index into
+        /// <see cref="NightSkipChoice.Steps"/>; everybody = server default).</summary>
+        public int NightSkip = NightSkipChoice.DefaultStep;
 
         /// <summary>Auto-aim (world rule #693, default ON = server default): ON lets weapons acquire targets
         /// in a forward cone by themselves; OFF means only what is under the crosshair can be hit.</summary>
@@ -127,19 +135,34 @@ namespace BlocksBeyondTheStars.Client
 
         public static WorldCreationOptions Standard() => new WorldCreationOptions();
 
-        /// <summary>#3765: the Hard Survival mode on top of whatever the player set in the world options — extremely
-        /// many machines and robbers, hard hazards, oxygen and hunger that run down slowly, and a death that means
-        /// watching until revived. The same six rules the server's <c>/gamemode hard</c> sets.</summary>
-        public static WorldCreationOptions HardSurvival(WorldCreationOptions basis)
+        /// <summary>A world mode on top of whatever the player set in the world options (#4834, #4835). The values come from the
+        /// server's own table (<see cref="WorldModes.Apply"/>), so the new-world screen and <c>/gamemode</c> cannot disagree.
+        /// Free building and flight of Sandbox are not options: the launcher passes them on their own.</summary>
+        public static WorldCreationOptions ForMode(string mode, WorldCreationOptions basis)
         {
             var o = new WorldCreationOptions();
             o.CopyFrom(basis ?? new WorldCreationOptions());
-            o.PlanetEnemies = 4; // Extreme
-            o.Bandits = 4;       // Extreme
-            o.Hazards = 3;       // Hard
-            o.Oxygen = 1;        // Slow
-            o.Hunger = 1;        // Slow
-            o.ReviveOnDeath = true;
+            var rules = new GameRules
+            {
+                PlanetEnemies = (AlienActivity)o.PlanetEnemies,
+                Bandits = (AlienActivity)o.Bandits,
+                SpaceNpcEnemies = (AlienActivity)o.SpaceNpcs,
+                EnvironmentalHazards = (HazardLevel)o.Hazards,
+                OxygenConsumption = (OxygenConsumption)o.Oxygen,
+                HungerConsumption = (HungerConsumption)o.Hunger,
+                SpaceCombat = o.SpaceCombat ? SpaceCombatMode.PvE : SpaceCombatMode.Off,
+            };
+            WorldModes.Apply(rules, mode, WorldModes.Explorer);
+
+            o.PlanetEnemies = (int)rules.PlanetEnemies;
+            o.Bandits = (int)rules.Bandits;
+            o.SpaceNpcs = (int)rules.SpaceNpcEnemies;
+            o.Hazards = (int)rules.EnvironmentalHazards;
+            o.Oxygen = (int)rules.OxygenConsumption;
+            o.Hunger = (int)rules.HungerConsumption;
+            o.SpaceCombat = rules.SpaceCombat != SpaceCombatMode.Off;
+            o.HungerHarms = rules.HungerHurts;
+            o.ReviveOnDeath = rules.DeathPenalty == BlocksBeyondTheStars.Shared.Configuration.DeathPenalty.Revive;
             return o;
         }
 
@@ -163,8 +186,8 @@ namespace BlocksBeyondTheStars.Client
             TerrainGeneration = other.TerrainGeneration;
             StationTemplates = other.StationTemplates; SettlementTemplates = other.SettlementTemplates;
             Oxygen = other.Oxygen; Hunger = other.Hunger; Hazards = other.Hazards; DeathPenalty = other.DeathPenalty;
-            ReviveOnDeath = other.ReviveOnDeath;
-            SpaceCombat = other.SpaceCombat; KeepShip = other.KeepShip; AutoAim = other.AutoAim;
+            ReviveOnDeath = other.ReviveOnDeath; HungerHarms = other.HungerHarms;
+            SpaceCombat = other.SpaceCombat; KeepShip = other.KeepShip; AutoAim = other.AutoAim; NightSkip = other.NightSkip;
             Stories.CopyFrom(other.Stories);
             StartPlanetType = other.StartPlanetType;
             PlanetTypes.Clear();
@@ -244,6 +267,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (Oxygen != 2) Arg("oxygen", OxygenSteps[Oxygen]);
             if (Hunger != 2) Arg("hunger", HungerSteps[Hunger]);
+            if (!HungerHarms) Arg("hunger-harm", "false"); // #4834
             if (Hazards != 2) Arg("hazards", HazardSteps[Hazards]);
             if (ReviveOnDeath) Arg("death-penalty", "Revive"); // #3765
             else if (DeathPenalty != 1) Arg("death-penalty", DeathSteps[DeathPenalty]);
@@ -253,6 +277,7 @@ namespace BlocksBeyondTheStars.Client
             if (SpaceCombat) { Arg("space-combat", "PvE"); Arg("ship-weapons", "NpcsOnly"); }
             if (!KeepShip) Arg("keep-ship", "false");
             if (!AutoAim) Arg("auto-aim", "false");
+            if (NightSkip != NightSkipChoice.DefaultStep) Arg("night-skip", NightSkipChoice.Steps[NightSkip]); // #4848
 
             // Stories (#2472): main story, pace and the tutorial rule — non-defaults only (--story, --story-density, --tutorial).
             sb.Append(Stories.ToArgs());

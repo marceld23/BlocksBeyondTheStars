@@ -15,12 +15,13 @@ namespace BlocksBeyondTheStars.Client
         /// usual "Continue"), no intent.</summary>
         public static readonly VegaChoice PlainContinue = new VegaChoice(string.Empty, ShipAiChoices.Continue, string.Empty, string.Empty);
 
-        public VegaChoice(string labelKey, string action, string packId, string chapterId)
+        public VegaChoice(string labelKey, string action, string packId, string chapterId, string stepId = "")
         {
             LabelKey = labelKey ?? string.Empty;
             Action = action ?? string.Empty;
             PackId = packId ?? string.Empty;
             ChapterId = chapterId ?? string.Empty;
+            StepId = stepId ?? string.Empty;
         }
 
         /// <summary>The button's locale key (empty on <see cref="PlainContinue"/>).</summary>
@@ -32,6 +33,9 @@ namespace BlocksBeyondTheStars.Client
         public string PackId { get; }
 
         public string ChapterId { get; }
+
+        /// <summary>#4838: the step a <see cref="StoryPackActions.SkipStep"/> button skips; empty on every other button.</summary>
+        public string StepId { get; }
 
         /// <summary>Picking it sends a <see cref="StoryPackIntent"/> (anything but a plain continue).</summary>
         public bool SendsIntent => Action != ShipAiChoices.Continue;
@@ -60,6 +64,7 @@ namespace BlocksBeyondTheStars.Client
             StoryPackActions.SkipPack,
             StoryPackActions.StartChapter,
             StoryPackActions.DeclineChapter,
+            StoryPackActions.SkipStep,
         };
 
         private VegaChoiceSet(VegaChoice primary, VegaChoice? secondary)
@@ -79,7 +84,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Reads <see cref="ShipAiLine.Choices"/>: the first entry is the primary, the second the secondary, the rest
         /// is ignored. An entry is used only when it decodes, its action is one this client knows, a pack action names its
-        /// pack and a chapter action its chapter.</summary>
+        /// pack, a chapter action its chapter and a skipped step its step.</summary>
         public static VegaChoiceSet Parse(IReadOnlyList<string>? wire)
         {
             if (wire is null || wire.Count == 0)
@@ -94,19 +99,20 @@ namespace BlocksBeyondTheStars.Client
 
         private static VegaChoice? Read(string? entry)
         {
-            if (!ShipAiChoices.TryDecode(entry, out string label, out string action, out string pack, out string chapter)
+            if (!ShipAiChoices.TryDecode(entry, out string label, out string action, out string pack, out string target)
                 || !KnownActions.Contains(action))
             {
                 return null;
             }
 
+            bool stepAction = action == StoryPackActions.SkipStep;
             bool chapterAction = action == StoryPackActions.StartChapter || action == StoryPackActions.DeclineChapter;
-            if ((action != ShipAiChoices.Continue && pack.Length == 0) || (chapterAction && chapter.Length == 0))
+            if ((action != ShipAiChoices.Continue && pack.Length == 0) || ((chapterAction || stepAction) && target.Length == 0))
             {
                 return null;
             }
 
-            return new VegaChoice(label, action, pack, chapter);
+            return stepAction ? new VegaChoice(label, action, pack, string.Empty, target) : new VegaChoice(label, action, pack, target);
         }
     }
 

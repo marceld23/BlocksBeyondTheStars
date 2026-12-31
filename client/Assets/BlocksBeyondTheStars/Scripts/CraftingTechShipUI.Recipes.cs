@@ -41,12 +41,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>One ✓/✗ have/need ingredient row plus a source tag (#1016): tells the player whether the
         /// material is itself craftable or a raw resource to find in the world. A craftable ingredient the
         /// player is still short of also lists what crafting the missing amount takes, indented beneath —
-        /// one recipe level deep, enough to see what to actually gather without rendering a whole tree.</summary>
+        /// one recipe level deep, enough to see what to actually gather without rendering a whole tree. A raw one the
+        /// player is short of says where to find it (#4845); water and salt, found and made alike, say both.</summary>
         private float IngredientRow(ItemAmount inp, float y, int size)
         {
             int have = OwnedOf(inp);
             bool ok = have >= inp.Count;
-            bool craftable = Game.Content.CraftDepth(inp.Item) > 0;
+            bool craftable = ReadsCraftable(inp.Item);
             // #4076: the ingredient's picture in front of its line, as on the vendor's trade screen (a group ingredient — any
             // log — shows the item it names). The text keeps its right edge (x 640): it only starts after the picture.
             float iconSize = size + 2f;
@@ -65,28 +66,43 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(_detail, 20, y, 596, size + 8, L(craftable ? "ui.craft.src_craftable" : "ui.craft.src_raw"),
                 size - 4, UiKit.CyanDim, TextAnchor.UpperRight);
             y += size + 10f;
-            if (!craftable || ok)
+            if (ok)
             {
                 return y;
             }
 
-            var (sub, perCraft) = DisassembleRecipe(inp.Item);
+            if (SaysWhereToFind(inp.Item))
+            {
+                y = SourceLine(inp.Item, 44f, y, size - 4);
+            }
+
+            return craftable ? BreakdownRows(inp.Item, inp.Count - have, y, size) : y;
+        }
+
+        /// <summary>What making <paramref name="missing"/> more of a craftable ingredient takes, one indented line each.</summary>
+        private float BreakdownRows(string item, int missing, float y, int size)
+        {
+            var (sub, perCraft) = CraftGate.BreakdownRecipe(item, Game.Content);
             if (sub == null)
             {
                 return y; // craftable per CraftDepth, but its recipe has no inputs — nothing to break down
             }
 
-            int crafts = (inp.Count - have + perCraft - 1) / perCraft;
+            int crafts = (missing + perCraft - 1) / perCraft;
             foreach (var si in sub.Inputs)
             {
                 int need = si.Count * crafts;
                 int subHave = OwnedOf(si);
                 bool subOk = subHave >= need;
-                bool subCraftable = Game.Content.CraftDepth(si.Item) > 0;
+                bool subCraftable = ReadsCraftable(si.Item);
                 UiKit.AddText(_detail, 44, y, 596, size + 4,
                     $"{(subOk ? "✓" : "✗")} {IngredientName(si)}  {subHave}/{need} · {L(subCraftable ? "ui.craft.src_craftable" : "ui.craft.src_raw")}",
                     size - 4, UiKit.CyanDim, TextAnchor.UpperLeft);
                 y += size + 6f;
+                if (!subOk && SaysWhereToFind(si.Item))
+                {
+                    y = SourceLine(si.Item, 68f, y, size - 4);
+                }
             }
 
             return y;

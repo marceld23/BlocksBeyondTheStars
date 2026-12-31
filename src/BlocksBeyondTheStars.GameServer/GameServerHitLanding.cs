@@ -155,7 +155,7 @@ public sealed partial class GameServer
                 TryDropPlayerMemory(session); // a chance to release a personal memory (P4)
                 // #740: a destroyed machine buys an extra breather on top of the refill interval — the
                 // negative timer delays the freed slot, so a fight is followed by quiet, not reinforcements.
-                _enemySpawnTimer = System.Math.Min(_enemySpawnTimer, -EnemyKillSpawnGrace);
+                HoldEnemySpawnsAfterKill();
             }
 
             BroadcastPlanetEnemies();

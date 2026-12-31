@@ -27,6 +27,42 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4855) — ✅ 2026-12-30 (PR #4852), not released yet (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
+
+Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-pace-and-the-next-goal.md). How: [HARD_SURVIVAL.md](docs/developer/HARD_SURVIVAL.md), [STORY_IMPLEMENTATION.md](docs/developer/STORY_IMPLEMENTATION.md),
+[TUTORIAL_PACK.md](docs/developer/TUTORIAL_PACK.md), [STORY_SOUNDERS.md](docs/developer/STORY_SOUNDERS.md).
+
+- ✅ **World modes (#4834, #4835).** One table (`WorldModes`). New mode **Adventure**: the food bar stays, an empty stomach does no harm. Creative has no card any more, existing Creative worlds and
+  `/gamemode creative` stay. Hard Survival in new worlds: machines come back sooner, more enemies in space, oxygen and food at the normal rate, every second machine counts for the story; the return to the ship keeps its three-minute pause there.
+- ✅ **Story pace (#4830–#4833).** The score counts only once somebody has started the story. New worlds (`WorldMetadata.PacingVersion`) have higher thresholds and wait before "The Guardian" for a drill of titanium
+  tier or 70 points; the mission "Better Tools" leads there, and the Journal and the objective line say what the story waits for. Old worlds keep their thresholds. Clearer advice for the cruiser.
+- ✅ **First better gear (#4827–#4829).** Three iron ore give two ingots, the titanium drill needs four plates and no steel, the gauss pistol fires once a second. VEGA says where titanium comes from, names the
+  first better weapon after three wins and the radar scanner only once it is within reach.
+- ✅ **"Where to find it" (#4845).** A missing ingredient says how deep to dig here, which worlds have it, which tool it needs and who else has it (`OreSources`, read from the same data and rules as the
+  generator, the loot and the market).
+- ✅ **Training (#4836–#4838).** Berries before eating; eating and gear step aside after three minutes and still count; every task has a hint; a button skips exactly the step VEGA offers to skip, in the short courses too; the job
+  "First Iron" is pointed out. Wrong menu names, keys and door texts corrected (`MenuPathTextTests` keeps them right).
+- ✅ **Always a next goal (#4839).** When no story, training or mission step is open, the server works out a next goal from what the player has (hand in a job, craft, research, a village, a world, another star) and
+  offers only what can be done from where they are. The line stands in the HUD and at the head of the menu, with a marker or a waypoint where one helps. Hints come again after a while, and the Journal can show one again.
+- ✅ **The Sounders' Song (#4840–#4844).** It runs on every world with players, not only on one; markers name places that still help and leave emptied or broken ones; every singing shrine gives each player their
+  next missing disc once; VEGA is quiet about it during the training and explains why no Echo comes.
+- ✅ **Sleep until morning (#4848), local temperature (#4849).** With everybody (or a set number) asleep the night is skipped, without a bonus; the clock of that one world moves. Warmth, snow and thaw follow the
+  sun at the place.
+- ✅ **Sounds and looks (#4846, #4847, #4850, #4851).** A growling stomach instead of the beep, a guard in the shaders against the white flash while drilling, honest readouts (repair costs in Sandbox, the ship's
+  shield parked and while it recharges), the third version of the skin Maguett.
+- ✅ **Reports of 2026-12-30 (#4853–#4855).** A free landing pad under the ship comes before the rules of open ground, so a city's landing field can be used from the air; a taken one says so, and the next free one
+  is offered. The friendly robot is the **Bodyguard Guardian** and tells its own story first, the last line only after VEGA told the player what they are. The jet with the open cockpit is the **Guard Fighter**;
+  its description and one line of VEGA say where it comes from.
+- ✅ **Older faults fixed on the way:** track sections on Earth could stay unbuilt while somebody was on another world with a rail line; snow and thaw went by the clock at longitude 0;
+  in eight languages the Logbook tab was called the same as the Journal inside it and has its own name now.
+- ✅ **CI:** the test-shard weights are measured again (96 classes had none) and shard 1 is credited for the grown client suite.
+- 📋 **Open: a play test.** The story numbers and times come from a model with assumed players. Watch how long a new world takes to "The Guardian" and to the first titanium drill.
+- 📋 **Open: look and listen.** The white flash (#4846) was never reproduced, the guard is a precaution; the three growls; the mode cards, the bed question, the next-goal line and the skip button on small windows, a gamepad and touch.
+- 📋 **Open: a shorter training for players who had it in another world.** Wanted, but it needs its own concept (which chapters go, how the game knows the player). Decided 2026-12-30: later, as its own task.
+- 📋 **Open, small:** the ship sensor "shield empty" reads the stored value of a parked ship while the HUD shows it full; `/settime` shifts the numbering of sick days and police nights; a Song Disc in a crate or
+  the hold does not count as at hand for the marker; `StoryCondition.cs` is one line below the size limit and must be split before the next predicate; the source line for bone, tar and deep slate only says
+  "the ground"; the browser version has no choice of the world mode; a client of v2026.12.30 reads the new goals only after its update (`OlderClientTexts`).
+
 ### 🏠 Finer buildings: houses, ruins and giants wear slopes, bands and small parts like the ships (#4805–#4822) — ✅ 2026-12-29 (PR #4824, `841b86479`), released in v2026.12.30 (WorldGeneration + Shared + server + client + Client.Core + data + tests + docs + tools; texts in 14 languages; **terrain generation 64**, settlement plan revision 5; no save or protocol bump)
 
 - ✅ **The look (#4806).** A layer over the finished building: sloped roof edges, smooth stepped roofs, corner pieces, bands of plates, canopies, small roof parts. The plan, rooms, ways, doors, beds, loot,

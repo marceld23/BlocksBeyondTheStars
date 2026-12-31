@@ -71,6 +71,23 @@ public sealed class VegaChoicesTests
         Assert.False(set.Secondary.DropsPackLines);
     }
 
+    /// <summary>#4838: the skip offer names its step; the panel sends it back as the step, not as a chapter.</summary>
+    [Fact]
+    public void ASkipOffer_ReadsAsKeepTryingAndSkipStep_WithTheStep()
+    {
+        var set = VegaChoiceSet.Parse(new[]
+        {
+            Entry("ui.vega.choice.keep_trying", ShipAiChoices.Continue),
+            Entry("ui.journal.skip_step", StoryPackActions.SkipStep, chapter: "b3.1"),
+        });
+
+        Assert.False(set.Primary.SendsIntent); // the continue key never skips
+        Assert.Equal((StoryPackActions.SkipStep, Tutorial, string.Empty, "b3.1"),
+            (set.Secondary!.Action, set.Secondary.PackId, set.Secondary.ChapterId, set.Secondary.StepId));
+        Assert.True(set.Secondary.SendsIntent);
+        Assert.False(set.Secondary.DropsPackLines); // the next step's line still comes
+    }
+
     [Fact]
     public void AnUnreadableFirstButton_LeavesThePlainContinue_TheSecondNeverMovesUp()
     {
@@ -89,6 +106,7 @@ public sealed class VegaChoicesTests
     [InlineData("garbled")] // no separator
     [InlineData("ui.x\u001FskipPack\u001F")] // a pack action without its pack
     [InlineData("ui.x\u001FstartChapter\u001Ftutorial")] // a chapter action without its chapter
+    [InlineData("ui.x\u001FskipStep\u001Ftutorial")] // a skip without its step
     [InlineData("ui.x\u001FoptOut\u001Ftutorial")] // an action the panel never offers
     public void AnUnusableEntry_IsNoButton(string entry)
     {

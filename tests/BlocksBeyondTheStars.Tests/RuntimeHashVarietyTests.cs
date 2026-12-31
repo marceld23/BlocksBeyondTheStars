@@ -182,6 +182,11 @@ public sealed class RuntimeHashVarietyTests
         var otherSave = Enumerable.Range(0, 10).Select(o => SvGameServer.EnemyRefillIntervalForTest("sys0-p1", o, 7L)).ToArray();
         Assert.NotEqual(intervals.Take(10), otherSave);
         Assert.Equal(intervals[3], SvGameServer.EnemyRefillIntervalForTest("sys0-p1", 3, 4242L));
+
+        // Hard Survival (#4835) rolls the same variety in its own, shorter window.
+        var hard = Enumerable.Range(0, 60).Select(o => SvGameServer.EnemyRefillIntervalForTest("sys0-p1", o, 4242L, hard: true)).ToArray();
+        Assert.All(hard, t => Assert.InRange(t, 10.0, 20.0));
+        Assert.True(hard.Max() - hard.Min() > 6.0);
     }
 
     [Fact]

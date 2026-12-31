@@ -161,7 +161,7 @@ commands run **once**, a few seconds after the world came up, **only** in a loca
 task (its name starts with `Testpilot - ` AND the progress file knows it) — never in a player's own world.
 
 - **The presets.** `standard`, `peaceful` (animals, but no machines, robbers or hostile ships; easy hazards),
-  `hard` (Hard Survival) and `sandbox`. A **sandbox** world runs the server in Creative mode: nothing hurts the
+  `hard` (Hard Survival), `adventure` (an empty stomach does no harm, #4834) and `sandbox`. A **sandbox** world runs the server in Creative mode: nothing hurts the
   player and hostiles do not see them — a step about a fall can never happen there, and a fight is one-sided. The
   validator warns about such a step (`CheckWorldFitsSteps`, #3837); a fight belongs in `standard` or `hard`.
 - **World options** are the sliders of the new-world screen by name, as a step index. Each is cut to the last step

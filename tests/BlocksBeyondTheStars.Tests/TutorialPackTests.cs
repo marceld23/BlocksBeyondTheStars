@@ -281,6 +281,27 @@ public sealed class TutorialPackTests : IDisposable
         }
     }
 
+    /// <summary>#4834: in an Adventure world the lesson about the bars says that an empty stomach does no harm; eating is
+    /// still taught.</summary>
+    [Fact]
+    public void InAnAdventureWorld_TheBarsLesson_SaysThatHungerDoesNoHarm()
+    {
+        var transport = new RecordingTransport();
+        var server = Boot("walk_adventure", transport, c =>
+        {
+            c.Rules.HungerHurts = false;
+            c.Rules.FreeSpaceFlight = true;
+        });
+        var p = Join(server, 1, "Rookie");
+        Assert.True(server.WorldPredicateForTest(p, StoryWorldPredicates.HungerHarmless));
+
+        var played = WalkThrough(server, p);
+        AssertGraduated(server, transport, p);
+        Assert.Contains("story.tutorial.b2.bars.start_no_harm", transport.LineKeys(p));
+        Assert.DoesNotContain("story.tutorial.b2.bars.start", transport.LineKeys(p));
+        Assert.Contains("b2.2", played);
+    }
+
     [Fact]
     public void WithoutAStationInTheSystem_TheTraderStandsInForDocking()
     {
@@ -449,7 +470,7 @@ public sealed class TutorialPackTests : IDisposable
     }
 
     [Fact]
-    public void TheGates_OpenWithEatingMiningAndCrafting_AndBanterOnlyAfterTheTraining()
+    public void TheGates_OpenWithTheSurvivalPartMiningAndCrafting_AndBanterOnlyAfterTheTraining()
     {
         var transport = new RecordingTransport();
         var server = Boot("gates", transport);
@@ -457,10 +478,8 @@ public sealed class TutorialPackTests : IDisposable
         Assert.False(server.TutorialGateForTest(p, StoryGateNames.OpportunityTips));
         Assert.False(server.TutorialGateForTest(p, StoryGateNames.Banter));
 
-        foreach (string step in new[] { "b2.2", "b3.1" })
-        {
-            p.State.Milestones.Add(StoryPackKeys.StepDone(Tutorial, step));
-        }
+        p.State.Milestones.Add(StoryPackKeys.ChapterDone(Tutorial, "b2")); // #4837: the part, no longer the meal, which steps aside
+        p.State.Milestones.Add(StoryPackKeys.StepDone(Tutorial, "b3.1"));
 
         Assert.False(server.TutorialGateForTest(p, StoryGateNames.OpportunityTips)); // crafting is still ahead
         p.State.Milestones.Add(StoryPackKeys.StepSkipped(Tutorial, "b4.1"));

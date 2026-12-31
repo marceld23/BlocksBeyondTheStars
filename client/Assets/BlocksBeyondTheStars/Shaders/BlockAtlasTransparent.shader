@@ -1134,7 +1134,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     outc.rgb += windowGlow * (paneHaze.a * 0.5); // a lit window outlasts the haze like every other light
                 }
 
-                return outc;
+                return half4(BbtsValidColour(outc.rgb), outc.a);
             }
             ENDHLSL
         }

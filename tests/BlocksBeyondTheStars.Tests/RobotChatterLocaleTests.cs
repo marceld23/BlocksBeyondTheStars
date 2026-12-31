@@ -93,14 +93,29 @@ public sealed class RobotChatterLocaleTests
     }
 
     [Fact]
-    public void TheNextTalk_NamesAnEntryOfThePoolItPicked()
+    public void TheNextExchange_ComesOncePerRound()
     {
-        for (int t = 0; t < 60; t++)
+        for (int round = 0; round < 5; round++)
         {
-            var (exchange, number) = RobotChatter.Next("Ada", t, 0);
-            Assert.Equal(RobotChatter.IsExchange("Ada", t), exchange);
-            Assert.InRange(number, 1, exchange ? RobotChatter.ExchangeCount : RobotChatter.LineCount);
+            var heard = Enumerable.Range(round * RobotChatter.ExchangeCount, RobotChatter.ExchangeCount).Select(n => RobotChatter.NextExchange("Ada", n));
+            Assert.Equal(Enumerable.Range(1, RobotChatter.ExchangeCount), heard.Order());
         }
+    }
+
+    /// <summary>#4854: the friendly robot has one name everywhere it is named; the enemies of its kind keep theirs.</summary>
+    [Theory]
+    [InlineData("en", "Bodyguard Guardian", "hunter robot", "other hunters")]
+    [InlineData("de", "Leibgarde-Wächter", "Jäger-Roboter", "anderen Jäger")]
+    public void TheFriendlyRobot_HasItsName(string code, string name, string former, string enemies)
+    {
+        var table = Table(code);
+        Assert.Equal(name, table["item.hunter_robot.name"]);
+        Assert.Equal(name, table["creature.robot.name"]);
+        Assert.Contains(name, table["item.hunter_robot.desc"], StringComparison.Ordinal);
+        Assert.Contains(name, table["item.robot_core.desc"], StringComparison.Ordinal);
+        Assert.Contains(name, table[RobotChatter.LineKey(RobotStoryLines.ImprintLine)], StringComparison.Ordinal);
+        Assert.Contains(enemies, table["robot.talk.2"], StringComparison.Ordinal);
+        Assert.DoesNotContain(table, e => e.Value.Contains(former, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

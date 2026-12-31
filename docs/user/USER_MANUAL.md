@@ -9,7 +9,7 @@ chat/admin commands. This is a living document.
 > localized — English, German, French and Spanish are complete, further community translations such as
 > Italian are in progress.)
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-30.
 
 > **Parents and teachers:** what the game contains, who your child can meet online and which switches you
 > hold are summarised on the [parents page](PARENTS.md) ([Deutsch](PARENTS.de.md)).
@@ -41,8 +41,9 @@ Last updated: 2026-12-29.
   picture stand the world's mode, when you last played, how long, and its **Seed** — the number the world was generated
   from — with a **Copy** button, so you can give it to a friend or make the same world again (a world you have not played
   since this update shows "—" until you have played it once). **New world** opens the creation form on the right:
-  type a name, pick the mode (**Explorer**, **Creative**, **Sandbox** or **Hard Survival** — each card says what it
-  means; for Hard Survival see *Death & respawn*), optionally open
+  type a name, pick the mode — **Sandbox** (free building, nothing hurts), **Adventure** (like Explorer, but an empty
+  stomach does no harm), **Explorer** (the whole game, already chosen) or **Hard Survival** (see *Death & respawn*); a few
+  lines under the cards say more — optionally open
   **World options…** (under the fourth mode card), then **Create & play**. **The name is only the world's label:** every
   new world is a surprise, unless you give it a seed in the world options (see *World options* below) — two worlds with
   the same name are two different worlds. The screen opens at once even with hundreds of saves; while the list is still
@@ -553,7 +554,7 @@ While flying:
 | **L** | Back to where you came from: opens the **landing map** of the world you launched from, wherever you are (touch **LAND**; on a pad in the **Actions** list). To land on the planet in front of you press **E** |
 | **E** | **Land on the planet, moon or asteroid you have flown up to** — the line on screen reads "Press E to land on <name>" — which opens its **landing map** (see *The landing map* below). Or board a nearby space station (within range of its hull; the ship flies round to the station's hangar mouth and docks there before you board) — or, next to a **wormhole**, fly through it (see *Wormholes* below). **Docked with a friend** whose ship floats parked within 64 m (they walk inside it, or are out on a spacewalk): **go over** into their ship as a guest — "E: go over to Lena's ship" (whichever is nearest — the friend's ship, a station or a planet — takes **E**). While the friend sits at the helm the line reads "Lena is flying"; **E** then asks them to step inside, and they get a message saying so |
 | **K** / **U** | **Dock** with the nearest other pilot within 64 m (never an NPC trader; they answer the usual docking request) / **undock**. Docked, the line under the crosshair reads "Docked with Lena · U: undock". Pad and touch: both are in the **Actions** list (L3 / ACT), together with *Go over to the docked ship* |
-| **Last hotbar slot → hold fire** | The **ship scanner** (every ship has one): point the nose at a planet, moon, asteroid, station, wreck, life pod, anomaly, wormhole or machine and **hold fire** until the ring fills. See *Ship scanner* in §5 |
+| **Last hotbar slot → hold the fire button** | The **ship scanner** (every ship has one): point the nose at a planet, moon, asteroid, station, wreck, life pod, anomaly, wormhole or machine and **hold the fire button** until the ring fills. See *Ship scanner* in §5 |
 | **T** | **Target lock — next target** (pad **LB**, touch **TARGET**): attacking enemies first, then other enemies, then stations / wrecks / debris fields / life pods / anomalies / wormholes, then other pilots and traders. With a **mining laser** selected and nobody attacking, the three nearest asteroids or wreckage fragments in its reach come right after the enemies. **Hold T** (~½ s) to let the lock go. See *Target lock* below |
 | **R** | **Nearest enemy** (pad **R3**, touch: in the **ACT** list) — press again for the next nearest |
 | **Right mouse button** | **Target ahead** (pad: **L3 → Target ahead**, touch: **ACT → Target ahead**): lock what is under the crosshair — also asteroids, salvage and planets, which the cycle otherwise skips. Pointing at empty space lets the lock go |
@@ -630,7 +631,8 @@ Fly low and slowly. An **outline** on the ground shows where your ship would sta
 
 Press **E** (controller **(X)**, touch **LAND**) and lean back: your ship lands by itself. To stop it, just steer, or press **Esc** (controller **(B)**).
 While you fly too high or too fast for the outline, the same key leads to the nearest landing pad in sight. You cannot land on water, lava, trees, rocks or
-buildings, on rails, in a city or in somebody else's base. If there is no good spot nearby, your ship flies to one of the
+buildings, on rails, in a city or in somebody else's base. **Landing pads are the exception:** fly low over a free one — also a landing field in a city — and
+the outline lies on the pad. **E** then lands you there. When that pad is taken, the outline goes to a free one close by. If there is no good spot nearby, your ship flies to one of the
 **old landing pads**. On a gas planet you always land on the landing decks.
 
 Your ship stands on its **legs** and lets down a **ramp**, so you can always get out and back in — on open ground (over a deep drop with a ladder) and on
@@ -685,7 +687,7 @@ ship). The middle of the view stays free for aiming.
   their distance and how much hull they have left. Traders and your friends' ships get brackets too, with the distance
   only. Enemies are brighter. This display belongs to the HUD, so **F10**
   hides it.
-- **In a jet with an open cockpit** (the Star Dart) you sit in the open: no window frame and no small displays, but the panel,
+- **In a jet with an open cockpit** (the Guard Fighter) you sit in the open: no window frame and no small displays, but the panel,
   the low windscreen and the nose of your own ship before you. Speed, hull and shield stand in the HUD as always. In third
   person, and for everyone else, your figure sits there in the space suit, with your colours, your face and your gear.
 - On a spacewalk, while landing, taking off or docking, and in third person there is neither.
@@ -741,8 +743,9 @@ your **nav waypoint** from the chart (**M**) gets an **amber arrow** with its di
   is always scanned first.
 - The lock lets go when you land, dock, step inside your ship, start a spacewalk or jump.
 
-Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast, the Star Dart the most
+Ship classes differ in **speed** and **handling** (`data/ships.json`): e.g. the scout is fast, the Guard Fighter the most
 agile ship you can build, the hauler slow and heavy. Hull + shield are shown on the HUD; shields recharge, hull does not.
+Every flight starts with a full shield, so a ship on the ground shows it full too (a downed wreck has none).
 Hosted/default servers allow free manual space flight so players can fly through a system without needing a
 separate unlock; admins can still disable it through server world rules.
 
@@ -768,7 +771,8 @@ separate unlock; admins can still disable it through server world rules.
   DataQubes*) and **Me** (*Character · Photos · Alliances*); a tab with several pages shows them as a bar under the
   tabs. On a gamepad **LB/RB** switch tabs. **Pause** and **Close** are the two buttons at the top right; just left of
   them, on every tab, stand your **credits** (see §5 → Trade → *Vendors / market*). The console
-  covers the game completely; VEGA's objective line steps aside while it is open, and a line VEGA says meanwhile
+  covers the game completely; your **current goal** has a place of its own in the top row, between the title and your credits,
+  on every tab. A line VEGA says meanwhile
   shows above the console. The **Inventory** shows its pages (*Backpack · Suit · Cargo hold · Samples*) as a bar at the
   top; while no item is picked, the right column shows **your figure** — as on the *Me* tab, but **in the gear you
   wear**, and it changes the moment you put a piece on or take it off (2026-12) — and beside it a short **overview**
@@ -836,6 +840,13 @@ separate unlock; admins can still disable it through server world rules.
   has a **Go to blueprint** button. An item's detail (Crafting, backpack, cargo hold) shows **Needed for**: what you can
   craft with it, the blueprints whose research costs it and the modules and ships built from it — each a button to
   that page.
+- **Where do I find it?** An ingredient that comes from nature — ore, wood, water, berries, meat, honey — says so when you are short of
+  it: how deep to dig where you stand (*Here: dig, from 6 blocks deep.*), or which worlds have it, and the easiest other
+  ways to get it (rocks in space, traders, chests, wrecks …). An ore your first tools cannot break also names the tool
+  (*You need: Titanium Drill.*), and a liquid like oil the **Fluid Pump**. **Water** and **salt** show both: what you make them from and where they are found. The
+  item's own page has the same under **Where to find it**, with more worlds, every way and a button to the Codex. Very
+  rare worlds are not given away: you only read that there are some. If your save is too old to have a material at all, the
+  line says that too, so you do not search in vain.
 - **Codex → Enemies** (#2971) — every kind of enemy, from space drones (and their **commanders**, #4449), Guardian UFOs (saucers of the old exploration
   network the Guardian core turned into hunters — not aliens, #3288), cruisers, raider ships and hunter shuttles to the scan
   drones (and the **commander scan drone**), Guardian robots (with a sword, with a laser, the **Boarding Guardian** with a
@@ -911,7 +922,7 @@ separate unlock; admins can still disable it through server world rules.
   - The scrap pistol fires a glowing brass slug.
   - The gauss pistol charges and leaves rings along its rail.
   - The laser draws a red beam with a glowing hot spot; the atom blaster's beam is green.
-  - The Guardian laser's held beam is a thicker, pulsing blue line that stays on while you hold fire, with a glow and
+  - The Guardian laser's held beam is a thicker, pulsing blue line that stays on while you hold the fire button, with a glow and
     sparks where it lands.
   - The plasma blaster throws a wobbling violet ball that lights up a cave as it flies.
   - The energy bow has a glowing violet string of energy; while you draw it, an arrow of light forms on the string, and
@@ -1334,7 +1345,7 @@ round.
   **Settings → Display & HUD → Show credits** (off by default) adds a small tile under those bars with your
   **credits**; the Tab menu shows them either way. Every change of your credits — a sale, a purchase, a mission
   reward — shows for a moment in the pickup row above the hotbar (*"+35 Cr"*, *"−60 Cr"*).
-- **Compass** (bottom-right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
+- **Compass** (top right, on foot) — a heading-up dial: the top is the way you look, and the **N** that
   moves around the dial marks north (the map is north-up, so the two agree). A blue **arrow on the rim** points
   the way to your ship and stays readable however far off it is; the little light blue **rocket** inside the dial is the
   ship itself and the amber pin the waypoint, and the captions under the dial ("Ship 114 m", "Waypoint 138 m") give
@@ -1345,9 +1356,9 @@ round.
   ("Goal 85 m"). Turn
   until the arrow points to the top of the dial and walk; VEGA reminds you of this once you are a long way from
   the hull.
-- **VEGA panel** — the ship AI speaks through a typewriter speech panel with a persistent **objective
-  chip** directly below it (live progress, e.g. "mine 1/3") during the basic training. Advance lines with **N** or the **Continue** button in
-  the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
+- **VEGA panel** — the ship AI speaks through a typewriter speech panel. Your current goal stays on the **objective
+  chip** at the top right, under the radar and the clock (live progress, e.g. "mine 1/3"). Advance lines with
+  **N** or the **Continue** button in the panel (clickable whenever the mouse cursor is free, tappable on touch) — a line stays until you do (no
   auto-dismiss), and further lines wait in the queue. **N** also works while the **Tab menu** (the inventory and its
   other tabs), the **bio lab**, the **map** (on a planet or in flight), a **crate** or your **bag** is open: VEGA's line
   rises above that screen, so you can read on without closing it. Beside a **conversation** with a resident or the
@@ -1377,7 +1388,7 @@ round.
   heat, toxic air or water, hunger and weather do not pause it; the heal tank, a bed, food, a medkit and lab
   preparations heal as always. Drained by suffocation (−5/s at 0
   oxygen), lava (−15/s, reduced by armor), fire (−10/s, reduced by armor), and starvation (−3/s at 0
-  hunger). At 0 → death (see below). **In Sandbox nothing hurts** (a Sandbox world, or a player an admin gave
+  hunger; never in an **Adventure** world). At 0 → death (see below). **In Sandbox nothing hurts** (a Sandbox world, or a player an admin gave
   `/mode Player creative`): no oxygen runs out (not even on a spacewalk), and lava, fire, the gas sea, toxic water,
   falls, crashes, bad food and hostiles leave your health alone — angry animals, machines and bandits ignore you, space
   hostiles neither hunt you nor shoot your ship and raiders never hail you — and a speeder or boat you own or drive takes
@@ -1390,7 +1401,9 @@ round.
   back up. It drains at a **steady rate** set by the world's *Food use* setting: a full bar lasts about **9 minutes on
   Slow, 5½ on Normal** (the default) **and 3⅓ on Fast** (Off and Sandbox: it never drops). Nothing you do speeds it up —
   running, jumping, digging, climbing, the cold or a deep cave cost no extra food; only a bio-lab preparation changes
-  the rate (*Satiety* slows it, a *Hungry* catch speeds it up). Below ~15 the suit auto-eats stored/loose rations. Food that hurts
+  the rate (*Satiety* slows it, a *Hungry* catch speeds it up). In an **Adventure** world the bar runs down just the same,
+  but it does not blink, and at 0 nothing happens except one soft growl of your stomach. Elsewhere the bar blinks when it
+  is almost empty (below 10) and your **stomach growls** now and then until you eat. Below ~15 the suit auto-eats stored/loose rations. Food that hurts
   (contaminated meat, spoiled food, toxic berries) never goes into the suit's ration dispenser — eat it by hand, if at all.
   Food sources: hunt creatures (meat), harvest berry flora (replantable via seeds), pick the **fruit** that hangs
   under tree crowns on newer worlds (it grows back; toxic exactly when its tree is — scan first; worlds created after the
@@ -1422,7 +1435,7 @@ round.
   "Freezing"/"Overheating"). The HUD temperature readout turns blue/red as a warning, and the energy bar
   glows orange while climate control is running. Defenses: **dig in** (a couple of blocks below the
   surface every world settles near a mild ground temperature — unless lava or ice is right beside you),
-  **build a roof** (shelter halves the stress), wait out midday/midnight, stay near the ship, and craft
+  **build a roof** (shelter halves the stress), wait out midday/midnight (the time of day where you stand counts), stay near the ship, and craft
   **suit liners** at the workshop (Thermo Liner 40% → Insulation Suite 65% → Climate Rig 85%; only the
   best carried liner counts — armor pieces also carry a little insulation; the liners also slow a toxic world's
   corrosive air, see below). In vacuum the readout shows
@@ -1551,8 +1564,9 @@ round.
   corvette, courier, hauler, thunderbolt, deathblock) carry a real two-cell bed instead.
 - **Resting in a bed.** Press **E** on a bed or a crew bunk, or at your ship's quarters, to lie down — it still
   becomes your home spawn, as before. Your view settles onto the pillow and looks up and out over the foot of the bed,
-  the screen dims to a warm glow, the music turns quiet and VEGA wishes you a good rest. Resting is just for the
-  cosy moment: time does not pass faster and there is no bonus (a bed still heals you slowly while you are near it).
+  the screen dims to a warm glow, the music turns quiet and VEGA wishes you a good rest. The game asks first: *Just rest*
+  (**E** again) is for the cosy moment, *Sleep until morning* skips the night (see the next point). Neither gives a
+  bonus (a bed still heals you slowly while you are near it).
   To get up, move, jump or press **E** again (on a gamepad: the left stick, Jump or Use; crouch works too). Dying, a
   teleport, travelling, or the bed being removed gets you up automatically. With *Camera motion* off or *Reduced
   effects* on, the view cuts to the pillow instead of gliding there. A bed someone is already sleeping in stays
@@ -1560,8 +1574,18 @@ round.
   for travellers. Other players **see you lying** in the bed, and so do you in the third-person view (**V** switches the
   view while you lie); a figure in bed is drawn a little smaller, so its head rests on the pillow and not in the wall.
   A settler whose bed you borrowed waits beside it until you get up.
+- **Sleep until morning.** Choose it when you press **E** on a bed. If it is dark at your bed and enough players chose it,
+  it is morning a few seconds later. Get up before that and nothing happens. By day you can lie down too and stay in bed:
+  it works as soon as it is dark. When you play alone, you are enough. With others, everybody **on foot on this world** has
+  to join in; players who are flying, in space, on a station, in a train or speeder or on another world do not count. The game tells everybody on
+  the world who wants to sleep and how many are still missing. It is morning **at your bed**: far away on the same world it
+  may be noon. Whoever chose it over there helps you, but sleeps on until morning comes to their own bed. Only the clock of this world moves on. Machines, crops, base yield, missions and the calendar do not jump.
+  A station and a ship in space have no night, so you can only rest there. **World rule** (when you create a world, or in
+  the Character tab → world rules: *Skip the night by sleeping*, world admin; or launch with
+  `--night-skip off|1|2|3|all`): Off, 1, 2 or 3 players, or everyone (**the default**, in older worlds too). If fewer
+  players are there than the rule asks for, all of them are enough.
 - **Warning tones at home.** Aboard your ship or under the roof of your own base, a vital that runs low beeps
-  once instead of every few seconds; its bar keeps blinking.
+  once instead of every few seconds; its bar keeps blinking. Low food never beeps: your stomach growls, at home only once.
 - **Campfire** (hand-crafted from logs + stone): a contained flame that never spreads. It lights the camp
   (like the lantern, it throws real light onto the ground and walls around it — a forge's hearth glows dimly too),
   counters the cold while you stand near it, and is a **cooking station** — with creature meat in your
@@ -1575,7 +1599,7 @@ round.
   1 water → 2 loaves; a loaf fills 40 of your food bar and heals a little (the three grains eaten raw fill only 30).
   The grocer at a market sells bread too. Press **nutrient paste** at the **workbench** — aboard your ship at the
   workshop module, so you can make travel food before a trip: 2 berries + 1 water → 2 tubes, each filling 30. Both go
-  into your suit's **ration dispenser**, which feeds you automatically before you starve.
+  into your suit's **ration dispenser**, which feeds you automatically when your food bar is almost empty.
 - **Steak, roasts and plates** — a proper dinner from the campfire, no blueprint needed. Stir or simmer a sauce, roast the
   meat, and put meat, sauce and bread together on a **plate**: the two plates are the most filling meals in the game.
 
@@ -1950,14 +1974,21 @@ players.
   The slot you select is the hand you mine with: the game tells the server your selected quick-bar slot every
   time you join a world, so after a restart the tool shown in hand is the tool that swings.
   Tier-2 blocks (machine housings, factory terminals, titanium/platinum/tungsten and the rare ores) will not
-  budge for the starter drill — and since titanium ore is itself tier 2, your first titanium comes from a
-  wreck, from loot or from **trade**, never from digging. The reliable road is open from the start: the **trade
+  budge for the starter drill — and since titanium ore is itself tier 2, you cannot dig your first titanium on a world.
+  It comes from **trade**, from **metallic asteroids** (the ship's scanner shows what an asteroid holds: find
+  one with titanium ore and break it with the ship's laser), from **jobs** or from the
+  crates of a **giant wreck**. The reliable road is open from the start: the **trade
   console** aboard your ship sells **titanium ore** for credits (short of credits? sell it some iron ore first; a
   general trader and a mining station's ore exchange sell titanium ore too), and a **forge** — a
   workbench craft that needs no blueprint — smelts **2 titanium ore into a titanium plate** on a world (aboard, the
-  ship's **refinery module** does it; a forge built into the ship is only decoration). Six plates (plus
-  cable, energy cells and steel) and the cheap **Titanium Drill** blueprint, researched at the cockpit, get you the
-  drill that opens tier 2. VEGA's tip at the first tier gate names this route.
+  ship's **refinery module** does it; a forge built into the ship is only decoration). Four plates (plus
+  cable, energy cells and four iron plates) and the cheap **Titanium Drill** blueprint, researched at the cockpit, get you
+  the drill that opens tier 2. VEGA's tip at the first tier gate names these ways. Steel is not needed for it any more:
+  steel takes nickel, which not every star system has.
+- **Your first better weapon:** the **gauss pistol** (25 damage, one shot a second) or, up close, the **vibro-knife**.
+  Research the blueprint at the cockpit, then build the weapon at the workshop; the vibro-knife needs the **machete**
+  blueprint first. After your first few wins VEGA names both once, as long as you own nothing better than the starting
+  weapons. If you already know the blueprint of a better weapon, she reminds you to build it instead.
 - Some powered drills (titanium drill, mining beam, guardian laser drill) **draw suit energy with every swing**; with
   an empty suit the swing is refused. The basic and diamond drills need no energy, so you can always keep mining.
 - **Guardian laser drill** (tier 3; blueprint after the mining beam, built from guardian plates): instead of drilling
@@ -2003,7 +2034,7 @@ players.
     time since your last arrow — fast arrows are always weak arrows.
   - The arrows are pure light: they **set nothing alight** (unlike the lasers and the plasma blaster).
   - Other players see your figure shoot the bow and see and hear your arrow (the slow draw itself only you see). It
-    never hurts a pet, a Quali or a friend the world's rules protect. Your **hunter robot** can carry the bow too (see
+    never hurts a pet, a Quali or a friend the world's rules protect. Your **Bodyguard Guardian** can carry the bow too (see
     "Gear for your robot").
 - **A full backpack does not stop you.** When neither your inventory nor (while aboard) the cargo hold has
   room, the block still breaks and the drop lands at your feet as a small **block packet**. Packets stack —
@@ -2234,7 +2265,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   - **Suit battery** (module; blueprint after the jetpack): suit energy 150 instead of 100.
   - **Radar scanner** (module): while worn, the round compass also shows **creatures** within ~64 m (hostile
     red, the others green) and **other players** (cyan), with a soft blip when a hostile comes into range. The
-    first time something hits you while you wear none, VEGA tells you that it exists.
+    first time something hits you while you wear none, VEGA tells you that it exists — once you know the titanium
+    drill's blueprint or own a drill that good, because its parts need one.
   - **Stealth suit** (chest): **B** switches the cloak on and off — hostile creatures stop noticing you while it
     drains suit energy; it ends by itself when the energy runs out. Other players cannot see you while it is
     on; in the third-person view you see yourself as a faint shimmer.
@@ -2480,13 +2512,14 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   workshop — and gives back **50 %** of its parts (per part, rounded down). A cargo expansion only comes out
   while the remaining hold still fits everything stored in it. Moving a module to another ship means removing
   it here and building it there.
-- **More ships** are crafted from their **ship blueprint** (hauler, scout, Star Dart, corvette, courier, thunderbolt,
+- **More ships** are crafted from their **ship blueprint** (hauler, scout, Guard Fighter, corvette, courier, thunderbolt,
   deathblock, hammerhead). The **starter ship** has no blueprint: it is the ship everyone starts with and can never be crafted again
   (the build menu never offered it, and the game refuses it). The **giant ships** you find as wrecks can never be built
   at all (see *Giant ship wrecks*).
-- **The Star Dart, a jet with an open cockpit.** It has no cabin: its pilot sits outside in the space suit, behind a low
-  windscreen. It is the cheapest ship to build (34 parts) and can be your first ship of your own: its blueprint follows the
-  **Docking Module** and costs 35 knowledge points.
+- **The Guard Fighter, a jet with an open cockpit** (called Star Dart up to v2026.12.30). Long ago the SPS stood watch in ships
+  like this: they flew beside the big ships and guarded them. VEGA tells you so the first time you sit in yours. It has no
+  cabin: its pilot sits outside in the space suit, behind a low windscreen. It is the cheapest ship to build (34 parts) and
+  can be your first ship of your own: its blueprint follows the **Docking Module** and costs 35 knowledge points.
   - **Good at:** turning (handling 1.9, the best of all ships you can build), speed 1.4, a boost of 1.8 × for 3.5 s.
   - **Weak at:** hull 50 and shield 20, a hold of 12 slots, one laser cannon. There is **no bed, no workshop and no
     medbay**, so your first ship stays your home. Ship modules are built at a workshop aboard, and the jet has none: they
@@ -2533,7 +2566,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   the jobs stay yours when you fly to another world or switch ships. A **trading post** or a profession's post built
   into a ship is only decoration — those are staffed in a base — and the game says so when you build one.
 - **Ship scanner** (every ship, 2026-10): the **last slot of the flight hotbar** is the scanner — select it like the
-  laser or the tractor beam, point the nose at something and **hold fire until the ring is full**. Four corner
+  laser or the tractor beam, point the nose at something and **hold the fire button until the ring is full**. Four corner
   brackets lock on, an empty ring appears and the line under the target says what to hold (*Hold LMB: scan*, RB on a
   pad, FIRE on touch). Holding fills the ring, and the scan lands with a wave over the target. **Let go early and
   nothing is scanned** — the line then says *Keep holding until the ring is full* (and VEGA explains it once). While
@@ -2559,7 +2592,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   |---|---|---|---|
   | 1 — Ship scanner | built into every cockpit | short, 1.2 s hold | overviews, objects, anomalies, wormholes |
   | 2 — **Deep scanner** (`planet_scanner`) | blueprint *Deep Scanner* + a **sensor lens** (workshop) | twice the reach, 0.8 s | the **ores** of every world in the system |
-  | 3 — **Quantum scanner** (`quantum_scanner`) | blueprint after the Deep scanner and the radar array + a **quantum sensor** (workshop) | longest reach, 0.5 s | **rare ores** and **data caches** — and holding fire at **empty space** sweeps the whole system: for a minute the radar pins everything scannable in it |
+  | 3 — **Quantum scanner** (`quantum_scanner`) | blueprint after the Deep scanner and the radar array + a **quantum sensor** (workshop) | longest reach, 0.5 s | **rare ores** and **data caches** — and holding the fire button at **empty space** sweeps the whole system: for a minute the radar pins everything scannable in it |
   | 4 — **Guardian scanner** (`guardian_scanner`) | built into a **Guardian drone** or **Guardian UFO** — it cannot be built | the longest reach of all, 0.4 s | everything of tier 3, plus the **structures** of a world and its **settlements on the landing map** |
 
   The ore report (tier 2+) lists the world's **ore richness** (lean / average / rich), every **ore vein** — how
@@ -2634,6 +2667,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   placed it (or `iron_plate` for structural blocks like lights/engine, so they never block a repair). The
   repair is **greedy/partial** — it fixes the hull first, then as many cells as your materials stretch to, and
   never hard-blocks when you're short. Only the **ship's owner** can repair it. There is no passive hull regen.
+  In a **Sandbox** world and with instant build a repair costs nothing, and the panel lists no materials.
 - **Shot down (with "Keep ship on death" on — the default):** your ship is rescued to its planet. Nothing is lost
   and you can launch again at once, but it comes home with only **half its hull** (the shield is back) — being
   shot down is no free repair. The panel shows what the rest costs; repair it at the cockpit before the next fight.
@@ -2642,14 +2676,14 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
 ### VEGA — the ship AI
 - **Basic training (new players):** VEGA walks you through six short parts — every lesson is *explain → try it →
-  the game checks it*, one at a time, with the current task on the objective chip — **directly below VEGA's text**:
-  1. **First steps** — walking and looking around, jumping and crouching, VEGA and the goal right below her text, the
+  the game checks it*, one at a time, with the current task on the objective line — **on the right, below the compass**:
+  1. **First steps** — walking and looking around, jumping and crouching, VEGA and where your task is shown, the
      quick bar (slot 1 drill, slot 2 scanner), the menu and the Codex.
-  2. **Staying alive** — health, air and food, eating, berries from bushes, the suit's ration dispenser, the blue
-     ship marker on the compass (top right) and the way back: walk **40 m** away — the compass's "Ship … m" counts
+  2. **Staying alive** — health, oxygen, energy and food, berries from plants, eating, the suit's ration dispenser, the blue
+     rocket on the compass (top right), your ship, and the way back: walk **40 m** away — the compass's "Ship … m" counts
      along, and VEGA says when you are far enough — then find your way back to the ship (lost? pause menu → *Back to my
      ship*), the lamp, cold and heat, and that fainting only wakes you up again.
-  3. **Mining and carrying** — mining, iron ore a few blocks down, rock that is too hard for your drill, the
+  3. **Mining and carrying** — mining, the starter job *First Iron* (Tab menu → Logbook → Missions), iron ore a few blocks down, rock that is too hard for your drill, the
      backpack, gear that only works while worn (take the lamp off and put it back on), the cargo hold.
   4. **Crafting and building** — iron ingots and a plate at the ship's workshop, placing blocks, turning shaped
      blocks, a campfire.
@@ -2673,18 +2707,23 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     while they show; only the look around after the landing rests the controls for a few seconds — and each one plays only
     once (skip it with **Esc** or its **Skip** button; the Journal's **Watch again** has the bigger moments).
   - **No dead ends:** a lesson your world cannot offer is skipped or swapped — with **no station in your system**
-    you trade with a settlement vendor instead of docking; with **space flight switched off** the flight lessons are
-    skipped; without hunger there is no eating lesson; in **Creative** crafting is free and the research lesson is
-    skipped; a lesson like the berries or the campfire is skipped where no bush or tree grows nearby.
-  - **Help when stuck:** after about three minutes on one task VEGA gives a more concrete hint; for "where?" tasks
-    (iron ore, for example) she later marks the nearest spot (for the berries already after two minutes) — only for you — with a **violet goal flag** on your planet map
+    you trade with a settlement vendor instead of docking, and where there is no inhabited settlement to reach either,
+    the trading lesson is skipped; with **space flight switched off** the flight lessons are skipped; in a **Sandbox**
+    world (or for a player whose mode an admin set to creative) there are no lessons about food, air, cold and heat —
+    one that is already open closes when you join or when the mode changes — and crafting is free; in an **Adventure**
+    world VEGA says that an empty stomach does no harm; where all blueprints are given (**Creative**, **Sandbox**) the
+    research lesson is skipped; a lesson like the berries or the campfire is skipped where no bush or tree grows nearby.
+  - **Help when stuck:** after about three minutes on one task VEGA gives a more concrete hint, and some lessons (eating or
+    putting on gear, for example) then step aside: the training goes on, and they still count when you do them later. For "where?" tasks
+    (iron ore, for example) she marks the nearest spot, for the iron and the berries already after two minutes — only for you — with a **violet goal flag** on your planet map
     (**M**), labelled with the task, and on your **compass** ("Goal 85 m"). The flag stays until you have done or
     skipped the task (on another world it waits for your return); during the basic training she marks only the task
     shown on the objective bar. For docking she sets the nearest
     **station as your flight target**, so the radar and the arrow at the screen edge lead you there (in flight, or
-    already before you launch; a target you set yourself is kept); after ten minutes she offers to skip the step in the
-    Journal. Nothing is ever timed and you can never fail a lesson.
-  - **Skipping and replaying** — all in the **Journal** (Tab menu → Journal → the training): **Skip step** ("I know
+    already before you launch; a target you set yourself is kept); after ten minutes she offers to skip the step, with two
+    buttons: **Keep trying** (your continue key) and **Skip step** (click or tap it, or **hold** the continue key). The Journal has
+    the same button. Nothing is ever timed and you can never fail a lesson.
+  - **Skipping and replaying** — all in the **Journal** (Tab menu → Logbook → Journal → the training): **Skip step** ("I know
     this"), **Skip part**, **Start part over**, **Replay** for a part you finished, **Skip all — I know the game**,
     **Restart from the beginning** (runs it again from part 1 — for anyone, experienced players included, and without
     the opening narration) and **Switch off**. Some lessons you already did early simply tick off by themselves. **Skip
@@ -2724,7 +2763,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   "Short course" card and ends with the "Part complete!" banner; your docking in the stations course ("Docked — …") and your
   first hyperjump in the navigator course ("New system — …") get a short card of their own, your first base and your first
   own ship a short look from outside ("Your home", "Your own ship"), your first working circuit and your first tamed
-  animal a banner. You can skip a step or the whole course in the Journal. Like the training they pay nothing. When a
+  animal a banner. After ten minutes on one step VEGA offers to skip it, as in the training; you can also skip a step or the whole course in
+    the Journal. Like the training they pay nothing. When a
   course fits the moment, VEGA's offer *is* her tip — she does not explain the data cache, the hard rock or the new Crystal
   Net first and then offer the course too; and while you take a course, the quick explanations it gives itself (the planet
   card, climbing, wormholes, the bio lab's tabs, the flight chart …) do not pop up a second time.
@@ -2795,7 +2835,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   - **Explorer** (offered near a ruin, a revealed chest or a wreck's signal): emptying a chest or a cache, walking up to
     a buried ruin or a crashed wreck (or, where your world has none, where else chests hide), settlers' tips and
     DataQubes, and a wreck in space.
-  - What you have already done counts: a forge you crafted before, blueprints you own, a jump drive already fitted, a
+  - What you have already done counts: a forge you crafted before, blueprints you own, a jump generator already fitted, a
     base on the world, a ship or station you built, a companion at your side tick their step off by themselves; lessons
     your world cannot offer (no wormholes, no wrecks, no space combat, an undamaged hull, breathable air, no hunger …)
     are skipped or only explained, and a course your world cannot offer at all is not listed.
@@ -2892,7 +2932,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 
   | Class | Ships | In a fight |
   |---|---|---|
-  | Light | Star Dart, Scout, Courier | roll about every 2 s, boost for 4.5–5 s (Star Dart 3.5 s); little hull, the Star Dart the least. The Scout starts with an **ion pulse** |
+  | Light | Guard Fighter, Scout, Courier | roll about every 2 s, boost for 4.5–5 s (Guard Fighter 3.5 s); little hull, the Guard Fighter the least. The Scout starts with an **ion pulse** |
   | Balanced | Starter, Corvette | roll every ~4 s, boost 3 s. The Corvette deals **+15 %** weapon damage and starts with a cannon |
   | Strike | Thunderbolt | **+25 %** weapon damage, a short hard boost, starts with a cannon and a **missile launcher** |
   | Heavy | Hauler, Hammerhead, Deathblock | the most hull, a roll only every 5–8 s, a weak boost. Hammerhead and Deathblock start with a **scatter cannon**, Hauler and Deathblock with a **point-defence turret** |
@@ -3273,6 +3313,7 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
   - **Walk into the city once.** A message tells you that you found the spaceport; from then on the land chooser
     shows it as **"Spaceport of <city>"** with its fields *Landing field 1 … 6*, and you can land on any free one, from
     space or from the air. Before that the fields are not on your list — each player finds a spaceport for themselves.
+    You can also find it from the air: fly low over a free field and land on it.
   - A field is **open to everyone** who knows the port. Your landed ship holds its field like any pad; a taken field
     shows who stands there.
   - **Nobody builds on a field** (17 × 17, 16 blocks up) and nobody digs its floor away — so a field can never be
@@ -3933,8 +3974,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
     are built at the **workshop** (2 cables + 1 iron plate give 2).
   - **Claiming costs a price** on top: **12 titanium ore and 6 Guardian plates** for the drone, **20 titanium ore and
     10 Guardian plates** for the UFO. The card shows it (*Price:*), and it is taken from your backpack and your ship's
-    hold when you press **Claim ship**. If something is missing, the game tells you what. In Creative, and with
-    instant build, the claim is free.
+    hold when you press **Claim ship**. If something is missing, the game tells you what. In a Sandbox world, and with
+    instant build, the claim is free and the card shows no price.
   - The ship you get is the real thing: see *Guardian ships* under *Ship, modules, building*.
 - **Guardian wrecks in space.** The same two hulls also drift among the wrecks of a star system. An ordinary wreck in
   space is salvage and takes no block — a Guardian wreck is **repaired on a spacewalk**: fly close (the wreck card
@@ -4400,7 +4441,7 @@ worlds created with a game version that has generation 43 have them; an older wo
     held beam work as always. Friends each count for themselves.
   - If you hide, it stands still and **searches** with its eye. It never breaks a block, and it never walks into deep
     water, into lava or down a cliff — and never far from where it lay. Hit it between its attacks: melee, guns, your
-    base's sentry posts and your hunter robot all hurt it.
+    base's sentry posts and your Bodyguard Guardian all hurt it.
 - **If everyone runs away** (or is knocked out), after a few seconds it walks back to its place, **lies down again** with its
   lights still on and **repairs itself** — next time you come close it stands up at once.
 - **Defeating it** (only once — it never wakes again): it sinks to its knees and falls; its body stays where it fell, lights
@@ -4503,7 +4544,10 @@ worlds created with a game version that has generation 43 have them; an older wo
   ship at once. At half hull the cruiser gets angry, fires more often and calls two drones.
 - An **ion pulse** drops its shield at once.
 - **Flying away is fine**: if nobody is near for a while, it jumps away again. If you lose your ship to it, VEGA gives you
-  a short tip for the next try: use the ion pulse, and repair your hull first.
+  a short tip for the next try: repair your hull first; **Hull Plating** (it needs steel), a second weapon or an **Ion Pulse**
+  make the fight easier.
+- **Its shield does not recharge, but yours does** (VEGA says so when it comes). Fly away for a moment, let your shield fill up and attack again: with some
+  patience the starter ship can win, too.
 - A beaten cruiser stays as a **wreck you can board** — dock, or go in through a hole on a spacewalk. Only robots are
   aboard. Every pilot who fought finds a crate of their own near the way in, and on the bridge stands a console with a
   red light: a hacking chip turns it blue. Nobody was at the controls – a machine flew the ship; VEGA tells you when you
@@ -5057,7 +5101,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
     it) it goes into the **base core's store** — collect it at the core like the core's own yield (the message about
     the harvest only counts what went into a crate). When the core is full too, the plants stay standing for you.
   - **Workbench or forge**: the **craftsman** (with a hammer) puts two **plant fibres** into a base crate every
-    five minutes — or, with a forge and **iron ore** in the crate, smelts **two ore into one ingot** (the same
+    five minutes — or, with a forge and **iron ore** in the crate, smelts **three ore into two ingots** (the same
     as the workbench would).
   - A crate that only takes certain items (a filter) or a full wooden box is respected: what does not fit
     stays in the field (the gardener's harvest goes to the core instead, see above).
@@ -5167,7 +5211,8 @@ called **stories**:
   the world — then **VEGA's notes** and your own **Notes**. A **★** marks a story you finished by playing it (a skipped
   training gets no badge), a **•** that something waits there (a short course on offer, a story you can start).
 - **The training's page** shows its status, **What to do now** — the task of the running part ("Step 4 of 8: Dock at
-  a station", with its counter), **Skip step** and **More in the Codex** where there is more to read, and for the part
+  a station", with its counter), below it the full instruction and VEGA's hint, **Skip step**, **Show hint again** (VEGA says
+  the hint once more) and **More in the Codex** where there is more to read, and for the part
   **Skip part** and **Start part over** — then every part with its state (*done*, *skipped*, *now*, *coming up*; short
   courses *offered* with **Start** / **Later**, *available*, or *locked* with what they still need) and **Replay** for a
   part you finished. A course with nothing left to practise reads **✔ done — nothing left to practise** and has no
@@ -5190,11 +5235,22 @@ called **stories**:
 - **Coming back after a while:** if the world's story moved on by several moments while you were away, VEGA says it once
   ("I have news for you: 3 new entries in your Journal") instead of reading every one out — they are waiting in the
   Journal, and its tab shows the badge.
-- **The objective display** (the chip under VEGA's panel) names the story in front of the goal: "Training: Dock at a
+- **The objective display** (the chip at the top right, under the radar) names the story in front of the goal: "Training: Dock at a
   station", "VEGA: A signal on Kepler-3 b". It shows one goal — the order is: the finale while you are in the Guardian's
   system, then the story you **track** (pin one in the Journal), the basic training, VEGA's story, a short course or a
-  mission, other stories. VEGA's story goal hides when you switch the **VEGA hints** off; the training, the finale and a
-  mission always show.
+  mission, other stories.
+- **You always have a goal.** When no story has a task for you, the display shows what you can do next: hand in a finished
+  mission, go on with a mission you took, take a new one, research a useful blueprint, make better gear you have everything
+  for, visit a village's mission board (marked on the map and the compass), or fly to a world where you never landed. It only
+  shows what you can really do in this world. When the things for a mission lie in your ship's hold, it tells you to take them
+  along: a mission board takes only what you carry. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
+  visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
+- **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
+  the Journal writes it behind the course (*now — needs: Workshop and titanium*).
+- **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a
+  story mission and the way back after you have fallen always show. The goal still stands at the top of the menu, also with the
+  hints off.
+- **Stuck?** VEGA says the hint for a task again when you make no progress for about ten minutes.
 - **Show all objectives** (Character tab, also in the pause menu's Settings under Display & HUD): up to three goals — one per story —
   instead of one; the extra lines hide while you type in the chat.
 
@@ -5209,7 +5265,10 @@ called **stories**:
   while you train (also when others in a multiplayer world move it on) is kept for you.
 - **The story starts** when you finish or skip the basic training — at once if the tutorial is switched off for the world
   or for you, if you have played this world's story before, or if you fly to the Guardian's system. Don't want to wait?
-  Open the Journal and press **Start the story now**.
+  Open the Journal and press **Start the story now**. If you leave the training alone for a while, VEGA mentions this button
+  once.
+- **Until somebody on the world has started the story**, destroyed machines, finished jobs and newly mapped systems do not move
+  it on. Net fragments and things that can only happen once always count.
 - **When it starts** you hear what was kept for you in one go: the knowledge of every story moment you missed, a short
   card **"The story so far"** with the chapters behind you (titles only — the full texts are in the Journal), then the
   chapter you are in. If the Guardian's system is already on the map, VEGA tells you where it is and that you need a
@@ -5254,7 +5313,14 @@ called **stories**:
   within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
   progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
   only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
-  points.
+  points. In **Hard Survival** machines come back faster, so there two destroyed machines count as one for the story (in
+  worlds created with this version or later).
+- **Better tools before "The Guardian".** In a world created with this version or later the story waits once: before the
+  chapter *The Guardian*, until any player of the world has owned a **titanium drill** (or a better one; built, found, bought
+  or as a gift). The chip then says "Build a titanium drill, or help settlements" (in a world without settlements "… or explore
+  new systems"), and the Journal says why. You do not have to
+  build one: with a few more jobs, fragments, machines or newly mapped star systems the story goes on as well. In Sandbox and Creative worlds, in worlds with
+  all blueprints unlocked and with the fast story pace it never waits.
 - **Fragment signals.** Once your story has started, VEGA marks every net fragment you have not read yet on the world you
   are on, on the map and on your compass — also while the chip shows something else, while the basic training is still
   running or with VEGA's hints switched off. Close to one, the line under the compass also tells you the height: **"Signal
@@ -5272,7 +5338,7 @@ called **stories**:
   says so once; the Journal notes it beside the lead.
 - **Story missions.** In each chapter VEGA also gives you a short **story mission** — right after the chapter's scene
   (during the basic training only if you **track** the story in the Journal: its **Track** button), with a few words from
-  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *What the Stones Remember* (read a monument's runes, then
+  her: *Follow the Signal* (find a net fragment), *The Sealed Observatory* (fly there and read the survey post's last log), *Better Tools* (get a titanium plate, then build a titanium drill — found, bought or given ones count too; it runs beside the chapter's other mission, and you do not get it if you have or had such a drill), *What the Stones Remember* (read a monument's runes, then
   help a settlement), *The Long Quiet* (board the old derelict and find her cargo manifest) and after it *The Fallen
   Giant* (find one of the huge fallen machines and scan it — then VEGA remembers who built them; on a world without them she
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
@@ -5371,19 +5437,24 @@ called **stories**:
   onto open ground, or after a minute the core simply goes into your backpack (once there is room — it is never lost).
   Players who first join after the win get no crate. The crate is **locked to you**: only you can take from it, nobody
   can put anything in or break it (an admin can, and it is logged) and the terrain blaster leaves it standing. Once you
-  have emptied it, it is a normal storage crate that stays where it is. Build the core into a **hunter robot** — see
-  *The friendly hunter robot* under **Taming creatures**.
+  have emptied it, it is a normal storage crate that stays where it is. Build the core into a **Bodyguard Guardian** — see
+  *The Bodyguard Guardian* under **Taming creatures**.
 
 ### The Sounders' Song (the second story)
 A second story runs **next to VEGA's**, for every player on their own: **The Sounders' Song**. It starts quietly — the
-first time you play a **rune stone** (the stones with painted notes in monuments, ruins and the Singing Shrine). You can
+first time you play a **rune stone** (the stones with painted notes in monuments, ruins and the Singing Shrine). With the
+tutorial on, it waits until you have finished part 1 of the basic training. You can
 also start it early in the **Journal**, switch it off there, and a world can leave it out at creation (**Stories** page →
 **Side stories**).
+One voice at a time: while your basic training is still open, or a tutorial course is on your objective line, this story
+gives you no hints, no markers and no offers to skip a step. Press **Track** on it in the
+Journal and it is the other way round — then the training and its courses wait quietly.
 VEGA tells it; the Echoes, the Eldest and Roll speak in the scenes. It has eleven chapters — the first eight lead to the
 Bridge Song, the last three to **the other side** (see below):
 
 1. **The stones sing.** Aim at a rune stone and press **[Use]** — it sings one word. Rune stones always sing, story or
-   not; with the story running every new word goes into the **Song Archive** (your Journal's page of this story).
+   not; with the story running every new word goes into the **Song Archive** (your Journal's page of this story). The
+   story asks for three stones, and the same stone counts again.
 2. **The shrine of eight voices.** The **Singing Shrine** has eight pillars — eight tones. Strike one: the shrine sings a
    short tune, you play it back on the pillars (or on the **melody bar**, see below). Three rounds, each a little longer.
    Wrong notes never hurt — a wrong note simply doesn't count, just try that note again. As a reward the shrine gives you a **Song Spindle** and the first
@@ -5391,18 +5462,22 @@ Bridge Song, the last three to **the other side** (see below):
    Singing Shrine — the Shrine of the Eight Voices, the oldest and biggest singing shrine — stands on just **one world of
    the galaxy**: without a rune shrine near you, VEGA names that world and its star system (open the star map), sets it as
    your flight target once you are in its system, and marks the shrine when you land there. Can't get there yet (another
-   system and no jump drive)? Then any ring does it: **eight rune stones in a circle around an ancient brick** works the
-   same way.
-   Every place the story wants you to find is marked a few seconds after VEGA mentions it.
+   system and no jump generator)? Then any ring does it: **eight rune stones around an ancient brick**, one in every compass
+   direction and one between each, all equally far away (two to five blocks), works the same way.
+   When a place the story needs lies on your world, it is marked a few seconds after VEGA mentions it (or later, once the
+   training no longer holds her back): always the nearest
+   one that still counts for you. After every step forward and on every new world she looks again.
 3. **Song Discs.** Place the spindle, hold a disc and **[Use]** the spindle: it plays the disc (**[Use]** with an empty
    hand plays it again, crouch + **[Use]** takes it back). The first time, you decode it in a short game — every letter
    is **two notes** (the **note alphabet**: the first note picks the row, the second the column; a letter shows itself
    after three wrong picks, and after two failed tries VEGA offers to skip; the table fills in as you learn and stays in
-   the Song Archive). More discs hide in **relic caches** at monuments and in the humming recorder of the alien debris
-   field; a disc you lose before decoding it turns up again in the next cache. A disc that is not part of the story (the
+   the Song Archive). Then you need more discs: **every singing shrine gives each player one** for answering it (once per
+   shrine), and others hide in **relic caches** at monuments and in the humming recorder of the alien debris
+   field; a disc you lose before decoding it turns up again at the next shrine or cache. A disc that is not part of the story (the
    light or calm disc, a little song disc) only sings a tune — while the story waits for a disc, VEGA tells you which one.
-4. **Alien blueprints.** Two discs carry building plans that appear in your **research** list only after you decoded
-   them: the **Resonance Blaster** (right mouse button — gamepad: a short tap of **LB** alone, or the left trigger if
+4. **Alien blueprints.** Two discs carry building plans that appear in your **Blueprints** list (in tier 1, sorted from A to Z)
+   only after you decoded them. Researching both takes 70 knowledge, 4 data fragments, obsidian, crystal and rune stones;
+   obsidian comes from hot volcano worlds and needs a **titanium drill**. The two are the **Resonance Blaster** (right mouse button — gamepad: a short tap of **LB** alone, or the left trigger if
    you switched the triggers on; it pushes and stuns hostile creatures and machines for a moment
    without hurting them, calms Soundraks, and — used on a monument's rune stone — opens a hidden **sound chamber** once;
    on Soaniri it also opens two sealed chambers of the ruin city Ornasa) and the **obsidian
@@ -5410,19 +5485,21 @@ Bridge Song, the last three to **the other side** (see below):
    disc* keeps Soundraks calm, the *light disc* glows softly). **Opening a sound chamber:** VEGA marks the nearest
    monument. Hold the Resonance Blaster, walk right up to one of the monument's rune stones, aim at it and press the
    right mouse button — the ground opens and stairs lead down into a chamber under the monument (a monument opens only
-   once; if one won't open, try another). The chamber's relic cache holds the next disc. Take it to your Song Spindle —
+   once; if one won't open, try another; when your world has none left, VEGA says so: fly to a moon or another world). The chamber's relic cache holds the next disc. Take it to your Song Spindle —
    the spindle only works when it stands as a **placed block** — hold the disc and **[Use]** the spindle. While you
    hold the Resonance Blaster, the melody bar shows your current task of this story.
 5. **The Echoes.** Wearing the hearing disc, you meet the **Echoes** at rune stones — the Sounders who sang the Great
    Song long ago. They are not ghosts; they live "on the other side". You ask them with **melodies** (a question is a short
    tune you choose). Elora, Kamo, Feya and Tini each give you letters of the way home. Any group of three or more rune
-   stones can call an Echo — even stones you placed yourself.
+   stones can call an Echo — even stones you placed yourself — but every Echo wants a place of its own, at least 120 blocks
+   from the others, and Tini sings on a world where you have heard no Echo yet. If you wait where none can come, VEGA tells
+   you why.
 6. **The Song of Return.** Play the letters **ORNEMIS** in the note alphabet at a singing shrine (or a ring). The letters
    are not note names: **every letter is two notes**, so the name is 14 notes. The melody bar spells it for you —
-   `O = F E · R = G D · N = F D · …` — and lights up the letter you are at. The shrine answers a fifth higher, and the
+   `O = F E · R = G D · N = F D · …` — and lights up the letter you are at. The shrine answers with a second, higher voice, and the
    **Ornemis** system appears on **your** star chart (only for players who learned the song; others can fly along aboard
    your ship).
-7. **Homecoming.** Jump to Ornemis (you need a jump drive) and land on **Soaniri**, a world in light blue and light green
+7. **Homecoming.** Jump to Ornemis (you need a **jump generator**) and land on **Soaniri**, a world in light blue and light green
    (its plants keep their colours all year, and every animal, bug and Sounder there wears light blue and light green too):
    singing plants, **Soundis**, **Soundelings**, a **Soundrak** or two, and at night **Qualis** drifting in the sky. Visit
    **the Eldest** — the tallest Sounder — in the village **Mirun**.
@@ -6379,8 +6456,8 @@ controls line at the bottom leaves out the quick-bar keys.
   closed yard of a base that uses energy fences no wild fliers spawn, and a wild flier found inside one — penned in when
   you closed the ring — flies off while nobody is looking. A closed gate counts as part of the ring; one a conduit holds
   open is a gap. A base without any energy fence keeps its yards free for fliers, as before.
-- **The friendly hunter robot** (#3295, an idea of Justus): the **robot core** from the finale's reward crate plus
-  **8 titanium ore** make a **Hunter Robot** at the **workshop**. Hold it and use it with the **right mouse button** on
+- **The Bodyguard Guardian, your friendly robot** (#3295, an idea of Justus): the **robot core** from the finale's reward crate plus
+  **8 titanium ore** make a **Bodyguard Guardian** at the **workshop**. Hold it and use it with the **right mouse button** on
   open ground and it switches on beside you — the Guardian's hunter, but good: where the enemy's lights are red, yours
   are **light blue**, and it has round tool hands instead of blades. You can have **one** robot; it cannot be switched on
   in space, on a station or inside a ship (the item stays in your backpack). It is a companion like a tamed animal
@@ -6404,8 +6481,8 @@ controls line at the bottom leaves out the quick-bar keys.
       you gave it, at night, in a storm, on a cold, hot, poisonous or windy world, out on an airless asteroid, or when your
       animals are around.
     - **Tell me something!** — it tells you about itself: it is sorry for what the old machine network did to the SPS,
-      misses its brothers (the scan drones, guardian robots, tank spiders and hunters), and much more. You hear every story
-      once before any comes again.
+      misses its brothers (the scan drones, guardian robots, tank spiders and hunters), and much more. What it was long ago
+      comes first. You hear every story once before any comes again.
     - **Ask me something!** — the robot asks **you** a question ("What is a song?", "May I stay with you?" …) and you pick
       one of three answers. It reacts to your answer and **remembers it**: later it talks about what you told it. After all
       six questions it tells you which answer it keeps thinking about.
@@ -7085,7 +7162,8 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   to be called "SPS Astronaut"), **Drayeck** ("the team mate of Screelit": the same suit with a new chest plate with
   three light tubes and shoulder pads, by the same painter, #4483), **Maguett** (the team mate of Drayeck and Screelit:
   the same suit with turquoise lights at the belt and the knees, blue cuffs and a turquoise line round the visor, by the
-  same painter, #4616; the painter's second version since #4686 — whoever wears the first one unchanged gets the new one by itself) and the
+  same painter, #4616; the painter's third version since #4851, with a turquoise collar, lamps at the shoulders and on the
+  back, a band round the hips and a turquoise belt buckle — whoever wears an earlier one unchanged gets the new one by itself) and the
   **Blue spacesuit** (a blue suit with grey trousers, a painted blue face with big dark eyes and
   a wide smile, and a drawing on the helmet — painted by a school club member, #4032) are always there, in the main
   menu's designer too; the **Christmas outfit** (green, white and gold
@@ -7155,7 +7233,10 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
 #### Hard Survival: falling and being brought back (an idea of Justus)
 
 **Hard Survival** is the fourth mode of the new-world screen, for players who want it hard: extremely many machines
-and robbers and hard environmental hazards — in return oxygen and hunger run down slowly. And a death is different:
+and robbers, many enemies in space and hard environmental hazards. Oxygen and hunger run down as fast as in Explorer. In
+worlds created from 2026-12-30 on, new machines also come sooner: 10 to 20 seconds after one is gone (elsewhere 20 to 45),
+plus a pause of 5 seconds after a kill (elsewhere 10) — never more of them at once. A Hard Survival world you already had
+keeps its own rules and its pace. And a death is different:
 
 - If you die on foot on a world, you do **not** wake up at your ship. You have **fallen**: your things stay where it
   happened (the salvage capsule), and you **watch** — you fly freely over the world (as in the observer view: WASD,
@@ -7303,7 +7384,7 @@ All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints
 between the canvas and the buttons, **(B)** steps back.
 
 **Load — start from an existing design.** The **Load** button in the Ship, Station and Village editors opens a
-sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, Star Dart, corvette, courier,
+sectioned list: **Built-in ships** (every shipped ship type that has a layout — scout, Guard Fighter, corvette, courier,
 hauler, thunderbolt, deathblock, hammerhead and the two Guardian hulls; the starter is a code-built box and is not listed) or
 **Built-in templates** (the shipped stations / settlements), **Your templates** (what you already saved to the
 user-content folder) and **Your designs** (your export bundles). Loading fills the build room *and* the side
@@ -7714,8 +7795,8 @@ with none at all that you need one.
   steps plus the tutorial and VEGA tip milestones), ship status, and a 30-second history)
   **plus a screenshot** of the moment (the chat box is hidden for the shot; the HUD stays). It adapts to
   your context: on a surface it captures the terrain around you; **while flying in space** it instead
-  records your ship's position in the system and the nearby asteroids/hostiles. The server replies with
-  the saved filename. Use it to capture a bug in the moment.
+  records your ship's position in the system and the nearby asteroids/hostiles. The server thanks you and
+  names the number of your report. Use it to capture a bug in the moment.
 - **Where it's saved:** when the game runs from inside the project source tree (a developer build under
   `client/Build/Windows/…` or the Unity Editor), reports go to the repository's `bugreports/server/`
   folder so they sit next to the code. In a normal installed build they go to the world's `bumps/` folder
@@ -7824,7 +7905,7 @@ confirmation is the brief HUD toast.
 | `/tp Target` | Teleport to a landmark **on the body you are standing on** — see *Named teleport targets* below |
 | `/tp` | List every named target of the planet you are on, with the exact word to type and its distance |
 | `/tpp Player` | Teleport to a player on the body you are on — you land **beside** them, never inside them (#1055) |
-| `/ressaw` | Straight **into** the nearest buried G.D.S. ruin, on any planet: on dry floor beside the crate with the diving suit. If the body you stand on has none, the game works out from the world seed which planets have one, flies you to the nearest (no jump drive needed) and drops you inside — see *Testing an ancient ruin* below |
+| `/ressaw` | Straight **into** the nearest buried G.D.S. ruin, on any planet: on dry floor beside the crate with the diving suit. If the body you stand on has none, the game works out from the world seed which planets have one, flies you to the nearest (no jump generator needed) and drops you inside — see *Testing an ancient ruin* below |
 | `/ressaw 2` · `/ressaw list` | The second-nearest ruin (`3`, `4` … the next ones) · list them all: number, planet, star system, under a city or under a vent tower |
 | `/landmark list` · `/landmark key` | List the landmarks of the game · stand one a few steps in front of you, whatever the planet's own roll said — a ruin comes out different every time (worlds of generation 37 or newer) |
 | `/giantwreck list` · `/giantwreck key` | List the giant ships of the game (with their size) · lay that ship's wreck six blocks in front of you, whatever the planet's own roll said — a new wreck every time, on any world's ground (not on a gas giant, not in space) |
@@ -7923,7 +8004,7 @@ and that option is off by default on hosted worlds.
 | `/incident` · `/incident start Key` · `/incident stop` | Lists the open mini events and every key · starts one where you stand, without waiting for its turn (the place must fit: a flight, a planet, a village, a base, a station) · ends the one at your place. See *Mini events (incidents)* in §5 |
 | `/announce Message` · `/restart Minutes [Message]` · `/cancelrestart` | A notice to everyone online · a restart countdown with warnings · call the countdown off |
 | `/mode Player survival\|creative\|world` | Per-player game mode — see *Per-player mode* below |
-| `/gamemode explorer\|creative\|sandbox\|hard` | The whole world's mode — see *World mode* below. Alone it names the current mode |
+| `/gamemode sandbox\|adventure\|explorer\|hard\|creative` | The whole world's mode — see *World mode* below. Alone it names the current mode |
 
 #### `/silence` — a pause instead of a kick
 
@@ -7957,18 +8038,21 @@ own difficulty sliders (oxygen/hunger rates, hazards) still apply to a survival-
 options like PvP are never per-player. (The `allowPlayerStructureDamage` and `shipDamageByPlayers` rules in
 `server.json` are not implemented yet and change nothing, #3225.)
 
-#### World mode — Explorer, Creative or Sandbox on a running world
+#### World mode — switching a running world
 
-The three modes of the new-world screen can be switched later: **`/gamemode sandbox`** (also `/mode sandbox`,
-`/modus`, and the German words `entdecker`, `kreativ`, `sandkasten`). **Explorer** is the normal survival game;
-**Creative** keeps survival but everybody flies and gets every blueprint, every ship but the two Guardian ships (those
+The modes of the new-world screen can be switched later: **`/gamemode sandbox`** (also `/mode sandbox`,
+`/modus`, and the German words `entdecker`, `abenteuer`, `kreativ`, `sandkasten`). **Explorer** is the normal survival game;
+**Adventure** (`/gamemode adventure`) is Explorer without harm from an empty stomach;
+**Creative** — no longer on the new-world screen, but worlds that have it keep it — keeps survival but everybody flies and gets every blueprint, every ship but the two Guardian ships (those
 you still find as wrecks) and the creative kit;
 **Sandbox** also hands out the Guardian drone and the Guardian UFO, and adds free crafting, no oxygen or hunger (not even on a spacewalk), no planet machines or bandits and **no
 damage at all** — no lava or fall hurts you, aggressive animals and space hostiles leave you and your ship alone — and the
 inventory's **All items** page.
 **`/gamemode hard`** (also `überlebenskampf`) turns the world into **Hard Survival** (see *Death & respawn*): machines
-and bandits Extreme, hazards Hard, oxygen and hunger Slow, and a death means watching until revived. Switching to
-another mode ends that death rule; the levels stay as they are until you change them in the world rules.
+and bandits Extreme, enemies in space Frequent (Extreme stays), hazards Hard, oxygen and hunger Normal, and a death means watching until
+revived. Where space combat was off (a hosted world), it is switched on, so your ship can defend itself; it stays on
+afterwards. Switching to another mode ends that death rule and puts the levels back to normal; a level you changed by hand
+in the world rules stays as you set it.
 The change is saved with the world and reaches everyone online at once. With the switch to Sandbox the machines and robbers
 that are around **go away**, and a hold-up ends without a loss. Only a robber you were asked to catch or drive out stays:
 he stands there calmly, so you can still finish the mission. Guardian ships in space stay too, but they never attack and
@@ -8033,7 +8117,7 @@ boss) without grinding the whole playthrough. Same admin + `CheatsAllowed` gatin
 | `/sounders items` | Hand over the Song Spindle, the socket discs, a collectible disc, the Resonance Blaster and the obsidian armour, mark every story disc decoded and unlock the four Sounder blueprints |
 | `/sounders echo` | Call the next Echo right next to you (no rune stones needed; it stays while chapter 5 runs and the hearing disc is in the socket) |
 | `/sounders song` | Learn the Song of Return — **Ornemis** appears on your star chart |
-| `/sounders soaniri` | Learn the song and land straight on **Soaniri** (no jump drive needed) |
+| `/sounders soaniri` | Learn the song and land straight on **Soaniri** (no jump generator needed) |
 | `/sounders tower` | On Soaniri: stand on the Choir Tower's platform among its eight pipes |
 | `/sounders soundi` | Get the story Soundi as your travelling companion now |
 | `/sounders cross` | Get what a crossing needs (the blueprint, the obsidian chest piece, the Crossing disc in its slot) and step to the other side where you stand |
@@ -8061,7 +8145,7 @@ the previous season, so this year's doors are still shut for the real Advent (wh
 **Testing an ancient ruin:** `/tp ancient` (then `ancient2` …) stands you beside the shaft of a buried G.D.S. ruin on the
 planet you are on. **`/ressaw`** (cheats on) goes all the way: it drops you **inside** the nearest ruin, on dry floor beside
 the diving-suit crate — on this planet if it has one; otherwise it works out from the world seed which planets hide a ruin
-(nearest first: this star system, then the closest systems), flies you there without a jump drive and drops you in after the
+(nearest first: this star system, then the closest systems), flies you there without a jump generator and drops you in after the
 landing. `/ressaw 2` takes the second-nearest, `/ressaw list` names them all. Now and then a ruin finds no room on its
 planet when you land (no dry ground for its tower, or the planet was built on before) — the answer says so, that planet
 leaves the list, and `/ressaw` again takes you to the next one. A world created before the ruins existed (generation 35)

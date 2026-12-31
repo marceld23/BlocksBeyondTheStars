@@ -81,6 +81,10 @@ public sealed partial class GameServer
         return t < 0 ? t + 1.0 : t;
     }
 
+    /// <summary>The day fraction of the sun a player stands under (#4849). On a spacewalk the position belongs to the space
+    /// scene and is no longitude of the world, so the world clock counts there.</summary>
+    private double SunDayFraction(Shared.State.PlayerState p) => p.InEva ? _dayFraction : LocalDayFraction(p.Position);
+
     /// <summary>Night at this position: the local sun is below the horizon (the client's sunrise/sunset are 0.25/0.75).</summary>
     private bool IsNightAt(BlocksBeyondTheStars.Shared.Geometry.Vector3f pos)
     {
@@ -193,10 +197,17 @@ public sealed partial class GameServer
         }
 
         label = time.Label;
-        SetLocalDayFraction(time.Fraction, session.State.Position.X);
+        MoveLocalClock(time.Fraction, session.State.Position.X);
+        return null;
+    }
+
+    /// <summary>Sets the active world's clock so that it is <paramref name="fraction"/> at a longitude, and tells everybody there
+    /// at once: <c>/settime</c> and the slept-through night (#4848). The shared system clock never moves.</summary>
+    private void MoveLocalClock(double fraction, float x)
+    {
+        SetLocalDayFraction(fraction, x);
         _sinceEnvBroadcast = 0;
         BroadcastEnvironment();
-        return null;
     }
 
     public string Weather => _weatherState;
@@ -487,7 +498,7 @@ public sealed partial class GameServer
     private WorldEnvironment BuildEnvironment(BlocksBeyondTheStars.Shared.Geometry.Vector3f pos = default)
     {
         var (state, intensity) = BiomeWeatherAt(pos);
-        float temperature = CurrentTemperature(state, _dayFraction, pos);
+        float temperature = CurrentTemperature(state, pos);
         var def = WeatherCatalog.Find(state);
         var season = ActiveSeasonAt(pos); // #3994: the player's own hemisphere
         return new WorldEnvironment
@@ -545,9 +556,9 @@ public sealed partial class GameServer
     /// agrees with where the snow line actually sits) + a weather cooling + a day↔night swing, blended
     /// toward the constant ground temperature with depth underground (#667). Since #666 this value is
     /// survival-relevant: outside the suit's comfort band it drains suit energy, then health
-    /// (decision #7 — "temperature stays cosmetic" — was revised by the user on 2026-08-02).</summary>
-    private float CurrentTemperature(string weather, double timeOfDay,
-        BlocksBeyondTheStars.Shared.Geometry.Vector3f pos = default)
+    /// (decision #7 — "temperature stays cosmetic" — was revised by the user on 2026-08-02). The swing follows the
+    /// LOCAL sun at the position (#4849).</summary>
+    private float CurrentTemperature(string weather, BlocksBeyondTheStars.Shared.Geometry.Vector3f pos)
     {
         var planet = _content.GetPlanet(_worlds.Active.PlanetType);
         if (planet?.Void == true)
@@ -555,7 +566,7 @@ public sealed partial class GameServer
             return CabinComfortC; // a ship / station cabin is climate-controlled — the one reading of a cabin (#2218)
         }
 
-        return TemperatureAt(planet, _sim, weather, timeOfDay, _breathable, pos, ActiveSeasonAt(pos).Warmth); // #3041: the season too (#3994: at this latitude)
+        return TemperatureAt(planet, _sim, weather, LocalDayFraction(pos), _breathable, pos, ActiveSeasonAt(pos).Warmth); // #3041: the season too (#3994: at this latitude)
     }
 
     /// <summary>The temperature formula of <see cref="CurrentTemperature"/> with explicit inputs, so the landing-pad
@@ -668,7 +679,7 @@ public sealed partial class GameServer
         // the sun-dependent hull temperature instead (#668): scorching on the day side, brutal in shadow.
         if (session.State.InEva || session.State.AboveAtmosphere)
         {
-            env.Temperature = VacuumTemperature(_dayFraction);
+            env.Temperature = VacuumTemperature(SunDayFraction(session.State));
             env.Precipitation = "none";
         }
         else if (session.Hazards.MoodUneasy && session.Hazards.MoodLocationId == _world.LocationId)

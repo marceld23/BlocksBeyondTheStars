@@ -385,7 +385,8 @@ a style, the classic heavy shot is unchanged).
 VEGA says so.
 
 **Arrival from hyperspace.** `SummonEscortCruiser(pilotId, carriesEcho)` (the story; the admin verb `/cruiser`,
-`/cruiser echo`) and the **rare ambush** share one path: VEGA's line `vega.cruiser.incoming`, and
+`/cruiser echo`) and the **rare ambush** share one path: VEGA's line `vega.cruiser.incoming` (it also says
+that the cruiser's shield does not recharge and the pilot's does, #4833), and
 `EscortCruiserRules.WarnSeconds` (12 s) later the warp-in — `SpaceWarpFx` with style `escort_cruiser`, 225 units from
 the pilot it will hunt and at least 220 from every pilot. The ambush is rolled **once per flight instance**
 (`EscortCruiserRules.AmbushChance`: 0.04 / 0.08 / 0.12 / 0.16 by the `SpaceNpcEnemies` slider × the world's Danger

@@ -20,6 +20,15 @@ public sealed partial class CombatEntity
     public float ShieldMax { get; set; }
 }
 
+public sealed partial class PilotSim
+{
+    /// <summary>The whole-number shield the recharge last sent to this pilot; -1 = none yet.</summary>
+    public int ShieldSent { get; set; } = -1;
+
+    /// <summary>Uptime from which the recharge may send the next one.</summary>
+    public double ShieldSendAt { get; set; }
+}
+
 /// <summary>
 /// What a ship weapon does to things that are not plain hostiles (#3758):
 /// <list type="bullet">
@@ -43,6 +52,25 @@ public sealed partial class GameServer
         float absorbed = System.Math.Min(target.Shield, damage);
         target.Shield -= absorbed;
         return damage - absorbed;
+    }
+
+    /// <summary>Seconds between two shield readings while it recharges.</summary>
+    private const double ShieldSendSeconds = 1.0;
+
+    /// <summary>One tick of the pilot's shield recharging. The number on their screen follows: at most once a second, only when
+    /// it reads differently, and always when the shield is full — it used to stand still until the next hit (#4850).</summary>
+    private void RechargeShield(PlayerSession pilot, PilotSim sim, double dt)
+    {
+        _ship.Shield = System.Math.Min(_shipShieldMax, _ship.Shield + (float)(_shipShieldRegen * dt));
+        int shown = (int)System.Math.Round(_ship.Shield);
+        if (_ship.Shield < _shipShieldMax && (_uptime < sim.ShieldSendAt || shown == sim.ShieldSent))
+        {
+            return;
+        }
+
+        sim.ShieldSent = shown;
+        sim.ShieldSendAt = _uptime + ShieldSendSeconds;
+        SendShipCombatStatus(pilot);
     }
 
     /// <summary>The shield share the client draws: 0 without a shield or once it is gone.</summary>

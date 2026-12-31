@@ -181,6 +181,11 @@ public static partial class StoryPackValidator
             }
 
             ValidateMissionKeep(run, mp, ch, missions, m);
+            if (m.Beside && (run.PlayerPack || m.Keep || !string.IsNullOrEmpty(m.Alternative) || missions.Any(o => o is not null && o.Alternative == m.Id)))
+            {
+                run.Error($"{mp}.beside", "beside is read on a world story's missions only, never together with keep or an alternative"); // #4832
+            }
+
             var steps = m.Steps ?? new List<StoryStep>();
             if (steps.Count == 0)
             {

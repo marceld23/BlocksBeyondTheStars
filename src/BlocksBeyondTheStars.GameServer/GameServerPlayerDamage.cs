@@ -31,8 +31,9 @@ public sealed partial class GameServer
 
     /// <summary>Takes <paramref name="amount"/> health from the player — through armour and a preparation's shield first
     /// when <paramref name="mitigated"/> — unless nothing may hurt them (<see cref="PlayerTakesDamage"/>; their armour
-    /// and shield are left untouched then too). Returns the health actually lost.</summary>
-    private float DamagePlayer(PlayerState p, float amount, bool mitigated = false)
+    /// and shield are left untouched then too). <paramref name="hunger"/>: an empty stomach takes it — the client is told
+    /// when that was all (#4847). Returns the health actually lost.</summary>
+    private float DamagePlayer(PlayerState p, float amount, bool mitigated = false, bool hunger = false)
     {
         if (amount <= 0f || !PlayerTakesDamage(p))
         {
@@ -50,6 +51,11 @@ public sealed partial class GameServer
         if (mitigated)
         {
             NoteHitForHealing(p, lost); // #3794: a hit (what armour works against) makes the body's own healing wait
+        }
+
+        if (lost > 0f)
+        {
+            FindSessionByPlayerId(p.PlayerId)?.Sync.NoteHurt(hunger);
         }
 
         NotePlayerHurt(p, lost); // the others see the flinch — or the fall (GameServerEmotes.cs)

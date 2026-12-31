@@ -37,6 +37,24 @@ public sealed class PlayerSessionSync
     /// <summary>Counts the blows (0 = none yet this session) — the client treats every change as a fresh hit.</summary>
     public int LastHitSeq { get; set; }
 
+    // --- What took health since the last PlayerStateUpdate (#4847) ---
+    private bool _hurtByHunger, _hurtByOther;
+
+    /// <summary>Notes that hunger, or anything else, just took health.</summary>
+    public void NoteHurt(bool hunger)
+    {
+        _hurtByHunger |= hunger;
+        _hurtByOther |= !hunger;
+    }
+
+    /// <summary>Whether hunger alone took health since the last call; starts afresh for the next update.</summary>
+    public bool TakeHurtByHungerOnly()
+    {
+        bool only = _hurtByHunger && !_hurtByOther;
+        _hurtByHunger = _hurtByOther = false;
+        return only;
+    }
+
     // #1530: presence on change + keep-alive. Per viewer: the hash of the presence they last received and the
     // beat it was sent on; a subject is (re)sent to a viewer when the hash changed, the viewer never had it,
     // or PresenceKeepAliveBeats elapsed — so a stationary player costs one message per keep-alive, not ten a second.

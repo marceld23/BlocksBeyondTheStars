@@ -98,7 +98,7 @@ public sealed partial class GameServer
         }
 
         BroadcastPlanetPois();
-        _enemySpawnTimer = System.Math.Min(_enemySpawnTimer, -EnemyKillSpawnGrace); // a breather after the fight
+        HoldEnemySpawnsAfterKill(); // a breather after the fight
         _log.Info($"The guardian giant '{rec.SiteId}' was defeated by {f.Fighters.Count} fighter(s); its body lies at {rec.CorpseX},{rec.CorpseY},{rec.CorpseZ}.");
     }
 

@@ -1,13 +1,14 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 
 namespace BlocksBeyondTheStars.Client.Tests;
 
 /// <summary>
-/// #3765 on the client: the new-world screen's fourth mode (Hard Survival) and what it launches a world with, the mode
+/// #3765 on the client: the new-world screen's modes and what they launch a world with, the mode
 /// in the world list, and the fallen player's banner. The death rule itself is the server suite's (<c>FallenTests</c>);
 /// here the banner's rule (<see cref="FallenBanner"/>) and the Unity wiring as source text (the scripts cannot load
 /// headless — the <see cref="ClientQuirksWiringTests"/> pattern).
@@ -45,28 +46,50 @@ public sealed class HardSurvivalWiringTests
         Assert.Equal(string.Empty, SavedWorld.ModeKeyOf("something"));
     }
 
+    /// <summary>#4834, #4835: the cards are the shared list of modes, and what a mode launches with comes from the shared table.</summary>
     [Fact]
-    public void TheFourthCard_LaunchesTheWorldWithTheHardRules()
+    public void TheCards_AreTheOfferedModes_AndLaunchWithTheTablesRules()
     {
+        Assert.Equal(new[] { WorldModes.Sandbox, WorldModes.Adventure, WorldModes.Explorer, WorldModes.Hard }, WorldModes.Offered);
+
         string create = Script("UiSaveSelect.Create.cs");
-        Assert.Contains("private readonly Button[] _modeCards = new Button[4];", create);
-        Assert.Contains("\"ui.save.mode_hard\"", create);
-        Assert.Contains("_mode == 3 ? WorldCreationOptions.HardSurvival(_worldOptions) : _worldOptions", create);
-        Assert.Contains("Launch(world, UnlockAll(), AllShips(), Kit(), _mode == 2, LaunchOptions(), Flight(), seed);", create); // #4078: with its seed
-        Assert.Contains("private bool Flight() => _mode == 1 || _mode == 2;", create); // no free flight in Hard Survival
+        Assert.Contains("private string _mode = WorldModes.Explorer;", create); // preselected
+        Assert.Contains("new Button[WorldModes.Offered.Count];", create);
+        Assert.Contains("string mode = WorldModes.Offered[i];", create);
+        Assert.Contains("bool headStart = WorldModes.HasHeadStart(_mode);", create); // no free flight, no unlocks outside Sandbox
+        Assert.Contains("Launch(world, headStart, headStart, headStart, _mode == WorldModes.Sandbox, WorldCreationOptions.ForMode(_mode, _worldOptions),", create);
         Assert.Contains("ModeCardW = MyWorldsLayout.ModeCardW", create);                  // four cards in the row of three: 4 × 229 + 3 × 10 = 946
         Assert.Equal(946f, (4 * MyWorldsLayout.ModeCardW) + (3 * (MyWorldsLayout.ModeCardStep - MyWorldsLayout.ModeCardW)));
+        Assert.DoesNotContain("creative_line", create); // the Creative card is gone
 
         string options = Script("WorldCreationOptions.cs");
-        Assert.Contains("o.PlanetEnemies = 4; // Extreme", options);
-        Assert.Contains("o.Bandits = 4;       // Extreme", options);
-        Assert.Contains("o.Hazards = 3;       // Hard", options);
-        Assert.Contains("o.Oxygen = 1;        // Slow", options);
-        Assert.Contains("o.Hunger = 1;        // Slow", options);
+        Assert.Contains("WorldModes.Apply(rules, mode, WorldModes.Explorer);", options);
+        Assert.Contains("o.PlanetEnemies = (int)rules.PlanetEnemies;", options);
+        Assert.Contains("o.Bandits = (int)rules.Bandits;", options);
+        Assert.Contains("o.SpaceNpcs = (int)rules.SpaceNpcEnemies;", options);
+        Assert.Contains("o.Hazards = (int)rules.EnvironmentalHazards;", options);
+        Assert.Contains("o.Oxygen = (int)rules.OxygenConsumption;", options);
+        Assert.Contains("o.Hunger = (int)rules.HungerConsumption;", options);
+        Assert.Contains("o.SpaceCombat = rules.SpaceCombat != SpaceCombatMode.Off;", options);
+        Assert.Contains("o.HungerHarms = rules.HungerHurts;", options);
         Assert.Contains("if (ReviveOnDeath) Arg(\"death-penalty\", \"Revive\");", options);
-        Assert.Contains("ReviveOnDeath = other.ReviveOnDeath;", options); // a copy keeps the rule
+        Assert.Contains("if (!HungerHarms) Arg(\"hunger-harm\", \"false\");", options);
+        Assert.Contains("ReviveOnDeath = other.ReviveOnDeath; HungerHarms = other.HungerHarms;", options); // a copy keeps the rules
     }
 
+    /// <summary>The options are indices into name tables; the table above works with the enums, so both must count alike.</summary>
+    [Fact]
+    public void TheOptionSteps_AreTheServersEnums()
+    {
+        string options = Script("WorldCreationOptions.cs");
+        static string Steps<T>()
+            where T : struct, Enum
+            => "{ " + string.Join(", ", Enum.GetNames<T>().Select(n => "\"" + n + "\"")) + " }";
+        Assert.Contains("Activity = " + Steps<AlienActivity>(), options);
+        Assert.Contains("HazardSteps = " + Steps<HazardLevel>(), options);
+        Assert.Contains("OxygenSteps = " + Steps<OxygenConsumption>(), options);
+        Assert.Contains("HungerSteps = " + Steps<HungerConsumption>(), options);
+    }
     [Fact]
     public void TheBareFist_KeepsHittingAHardBlock_WhileTheButtonIsHeld()
     {
@@ -150,6 +173,7 @@ public sealed class HardSurvivalWiringTests
             foreach (string key in new[]
                      {
                          "ui.save.mode_hard", "ui.save.mode_hard_line", "ui.save.hard_hint",
+                         "ui.save.mode_adventure", "ui.save.mode_adventure_line", "ui.save.adventure_hint", "vega.hint.hunger_harmless",
                          "ui.fallen.title", "ui.fallen.wait", "ui.fallen.countdown", "ui.fallen.restart",
                          "srv.fallen.announce", "srv.fallen.revived", "srv.fallen.you_revived", "srv.fallen.restarted",
                      })
@@ -160,7 +184,12 @@ public sealed class HardSurvivalWiringTests
             Assert.Contains("{0}", table["ui.fallen.countdown"]);
             Assert.Contains("{key:Interact}", table["ui.fallen.restart"]);
             Assert.Contains("{player}", table["srv.fallen.announce"]);
-            Assert.Contains("|hard", table["srv.worldmode.usage"]);
+            foreach (string mode in WorldModes.All)
+            {
+                Assert.Contains(mode, table["srv.worldmode.usage"]);
+                Assert.Contains(mode, table["ui.admin.help_gamemode"]);
+                Assert.True(table.ContainsKey(WorldModes.NameKey(mode)), code + ": " + mode);
+            }
         }
     }
 }

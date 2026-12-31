@@ -532,7 +532,7 @@ internal sealed class SpsTowerLifeWorlds : IDisposable
     /// <summary>Adds the milestones the world still needs to reveal beat <paramref name="beat"/>.</summary>
     public static void AdvanceTo(SvGameServer server, int beat)
     {
-        int target = (Content.Stories[SpsTowerLifeTests.V].Beats[beat].Threshold + 1) / 2;
+        int target = (Content.Stories[SpsTowerLifeTests.V].ForPace(true).Beats[beat].Threshold + 1) / 2;
         int missing = target - server.StorySnapshot.Milestones;
         if (missing > 0)
         {

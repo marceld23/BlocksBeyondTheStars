@@ -134,7 +134,7 @@ its middle than the farthest hull cell; `NpcShipTrimTests` and `NpcHullLookTests
 
 ## Ships without a trim file
 
-- **The Star Dart** (`star_dart`, #4783) is made of formed and dyed cells from the start, so there is nothing to lay over it. Its
+- **The Guard Fighter** (`star_dart`, #4783) is made of formed and dyed cells from the start, so there is nothing to lay over it. Its
   layout is written by `tools/ships/star_dart.py` (`--check` says whether the file is up to date, `--map` prints the layers).
   The script's header lists what must stay true when a cell is changed; `StarDartHullTests` checks it on the built hull. A
   cell without a dye wears the owner's ship colour: the front hull and the fins.

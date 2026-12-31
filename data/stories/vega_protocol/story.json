@@ -46,7 +46,8 @@
     // the chip while it runs and is let go when the player's chapter moves on. A mission never holds a beat back. "Lead" steps
     // are followed exactly like that chapter lead (and show its placed text); a mission or step this world cannot offer is
     // skipped and its alternative stands in. Finishing one counts as following a lead for the chapter bonus (once per save and
-    // chapter). Chapter 7 has none: the finale is its mission. Not mirrored in BuildVegaProtocol (its texts live in this pack).
+    // chapter). A mission with "beside" (#4832) runs next to the others. Chapter 7 has none: the finale is its
+    // mission. Not mirrored in BuildVegaProtocol (its texts live in this pack).
     { "id": "awakening",    "titleKey": "story.vega.ch.awakening",    "fromBeat": 0, "openCutscene": "prologue" },
     { "id": "signature",    "titleKey": "story.vega.ch.signature",    "fromBeat": 1, "openCutscene": "ch1.open",
       "leads": [ { "type": "fragment" } ],
@@ -78,6 +79,23 @@
             "alreadyDoneIf": [ "lore:vault_plaque" ],
             "explain": { "startKey": "story.vega.m.archive.1.start", "chipKey": "story.vega.m.archive.1.obj",
                          "hintKey": "story.vega.m.archive.1.hint", "doneKey": "story.vega.m.archive.1.done" } } ] },
+        // #4832: better tools — "The Guardian" waits for them in a world with the new pace (beat 5, "waitsFor"), so this chapter
+        // asks for them in time. It runs beside the others ("beside"), because a guide tower may stay out of reach for long, and
+        // whoever has or had a drill of titanium tier never gets it. A better drill counts for the titanium drill. A plate or a
+        // drill counts however it came: carried when the step would start ("alreadyDoneIf"), or while it runs (a running craft
+        // step is followed by carrying what its recipe makes). With a plate at hand the second step's line is the briefing.
+        { "id": "m_tools", "titleKey": "story.vega.m.tools.title", "beside": true,
+          "feasibleIf": [ "not:world:better_drill_owned" ], "steps": [
+          { "id": "m_tools.1", "tier": "core",
+            "objective": { "event": "craft:any", "arg": "titanium_plate|factory_titanium_plate|titanium_block_unpack|titanium_drill|mining_beam|guardian_drill|diamond_drill|ressaw_drill" },
+            "alreadyDoneIf": [ "any:[world:titanium_plate_carried,world:better_drill_owned]" ],
+            "explain": { "startKey": "story.vega.m.tools.1.start", "chipKey": "story.vega.m.tools.1.obj",
+                         "hintKey": "story.vega.m.tools.1.hint" } },
+          { "id": "m_tools.2", "tier": "core",
+            "objective": { "event": "craft:any", "arg": "titanium_drill|mining_beam|guardian_drill|diamond_drill|ressaw_drill" },
+            "alreadyDoneIf": [ "world:better_drill_owned" ],
+            "explain": { "startKey": "story.vega.m.tools.2.start", "chipKey": "story.vega.m.tools.2.obj",
+                         "hintKey": "story.vega.m.tools.2.hint", "doneKey": "story.vega.m.tools.2.done" } } ] },
         // #3899: the sky-lights (canon C19) — after the observatory (or its stand-in): reach a guide tower, read its relay
         // console. It stays open after the chapter ("keep": a tower may be worlds away) and is skipped silently in a save
         // that can have no towers (terrain generation below 47, or switched off) — no stand-in, like nothing was there.
@@ -274,17 +292,24 @@
   "beats": [
     // #2474: a beat that opens no chapter shows as a beat card in the frame (its `cutscene`; free input) — the chapter
     // openers carry the beats that start their chapters. Step 17b may upgrade b01/b03/b04/b07/b08/b10 to beat moments.
+    // #4831: "newThreshold" is the threshold in worlds created with the new pace (the same as "threshold" where it is missing);
+    // older worlds keep "threshold". "waitsFor" holds a beat back in those worlds until somebody has owned a drill of that
+    // tier, or the score is "orScore" — never in Sandbox, in Creative mode or with story density "Dense". Its "noSettlements…"
+    // texts are the ones of a world created without settlements. They name new star systems: such a world has no monuments
+    // either, and its few net fragments can all be found already, while a newly mapped system always counts.
     { "index": 0,  "title": "Systems online",        "textKey": "story.vega.beat00", "threshold": 0,   "knowledgeReward": 0 },
-    { "index": 1,  "title": "A familiar signature",  "textKey": "story.vega.beat01", "threshold": 6,   "knowledgeReward": 1, "cutscene": "b01" },
-    { "index": 2,  "title": "The Service",           "textKey": "story.vega.beat02", "threshold": 14,  "knowledgeReward": 1 },
-    { "index": 3,  "title": "Not scattered, erased", "textKey": "story.vega.beat03", "threshold": 24,  "knowledgeReward": 1, "cutscene": "b03" },
-    { "index": 4,  "title": "Ours, once",            "textKey": "story.vega.beat04", "threshold": 36,  "knowledgeReward": 1, "cutscene": "b04" },
-    { "index": 5,  "title": "The Guardian",          "textKey": "story.vega.beat05", "threshold": 50,  "knowledgeReward": 1 },
-    { "index": 6,  "title": "The verdict",           "textKey": "story.vega.beat06", "threshold": 66,  "knowledgeReward": 1 },
-    { "index": 7,  "title": "Her stand",             "textKey": "story.vega.beat07", "threshold": 84,  "knowledgeReward": 1, "cutscene": "b07" },
-    { "index": 8,  "title": "The thought-arcs",      "textKey": "story.vega.beat08", "threshold": 104, "knowledgeReward": 1, "cutscene": "b08" },
-    { "index": 9,  "title": "What you are",          "textKey": "story.vega.beat09", "threshold": 126, "knowledgeReward": 1 },
-    { "index": 10, "title": "Many minds",            "textKey": "story.vega.beat10", "threshold": 150, "knowledgeReward": 1, "cutscene": "b10" },
+    { "index": 1,  "title": "A familiar signature",  "textKey": "story.vega.beat01", "threshold": 6,   "newThreshold": 8,   "knowledgeReward": 1, "cutscene": "b01" },
+    { "index": 2,  "title": "The Service",           "textKey": "story.vega.beat02", "threshold": 14,  "newThreshold": 20,  "knowledgeReward": 1 },
+    { "index": 3,  "title": "Not scattered, erased", "textKey": "story.vega.beat03", "threshold": 24,  "newThreshold": 34,  "knowledgeReward": 1, "cutscene": "b03" },
+    { "index": 4,  "title": "Ours, once",            "textKey": "story.vega.beat04", "threshold": 36,  "newThreshold": 48,  "knowledgeReward": 1, "cutscene": "b04" },
+    { "index": 5,  "title": "The Guardian",          "textKey": "story.vega.beat05", "threshold": 50,  "newThreshold": 60,  "knowledgeReward": 1,
+      "waitsFor": { "drillTier": 2, "orScore": 70, "textKey": "story.vega.wait.tools", "chipKey": "story.vega.wait.tools.obj",
+                      "noSettlementsTextKey": "story.vega.wait.tools_alone", "noSettlementsChipKey": "story.vega.wait.tools_alone.obj" } },
+    { "index": 6,  "title": "The verdict",           "textKey": "story.vega.beat06", "threshold": 66,  "newThreshold": 74,  "knowledgeReward": 1 },
+    { "index": 7,  "title": "Her stand",             "textKey": "story.vega.beat07", "threshold": 84,  "newThreshold": 90,  "knowledgeReward": 1, "cutscene": "b07" },
+    { "index": 8,  "title": "The thought-arcs",      "textKey": "story.vega.beat08", "threshold": 104, "newThreshold": 108, "knowledgeReward": 1, "cutscene": "b08" },
+    { "index": 9,  "title": "What you are",          "textKey": "story.vega.beat09", "threshold": 126, "newThreshold": 128, "knowledgeReward": 1 },
+    { "index": 10, "title": "Many minds",            "textKey": "story.vega.beat10", "threshold": 150, "newThreshold": 151, "knowledgeReward": 1, "cutscene": "b10" },
     { "index": 11, "title": "It still sleeps",       "textKey": "story.vega.beat11", "threshold": 176, "knowledgeReward": 1 },
     { "index": 12, "title": "The choice",            "textKey": "story.vega.beat12", "threshold": 204, "knowledgeReward": 1 }
   ],

@@ -48,6 +48,7 @@ public sealed class GameServerFinaleTests : IDisposable
     /// <summary>Drives the shared story to full completion (every beat revealed) via milestones.</summary>
     private static void CompleteTheArc(SvGameServer server)
     {
+        server.BeginStoryForTest(); // #4830: missions count from the start of the story on
         for (int i = 0; i < 300 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();

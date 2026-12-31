@@ -80,7 +80,7 @@ internal sealed partial class LandingSpotSystem
             return near.Kind is StructureTypeRules.Intercity or StructureTypeRules.GuardianRail ? LandingRefusal.Rail : LandingRefusal.Structure;
         }
 
-        return _host.NearPad(box, LandingSpotRules.PadMargin) ? LandingRefusal.Pad
+        return NearPad(box, LandingSpotRules.PadMargin) ? LandingRefusal.Pad
             : NearShip(session, box, LandingSpotRules.ShipMargin, exceptShipKey) ? LandingRefusal.Ship
             : LandingRefusal.None;
 
@@ -247,7 +247,7 @@ internal sealed partial class LandingSpotSystem
     {
         var ship = SizeOf(hull);
         int x0 = spot.X - (hull.Width / 2), z0 = spot.Z - (hull.Length / 2), y0 = spot.DeckY + 1;
-        if (IntoAnotherShip(hull, new Vector3i(x0, y0, z0), ownerId) || _host.NearPad(BoxAt(ship, spot.X, spot.Z, spot.DeckY), 0))
+        if (IntoAnotherShip(hull, new Vector3i(x0, y0, z0), ownerId) || NearPad(BoxAt(ship, spot.X, spot.Z, spot.DeckY), 0))
         {
             return false;
         }

@@ -86,8 +86,8 @@ public sealed class ShipAiLine
     public string[] Choices { get; set; } = System.Array.Empty<string>();
 }
 
-/// <summary>The wire form of one <see cref="ShipAiLine.Choices"/> entry (#2499): <c>labelKey␟action␟packId[␟chapterId]</c>,
-/// the parts separated by U+001F (the separator <see cref="ShipAiLine.LineArg"/> packs its slots with).</summary>
+/// <summary>The wire form of one <see cref="ShipAiLine.Choices"/> entry (#2499): <c>labelKey␟action␟packId[␟chapterId]</c>
+/// (#4838: for <see cref="StoryPackActions.SkipStep"/> the last part is the step id), the parts separated by U+001F (the separator <see cref="ShipAiLine.LineArg"/> packs its slots with).</summary>
 public static class ShipAiChoices
 {
     /// <summary>The separator between the parts of an entry.</summary>
@@ -96,7 +96,8 @@ public static class ShipAiChoices
     /// <summary>The action of a button that only goes on — the line ends, nothing is sent ("Let's go").</summary>
     public const string Continue = "continue";
 
-    /// <summary>One entry: the button's locale key, its action, the pack it acts on and (for a chapter action) the chapter.
+    /// <summary>One entry: the button's locale key, its action, the pack it acts on and (for a chapter action) the chapter, or
+    /// (for a skipped step) the step.
     /// A part never carries the separator itself (it is stripped).</summary>
     public static string Encode(string labelKey, string action, string packId, string chapterId = "")
     {
@@ -153,6 +154,13 @@ public static class ObjectiveSources
 
     /// <summary>A random mini event at the player's place (#4152) — the lowest rank. Never muted.</summary>
     public const string Incident = "incident";
+
+    /// <summary>What the player can do next when nothing else is open (#4839) — only for a client that announced
+    /// <see cref="ClientFeatures.Goals1"/>. Coaching like <see cref="Story"/>: follows the VEGA hints mute.</summary>
+    public const string Goal = "goal";
+
+    /// <summary>How a fallen player gets back (#4839, same clients). Never muted.</summary>
+    public const string Rescue = "rescue";
 }
 
 /// <summary>Client → server: skip the VEGA onboarding (grants all stage milestones; the advisor hints

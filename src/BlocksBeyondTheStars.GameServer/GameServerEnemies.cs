@@ -22,6 +22,10 @@ public sealed partial class GameServer
     private const double EnemyRefillMinInterval = 20.0; // #740: once the cap was reached, refills come slow…
     private const double EnemyRefillMaxInterval = 45.0; //       …and jittered, so machine encounters read as events
     private const double EnemyKillSpawnGrace = 10.0;    // #740: extra breather added when a machine is destroyed
+    // #4835: the same three in Hard Survival (HardPacing). Machines come back sooner, never more of them at once.
+    private const double HardEnemyRefillMinInterval = 10.0;
+    private const double HardEnemyRefillMaxInterval = 20.0;
+    private const double HardEnemyKillSpawnGrace = 5.0;
     // #740: machines far from every player despawn (like creatures, which prune at 70). The leash is wide
     // enough that ambient wander (≈0.5 b/s net with pauses) can't plausibly cross it — only a player
     // actually LEAVING (walking 4-5 b/s) does, so the count-neutral wreck-coupling guarantee stays intact.
@@ -346,20 +350,39 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Rolls the next post-cap refill interval (#740): 20–45 s, jittered deterministically from the
-    /// world id + a per-world spawn ordinal so the cadence varies without wall-clock randomness.</summary>
+    /// <summary>Rolls the next post-cap refill interval (#740): 20–45 s (10–20 s in Hard Survival, #4835), jittered
+    /// deterministically from the world id + a per-world spawn ordinal so the cadence varies without wall-clock randomness.</summary>
     private double RollEnemyRefillInterval()
-        => EnemyRefillInterval(_worlds.Active.LocationId, _worlds.Active.EnemySpawnOrdinal++, _meta.Seed);
+        => EnemyRefillInterval(_worlds.Active.LocationId, _worlds.Active.EnemySpawnOrdinal++, _meta.Seed, HardPacing);
+
+    /// <summary>After a machine was destroyed: the next one waits this much longer than its interval (#740).</summary>
+    private void HoldEnemySpawnsAfterKill()
+        => _enemySpawnTimer = System.Math.Min(_enemySpawnTimer, HardPacing ? -HardEnemyKillSpawnGrace : -EnemyKillSpawnGrace);
 
     /// <summary>The refill interval for one spawn ordinal of a world. #2687: well-mixed (<see cref="StableHashing"/>) and
     /// salted with the save's seed — the h·31 hash of <c>{location}:{ordinal}</c> moved by a few units per ordinal, so
     /// <c>% 1000</c> stepped the 20–45 s window by fractions of a second and the cadence was effectively constant.</summary>
-    private static double EnemyRefillInterval(string locationId, int ordinal, long seed)
-        => EnemyRefillMinInterval + StableHashing.Unit($"enemy-refill:{locationId}:{ordinal}", seed) * (EnemyRefillMaxInterval - EnemyRefillMinInterval);
+    private static double EnemyRefillInterval(string locationId, int ordinal, long seed, bool hard)
+    {
+        double min = hard ? HardEnemyRefillMinInterval : EnemyRefillMinInterval;
+        double max = hard ? HardEnemyRefillMaxInterval : EnemyRefillMaxInterval;
+        return min + StableHashing.Unit($"enemy-refill:{locationId}:{ordinal}", seed) * (max - min);
+    }
 
     /// <summary>Test seam (#2687): the post-cap refill interval of one spawn ordinal of a world.</summary>
-    internal static double EnemyRefillIntervalForTest(string locationId, int ordinal, long seed)
-        => EnemyRefillInterval(locationId, ordinal, seed);
+    internal static double EnemyRefillIntervalForTest(string locationId, int ordinal, long seed, bool hard = false)
+        => EnemyRefillInterval(locationId, ordinal, seed, hard);
+
+    /// <summary>Test seam (#4835): the next refill interval as the running world rolls it.</summary>
+    internal double RollEnemyRefillIntervalForTest() => RollEnemyRefillInterval();
+
+    /// <summary>Test seam (#4835): the pause a destroyed machine puts before the next one, in seconds.</summary>
+    internal double EnemyKillPauseForTest()
+    {
+        _enemySpawnTimer = 0;
+        HoldEnemySpawnsAfterKill();
+        return -_enemySpawnTimer;
+    }
 
     /// <summary>A scan drone's own phase (0..2π) of its in/out strafe around the player, stable per individual. #2687: from
     /// the well-mixed hash of the id — <c>h·31 % 628</c> of <c>e{n}</c> put drones spawned together 0.01 rad apart, so a
@@ -1305,7 +1328,7 @@ public sealed partial class GameServer
         Reject(session, "attack", "@srv.attack.no_target");
     }
 
-    private const double MeleeCooldown = 1.5;                       // melee weapons swing at most this often (B44)
+    private const double MeleeCooldown = MeleeRules.DefaultWeaponCooldownSeconds; // melee weapons swing at most this often (B44)
     private readonly Dictionary<string, double> _meleeReadyAt = new(); // playerId → uptime the next melee swing is allowed
     private readonly Dictionary<string, double> _fistReadyAt = new();  // playerId → uptime the next bare-hand punch is allowed (#2280)
 

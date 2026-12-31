@@ -7,9 +7,9 @@ using BlocksBeyondTheStars.Shared.Definitions;
 namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
-/// After a fight lost to the escort cruiser (#4740) VEGA gives the pilot one short piece of advice, once they are home: use
-/// the ion pulse, and repair the hull before the next try. The fight's values are not touched. The flight's state is gone by
-/// then, so the callers ask <see cref="LosingToEscortCruiser"/> before they take the ship out of the flight.
+/// After a fight lost to the escort cruiser (#4740) VEGA gives the pilot one short piece of advice, once they are home:
+/// repair the hull, and what makes the next try easier — hull plating, a second weapon or an ion pulse (#4833). The fight's
+/// values are not touched. The flight's state is gone by then, so the callers ask <see cref="LosingToEscortCruiser"/> before they take the ship out of the flight.
 /// </summary>
 public sealed partial class GameServer
 {

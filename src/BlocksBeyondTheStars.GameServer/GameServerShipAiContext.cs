@@ -109,6 +109,8 @@ public sealed partial class GameServer
         // #2257: a dark base and the Crystal Net researched, but nothing of the net built yet.
         new("crystal_night_light", VegaTipPriority.Opportunity, 10, 1800, 2, true),
         new("eat_now",        VegaTipPriority.Equipment,   5,  600, 3, false),
+        // #4834: takes the place of "hunger" and "eat_now" where an empty stomach does no harm (Adventure).
+        new("hunger_harmless", VegaTipPriority.Equipment,  0,  900, 1, false),
         new("wrong_tool",     VegaTipPriority.Equipment,   0,  600, 3, false),
         // #1686: a tool-tier gate turned a swing away. The reject toast already names the tool; VEGA adds the
         // WHY once, because the gate is the first wall a new player meets that no amount of persistence opens.
@@ -117,6 +119,8 @@ public sealed partial class GameServer
         // #2139 ("Ressourcenscan"): digging a lot without ever having heard of the ore finder — scanner_idle only
         // spoke once you already carried one, so nothing ever pointed a new player to the blueprint.
         new("scanner_unknown", VegaTipPriority.Equipment,  0, 1800, 1, true),
+        // #4829: after the first fights, while nothing in the pockets beats the starting weapons.
+        new(BetterWeaponTip,  VegaTipPriority.Equipment,   5,  900, 1, false),
         new("speeder_far",    VegaTipPriority.Equipment,  10,  900, 2, true),
         // #1594: on foot and a long walk from the landed ship — tells a first-time player what the blue
         // compass blip is. Not gated on the scan stage (the player who needs it has not scanned anything yet).
@@ -456,6 +460,7 @@ public sealed partial class GameServer
         bool namesFood = spec.Id == "hunger" && arg.Length > 0;
         // #4574: the low-energy tip does the same with an energy cell in the pocket.
         string lineKey = spec.Id == "energy" && arg.Length > 0 ? "vega.hint.energy_cell"
+            : spec.Id == BetterWeaponTip && arg.Length > 0 ? "vega.hint." + BetterWeaponBuildLine
             : !namesFood ? "vega.hint." + spec.Id
             : _content.GetItem(FirstEdibleItem(session) ?? string.Empty) is { Drink: true } ? "vega.hint.hunger_drink"
             : "vega.hint.hunger_food";
@@ -532,7 +537,7 @@ public sealed partial class GameServer
             Add("energy", EnergyCellName(session)); // #4574: a carried cell is named in the line (empty = none)
         }
 
-        if (p.Hunger < 40f)
+        if (p.Hunger < 40f && Rules.HungerHurts)
         {
             Add("hunger", EdibleFoodName(session)); // #2560: carried food is named in the line (empty = none)
         }
@@ -548,7 +553,16 @@ public sealed partial class GameServer
         }
 
         // --- Equipment (#1078) ---
-        if (p.Hunger < 40f && HasFoodItem(p))
+        if (BetterWeaponTipFits(session))
+        {
+            Add(BetterWeaponTip, KnownBetterWeaponName(session)); // a known blueprint is named in the line (empty = none)
+        }
+
+        if (p.Hunger < 40f && !Rules.HungerHurts)
+        {
+            Add("hunger_harmless");
+        }
+        else if (p.Hunger < 40f && HasFoodItem(p))
         {
             Add("eat_now");
         }
@@ -1145,10 +1159,13 @@ public sealed partial class GameServer
     }
 
     /// <summary>A locked blueprint whose prerequisites are met and whose knowledge + item cost the player
-    /// can pay right now, not yet mentioned this session.</summary>
+    /// can pay right now, not yet mentioned this session — the most useful one first (<see cref="BlueprintTipRank"/>,
+    /// #4829), the data order among equals.</summary>
     private (string Key, string Name)? AffordableBlueprint(PlayerSession session)
     {
         var p = session.State;
+        BlueprintDefinition? best = null;
+        int bestRank = int.MaxValue;
         foreach (var bp in _content.Blueprints.Values)
         {
             if (p.UnlockedBlueprints.Contains(bp.Key) || session.Vega.VegaTipMentioned.Contains("bp:" + bp.Key) || BlueprintHiddenFor(session, bp) // #3350
@@ -1168,13 +1185,14 @@ public sealed partial class GameServer
                 }
             }
 
-            if (all)
+            if (all && BlueprintTipRank(session, bp) is var rank && rank < bestRank)
             {
-                return (bp.Key, LocalizedName(session.Locale, bp.NameKey, bp.Key));
+                best = bp;
+                bestRank = rank;
             }
         }
 
-        return null;
+        return best is null ? null : (best.Key, LocalizedName(session.Locale, best.NameKey, best.Key));
     }
 
     // ---------------------------------------------------------------------------------------------

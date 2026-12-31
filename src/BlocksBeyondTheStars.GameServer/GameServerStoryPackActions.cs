@@ -151,6 +151,9 @@ public sealed partial class GameServer
                 }
 
                 break;
+            default:
+                ShowStepHintOnRequest(s, pack, intent, action);
+                break;
         }
     }
 

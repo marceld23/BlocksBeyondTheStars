@@ -126,6 +126,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickBlastCubes", TickBlastCubes), // #4096: armed Blast Cubes count down and go off (capped per second, #4097)
             TickStep.Dt("TickRessawBlocks", TickRessawBlocks), // #3336: Ressaw blocks a player lingers beside crack and leak (2 Hz, cells around players only)
             TickStep.Dt("TickWeather", TickWeather),
+            TickStep.Dt("TickNightSkip", TickNightSkip), // #4848: enough players sleep until morning
             TickStep.Dt("TickFlora", TickFlora),
             TickStep.Dt("TickHives", TickHives), // #4270: empty beehives near flowers fill with honey (every 5 s)
             TickStep.Dt("TickFestivalSpawns", TickFestivalSpawns), // #3006: the festivals' deposit layer (pumpkins …), every 3 s, budgeted like the snow

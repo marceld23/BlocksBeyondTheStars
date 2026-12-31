@@ -596,7 +596,7 @@ namespace BlocksBeyondTheStars.Client
         public static WorldCreationOptions From(PlaytestWorldPlan plan)
         {
             var options = plan.Preset == PlaytestWorldPresets.Peaceful ? WorldCreationOptions.Peaceful()
-                : plan.Preset == PlaytestWorldPresets.Hard ? WorldCreationOptions.HardSurvival(WorldCreationOptions.Standard())
+                : plan.Preset is PlaytestWorldPresets.Hard or PlaytestWorldPresets.Adventure ? WorldCreationOptions.ForMode(plan.Preset, null)
                 : WorldCreationOptions.Standard();
             options.StartPlanetType = plan.StartPlanet;
 

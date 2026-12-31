@@ -172,6 +172,11 @@ public sealed class GameRules
     /// A difficulty tier mirroring <see cref="OxygenConsumption"/> so admins can soften or sharpen it.</summary>
     public HungerConsumption HungerConsumption { get; set; } = HungerConsumption.Normal;
 
+    /// <summary>Whether an empty stomach costs health. OFF is what makes a world an Adventure world (<see cref="WorldModes"/>):
+    /// the food bar stays and runs down as set, but at zero nothing happens. Old saves deserialize without the field and keep
+    /// the ON default.</summary>
+    public bool HungerHurts { get; set; } = true;
+
     public DeathPenalty DeathPenalty { get; set; } = DeathPenalty.Light;
     public bool KeepInventoryOnDeath { get; set; }
     public bool KeepShipOnDeath { get; set; } = true;
@@ -374,6 +379,12 @@ public sealed class GameRules
     /// the field and read <see cref="SignPolicy.Auto"/>.</summary>
     public SignPolicy Signs { get; set; } = SignPolicy.Auto;
 
+    /// <summary>Sleep until morning (world option, #4848): how many players must choose it in a bed before the night is skipped.
+    /// Only the world's own clock moves. Live-editable by the world admin (<c>SetWorldRulesIntent.NightSkip</c>) and settable
+    /// by the operator (<c>night-skip</c> switch). Old saves deserialize without the field and read
+    /// <see cref="NightSkipRule.All"/>.</summary>
+    public NightSkipRule NightSkip { get; set; } = NightSkipRule.All;
+
     /// <summary>The mode a player effectively plays (#1121): the world's <see cref="GameMode"/> unless the
     /// world admin gave them a per-player override. Every mode-derived rule below has a <c>…For</c> twin
     /// taking the player's override, so one family world can mix survival and creative players.</summary>
@@ -430,6 +441,9 @@ public sealed class GameRules
     /// <summary>Per-player twin of <see cref="HungerEnabled"/> (#1121).</summary>
     public bool HungerEnabledFor(PlayerModeOverride over)
         => ModeFor(over) != GameMode.Creative && HungerConsumption != HungerConsumption.Off;
+
+    /// <summary>Whether this player loses health on an empty stomach (<see cref="HungerHurts"/>).</summary>
+    public bool StarvesFor(PlayerModeOverride over) => HungerEnabledFor(over) && HungerHurts;
 
     /// <summary>Hunger lost per second outside the ship, derived from the configured tier. Softened and tiered
     /// after Severin playtest #2 (nearly starved twice in the first minutes): at Normal a full bar now lasts

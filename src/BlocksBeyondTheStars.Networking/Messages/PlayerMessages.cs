@@ -135,6 +135,10 @@ public sealed class SetSeatedIntent
     /// down. Sent with <see cref="Active"/> false, so an older server reads it as "stands up", which changes nothing there.
     /// The next message without this flag gets the player up again.</summary>
     public bool Lying { get; set; }
+
+    /// <summary>#4848: together with <see cref="Lying"/>, the player chose "Sleep until morning". An older server ignores it and
+    /// the player just lies down. The wish ends with the next message of this kind.</summary>
+    public bool UntilMorning { get; set; }
 }
 
 public sealed class PlayerStateUpdate
@@ -268,6 +272,11 @@ public sealed class PlayerStateUpdate
     /// <summary>#2564: changes with every blow the server records on this player (0 = none yet this session), so the
     /// client can tell a fresh hit from a repeated report of an old one.</summary>
     public int LastHitSeq { get; set; }
+
+    /// <summary>#4847: all health lost since the last update was taken by an empty stomach — no blow, fall, fire, cold or bad air
+    /// among it. The client then lets the player cry out only now and then. New field on an existing contractless
+    /// MessagePack message: an older client ignores it, an older server leaves it false.</summary>
+    public bool HurtByHungerOnly { get; set; }
 }
 
 /// <summary>Authoritative state of another player, for rendering them (avatar + nameplate).</summary>

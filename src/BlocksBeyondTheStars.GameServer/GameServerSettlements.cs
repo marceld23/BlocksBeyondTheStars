@@ -70,6 +70,9 @@ public sealed partial class GameServer
     /// <summary>Test seam: the settlement tiers on this world, in stamp order.</summary>
     public IReadOnlyList<string> SettlementTiersForTest => _settlements.Select(s => s.Tier).ToList();
 
+    /// <summary>Test seam (#4837): the settlements of the active world themselves.</summary>
+    internal List<SettlementInstance> SettlementListForTest => _settlements;
+
     /// <summary>Per-settlement world-space bounds + flags — test seam for placement/collision checks.</summary>
     public IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ, bool Ruined, bool OnIsland)> SettlementsForTest
         => _settlements.Select(s => (s.Min.X, s.Min.Z, s.Max.X, s.Max.Z, s.Ruined, s.OnIsland)).ToList();
@@ -1987,10 +1990,11 @@ public sealed partial class GameServer
     };
 
     /// <summary>The settlement a board mission id belongs to (its <c>settle_&lt;hash&gt;_</c> prefix — the body-aware one,
-    /// or the old name-only one of a job held from before #2693), or null.</summary>
-    private SettlementInstance? SettlementForBoardMission(string missionId)
+    /// or the old name-only one of a job held from before #2693), or null. Looked for on the active world, or in
+    /// <paramref name="among"/>.</summary>
+    private SettlementInstance? SettlementForBoardMission(string missionId, IEnumerable<SettlementInstance>? among = null)
     {
-        foreach (var s in _settlements)
+        foreach (var s in among ?? _settlements)
         {
             if (string.IsNullOrEmpty(s.Name))
             {

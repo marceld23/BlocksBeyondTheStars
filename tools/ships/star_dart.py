@@ -1,4 +1,4 @@
-"""Writes the hull of the Star Dart, the small jet with an open cockpit (#4783).
+"""Writes the hull of the Guard Fighter (star_dart), the small jet with an open cockpit (#4783).
 
     uv run --no-project python tools/ships/star_dart.py            # writes data/ship_layouts/ship_star_dart.json
     uv run --no-project python tools/ships/star_dart.py --check    # changes nothing, fails when the file is out of date

@@ -496,8 +496,8 @@
   },
   {
     "key": "laser_pistol", "nameKey": "blueprint.laser_pistol.name", "descriptionKey": "blueprint.laser_pistol.desc",
-    "category": "Weapon", "prerequisites": [ "gauss_pistol" ], "knowledgeCost": 65,
-    "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "titanium_plate", "count": 6 }, { "item": "cable", "count": 5 } ]
+    "category": "Weapon", "prerequisites": [ "gauss_pistol" ], "knowledgeCost": 45,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "titanium_plate", "count": 3 }, { "item": "cable", "count": 4 } ]
   },
   {
     "key": "plasma_blaster", "nameKey": "blueprint.plasma_blaster.name", "descriptionKey": "blueprint.plasma_blaster.desc",

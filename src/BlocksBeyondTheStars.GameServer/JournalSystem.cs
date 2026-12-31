@@ -73,6 +73,11 @@ internal interface IJournalHost : IServerHost
 
     string StepStartKey(PlayerSession s, GameServer.CompiledStep step);
 
+    string StepHintKey(PlayerSession s, GameServer.CompiledStep step);
+
+    /// <summary>#4839: the locale key of what a running course waits for; empty while it has an open step.</summary>
+    string CourseNeedKey(PlayerSession s, GameServer.CompiledChapter ch);
+
     // The objective chip (GameServerShipAi.cs)
     IEnumerable<GameServer.VegaChip> ChipCandidates(PlayerSession session, bool tutorialActive);
 }
@@ -146,6 +151,7 @@ internal sealed class JournalSystem
 
         s.Story.JournalPushedAt = _host.Uptime;
         var states = BuildStoryPackStates(s);
+        OlderClientTexts.Fit(s, states);
         byte[] statesKey = StatesComparisonBytes(states);
         if (force || s.Story.JournalStatesSent is null || !statesKey.AsSpan().SequenceEqual(s.Story.JournalStatesSent))
         {
@@ -154,6 +160,7 @@ internal sealed class JournalSystem
         }
 
         var objectives = BuildObjectiveList(s);
+        OlderClientTexts.Fit(s, objectives);
         byte[] objectivesKey = NetCodec.Encode(objectives);
         if (force || s.Story.JournalObjectivesSent is null || !objectivesKey.AsSpan().SequenceEqual(s.Story.JournalObjectivesSent))
         {
@@ -355,10 +362,18 @@ internal sealed class JournalSystem
             State = state,
             Optional = ch.Optional,
             Skippable = ch.Def.Skippable ?? true,
-            RequiresKeys = state == StoryChapterStates.Locked ? RequirementKeys(s, ch.Requires) : Array.Empty<string>(),
+            RequiresKeys = NeedKeysOf(s, ch, state),
             NothingLeft = state != StoryChapterStates.Locked && _host.ChapterSpentFor(s, ch), // #2500: no Replay / Start, "nothing left"
         };
     }
+
+    /// <summary>What a locked course needs, or (#4839) a started one that waits.</summary>
+    private string[] NeedKeysOf(PlayerSession s, GameServer.CompiledChapter ch, string state) => state switch
+    {
+        StoryChapterStates.Locked => RequirementKeys(s, ch.Requires),
+        StoryChapterStates.Active when ch.Optional && _host.CourseNeedKey(s, ch) is { Length: > 0 } key => new[] { key },
+        _ => Array.Empty<string>(),
+    };
 
     /// <summary>Locale keys naming what a condition still needs for this player — the title of a chapter not yet done, the
     /// name of a blueprint not yet owned. Atoms under a <c>not:</c> and the ones nobody can name (steps, world facts) are left
@@ -452,6 +467,7 @@ internal sealed class JournalSystem
                     ChapterId = ch.Id,
                     ChipKey = _host.StepChipKey(s, step),
                     StartKey = _host.StepStartKey(s, step),
+                    HintKey = _host.StepHintKey(s, step),
                     MoreGuide = step.Def.Explain?.MoreGuide ?? string.Empty,
                     Tier = step.Tier,
                     Progress = progress,

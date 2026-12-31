@@ -141,7 +141,7 @@ public sealed partial class GameServer
         // Acid eats through a suit, embers scorch it, meteorite grit shreds it. All three are survivable
         // and readable: the suit buffer goes first, health only once it's gone. #2063: acid bites by its PRECIPITATION,
         // not by the event's name — a storm that rains acid (a type's `precipitation`, the toxic storm) burns like acid rain.
-        string precip = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, p.Position));
+        string precip = PrecipitationFor(state, CurrentTemperature(state, p.Position));
         float bite = precip == "acid" ? (state == "toxic_storm" ? 1.3f : 1.0f)
             : state switch
             {
@@ -182,7 +182,7 @@ public sealed partial class GameServer
 
         var at = new Vector3f(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f);
         var (state, intensity) = BiomeWeatherAt(at);
-        string precip = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, at));
+        string precip = PrecipitationFor(state, CurrentTemperature(state, at));
         double factor = precip switch
         {
             "rain" => 1.0 + 0.9 * intensity,     // a downpour nearly halves the wait
@@ -276,26 +276,14 @@ public sealed partial class GameServer
     /// <summary>Snow only settles while snow is genuinely falling on this world.</summary>
     private bool ShouldAccumulateSnow()
     {
-        if (_planetWeatherMode != "dynamic" || _weatherIntensity < DepositMinIntensity)
-        {
-            return false;
-        }
-
-        if (ActiveWorldHasHemispheres)
-        {
-            return SnowFallsNearAnyPlayer(); // #3994: a northern winter may snow while the south has summer
-        }
-
-        string precip = PrecipitationFor(_weatherState, CurrentTemperature(_weatherState, _dayFraction));
-        return precip is "snow" && CurrentTemperature(_weatherState, _dayFraction) <= 1f;
+        return _planetWeatherMode == "dynamic" && _weatherIntensity >= DepositMinIntensity && SnowFallsNearAnyPlayer();
     }
 
-    private void AccumulateDeposits(WeatherDepositKind kind)
+    private void AccumulateDeposits(WeatherDepositKind kind, bool force = false)
     {
         MakeRoomForDeposits(kind, MaxDepositsPerWorld - DepositsPerPass);
         int budget = Math.Min(DepositsPerPass, MaxDepositsPerWorld - kind.Cells.Count);
         int placed = 0;
-        bool byLatitude = !kind.Sand && ActiveWorldHasHemispheres; // #3994
         foreach (var session in JoinedInActiveWorld())
         {
             if (placed >= budget)
@@ -304,8 +292,7 @@ public sealed partial class GameServer
             }
 
             var p = session.State;
-            if (p.InEva || p.AboardShip || (byLatitude && !SnowFallsAtLatitude(p.Position.Z))
-                || (kind.Sand && !SandstormAt(session)))
+            if (p.InEva || p.AboardShip || (!force && !(kind.Sand ? SandstormAt(session) : SnowFallsAt(p.Position.X, p.Position.Z))))
             {
                 continue;
             }
@@ -545,14 +532,14 @@ public sealed partial class GameServer
             return;
         }
 
-        bool byLatitude = ActiveWorldHasHemispheres; // #3994: each drift thaws by its own hemisphere's season
-        bool warm = !byLatitude && CurrentTemperature(_weatherState, _dayFraction) > 2f;
-        if (!byLatitude && !warm && !force)
+        if (force)
         {
-            return; // still freezing — the snow stays
+            ClearDeposits(kind, _ => true, force: true);
         }
-
-        ClearDeposits(kind, key => byLatitude ? ReferenceTemperatureAtLatitude(key.Z) > 2f : warm, force);
+        else if (ThawingDrifts() is { } thaws)
+        {
+            ClearDeposits(kind, thaws, force: false, held: cell => !thaws(cell)); // where it freezes again, the snow stays
+        }
     }
 
     /// <summary>One clearing pass: ages every deposit <paramref name="ages"/> says yes to, loaded or not, and takes away those
@@ -633,7 +620,7 @@ public sealed partial class GameServer
     public void MeltWeatherSnowForTest() => MeltSnow(SnowDeposits(), force: true);
 
     /// <summary>Test seam: one settling pass, as in a snowfall.</summary>
-    internal void AccumulateSnowForTest() => AccumulateDeposits(SnowDeposits());
+    internal void AccumulateSnowForTest() => AccumulateDeposits(SnowDeposits(), force: true);
 
     /// <summary>Test seam: makes room in the drift table down to <paramref name="keep"/> entries, as at the limit.</summary>
     internal void MakeRoomForSnowForTest(int keep) => MakeRoomForDeposits(SnowDeposits(), keep);

@@ -17,6 +17,17 @@ public sealed class StoryState
     /// <summary>The active pack id this state belongs to (e.g. "vega_protocol").</summary>
     public string StoryId { get; set; } = string.Empty;
 
+    /// <summary>#4830: some player of this world has started the story track. Until then destroyed machines, delivered
+    /// missions and newly mapped systems add nothing. A fact of the world: it stays when that player leaves.</summary>
+    public bool Begun { get; set; }
+
+    /// <summary>#4835: Hard Survival in a world with the new pace counts every second destroyed machine — one waits for its
+    /// second.</summary>
+    public bool HalfKill { get; set; }
+
+    /// <summary>#4835: destroyed machines that added nothing because of that rule. Only the Journal's number reads it.</summary>
+    public int HalvedKills { get; set; }
+
     /// <summary>Net fragments found across the save (the primary story driver).</summary>
     public int FragmentsFound { get; set; }
 

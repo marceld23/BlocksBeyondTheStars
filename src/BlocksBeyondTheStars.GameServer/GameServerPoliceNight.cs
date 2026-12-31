@@ -39,7 +39,7 @@ public sealed partial class GameServer : IPoliceNightHost
 
     long IPoliceNightHost.WorldSeed => _meta.Seed;
 
-    double IPoliceNightHost.SystemSeconds => _systemTimeDays * SystemDaySeconds;
+    double IPoliceNightHost.CalendarSeconds => LocalCalendarSeconds;
 
     double IPoliceNightHost.DayLength => _dayLength;
 

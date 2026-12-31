@@ -299,7 +299,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
             if (Game.Oxygen <= 0.5f) { return "ui.hud.dmg_suffocate"; }
-            if (Game.Hunger <= 0.5f) { return "ui.hud.dmg_starve"; }
+            if (Game.Hunger <= 0.5f && HungerView.EmptyStomachHurts(Game.Rules)) { return "ui.hud.dmg_starve"; }
             // The exposure meter is full (2026-09, Titas): the cold or the heat itself is doing the damage.
             if (Game.ExposureActive && Game.Exposure >= 0.999f)
             {

@@ -537,6 +537,7 @@ public sealed partial class GameServer
             // Born after ship-as-object: no stamped hulls can exist in this save, so the legacy
             // stamp-residue cleanup (#870) must never touch it.
             CreatedWithShipObjects = true,
+            PacingVersion = WorldMetadata.CurrentPacingVersion, // only a world born with it has the new pace
         };
     }
 
@@ -2072,9 +2073,9 @@ public sealed partial class GameServer
                     TryAutoEatRation(session); // suit auto-feeds a stored ration before starvation
                 }
 
-                if (p.Hunger <= 0f)
+                if (p.Hunger <= 0f && Rules.HungerHurts)
                 {
-                    DamagePlayer(p, (float)(dt * 3));
+                    DamagePlayer(p, (float)(dt * 3), hunger: true);
                 }
             }
 
@@ -6082,6 +6083,7 @@ public sealed partial class GameServer
         }
 
         SendPlayerState(target); // CanFly follows the override
+        LessonsFollowTheMode(target); // #4837
         string modeName = Rules.ModeFor(over.Value).ToString();
         Send(target, new ServerMessage
         {
@@ -6667,6 +6669,7 @@ public sealed partial class GameServer
             LastHitFromZ = session.Sync.LastHitFrom.Z,
             LastHitEntityId = session.Sync.LastHitEntityId,
             LastHitSeq = session.Sync.LastHitSeq,
+            HurtByHungerOnly = session.Sync.TakeHurtByHungerOnly(), // #4847
         });
     }
 
@@ -6916,6 +6919,7 @@ public sealed partial class GameServer
             KeepShipOnDeath = r.KeepShipOnDeath,
             OxygenEnabled = r.OxygenEnabledFor(over),
             OxygenDrainPerSecond = r.OxygenEnabledFor(over) ? r.OxygenDrainPerSecond : 0f, // #4535
+            Hunger = !r.HungerEnabledFor(over) ? HungerRule.Off : r.HungerHurts ? HungerRule.On : HungerRule.Harmless,
             AdminCheatsActive = r.CheatsAllowed,
             CreatureAbundance = r.CreatureAbundance.ToString(),
             PlanetEnemies = r.PlanetEnemies.ToString(),
@@ -6939,6 +6943,7 @@ public sealed partial class GameServer
             BaseVisitors = r.BaseVisitors,
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
             Incidents = r.Incidents.ToString(), // #4152: "Off" / "Rare" / "Normal" (empty = a server without the rule)
+            NightSkip = r.NightSkip.ToString(), // #4848 (empty = a server without the rule)
             TutorialPolicy = r.TutorialPolicy.ToString(), // #2466
             Festivals = r.Festivals ? "On" : "Off", // #3001 (empty = a server without festivals)
             FestivalPick = r.FestivalPick ?? string.Empty,
@@ -7047,6 +7052,7 @@ public sealed partial class GameServer
         }
 
         ApplyIncidentRuleIntent(intent.Incidents); // #4152: "Off"/"Rare"/"Normal" — live: the next due roll reads it
+        ApplyNightSkipRule(intent.NightSkip); // #4848: how many must lie down to skip the night
         ApplyFestivalRuleIntent(intent); // #3001: the festivals switch and the manual pick
 
         bool tutorialPolicyChanged = false;

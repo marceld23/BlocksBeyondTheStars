@@ -114,7 +114,7 @@ public sealed class VegaChapterLeadsTests : IDisposable
     /// or kills) — on a world with machines, where the score is milestones × 2.</summary>
     private void AdvanceTo(SvGameServer server, int beat)
     {
-        int threshold = Vega.Beats[beat].Threshold;
+        int threshold = Vega.ForPace(true).Beats[beat].Threshold;
         int target = (threshold + 1) / 2;
         int missing = target - server.StorySnapshot.Milestones;
         if (missing > 0)
@@ -335,7 +335,7 @@ public sealed class VegaChapterLeadsTests : IDisposable
         var admin = Join(server, 1, "Admin");
         admin.State.Role = PlayerRole.WorldAdmin;
 
-        server.AdminAdvanceStory(50); // raw 100 → 124 on a peaceful world: B8 (104) is revealed, B9 (126) is not
+        server.AdminAdvanceStory(50); // raw 100 → 124 on a peaceful world: B8 (108) is revealed, B9 (128) is not
         Assert.Equal(9, server.StorySnapshot.BeatsRevealed);
         Assert.Equal(124, server.StoryProgressShownForTest);
         Assert.Equal(124, server.StoryStateForTest("Admin")!.Progress); // the meter reads the same wrapper
@@ -344,8 +344,8 @@ public sealed class VegaChapterLeadsTests : IDisposable
         Deliver(server, admin, new SetWorldRulesIntent { PlanetEnemies = "Normal" });
         Assert.Equal(1f, server.StoryScaleForTest, 4);
         Assert.Equal(9, server.StorySnapshot.BeatsRevealed);
-        Assert.Equal(104, server.StoryProgressShownForTest);
-        Assert.Equal(104, server.StoryStateForTest("Admin")!.Progress);
+        Assert.Equal(108, server.StoryProgressShownForTest);
+        Assert.Equal(108, server.StoryStateForTest("Admin")!.Progress);
 
         // …and off again: the factor is back at once.
         Deliver(server, admin, new SetWorldRulesIntent { PlanetEnemies = "Off" });
@@ -840,7 +840,9 @@ public sealed class VegaChapterLeadsTests : IDisposable
         Assert.All(workshop, m => Assert.False(m.CountsForStory, m.Id));
         var cables = _content.Missions["supply_cables"]; // #2491: the repeatable board job feeds no story either
         Assert.False(cables.CountsForStory);
-        Assert.All(_content.Missions.Values.Except(workshop).Where(m => m != cables), m => Assert.True(m.CountsForStory, m.Id));
+        var firstIron = _content.Missions["first_iron"]; // #4837: the tutorial sends every new player there
+        Assert.False(firstIron.CountsForStory);
+        Assert.All(_content.Missions.Values.Except(workshop).Where(m => m != cables && m != firstIron), m => Assert.True(m.CountsForStory, m.Id));
 
         var (server, _) = World("workshop", TutorialOff);
         var p = Join(server, 1, "Builder");

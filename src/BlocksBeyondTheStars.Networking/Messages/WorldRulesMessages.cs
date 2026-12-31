@@ -3,6 +3,19 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 namespace BlocksBeyondTheStars.Networking.Messages;
 
+/// <summary>The words of <see cref="ServerRules.Hunger"/>.</summary>
+public static class HungerRule
+{
+    /// <summary>An empty stomach costs health.</summary>
+    public const string On = "On";
+
+    /// <summary>The food bar runs down, but nothing happens at zero (an Adventure world).</summary>
+    public const string Harmless = "Harmless";
+
+    /// <summary>Nobody gets hungry; the bar stays full.</summary>
+    public const string Off = "Off";
+}
+
 /// <summary>
 /// The active world rule set, sent to a client right after it joins so it can show the
 /// server's mode/rules and explain when an action is blocked by them.
@@ -28,6 +41,10 @@ public sealed class ServerRules
     /// <summary>#4535: how much oxygen a body on foot uses per second in this world, before gear and parts — the Body page tells
     /// from it how long a full tank lasts. 0 from a server that predates it, or where nobody breathes from the tank.</summary>
     public float OxygenDrainPerSecond { get; set; }
+
+    /// <summary>What the food bar means for the receiver, a word of <see cref="HungerRule"/>: "On", "Harmless" or "Off".
+    /// EMPTY from a server that predates it: the client then goes by "On".</summary>
+    public string Hunger { get; set; } = string.Empty;
 
     public bool AdminCheatsActive { get; set; }
 
@@ -110,6 +127,10 @@ public sealed class ServerRules
     /// <summary>"Incidents" world option (#4152, the random mini events): "Off", "Rare" or "Normal". EMPTY from a server that
     /// predates the rule — the client then hides the world-options row.</summary>
     public string Incidents { get; set; } = string.Empty;
+
+    /// <summary>"Sleep until morning" world option (#4848): "Off", "One", "Two", "Three" or "All" — how many players must choose
+    /// it in a bed. EMPTY from a server that predates the rule — the client then hides the world-options row and the choice.</summary>
+    public string NightSkip { get; set; } = string.Empty;
 
     /// <summary>The world's tutorial rule (#2466): "Auto", "OptIn", "Off" or "Courses" (#2498, "Short courses only" — an older
     /// client does not know the word and hides the row). EMPTY from a server that predates it.</summary>
@@ -229,6 +250,9 @@ public sealed class SetWorldRulesIntent
 
     /// <summary>The incidents rule (#4152): "Off"/"Rare"/"Normal" to set it, empty to leave unchanged.</summary>
     public string Incidents { get; set; } = string.Empty;
+
+    /// <summary>The "Sleep until morning" rule (#4848): "Off"/"One"/"Two"/"Three"/"All" to set it, empty to leave unchanged.</summary>
+    public string NightSkip { get; set; } = string.Empty;
 
     /// <summary>The tutorial rule (#2466): "Auto"/"OptIn"/"Off"/"Courses" (#2498) to set it, empty to leave unchanged.</summary>
     public string TutorialPolicy { get; set; } = string.Empty;

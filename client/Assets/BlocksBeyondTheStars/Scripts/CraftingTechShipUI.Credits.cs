@@ -27,8 +27,9 @@ namespace BlocksBeyondTheStars.Client
         private string WalletUnit => L(CreditsText.UnitKey);
 
         /// <summary>The balance in the title row, right before Pause (<paramref name="rightEdge"/> = its left edge): the credit
-        /// token, "Credits" and the amount. The title "Ship Interface" ends at x 640, Pause starts at x 1438 — the pill sits in
-        /// the free space between them at 1920×1080 (the menu is laid out in that reference space and scaled as a whole).</summary>
+        /// token, "Credits" and the amount. The current goal (#4839, <see cref="MenuGoalLine"/>) ends at x 1106, Pause starts at
+        /// x 1438 — the pill sits in the free space between them at 1920×1080 (the menu is laid out in that reference space and
+        /// scaled as a whole).</summary>
         private void AddCreditsBalance(Transform p, float rightEdge)
         {
             float x = rightEdge - WalletPillGap - WalletPillW;

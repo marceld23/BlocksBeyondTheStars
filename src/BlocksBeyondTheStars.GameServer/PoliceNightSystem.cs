@@ -15,9 +15,10 @@ internal interface IPoliceNightHost
 {
     long WorldSeed { get; }
 
-    /// <summary>The shared clock in seconds, and how long a day of the active world is.</summary>
-    double SystemSeconds { get; }
+    /// <summary>The shared clock in seconds plus the nights slept through on this world (#4848).</summary>
+    double CalendarSeconds { get; }
 
+    /// <summary>Seconds of one day of the active world.</summary>
     double DayLength { get; }
 
     double LocalDayFraction(Vector3f pos);
@@ -66,9 +67,9 @@ internal sealed class PoliceNightSystem
     /// <summary>The number of the night at a spot: the same from noon to noon, one more the next evening.</summary>
     internal long NightAt(Vector3f pos)
     {
-        // The shared clock counted in days of this world runs level with the local hour: their difference steps at midnight.
+        // That clock counted in days of this world runs level with the local hour: their difference steps at midnight.
         double t = _host.LocalDayFraction(pos);
-        double day = Math.Floor((_host.SystemSeconds / Math.Max(60.0, _host.DayLength)) - t + 1e-6);
+        double day = Math.Floor((_host.CalendarSeconds / Math.Max(60.0, _host.DayLength)) - t + 1e-6);
         return (long)day + (t >= 0.5 ? 1 : 0);
     }
 

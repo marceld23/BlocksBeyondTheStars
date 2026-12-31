@@ -468,6 +468,14 @@ namespace BlocksBeyondTheStars.Client
             set => SetFeature(ClientFeatures.RobotTalk1, value);
         }
 
+        /// <summary>#4839: whether this client announces <c>goals1</c> — it has the texts of the next goal. Set by the Unity
+        /// client before the join.</summary>
+        public bool ShowsNextGoal
+        {
+            get => HasFeature(ClientFeatures.Goals1);
+            set => SetFeature(ClientFeatures.Goals1, value);
+        }
+
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;
 
         private void SetFeature(string word, bool on)
@@ -588,12 +596,13 @@ namespace BlocksBeyondTheStars.Client
             string worldTextures = "", int machineCatchUpMinutes = -1, string returnToShip = "",
             string tutorialPolicy = "", string storyDensity = "", string friendlyVisitors = "",
             string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "",
-            string incidents = "", string signs = "")
+            string incidents = "", string signs = "", string nightSkip = "")
             => Send(new SetWorldRulesIntent
             {
                 Posters = posters, // #4144: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Signs = signs, // #4249: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Incidents = incidents, // #4152: "Off" | "Rare" | "Normal", empty = unchanged
+                NightSkip = nightSkip, // #4848: "Off" | "One" | "Two" | "Three" | "All", empty = unchanged
                 Festivals = festivals, // #3001: "On" | "Off", empty = unchanged
                 FestivalPick = festivalPick, // #3001: a festival key | "calendar", empty = unchanged
                 BasesPerWorld = basesPerWorld,       // #2996: -1 = unchanged
@@ -1042,8 +1051,10 @@ namespace BlocksBeyondTheStars.Client
         /// free, and answers a refusal with an <c>ActionRejected</c> whose action is <c>"seat"</c>.</summary>
         public void SendSitDown(int x, int y, int z) => Send(new SetSeatedIntent { Active = true, HasCell = true, X = x, Y = y, Z = z });
 
-        /// <summary>#4573: lies down in the bed at a cell, so the others see it; <see cref="SendSetSeated"/> (false) gets up.</summary>
-        public void SendLieDown(int x, int y, int z) => Send(new SetSeatedIntent { Lying = true, HasCell = true, X = x, Y = y, Z = z });
+        /// <summary>#4573: lies down in the bed at a cell, so the others see it; <see cref="SendSetSeated"/> (false) gets up.
+        /// #4848: <paramref name="untilMorning"/> = the player wants to sleep until morning.</summary>
+        public void SendLieDown(int x, int y, int z, bool untilMorning = false)
+            => Send(new SetSeatedIntent { Lying = true, HasCell = true, X = x, Y = y, Z = z, UntilMorning = untilMorning });
 
         public void SendSetEva(bool active) => Send(new SetEvaIntent { Active = active });
 

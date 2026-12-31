@@ -530,6 +530,47 @@ public sealed class EscortCruiserTests : IDisposable
         Assert.Null(server.SpaceBossForTest(Pilot));
     }
 
+    /// <summary>#4740/#4833: VEGA's advice after a lost fight comes once, to the pilot who lost it — alone or with a wing pilot
+    /// in the flight. A ship lost to a drone while the cruiser is far away brings no such line.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void AShipLostToTheCruiser_BringsVegasAdviceOnce_OneLostFarAwayFromIt_DoesNot(bool toCruiser, bool together)
+    {
+        const string wing = "Wing";
+        var (server, transport, pilot) = InSpace($"lost_{toCruiser}_{together}", story: true);
+        PlayerSession? other = null;
+        if (together)
+        {
+            other = server.AddLocalPlayer(wing);
+            server.EnterSpace(wing);
+            server.ShipMove(wing, 0f, 0f, 3000f);
+        }
+
+        float x = toCruiser ? 60f : EscortCruiserRules.NoticeRange * 1.5f;
+        var boss = server.SpawnEscortCruiserForTest(Pilot, at: new Vector3f(x, 0f, 0f))!;
+        boss.Boss!.Speed = 0.001f;
+        if (!toCruiser)
+        {
+            server.SpawnSpaceHostileForTest(Pilot, EnemyCatalog.SpaceDrone, CombatEntityKind.Drone, new Vector3f(12f, 0f, 0f));
+        }
+
+        var ship = pilot.Ships[pilot.ActiveShipId];
+        ship.Hull = 0.5f;
+        ship.Shield = 0f;
+        Run(server, 3.0);
+
+        Assert.False(server.InSpace(Pilot));
+        Assert.Equal(together, server.InSpace(wing));
+        Assert.Equal(toCruiser ? 1 : 0, transport.LineKeys(pilot).Count(k => k == SvGameServer.CruiserLostLine));
+        if (other is not null)
+        {
+            Assert.DoesNotContain(SvGameServer.CruiserLostLine, transport.LineKeys(other));
+        }
+    }
+
     [Fact]
     public void AGodModePilot_IsNeverHunted()
     {

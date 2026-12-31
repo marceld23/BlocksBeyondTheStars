@@ -265,6 +265,7 @@ public sealed class GuardianVariantTests : IDisposable
     private static PlayerSession AtTheCore(SvGameServer server, out Vector3i center)
     {
         var p = server.AddLocalPlayer("Pilot");
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 300 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();

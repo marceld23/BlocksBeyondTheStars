@@ -255,6 +255,10 @@ public sealed partial class GameServer
         /// <summary>The section the tick is stamping now (#3985), null when none.</summary>
         public RailSectionStamp? SectionStamp { get; set; }
 
+        /// <summary>Seconds since the sections near the players were last looked for. One per world: shared by all, a world whose
+        /// line stands already took the look away from the one that still waits for its track.</summary>
+        public double SectionClock { get; set; }
+
         /// <summary>The listed lines retired on this load (#4016): their graph goes when the rail state loads.</summary>
         public List<IntercityPlan> Retired { get; } = new();
 

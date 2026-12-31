@@ -443,7 +443,7 @@ public sealed partial class GameServer
 
             // #740: a destroyed machine buys the same breather as a player kill — a defended base is followed
             // by quiet, not by reinforcements the sentry then has to shoot again.
-            _enemySpawnTimer = System.Math.Min(_enemySpawnTimer, -EnemyKillSpawnGrace);
+            HoldEnemySpawnsAfterKill();
         }
 
         _log.Info($"{shooter} at {sentryCell.X},{sentryCell.Y},{sentryCell.Z} destroyed '{target.Name}' ({target.Id}).");

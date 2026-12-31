@@ -38,7 +38,9 @@ public sealed class VegaHungerTipTests : IDisposable
     /// few advisor seconds. Returns every VEGA line the client received.</summary>
     private List<ShipAiLine> HungryWith(string world, params string[] pocket) => LowOn(world, hunger: 10f, energy: 100f, pocket);
 
-    private List<ShipAiLine> LowOn(string world, float hunger, float energy, params string[] pocket)
+    private List<ShipAiLine> LowOn(string world, float hunger, float energy, params string[] pocket) => LowOn(world, hunger, energy, hungerHurts: true, seconds: 3, pocket);
+
+    private List<ShipAiLine> LowOn(string world, float hunger, float energy, bool hungerHurts, int seconds, string[] pocket)
     {
         using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, world));
         var link = new LoopbackLink();
@@ -62,6 +64,7 @@ public sealed class VegaHungerTipTests : IDisposable
             ViewDistanceChunks = 1,
             PlaceStarterShip = false,
         }.Lean();
+        config.Rules.HungerHurts = hungerHurts;
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
 
@@ -91,7 +94,7 @@ public sealed class VegaHungerTipTests : IDisposable
         }
 
         lines.Clear();
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < seconds; i++)
         {
             p.Hunger = hunger; // the stomach (or the suit) stays empty, nothing else goes wrong
             p.SuitEnergy = energy;
@@ -125,6 +128,19 @@ public sealed class VegaHungerTipTests : IDisposable
         // Toxic berries fill a little too — but VEGA never tells a starving child to eat them.
         var toxic = HungryWith("vh_toxic", "toxic_berries");
         Assert.Equal("vega.hint.hunger", Assert.Single(toxic, l => l.LineKey.StartsWith("vega.hint.hunger", StringComparison.Ordinal)).LineKey);
+    }
+
+    /// <summary>#4834: in an Adventure world nobody is told to eat. VEGA says once that an empty stomach does no harm.</summary>
+    [Fact]
+    public void WhereAnEmptyStomachDoesNoHarm_VegaSaysThat_AndNothingAboutStarving()
+    {
+        foreach (var (world, pocket) in new[] { ("vh_adv_meat", new[] { "creature_meat" }), ("vh_adv_empty", Array.Empty<string>()) })
+        {
+            // No warning, so it waits for its turn like every other tip: past the quiet first minute, one line per two minutes.
+            var lines = LowOn(world, hunger: 10f, energy: 100f, hungerHurts: false, seconds: 400, pocket);
+            Assert.Equal("vega.hint.hunger_harmless", Assert.Single(lines, l => l.LineKey.StartsWith("vega.hint.hunger", StringComparison.Ordinal)).LineKey);
+            Assert.DoesNotContain(lines, l => l.LineKey == "vega.hint.eat_now");
+        }
     }
 
     /// <summary>#4187: with a drink first in the pockets VEGA says "drink", not "eat" — same tip, same pacing.</summary>

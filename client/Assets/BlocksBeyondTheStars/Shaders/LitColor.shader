@@ -565,7 +565,7 @@ Shader "BlocksBeyondTheStars/LitColor"
                 col = BbtsApplyHaze(col, i.wp, 1.0); // #2393: a far creature or ship sinks into the haze like the rock behind it
                 col += BbtsScanWave(i.wp);
                 col = lerp(col, float3(1.6, 1.6, 1.7), saturate(_HitFlash));
-                return half4(col, 1);
+                return half4(BbtsValidColour(col), 1);
             }
             ENDHLSL
         }

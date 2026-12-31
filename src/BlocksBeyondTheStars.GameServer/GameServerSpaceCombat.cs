@@ -552,12 +552,18 @@ public sealed partial class GameServer
         _ship.Shield = System.Math.Min(_ship.Shield, _shipShieldMax);
     }
 
+    /// <summary>The shield as its pilot reads it (#4850). Every flight starts with the shield up
+    /// (<see cref="EnterSpace"/>), so a ship that is not flying shows it full — a fresh ship on its pad used to read
+    /// "Shield 0/55", as if it were broken. A downed wreck has none until it is repaired.</summary>
+    private float ShownShipShield(PlayerSession session)
+        => _ship.Downed || _playerInstance.ContainsKey(session.State.PlayerId) ? _ship.Shield : _shipShieldMax;
+
     private void SendShipCombatStatus(PlayerSession session)
         => Send(session, new ShipCombatStatus
         {
             Hull = _ship.Hull,
             HullMax = _shipHullMax,
-            Shield = _ship.Shield,
+            Shield = ShownShipShield(session),
             ShieldMax = _shipShieldMax,
             RadarRange = _shipRadarRange,
             Modules = _ship.Modules.ToArray(),
@@ -2230,7 +2236,7 @@ public sealed partial class GameServer
                 else if (_ship.Shield < _shipShieldMax && !(incomingSum > 0.0 && IsEvading(sim)))
                 {
                     // Out of combat: this pilot's shield recharges (not while a roll merely dodges the fire, #3753).
-                    _ship.Shield = System.Math.Min(_shipShieldMax, _ship.Shield + (float)(_shipShieldRegen * dt));
+                    RechargeShield(pilot, sim, dt);
                 }
             }
 

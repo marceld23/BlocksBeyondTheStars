@@ -284,6 +284,14 @@ public sealed class StoredStoryState
     /// <summary>The posts of the core's guard that were beaten (#4375). Absent in older blobs → empty.</summary>
     public List<string> CoreGuardsDefeated { get; set; } = new();
 
+    /// <summary>#4830: some player has started the story track. Null in older blobs: the server works it out once.</summary>
+    public bool? Begun { get; set; }
+
+    /// <summary>#4835: Hard Survival's half-counted machines. Absent in older blobs → none.</summary>
+    public bool HalfKill { get; set; }
+
+    public int HalvedKills { get; set; }
+
     /// <summary>#2460 (B05): true on the row of the save's ACTIVE pack. Every write of the active state sets it, and
     /// an admin switch clears it on the row it switched away from — so a save that holds several rows (one per pack
     /// it ever ran) restores the right one instead of whichever the database lists first. Absent in older blobs →

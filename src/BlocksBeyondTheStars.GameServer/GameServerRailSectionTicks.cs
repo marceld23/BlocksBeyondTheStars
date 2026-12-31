@@ -87,10 +87,10 @@ public sealed partial class GameServer
     private void TickRailSections(double dt, Func<IReadOnlyList<(double X, double Z, double Reach)>> players)
     {
         var ic = Intercity;
-        _railSectionClock += dt;
-        if (ic.SectionStamp is null && _railSectionClock >= IntercitySectionCheckSeconds)
+        ic.SectionClock += dt;
+        if (ic.SectionStamp is null && ic.SectionClock >= IntercitySectionCheckSeconds)
         {
-            _railSectionClock = 0;
+            ic.SectionClock = 0;
             if (NearestSectionInReach(players()) is { } near)
             {
                 ic.SectionStamp = BeginSectionStamp(near.Line, near.Section);

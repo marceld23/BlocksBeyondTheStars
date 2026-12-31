@@ -26,8 +26,10 @@ public sealed partial class GameServer
         session.Sync.LastHitSeq = session.Sync.LastHitSeq == int.MaxValue ? 1 : session.Sync.LastHitSeq + 1; // never back to 0 ("none")
 
         // #3825: the first blow that lands while no radar scanner is worn — VEGA says, once, that there is one. The
-        // scanner (#2292) shows hostiles on the compass and pings, but nothing in the game pointed to it.
-        if (!Wears(session.State, RadarScannerItem))
+        // scanner (#2292) shows hostiles on the compass and pings, but nothing in the game pointed to it. #4829: only once
+        // it is within reach — the first blow falls in the first minutes, the scanner needs an ore only a better drill breaks.
+        if (!Wears(session.State, RadarScannerItem) && !session.State.Milestones.Contains("vega:hint:" + RadarScannerHint)
+            && RadarScannerInReach(session))
         {
             ShipAiHintOnce(session, RadarScannerHint);
         }

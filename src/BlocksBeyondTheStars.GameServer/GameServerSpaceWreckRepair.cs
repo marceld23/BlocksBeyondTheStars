@@ -179,8 +179,9 @@ public sealed partial class GameServer
                 }
     }
 
-    /// <summary>The repair card of a claimable wreck: progress, the blocks still missing per kind, and the claim price.</summary>
-    private WreckRepairStatus SpaceWreckStatus(SpaceStructure s, string name)
+    /// <summary>The repair card of a claimable wreck: progress, the blocks still missing per kind, and the claim price for
+    /// <paramref name="session"/>.</summary>
+    private WreckRepairStatus SpaceWreckStatus(PlayerSession session, SpaceStructure s, string name)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var order = new List<string>();
@@ -209,7 +210,7 @@ public sealed partial class GameServer
             Claimable = remaining == 0,
             Needs = string.Join(",", order),
             NeedCounts = string.Join(",", order.Select(k => k + ":" + counts[k].ToString(CultureInfo.InvariantCulture))),
-            Price = WreckClaimPrice.Wire(s.WreckShip),
+            Price = ShownWreckPrice(session, s.WreckShip),
         };
     }
 
@@ -220,17 +221,17 @@ public sealed partial class GameServer
     /// is shown that wreck's card — two players repairing together both see the progress.</summary>
     private void RefreshSpaceWreckCards(SpaceInstance instance, SpaceStructure s, PlayerSession? actor)
     {
-        var status = SpaceWreckStatus(s, SpaceWreckName(instance, s.Id));
+        string name = SpaceWreckName(instance, s.Id);
         if (actor is not null)
         {
-            Send(actor, status);
+            Send(actor, SpaceWreckStatus(actor, s, name));
         }
 
         foreach (var (pid, wreckId) in instance.WreckCards)
         {
             if (wreckId == s.Id && pid != actor?.State.PlayerId && FindSessionByPlayerId(pid) is { } other)
             {
-                Send(other, status);
+                Send(other, SpaceWreckStatus(other, s, name));
             }
         }
     }
@@ -283,7 +284,7 @@ public sealed partial class GameServer
         }
 
         instance.WreckCards[playerId] = nearest;
-        Send(session, SpaceWreckStatus(instance.Structures[nearest], SpaceWreckName(instance, nearest)));
+        Send(session, SpaceWreckStatus(session, instance.Structures[nearest], SpaceWreckName(instance, nearest)));
     }
 
     /// <summary>The spacewalk's place path on a claimable wreck: the block that belongs in an empty cell of the intact hull
@@ -408,7 +409,7 @@ public sealed partial class GameServer
         }
 
         var (s, wreck) = target;
-        var status = SpaceWreckStatus(s, wreck.Name);
+        var status = SpaceWreckStatus(session, s, wreck.Name);
         if (status.Remaining > 0)
         {
             Reject(session, "wreck_claim", "@srv.wreck.incomplete");

@@ -68,7 +68,7 @@ public sealed class PoliceNightTests : IDisposable
 
         public long WorldSeed => 7;
 
-        public double SystemSeconds => Days * DayLength;
+        public double CalendarSeconds => Days * DayLength;
 
         public double DayLength => 1200;
 

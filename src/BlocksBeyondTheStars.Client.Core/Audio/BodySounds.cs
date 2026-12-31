@@ -30,7 +30,8 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>What the body layer reads each frame (#3240).</summary>
     public readonly struct BodyInput
     {
-        public BodyInput(float dt, bool active, float healthFraction, float oxygen, bool headUnderWater, bool running, bool jetpacking, bool hardLanding)
+        public BodyInput(float dt, bool active, float healthFraction, float oxygen, bool headUnderWater, bool running, bool jetpacking, bool hardLanding,
+            StomachInput stomach = default)
         {
             Dt = dt;
             Active = active;
@@ -40,6 +41,7 @@ namespace BlocksBeyondTheStars.Client
             Running = running;
             Jetpacking = jetpacking;
             HardLanding = hardLanding;
+            Stomach = stomach;
         }
 
         public float Dt { get; }
@@ -64,13 +66,17 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A hard landing (<see cref="LandingTier.Heavy"/>) happened this frame.</summary>
         public bool HardLanding { get; }
+
+        /// <summary>The food bar and what it means in this world (#4847).</summary>
+        public StomachInput Stomach { get; }
     }
 
     /// <summary>
     /// A subtle body layer (#3240; maintainer decision: only light — never scary, never constant). A calm exhale after a
     /// run of more than <see cref="RunSeconds"/>, a jetpack burn of more than <see cref="BurnSeconds"/> or a hard landing,
     /// never more often than every <see cref="ExhaleGapSeconds"/>; quicker soft breaths while the oxygen is low, in addition
-    /// to the HUD's O₂ beeps; and a soft, slow heartbeat that fades in while the health is low. All of it stops at once when
+    /// to the HUD's O₂ beeps; a soft, slow heartbeat that fades in while the health is low; and a growling stomach
+    /// (<see cref="StomachGrowls"/>, #4847) while the food bar is low. All of it stops at once when
     /// the player is dead, respawning, in a menu or a cutscene, and no breath plays while the head is under water. One cue
     /// per frame at most — a second one due in the same frame waits for the next. Unity-free so the rules are unit-tested.
     /// </summary>
@@ -124,6 +130,7 @@ namespace BlocksBeyondTheStars.Client
         private const float BreathPitchSpread = 0.03f;
 
         private readonly Random _rng;
+        private readonly StomachGrowls _stomach;
         private float _sinceExhale = ExhaleGapSeconds;
         private float _exhaleIn = -1f; // >= 0 while an exhale is pending
         private float _runFor;
@@ -136,6 +143,7 @@ namespace BlocksBeyondTheStars.Client
         public BodySounds(Random rng)
         {
             _rng = rng ?? throw new ArgumentNullException(nameof(rng));
+            _stomach = new StomachGrowls(rng);
         }
 
         /// <summary>The heartbeat's current fade (0..1).</summary>
@@ -162,10 +170,17 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var exhale = TickExhale(dt, input.HeadUnderWater);
-            return !exhale.IsNone ? exhale : TickQuickBreath(dt, input);
+            if (!exhale.IsNone)
+            {
+                return exhale;
+            }
+
+            var quick = TickQuickBreath(dt, input);
+            return !quick.IsNone ? quick : _stomach.Tick(dt, input.Stomach, airAlarm: input.Oxygen <= LowOxygen);
         }
 
-        /// <summary>Everything stops: no pending exhale, no counted run or burn, the heart faded out.</summary>
+        /// <summary>Everything stops: no pending exhale, no counted run or burn, the heart faded out. The stomach only stands
+        /// still and keeps its pause, or every closed menu would be answered with a growl.</summary>
         public void Reset()
         {
             _exhaleIn = -1f;

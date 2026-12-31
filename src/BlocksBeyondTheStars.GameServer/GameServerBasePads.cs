@@ -331,9 +331,9 @@ public sealed partial class GameServer
             return "@srv.basepad.gone";
         }
 
-        if (pad.IsCity && !KnowsSpaceport(session, pad))
+        if (pad.IsCity && !KnowsSpaceport(session, pad) && !FliesOverField(session, pad))
         {
-            return "@srv.cityport.unknown"; // #4191: only a player who has been to the city lands on its fields
+            return UnknownPortText; // #4191: only a player who has been to the city, or is right over it, lands on its fields
         }
 
         if (!MayLandOnBasePad(pad, me))

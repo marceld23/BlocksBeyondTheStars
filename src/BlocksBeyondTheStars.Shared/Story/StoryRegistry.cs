@@ -149,16 +149,16 @@ public static class StoryRegistry
         {
             // #2474: the beats that open no chapter carry their beat card (the chapter openers play at their beat).
             Beat(0,  "Systems online",        0,   0),
-            Beat(1,  "A familiar signature",  6,   1, "b01"),
-            Beat(2,  "The Service",           14,  1),
-            Beat(3,  "Not scattered — erased", 24, 1, "b03"),
-            Beat(4,  "Ours, once",            36,  1, "b04"),
-            Beat(5,  "The Guardian",          50,  1),
-            Beat(6,  "The verdict",           66,  1),
-            Beat(7,  "Her stand",             84,  1, "b07"),
-            Beat(8,  "The thought-arcs",      104, 1, "b08"),
-            Beat(9,  "What you are",          126, 1),  // the clone reveal
-            Beat(10, "Many minds",            150, 1, "b10"),
+            Beat(1,  "A familiar signature",  6,   1, "b01", newThreshold: 8),
+            Beat(2,  "The Service",           14,  1, newThreshold: 20),
+            Beat(3,  "Not scattered — erased", 24, 1, "b03", newThreshold: 34),
+            Beat(4,  "Ours, once",            36,  1, "b04", newThreshold: 48),
+            Beat(5,  "The Guardian",          50,  1, newThreshold: 60, waitsFor: GuardianGate),
+            Beat(6,  "The verdict",           66,  1, newThreshold: 74),
+            Beat(7,  "Her stand",             84,  1, "b07", newThreshold: 90),
+            Beat(8,  "The thought-arcs",      104, 1, "b08", newThreshold: 108),
+            Beat(9,  "What you are",          126, 1, newThreshold: 128),  // the clone reveal
+            Beat(10, "Many minds",            150, 1, "b10", newThreshold: 151),
             Beat(11, "It still sleeps",       176, 1),  // locates the dormant Guardian system
             Beat(12, "The choice",            204, 1),  // finale opens
         },
@@ -245,13 +245,27 @@ public static class StoryRegistry
         Leads = (leads ?? Array.Empty<string>()).Select(t => new StoryLead { Type = t }).ToList(),
     };
 
-    private static StoryBeat Beat(int index, string title, int threshold, int knowledge, string cutscene = "") => new()
+    /// <summary>#4831: before "The Guardian" a world with the new pace waits for a better drill.</summary>
+    private static StoryBeatGate GuardianGate => new()
     {
-        Index = index,
-        Title = title,
-        TextKey = "story.vega.beat" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture),
-        Threshold = threshold,
-        KnowledgeReward = knowledge,
-        Cutscene = cutscene,
+        DrillTier = Content.GearRules.BetterDrillTier,
+        OrScore = 70,
+        TextKey = "story.vega.wait.tools",
+        ChipKey = "story.vega.wait.tools.obj",
+        NoSettlementsTextKey = "story.vega.wait.tools_alone",
+        NoSettlementsChipKey = "story.vega.wait.tools_alone.obj",
     };
+
+    private static StoryBeat Beat(int index, string title, int threshold, int knowledge, string cutscene = "",
+        int? newThreshold = null, StoryBeatGate? waitsFor = null) => new()
+        {
+            NewThreshold = newThreshold,
+            WaitsFor = waitsFor,
+            Index = index,
+            Title = title,
+            TextKey = "story.vega.beat" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture),
+            Threshold = threshold,
+            KnowledgeReward = knowledge,
+            Cutscene = cutscene,
+        };
 }

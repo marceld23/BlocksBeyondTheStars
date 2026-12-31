@@ -27,7 +27,7 @@ public sealed class MyWorldsLayoutTests
     {
         float cardsEnd = MyWorldsLayout.ModeCardsY + MyWorldsLayout.ModeCardH;
         Assert.True(MyWorldsLayout.ModeBoxY >= cardsEnd + MinGap, $"the mode box starts at {MyWorldsLayout.ModeBoxY}, the cards end at {cardsEnd}");
-        Assert.True(MyWorldsLayout.ModeBoxY + MyWorldsLayout.ModeBoxH + MinGap <= MyWorldsLayout.DividerY, "the Creative box runs into the divider");
+
         float hintEnd = MyWorldsLayout.ModeBoxY + MyWorldsLayout.HintInset + MyWorldsLayout.HintH;
         Assert.True(hintEnd + MinGap <= MyWorldsLayout.DividerY, $"the mode hints end at {hintEnd}, the divider is at {MyWorldsLayout.DividerY}");
     }
@@ -52,8 +52,8 @@ public sealed class MyWorldsLayoutTests
         Assert.Contains("UiKit.AddImage(pane, 32f, LanY - 14f", screen); // the divider = MyWorldsLayout.DividerY
         Assert.Equal(MyWorldsLayout.LanY - 14f, MyWorldsLayout.DividerY);
         Assert.Contains("UiKit.AddTierButton(c, MyWorldsLayout.OptionsX, MyWorldsLayout.OptionsY, MyWorldsLayout.OptionsW, MyWorldsLayout.OptionsH,", screen);
-        Assert.Contains("UiKit.AddPanel(c, x, y, w, MyWorldsLayout.ModeBoxH", screen);
-        Assert.Contains("const float x = MyWorldsLayout.Margin, y = MyWorldsLayout.ModeBoxY, w = MyWorldsLayout.ModeBoxW;", screen);
+        Assert.Contains("_modeHint = UiKit.AddText(c, MyWorldsLayout.Margin, MyWorldsLayout.ModeBoxY + MyWorldsLayout.HintInset, MyWorldsLayout.ModeBoxW,", screen);
+        Assert.Contains("MyWorldsLayout.HintH, string.Empty, 15,", screen);
         Assert.DoesNotContain("470f", screen);
     }
 }

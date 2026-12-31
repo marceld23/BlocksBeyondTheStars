@@ -616,7 +616,7 @@ public static class StoryWorldPredicates
     /// <summary>A boardable space station orbits in the player's system (the dock lesson's feasibility, #1924).</summary>
     public const string StationInSystem = "station_in_system";
 
-    /// <summary>The player's body has a settlement.</summary>
+    /// <summary>The player's body has an inhabited settlement (#4837: a ruin has no vendor and no mission board).</summary>
     public const string SettlementReachable = "settlement_reachable";
 
     /// <summary>The player's body has no breathable air (or is a player-built station deck).</summary>
@@ -640,13 +640,16 @@ public static class StoryWorldPredicates
     /// <summary>Free space flight is allowed (launch, dock, land).</summary>
     public const string FreeFlight = "free_flight";
 
-    /// <summary>Hunger drains (food matters).</summary>
+    /// <summary>Hunger drains for this player (food matters) — never in a Sandbox world.</summary>
     public const string Hunger = "hunger";
 
-    /// <summary>Oxygen drains (air matters).</summary>
+    /// <summary>#4834: hunger drains, but an empty stomach does no harm (an Adventure world).</summary>
+    public const string HungerHarmless = "hunger_harmless";
+
+    /// <summary>Oxygen drains for this player (air matters) — never in a Sandbox world.</summary>
     public const string Oxygen = "oxygen";
 
-    /// <summary>Environmental hazards are on.</summary>
+    /// <summary>Heat and cold stress the suit of this player — never in a Sandbox world.</summary>
     public const string Hazards = "hazards";
 
     /// <summary>Crafting costs nothing for this player (Creative, incl. a per-player mode override).</summary>
@@ -673,7 +676,7 @@ public static class StoryWorldPredicates
     /// <summary>A world-shared story (VEGA) is active — false on a "none" sandbox.</summary>
     public const string StoryActive = "story_active";
 
-    /// <summary>#2469: a plant whose harvest is food (berries …) grows within a short walk of the player — the berry
+    /// <summary>#2469: a plant that gives edible berries (#4837: no toxic species) grows within a short walk of the player — the berry
     /// lesson's feasibility (a bounded probe of the loaded blocks, evaluated when a step activates).</summary>
     public const string FoodPlantsNear = "food_plants_near";
 
@@ -948,6 +951,14 @@ public static class StoryWorldPredicates
     /// workshop, dropped by a Hunter or found in a crate.</summary>
     public const string HackingChipCarried = "hacking_chip_carried";
 
+    /// <summary>#4832: the player has or had a drill of titanium tier or better.</summary>
+    public const string BetterDrillOwned = "better_drill_owned";
+    /// <summary>#4832: the player carries a titanium plate, however it came (the backpack, or the hold of their active ship).</summary>
+    public const string TitaniumPlateCarried = "titanium_plate_carried";
+
+    /// <summary>#4837: the player has neither taken nor finished the starter job "First Iron" yet.</summary>
+    public const string FirstIronOpen = "first_iron_open";
+
     /// <summary>#3899: the world's rules allow a space boss (the escort cruiser) — free space flight, PvE space combat, the
     /// hostile machines in space not Off, and ship weapons that may hit them. Without them VEGA's mission "ECHO's Call" is
     /// skipped.</summary>
@@ -966,7 +977,7 @@ public static class StoryWorldPredicates
     public static readonly IReadOnlyList<string> All = new[]
     {
         StationInSystem, SettlementReachable, Airless, FragmentOnWorld, PlayerNear,
-        Enemies, SpaceEnemies, Bandits, FreeFlight, Hunger, Oxygen, Hazards, Creative, CreativeFlight,
+        Enemies, SpaceEnemies, Bandits, FreeFlight, Hunger, HungerHarmless, Oxygen, Hazards, Creative, CreativeFlight,
         InstantTravel, ReturnToShip, StarterTeleporter, BaseVisitors, SpaceStations, StoryActive,
         FoodPlantsNear, TreesNear, ShapeBlockCarried, ResearchReady, AllBlueprints, NewWorldInSystem,
         FragmentsLeft, ObservatoryReachable, DerelictReachable, Settlements, Vaults, SpaceWrecks,
@@ -983,5 +994,6 @@ public static class StoryWorldPredicates
         GuardianGiants, GuardianGiantNear, OnFoot,
         SpsTowers, SpsTowerNear, SpsTowerLitNear, SpsTowerKnown, SpsGuardPostKnown, SpsGuardAwake,
         SpsTowerLitByPlayer, HackingChipCarried, SpaceBosses, EchoFreed,
+        BetterDrillOwned, TitaniumPlateCarried, FirstIronOpen,
     };
 }

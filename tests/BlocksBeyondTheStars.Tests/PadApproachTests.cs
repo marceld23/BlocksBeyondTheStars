@@ -138,6 +138,8 @@ public sealed class PadApproachTests : IDisposable
         Assert.True(Reserve(pad).Ok);
         Assert.True(PadIn(Bea, pad).Occupied);
         _arena.Hush();
+        var away = Site(); // over a pad they would mean the pad
+        Ada.State.Position = new Vector3f(away.X, Ada.State.Position.Y, away.Z);
         _arena.Say(Ada, new LandHereIntent { X = Ada.State.Position.X, Z = Ada.State.Position.Z });
 
         Assert.Empty(_arena.Log.Errors);

@@ -117,5 +117,10 @@ public sealed class MapSymbolsTests
         var loc = TestContent.Shared;
         Assert.Contains("rocket", loc.CreateLocalizer(BlocksBeyondTheStars.Shared.Localization.GameLocale.English).Get("vega.hint.ship_far"), StringComparison.Ordinal);
         Assert.Contains("Rakete", loc.CreateLocalizer(BlocksBeyondTheStars.Shared.Localization.GameLocale.German).Get("vega.hint.ship_far"), StringComparison.Ordinal);
+        foreach (string key in new[] { "story.tutorial.b2.home.start", "story.tutorial.b2.home.hint_compass" }) // #4836: the training said "square"
+        {
+            Assert.Contains("rocket", loc.CreateLocalizer(BlocksBeyondTheStars.Shared.Localization.GameLocale.English).Get(key), StringComparison.Ordinal);
+            Assert.Contains("Rakete", loc.CreateLocalizer(BlocksBeyondTheStars.Shared.Localization.GameLocale.German).Get(key), StringComparison.Ordinal);
+        }
     }
 }

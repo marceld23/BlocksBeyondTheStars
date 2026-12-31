@@ -227,6 +227,21 @@ components, a category sidebar and blueprint state.
   ship's blueprint line (`BlueprintLine`) carries **Go to blueprint**; an item's detail shows **Needed for**
   (`ItemUses.For`, Shared: the recipes that take it — group ingredients count —, the blueprints whose
   research costs it, the modules and ships built from it), eight buttons per kind and "… and N more".
+- **Where to find it (#4845)** — the line under a missing raw ingredient and the section on an item's page
+  (`CraftingTechShipUI.Sources.cs`). The facts come from **`GameContent.Sources`** (`OreSources`, Shared), built once from
+  the existing definitions: planet veins and ground, flora, enemies' and chests' loot, space salvage, market counters. The
+  Codex reads the same source, so the two cannot disagree. `ItemSourceText` (Client.Core) picks the words (`ui.where.*`):
+  three worlds (two when it also names a tool) and three other ways under an ingredient, six worlds and every way on the
+  page; worlds that never come up by chance (`OreSources.IsSpecial`) are not named. From tool tier 2 on the lines name the
+  tool (`MiningRules.FirstToolFor`; for every liquid that is the fluid pump) and keep the other ways, for a player who has no such tool yet. A new ore or drop
+  needs no entry. Rules that code owns are shared, not copied, where that is possible: the obsidian worlds (`HoldsObsidian`,
+  asked by the generator too) and what rocks in space pay (`AsteroidRocks`, paid by the server). Any other source that code,
+  not data, places goes into the small table in `OreSources`; `OreSourcesTests` fails for a needed raw material without a
+  source. Water and salt (`IsAlsoMade`) read "craftable" and show their breakdown and their source line; the breakdown
+  shows a recipe without a blueprint (`CraftGate.BreakdownRecipe`: the item's own, else the first that needs no pumped
+  liquid, else the first), while disassembly keeps the server's first recipe. What only newer saves have (`minTerrainGeneration`)
+  says so (`ui.where.older_save`) instead of leaving a blank. When exactly one wild plant of the save gives an item, its
+  block name stands in for "plants and trees" (salt: finger coral).
 - **Inventory search and filter (#3110, #3111)** — `CraftingTechShipUI.InventoryFilter.cs`: the backpack, cargo
   hold and Sandbox catalogue pages get a search box and a "◀ category ▶" selector stepping through "All" and the
   categories present on the page (read at click time); the hold adds an order button (as stored, category, A–Z,

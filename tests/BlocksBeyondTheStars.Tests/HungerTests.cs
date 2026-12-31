@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -26,7 +27,7 @@ public sealed class HungerTests : IDisposable
         _content = TestContent.Shared;
     }
 
-    private SvGameServer Started(out SqliteWorldRepository repo)
+    private SvGameServer Started(out SqliteWorldRepository repo, bool hungerHurts = true)
     {
         repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hunger"));
         var st = new LoopbackServerTransport(new LoopbackLink());
@@ -38,6 +39,7 @@ public sealed class HungerTests : IDisposable
             AutoSaveIntervalMinutes = 9999,
             PlaceStarterShip = false,
         };
+        config.Rules.HungerHurts = hungerHurts;
         var server = new SvGameServer(config, _content, st, repo);
         server.Start();
         return server;
@@ -121,6 +123,68 @@ public sealed class HungerTests : IDisposable
             server.Tick(5.0);
             Assert.True(p.State.Health < 100f, "Empty hunger should cost health.");
         }
+    }
+
+    /// <summary>#4834: in an Adventure world the bar runs down to nothing and nothing happens.</summary>
+    [Fact]
+    public void AnEmptyStomach_DoesNoHarm_InAnAdventureWorld()
+    {
+        var server = Started(out var repo, hungerHurts: false);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Adventurer");
+            ClearStarterFood(p.State);
+            p.State.AboardShip = false;
+            p.State.Position = new Vector3f(0, 64, 0);
+            p.State.Hunger = 1f;
+            p.State.Health = 80f;
+
+            for (int i = 0; i < 6; i++)
+            {
+                p.State.Oxygen = 100f;
+                server.Tick(1.0);
+            }
+
+            Assert.Equal(0f, p.State.Hunger);
+            Assert.Equal(80f, p.State.Health);
+        }
+    }
+
+    /// <summary>#4847: the state update says when hunger alone took the health, and not when anything else did too.</summary>
+    [Fact]
+    public void TheStateUpdate_TellsHungerAloneFromHungerWithAFall()
+    {
+        var transport = new RecordingTransport();
+        using var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "hunger_cause"));
+        var config = new ServerConfig { WorldName = "hunger_cause", Seed = 99, StartPlanet = "rocky", AutoSaveIntervalMinutes = 9999, PlaceStarterShip = false };
+        var server = new SvGameServer(config, _content, transport, repo);
+        server.Start();
+        var p = server.AddLocalPlayer("Starving");
+        ClearStarterFood(p.State);
+        p.State.AboardShip = false;
+        p.State.Position = new Vector3f(0, 64, 0);
+
+        PlayerStateUpdate Next(float hunger, float otherHurt, float health = 80f)
+        {
+            p.State.Hunger = hunger;
+            p.State.Oxygen = 100f;
+            p.State.Health = health;
+            if (otherHurt > 0f)
+            {
+                server.HurtForTest("Starving", otherHurt);
+            }
+
+            transport.Sent.Clear();
+            server.Tick(1.0);
+            return transport.Sent.Select(s => s.Msg).OfType<PlayerStateUpdate>().First();
+        }
+
+        Next(100f, 0f); // whatever the start brought is told with the first update
+        Assert.False(Next(100f, 0f, health: 60f).HurtByHungerOnly); // an update goes out only when a vital moved
+        Assert.True(Next(0f, 0f).HurtByHungerOnly);
+        Assert.False(Next(0f, 4f).HurtByHungerOnly);
+        Assert.True(Next(0f, 0f).HurtByHungerOnly); // the fall is forgotten with the update that told it
+        Assert.False(Next(100f, 4f).HurtByHungerOnly);
     }
 
     [Fact]

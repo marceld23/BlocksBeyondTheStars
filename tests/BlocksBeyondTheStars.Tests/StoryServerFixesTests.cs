@@ -132,6 +132,7 @@ public sealed class StoryServerFixesTests : IDisposable
 
     private static void CompleteTheArc(SvGameServer server)
     {
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 400 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();
@@ -157,23 +158,24 @@ public sealed class StoryServerFixesTests : IDisposable
 
     // ---------------- B01: the newcomer decision is a snapshot at the top of the join ----------------
 
-    /// <summary>A world whose shared arc is past B1 (score ≥ 6) and one just under it (4–5, where the newcomer's own
+    /// <summary>A world whose shared arc is past B1 (score ≥ 8) and one just under it (6–7, where the newcomer's own
     /// join used to cross the threshold): the fresh second player gets the prologue and VEGA's lessons, not the
     /// one-line veteran skip — although the beat catch-up still pays them the beats' knowledge.</summary>
     [Theory]
-    [InlineData(3)] // milestones × weight 2 = score 6: B1 "A familiar signature" is revealed
-    [InlineData(2)] // score 4: the guest's join itself must not cross into B1 any more
+    [InlineData(4)] // milestones × weight 2 = score 8: B1 "A familiar signature" is revealed
+    [InlineData(3)] // score 6: the guest's join itself must not cross into B1 any more
     public void ANewcomerOnAProgressedWorld_GetsThePrologueAndTheTutorial(int milestones)
     {
         var server = Boot("newcomer" + milestones, out var client);
         server.AddLocalPlayer("Host");
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < milestones; i++)
         {
             server.RecordStoryMilestoneForTest();
         }
 
         int beatsBefore = server.StorySnapshot.BeatsRevealed;
-        Assert.Equal(milestones >= 3 ? 2 : 1, beatsBefore);
+        Assert.Equal(milestones >= 4 ? 2 : 1, beatsBefore);
 
         var lines = JoinOverNetwork(server, client, "Guest");
 
@@ -422,7 +424,7 @@ public sealed class StoryServerFixesTests : IDisposable
         Assert.True(SvGameServer.MissionAcceptCountsAsTrade(_content.GetMission("supply_cables")!));
         Assert.False(SvGameServer.MissionAcceptCountsAsTrade(_content.GetMission("first_iron")!));
         Assert.False(_content.GetMission("supply_cables")!.CountsForStory); // repeatable: no story points
-        Assert.True(_content.GetMission("first_iron")!.CountsForStory);
+        Assert.False(_content.GetMission("first_iron")!.CountsForStory); // #4837: the tutorial sends everyone there — a lesson
         Assert.True(string.IsNullOrEmpty(_content.GetMission("supply_cables")!.ChainId)); // a board job, not a chain step
     }
 
@@ -440,9 +442,9 @@ public sealed class StoryServerFixesTests : IDisposable
         server.StartStoryTrackForTest(op);
         Admin(server, op, "spectate", "on");
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
-            server.RecordStoryMilestoneForTest(); // score 6 → B1
+            server.RecordStoryMilestoneForTest(); // score 8 → B1
         }
 
         Assert.True(server.HasStoryMilestoneForTest("Justus", "story:vega_protocol:beat:1"));
@@ -468,6 +470,7 @@ public sealed class StoryServerFixesTests : IDisposable
             .ToList();
         Assert.Equal(2, targets.Count);
 
+        server.BeginStoryForTest(); // #4830
         // A visible fleet admin is a player: a new system mapped counts like anyone's.
         server.MarkArrivedOnBodyForTest(op, targets[0]!.Id);
         int milestones = server.StorySnapshot.Milestones;

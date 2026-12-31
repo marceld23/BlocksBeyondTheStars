@@ -101,6 +101,35 @@ public sealed class DisassemblyTests : IDisposable
         }
     }
 
+    /// <summary>#4827: the cheaper recipes open no loop — a drill gives back at most half of what it takes today, and an ingot
+    /// (three ore make two) gives nothing.</summary>
+    [Fact]
+    public void Disassemble_AfterTheCheaperRecipes_NeverGivesBackMoreThanHalf()
+    {
+        var server = Started(out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Tinker");
+            for (int i = 0; i < p.State.Inventory.SlotCount; i++)
+            {
+                p.State.Inventory.SetSlot(i, null);
+            }
+
+            p.State.Inventory.Add("titanium_drill", 1, 1);
+            server.Disassemble("Tinker", "titanium_drill");
+            Assert.Equal(0, p.State.Inventory.CountOf("titanium_drill"));
+            foreach (var input in _content.Recipes["titanium_drill"].Inputs)
+            {
+                Assert.Equal(input.Count / 2, p.State.Inventory.CountOf(input.Item));
+            }
+
+            p.State.Inventory.Add("iron_ingot", 2, 99);
+            server.Disassemble("Tinker", "iron_ingot");
+            Assert.Equal(2, p.State.Inventory.CountOf("iron_ingot"));
+            Assert.Equal(0, p.State.Inventory.CountOf("iron_ore"));
+        }
+    }
+
     [Theory]
     [InlineData("berries")]         // wash_berries (detoxifier, x2 out): every input floors to 0 at 50 % recovery
     [InlineData("mushroom_skewer")] // campfire recipe — excluded from the producer scan altogether

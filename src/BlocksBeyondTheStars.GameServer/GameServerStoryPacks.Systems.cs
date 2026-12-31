@@ -269,6 +269,7 @@ public sealed partial class GameServer
             }
 
             var best = world.Monuments
+                .Where(m => !WorldGeneration.MonumentGenerator.IsFossil(m.Archetype)) // #4841: bones carry no runes
                 .OrderBy(m => WorldConstants.WrapDistanceSquared(m.Center, s.State.Position, world.World.Circumference))
                 .FirstOrDefault();
             return best?.Center;

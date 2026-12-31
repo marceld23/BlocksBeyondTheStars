@@ -105,6 +105,24 @@ namespace BlocksBeyondTheStars.Client
             _lines.AddRange(hints);
         }
 
+        /// <summary>#4839: a step's line that can come more than once (the hint, by itself and on the Journal's button) is there only
+        /// once: a waiting copy goes, and while the line is on the screen (<paramref name="onScreen"/> = its key) no second one
+        /// is queued. Returns whether it was queued. Not for a line with an argument: there the same key can say two things.</summary>
+        public bool EnqueueOnce(VegaQueuedLine line, string? onScreen, double now)
+        {
+            if (!string.IsNullOrEmpty(line.Key))
+            {
+                Withdraw(line.Key);
+                if (string.Equals(line.Key, onScreen, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            Enqueue(line, VegaLineClass.Step, now);
+            return true;
+        }
+
         /// <summary>The situation asks for a lesson that is already waiting: it keeps its place and its wait starts over at
         /// <paramref name="now"/>. False when no lesson with this key waits (only <see cref="VegaLineClass.Lesson"/> lines count).</summary>
         public bool RefreshLesson(string? key, double now)

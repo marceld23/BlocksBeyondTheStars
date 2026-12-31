@@ -229,7 +229,7 @@ system (`BlockTextureAtlas.VariantKeys` whitelist is natural blocks only).
   interiors get the `_Sc_Indoor` fill.
 - Effects never spawn Unity `Light`s (URP additional lights are off): a flash that should light the room goes through
   the shader-global **FX lights** (`FxLights`, max 8, preset-scaled), an existing light through `FxLightBridge`.
-- Effect glow is HDR colour + bloom, but every effect must still read on Low/Potato, where the buffer is LDR: bloom
+- Effect glow is HDR colour + bloom, but every effect must still read on Potato and WebGL Low, where the buffer is LDR: bloom
   runs on every preset, but on an LDR buffer only near-white pixels cross its threshold — so a bright core plus a soft
   additive halo, never bloom alone. Large full-screen flashes honour **Reduce flashes**; camera motion honours
   **Screen shake** + **Camera motion** ([VFX.md](VFX.md)).

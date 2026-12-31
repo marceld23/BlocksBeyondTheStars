@@ -84,6 +84,41 @@ public sealed class WeaponTests : IDisposable
         Assert.Equal(0f, machete.Tool.Knockback); // every other weapon stays push-free
     }
 
+    /// <summary>#4828: one shot a second. The client reads the same item value for its trigger; the server holds a shot back
+    /// that comes sooner.</summary>
+    [Fact]
+    public void GaussPistol_FiresOnceASecond()
+    {
+        var gauss = _content.GetItem("gauss_pistol")!.Tool!;
+        Assert.Equal(1.0f, gauss.CooldownSeconds);
+
+        var server = Started(out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Gunner");
+            p.State.AboardShip = false;
+            p.State.Position = new Vector3f(0, 64, 0);
+            Equip(p.State, "gauss_pistol");
+
+            server.Tick(6.0);
+            var creature = server.Creatures.First(c => !c.IsGiant && !c.IsCompanion);
+            creature.HullMax = creature.Hull = 500f;
+            float Shoot()
+            {
+                float before = creature.Hull;
+                creature.Position = new Vector3f(0, 64, 6);
+                server.AttackEntity("Gunner", creature.Id);
+                return before - creature.Hull;
+            }
+
+            Assert.True(Shoot() > 0f);
+            server.Tick(0.7);
+            Assert.Equal(0f, Shoot()); // too soon
+            server.Tick(0.3);
+            Assert.True(Shoot() > 0f); // a second after the first
+        }
+    }
+
     [Fact]
     public void RangedWeapon_HitsBeyondMeleeReach_ButMeleeCannot()
     {

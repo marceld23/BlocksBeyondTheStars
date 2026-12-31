@@ -88,6 +88,10 @@ removes a base that stands). `rules.baseYieldPercent` sets how fast base cores a
 builder (CLI `--base-yield 0|50|100|200` — Off / Half / Normal (default) / Double, the same steps as in-game). The yield is computed from the wall clock when a store is read, so it costs nothing while nobody plays. World admins
 change both in-game under the world rules.
 
+**Sleep until morning (#4848).** `rules.nightSkip` says how many players must choose it in a bed before the night of their
+world is skipped (CLI `--night-skip off|1|2|3|all`; world admins change it in-game under the world rules; default `all` =
+everybody on foot on that world). Only that world's time of day moves, never the system clock.
+
 **"Back to my ship" (#2286).** The pause menu's rescue teleport for a player stuck on foot: back aboard the own ship
 when it is landed on the same body, never in a fight or while falling, once every three minutes, no device or energy
 (the server checks every gate; see `GameServerReturnToShip.cs`). It is a world rule — `rules.returnToShip`, CLI

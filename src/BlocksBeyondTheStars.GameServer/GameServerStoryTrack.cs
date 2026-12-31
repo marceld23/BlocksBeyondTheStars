@@ -338,8 +338,14 @@ public sealed partial class GameServer
     /// on arriving in the finale system, when observer mode ends and on a story switch. Returns whether it started.</summary>
     private bool TryStartStoryTrack(PlayerSession s)
     {
-        if (_story is null || !s.Joined || s.Spectating || StoryTrackStarted(s))
+        if (_story is null || !s.Joined || s.Spectating)
         {
+            return false;
+        }
+
+        if (StoryTrackStarted(s))
+        {
+            NoteStoryBegun(); // #4830: started in an earlier run of the story, or before the world remembered it
             return false;
         }
 
@@ -482,6 +488,7 @@ public sealed partial class GameServer
             return;
         }
 
+        NoteStoryBegun(); // #4830: from now on machines, missions and mapped systems count
         var heard = new List<StoryBeat>();
         for (int i = 0; i < _storyState.BeatsRevealed && i < def.Beats.Count; i++)
         {

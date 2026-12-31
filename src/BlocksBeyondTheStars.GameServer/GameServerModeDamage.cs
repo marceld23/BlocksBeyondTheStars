@@ -16,7 +16,7 @@ public sealed partial class GameServer
     /// train's roof cannons have no entry of their own: they count like the Guardian robot.</summary>
     private float ModeDamageFactor(CombatEntity from)
     {
-        if (from.EnemyKey.Length == 0 || CurrentWorldMode() != WorldModeHard)
+        if (from.EnemyKey.Length == 0 || CurrentWorldMode() != Shared.Configuration.WorldModes.Hard)
         {
             return 1f;
         }

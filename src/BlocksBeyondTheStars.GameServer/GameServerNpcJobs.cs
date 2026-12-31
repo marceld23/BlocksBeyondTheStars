@@ -23,8 +23,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// saplings, which grow faster. The owner hears what went into a crate (at most every <see cref="HarvestToastSeconds"/>);
 /// what went to the core waits there to be collected.</item>
 /// <item><b>Craftsman</b> (workbench, forge): every <see cref="CraftsmanYieldSeconds"/> at the bench puts two plant
-/// fibres in a base crate; with a forge and iron ore in that crate it smelts two ore into one ingot instead — the
-/// workshop recipe's ratio, so no metal appears from nothing.</item>
+/// fibres in a base crate; with a forge and iron ore in that crate it smelts ore into ingots instead — the workshop
+/// recipe's amounts, so no metal appears from nothing.</item>
 /// <item><b>Guard</b> (a walled yard or a sentry post; the night shift): walks the inside of the wall, and on seeing
 /// bandit scouts at the base or a robber closing in, warns the owner by radio once per visit and drives them off
 /// (they turn and leave). No combat — a fighting bandit is the sentry's business.</item>
@@ -266,25 +266,9 @@ public sealed partial class GameServer
 
         npc.NextYieldAt = _uptime + CraftsmanYieldSeconds;
 
-        // A forge and ore in a crate: smelt at the workshop recipe's ratio (two ore, one ingot).
-        if (idx.Forges.Count > 0)
+        if (idx.Forges.Count > 0 && CraftsmanSmelts(idx))
         {
-            foreach (var cell in idx.Containers)
-            {
-                if (ContainerAt(cell) is { } ores && ores.Items.FirstOrDefault(s => s.Item == "iron_ore" && s.Count >= 2) is { } ore)
-                {
-                    ore.Count -= 2;
-                    ores.Items.RemoveAll(s => s.Count <= 0);
-                    if (NpcDepositToContainer(ores, new[] { new ItemAmount("iron_ingot", 1) }))
-                    {
-                        return;
-                    }
-
-                    ores.Items.Add(new ItemStack("iron_ore", 2)); // no room for the ingot: undo
-                    ores.Items = ores.Items.GroupBy(s => s.Item).Select(g => new ItemStack(g.Key, g.Sum(s => s.Count))).ToList();
-                    _repo.SaveContainer(ores);
-                }
-            }
+            return;
         }
 
         var fibre = new List<ItemAmount> { new("plant_fiber", 2) };
@@ -292,6 +276,38 @@ public sealed partial class GameServer
         {
             NpcDepositToContainer(crate, fibre);
         }
+    }
+
+    /// <summary>One melt of the craftsman: iron ore out of a base crate, ingots into the same crate — exactly what the
+    /// workshop recipe takes and gives (#4827), so a resident never smelts better or worse than the player.</summary>
+    private bool CraftsmanSmelts(BaseIndex idx)
+    {
+        if (_content.GetRecipe("iron_ingot") is not { Inputs.Count: 1, Outputs.Count: 1 } smelt)
+        {
+            return false;
+        }
+
+        var need = smelt.Inputs[0];
+        foreach (var cell in idx.Containers)
+        {
+            if (ContainerAt(cell) is not { } ores || ores.Items.FirstOrDefault(s => s.Item == need.Item && s.Count >= need.Count) is not { } ore)
+            {
+                continue;
+            }
+
+            ore.Count -= need.Count;
+            ores.Items.RemoveAll(s => s.Count <= 0);
+            if (NpcDepositToContainer(ores, smelt.Outputs))
+            {
+                return true;
+            }
+
+            ores.Items.Add(new ItemStack(need.Item, need.Count)); // no room for the ingots: undo
+            ores.Items = ores.Items.GroupBy(s => s.Item).Select(g => new ItemStack(g.Key, g.Sum(s => s.Count))).ToList();
+            _repo.SaveContainer(ores);
+        }
+
+        return false;
     }
 
     // ---------------- guard ----------------

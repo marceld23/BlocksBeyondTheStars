@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Flight;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.World;
 
@@ -24,7 +25,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// offer a spaceport of a body that is not loaded.</item>
 /// <item><b>Only a player who has been to the city sees its spaceport</b> (Marcel 2026-12-03). Standing inside the city
 /// writes the spaceport's key into the player's found places (<c>PlayerState.DiscoveredBases</c>, the same set the found
-/// bases live in — a key of the form <c>port|body|x|z</c>); the pad list and the claim both ask it.</item>
+/// bases live in — a key of the form <c>port|body|x|z</c>); the pad list and the claim both ask it. A pilot right over a field
+/// may land there all the same (<see cref="FliesOverField"/>) and so comes to the city.</item>
 /// <item><b>Nobody builds on a field or digs it away</b> — the landing volume is kept clear like every pad's, the floor is
 /// protected even in a settlement that lets players mine. An admin may (as on every pad); the field then reads "built
 /// over" until it is cleared.</item>
@@ -181,6 +183,17 @@ public sealed partial class GameServer
     /// <summary>Whether the player has been to the city this field belongs to.</summary>
     private static bool KnowsSpaceport(PlayerSession session, ServerBasePad pad)
         => session.State.DiscoveredBases.Contains(pad.Port);
+
+    /// <summary>Whether a pilot is so close over a field that they see it: they may land there without having been to the city, and
+    /// find its spaceport by that. From farther away, and in the land chooser, an unknown spaceport stays unknown.</summary>
+    private bool FliesOverField(PlayerSession session, ServerBasePad pad)
+    {
+        const float range = AtmosphereFlightRules.PadTouchdownRange;
+        var at = session.State.Position;
+        return IsAirborne(session) && session.CurrentLocationId == pad.Planet
+            && WorldConstants.WrapDistanceSquared(new Vector3f(at.X, 0f, at.Z), new Vector3f(pad.Cell.X + 0.5f, 0f, pad.Cell.Z + 0.5f),
+                BodyCircumference(pad.Planet)) <= range * range;
+    }
 
     /// <summary>The spaceport beat of the active world: a player standing inside a city finds its spaceport.</summary>
     private void TickCityPortVisits(double dt)
@@ -357,6 +370,7 @@ public sealed partial class GameServer
 
         _settlements.Clear();
         _settlements.Add(inst);
+        RegisterSettlementFootprint(inst, LandmarkRules.ProtectionAuto);
         RegisterCityPads();
     }
 }

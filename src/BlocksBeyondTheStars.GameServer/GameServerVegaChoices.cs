@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
 /// VEGA's buttons (#2499): lines that carry <see cref="ShipAiLine.Choices"/> for a client that draws them
-/// (<see cref="ClientFeatures.Choices1"/>, the Unity client). Two uses:
+/// (<see cref="ClientFeatures.Choices1"/>, the Unity client). Three uses:
 /// <list type="bullet">
 /// <item><b>The first-start question.</b> When the basic training starts by itself for a real newcomer (an "Auto" world,
 /// not a restart, not on request, no veteran or migrated progress), VEGA asks once — right after part 1's welcome card,
@@ -21,6 +21,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>Course offers.</b> An offer line gets <c>[Later]</c> (the continue control: <see cref="StoryPackActions.DeclineChapter"/>)
 /// and <c>[Start now]</c> (deliberate: <see cref="StoryPackActions.StartChapter"/>) — the Journal's own two buttons, right
 /// in the panel. A client without <c>choices1</c> gets today's lines.</item>
+/// <item><b>The skip offer</b> after ten minutes on one step (#4838): <c>[Keep trying]</c> (the continue control, nothing is
+/// sent) and <c>[Skip step]</c> (deliberate: <see cref="StoryPackActions.SkipStep"/>, the Journal's own button) for the step
+/// the line is about — whatever is on the chip when the player answers.</item>
 /// </list>
 /// Every choice comes back as an ordinary <see cref="StoryPackIntent"/>, validated like the Journal's (pause-whitelisted).
 /// </summary>
@@ -44,6 +47,11 @@ public sealed partial class GameServer
     internal const string ChoiceStartNow = "ui.vega.choice.start_now";
 
     internal const string ChoiceLater = "ui.vega.choice.later";
+
+    internal const string ChoiceKeepTrying = "ui.vega.choice.keep_trying";
+
+    /// <summary>The Journal's own label for the same action.</summary>
+    internal const string ChoiceSkipStep = "ui.journal.skip_step";
 
     /// <summary>Whether the tutorial pack that is about to start by itself asks the first-start question (#2499): the
     /// official basic training on an "Auto" world, for a newcomer (the join snapshot: no onboarding before, no veteran
@@ -120,5 +128,13 @@ public sealed partial class GameServer
     {
         ShipAiChoices.Encode(ChoiceLater, StoryPackActions.DeclineChapter, ch.Pack.Id, ch.Id),
         ShipAiChoices.Encode(ChoiceStartNow, StoryPackActions.StartChapter, ch.Pack.Id, ch.Id),
+    };
+
+    /// <summary>The two buttons of a skip offer (#4838). The step travels with the button; a step done in the meantime is left
+    /// alone (<see cref="SkipStep"/>).</summary>
+    private static string[] SkipStepChoices(CompiledStep step) => new[]
+    {
+        ShipAiChoices.Encode(ChoiceKeepTrying, ShipAiChoices.Continue, step.Pack.Id),
+        ShipAiChoices.Encode(ChoiceSkipStep, StoryPackActions.SkipStep, step.Pack.Id, step.Id),
     };
 }

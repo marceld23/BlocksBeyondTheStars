@@ -279,6 +279,7 @@ public static class ServerConfigOptions
         Switch("ufos", Choice<AlienActivity>((c, v) => c.Rules.AlienUfos = v), "Alien UFO activity (world option)."),
         Switch("oxygen", Choice<OxygenConsumption>((c, v) => c.Rules.OxygenConsumption = v), "Oxygen consumption (world option)."),
         Switch("hunger", ApplyHunger, "Hunger tier (Off, Slow, Normal, Fast) or the legacy boolean (true = Normal, false = Off)."),
+        Switch("hunger-harm", Bool((c, v) => c.Rules.HungerHurts = v), "Whether an empty stomach costs health; false = the food bar runs down without harm (the Adventure mode)."),
         Switch("hazards", Choice<HazardLevel>((c, v) => c.Rules.EnvironmentalHazards = v), "Environmental hazard level (world option)."),
         Switch("death-penalty", Choice<DeathPenalty>((c, v) => c.Rules.DeathPenalty = v), "Death penalty (world option)."),
         Switch("keep-inventory", Bool((c, v) => c.Rules.KeepInventoryOnDeath = v), "Keep the inventory on death."),
@@ -291,6 +292,7 @@ public static class ServerConfigOptions
         Switch("return-to-ship", Bool((c, v) => c.Rules.ReturnToShip = v), "The pause menu's \"Back to my ship\" rescue teleport (#2286; default on)."),
         Switch("friendly-visitors", Bool((c, v) => c.Rules.FriendlyVisitors = v), "A neighbour, a travelling merchant or a lost traveller now and then visits a base (#2602; default on)."),
         Switch("incidents", Choice<IncidentFrequency>((c, v) => c.Rules.Incidents = v), "How often a random mini event happens (#4152): off, rare or normal (default)."),
+        Switch("night-skip", ApplyNightSkip, "How many players must choose \"Sleep until morning\" in a bed before the night is skipped (#4848): off, 1, 2, 3 or all (default)."),
         Switch("machine-catchup", ApplyMachineCatchUp, "Minutes a world's running machines catch up when it runs again (#2269; >= 0, capped at 24 h; 0 = off)."),
         Switch("bases-per-world", ApplyBasesPerWorld, "Base cores one player may found on one planet, moon or asteroid field (#2996; 1, 2, 3, 5, 8 or 12; default 5)."),
         Switch("base-yield", ApplyBaseYield, "Percent speed at which base cores and player stations gather resources (#2999; 0 = off, 50, 100 = default, 200)."),
@@ -496,6 +498,18 @@ public static class ServerConfigOptions
         }
 
         return false;
+    }
+
+    /// <summary><c>--night-skip</c> (#4848): off, all or the number of players.</summary>
+    private static bool ApplyNightSkip(ServerConfig config, string value)
+    {
+        if (!NightSkipRules.TryParse(value, out var rule))
+        {
+            return false;
+        }
+
+        config.Rules.NightSkip = rule;
+        return true;
     }
 
     /// <summary><c>--machine-catchup</c> (#2269): an invariant-culture integer >= 0, capped at one day.</summary>

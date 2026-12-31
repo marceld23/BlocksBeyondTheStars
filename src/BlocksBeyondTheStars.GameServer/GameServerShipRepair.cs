@@ -186,7 +186,8 @@ public sealed partial class GameServer
             MissingCells = missing,
             NeedsRepair = missing > 0 || _ship.Hull < _shipHullMax,
             CanAfford = free || pool.Has(cost),
-            Needs = string.Join(",", cost.OrderByDescending(c => c.Count).Select(c => $"{c.Item}:{c.Count}")),
+            // #4850: where building costs nothing (Sandbox, creative) the card names no price either.
+            Needs = free ? string.Empty : string.Join(",", cost.OrderByDescending(c => c.Count).Select(c => $"{c.Item}:{c.Count}")),
             StructureId = live.Id,
             MissingX = listed.Select(c => c.X).ToArray(),
             MissingY = listed.Select(c => c.Y).ToArray(),
@@ -435,6 +436,13 @@ public sealed partial class GameServer
 
         Serve(session);
         return (_ship.Shield, _shipShieldMax);
+    }
+
+    /// <summary>Test hook: sends the hull/shield readout the way every ship change does (#4850).</summary>
+    public void SendShipCombatStatusForTest(PlayerSession session)
+    {
+        Serve(session);
+        SendShipCombatStatus(session);
     }
 
     /// <summary>Test hook: set the shield to a chosen value (clamped to [0, max]).</summary>

@@ -529,7 +529,15 @@ namespace BlocksBeyondTheStars.Client
 
                 // Prologue pages (Kind 4, #754) ride the normal queue with a flag — same panel, same
                 // paging, plus the dim + the skip (Esc, pad cancel, the skip pill) while one is showing.
-                _queue.Enqueue(new VegaQueuedLine(text, m.Kind == 4, m.LineKey, m.PackId, choices, m.Speaker, m.SpeakerName), lineClass, Now); // #3394: who speaks
+                var line = new VegaQueuedLine(text, m.Kind == 4, m.LineKey, m.PackId, choices, m.Speaker, m.SpeakerName); // #3394: who speaks
+                if (lineClass == VegaLineClass.Step && string.IsNullOrEmpty(m.LineArg))
+                {
+                    _queue.EnqueueOnce(line, _current.Length > 0 ? _currentKey : string.Empty, Now);
+                }
+                else
+                {
+                    _queue.Enqueue(line, lineClass, Now);
+                }
             }
 
             Refresh();
@@ -542,29 +550,40 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool hasObjective = !string.IsNullOrEmpty(_objectiveKey);
-
-            // The post-tutorial story objective (#1110) is optional coaching: unlike the onboarding chip
-            // (which always shows) it respects the VEGA-hints mute, so a player who turned guidance off
-            // gets their clean HUD back. The server names the source (#2462); the tutorial, the finale and
-            // a mission are never muted — the old prefix rule hid "confront the Guardian core" as well.
-            if (hasObjective && ObjectiveSourceRules.HiddenByHintsMute(
-                    ObjectiveSourceRules.Effective(_objectiveSource, _objectiveKey), Settings is not { VegaHints: false }))
-            {
-                hasObjective = false;
-            }
-
-            _chip.SetActive(hasObjective);
-            if (hasObjective)
-            {
-                // #2471: the story's short name replaces "Objective:" ("Training: Dock at a station", "VEGA: A signal on …").
-                string counter = ObjectiveTracker.Counter(_objProgress, _objTarget);
-                FitChip(ObjectiveTracker.ChipBody(ObjectivePrefix(_objectivePackId),
-                    VegaObjectiveChip.Format(StoryKeyText(_objectiveKey, _objectivePackId), _objectiveArg)), counter); // #2500
-            }
-
+            _chip.SetActive(ObjectiveShown);
+            FitObjective();
             _extraSig = int.MinValue; // the strips under the chip follow it
         }
+
+        /// <summary>
+        /// Whether there is an objective to show. The post-tutorial story objective (#1110) and the next goal (#4839) are optional
+        /// coaching: unlike the onboarding chip (which always shows) they respect the VEGA-hints mute, so a player who turned
+        /// guidance off gets their clean HUD back. The server names the source (#2462); the tutorial, the finale and a mission are
+        /// never muted — the old prefix rule hid "confront the Guardian core" as well.
+        /// </summary>
+        private bool ObjectiveShown => !string.IsNullOrEmpty(_objectiveKey) && !ObjectiveSourceRules.HiddenByHintsMute(
+            ObjectiveSourceRules.Effective(_objectiveSource, _objectiveKey), Settings is not { VegaHints: false });
+
+        /// <summary>The objective with its story in front (#2471: "Training: Dock at a station", "VEGA: A signal on …"), without
+        /// the count; <paramref name="packId"/> also names a text this client does not have (#2500).</summary>
+        private string ObjectiveBody(string key, string packId, string arg)
+            => ObjectiveTracker.ChipBody(ObjectivePrefix(packId), VegaObjectiveChip.Format(
+                BlocksBeyondTheStars.Shared.Localization.LineText.ExpandKeyTokens(StoryKeyText(key, packId), KeyGlyphFor), arg));
+
+        private void FitObjective()
+        {
+            if (ObjectiveShown)
+            {
+                FitChip(ObjectiveBody(_objectiveKey, _objectivePackId, _objectiveArg), ObjectiveTracker.Counter(_objProgress, _objTarget));
+            }
+        }
+
+        /// <summary>#4839: the objective in one line, count included, for the head of the Tab menu — also with the VEGA hints off,
+        /// which clear only the HUD: the menu is where such a player looks. Empty only without an objective.</summary>
+        public string ObjectiveLine()
+            => !string.IsNullOrEmpty(_objectiveKey)
+                ? VegaObjectiveChip.Compose(ObjectiveBody(_objectiveKey, _objectivePackId, _objectiveArg), ObjectiveTracker.Counter(_objProgress, _objTarget), ownLine: false)
+                : string.Empty;
 
         /// <summary>#3430: the stretched container the chip row lives in (same coordinates as the canvas), with the
         /// <see cref="CanvasGroup"/> <see cref="YieldChipRowToMelodyBar"/> fades.</summary>
@@ -660,6 +679,7 @@ namespace BlocksBeyondTheStars.Client
                 sig = (sig * 31) + (chipOn ? 1 : 0) + (chatOpen ? 2 : 0) + (showAll ? 4 : 0) + (hintsOn ? 8 : 0);
                 sig = (sig * 31) + (int)chipH;
                 sig = (sig * 31) + (int)_objectiveY;
+                sig = (sig * 31) + (int)InputMap.ActiveDevice; // #4839: an objective can name a key
             }
 
             if (sig == _extraSig)
@@ -668,6 +688,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _extraSig = sig;
+            FitObjective();
             var rows = chipOn ? ObjectiveTracker.ExtraRows(list, showAll, chatOpen, hintsOn) : null;
             for (int i = 0; i < _extraRows.Length; i++)
             {
@@ -683,7 +704,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var row = rows[i];
-                string body = ObjectiveTracker.ChipBody(ObjectivePrefix(row.PackId), VegaObjectiveChip.Format(StoryKeyText(row.Key, row.PackId), row.Arg));
+                string body = ObjectiveBody(row.Key, row.PackId, row.Arg);
                 string counter = ObjectiveTracker.Counter(row.Progress, row.Target);
                 _extraTexts[i].text = counter.Length > 0 ? body + "  " + counter : body;
                 _extraRows[i].GetComponent<RectTransform>().anchoredPosition =
@@ -1129,7 +1150,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (choice != null && choice.SendsIntent)
             {
-                Game?.Network?.SendStoryPack(choice.PackId, choice.Action, choice.ChapterId);
+                Game?.Network?.SendStoryPack(choice.PackId, choice.Action, choice.ChapterId, choice.StepId);
                 if (choice.DropsPackLines)
                 {
                     int dropped = _queue.DropPack(choice.PackId);
@@ -1301,6 +1322,16 @@ namespace BlocksBeyondTheStars.Client
             _tabCount = -1; // draw fresh, without the arrival flash
             _tab.SetActive(true);
             UpdateTab();
+        }
+
+        /// <summary>#4839: the player asked VEGA to say something (the Journal's "Show hint again"). A folded line opens again: it
+        /// has to be read before the next one can come.</summary>
+        public void OpenFoldedLine()
+        {
+            if (_collapse.Collapsed)
+            {
+                ExpandFromTab();
+            }
         }
 
         /// <summary>Opens the tab again: the same page, fully revealed, with a fresh wait.</summary>
@@ -1561,9 +1592,9 @@ namespace BlocksBeyondTheStars.Client
         public const float HeightXL = 96f;
         public const float TextWidth = HudZones.RightW - 24f;
 
-        /// <summary>The objective line with its {0} argument filled in — the template as-is when there is no
-        /// argument, and also when the template is not a valid format string (a stray brace in a translation
-        /// must never blank the chip).</summary>
+        /// <summary>The objective line with its arguments filled in ({0}, and #4839: {1}… packed like a VEGA line's) — the
+        /// template as-is when there is no argument, and also when the template is not a valid format string (a stray brace
+        /// in a translation must never blank the chip).</summary>
         public static string Format(string template, string arg)
         {
             if (string.IsNullOrEmpty(template) || string.IsNullOrEmpty(arg))
@@ -1573,7 +1604,7 @@ namespace BlocksBeyondTheStars.Client
 
             try
             {
-                return string.Format(template, arg);
+                return string.Format(template, VegaText.SplitArgs(arg));
             }
             catch (System.FormatException)
             {

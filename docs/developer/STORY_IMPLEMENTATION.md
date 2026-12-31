@@ -27,6 +27,30 @@ machines by the peaceful-world factor (one wrapper, `StoryScale`; see "Chapter l
 peaceful-world pacing"). Beats fire when the score crosses a threshold (not on a specific find), so a linear arc works in
 a random world. Diminishing returns / a kill cap stop combat grind from trivialising pacing.
 
+**A new world's pace** (`GameServerStoryPace.cs`, #4830–#4832, #4835). Two sets of worlds: `WorldMetadata.PacingVersion >= 1`
+(created with it, `GameServer.NewPacing`) and older ones, which keep their thresholds for good.
+- *Counting starts with the story* (every world, #4830): until some player has started the story track
+  (`StoryState.Begun`, saved with the story's row; an older row counts as begun when more than one beat is revealed or a
+  saved player carries `story:<id>:started`), machine kills, delivered missions and mapped systems add nothing. Net
+  fragments, the once-per-save firsts and the admin commands always count.
+- *Two threshold lists* (#4831): a beat's `newThreshold` is what a new world reads, `threshold` what an older one reads
+  (VEGA 0, 8, 20, 34, 48, 60, 74, 90, 108, 128, 151, 176, 204 against 0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176,
+  204). `StoryDefinition.ForPace` puts the world's list into `_story`, so every reader has the right one; a pack without
+  `newThreshold` has one list for all.
+- *The wait before "The Guardian"* (#4831): a beat's `waitsFor { drillTier, orScore, textKey, chipKey }` holds it back in a
+  new world although its score is reached, until some player has ever owned a drill of that tier (`WorldMetadata.BestDrillTier`,
+  noted once a second from the backpack and the active ship's hold, whatever way the drill came) or the score is `orScore`
+  (scaled like every threshold). It never holds in Sandbox, in Creative mode, with all blueprints unlocked or with story
+  density Dense, nor against an admin's fast-forward. The 1 Hz pass asks again, so a changed mode or density opens it.
+  **`GameServer.StoryWaitingFor()`** is the one question "what does the story wait for": the objective chip, the Journal
+  (a `NetStoryLead` of type `wait`, then the only row marked as current) and VEGA's "next step" line read it. Its `TextKey`
+  and `ChipKey` already fit the world: one created without settlements gets the gate's `noSettlements…` pair.
+- *Half count* (#4835): in Hard Survival with the new pace (`HardPacing`) every second destroyed machine counts. The
+  Journal's number still shows every machine (`StoryState.HalvedKills`).
+- *"Start the story now"* (#4832): when the basic training has not moved for 15 minutes of play, VEGA mentions the Journal's
+  button once per player (`vega.hint.story_start_now`), in a quiet moment only. The time is saved with the player
+  (`PlayerState.TrainingIdleStep` / `TrainingIdleSeconds`), so short sessions add up; progress in the training resets it.
+
 **Three progress drivers** all feed the same score:
 - **Net fragments** — text-only pickups placed deterministically on planet surfaces (datacube-style) from
   the active pack's still-needed, weighted pool; reach-checked pickup opens an archive-text reader and
@@ -374,8 +398,8 @@ signature (O(1)); the unique sites' bodies are cached per galaxy. The **current*
 → a stand-in that is done but can be followed here, the fragment before the settlement job (#4723,
 `GameServerStoryLeads.Fallback.cs`: both go on paying their own points); none → the `explore` fallback
 (`story.vega.obj.explore` / `explore_peaceful` — rules-aware, and the peaceful text too once `MachineKills` reached
-`killContributionCap`, `StoryKillsCount`); after the win there is no fallback (the chip clears once the relays are done, as
-before). A returned stand-in is guidance only: following it books nothing — no key, no bonus, no memory — and its marker
+`killContributionCap`, `StoryKillsCount`); after the win there is no fallback (once the relays are done the next goal has the
+chip, #4839). A returned stand-in is guidance only: following it books nothing — no key, no bonus, no memory — and its marker
 stays up; the Journal shows it as open while it is the current one.
 
 **Following a lead** (`StoryLeadListener` on the bus for `story:fragment`, `visit:body`, `station:boarded`, `scan:any`,
@@ -422,6 +446,34 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
+**The objective line and its order** (#4839: a player always has a goal on it). `ChipCandidates` is the one order; the first
+row is the line, the Journal's `ObjectiveList` takes the next ones:
+1. a fallen player's way back, alone (source `rescue`, never muted);
+2. the finale in the Guardian system, the tracked story, the basic training, VEGA's finale or lead, a course, the other player
+   packs, an open mini event (`StoryChipCandidates`, as described above). A started course whose next step has an unmet `requires`
+   names the course or the blueprint that comes first (`GameServerCourseWaits.cs`), in its own place here and in the Journal's
+   chapter row (`NetStoryChapter.RequiresKeys`);
+3. the **next goal** (source `goal`, follows the hints mute): the training waits for the player to walk → hand in a finished
+   mission → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
+   gear they can make → the board of the station or of a new village → hand in a finished mission another world or a station
+   waits for → a world of this star system they never landed on → a new star system, or the jump generator that leads there
+   (first its blueprints, one after the other) → the board of a known village. On the other side of a rune gate the way back
+   is the only goal;
+4. the story's general "explore" (it names no task, so a goal goes before it), or without a story a home, then "you are free".
+
+Where nothing is a duty (crafting is free, or the story is won) steps 3 and 4 leave out offers, gear and boards, and a home
+comes before the travelling. `NextGoalRules` has the order and the texts without a server, `NextGoalSystem` the clock,
+`GameServerNextGoalFacts.cs` reads what the player can really do: a fact the server would refuse (no tool for the block, no
+such enemies in this world, no jump lane) is not in it. It is looked at only while nothing above it is open, every 2 s, from
+lists the server holds anyway. A goal stays at least 15 s before a more important one takes the line; one that is done goes at
+once. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
+flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
+a world in every mode: **a new state needs a goal, or it fails**.
+Where a mission is handed in (`GameServerNextGoalHandIn.cs`) follows the gates of `HandleTurnInMission`: change both together.
+Goods that lie in the ship's hold do not count at a board away from the ship; the goal then says to take them along. A village
+is new until the player was in it (milestone `village:<place key>`), not until its terrain was sent. The hints mute clears the
+line, the marker and the waypoint; the head of the Tab menu (`MenuGoalLine`) always names the goal.
+
 **Journal.** `NetStoryPack.Leads` (`NetStoryLead{ChapterId, Index, Type, Key, Arg, Done, Current, StandIn, NeedsKey}`, additive) on
 the world story's entry: the current chapter's own leads (done or open) plus the stand-in or "explore" while it is on the
 chip. The VEGA page lists them under "Leads in this chapter" (`JournalPackPage.LeadsOf` / `LeadLine`: ✔ followed, ● on the
@@ -451,7 +503,7 @@ everyone else it does as before (`TrainingHoldsStory`). The readers:
 | `MissionStartAllowed` | missions are handed out |
 | `MarkerFitsTheChip` | a story mission's step gets its help marker; a training step still only while it is on the chip |
 | `OpportunityTipsOpen`, and `HintHeldByTutorial` for the opportunity tips | open, also the ones a later lesson teaches |
-| `TickStoryPacksFor` | the training's help clock (hint, marker, skip offer) stands still (`HoldStepHelp`) |
+| `TickStoryPacksFor`, `StoryPacksOnJoin` | the help clock (hint, marker, skip offer) of the training and its courses stands still (`HoldStepHelp`) and a join does not repeat their step — also while a side story with an open step is followed (#4844, `FollowsAnyStory`). A pinned story that is over or waits for a better drill (`StoryWaitingFor`) holds nothing back. Without a followed story it is a side story's help that waits, while the training is open or a course speaks (`TrainingHoldsSideStory`) |
 | `TickStoryMissions` | the other way round: a mission's help clock stands still while the training holds the story |
 | `LiveVegaChip` (`TutorialActive`), `IncidentStagingRefusal`, `StoryTrackStartReason` | unchanged: the training is still open, no mini events start in it, and the track's start rule comes before any pin |
 
@@ -546,6 +598,10 @@ letting go, and the hand-out has a second group:
   is through leaves the list, like every mission of an earlier chapter.
 - *Bonus:* a kept mission finished late pays under **its own** chapter's key (`PayLeadBonus(mission.StoryChapterId)`), with
   the limits below.
+- **Side by side — `beside`** (#4832, `StoryMission.Beside`): such a mission neither waits for another nor makes one wait
+  (`StartBesideMission`; handed out after 30 s of silence from VEGA). It is let go with its chapter like any other. The chip
+  shows the first running one in data order; the steps of the others keep their help and their evidence
+  (`StepsBesideTheChip`) and speak when they are done.
 - A mission in the last chapter is never let go anyway; `keep` changes nothing there (validator warning). In a player pack
   it is an error; on a mission that only stands in for one that is not kept, a warning.
 
@@ -577,6 +633,7 @@ Journal badge, and "Skip mission" sends `StoryPackIntent{PackId = <world story>,
 | 1 signature | *Follow the Signal* | find a net fragment (lead `fragment`, `world:fragments_left`) — stand-in: help a settlement (lead `settlement_help`, `world:settlements`) |
 | 2 service | *The Sealed Observatory* (`world:observatory_reachable`) | visit it (lead `unique_site:observatory`) → read the post's last log (`lore:read` observatory; `alreadyDoneIf lore:observatory_log`; marker `unique_site:observatory` after 5 s) |
 | 2 service | *The Deep Archive* — stands in (`world:vaults`) | read the notes in a buried vault (`lore:read` vault; `alreadyDoneIf lore:vault_plaque`) |
+| 2 service | *Better Tools* (`not:world:better_drill_owned`; **beside** the others; #4832) | get a titanium plate → build a titanium drill (both `craft:any`; a better drill counts, and so does carrying what the recipe makes, however it came; `alreadyDoneIf world:better_drill_owned`, the plate also `world:titanium_plate_carried` — then the second step's line is the briefing). A plate used up later does not bring the first step back. Also in older worlds, where nothing waits for it |
 | 2 service | *The Sky-Light* (`world:sps_towers`; **kept**; #3899, after the observatory or its stand-in) | reach a guide tower (`sps_tower:found`; `alreadyDoneIf world:sps_tower_near`; marker `nearest_sps_tower` after 5 s; a text variant while `not:world:sps_tower_known`) → read its relay console (`lore:read` sps_tower; `alreadyDoneIf` `lore:tower_ships` or `lore:tower_echo_1`). No stand-in: without towers it is skipped silently |
 | 3 guardian | *What the Stones Remember* | read a monument's runes (lead `monument`) → help a settlement (lead `settlement_help`, `world:settlements`) |
 | 4 verdict | *The Long Quiet* (`world:derelict_reachable`) | board the derelict (lead `unique_site:derelict`) → find its cargo manifest (`lore:read` derelict; `alreadyDoneIf lore:derelict_manifest`) |
@@ -876,7 +933,7 @@ player pack not opted out — since #2466 a tutorial also by the world's tutoria
 `defaultEnabled`) and the `world:` registry. The predicates
 (`StoryWorldPredicates.All`, held equal to the server registry by `StoryConditionTests`): place — `station_in_system`
 (= the dock lesson's skip rule), `settlement_reachable`, `airless`, `fragment_on_world`, `player_near`; rules —
-`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `oxygen`, `hazards`, `creative` (incl. a per-player mode
+`enemies`, `space_enemies`, `bandits`, `free_flight`, `hunger`, `hunger_harmless`, `oxygen`, `hazards`, `creative` (incl. a per-player mode
 override), `creative_flight`, `instant_travel`, `return_to_ship`, `starter_teleporter`, `base_visitors`,
 `space_stations`, `story_active`; since #2469 the tutorial's feasibility checks `food_plants_near`, `trees_near` (bounded
 probes of the loaded blocks around the player, run when a step activates), `shape_block_carried`, `research_ready`,
@@ -1029,7 +1086,17 @@ route above runs. A step whose
 hint says "I marked it" must mark before the hint: the Sounders pack sets `escalate.markerAfter` 5 for all its "where"
 steps (VEGA's `m_observatory.2` does the same per step; pinned by
 `SoundersShrineRouteTests.EverySoundersWhereStep_MarksItsPlaceSecondsAfterItsStart_BeforeItsHintSaysSo`);
-`offerSkipAfter` (600 s) on a `must` step → `vega.step.offer_skip`. Pack defaults in `escalate`, per-step override; `0`
+`offerSkipAfter` (600 s) on a `must` step, and on every step of an optional chapter (a course step always blocks its course,
+#4838; not in VEGA's own missions) → `vega.step.offer_skip`. A side story's step, and a training step that is not on the
+objective line, is named instead (`vega.step.offer_skip_named`: the story's name or the course's title, and the step's chip
+text; `SendSkipOffer`). For a client with `choices1` the line
+carries two buttons (#4838): *Keep trying* (the continue control) and *Skip step*, the ordinary `StoryPackActions.SkipStep` for
+the step the line is about, so a step done meanwhile is left alone. A client without `goals1` (v2026.12.30) has none of the texts
+added since; `OlderClientTexts` lists them, sends the sentence along with the key, leaves the skip offer's buttons out and puts a
+known key on the objective line and in the Journal. The hint alone comes again (#4839): 600 s later without
+progress, then after twice as long each time (`HintRepeatSeconds`), and whenever the player presses **Show hint again** in the
+Journal (`showHint`), where the instruction and the hint of the task that is up can be read (`NetStoryStep.StartKey` /
+`HintKey`, the same two on `NetStoryMissionStep`). Pack defaults in `escalate`, per-step override; `0`
 switches a stage off.
 
 **Skip, replay, opt-out** (all grant nothing): `skipStep`, `skipChapter` (remaining steps skipped, chapter skipped —
@@ -1256,7 +1323,7 @@ out, not switched off for the world) brings its own, for that player only. The a
   now skips non-procedural systems too, so neither moves the other. The body is `<id>-world` at a calm orbit. Wormholes
   never touch a non-`sys*` system (`IsStoryLockedSystem`). The star map names a pack system in the player's language
   (`StarMapSystemName`).
-- **Vocabulary** (#3349): `world:monuments`, `world:shrine` (and #3415 `world:shrine_reachable` — the lead's rule
+- **Vocabulary** (#3349): `world:monuments` (with runes: fossils do not count, #4841), `world:shrine` (and #3415 `world:shrine_reachable` — the lead's rule
   `UniqueSiteFollowable`: the Sounders' shrine steps fall back to the ring of rune stones without it); marker providers
   `nearest_monument`, `nearest_rune_shrine` (#3416: the altar of the nearest complete rune shrine on the player's world,
   `RuneShrineSpot` → `NearestRuneShrine`; nothing — and no line — without one, the probe repeats like any miss),

@@ -99,6 +99,15 @@ a jetpack burn of more than 3 s or a hard landing, at most every 8 s; at or belo
 fading in over 4 s. All of it stops at once while dead or respawning, in a menu, a cinematic or a cutscene; no breath while
 the head is under water.
 
+**The hungry stomach (#4847, `Client.Core/Audio/StomachGrowls`, part of the body layer):** low food growls instead of sounding the
+shared `vitals_warning` beep, which stays for health, energy, hull, shield and cold or heat. It starts and ends with the blinking of
+the bar (below 10, until 15), growls at once at 0.35 and then after 18 s, shortening to 12 s at an empty bar (± 1.5 s, counted from
+growl to growl whatever happens in between). While the oxygen alarm sounds (25 or less) the growl waits. At home it comes once per
+hungry spell, like the beeps of the other bars (#2824). Where hunger does no harm (Adventure) the bar running empty is one soft
+growl at 0.2; with hunger off, in Sandbox and on the other side the stomach is silent. The clips: §52.
+While only hunger costs health, the pain cry (`hurt_player`) comes at the first loss and then at most every 8 s (`PainCries`); the
+server says so in `PlayerStateUpdate.HurtByHungerOnly`. Any other damage is heard at every loss, also on an empty stomach.
+
 ## 6. Ship as a place — *procedural loops + ElevenLabs one-shots*
 
 | Sound | Trigger | # | Source |
@@ -581,7 +590,7 @@ like a click or a gunshot: it may stay below its target.
 | Class | Metric | Target (LUFS) | What |
 |---|---|---|---|
 | step | momentary max | −24 | footsteps (all surfaces and takes) |
-| foley | momentary max | −20 | climbing, landing, swimming, breath, wings, suit puffs, RCS, cooling ticks, cargo creaks |
+| foley | momentary max | −20 | climbing, landing, swimming, breath, a growling stomach, wings, suit puffs, RCS, cooling ticks, cargo creaks |
 | creature | momentary max | −10 | creature calls and combat banks |
 | voice | momentary max | −11 | NPC babble and reactions, VEGA's chatter |
 | sting | momentary max | −9 | festival jingles, chapter stings, splash stings, the musical accents `sting_*` (§39) |
@@ -1224,6 +1233,20 @@ measurement. **Not listened to by anybody yet.**
 | `entry_rumble_loop` | machine (loop) | 6.0 s | a dive and the landing film in air; quietly under a storm |
 | `hull_rattle_loop` | machine (loop) | 5.0 s | the hull in gusts; quietly in a dive |
 | `air_bump`, `air_bump_2` | oneshot | 0.65 s | a bump: two takes that rotate (`ClipTakes`) |
+
+## 52. The growling stomach (#4847, 2026-12-30) — *ElevenLabs clips*
+
+Three takes of the hunger warning, played by the body layer (§5), 2D and for the player alone. Made with
+`tools/ai-assets/gen_sound.py --influence 0.5` (model `eleven_text_to_sound_v3`, two rolls per prompt, one kept), high-passed at 60 Hz,
+cut to the growl itself with a short fade at both ends, mono, levelled by
+`tools/audio/level_clips.py --apply --only stomach_growl,stomach_growl_2,stomach_growl_3`. Chosen by measurement (length, level, no
+clipping, silent ends, most of the energy above 100 Hz so that small speakers play it). **Not listened to by anybody yet.**
+
+| clip | class | length | prompt |
+|---|---|---|---|
+| `stomach_growl` | foley | 1.05 s | "a human stomach growling from hunger, one short low gurgling rumble, close, soft, dry, no voice, no music" (1.4 s) |
+| `stomach_growl_2` | foley | 0.86 s | "an empty human stomach rumbling, a short bubbly growl that rises a little at the end, close, soft, dry, no voice, no music" (1.2 s) |
+| `stomach_growl_3` | foley | 1.32 s | "a hungry human belly grumbling, a slow low growl with small gurgles, close, soft, dry, no voice, no music" (1.6 s) |
 
 ## Totals & rollout
 

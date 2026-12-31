@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Primitives;
 using BlocksBeyondTheStars.Shared.World;
@@ -26,8 +27,7 @@ public sealed partial class WorldGenerator
 
     /// <summary>Dry volcanic country with air: a lava or ashen world, never a void / cratered body.</summary>
     private bool HasObsidianFields(PlanetType planet)
-        => !planet.Void && !planet.Cratered && !_crateredWorld && !planet.FloatingIslands && HasAir(planet)
-           && planet.HasTag(TerrainTag.Volcanic) && WaterAbundanceOf(planet) <= 0.3;
+        => !_crateredWorld && OreSources.HoldsObsidian(planet); // shared: "Where to find it" names the same worlds (#4845)
 
     /// <summary>Obsidian three deep inside a ragged-edged region 40–90 across on flat-ish ground, with a
     /// dithered 15 % of crystal glints on the surface (topsoil only — a stud, not a vein).</summary>

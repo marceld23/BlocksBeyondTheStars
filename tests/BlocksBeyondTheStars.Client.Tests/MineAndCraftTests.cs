@@ -92,15 +92,15 @@ public sealed class MineAndCraftTests
         using var h = new ClientServerHarness(LoadContent());
         h.Join("Smith");
 
-        // Stock the (authoritative) inventory with the workshop recipe inputs: 2 ore -> 1 ingot.
+        // Stock the (authoritative) inventory with the workshop recipe inputs: 3 ore -> 2 ingots.
         var player = h.Server.Sessions[1].State;
-        player.Inventory.Add("iron_ore", 4, 99);
+        player.Inventory.Add("iron_ore", 6, 99);
 
         h.Client.SendCraft("iron_ingot", 2);
         Assert.True(h.PumpUntil(() => h.LastCraftResult != null, maxTicks: 30), "Expected a CraftResult on the client.");
 
         Assert.True(h.LastCraftResult!.Success);
-        Assert.True(h.PumpUntil(() => CountIn(h.LastInventory, "iron_ingot") == 2, maxTicks: 10),
+        Assert.True(h.PumpUntil(() => CountIn(h.LastInventory, "iron_ingot") == 4, maxTicks: 10),
             "Client inventory view should show the crafted ingots.");
         Assert.Equal(0, CountIn(h.LastInventory, "iron_ore"));
     }
@@ -113,9 +113,10 @@ public sealed class MineAndCraftTests
 
         var player = h.Server.Sessions[1].State;
         // All materials for the titanium drill, but the blueprint is NOT unlocked.
-        player.Inventory.Add("titanium_plate", 6, 99);
+        player.Inventory.Add("titanium_plate", 4, 99);
         player.Inventory.Add("cable", 4, 99);
         player.Inventory.Add("energy_cell_1", 2, 99);
+        player.Inventory.Add("iron_plate", 4, 99);
 
         h.Client.SendCraft("titanium_drill");
         Assert.True(h.PumpUntil(() => h.LastCraftResult != null, maxTicks: 30), "Expected a CraftResult on the client.");

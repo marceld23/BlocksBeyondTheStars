@@ -26,12 +26,57 @@ public sealed class StoryBeat
     /// <summary>Progress score at/above which this beat reveals (monotonic across the arc).</summary>
     public int Threshold { get; set; }
 
+    /// <summary>#4831: the threshold in a world created with the new pace (<c>WorldMetadata.PacingVersion</c> ≥ 1); unset =
+    /// <see cref="Threshold"/> there too. The server resolves it once (<see cref="StoryDefinition.ForPace"/>), so every
+    /// reader keeps reading <see cref="Threshold"/>.</summary>
+    public int? NewThreshold { get; set; }
+
+    /// <summary>#4831: what the arc waits for before this beat in a world created with the new pace; null = only the
+    /// score.</summary>
+    public StoryBeatGate? WaitsFor { get; set; }
+
     /// <summary>Optional knowledge points granted to the revealing player when this beat first fires.</summary>
     public int KnowledgeReward { get; set; }
 
     /// <summary>Cutscene played when this beat reveals to a player (#2466 binding; the server API exists since #2467, the
     /// beat reveal wires it in step 11); empty = the beat speaks as a line only (today's behaviour).</summary>
     public string Cutscene { get; set; } = string.Empty;
+
+    /// <summary>This beat with the new pace's threshold as its <see cref="Threshold"/>.</summary>
+    internal StoryBeat WithNewThreshold()
+    {
+        var copy = (StoryBeat)MemberwiseClone();
+        copy.Threshold = NewThreshold ?? Threshold;
+        return copy;
+    }
+}
+
+/// <summary>
+/// What the arc waits for before a beat (#4831), in a world created with the new pace. The beat's threshold still has to be
+/// reached. It then comes once any player has ever owned a drill of <see cref="DrillTier"/> or better, or once the story
+/// score reaches <see cref="OrScore"/>. A world that hands everything out, or tells its story densely, never waits (the
+/// server's rule).
+/// </summary>
+public sealed class StoryBeatGate
+{
+    /// <summary>The tool tier of the drill somebody must have owned (2 = the titanium drill).</summary>
+    public int DrillTier { get; set; }
+
+    /// <summary>The score (scaled like the thresholds) at which the beat comes without the drill, so the arc always ends.</summary>
+    public int OrScore { get; set; }
+
+    /// <summary>Locale key of the sentence the Journal shows while the arc waits.</summary>
+    public string TextKey { get; set; } = string.Empty;
+
+    /// <summary>Locale key of the same in a few words, for the objective line.</summary>
+    public string ChipKey { get; set; } = string.Empty;
+
+    /// <summary><see cref="TextKey"/> for a world created without settlements, so nobody is sent to look for one; empty = the
+    /// same text there.</summary>
+    public string NoSettlementsTextKey { get; set; } = string.Empty;
+
+    /// <summary><see cref="ChipKey"/> for a world created without settlements; empty = the same text there.</summary>
+    public string NoSettlementsChipKey { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -400,6 +445,21 @@ public sealed class StoryDefinition
     /// <summary>The ordered beat arc (ascending <see cref="StoryBeat.Index"/> and <see cref="StoryBeat.Threshold"/>).
     /// A concrete list so it deserializes cleanly from a pack's <c>story.json</c>.</summary>
     public List<StoryBeat> Beats { get; set; } = new();
+
+    /// <summary>#4831: the pack as a world of this pace reads it — with the second threshold list
+    /// (<see cref="StoryBeat.NewThreshold"/>) in a world created with the new pace. The pack itself in an older world, and
+    /// when it has no second list.</summary>
+    public StoryDefinition ForPace(bool newPace)
+    {
+        if (!newPace || !Beats.Exists(b => b.NewThreshold is not null))
+        {
+            return this;
+        }
+
+        var paced = (StoryDefinition)MemberwiseClone(); // everything but the beats is shared, read-only content
+        paced.Beats = Beats.ConvertAll(b => b.WithNewThreshold());
+        return paced;
+    }
 
     /// <summary>The pack's findable net fragments (text-only story finds placed in the world). Empty packs
     /// still work — combat then drives the story alone.</summary>

@@ -44,7 +44,7 @@ public sealed class RobotTalkClientTests
         var nameless = VegaSpeakerLabel.For(RobotChatter.SpeakerId, "  ");
         Assert.False(nameless.IsVega);
         Assert.Equal(string.Empty, nameless.Name);
-        Assert.Equal(VegaSpeakerLabel.RobotNameKey, nameless.NameKey); // "Hunter Robot"
+        Assert.Equal(VegaSpeakerLabel.RobotNameKey, nameless.NameKey); // "Bodyguard Guardian"
     }
 
     [Fact]

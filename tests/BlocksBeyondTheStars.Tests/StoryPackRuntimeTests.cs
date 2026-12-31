@@ -425,9 +425,10 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.Equal(revealed, server.Metadata.RevealedPois.Count); // never RevealPoi
 
         server.TickStoryPacksForTest(p, 5); // offerSkipAfter 15
-        Assert.Contains(SvGameServer.StepOfferSkipLine, transport.LineKeys(p));
         server.TickStoryPacksForTest(p, 60);
-        Assert.Single(transport.To<ShipAiLine>(p), l => l.LineKey == SvGameServer.StepOfferSkipLine); // once per session
+        var offer = Assert.Single(transport.To<ShipAiLine>(p), l => l.LineKey == SvGameServer.StepOfferSkipNamedLine); // once per session
+        Assert.Equal(2, offer.LineArg.Split(BlocksBeyondTheStars.Shared.Localization.LineText.ArgSeparator).Length); // #4843: the story and the step by name
+        Assert.DoesNotContain(SvGameServer.StepOfferSkipLine, transport.LineKeys(p));
         Assert.Empty(transport.To<ShipAiLine>(other).Where(l => l.LineKey == "story.runtime_test.a1.hint"));
     }
 
@@ -628,9 +629,57 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.DoesNotContain(SvGameServer.StepMarkedLine, transport.LineKeys(p));
 
         Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.SkipPack });
-        server.TickStoryPacksForTest(p);
+        server.TickStoryPacksForTest(p, 12); // #4844: the side story's help clock stood still meanwhile
         Assert.Contains(SvGameServer.StepMarkedLine, transport.LineKeys(p));
         Assert.Equal(R, Assert.Single(server.StoryMarkersForTest("Pilot")).PackId);
+    }
+
+    /// <summary>#4844: one voice at a time. During the basic training a side story gives no hint and no skip offer; a player who
+    /// follows it in the Journal hears it, and the training keeps quiet instead.</summary>
+    [Fact]
+    public void ASideStory_IsQuietDuringTheTraining_UntilThePlayerFollowsIt()
+    {
+        var (server, transport) = TutorialWorld("one_voice", c => c.Rules.StoryId = StoryRegistry.NoneStoryId);
+        var p = Join(server, 1, "Pilot");
+        bool SideHelp() => transport.LineKeys(p).Any(k => k == "story.runtime_test.a1.hint" || k == SvGameServer.StepOfferSkipNamedLine);
+        int TrainingHelp() => transport.LineKeys(p).Count(k => k == SvGameServer.StepOfferSkipLine
+            || (k.StartsWith("story.tutorial_test.", StringComparison.Ordinal) && k.EndsWith(".hint", StringComparison.Ordinal)));
+
+        server.TickStoryPacksForTest(p, 60);
+        Assert.False(SideHelp());
+
+        p.State.TrackedStoryId = R;
+        int before = TrainingHelp();
+        server.TickStoryPacksForTest(p, 400);
+        Assert.True(SideHelp());
+        Assert.Equal(before, TrainingHelp());
+    }
+
+    /// <summary>#4844: a course on the objective line is a voice like the basic training, and it keeps quiet the same way.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACourseOnTheObjectiveLine_AndASideStory_NeverSpeakTogether(bool followed)
+    {
+        var (server, transport) = TutorialWorld("one_voice_course_" + followed, c => c.Rules.StoryId = StoryRegistry.NoneStoryId);
+        var p = Join(server, 1, "Pilot");
+        Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.SkipPack });
+        Deliver(server, p, new StoryPackIntent { PackId = T, Action = StoryPackActions.StartChapter, ChapterId = "t3" });
+        Assert.Equal("t3.1", server.ChipStepForTest(p, T));
+        p.State.TrackedStoryId = followed ? R : string.Empty;
+        int SideHelp() => transport.LineKeys(p).Count(k => k == "story.runtime_test.a1.hint" || k == SvGameServer.StepOfferSkipNamedLine);
+        int CourseHelp() => transport.LineKeys(p).Count(k => k == SvGameServer.StepOfferSkipLine);
+        int side = SideHelp(), course = CourseHelp();
+
+        server.TickStoryPacksForTest(p, 700); // past the course's skip offer
+        Assert.Equal(followed, SideHelp() > side);
+        Assert.Equal(!followed, CourseHelp() > course);
+
+        Event(server, p, GameEventKeys.ScanPerformed); // the course is through
+        side = SideHelp();
+        p.State.TrackedStoryId = string.Empty;
+        server.TickStoryPacksForTest(p, 700);
+        Assert.True(followed || SideHelp() > side);
     }
 
     [Fact]
@@ -936,6 +985,7 @@ public sealed class StoryPackRuntimeTests : IDisposable
         var (server, _) = TutorialWorld("chip_finale");
         var veteran = server.AddLocalPlayer("Veteran");
         FinishLegacyChain(veteran);
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 400 && !server.IsGuardianSystemRevealedForTest; i++)
         {
             server.RecordStoryMilestoneForTest();
@@ -1027,7 +1077,7 @@ public sealed class StoryPackRuntimeTests : IDisposable
         Assert.Contains("[Use]", en, StringComparison.Ordinal);
         Assert.Contains("[Benutzen]", de, StringComparison.Ordinal);
         Assert.DoesNotContain("{", en, StringComparison.Ordinal);
-        Assert.Equal("New short course: Basics. Want to try it? Start it in your Journal whenever you like.",
+        Assert.Equal("New short course: Basics. Want to try it? You can start it at any time: menu ([Menu]) \u2192 \u201CLogbook\u201D \u2192 \u201CJournal\u201D.",
             server.ComposeLegacyTextForTest("en", SvGameServer.ChapterOfferLine, "Basics"));
     }
 

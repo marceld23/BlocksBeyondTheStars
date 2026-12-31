@@ -98,10 +98,20 @@ namespace BlocksBeyondTheStars.Client
                     foreach (var step in JournalPackPage.StepsOf(pack, ch.Id))
                     {
                         var stepActions = JournalPackPage.StepActions(step);
+                        if (step.OnChip)
+                        {
+                            // #4839: the task that is up says everything: its line, the full instruction, the hint, its buttons.
+                            y = JournalRow(y, 32f, 748f, JournalPackPage.StepLine(pack, step, live, L, ComposeJournalText, HasLoc), 17,
+                                UiKit.TextCol, FontStyle.Bold);
+                            y = JournalStepHelp(y, step.StartKey, step.HintKey);
+                            y = JournalButtons(y, 32f, pack.Id, stepActions);
+                            continue;
+                        }
+
                         float top = y;
                         float width = stepActions.Count > 0 ? 780f - 32f - (stepActions.Count * 196f) : 748f;
                         y = JournalRow(y, 32f, width, JournalPackPage.StepLine(pack, step, live, L, ComposeJournalText, HasLoc), 17,
-                            step.OnChip ? UiKit.TextCol : UiKit.CyanDim, FontStyle.Normal);
+                            UiKit.CyanDim, FontStyle.Normal);
                         float bx = 780f;
                         for (int i = stepActions.Count - 1; i >= 0; i--)
                         {
@@ -146,6 +156,17 @@ namespace BlocksBeyondTheStars.Client
             return y + 12f;
         }
 
+        /// <summary>#4839: the instruction and the hint below a task's line. Returns the y below.</summary>
+        private float JournalStepHelp(float y, string startKey, string hintKey)
+        {
+            foreach (string line in JournalPackPage.HelpLines(startKey, hintKey, L, ComposeJournalText, HasLoc))
+            {
+                y = JournalRow(y, 32f, 748f, line, 16, UiKit.CyanDim, FontStyle.Normal);
+            }
+
+            return y;
+        }
+
         /// <summary>#3347: the pack's readable texts the player has unlocked (the Sounders' Song Archive) — one row each with the
         /// reader; the section's title is the pack's own (<c>textsTitleKey</c>) or "Texts found".</summary>
         private float JournalPackTexts(float y, NetStoryPack pack)
@@ -185,6 +206,10 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Game?.Network?.SendStoryPack(packId, action.Action, action.ChapterId, action.StepId);
+            if (action.Action == StoryPackActions.ShowHint && Game != null && Game.Views.Vega != null)
+            {
+                Game.Views.Vega.OpenFoldedLine();
+            }
         }
 
         /// <summary>A row of Journal buttons from <paramref name="x"/>, wrapping onto the next row when they do not fit; returns
@@ -465,6 +490,10 @@ namespace BlocksBeyondTheStars.Client
                         y = JournalRow(y, 32f, 736f, JournalPackPage.MissionStepLine(step, L, HasLoc), 17,
                             step.OnChip ? UiKit.Cyan : step.State == StoryChapterStates.Done ? UiKit.Ok : UiKit.CyanDim,
                             step.OnChip ? FontStyle.Bold : FontStyle.Normal);
+                        if (step.State == StoryChapterStates.Active) // also while the story's wait has the line
+                        {
+                            y = JournalStepHelp(y, step.StartKey, step.HintKey);
+                        }
                     }
 
                     y = JournalButtons(y, 32f, entry.Id, JournalPackPage.MissionActions(mission));

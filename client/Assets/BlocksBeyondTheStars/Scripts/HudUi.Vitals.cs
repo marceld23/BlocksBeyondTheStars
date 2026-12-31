@@ -150,7 +150,7 @@ namespace BlocksBeyondTheStars.Client
             // worn gear's maximum (#2297: 150 with the suit battery), not a flat 100.
             SetVital(2, loc.Get("ui.hud.energy"), Game.SuitEnergy, Game.SuitEnergy / Mathf.Max(1f, Game.SuitEnergyMax),
                 Game.SuitClimateActive ? EnergyStressed : Energy, true);
-            SetVital(3, loc.Get("ui.hud.hunger"), Game.Hunger, Game.Hunger / 100f, Hunger, true);
+            SetVital(3, loc.Get("ui.hud.hunger"), Game.Hunger, Game.Hunger / 100f, Hunger, true, warns: HungerView.EmptyStomachHurts(Game.Rules));
             // Ship rows (hull/shield) exist whenever the player owns a ship in combat range — on foot, on an EVA AND while
             // piloting (#3670): the flight view used to hide them and draw its own "HULL/SHD" bars in another style and in
             // hard-coded English under this panel; one panel, one bar style, one language now.
@@ -158,9 +158,9 @@ namespace BlocksBeyondTheStars.Client
             if (ship)
             {
                 var c = Game.ShipCombat;
-                // #1585: hull and shield spell out "value / max". The shield only charges in flight, so a
-                // freshly built generator on the ground reads "Shield 55" against a 41 % bar — which looks like
-                // a dead module unless the max (135) stands next to it. The suit rows keep their bare value.
+                // #1585: hull and shield spell out "value / max", because the max depends on the ship's modules: "Shield 55"
+                // alone does not say whether that is a full small shield or a battered big one. A ship that is not flying
+                // shows a full shield (#4850). The suit rows keep their bare value.
                 SetVital(4, loc.Get("ui.hud.hull"), c.Hull, c.HullMax > 0 ? c.Hull / c.HullMax : 0f, HullC, true, c.HullMax);
                 SetVital(5, loc.Get("ui.hud.shield"), c.Shield, c.ShieldMax > 0 ? c.Shield / c.ShieldMax : 0f, ShieldC, true, c.ShieldMax);
             }
@@ -248,7 +248,7 @@ namespace BlocksBeyondTheStars.Client
             return new VitalRow { Fill = fill, Ghost = ghost, Label = label, Value = number, Go = go, ShownFrac = -1f };
         }
 
-        private void SetVital(int i, string label, float value, float frac, Color color, bool active, float max = 0f, string suffix = null)
+        private void SetVital(int i, string label, float value, float frac, Color color, bool active, float max = 0f, string suffix = null, bool warns = true)
         {
             var v = _vitals[i];
             if (v.Go.activeSelf != active) v.Go.SetActive(active);
@@ -256,7 +256,8 @@ namespace BlocksBeyondTheStars.Client
             // value hovering at the threshold doesn't flicker the alarm on and off. Suppressed while dead
             // (every bar bottoms out on the respawn screen — blinking them all helps nobody).
             // #3906: nor on the other side — nothing drains and nothing hurts there, so nothing warns.
-            v.Warn = active && Game.Health > 0f && Game.OtherSide.ShowsNeedWarnings && (frac < 0.10f || (v.Warn && frac < 0.15f));
+            // #4834: nor the food bar where an empty stomach does no harm (warns = false).
+            v.Warn = warns && active && Game.Health > 0f && Game.OtherSide.ShowsNeedWarnings && (frac < 0.10f || (v.Warn && frac < 0.15f));
             v.BaseColor = color;
             if (!active)
             {
@@ -464,7 +465,8 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Blinks any vital row below its warning threshold toward red and drives the shared
         /// low-vitals beep (#753). Runs per frame — the 10 Hz Refresh would step the blink. Oxygen keeps
-        /// its own dedicated 25 % alarm (vignette + beeps), so its row blinks but doesn't double-beep.
+        /// its own dedicated 25 % alarm (vignette + beeps), so its row blinks but doesn't double-beep. Food blinks too and
+        /// is heard as a growling stomach instead (#4847, StomachGrowls through the player's body sounds).
         /// At home (#2824: aboard your ship, or under your own base's roof) a vital that drops below its line beeps
         /// ONCE — home is where you go to recover, not to be nagged every 2.5 s; the row still blinks. It re-arms
         /// when that vital recovers above its line or when you leave home.</summary>
@@ -480,7 +482,8 @@ namespace BlocksBeyondTheStars.Client
                 if (v.Fill == null || !v.Warn || !v.Go.activeSelf) continue;
                 float k = UiKit.ReducedMotion ? 1f : Mathf.PingPong(Time.time * 2.4f, 1f);
                 v.Fill.color = Color.Lerp(v.BaseColor, VitalWarnRed, 0.35f + 0.65f * k);
-                if (i != 1 && !(flightAlarm && i >= 4)) warnMask |= 1 << i; // 1 = oxygen — covered by UpdateOxygenAlarm
+                // 1 = oxygen — covered by UpdateOxygenAlarm; 3 = food — the stomach growls (#4847)
+                if (i != 1 && i != 3 && !(flightAlarm && i >= 4)) warnMask |= 1 << i;
             }
 
             bool atHome = Game != null && Game.AtHome;

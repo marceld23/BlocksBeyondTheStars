@@ -205,6 +205,12 @@ public sealed class StoryMission
     /// It has no effect in the last chapter. For a mission bound to a place a player may not find in time.</summary>
     public bool Keep { get; set; }
 
+    /// <summary>#4832: the mission runs beside the others of its chapter (JSON <c>beside</c>, default false): it waits for none
+    /// of them and none waits for it, so a long search and a tool to build can both be open. It is handed out a little after
+    /// VEGA's last line and let go with its chapter like an ordinary mission. Not together with <see cref="Keep"/>, and not
+    /// in an alternative.</summary>
+    public bool Beside { get; set; }
+
     /// <summary>The mission's steps in order (two to four is the rule of thumb; every step needs a chip text — the Journal's
     /// line).</summary>
     public List<StoryStep> Steps { get; set; } = new();
@@ -540,7 +546,7 @@ public static class StoryRevealProviders
     /// <summary><c>nearest_settlement</c> — the nearest settlement on the player's body.</summary>
     public const string NearestSettlement = "nearest_settlement";
 
-    /// <summary><c>nearest_food_plant</c> — the nearest plant whose harvest is food (berries …) around the player (#2469).</summary>
+    /// <summary><c>nearest_food_plant</c> — the nearest plant that gives edible berries around the player (#2469; #4837: never a toxic species).</summary>
     public const string NearestFoodPlant = "nearest_food_plant";
 
     /// <summary><c>nearest_station</c> — the nearest space station of the player's system (#2471, the dock lesson): in flight the

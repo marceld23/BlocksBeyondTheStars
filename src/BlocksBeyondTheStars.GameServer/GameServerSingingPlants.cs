@@ -61,7 +61,12 @@ public sealed partial class GameServer
     private readonly Dictionary<string, SingingEar> _singingEars = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Location, Vector3i Cell), double> _wildBloomsCloseAt = new();
     private readonly Dictionary<string, Vector3i[]> _bloomTrails = new(StringComparer.Ordinal);
-    private double _singingClock;
+
+    /// <summary>#4840: one clock per world. The tick runs once per occupied world, so a shared clock ran twice as fast with two of
+    /// them.</summary>
+    private readonly Dictionary<string, double> _singingClocks = new(StringComparer.Ordinal);
+
+    private double SingingClock => _singingClocks.GetValueOrDefault(_world.LocationId);
 
     /// <summary>The Song of Return's phrases as the tones a player plays (rests are timing, not input).</summary>
     private static readonly int[][] SongOfReturnPhrases = Array.ConvertAll(SoundersIds.SongOfReturnParts,
@@ -94,7 +99,7 @@ public sealed partial class GameServer
         if (NearestSingingPlant(session.State.Position, FloraCatalog.EchoFlowerKey) is { } flower)
         {
             ear.EchoFlower = flower;
-            ear.EchoAt = _singingClock + EchoFlowerDelay;
+            ear.EchoAt = SingingClock + EchoFlowerDelay;
         }
         else
         {
@@ -160,7 +165,7 @@ public sealed partial class GameServer
     /// is up.</summary>
     private void TickSingingPlants(double dt)
     {
-        _singingClock += dt;
+        double now = _singingClocks[_world.LocationId] = SingingClock + dt;
         if (_singingEars.Count == 0 && _wildBloomsCloseAt.Count == 0)
         {
             return;
@@ -169,7 +174,7 @@ public sealed partial class GameServer
         string loc = _world.LocationId;
         foreach (var ear in _singingEars.Values)
         {
-            if (ear.LocationId != loc || ear.EchoAt > _singingClock)
+            if (ear.LocationId != loc || ear.EchoAt > now)
             {
                 continue;
             }
@@ -185,10 +190,10 @@ public sealed partial class GameServer
             ear.Pending.Clear();
         }
 
-        CloseWildBlooms(loc);
+        CloseWildBlooms(loc, now);
     }
 
-    private void CloseWildBlooms(string loc)
+    private void CloseWildBlooms(string loc, double now)
     {
         if (_wildBloomsCloseAt.Count == 0)
         {
@@ -198,7 +203,7 @@ public sealed partial class GameServer
         var due = new List<(string Location, Vector3i Cell)>();
         foreach (var (key, at) in _wildBloomsCloseAt)
         {
-            if (key.Location == loc && at <= _singingClock)
+            if (key.Location == loc && at <= now)
             {
                 due.Add(key);
             }
@@ -238,7 +243,7 @@ public sealed partial class GameServer
             }
 
             SetSounderBlockLive(cell, open);
-            _wildBloomsCloseAt[(_world.LocationId, cell)] = _singingClock + WildBloomOpenSeconds;
+            _wildBloomsCloseAt[(_world.LocationId, cell)] = SingingClock + WildBloomOpenSeconds;
         }
     }
 

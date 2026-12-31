@@ -158,7 +158,7 @@ public sealed class KeptStoryMissionsTests : IDisposable
     /// <summary>Adds the milestones the world still needs to reveal beat <paramref name="beat"/>.</summary>
     private static void AdvanceTo(SvGameServer server, GameContent content, int beat)
     {
-        int threshold = content.Stories[V].Beats[beat].Threshold;
+        int threshold = content.Stories[V].ForPace(true).Beats[beat].Threshold;
         int missing = ((threshold + 1) / 2) - server.StorySnapshot.Milestones;
         if (missing > 0)
         {

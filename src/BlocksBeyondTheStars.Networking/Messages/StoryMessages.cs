@@ -266,6 +266,12 @@ public sealed class NetStoryMissionStep
 
     /// <summary>It is the step VEGA's chip shows now.</summary>
     public bool OnChip { get; set; }
+
+    /// <summary>#4839: locale keys of the running step's explanation and hint; empty on every other step and from an older
+    /// server.</summary>
+    public string StartKey { get; set; } = string.Empty;
+
+    public string HintKey { get; set; } = string.Empty;
 }
 
 /// <summary>One chapter lead of the world story's <see cref="NetStoryPack"/> (#2475).</summary>
@@ -316,7 +322,7 @@ public sealed class NetStoryChapter
     /// <summary>May be skipped (<see cref="StoryPackActions.SkipChapter"/>).</summary>
     public bool Skippable { get; set; }
 
-    /// <summary>For a locked chapter: locale keys naming what it still needs (a chapter title, a blueprint name).</summary>
+    /// <summary>For a locked chapter, and since #4839 for a running one that waits: locale keys naming what it still needs (a chapter title, a blueprint name).</summary>
     public string[] RequiresKeys { get; set; } = System.Array.Empty<string>();
 
     /// <summary>#2500: nothing left to practise — a finished chapter whose replay would pass every task at once (the blueprints
@@ -337,6 +343,10 @@ public sealed class NetStoryStep
     public string ChipKey { get; set; } = string.Empty;
 
     public string StartKey { get; set; } = string.Empty;
+
+    /// <summary>#4839: locale key of its hint, empty without one; the Journal shows it and offers to hear it again
+    /// (<see cref="StoryPackActions.ShowHint"/>). Additive: an older server never sends it.</summary>
+    public string HintKey { get; set; } = string.Empty;
 
     /// <summary>The Codex chapter or guide article the "More" button opens, or empty.</summary>
     public string MoreGuide { get; set; } = string.Empty;
@@ -492,6 +502,10 @@ public static class StoryPackActions
 
     /// <summary>"I know this": skip one active step.</summary>
     public const string SkipStep = "skipStep";
+
+    /// <summary>#4839: VEGA says the hint of one active step again. Changes no state; an older server ignores the word (and names
+    /// no hint, so its client shows no button).</summary>
+    public const string ShowHint = "showHint";
 
     /// <summary>The Journal opened (#2471): the server answers with <see cref="StoryPackStates"/> and
     /// <see cref="ObjectiveList"/> at once. <see cref="StoryPackIntent.PackId"/> is ignored. Changes nothing.</summary>

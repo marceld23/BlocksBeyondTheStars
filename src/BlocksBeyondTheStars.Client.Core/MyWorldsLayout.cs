@@ -8,7 +8,7 @@ namespace BlocksBeyondTheStars.Client
     /// friends", under both views) and the footer below. Pane-local pixels in the 1920 × 1080 reference, y down. Unity-free,
     /// so the headless suite holds the rows apart (<c>MyWorldsLayoutTests</c>).
     /// <para>#4039: the "World options…" button used to sit in a row of its own at y 470–516, and the hosting row's divider
-    /// (<see cref="DividerY"/> = 506) ran through it: the mode cards, the Creative box and that button needed all of the 206 px
+    /// (<see cref="DividerY"/> = 506) ran through it: the mode cards, the mode box and that button needed all of the 206 px
     /// between the cards and the divider, with no gap left. The button now sits beside the mode box, under the fourth card;
     /// the box and the mode hints take the width of the first three.</para>
     /// </summary>
@@ -26,14 +26,13 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The four mode cards in one row (#3765).</summary>
         public const float ModeCardsY = 176f, ModeCardW = 229f, ModeCardH = 124f, ModeCardStep = 239f;
 
-        /// <summary>Under the cards: the mode's own box (the Creative checklist, the Sandbox and Hard Survival hints) under
+        /// <summary>Under the cards: the hint of the chosen mode (Sandbox, Adventure, Hard Survival) under
         /// the first three cards, with a gap to the cards over it.</summary>
         public const float ModeBoxGap = 12f;
         public const float ModeBoxY = ModeCardsY + ModeCardH + ModeBoxGap;
         public const float ModeBoxW = (3 * ModeCardStep) - (ModeCardStep - ModeCardW);
-        public const float ModeBoxH = 160f;
 
-        /// <summary>The Sandbox / Hard Survival hint text inside the mode box's room.</summary>
+        /// <summary>The hint text inside the mode box's room.</summary>
         public const float HintInset = 4f, HintH = 150f;
 
         /// <summary>"World options…": under the fourth card, as wide as it, level with the mode box.</summary>

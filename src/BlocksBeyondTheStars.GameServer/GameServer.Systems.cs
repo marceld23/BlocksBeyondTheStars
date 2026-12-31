@@ -40,6 +40,8 @@ public sealed partial class GameServer : IServerHost
     private LightSwitchSystem _lightSwitchSystem = null!;
     private MarkerSystem _markerSystem = null!;
     private MarketLedger _marketLedger = null!;
+    private NextGoalSystem _nextGoalSystem = null!;
+    private NightSkipSystem _nightSkipSystem = null!;
     private NpcWorkSystem _npcWorkSystem = null!;
     private ObserverSystem _observerSystem = null!;
     private OwnBedSystem _ownBedSystem = null!;
@@ -85,6 +87,8 @@ public sealed partial class GameServer : IServerHost
         _lightSwitchSystem = new LightSwitchSystem(this, _content, _repo);
         _markerSystem = new MarkerSystem(this, _repo, _log);
         _marketLedger = new MarketLedger(_repo, _content.Market, _log);
+        _nextGoalSystem = new NextGoalSystem(this);
+        _nightSkipSystem = new NightSkipSystem(this, _log);
         _npcWorkSystem = new NpcWorkSystem(this);
         _observerSystem = new ObserverSystem(this, _repo, _config);
         _ownBedSystem = new OwnBedSystem(this, _repo, _log);

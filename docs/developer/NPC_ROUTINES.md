@@ -9,7 +9,12 @@ and — at a player's base — a job. This page is the map of that code.
 `LocalDayFraction(pos)` mirrors the client's `GameBootstrap.LocalTimeOfDay`: the world clock plus
 `X / Circumference`. A void world (station deck, ship cabin) has no longitude — the world clock is the local clock.
 `IsNightAt` / `IsDawnOrDuskAt` use the client's sunrise/sunset (0.25 / 0.75). Everything that reacts to night asks
-the position: creature activity (`SpeciesActive(species, pos)`), VEGA's night tips, the NPC routine.
+the position: creature activity (`SpeciesActive(species, pos)`), VEGA's night tips, the NPC routine, and since #4849 the
+temperature (`CurrentTemperature(weather, pos)`; on a spacewalk the position is no longitude, `SunDayFraction` takes the
+world clock there).
+
+Two things set a world's clock: `/settime` and the slept-through night (#4848, §6a), both through `MoveLocalClock`. The
+shared system clock and the played seconds never jump, so nothing that runs on them does.
 
 Test seams: `LocalDayFractionForTest(x)`, `SetLocalDayFractionForTest(fraction, x)` — pin the local clock at the
 place under test instead of the world clock.
@@ -313,6 +318,24 @@ is within `SeatReach` and nobody lies in it; every other message of that kind cl
   down and on getting up, so the figure does not slide across the room; `AnyLyingOn` feeds the "Someone is already sleeping
   here" check.
 
+**Sleep until morning (#4848, `NightSkipSystem.cs`).** `SetSeatedIntent.UntilMorning` beside `Lying` is the player's wish; every
+other message of that kind, and everything that ends `LyingIn`, takes it back. Per world and tick the system counts the wishes
+against `GameRules.NightSkip` (`NightSkipRules.Needed`, switch `--night-skip`, live in the world rules) and the players on foot
+there: joined in this world, not `OffGround`, not in a train or a speeder, not `Watching`, not on the other side, alive.
+
+- **Night** is 0.77 to 0.25 local time at the bed, **morning** is 0.26 at the bed of whoever chose last and has night there. So
+  the jump is always under half a day: `Sky.cs` glides to a new time on the short way and would otherwise run backwards.
+- Everybody has to lie for 4 s before it happens (`FallAsleepSeconds`), so getting up still cancels. A wish made by day waits.
+  It counts for the others meanwhile, but whoever has day at their own bed does not wake up with them: they read that the time
+  moved on and keep their wish.
+- Only the world clock moves (`MoveLocalClock`, as `/settime` does). Paused worlds do not tick it.
+- `LoadedWorld.SkippedDays` sums up what was skipped (not saved, like the world clock itself). `LocalCalendarSeconds` = shared
+  clock + that sum; only what numbers this world's own days reads it: the sick days (§6c) and the police's nights.
+- The lines name several things, so the server sends them translated (`Localize`), not as `@srv.` tokens. They go to everybody
+  on the world when the count changes, at most every 3 s.
+- Client: E at a bed asks through `VendorChoicePrompt.TryOfferPair` (keyboard, pad and touch); `NightSkipChoice` (Client.Core)
+  hides question and rule row for an older server.
+
 **Keepers hold the counter (#2627).** A trading keeper (role `vendor` — the classic vendor, every trading profession,
 a visiting pilot, the travelling merchant — or the `quartermaster`) at work stops strolling while a player stands within
 `KeeperHoldRange` (4.5) of its spot: it walks back to the spot (`KeeperHoldSlack` 0.35) and stands there facing the
@@ -359,8 +382,8 @@ follows from it: nobody catches it, there is no medicine and nothing for the pla
   no android, with a bed of its own. Without the bed it counts as well.
 - **The draw** is made per person and local day through `StableHashing` — never `StableUnit`: that one gives neighbouring ids nearly the same
   number, and the whole place would fall ill together. Nothing is saved.
-- **The day** is `floor(shared clock in days of this world − local day fraction at the bed)`. Both clocks run level, so the number stands still all
-  day and steps at local midnight. The market day would not do: it can turn at noon.
+- **The day** is `floor(LocalCalendarSeconds in days of this world − local day fraction at the bed)`. Both run level, so the number stands still all
+  day and steps at local midnight, also at one that was slept through (#4848). The market day would not do: it can turn at noon.
 - **The place.** Half of the sick days (`ChairShare`) are spent on a chair: the nearest one within six blocks of the bed that stands in the world,
   in the same closed room, and is nobody else's evening seat or sick chair (`ServerNpc.SickSeat`; the evening seat stays what it was). No such
   chair: the bed. A chair that goes away — before the person sits or under it — means bed for the rest of the day (`LookAfter`, asked by the
@@ -384,7 +407,7 @@ Tests: `SickDayTests`, the ill child of `IncidentVillageKiteTests`, and the home
   plant's colour) into the first crate that takes the drops (`NpcDepositToContainer` — consumables allowed, filters and
   wood-box slots respected), else into the core's yield store up to its cap; no crate and a full core leave it standing;
   saplings lose 30 s of growth time per visit; harvest toast (crate deposits only) at most every 10 min.
-- **Craftsman**: at the bench every 300 s — forge + ≥ 2 iron ore in a crate → 1 ingot; else 2 plant fibre.
+- **Craftsman**: at the bench every 300 s — forge + enough iron ore in a crate → what the workshop recipe makes of it (3 ore → 2 ingots, #4827); else 2 plant fibre.
 - **Guard**: patrol = the standable yard cells within three wall cells of the outside (`ComputeGuardPatrol`, cached
   per index rebuild, ≤ 24 waypoints; a sentry post without walls gets a square round at radius 6). Every 2 s it
   looks for scouts of its base or a robber approaching within 40 of the core (24-block range, no line of sight —

@@ -400,7 +400,7 @@ public sealed partial class GameServer
             return false; // a drier biome sits this one out
         }
 
-        string precipitation = PrecipitationFor(state, CurrentTemperature(state, _dayFraction, at));
+        string precipitation = PrecipitationFor(state, CurrentTemperature(state, at));
         if (precipitation is not ("rain" or "drizzle" or "sleet" or "snow" or "hail" or "acid"))
         {
             return false; // ash-rain on a lava world feeds the fire's mood, not a bucket of water

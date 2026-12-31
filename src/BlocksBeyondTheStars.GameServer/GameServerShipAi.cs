@@ -95,6 +95,7 @@ public sealed partial class GameServer
         line.ObjectiveSource = chip.Source;
         line.TutorialActive = chip.TutorialActive;
         line.ObjectivePackId = chip.PackId;
+        OlderClientTexts.Fit(session, line, (key, arg) => ComposeLegacyText(session.Locale, key, arg)); // #4838
         _vegaObjectiveSent[session.ConnectionId] = chip;
         if (line.LineKey.Length > 0 || line.Text.Length > 0)
         {
@@ -115,7 +116,7 @@ public sealed partial class GameServer
     /// <item>the VEGA lead — likewise (#2475: the chapter lead as <c>story.vega.obj.*</c>; an older client <c>story.obj.*</c>);</item>
     /// <item>a tutorial deep-dive step or a mission-bridge step;</item>
     /// <item>the other player packs by priority;</item>
-    /// <item>nothing.</item>
+    /// <item>the player's next goal (#4839, <see cref="ChipCandidates"/>); nothing for a client without its texts.</item>
     /// </list>
     /// An older client (no <c>packs1</c>) sees pack objectives only as a tutorial step's old <c>vega.obj.&lt;stage&gt;</c>.
     /// </summary>
@@ -132,8 +133,9 @@ public sealed partial class GameServer
 
     /// <summary>The player's objectives in the chip order of synthesis §5.3 (see <see cref="LiveVegaChip"/>): the first is
     /// the chip; the Journal's <see cref="ObjectiveList"/> takes the first row of each story from the rest (#2471). A story
-    /// may come up more than once (a pin repeats its own rank). Lazy, so the chip alone costs what it always did.</summary>
-    private IEnumerable<VegaChip> ChipCandidates(PlayerSession session, bool tutorialActive)
+    /// may come up more than once (a pin repeats its own rank). Lazy, so the chip alone costs what it always did.
+    /// <see cref="ChipCandidates"/> puts the next goal behind it (#4839).</summary>
+    private IEnumerable<VegaChip> StoryChipCandidates(PlayerSession session, bool tutorialActive)
     {
         var p = session.State;
         if (FinaleObjectiveOverridesTutorial(p))
@@ -211,7 +213,7 @@ public sealed partial class GameServer
     }
 
     private static VegaChip PackChip(PackObjective objective, bool tutorialActive)
-        => new(objective.Key, string.Empty, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId);
+        => new(objective.Key, objective.Arg, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId);
 
     /// <summary>Objective-chip-only update (no new speech) — e.g. the mining counter ticking up.</summary>
     private void SendVegaObjective(PlayerSession session)
@@ -229,6 +231,7 @@ public sealed partial class GameServer
             SendVegaObjective(session);
         }
 
+        PointAtNextGoal(session);
         RevealFragmentSignals(session);
     }
 
@@ -526,7 +529,7 @@ public sealed partial class GameServer
             // #2658: at a base the life support gives air but no food — a player who expected it to feed them like the
             // ship or a station learns that the heal tank does. Once, while breathing base air, hungry and not at a tank.
             if (p.LifeSupportSource == 3 && !p.AboardShip && !InStation(p.PlayerId) && p.Hunger < 50f
-                && !session.Hazards.NearHealTank && Rules.HungerEnabledFor(p.ModeOverride))
+                && !session.Hazards.NearHealTank && Rules.StarvesFor(p.ModeOverride))
             {
                 ShipAiHintOnce(session, "base_hunger");
             }
@@ -556,6 +559,7 @@ public sealed partial class GameServer
             TickAncientRuinHint(session); // #3334: a G.D.S. vent tower or the sealed hatch under the city
             TickLandmarkHint(session); // #3496: a giant ruin, or a house somebody keeps out in the open
             TickGiantSiteHints(session); // #3611: the first giant ship wreck this player walks up to; #3642: the civilizations
+            TickGuardFighterHint(session); // #4855: where the ship with the open cockpit comes from
 
             TickVegaMemory(session);
             TickVegaContextTips(session); // throttled situational tips (#1077): lamp, ore, places, space …
@@ -580,6 +584,7 @@ public sealed partial class GameServer
         ReadEchoMemoryCore(session); // #3902: a carried memory core of ECHO read into the Journal
         TickStoryPacksFor(session); // #2466: player packs — start, advance, offers, help escalation (active play time)
         TryStartStoryTrack(session); // #2470: the world story's start rule (also with no player pack installed)
+        TickStoryPace(session); // #4831: a better drill noted, the wait before "The Guardian"; #4832: "Start the story now"
         TickStoryLeads(session); // #2475: leads followed by evidence (research, module, a site, the heal tank) + the marker
         TickStoryMissions(session); // #2476: VEGA's story missions — handed out, let go, followed by evidence, help escalation
         TickSkyLightMissions(session); // #3899: mission steps followed by what holds now; ECHO's cruiser for a pilot who follows her call

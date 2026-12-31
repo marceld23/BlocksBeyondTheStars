@@ -64,6 +64,7 @@ public sealed class NpcThreadTests : IDisposable
                 // The first points on the arc (knowledge level 1, the settler legend's gate). The join's own
                 // spawn-system mapping used to put them there; since #2460 (N4) the spawn system counts nothing,
                 // so one ordinary milestone — a system mapped, a settlement helped — stands in for it.
+                server.BeginStoryForTest(); // #4830
                 server.RecordStoryMilestoneForTest();
                 return server;
             }

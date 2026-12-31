@@ -66,6 +66,8 @@ public sealed class GameServerStoryP7P8Tests : IDisposable
         using (r1)
         using (r2)
         {
+            dense.BeginStoryForTest(); // #4830
+            sparse.BeginStoryForTest();
             for (int i = 0; i < 12; i++)
             {
                 dense.RecordStoryMilestoneForTest();

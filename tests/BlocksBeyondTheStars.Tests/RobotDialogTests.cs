@@ -15,6 +15,7 @@ using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Primitives;
+using BlocksBeyondTheStars.Shared.Story;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
@@ -288,6 +289,104 @@ public sealed class RobotDialogTests : IDisposable
         owner.State.Milestones.Add(RobotDialogs.AnswerMilestone(1, 2));
         var more = Enumerable.Range(0, 3).Select(_ => Converse(server, t, owner, RobotDialogs.TellMe).Text).ToList();
         Assert.Contains(_en.Get(RobotDialogs.RecallKey(1, 2)), more); // the sixth tell recalls the answer
+    }
+
+    // ---------------- its own story first (#4854) ----------------
+
+    private static readonly string Reveal = StoryPackKeys.Beat(StoryRegistry.DefaultStoryId, 9);
+
+    private string Line(int n) => _en.Get(RobotChatter.LineKey(n));
+
+    private static string Tell(SvGameServer server, RecordingTransport t, PlayerSession who) => Converse(server, t, who, RobotDialogs.TellMe).Text;
+
+    /// <summary>What the robot says by itself next (an exchange gives VEGA's question and its answer).</summary>
+    private static List<ShipAiLine> ByItself(SvGameServer server, RecordingTransport t, PlayerSession who)
+    {
+        server.TickRobotChatterForTest(Ada); // the first pass after the join only arms it
+        t.Sent.Clear();
+        server.AdvanceUptimeForTest(RobotChatter.AmbientMaxSeconds + 1);
+        server.TickRobotChatterForTest(Ada);
+        return t.Lines(who).Where(l => RobotChatter.IsChatterKey(l.LineKey)).ToList();
+    }
+
+    [Theory]
+    [InlineData("creative")]
+    [InlineData("won")]
+    [InlineData("told")]
+    public void ItsStory_ComesFirst_ForAPlayerWhoKnowsWhatTheyAre(string how)
+    {
+        var (server, t, owner, _) = Started("rd_story_" + how);
+        switch (how)
+        {
+            case "creative":
+                owner.State.ModeOverride = PlayerModeOverride.Creative;
+                break;
+            case "won":
+                server.MarkGuardianDefeatedForTest();
+                break;
+            default:
+                owner.State.Milestones.Add(Reveal);
+                break;
+        }
+
+        // An old player: other lines heard, and the third tell would recall an answer.
+        owner.State.AchievementCounters[RobotDialogs.TellsCounter] = 5;
+        owner.State.AchievementCounters[RobotChatter.LinesHeardCounter] = 30;
+        owner.State.Milestones.Add(RobotDialogs.AnswerMilestone(1, 2));
+
+        Assert.Equal(Line(15), Tell(server, t, owner));
+        Assert.Equal("robot.talk.17", Assert.Single(ByItself(server, t, owner)).LineKey);
+        Assert.Equal(Line(18), Tell(server, t, owner));
+
+        var later = Enumerable.Range(0, 6).Select(_ => Tell(server, t, owner)).ToList();
+        Assert.All(RobotStoryLines.Opening, n => Assert.DoesNotContain(Line(n), later));
+        Assert.Contains(_en.Get(RobotDialogs.RecallKey(1, 2)), later);
+    }
+
+    [Fact]
+    public void BeforeVegaTold_TheRobotKeepsTheLine_AndSaysItNextOnceSheHas()
+    {
+        var (server, t, owner, _) = Started("rd_story_held");
+        var told = Enumerable.Range(0, 30).Select(_ => Tell(server, t, owner)).ToList();
+        Assert.Equal(new[] { Line(15), Line(17) }, told.Take(2));
+        Assert.DoesNotContain(Line(18), told);
+        for (int i = 0; i < 40; i++)
+        {
+            Assert.DoesNotContain(ByItself(server, t, owner), l => l.LineKey == "robot.talk.18");
+        }
+
+        // VEGA's scene still waits for its moment, with her line: she has not told it yet.
+        owner.State.Milestones.Add(Reveal);
+        var scene = new PendingCutscene(StoryRegistry.DefaultStoryId, "ch5.open", 3, string.Empty, null, cooldownExempt: false);
+        scene.HeldLines.Add(new ShipAiLine { LineKey = "story.vega.beat09" });
+        owner.Story.CutsceneQueue.Add(scene);
+        Assert.NotEqual(Line(18), Tell(server, t, owner));
+
+        owner.Story.CutsceneQueue.Remove(scene);
+        Assert.Equal("robot.talk.18", Assert.Single(ByItself(server, t, owner)).LineKey);
+        Assert.NotEqual(Line(18), Tell(server, t, owner));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOlderClient_GetsTheSentenceOfTheNewLine(bool current)
+    {
+        var (server, t, owner, _) = Started("rd_story_client_" + current, dialogClient: false);
+        owner.State.ModeOverride = PlayerModeOverride.Creative;
+        if (current)
+        {
+            owner.ClientFeatures.Add(ClientFeatures.Goals1);
+        }
+        else
+        {
+            owner.ClientFeatures.Remove(ClientFeatures.Goals1);
+        }
+
+        var lines = Enumerable.Range(0, 3).Select(_ => Assert.Single(ByItself(server, t, owner))).ToList();
+        Assert.Equal(new[] { "robot.talk.15", "robot.talk.17", "robot.talk.18" }, lines.Select(l => l.LineKey));
+        Assert.Equal(new[] { string.Empty, string.Empty, current ? string.Empty : Line(18) }, lines.Select(l => l.Text));
+        Assert.All(lines, l => Assert.Equal(RobotChatter.SpeakerId, l.Speaker));
     }
 
     [Fact]

@@ -244,6 +244,7 @@ public sealed class WorldStoriesRulesTests : IDisposable
     {
         var (server, _, _) = Boot("live_reveal", r => r.StoryDensity = StoryDensity.Sparse);
         var admin = Admin(server);
+        server.BeginStoryForTest(); // #4830
         for (int i = 0; i < 12; i++)
         {
             server.RecordStoryMilestoneForTest();

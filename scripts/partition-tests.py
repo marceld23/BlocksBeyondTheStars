@@ -105,7 +105,10 @@ CLASS_FLOOR = 0.5
 # Re-measured 2026-12-08 (PR #4308): Client.Tests 6 369 tests in 2.4 min wall, a build 35 s longer than
 # the other shards' and 46 s for the two verify steps (the lane-filter check is newer than the last
 # measurement) ≈ 223 s wall; that run's ratio was 3.6 (19 063 test-s over 5 302 s of wall clock) → 800.
-SHARD1_FIXED_COST = 800.0
+# Re-measured 2026-12-31 (PR run of #4824): Client.Tests 11 121 tests in 4.0 min wall, a build 23 s longer
+# than the other shards' and 51 s for the two verify steps ≈ 312 s wall; that run's ratio was 3.56
+# (22 753 test-s over 6 387 s of wall clock) → 1100.
+SHARD1_FIXED_COST = 1100.0
 
 # Share of the predicted load that may come from classes the weight files have never seen before
 # `verify --weight-drift-guard` fails. Weights go stale silently: a feature batch adds test classes,

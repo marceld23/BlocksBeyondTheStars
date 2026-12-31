@@ -17,18 +17,22 @@ namespace BlocksBeyondTheStars.Persistence;
 public sealed class WorldSaveSummary
 {
     /// <summary><see cref="Mode"/> of a normal world: no Creative world option, the rules in Survival.</summary>
-    public const string ModeExplorer = "explorer";
+    public const string ModeExplorer = WorldModes.Explorer;
+
+    /// <summary><see cref="Mode"/> of an Adventure world: an empty stomach does no harm
+    /// (<see cref="GameRules.HungerHurts"/> off).</summary>
+    public const string ModeAdventure = WorldModes.Adventure;
 
     /// <summary><see cref="Mode"/> of a head-start world: a Creative world option (all blueprints, all ships, the starter
     /// kit) is set while the survival mechanics stay on.</summary>
-    public const string ModeCreative = "creative";
+    public const string ModeCreative = WorldModes.Creative;
 
     /// <summary><see cref="Mode"/> of a sandbox world: the world's rules run in <see cref="GameMode.Creative"/>.</summary>
-    public const string ModeSandbox = "sandbox";
+    public const string ModeSandbox = WorldModes.Sandbox;
 
     /// <summary><see cref="Mode"/> of a Hard Survival world (#3765): its rules carry the death rule
     /// <see cref="DeathPenalty.Revive"/>.</summary>
-    public const string ModeHard = "hard";
+    public const string ModeHard = WorldModes.Hard;
 
     /// <summary>The most players <see cref="Players"/> lists (#4495).</summary>
     public const int MaxPlayers = 32;
@@ -59,26 +63,9 @@ public sealed class WorldSaveSummary
     /// played on this computer) and in sidecars written before #4495.</summary>
     public List<WorldSaveSummaryPlayer>? Players { get; set; }
 
-    /// <summary>The <see cref="Mode"/> of a world (#3664) — the one rule both repositories write: <see cref="ModeSandbox"/>
-    /// when the world's rules run in <see cref="GameMode.Creative"/>; else <see cref="ModeCreative"/> when a Creative world
-    /// option is set (<see cref="WorldMetadata.CreativeUnlockAllBlueprints"/>, <see cref="WorldMetadata.CreativeStartAllShips"/>,
-    /// <see cref="WorldMetadata.CreativeStarterKit"/>); else <see cref="ModeExplorer"/>.</summary>
-    public static string ModeOf(WorldMetadata metadata)
-    {
-        if (metadata.RulesOverride?.GameMode == GameMode.Creative)
-        {
-            return ModeSandbox;
-        }
-
-        if (metadata.RulesOverride?.DeathPenalty == DeathPenalty.Revive)
-        {
-            return ModeHard; // #3765: the death rule is what makes a world Hard Survival
-        }
-
-        return metadata.CreativeUnlockAllBlueprints || metadata.CreativeStartAllShips || metadata.CreativeStarterKit
-            ? ModeCreative
-            : ModeExplorer;
-    }
+    /// <summary>The <see cref="Mode"/> of a world (#3664) — the one rule both repositories write, read from the world's rules
+    /// and its Creative options (<see cref="WorldModes.Of"/>, the table the server and the client use too).</summary>
+    public static string ModeOf(WorldMetadata metadata) => WorldModes.Of(metadata.RulesOverride, metadata.HasCreativeHeadStart());
 }
 
 /// <summary>One player of a saved world in its sidecar (#4495, <see cref="WorldSaveSummary.Players"/>).</summary>

@@ -41,6 +41,9 @@ public sealed class PlayerSessionStory
     /// <summary>#4727: what VEGA's story help watches (the time without progress, a quiet moment).</summary>
     internal StoryHelpState Help { get; } = new();
 
+    /// <summary>#4839: the player's next goal and when it was last looked at.</summary>
+    internal NextGoalState NextGoal { get; } = new();
+
     /// <summary>#2471: server uptime of the last Journal push (the coalescing clock).</summary>
     public double JournalPushedAt { get; set; } = double.NegativeInfinity;
 

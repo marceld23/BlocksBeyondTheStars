@@ -112,8 +112,8 @@ refreshed 2026-10-23.
 - [CUSTOM_SHAPES.md](CUSTOM_SHAPES.md) — player-designed block forms: the micro-voxel format, the per-save
   form registry, the box budget, and how forms are shared; also the texture slots of built-in forms (#1900) and of
   plain cubes — face tiles in the atlas's extras band and the stored front of a block that faces you (#2124).
-- [HARD_SURVIVAL.md](HARD_SURVIVAL.md) — Hard Survival (#3765): the fourth world mode as six existing rules plus the
-  death rule `Revive`, and the fallen — watching instead of respawning, the medkit at the place of death, the
+- [HARD_SURVIVAL.md](HARD_SURVIVAL.md) — the world modes as one table of rules (`WorldModes`), Adventure (#4834), Hard
+  Survival (#3765) with the death rule `Revive`, and the fallen — watching instead of respawning, the medkit at the place of death, the
   alone-timer, what is (not) saved. Also: what machines and robbers do when the rules change on a running world (#4668).
 - [HELD_ITEMS.md](HELD_ITEMS.md) — the item in your hand: what each kind is built from, a block's own look (dye,
   form, design, #2776), the first-person suit hand and its grips (#2777), carrying in third person, and the holster /
@@ -335,3 +335,4 @@ ones are marked, not deleted.
 - [0023 — Real-time indirect light on desktop High (Unity's Surface Cache GI), and the move to Unity 6.7](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md)
 - [0024 — The look package: deep light and shade, own colours per world, and a look slider](adr/0024-look-package-and-look-slider.md)
 - [0025 — Flying over planets happens in the real world, and a ship lands where the pilot wants](adr/0025-flying-over-planets-in-the-real-world.md)
+- [0026 — World modes as one table, a story that may wait once, and a next goal for everybody](adr/0026-world-modes-story-pace-and-the-next-goal.md)

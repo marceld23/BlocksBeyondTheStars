@@ -116,6 +116,7 @@ public sealed class StorySwitchTests : IDisposable
             server.RecordStoryFragmentForTest("frag_switch_" + i);
         }
 
+        server.BeginStoryForTest(); // #4830
         server.RecordStoryMachineKillForTest();
         server.RecordStoryMilestoneForTest("first_base");
         server.AdminAdvanceStory(10);

@@ -81,11 +81,50 @@ public static partial class StoryPackValidator
                 run.Error($"beats[{i}]", "the beat has no textKey");
             }
 
+            ValidateNewPace(run, i);
             if (run.Tutorial && beat.KnowledgeReward > 0)
             {
                 run.Error($"beats[{i}]", "a tutorial pays no rewards (knowledgeReward)");
             }
         }
+    }
+
+    /// <summary>#4831: the second threshold list (monotonic too, as a new world reads it) and what the arc waits for before a
+    /// beat — a drill tier, a score at or above the beat's own threshold, its two texts.</summary>
+    private static void ValidateNewPace(Run run, int i)
+    {
+        var beat = run.Def.Beats[i];
+        int threshold = beat.NewThreshold ?? beat.Threshold;
+        if (i > 0 && threshold < (run.Def.Beats[i - 1].NewThreshold ?? run.Def.Beats[i - 1].Threshold))
+        {
+            run.Error($"beats[{i}].newThreshold", $"{threshold} is below the previous beat's in a new world");
+        }
+
+        if (beat.WaitsFor is not { } gate)
+        {
+            return;
+        }
+
+        string path = $"beats[{i}].waitsFor";
+        if (i == 0 || gate.DrillTier < 1 || gate.OrScore < threshold)
+        {
+            run.Error(path, "needs a drillTier of at least 1 and an orScore at or above the beat's threshold, and never stands on the first beat");
+        }
+
+        if (string.IsNullOrEmpty(gate.TextKey) || string.IsNullOrEmpty(gate.ChipKey))
+        {
+            run.Error(path, "needs a textKey (the Journal) and a chipKey (the objective line)");
+        }
+
+        run.Key($"{path}.textKey", gate.TextKey);
+        run.Key($"{path}.chipKey", gate.ChipKey, ChipMaxEn, ChipMaxDe);
+        if (string.IsNullOrEmpty(gate.NoSettlementsTextKey) != string.IsNullOrEmpty(gate.NoSettlementsChipKey))
+        {
+            run.Error(path, "noSettlementsTextKey and noSettlementsChipKey belong together");
+        }
+
+        run.Key($"{path}.noSettlementsTextKey", gate.NoSettlementsTextKey);
+        run.Key($"{path}.noSettlementsChipKey", gate.NoSettlementsChipKey, ChipMaxEn, ChipMaxDe);
     }
 
     /// <summary>The arc's pacing extras (#2475): the lead bonus, the peaceful-world normalisation, the memory triggers.</summary>

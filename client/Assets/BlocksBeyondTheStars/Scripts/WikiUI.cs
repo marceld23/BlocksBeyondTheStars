@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using BlocksBeyondTheStars.Shared.Bio;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Localization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -668,7 +669,7 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 var sb = new StringBuilder(Desc(ToDescKey(d.NameKey)));
-                var ores = new List<BlocksBeyondTheStars.Shared.Definitions.OreVein>(d.Ores ?? new List<BlocksBeyondTheStars.Shared.Definitions.OreVein>());
+                var ores = OreSources.VeinsOf(d, Game.TerrainGeneration); // #4845: the same veins the source lines name
                 ores.Sort((a, b) => a.MinDepth != b.MinDepth
                     ? a.MinDepth.CompareTo(b.MinDepth)
                     : string.Compare(L("block." + a.Block + ".name"), L("block." + b.Block + ".name"), StringComparison.CurrentCultureIgnoreCase));
@@ -700,8 +701,9 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // #2374: the living types hold oil pockets (the generator's rule — never a cratered body or a gas giant).
-                if (d.HasLife && !d.Cratered && !d.IsGasWorld)
+                // #2374: the living types hold oil pockets (the generator's rule — never a cratered body or a gas giant, and
+                // none at all in a world from before there was oil).
+                if (OreSources.HoldsOil(d, Game.TerrainGeneration))
                 {
                     if (sb.Length > 0)
                     {

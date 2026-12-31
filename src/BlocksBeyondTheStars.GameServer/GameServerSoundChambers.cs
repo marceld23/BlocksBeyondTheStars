@@ -111,6 +111,8 @@ public sealed partial class GameServer
         if (plan is null)
         {
             Send(session, new ServerMessage { Text = "@srv.chamber.no_room" });
+            _soundersState.NoteNoRoom(_world.LocationId, m.Min); // #4841: no marker leads here again
+            RenewSoundersMarkersForWorld();
             return ResonanceOutcome.Refused;
         }
 
@@ -231,6 +233,7 @@ public sealed partial class GameServer
         });
 
         FillChamberCache(session, plan.Cache);
+        RenewSoundersMarkersForWorld(); // #4841
         var at = m.Center;
         BroadcastToWorld(new SoundFx { SoundId = "chamber_open", X = at.X, Y = at.Y, Z = at.Z });
         Send(session, new ServerMessage { Text = "@srv.chamber.opened" });
@@ -270,12 +273,13 @@ public sealed partial class GameServer
     internal IReadOnlyList<MonumentInstance> MonumentInstancesForTest => _monuments;
 
     /// <summary>Test seam: registers a monument occupying <paramref name="min"/>..<paramref name="max"/> (no blocks written).</summary>
-    internal void AddMonumentForTest(Vector3i min, Vector3i max)
+    internal void AddMonumentForTest(Vector3i min, Vector3i max, string archetype = "test", Vector3f? runeGate = null)
         => _monuments.Add(new MonumentInstance
         {
             Min = min,
             Max = max,
             Center = new Vector3f((min.X + max.X) / 2f, min.Y + 1, (min.Z + max.Z) / 2f),
-            Archetype = "test",
+            Archetype = archetype,
+            RuneGate = runeGate,
         });
 }

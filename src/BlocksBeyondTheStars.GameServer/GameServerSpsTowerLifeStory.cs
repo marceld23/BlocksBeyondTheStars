@@ -77,7 +77,7 @@ public sealed partial class GameServer
 
     /// <summary>Whether the world's story is the VEGA data pack (its lore texts, its lines, the sleeper's dialog exist).</summary>
     internal bool SpsTowerStoryRuns
-        => _story is not null && !ReferenceEquals(_story, StoryRegistry.Default)
+        => _story is not null && !RunsBuiltInStandIn(_story.Id)
            && string.Equals(_story.Id, StoryRegistry.DefaultStoryId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the player's story knows for the tower lines: the VEGA pack's beats this player heard, and the finale.</summary>

@@ -59,6 +59,18 @@ public sealed partial class GameServer
 
         var cache = LeadsFor(s);
         var rows = new List<NetStoryLead>();
+        var wait = StoryWaitingFor();
+        if (wait is not null)
+        {
+            rows.Add(new NetStoryLead // #4832: why the chapter does not move on, and what helps — before its leads
+            {
+                ChapterId = ChapterAt(cache.ChapterIndex)?.Id ?? string.Empty,
+                Type = "wait",
+                Key = wait.TextKey,
+                Current = true,
+            });
+        }
+
         foreach (var lead in cache.Leads)
         {
             if (lead.StandIn && lead != cache.Current)
@@ -74,7 +86,7 @@ public sealed partial class GameServer
                 Key = lead.ObjKey,
                 Arg = lead.ChipArg,
                 Done = lead != cache.Current && LeadDone(s, lead), // a returned stand-in is a task again
-                Current = lead == cache.Current,
+                Current = wait is null && lead == cache.Current,
                 StandIn = lead.StandIn,
                 NeedsKey = lead.NeedsJump && !LeadDone(s, lead) ? _content.GetShipModule("jump_generator")?.NameKey ?? string.Empty : string.Empty,
             });
@@ -88,11 +100,28 @@ public sealed partial class GameServer
                 Index = 0,
                 Type = StoryLeadTypes.Explore,
                 Key = cache.ExploreKey,
-                Current = true,
+                Current = wait is null,
                 StandIn = true,
             });
         }
 
         return rows.ToArray();
+    }
+
+    /// <summary>Test seam: records that a unique site's world skipped the site (a world stamped before the sites existed,
+    /// #1129) — what the first load of such a world writes.</summary>
+    internal void RecordUniqueSiteSkipForTest(string bodyId, string siteKind)
+    {
+        _meta.Placements.Add(new Shared.State.StructurePlacementRecord
+        {
+            LocationId = bodyId,
+            Kind = "unique:" + UniqueSiteKey(siteKind),
+            Index = 0,
+            Placed = false,
+        });
+        foreach (var s in _sessions.Values)
+        {
+            s.Story.StoryLeads.Valid = false;
+        }
     }
 }

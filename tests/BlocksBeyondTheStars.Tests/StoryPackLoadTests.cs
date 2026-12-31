@@ -51,6 +51,13 @@ public class StoryPackLoadTests
         for (int i = 0; i < builtin.Beats.Count; i++)
         {
             Assert.Equal(builtin.Beats[i].Threshold, data.Beats[i].Threshold);
+            Assert.Equal(builtin.Beats[i].NewThreshold, data.Beats[i].NewThreshold); // #4831
+            Assert.Equal(
+                (builtin.Beats[i].WaitsFor?.DrillTier, builtin.Beats[i].WaitsFor?.OrScore, builtin.Beats[i].WaitsFor?.TextKey, builtin.Beats[i].WaitsFor?.ChipKey),
+                (data.Beats[i].WaitsFor?.DrillTier, data.Beats[i].WaitsFor?.OrScore, data.Beats[i].WaitsFor?.TextKey, data.Beats[i].WaitsFor?.ChipKey));
+            Assert.Equal(
+                (builtin.Beats[i].WaitsFor?.NoSettlementsTextKey, builtin.Beats[i].WaitsFor?.NoSettlementsChipKey),
+                (data.Beats[i].WaitsFor?.NoSettlementsTextKey, data.Beats[i].WaitsFor?.NoSettlementsChipKey));
             Assert.Equal(builtin.Beats[i].TextKey, data.Beats[i].TextKey);
             // #767 set the per-beat knowledge to 1; the data pack wins at runtime, so it must not drift
             // back up (it silently had, until PR 3 caught it).

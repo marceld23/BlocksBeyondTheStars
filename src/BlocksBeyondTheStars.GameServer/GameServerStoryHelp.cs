@@ -3,6 +3,8 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Globalization;
+using System.Linq;
+using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
@@ -48,6 +50,13 @@ internal sealed class StoryHelpState
 
     /// <summary>When VEGA last said something to the player.</summary>
     public double LineAt { get; set; } = double.NegativeInfinity;
+
+    /// <summary>The Journal shows that the story waits (#4832).</summary>
+    public bool WaitShown { get; set; }
+
+    /// <summary>The count of the basic training's step at the last look (#4832); null before the first one. The time without
+    /// progress is saved (<see cref="Shared.State.PlayerState.TrainingIdleSeconds"/>).</summary>
+    public int? TrainingCount { get; set; }
 }
 
 /// <summary>
@@ -97,6 +106,33 @@ public sealed partial class GameServer
         => _story is not null && StoryTrackStarted(s)
            && string.Equals(s.State.TrackedStoryId, _story.Id, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>#4844: the player pinned a story in the Journal that has something to do right now — the world's own, or a side
+    /// story of theirs. A pinned story that waits or is over does not silence the training.</summary>
+    private bool FollowsAnyStory(PlayerSession s)
+        => (FollowsStory(s) && StoryWaitingFor() is null && StoryObjectiveFor(s).Key.Length > 0)
+           || (s.State.TrackedStoryId.Length > 0 && TryGetPlayerPack(s.State.TrackedStoryId, out var pack) && !pack.IsTutorial
+               && PackObjectiveOf(s, pack) is not null);
+
+    /// <summary>#4844: one voice at a time. While the basic training runs, or a course has the objective line (or would have it,
+    /// if a pinned world story did not show there what it waits for), a side story gives no hint, no marker and no skip offer;
+    /// it speaks again when that is through or the player follows a story.</summary>
+    private bool TrainingHoldsSideStory(PlayerSession s, CompiledPack pack)
+        => !pack.IsTutorial && !pack.IsStoryMissions && !FollowsAnyStory(s)
+           && (TutorialPackRunning(s) || CourseHasTheChip(s) || (FollowsStory(s) && CourseHasAStep(s)));
+
+    /// <summary>The step on the objective line is one of a tutorial's courses. A course that waits for something has no step
+    /// there and holds nobody back.</summary>
+    private bool CourseHasTheChip(PlayerSession s)
+        => LiveVegaChip(s) is { Source: ObjectiveSources.Tutorial, StepId.Length: > 0 };
+
+    private bool CourseHasAStep(PlayerSession s)
+        => PlayerPacks.Any(p => p.IsTutorial && ChipStepOf(s, p, optional: true) is not null);
+
+    /// <summary>Whether the pack's steps give no help now: the training and its courses while a story is followed, a side story
+    /// while one of them speaks.</summary>
+    private bool PackHelpWaits(PlayerSession s, CompiledPack pack)
+        => pack.IsTutorial ? FollowsAnyStory(s) : TrainingHoldsSideStory(s, pack);
+
     /// <summary>The open basic training keeps the story's tasks back — not from a player who follows the story.</summary>
     private bool TrainingHoldsStory(PlayerSession s) => !FollowsStory(s) && TutorialPackRunning(s);
 
@@ -106,6 +142,7 @@ public sealed partial class GameServer
         if (s.Story.StepEscalation.TryGetValue(step.ProgressKey, out var esc))
         {
             esc.Since += 1.0;
+            esc.HintAgainAt += 1.0;
         }
     }
 
@@ -242,9 +279,16 @@ public sealed partial class GameServer
 
     /// <summary>Names one thing the player can do for the story where they are: the nearest net fragment, a settlement's job, a
     /// job from their own ship's board, a monument that still counts, else the chapter's current lead. False when there is nothing
-    /// concrete. With the finale open only the finale counts.</summary>
+    /// concrete. With the finale open only the finale counts. While the story waits for a better drill, that comes first
+    /// (#4832).</summary>
     private bool SayNextStep(PlayerSession s)
     {
+        if (StoryWaitingFor() is { } wait)
+        {
+            SendVegaLine(s, NextStepLine, 1, Localize(s.Locale, wait.ChipKey));
+            return true;
+        }
+
         if (!FinaleOpen && !InSpace(s.State.PlayerId) && _worlds.Find(s.CurrentLocationId ?? string.Empty) is { } world
             && SayStepOnThisWorld(s, world))
         {

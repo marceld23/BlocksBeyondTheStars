@@ -51,7 +51,8 @@ layers; repair pays to close that diff:
 **Material model** (`GameServerShipRepair.cs`). Hull is bought with **`iron_plate`** at **10 hull/plate**.
 Each missing cell costs its placing item if one exists, else `iron_plate` — so lights/engine blocks (which
 have no plain placing item) never block a repair. Materials are charged through the player inventory + ship
-cargo, like crafting and wreck repair. Free-build parity holds (`!CraftingCostsMaterials` / `InstantBuild`).
+cargo, like crafting and wreck repair. Free-build parity holds (`!CraftingCostsMaterials` / `InstantBuild`);
+there `ShipRepairStatus.Needs` (and a wreck's claim `Price`) is empty, so the cards name no cost (#4850).
 
 **The two operations:**
 - `RepairShipAll` is **greedy/partial**: hull first (the common combat case), then cells as far as the

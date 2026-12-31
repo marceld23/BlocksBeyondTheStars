@@ -91,7 +91,7 @@ public sealed class NpcJobsTests
         using var w = new NpcLifeWorld(_content, "jobs_craft");
         int baseId = w.FoundBase(machine: "workbench");
         w.Set(NpcLifeWorld.Cx + 5, w.Feet, NpcLifeWorld.Cz - 6, "forge");
-        var crate = Crate(w, NpcLifeWorld.Cx - 4, NpcLifeWorld.Cz - 3, new ItemStack("iron_ore", 2));
+        var crate = Crate(w, NpcLifeWorld.Cx - 4, NpcLifeWorld.Cz - 3, new ItemStack("iron_ore", 3));
         w.Server.ScanBaseLifeForTest();
         int id = w.Server.BaseResidentsForTest(baseId).Single(r => r.Job == "craftsman").NpcId;
         Assert.Equal("npc_hammer", w.Server.NpcRoutineForTest(id).Held);
@@ -99,13 +99,13 @@ public sealed class NpcJobsTests
         w.TickAt(0.45, 25); // walk to the bench
         w.Server.DueCraftsmanYieldForTest();
         w.TickAt(0.45, 3);
-        Assert.Equal(1, CountIn(w, crate.Id, "iron_ingot"));
+        Assert.Equal(2, CountIn(w, crate.Id, "iron_ingot"));
         Assert.Equal(0, CountIn(w, crate.Id, "iron_ore"));
 
         w.Server.DueCraftsmanYieldForTest();
         w.TickAt(0.45, 3);
         Assert.Equal(2, CountIn(w, crate.Id, "plant_fiber"));
-        Assert.Equal(1, CountIn(w, crate.Id, "iron_ingot")); // no ore left: nothing more appears from nothing
+        Assert.Equal(2, CountIn(w, crate.Id, "iron_ingot")); // no ore left: nothing more appears from nothing
     }
 
     [Fact]
