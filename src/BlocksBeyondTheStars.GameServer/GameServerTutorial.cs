@@ -88,7 +88,7 @@ public sealed partial class GameServer : ITutorialHost
     private bool ShapeBlockCarried(PlayerSession who) => _tutorialSystem.ShapeBlockCarried(who);
 
     /// <summary><c>world:research_ready</c>.</summary>
-    private bool ResearchReady(PlayerSession who) => _tutorialSystem.ResearchReady(who);
+    private bool ResearchReady(PlayerSession who) => _tutorialSystem.ResearchReady(who, _guidedPathSystem.ViewOf(who)?.Blueprints);
 
     /// <summary><c>world:new_world_in_system</c>.</summary>
     private bool NewWorldInSystem(PlayerSession who) => _tutorialSystem.NewWorldInSystem(who);

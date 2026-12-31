@@ -41,24 +41,7 @@ public static class GearRules
     }
 
     /// <summary>What a player gets to build once they know the blueprint: the outputs of every recipe that asks for it.</summary>
-    public static IEnumerable<ItemDefinition> BuiltWith(GameContent content, string blueprintKey)
-    {
-        foreach (var recipe in content.Recipes.Values)
-        {
-            if (recipe.RequiredBlueprint != blueprintKey)
-            {
-                continue;
-            }
-
-            foreach (var output in recipe.Outputs)
-            {
-                if (content.GetItem(output.Item) is { } item)
-                {
-                    yield return item;
-                }
-            }
-        }
-    }
+    public static IEnumerable<ItemDefinition> BuiltWith(GameContent content, string blueprintKey) => content.PathPlanner.BuiltWith(blueprintKey);
 
     /// <summary>Damage per second of a weapon used without a pause; 0 for everything that is no weapon. A weapon the suit's
     /// energy holds back instead of a cooldown counts one shot a second.</summary>

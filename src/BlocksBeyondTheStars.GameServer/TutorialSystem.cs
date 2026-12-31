@@ -397,13 +397,15 @@ internal sealed class TutorialSystem
     }
 
     /// <summary><c>world:research_ready</c>: the player's knowledge covers a blueprint they could research now —
-    /// prerequisites unlocked, not owned, no data fragment in its cost.</summary>
-    internal bool ResearchReady(PlayerSession who)
+    /// prerequisites unlocked, not owned, no data fragment in its cost. <paramref name="onThePath"/>: for a guided player only
+    /// the blueprints of their path count (#4871); null = all.</summary>
+    internal bool ResearchReady(PlayerSession who, IReadOnlyDictionary<string, int>? onThePath)
     {
         var p = who.State;
         foreach (var bp in _content.Blueprints.Values)
         {
             if (!p.UnlockedBlueprints.Contains(bp.Key)
+                && (onThePath is null || onThePath.ContainsKey(bp.Key))
                 && bp.KnowledgeCost <= p.KnowledgePoints
                 && bp.Prerequisites.All(pr => p.UnlockedBlueprints.Contains(pr))
                 && bp.UnlockCost.All(c => c.Item != DataFragmentItem)

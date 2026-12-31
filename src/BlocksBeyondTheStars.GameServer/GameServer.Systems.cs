@@ -26,6 +26,7 @@ public sealed partial class GameServer : IServerHost
     private CarriedContentsSystem _carriedContentsSystem = null!;
     private ContainerSystem _containerSystem = null!;
     private CoreGuardSystem _coreGuardSystem = null!;
+    private CraftHintIndex _craftHintIndex = null!;
     private CrewSystem _crewSystem = null!;
     private DoorLockSystem _doorLockSystem = null!;
     private EquipmentSystem _equipmentSystem = null!;
@@ -74,6 +75,7 @@ public sealed partial class GameServer : IServerHost
         _carriedContentsSystem = new CarriedContentsSystem(this, _content, _repo);
         _containerSystem = new ContainerSystem(this, _content, _repo);
         _coreGuardSystem = new CoreGuardSystem(this, _log);
+        _craftHintIndex = new CraftHintIndex(_content);
         _crewSystem = new CrewSystem(this, _repo, _log);
         _doorLockSystem = new DoorLockSystem(this, _content, _repo, _log);
         _equipmentSystem = new EquipmentSystem(this, _content, _log);

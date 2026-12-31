@@ -1430,6 +1430,7 @@ public sealed partial class GameServer
         {
             if (pack.ChaptersById.TryGetValue(id ?? string.Empty, out var suggested) && suggested.Optional
                 && !(skip && suggested.OfferWhen is not null)
+                && !(pack.IsTutorial && _guidedPathSystem.HoldsCourse(s, suggested.Id))
                 && !ChapterDoneOrSkipped(s, suggested)
                 && !m.Contains(StoryPackKeys.ChapterDeclined(pack.Id, suggested.Id))
                 && !m.Contains(StoryPackKeys.ChapterActive(pack.Id, suggested.Id))
@@ -1872,6 +1873,7 @@ public sealed partial class GameServer
                 || m.Contains(StoryPackKeys.ChapterOffered(pack.Id, ch.Id))
                 || m.Contains(StoryPackKeys.ChapterDeclined(pack.Id, ch.Id))
                 || m.Contains(StoryPackKeys.ChapterActive(pack.Id, ch.Id))
+                || (pack.IsTutorial && _guidedPathSystem.HoldsCourse(s, ch.Id)) // #4871: its time on the guided path comes later
                 || !EvaluateStoryCondition(ch.Requires, s)
                 || !ChapterVisible(s, ch) // #2482: a course the world rules out (combat off, a singleplayer world)
                 || !EvaluateStoryCondition(ch.OfferWhen, s)

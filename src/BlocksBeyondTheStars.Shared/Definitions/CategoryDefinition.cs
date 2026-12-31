@@ -6,7 +6,8 @@ namespace BlocksBeyondTheStars.Shared.Definitions;
 /// <summary>
 /// #3102: the build categories of <c>data/categories.json</c> — one shared set for the crafting list, the blueprints, the
 /// ship modules and the inventories, in which a thing may sit in several categories (the jetpack is "Travel &amp;
-/// Transport" and "Suit &amp; Survival"). Presentation only: no server rule reads it. The membership is resolved by
+/// Transport" and "Suit &amp; Survival"). No rule decides by it what is allowed; VEGA's tips read
+/// <see cref="CraftTips"/>. The membership is resolved by
 /// <see cref="Content.ContentCategories"/>.
 /// </summary>
 public sealed class CategoryCatalog
@@ -16,6 +17,11 @@ public sealed class CategoryCatalog
 
     /// <summary>The categories, in display order.</summary>
     public List<CategoryDefinition> Categories { get; set; } = new();
+
+    /// <summary>#4864: the useful things VEGA may suggest to make ("you are carrying everything for …"), the most useful first
+    /// (item keys). Better drills, weapons and protection come before them by themselves; what is not in here is never
+    /// suggested.</summary>
+    public List<string> CraftTips { get; set; } = new();
 }
 
 /// <summary>A sidebar heading that gathers several categories ("Equipment", "Building &amp; Base", …).</summary>
