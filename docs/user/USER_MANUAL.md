@@ -5254,6 +5254,32 @@ called **stories**:
 - **Show all objectives** (Character tab, also in the pause menu's Settings under Display & HUD): up to three goals — one per story —
   instead of one; the extra lines hide while you type in the chat.
 
+### The guided path: one thing after the other
+
+Blocks Beyond the Stars has about 150 blueprints and more than 500 things to make. If that is a lot at once, let VEGA lead you.
+**The guided path** shows you one task at a time and exactly the parts you need for it. **Nothing is locked:** everything else
+stays one page away, and you may research, build and visit whatever you like at any time.
+
+- **Switching it on or off:** at the very first start VEGA asks whether she should show you the way. In an **Adventure** world it
+  is on from the beginning, in the other modes it is off. You can change it at any time in the **Journal** — each player for
+  themselves, also in multiplayer. Your progress stays either way. "I know this game already" leaves it off.
+- **My path** is the first page of *Crafting*, *Blueprints* and *Ship*:
+  - **Now** — your task, the thing it asks for, and below it every part that is still missing, in the order in which you make
+    them, with *have / need*. The raw materials stand in one line under it.
+  - **Helpful** — good gear for this part of the story. A suggestion, not a duty.
+  - **Build** — everything you can make with what you already know: walls, lamps, doors, furniture. Sorted by category.
+  - **Later** — everything else. Each card says when it comes to you by itself ("Comes in chapter 5"), and how you can have it
+    sooner ("Or research it: from 45 knowledge").
+  - **All** — the whole menu, as without the path.
+- **VEGA gives you blueprints.** What the story needs next she hands over herself: the **titanium drill**, the **radar array** and the
+  **jump generator**. You need no knowledge points for them. Your knowledge is there for everything you *want* to have.
+- **Story tasks wait for you.** The mission around such a blueprint does not end when the chapter moves on. When you have done it, you get
+  a **reward** that helps with the next one.
+- **VEGA's projects** come one after the other between the story's tasks, each with its blueprints as a gift: a **bio lab**, a **ship of your
+  own**, the **crystal workshop**, a **station**, the **matter forge** and **bionics**. No time for one? VEGA offers to leave it for
+  now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path.
+- **On the screen** a small card lists the parts for your current task until you pin a recipe of your own. It goes away with the
+  VEGA hints.
 ### Story: how VEGA's story starts
 - **The prologue** is the first thing you see in a new world with VEGA's story: you wake in the pilot's seat of a small
   ship, the camera moves around it on its own, the console blinks awake — and VEGA speaks her first words in a box on the
