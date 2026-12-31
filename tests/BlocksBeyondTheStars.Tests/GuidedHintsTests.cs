@@ -300,7 +300,7 @@ public sealed class GuidedHintsTests : IDisposable
         Assert.False(path.HoldsCourse(p, "c1"));
         Assert.False(path.HoldsHint(free, "scanner_unknown") || path.HoldsCourse(free, "c8") || path.HoldsMission(free, "crystal_workshop_1"));
 
-        p.State.Milestones.Add(GameServer.GameServer.PathSectionPrefix + "ch5"); // came that far once
+        p.State.Milestones.Add(SvGameServer.PathSectionPrefix + "ch5"); // came that far once
         Assert.False(path.HoldsHint(p, "scanner_unknown") || path.HoldsCourse(p, "c2"));
         Assert.True(path.HoldsCourse(p, "c5")); // from chapter 6
         Assert.True(path.HoldsCourse(p, "c8")); // a project, not a section

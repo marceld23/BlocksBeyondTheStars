@@ -110,7 +110,8 @@ namespace BlocksBeyondTheStars.Client
         public string ReadyKey => Kind switch
         {
             PathTargetKind.Research => "ui.hud.pin_ready_research",
-            PathTargetKind.Module or PathTargetKind.Ship => "ui.hud.pin_ready_build",
+            PathTargetKind.Module => "ui.hud.pin_ready_build",
+            PathTargetKind.Ship => "ui.hud.pin_ready_ship",
             _ => "ui.hud.pinned_ready",
         };
 
@@ -186,18 +187,7 @@ namespace BlocksBeyondTheStars.Client
                 return ForBlueprint(key, knowledge, gate);
             }
 
-            var recipe = kind switch
-            {
-                PathTargetKind.Craft => content.GetRecipe(key),
-                PathTargetKind.Item => content.PathPlanner.RecipeFor(key),
-                _ => null,
-            };
-            string? blueprint = kind switch
-            {
-                PathTargetKind.Module => content.GetShipModule(key)?.RequiredBlueprint,
-                PathTargetKind.Ship => content.GetShip(key)?.RequiredBlueprint,
-                _ => recipe?.RequiredBlueprint,
-            };
+            string? blueprint = content.PathPlanner.BlueprintOf(target);
             if (!CraftGate.BlueprintOk(blueprint, gate))
             {
                 return ForBlueprint(blueprint!, knowledge, gate);
@@ -206,7 +196,7 @@ namespace BlocksBeyondTheStars.Client
             string name;
             switch (kind)
             {
-                case PathTargetKind.Craft when recipe is { Outputs: { Count: > 0 } }:
+                case PathTargetKind.Craft when content.GetRecipe(key) is { Outputs: { Count: > 0 } } recipe:
                     count = content.PathPlanner.PiecesOf(target, count); // the message counts runs of the recipe
                     name = ItemName((recipe.Outputs.Find(o => o.Item == key) ?? recipe.Outputs[0]).Item);
                     break;

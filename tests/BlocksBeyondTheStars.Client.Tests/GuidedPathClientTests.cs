@@ -144,7 +144,7 @@ public sealed class GuidedPathClientTests
         foreach (string key in new[]
         {
             "ui.journal.path_guided", "ui.journal.path_free", "ui.journal.path_hint", "ui.journal.path_parts_on", "ui.journal.path_parts_off",
-            "ui.hud.path_parts", "ui.hud.path_collect", "ui.hud.pin_ready_build", "ui.hud.pin_ready_research",
+            "ui.hud.path_parts", "ui.hud.path_collect", "ui.hud.pin_ready_build", "ui.hud.pin_ready_ship", "ui.hud.pin_ready_research",
         })
         {
             Assert.True(en.Has(key) && de.Has(key), key);

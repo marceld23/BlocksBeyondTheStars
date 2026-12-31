@@ -111,7 +111,7 @@ internal sealed partial class GuidedPathSystem
             ways.Add(new GuidedTarget(PathTargets.Item(gear.Item), blueprint, gear.Missing));
         }
 
-        AddResearch(target.Blueprint ?? BlueprintOf(target.Target));
+        AddResearch(target.Blueprint ?? _content.PathPlanner.BlueprintOf(target.Target));
         if (!ways.Exists(w => w.Target == target.Target))
         {
             ways.Add(target);
@@ -143,11 +143,4 @@ internal sealed partial class GuidedPathSystem
         _ => null,
     };
 
-    private string? BlueprintOf(string target) => PathTargets.Parse(target) switch
-    {
-        (PathTargetKind.Module, var key) => _content.GetShipModule(key)?.RequiredBlueprint,
-        (PathTargetKind.Ship, var key) => _content.GetShip(key)?.RequiredBlueprint,
-        (PathTargetKind.Research, var key) => key,
-        _ => RecipeOf(new GuidedTarget(target, null, 1))?.RequiredBlueprint,
-    };
 }

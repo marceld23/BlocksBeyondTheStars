@@ -97,7 +97,7 @@ namespace BlocksBeyondTheStars.Client
         private PathTargetWork WorkFor(string word, int count)
         {
             var work = new PathTargetWork();
-            AddMissing(GuidedMenu.BlueprintOf(word, _content), work.Research);
+            AddMissing(_content.PathPlanner.BlueprintOf(word), work.Research);
             var (kind, key) = PathTargets.Parse(word);
             if (kind == PathTargetKind.Research)
             {

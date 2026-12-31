@@ -110,27 +110,12 @@ namespace BlocksBeyondTheStars.Client
             var asked = new HashSet<string>(StringComparer.Ordinal);
             foreach (string word in path.Orders.SelectMany(o => o.Targets))
             {
-                AddWithPrerequisites(BlueprintOf(word, content), content, asked);
+                AddWithPrerequisites(content.PathPlanner.BlueprintOf(word), content, asked);
             }
 
             return asked.Contains(blueprint);
         }
 
-        /// <summary>The blueprint a target word cannot do without; null = none.</summary>
-        internal static string? BlueprintOf(string word, GameContent content)
-        {
-            var (kind, key) = PathTargets.Parse(word);
-            string? blueprint = kind switch
-            {
-                PathTargetKind.Research => key,
-                PathTargetKind.Craft => content.GetRecipe(key)?.RequiredBlueprint,
-                PathTargetKind.Item => content.PathPlanner.RecipeFor(key)?.RequiredBlueprint,
-                PathTargetKind.Module => content.GetShipModule(key)?.RequiredBlueprint,
-                PathTargetKind.Ship => content.GetShip(key)?.RequiredBlueprint,
-                _ => null,
-            };
-            return string.IsNullOrEmpty(blueprint) ? null : blueprint;
-        }
 
         private static MenuTab TabOf(PathCardKind kind) => kind switch
         {

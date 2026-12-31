@@ -131,6 +131,22 @@ public sealed class GuidedPathPlanner
         }
     }
 
+    /// <summary>The blueprint a target word cannot do without; null = none. The one rule for server, menu and screen.</summary>
+    public string? BlueprintOf(string? target)
+    {
+        var (kind, key) = PathTargets.Parse(target);
+        string? blueprint = kind switch
+        {
+            PathTargetKind.Research => key,
+            PathTargetKind.Craft => _content.GetRecipe(key)?.RequiredBlueprint,
+            PathTargetKind.Item => RecipeFor(key)?.RequiredBlueprint,
+            PathTargetKind.Module => _content.GetShipModule(key)?.RequiredBlueprint,
+            PathTargetKind.Ship => _content.GetShip(key)?.RequiredBlueprint,
+            _ => null,
+        };
+        return string.IsNullOrEmpty(blueprint) ? null : blueprint;
+    }
+
     /// <summary>The target word for what a blueprint opens: its module, else its ship, else the recipe of the same name,
     /// else its first recipe. Null for a blueprint that only opens a function (bio synthesis).</summary>
     public string? TargetOf(string blueprintKey)

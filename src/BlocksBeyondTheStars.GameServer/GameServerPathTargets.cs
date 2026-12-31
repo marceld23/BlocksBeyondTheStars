@@ -104,7 +104,7 @@ public sealed partial class GameServer
     {
         if (target is not null)
         {
-            into.Add(new GuidedTarget(target, BlueprintFor(target), count));
+            into.Add(new GuidedTarget(target, _content.PathPlanner.BlueprintOf(target), count));
         }
     }
 
@@ -159,21 +159,6 @@ public sealed partial class GameServer
     private static int CarriedOf(PlayerSession s, string item)
         => s.State.Inventory.CountOf(item) + (s.Ships.TryGetValue(s.ActiveShipId, out var ship) ? ship.Cargo.CountOf(item) : 0);
 
-    /// <summary>The blueprint a target needs, or null when it needs none.</summary>
-    private string? BlueprintFor(string target)
-    {
-        var (kind, key) = PathTargets.Parse(target);
-        string? blueprint = kind switch
-        {
-            PathTargetKind.Research => key,
-            PathTargetKind.Craft => _content.GetRecipe(key)?.RequiredBlueprint,
-            PathTargetKind.Item => _content.PathPlanner.RecipeFor(key)?.RequiredBlueprint,
-            PathTargetKind.Module => _content.GetShipModule(key)?.RequiredBlueprint,
-            PathTargetKind.Ship => _content.GetShip(key)?.RequiredBlueprint,
-            _ => null,
-        };
-        return string.IsNullOrEmpty(blueprint) ? null : blueprint;
-    }
 
     /// <summary>Test seam: the targets of one step, whatever runs.</summary>
     internal IReadOnlyList<GuidedTarget> TargetsOfStepForTest(PlayerSession s, string packId, string stepId)

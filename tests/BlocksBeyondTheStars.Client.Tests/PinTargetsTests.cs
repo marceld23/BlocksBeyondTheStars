@@ -86,6 +86,10 @@ public sealed class PinTargetsTests
         Assert.True(module.Ready);
         Assert.Equal((En.Get("module.radar_array.name"), En.Get("ui.hud.pin_ready_build")), (module.Title(En), module.Body(En, "#0")));
 
+        var shipCost = Content.GetShip("star_dart")!.CraftCost.Select(c => (c.Item, c.Count)).ToArray();
+        var ship = Card(Path(("ship:star_dart", 1)), Holding(new[] { "ship_star_dart" }, shipCost))!; // a ship is built, not fitted into one
+        Assert.Equal((En.Get("ship.star_dart.name"), En.Get("ui.hud.pin_ready_ship")), (ship.Title(En), ship.Body(En, "#0")));
+
         var drill = Card(Path(("craft:titanium_drill", 1)), Holding(new[] { "titanium_drill" }, ("titanium_plate", 4), ("cable", 4), ("energy_cell_1", 2), ("iron_plate", 4)))!;
         Assert.Equal(En.Get("ui.hud.pinned_ready"), drill.Body(En, "#0"));
 
