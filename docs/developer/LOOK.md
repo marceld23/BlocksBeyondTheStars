@@ -117,7 +117,7 @@ from it. By day the first 80 metres or so show their full colour, and the land b
 and cooler than the one before. One body of the system stands large and low in the sky, pale by day and clear at night, with
 a moon beside it if there is one. A world without air has a thin glow along its horizon. Lava, crystals and glowing plants light a cliff, not only the blocks
 beside them, and the haze near them takes their colour. Creatures, avatars, doors and other models stand in the real sun
-of the world. With depth of field, what sits in the middle of the picture is sharp and the background well behind it
+of the world. With depth of field (High), what sits in the middle of the picture is sharp and the background well behind it
 goes soft.
 
 **How.** Every rule starts from the world's own colours — its star, its sky, its temperature. No rule picks a hue for a
@@ -583,6 +583,8 @@ enough: the code behind the branch still claims its registers (47 instead of 37)
 instructions outside every branch), and a frame on Low took 1.1 ms longer for a picture that was the same. A new switch
 that is 0 on both tiers is declared through `BBTS_FINE_SWITCH` (`Shaders/DesktopSwitch.hlsl`); one that is on for Low on the desktop, or read by
 other shaders alone, through `BBTS_DESKTOP_SWITCH` ([WEBCLIENT_FEASIBILITY.md](WEBCLIENT_FEASIBILITY.md) § "Shader size on WebGL 2"). `PlainBlocksShaderStripper` leaves out the combinations nothing draws.
+Medium has a version of its own for three of them (`BBTS_MIDDLE_BLOCKS`: blocks, water and glass, models), without what only High ever
+sets; such a global is declared through `BBTS_HIGH_SWITCH` ([ADVANCED_GRAPHICS.md](ADVANCED_GRAPHICS.md) § "One table for what a preset draws").
 
 **Work whose result is nothing is behind a real branch** (`UNITY_BRANCH` or `[branch]`), on every tier. For a plain `if` or `? :` the compiler
 often works out both sides and picks one, and a texture read outside a branch is always paid. The big ones: the lamp
@@ -849,7 +851,7 @@ triangles, not measured. Other players and townspeople do not part the grass yet
 **What the player sees.** Near the camera a crown is a cluster of small cubes with real gaps between them that rock in
 the wind, with the leaf picture running across the cubes; very close to the eye the cubes shrink away so they do not
 fill the view. Farther out the crown is a closed block with a painted cube pattern, and dense forests get a closed
-canopy. On Medium small cubes stick out of that block's faces up to 48 m away, so its outline is one of leaves. Conifers are cones
+canopy. On Medium small cubes stick out of that block's faces up to 40 m away, so its outline is one of leaves. Conifers are cones
 of sloping boughs under a spire, the giant ones too; palms carry long feathered fronds and a rosette over the
 trunk. Their far stage keeps that outline.
 

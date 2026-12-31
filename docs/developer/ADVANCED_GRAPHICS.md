@@ -503,12 +503,10 @@ clip capture) doubled `gpuFrameTime` in a first run.
 PerfProbe (`-perfProbe -perfPreset <name>`) writes the GPU p50/p90 next to the wall-clock numbers and switches
 `PresetAuto` off for its run, so a re-measurement only needs the same command line on a quiet machine.
 
-**What Medium could save** is measured with `-perfOutdoor 15 -perfSweep medium -perfSweepRounds 3`
-([CLIENT_TESTING.md](CLIENT_TESTING.md)): MSAA off with SMAA left on (`msaa`), no shadows of their own for near crowns and plants
-(`nearshadows`), no forms on the blocks up close (`surfaceforms`), shadows to 50 m instead of 70 (`shadow50`), without the growth
-forms (`growthforms`), the short shaders of Low (`fineblocks`: an upper limit, it takes the whole finer look away), and the first
-three together, because savings overlap. These are switches of the probe; the preset itself is unchanged. A part switched off this
-way still pays for its place in the shader, so leaving it out at compile time would save somewhat more.
+**What Medium could save** is measured with `-perfOutdoor 15 -perfSweep medium -perfSweepRounds 3`; the list of its parts is in
+[CLIENT_TESTING.md](CLIENT_TESTING.md). These are switches of the probe; the preset itself is unchanged. `fineblocks` (the short shaders
+of Low) is an upper limit, it takes the whole finer look away. A part switched off this way still pays for its place in the shader,
+so leaving it out at compile time would save somewhat more.
 
 ### One table for what a preset draws, and a lighter Medium (#4884–#4888)
 

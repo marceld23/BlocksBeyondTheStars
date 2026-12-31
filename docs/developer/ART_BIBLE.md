@@ -252,7 +252,7 @@ Cosy comes from safety and softness, not from painting the world orange:
   shade.
 - **Never darker.** The warmer white balance is exposure-compensated; the one deliberate dimming is resting in bed.
 - **Not on the slider:** vignette (reserved for meaning), film grain, chromatic aberration, lens distortion, depth of
-  field. The play's depth of field is a part of the game look of its own (desktop Medium/High, off with *Reduced
+  field. The play's depth of field is a part of the game look of its own (desktop High, off with *Reduced
   effects*; it blurs only what lies well behind the focus and never a look into the distance — [LOOK.md](LOOK.md) §1).
 
 ## 7. Feedback ("juice") rules
