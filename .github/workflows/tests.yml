@@ -3,7 +3,8 @@
 #   * ci.yml      — every pull request (fast tier, -warnaserror, duration guardrail) and push to main
 #                   (full tier, -warnaserror), and
 #   * release.yml — the release gate on the tagged commit (full tier, no -warnaserror: warnings are a
-#                   PR-gate concern, the release gate is about behaviour).
+#                   PR-gate concern, the release gate is about behaviour), and
+#   * glitch-only.yml — the gate in front of an out-of-band store upload (same settings as release.yml).
 # Before this file the release gate ran the FULL suite on a single runner (33–36 min) and was the longest
 # job of every release, with the ~22 min Docker image queued behind it; the same suite fanned out over
 # the matrix finishes in a fraction of that. Keeping ci.yml and release.yml on one workflow also means the

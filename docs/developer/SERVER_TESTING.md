@@ -176,7 +176,7 @@ first-PR traps:
   finished for 15 minutes the run aborts, the step fails, and the job log says *"The test running when the crash
   occurred:"* followed by the test's name (a `Sequence_*.xml` with the order of the run is uploaded beside the
   `.trx` files). It is an inactivity timer — a long shard is fine, and so is a test that is merely billed for
-  queue time. The jobs also have a `timeout-minutes` (shards 45, lanes 30, the store gate 150) for a hang outside
+  queue time. The jobs also have a `timeout-minutes` (shards 45, lanes 30) for a hang outside
   a test. Before this a hanging shard ran until someone cancelled it, and a cancelled job leaves no log at all.
   To see it locally: `dotnet test … --filter <your test> --blame-hang --blame-hang-timeout 20s
   --blame-hang-dump-type none`.

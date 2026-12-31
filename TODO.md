@@ -27,6 +27,13 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)
+
+- ✅ `glitch-only.yml` gates the store upload with the shared `tests.yml` (full tier), exactly as `release.yml` does. Its own copy ran the whole suite on one runner: on `main` the twelve shards'
+  test steps added up to about 128 minutes that day, which one runner has to work off in a row, beside a 30-minute browser build and close to the job's limit of 150 minutes. The slowest shard job took 17 to 18 minutes.
+
+---
+
 ### 🕹️ glitch.fun refuses the upload of v2026.12.31: newer deploy tool — 2026-12-31 (workflows + script + docs only)
 
 - ✅ The store's deploy tool is pinned to `0a4b6ca` (before: `71e6e7c`, June 2026) in `release.yml`, `glitch-only.yml` and `scripts/publish-glitch-webgl.ps1`.
