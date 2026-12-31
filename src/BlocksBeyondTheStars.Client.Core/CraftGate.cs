@@ -55,6 +55,12 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The result does not fit into the backpack.</summary>
         NoRoom = 5,
+
+        /// <summary>A ship module: the ship carries a higher tier that does its job.</summary>
+        BetterFitted = 6,
+
+        /// <summary>A ship module that only feeds the boost, for a ship without one.</summary>
+        NoBoost = 7,
     }
 
     /// <summary>
@@ -114,6 +120,10 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>True when the server says a crafting station is usable right now (hand: always).</summary>
         public Func<CraftingStation, bool> StationAvailable { get; }
+
+        /// <summary>The same player with another hold: the guided path counts the one it remembers (<see cref="PathHold"/>).</summary>
+        public CraftGateInput WithCargo(NetItemStack[] cargo) => new CraftGateInput(Content, Creative, UnlockedBlueprints, Personal, cargo,
+            Equipment, Aboard, PersonalSlots, CargoSlots, FactoryAway, StationAvailable);
     }
 
     /// <summary>
@@ -284,13 +294,26 @@ namespace BlocksBeyondTheStars.Client
             return ResultFits(r, input) ? CardBadge.Ready : CardBadge.NoRoom;
         }
 
-        /// <summary>#4861: the badge of a ship module's or a ship type's card.</summary>
-        /// <param name="placeInReach">Whether the player is where it is built (a module: aboard, at the ship's workshop).</param>
+        /// <summary>#4861: the badge of a ship module that is not fitted. What the ship has no use for comes first, as on the
+        /// server: that is refused whatever the player brings, in free building too.</summary>
+        public static CardBadge BadgeOf(ShipModuleDefinition module, in CraftGateInput input, bool placeInReach, IEnumerable<string>? fitted, bool noBoost)
+            => NoUse(module, input.Content, fitted, noBoost) ?? BadgeOf(module.RequiredBlueprint, module.BuildCost, input, placeInReach);
+
+        /// <summary>Why the server would refuse a module whatever the player brings; null = it would not. A module that is
+        /// fitted itself reads <see cref="CardBadge.BetterFitted"/> too: ask for one that is not.</summary>
+        public static CardBadge? NoUse(ShipModuleDefinition module, GameContent content, IEnumerable<string>? fitted, bool noBoost)
+            => noBoost && ShipManeuverRules.BoostOnly(module) ? CardBadge.NoBoost
+                : TuningGarageScreen.IsFitted(content, module.Key, fitted) ? CardBadge.BetterFitted
+                : (CardBadge?)null;
+
+        /// <summary>#4861: the badge of a ship type's card, and of a module the ship has use for.</summary>
+        /// <param name="placeInReach">Whether the player is where it is built (a module: aboard, at the ship's workshop). That
+        /// counts in free building too, as on the server.</param>
         public static CardBadge BadgeOf(string? blueprint, IEnumerable<ItemAmount> cost, in CraftGateInput input, bool placeInReach = true)
         {
             if (input.Creative)
             {
-                return CardBadge.Ready;
+                return placeInReach ? CardBadge.Ready : CardBadge.NeedStation;
             }
 
             if (!BlueprintOk(blueprint, input))
@@ -309,6 +332,8 @@ namespace BlocksBeyondTheStars.Client
             CardBadge.NeedMaterials => "ui.craft.blocked",
             CardBadge.NeedStation => "ui.craft.badge_station",
             CardBadge.NoRoom => "ui.craft.badge_room",
+            CardBadge.BetterFitted => "srv.module.superseded",
+            CardBadge.NoBoost => "ui.ship.no_boost_module",
             _ => "ui.craft.ready",
         };
 

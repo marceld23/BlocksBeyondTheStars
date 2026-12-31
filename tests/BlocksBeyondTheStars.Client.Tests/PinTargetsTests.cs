@@ -97,6 +97,30 @@ public sealed class PinTargetsTests
         Assert.Equal(("Blueprint: Titanium Drill", En.Get("ui.hud.pin_ready_research")), (research.Title(En), research.Body(En, "#0")));
     }
 
+    /// <summary>Outside the server sends no hold, but it counts it: parts that lie in the ship are not asked for again. What can
+    /// be made on the spot is another question, so the card then sends the player aboard, and their own pin keeps the live list.</summary>
+    [Fact]
+    public void OnFoot_ThePathCountsTheHold_ThePlayersOwnPinDoesNot()
+    {
+        var hold = CostOf("radar_array").Select(c => new NetItemStack { Item = c.Item, Count = c.Count }).ToArray();
+        var outside = Holding(new[] { "radar_array", "titanium_drill" });
+        var path = Path(("module:radar_array", 1));
+
+        Assert.NotEmpty(Card(path, outside)!.Lines);
+        var card = PinTargets.Resolve(null, path, true, 0, outside, hold)!;
+        Assert.True(card.Ready);
+        Assert.Equal(En.Get("ui.cargo.not_aboard"), card.Body(En, "#0"));
+
+        var lessOne = hold.Skip(1).ToArray();
+        Assert.Equal("item." + hold[0].Item + ".name", PinTargets.Resolve(null, path, true, 0, outside, lessOne)!.Lines[^1].LabelKey);
+
+        var aboard = Holding(new[] { "radar_array" }, CostOf("radar_array"));
+        Assert.Equal(En.Get("ui.hud.pin_ready_build"), PinTargets.Resolve(null, path, true, 0, aboard, hold)!.Body(En, "#0"));
+
+        var plates = new[] { new NetItemStack { Item = "titanium_plate", Count = 4 } };
+        Assert.Equal(0, PinTargets.Resolve("titanium_drill", path, true, 0, outside, plates)!.Lines.Single(l => l.LabelKey == "item.titanium_plate.name").Have);
+    }
+
     /// <summary>The radar behind its blueprint: first the research, with the knowledge and the blueprints before it.</summary>
     [Fact]
     public void ATargetBehindABlueprint_IsThatBlueprintFirst()

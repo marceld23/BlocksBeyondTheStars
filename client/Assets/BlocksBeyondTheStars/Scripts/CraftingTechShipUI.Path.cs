@@ -134,7 +134,9 @@ namespace BlocksBeyondTheStars.Client
 
         private PathMenuInput PathInput() => new PathMenuInput(ActivePath, Game.Content, Gate, BlueprintShown)
         {
+            Hold = Game.PathCargo, // counted like the server: the hold on foot too
             FittedModules = Game.ShipCombat?.Modules ?? System.Array.Empty<string>(),
+            NoBoost = ShipHasNoBoost,
             OwnedShips = Game.OwnedShips?.Select(s => s.Type).ToArray() ?? System.Array.Empty<string>(),
         };
 

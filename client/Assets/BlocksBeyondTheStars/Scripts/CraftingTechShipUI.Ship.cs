@@ -371,9 +371,11 @@ namespace BlocksBeyondTheStars.Client
                     return y;
                 }
 
-                // #4433/#4434: a built-in module is never built; an afterburner is no use in a ship without a boost.
+                // #4433/#4434: a built-in module is never built; an afterburner is no use in a ship without a boost, and a lower
+                // tier none beside the better one (#4861). The words are the card's.
+                var badge = BadgeOf(m);
                 string unbuildable = m.BuiltIn ? "ui.ship.built_in"
-                    : Game.ShipCombat != null && Game.ShipCombat.NoBoost && ShipManeuverRules.BoostOnly(m) ? "ui.ship.no_boost_module"
+                    : badge is CardBadge.NoBoost or CardBadge.BetterFitted ? CraftGate.BadgeKey(badge)
                     : null;
                 if (unbuildable != null)
                 {

@@ -25,7 +25,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly TMP_Text _header, _title, _body;
         private readonly string _ok = "#" + ColorUtility.ToHtmlStringRGB(UiKit.Ok);
         private (string Pin, bool Parts, int Knowledge, int Blueprints, Localizer Loc) _readFor;
-        private (GuidedPathState Path, NetItemStack[] Personal, NetItemStack[] Cargo, NetItemStack[] Worn, ICollection<string> Unlocked) _readFrom;
+        private (GuidedPathState Path, NetItemStack[] Personal, NetItemStack[] Cargo, NetItemStack[] PathCargo, NetItemStack[] Worn, ICollection<string> Unlocked) _readFrom;
         private PinCard _card;
 
         public HudPinnedRecipe(GameObject panel, GameBootstrap game)
@@ -81,7 +81,7 @@ namespace BlocksBeyondTheStars.Client
             bool parts = settings != null && settings.VegaHints && settings.PathPartsOnHud;
             var unlocked = _game.UnlockedBlueprints;
             var readFor = (settings?.PinnedRecipe, parts, _game.Knowledge, unlocked.Count, loc);
-            var readFrom = (_game.GuidedPath, _game.Personal, _game.Cargo, _game.Equipment, (ICollection<string>)unlocked);
+            var readFrom = (_game.GuidedPath, _game.Personal, _game.Cargo, _game.PathCargo, _game.Equipment, (ICollection<string>)unlocked);
             if (readFor.Equals(_readFor) && readFrom.Equals(_readFrom))
             {
                 return false;
@@ -90,10 +90,10 @@ namespace BlocksBeyondTheStars.Client
             _readFor = readFor;
             _readFrom = readFrom;
 
-            // Counting reads the content and the three stack lists only; the answers the menu binds for the gate's other checks
+            // Counting reads the content and the stack lists only; the answers the menu binds for the gate's other checks
             // (the factory terminal, the stations) stay empty here.
             var gate = new CraftGateInput(_game.Content, false, unlocked, _game.Personal, _game.Cargo, _game.Equipment, _game.Aboard, 0, 0, null, null);
-            _card = PinTargets.Resolve(settings?.PinnedRecipe, _game.GuidedPath, parts, _game.Knowledge, gate);
+            _card = PinTargets.Resolve(settings?.PinnedRecipe, _game.GuidedPath, parts, _game.Knowledge, gate, _game.PathCargo);
             return true;
         }
 

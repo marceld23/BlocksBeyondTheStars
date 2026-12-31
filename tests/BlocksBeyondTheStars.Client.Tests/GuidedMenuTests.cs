@@ -195,6 +195,63 @@ public sealed class GuidedMenuTests
         Assert.False(GuidedMenu.Asks("detoxifier", input.State, Content));
     }
 
+    /// <summary>The first job of the crystal workshop asks for three things, and all three take a crystal.</summary>
+    [Fact]
+    public void SeveralTargetsOfAStep_ShareOneStock_AndTheirNeedsAddUp()
+    {
+        var job = Content.GuidedPath.Quests.SelectMany(q => q.Orders).First(o => o.Mission == "crystal_workshop_1");
+        int Takes(string item) => job.Build.Sum(b => Content.GetRecipe(b)!.Inputs.Where(i => i.Item == item).Sum(i => i.Count));
+        Assert.Equal((3, 3), (Takes("crystal"), Takes("glass")));
+
+        var state = At("ch4", Order("job", job.Build.Select(PathTargets.Craft).ToArray()));
+        var now = GuidedMenu.Groups(MenuTab.Crafting, GuidedMenuPages.Now, Player(state, known: new[] { "crystal_conduit" }, has: new[] { ("crystal", 1), ("glass", 1) }))[0];
+
+        Assert.Equal(job.Build, now.Cards.Take(job.Build.Count).Select(c => c.Key)); // the things themselves first, then their parts
+        Assert.All(now.Cards.Skip(job.Build.Count), c => Assert.False(c.IsTarget));
+        Assert.Equal((3, 1), now.Collect.Where(p => p.Item == "crystal").Select(p => (p.Need, p.Have)).Single());
+        var glass = now.Collect.Where(p => p.Item == "glass").Select(p => (p.Need, p.Have))
+            .Concat(now.Cards.Where(c => !c.IsTarget && Content.GetRecipe(c.Key)!.Outputs[0].Item == "glass").Select(c => (c.Need, c.Have)));
+        Assert.Equal((3, 1), Assert.Single(glass));
+    }
+
+    /// <summary>On foot the server sends no hold; the page counts it as the server does.</summary>
+    [Fact]
+    public void OnFoot_TheHoldCounts_ForAmountsAndForWhatThePlayerHas()
+    {
+        var cost = Content.GetShipModule("radar_array")!.BuildCost;
+        var input = Player(At("training", Order("radar", PathTargets.Module("radar_array"))), known: new[] { "radar_array" });
+        Assert.NotEmpty(GuidedMenu.Groups(MenuTab.Crafting, GuidedMenuPages.Now, input)[0].Cards);
+
+        input.Hold = cost.Select(c => new NetItemStack { Item = c.Item, Count = c.Count }).Append(new NetItemStack { Item = "oxygen_tank_1", Count = 1 }).ToArray();
+        var groups = GuidedMenu.Groups(MenuTab.Crafting, GuidedMenuPages.Now, input);
+
+        Assert.Empty(groups[0].Cards);
+        Assert.Empty(groups[0].Collect);
+        Assert.DoesNotContain(groups.Where(g => g.Kind == PathGroupKind.Helpful).SelectMany(g => g.Cards), c => c.Key == "oxygen_tank_1");
+        Assert.Equal(MenuTab.Ship, GuidedMenu.NextPlace(input)!.Tab);
+        Assert.Equal(0, CraftGate.Owned(cost[0].Item, input.Gate)); // the badges and the craft button still follow the live list
+    }
+
+    [Fact]
+    public void AModuleTheShipHasNoUseFor_IsNotSuggested_ButNotLostEither()
+    {
+        var state = At("ch5");
+        state.QuestsThrough = new[] { "ship" };
+        string[] known = { "ai_core_mk2", "ai_core_mk3", "planet_scanner", "afterburner" };
+        string[] Yard(PathMenuInput input) => GuidedMenu.Groups(MenuTab.Ship, GuidedMenuPages.Now, input)
+            .Where(g => g.Key == "theme:shipyard").SelectMany(g => g.Cards).Select(c => c.Key).ToArray();
+
+        Assert.Superset(new HashSet<string> { "ai_core_mk2", "planet_scanner", "afterburner" }, Yard(Player(state, known: known)).ToHashSet());
+
+        var better = Player(state, known: known, modules: new[] { "ai_core_mk3", "guardian_scanner" });
+        better.NoBoost = true;
+        Assert.Empty(Yard(better).Intersect(new[] { "ai_core_mk2", "planet_scanner", "afterburner" }));
+        AssertNothingIsLost(better);
+
+        // Without its blueprint it is no "Build" card only because the ship carries a better one.
+        Assert.DoesNotContain(CardsOf(MenuTab.Ship, GuidedMenuPages.Build, Player(state, modules: new[] { "guardian_scanner" })), c => c.Key == "planet_scanner");
+    }
+
     [Fact]
     public void AStationOutOfReach_IsNamed()
     {

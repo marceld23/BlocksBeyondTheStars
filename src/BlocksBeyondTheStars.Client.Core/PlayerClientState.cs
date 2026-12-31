@@ -117,6 +117,9 @@ namespace BlocksBeyondTheStars.Client
         public NetItemStack[] Cargo { get; private set; } = Array.Empty<NetItemStack>();
         public int CargoSlots { get; private set; }
 
+        /// <summary>The hold as the guided path counts it, on foot too (#4870).</summary>
+        public PathHold Hold { get; } = new PathHold();
+
         /// <summary>Current knowledge total, kept in sync via inventory updates.</summary>
         public int Knowledge { get; private set; }
 
@@ -149,6 +152,7 @@ namespace BlocksBeyondTheStars.Client
             AchievementsUnlocked.Clear(); // #2597
             AchievementRewardsWaiting.Clear(); // #3082: the join's own settle tells again what still waits
             LocalPlayerId = playerId;
+            Hold.OnJoin();
         }
 
         /// <summary>Only our own authoritative state drives the HUD: before the join every update counts as ours.</summary>
@@ -265,6 +269,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A respawn notice: the <c>@srv.return_ship.done</c> snap counts as a "Back to my ship" arrival (#2559).</summary>
         public void OnRespawnNotice(RespawnNotice m)
         {
+            Hold.OnRespawnNotice(m);
             if (m.Reason == ReturnToShipRules.DoneToken)
             {
                 ReturnToShipArrivals++; // #2559: the pause menu that asked closes now
@@ -311,6 +316,7 @@ namespace BlocksBeyondTheStars.Client
             RefreshSuitStats(content);
             Cargo = m.Cargo;
             CargoSlots = m.CargoSlotCount;
+            Hold.OnInventory(m);
             if (!m.BlueprintsUnchanged) // #1535: an omitted list means "same as before", not "none"
             {
                 UnlockedBlueprints = new HashSet<string>(m.UnlockedBlueprints ?? Array.Empty<string>());

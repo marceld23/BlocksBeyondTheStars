@@ -211,11 +211,20 @@ namespace BlocksBeyondTheStars.Client
 
         public CraftGateInput Gate { get; }
 
+        /// <summary>The ship's hold as the path counts it (<see cref="PathHold"/>); null = the gate's.</summary>
+        public NetItemStack[]? Hold { get; set; }
+
+        /// <summary>The gate for "how many does the player have". What can be made right now asks <see cref="Gate"/>.</summary>
+        internal CraftGateInput Counting => Hold == null ? Gate : Gate.WithCargo(Hold);
+
         /// <summary>Whether a hidden blueprint may be seen (<see cref="HiddenBlueprints"/>).</summary>
         public Func<BlueprintDefinition, bool> Shown { get; }
 
         /// <summary>The modules of the ship the player flies.</summary>
         public ICollection<string> FittedModules { get; set; } = Array.Empty<string>();
+
+        /// <summary>That ship has no boost.</summary>
+        public bool NoBoost { get; set; }
 
         /// <summary>The types of the ships the player owns.</summary>
         public ICollection<string> OwnedShips { get; set; } = Array.Empty<string>();

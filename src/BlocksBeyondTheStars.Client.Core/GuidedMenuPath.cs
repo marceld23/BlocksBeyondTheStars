@@ -13,6 +13,12 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>One thing a running step asks for, with everything on the way to it.</summary>
     internal sealed class PathTargetWork
     {
+        /// <summary>The target's word (<see cref="PathTargets"/>); empty for a blueprint, which stands in <see cref="Research"/>.</summary>
+        public string Word { get; set; } = string.Empty;
+
+        /// <summary>How many pieces of it are still to do.</summary>
+        public int Pieces { get; set; } = 1;
+
         /// <summary>The target itself; null for a blueprint (it stands in <see cref="Research"/>) and for something found.</summary>
         public PathCard? Card { get; set; }
 
@@ -22,13 +28,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The missing blueprints, the first one to research first.</summary>
         public List<string> Research { get; } = new List<string>();
 
-        /// <summary>What researching them costs.</summary>
-        public List<GuidedPlan> ResearchPlans { get; } = new List<GuidedPlan>();
-
-        /// <summary>What the target itself is made of.</summary>
+        /// <summary>What the target itself is made of, looked at alone (<see cref="GuidedMenuPath.PlanOf"/> has all of a step).</summary>
         public GuidedPlan OwnPlan { get; set; } = GuidedPlan.Empty;
-
-        public IEnumerable<GuidedPlan> Plans => ResearchPlans.Append(OwnPlan);
     }
 
     /// <summary>
@@ -106,16 +107,23 @@ namespace BlocksBeyondTheStars.Client
             else
             {
                 work.Card = CardOf(kind, key, count);
-                work.OwnPlan = _content.PathPlanner.ForTarget(word, _content.PathPlanner.PiecesOf(word, count), Have);
+                work.Word = word;
+                work.Pieces = _content.PathPlanner.PiecesOf(word, count);
+                work.OwnPlan = _content.PathPlanner.ForTarget(word, work.Pieces, Have);
                 foreach (var gear in work.OwnPlan.Parts.Where(p => p.Kind == PathPartKind.Gear && p.Missing > 0))
                 {
                     AddMissing(_content.GetRecipe(gear.Key)?.RequiredBlueprint, work.Research);
                 }
             }
 
-            work.ResearchPlans.AddRange(work.Research.Select(b => _content.PathPlanner.ForTarget(PathTargets.Research(b), 1, Have)));
             return work;
         }
+
+        /// <summary>What some blueprints and targets take together. Each has to be paid for, so they share one stock: a plan per
+        /// target would count the same crystal for all of them.</summary>
+        public GuidedPlan PlanOf(IEnumerable<string> research, IEnumerable<PathTargetWork> targets)
+            => _content.PathPlanner.ForTargets(research.Distinct().Select(b => ((string?)PathTargets.Research(b), 1))
+                .Concat(targets.Where(t => t.Word.Length > 0).Select(t => ((string?)t.Word, t.Pieces))), Have);
 
         private PathCard? CardOf(PathTargetKind kind, string key, int count) => kind switch
         {
@@ -126,7 +134,7 @@ namespace BlocksBeyondTheStars.Client
             _ => null,
         };
 
-        private int Have(ItemAmount amount) => CraftGate.Owned(amount, _input.Gate);
+        private int Have(ItemAmount amount) => CraftGate.Owned(amount, _input.Counting);
 
         /// <summary>Adds a blueprint the player does not know, after the ones it builds on.</summary>
         private void AddMissing(string? blueprint, List<string> into)

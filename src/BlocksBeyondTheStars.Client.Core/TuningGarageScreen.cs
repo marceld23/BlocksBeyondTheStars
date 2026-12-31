@@ -102,7 +102,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether a ship carrying <paramref name="fittedModules"/> needs no <paramref name="moduleKey"/>: it carries it,
         /// or a fitted module replaces it (<see cref="ShipModuleDefinition.Replaces"/>, a higher tier) — the server's refusal rule
         /// for both the workshop and the garage ("already fitted" / "superseded").</summary>
-        public static bool IsFitted(GameContent content, string moduleKey, string[]? fittedModules)
+        public static bool IsFitted(GameContent content, string moduleKey, IEnumerable<string>? fittedModules)
         {
             if (fittedModules == null || string.IsNullOrEmpty(moduleKey))
             {
