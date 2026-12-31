@@ -121,7 +121,26 @@ def draw_robot_camp():
 
 
 # The markers drawn in code: plain geometry, the same picture on every run.
-DRAWN = {"map_trader": draw_trader, "map_robot_camp": draw_robot_camp}
+def draw_board():
+    """A notice board on two posts (#4894): a settlement's mission board. The note on it has lines cut out, so it reads at the
+    compass' 15 px and is no house and no flag."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGBA", (SIZE * SS, SIZE * SS), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+
+    def box(x0, y0, x1, y1, r, fill=(255, 255, 255, 255)):
+        d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS, y1 * SS], r * SS, fill=fill)
+
+    for x in (22, 94):          # the posts
+        box(x, 12, x + 12, 118, 4)
+    box(8, 22, 120, 88, 8)      # the board
+    for y, end in ((35, 98), (51, 98), (67, 72)):  # what is written on it
+        box(30, y, end, y + 7, 3, fill=(255, 255, 255, 0))
+    return img.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+DRAWN = {"map_trader": draw_trader, "map_robot_camp": draw_robot_camp, "map_board": draw_board}
 
 
 def write_drawn(dest: Path) -> None:

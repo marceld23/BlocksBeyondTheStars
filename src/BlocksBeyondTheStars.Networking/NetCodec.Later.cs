@@ -102,11 +102,14 @@ public static partial class NetCodec
         Register(402, typeof(WorldLoadProgress));           // Server -> Client
     }
 
-    /// <summary>The guided path (#4869, id 404). No protocol bump: it goes only to a client with the word
-    /// <see cref="ClientFeatures.Path1"/>.</summary>
+    /// <summary>The guided path (#4869, id 404) — no protocol bump: it goes only to a client with the word
+    /// <see cref="ClientFeatures.Path1"/> — and what came after it.</summary>
     private static void RegisterGuidedPathMessages()
     {
         Register(404, typeof(GuidedPathState));              // Server -> Client
+
+        // #4897: the ship beside the own floating one. No protocol bump — an older client drops it.
+        Register(405, typeof(ShipNeighbour));                // Server -> Client
     }
 
     /// <summary>#3502 the in-game admin view (ids 336–347): admin mode, the roster, the event log, the direct chat and the world's

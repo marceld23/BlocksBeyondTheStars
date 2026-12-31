@@ -326,6 +326,9 @@ public sealed class PlayerSession
     /// <summary>Tutorial step counters and the moments its courses are offered at (#2469, #2480, #2482).</summary>
     public PlayerSessionTutorial Tutorial { get; } = new();
 
+    /// <summary>#4897: the ship beside the own floating one, as last told to this player.</summary>
+    internal ShipNeighbourMemory Neighbour { get; } = new();
+
     /// <summary>VEGA's pacing: advisor, context tips, chatter, welcome back and praise.</summary>
     public PlayerSessionVega Vega { get; } = new();
 

@@ -202,6 +202,7 @@ public sealed partial class GameServer
             TickStep.Dt("DerivedDeltas", TickDerivedDeltas), // #3613: the giant wrecks' changes, written coalesced (at most once a second)
             TickStep.Dt("TickPvp", TickPvp), // #2972: whom each player may hit, duel timeouts, spawn protection (1 Hz)
             TickStep.Dt("ShipVisits", TickShipVisits), // #2723: guests who walked out go home; the 1 Hz check of every docking visit
+            TickStep.Plain("ShipNeighbours", TickShipNeighbours), // #4897: who is in docking range, for players inside their own floating ship (1 Hz each)
             TickStep.Dt("TickMelodyPuzzles", TickMelodyPuzzles), // #3346: the melody puzzles' prompts, reminders, time limits, leaving
             TickStep.Dt("TickStoryOutsideWorlds", TickStoryOutsideWorlds), // #2477: the 1 Hz story pass for players no loaded world reaches
             TickStep.Plain("TickCutscenes", TickCutscenes), // #2468: queued cutscenes for every joined player, wherever they are (space too)

@@ -70,6 +70,12 @@ them**; between systems you hyperjump. This combines two originally separate ide
   `WorldReset.ShipOwnerId = <host>` (empty in the own interior and everywhere else). Visits live in memory only
   (`_shipVisits`, guest → host; docking is 1:1, so one guest per host) — no save change, no protocol bump
   (`DockStatus.CanVisit` tells a client the server can do visits).
+  - *From inside the own ship (#4897, `GameServerShipNeighbours`):* there is no flight view in there, so the client cannot
+    see who is in range. The server looks once a second for every player inside their own floating ship and sends
+    `ShipNeighbour` (id 405) when it changes: the docked partner, else the nearest pilot who is not docked, within `DockRange`;
+    empty when there is none or the player left. `Ship` says `parked`, `flying` (at the helm) or `one_seat`. Client:
+    `ShipNeighbourRules` decides what K does (dock, go over, ask), `PlayerInteractions.Neighbour.cs` does it. It is a hint
+    only; `RequestDock` and `VisitShip` check everything again. An older client drops the message.
   - *Home:* `EnterShipIntent` (or the pause menu's `ReturnToShipIntent`) and walking out of the host's hull load the
     guest's own interior from that kept record; `ExitShipIntent` or a launch goes straight to the guest's own helm.
   - *Sent home before the host's ship moves:* the host takes the helm or launches (`ReturnToFlight`, `EnterSpace`),

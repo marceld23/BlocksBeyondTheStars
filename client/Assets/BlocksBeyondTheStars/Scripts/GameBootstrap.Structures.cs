@@ -30,6 +30,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Planet points of interest (settlement, …) for the world map.</summary>
         public NetPoi[] PlanetPois => _structures.PlanetPois;
 
+        /// <summary>#4894: the mission boards of the settlements on the map, for the map and the compass around the player.</summary>
+        public NetPoi[] MissionBoards => _structures.MissionBoards;
+
         /// <summary>Placed radio beacons (labelled waypoints) for the world map + compass (item 37).</summary>
         public NetBeacon[] Beacons => _structures.Beacons;
 

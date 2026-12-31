@@ -122,6 +122,7 @@ namespace BlocksBeyondTheStars.Client
             // so that one stays on top where the two meet.
             _compassTrader = Blip(comp.transform, WorldMap.TraderShipCol, 16f, MapSymbols.TraderShipIcon);
             _compassHunterCamp = Blip(comp.transform, WorldMap.HunterShuttleCol, 14f, MapSymbols.HunterCampIcon); // #3097
+            _quiet.Back(0.5f, HudCompassBoard.Add(this, comp)); // #4894: the nearest mission board, in and near a settlement
             // #4667: your own ship is the rocket of the map and its legend — it was a plain square, and the rocket a trader's.
             _compassShip = Blip(comp.transform, WorldMap.OwnShipCol, 18f, MapSymbols.OwnShipIcon);
             // The waypoint blip is the map_waypoint ICON, not another plain square — at 7 px amber it was
@@ -136,7 +137,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>A compass blip: a plain square, or a white-ink map icon when <paramref name="icon"/>
         /// is given (the waypoint — a shaped, larger blip so it never reads as just another beacon, #592).</summary>
-        private RectTransform Blip(Transform parent, Color color, float size, string icon = null)
+        internal static RectTransform Blip(Transform parent, Color color, float size, string icon = null)
         {
             var sprite = icon != null ? UiKit.Icon(icon) : null;
             var img = UiKit.AddImage(parent, 0, 0, size, size, sprite != null ? sprite : UiKit.SolidSprite, color);
@@ -163,7 +164,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            const float radius = 44f;
+            const float radius = CompassBlipRadius;
             var ship = Game.Airborne ? null : Game.ShipPosition; // #4794: a pilot over a planet sits in it
             PlaceBlip(_compassWp, Game.Waypoint.HasValue, Game.Waypoint ?? Vector3.zero, radius, out float wpDist);
             PlaceBlip(_compassShip, ship.HasValue, ship ?? Vector3.zero, radius, out float dist);
@@ -578,7 +579,7 @@ namespace BlocksBeyondTheStars.Client
             return best < float.MaxValue;
         }
 
-        private string CompassLabel(string key, string fallback)
+        internal string CompassLabel(string key, string fallback)
         {
             var loc = Game?.Localizer;
             return loc != null ? loc.Get(key) : fallback;
@@ -596,6 +597,9 @@ namespace BlocksBeyondTheStars.Client
         private const float CompassArrowSize = 14f;
         private const float CompassArrowRadius = 50f;
 
+        /// <summary>How far from the middle a blip may sit: the rim.</summary>
+        internal const float CompassBlipRadius = 44f;
+
         /// <summary>
         /// Dial-space bearing to a world target, in radians, plus the flat distance to it.
         /// <para>#1307: <paramref name="target"/> is canonical world space, but the player transform runs
@@ -612,7 +616,7 @@ namespace BlocksBeyondTheStars.Client
             return (Mathf.Atan2(dx, dz) * Mathf.Rad2Deg - Game.PlayerYaw) * Mathf.Deg2Rad;
         }
 
-        private void PlaceBlip(RectTransform blip, bool active, Vector3 target, float radius, out float dist)
+        internal void PlaceBlip(RectTransform blip, bool active, Vector3 target, float radius, out float dist)
         {
             dist = 0f;
             if (blip == null) return;

@@ -24,6 +24,9 @@ namespace BlocksBeyondTheStars.Client
         /// sign in nearly the same red is a guardian giant, on the map and in the legend.</summary>
         public const string HunterCampIcon = "map_robot_camp";
 
+        /// <summary>#4894: a settlement's mission board: a board on two posts with a note on it.</summary>
+        public const string MissionBoardIcon = "map_board";
+
         /// <summary>You yourself: the arrowhead of the planet map.</summary>
         public const string PlayerIcon = "map_player";
 

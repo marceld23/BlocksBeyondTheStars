@@ -152,7 +152,7 @@ public sealed partial class GameServer
         {
             if (!pack.IsTutorial && PackObjectiveOf(session, pack) is { } other)
             {
-                yield return PackChip(other, tutorialActive);
+                yield return PackChipWithNeeds(session, PackChip(other, tutorialActive));
             }
         }
 
@@ -195,7 +195,7 @@ public sealed partial class GameServer
     /// <summary>The world story's chip (#1110): the finale or the current lead (#2475: the chapter lead, <see cref="StoryObjectiveFor"/>
     /// — an older client keeps the old keys). It never has a counter (#4716): the story's points stand beside ONE task here
     /// and read as that task's count — "(8/204)" as fragments (#2537), "(2/16)" as monuments, while a machine kill moved it
-    /// too. The journal's meter shows the arc (<see cref="StoryProgressShown"/>). Carries the story's id as its pack (#2471:
+    /// too. Only a missing material brings its own count (<see cref="StoryChipWithNeeds"/>). The journal's meter shows the arc (<see cref="StoryProgressShown"/>). Carries the story's id as its pack (#2471:
     /// the client labels it with the story's short name, "VEGA: …").</summary>
     private VegaChip StoryChip(PlayerSession session, bool tutorialActive)
     {
@@ -206,7 +206,7 @@ public sealed partial class GameServer
         }
 
         var chip = new VegaChip(key, arg, 0, 0, source, tutorialActive, _story?.Id ?? string.Empty);
-        return OnPathStory(session) ? WithStoryStep(session, chip) : chip;
+        return OnPathStory(session) ? WithStoryStep(session, chip) : StoryChipWithNeeds(session, chip);
     }
 
     /// <summary>The pinned story's chip, or null when it has no objective now (the order then goes on).</summary>
@@ -219,7 +219,7 @@ public sealed partial class GameServer
         }
 
         return TryGetPlayerPack(pinned, out var pack) && PackObjectiveOf(session, pack) is { } objective
-            ? PackChip(objective, tutorialActive)
+            ? PackChipWithNeeds(session, PackChip(objective, tutorialActive))
             : null;
     }
 

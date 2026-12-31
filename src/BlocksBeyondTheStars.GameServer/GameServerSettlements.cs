@@ -89,7 +89,7 @@ public sealed partial class GameServer
     {
         session.AirMap.PoisDirty = false;
         session.AirMap.PoisSentAt = _uptime;
-        Send(session, new PlanetPoiList { Pois = BuildPlanetPois(session).ToArray() });
+        Send(session, new PlanetPoiList { Pois = BuildPlanetPois(session).ToArray(), Boards = MissionBoardsFor(session) });
     }
 
     /// <summary>Re-sends the POI list to everyone on the world (per session — chest names are localized).</summary>

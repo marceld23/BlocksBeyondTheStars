@@ -448,6 +448,14 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
+**What a step needs first** (#4895, `GameServerStepNeeds.cs`). A step that asks for a thing the player cannot make yet reads as the first
+thing in the way, with the texts of the next goal: `vega.goal.blueprint` while its blueprint is missing, then `vega.goal.path_get` for the
+first material they do not own enough of (with its own have / need), then the step's own line. It works on the steps of the story missions,
+side stories and projects that ask for something behind a blueprint, and on a chapter lead to a ship module; the source and the marker
+of the row stay those of the step, and the Journal keeps the step's text. Where several things would do, one that can be made now is
+enough. Left out for a player on the guided path (their plan says it already, #4871), where crafting is free, for a blueprint the story
+still hides, in the basic training, and for a client without `goals1` (the material: `path1`).
+
 **The objective line and its order** (#4839: a player always has a goal on it). `ChipCandidates` is the one order; the first
 row is the line, the Journal's `ObjectiveList` takes the next ones:
 1. a fallen player's way back, alone (source `rescue`, never muted);

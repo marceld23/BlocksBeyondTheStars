@@ -94,7 +94,7 @@ public sealed class MapSymbolsTests
     public void ATrader_AndAHunterCamp_AreNoRockets()
     {
         const string giant = "map_mark_danger"; // #3676: nearly the camp's red, so the camp may not share its sign
-        var icons = new[] { MapSymbols.OwnShipIcon, MapSymbols.TraderShipIcon, MapSymbols.HunterCampIcon, MapSymbols.PlayerIcon, giant };
+        var icons = new[] { MapSymbols.OwnShipIcon, MapSymbols.TraderShipIcon, MapSymbols.HunterCampIcon, MapSymbols.PlayerIcon, MapSymbols.MissionBoardIcon, giant };
         Assert.Contains("GuardianGiantCol, \"" + giant + "\")", Script("WorldMap.GuardianGiants.cs"));
         Assert.Equal(icons.Length, icons.Distinct().Count());
         string folder = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "Resources", "icons");

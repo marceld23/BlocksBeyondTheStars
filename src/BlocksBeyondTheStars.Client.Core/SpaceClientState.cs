@@ -78,6 +78,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#2724: docked with a server that can do docking visits — an older server never says so.</summary>
         public bool VisitsSupported => Dock != null && Dock.Docked && Dock.CanVisit;
 
+        /// <summary>#4897: who is in docking range while we walk in our own floating ship; null or without an id = nobody. The
+        /// server clears it when we leave, so a world reset does not.</summary>
+        public ShipNeighbour? Neighbour { get; private set; }
+
         /// <summary>#2725: the player whose ship interior we walk in as a guest; empty in our own and on every other world.</summary>
         public string VisitingHost { get; private set; } = string.Empty;
 
@@ -236,6 +240,8 @@ namespace BlocksBeyondTheStars.Client
         public void OnDockRequested(DockRequestNotice m) => PendingDockFrom = m.Requester;
 
         public void OnDockStatus(DockStatus m) => Dock = m;
+
+        public void OnNeighbour(ShipNeighbour m) => Neighbour = m;
 
         /// <summary>#2725: every world reset names the ship interior's owner when it is a docked friend's, else clears it.
         /// #4438: a wreck in space is no card of the new world (stepping inside the own ship leaves the flight without a

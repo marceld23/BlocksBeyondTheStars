@@ -42,4 +42,10 @@ public sealed class NetPoi
 public sealed class PlanetPoiList
 {
     public NetPoi[] Pois { get; set; } = System.Array.Empty<NetPoi>();
+
+    /// <summary>#4894: the mission boards of the settlements in <see cref="Pois"/>, each with its height; type
+    /// <c>mission_board</c>, <see cref="NetPoi.Name"/> = the settlement. They are no places of their own: a client shows the
+    /// ones around the player. Additive, and apart from <see cref="Pois"/>, where an older client would draw a type it does
+    /// not know as a station.</summary>
+    public NetPoi[] Boards { get; set; } = System.Array.Empty<NetPoi>();
 }

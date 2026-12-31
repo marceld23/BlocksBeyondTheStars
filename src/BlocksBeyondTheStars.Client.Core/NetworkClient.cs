@@ -187,6 +187,7 @@ namespace BlocksBeyondTheStars.Client
         public event Action<ObjectiveList>? ObjectiveListReceived;                   // #2471: the objectives in the chip order (tag 299)
         public event Action<StoryPackStates>? StoryPackStatesReceived;               // #2471: the Journal's stories (tag 300)
         public event Action<GuidedPathState>? GuidedPathStateReceived;               // #4869: the guided path (tag 404)
+        public event Action<ShipNeighbour>? ShipNeighbourReceived;                   // #4897: who is in docking range of the own floating ship
         public event Action<RelayNetworkState>? RelayNetworkReceived;                // #1125: SPS relay meters + jump lanes
         public event Action<NpcDialogState>? NpcDialogReceived;                      // #1127: NPC dialogue step (resolved text)
 

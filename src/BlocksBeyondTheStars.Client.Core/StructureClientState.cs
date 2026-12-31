@@ -24,6 +24,10 @@ namespace BlocksBeyondTheStars.Client
 
         public NetShipStation[] Stations { get; private set; } = Array.Empty<NetShipStation>();
         public NetPoi[] PlanetPois { get; private set; } = Array.Empty<NetPoi>();
+
+        /// <summary>#4894: the mission boards of the settlements on the map (<see cref="PlanetPoiList.Boards"/>).</summary>
+        public NetPoi[] MissionBoards { get; private set; } = Array.Empty<NetPoi>();
+
         public NetBeacon[] Beacons { get; private set; } = Array.Empty<NetBeacon>();
         public NetBeam[] Beams { get; private set; } = Array.Empty<NetBeam>();
         public NetLift[] Lifts { get; private set; } = Array.Empty<NetLift>();
@@ -137,7 +141,11 @@ namespace BlocksBeyondTheStars.Client
 
         public void OnStations(ShipStations m) => Stations = m.Stations;
 
-        public void OnPois(PlanetPoiList m) => PlanetPois = m.Pois;
+        public void OnPois(PlanetPoiList m)
+        {
+            PlanetPois = m.Pois;
+            MissionBoards = m.Boards ?? Array.Empty<NetPoi>();
+        }
 
         public void OnBeacons(BeaconList m) => Beacons = m.Beacons ?? Array.Empty<NetBeacon>();
 
@@ -219,6 +227,7 @@ namespace BlocksBeyondTheStars.Client
             Rails = Array.Empty<NetRailLine>(); // #2113: per-world — the new world re-sends its lines and trains
             Trains = Array.Empty<NetTrain>();
             PendingSpeederFx.Clear();
+            MissionBoards = Array.Empty<NetPoi>(); // #4894: a ship interior gets no list of its own, a planet sends it after the reset
         }
     }
 }

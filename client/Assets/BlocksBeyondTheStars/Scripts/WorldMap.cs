@@ -482,6 +482,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            DrawMissionBoards(); // #4894: around the player only (WorldMap.Boards.cs)
+
             // Landing pads: the body's communal pads and the pads built at its bases (#3070) — WorldMap.BasePads.cs.
             DrawLandingPads(poiLines);
 
