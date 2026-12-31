@@ -528,7 +528,10 @@ else (`GraphicsTierRulesTests` pins the other presets).
 | all balls of light together | 4 screens | 2.5 screens | 8 screens |
 
 The samples and the reach are applied by one helper for `Apply()` and `ApplyCameraLook()`: the SMAA row of the settings calls only
-the second, and nobody may be left without any edge smoothing.
+the second, and nobody may be left without any edge smoothing. The samples belong to the pipeline, SMAA to each camera. So on Medium
+a camera that draws to the screen has no smoothing unless it is given SMAA: `ApplyCameraLook()` does it for the world's camera, in
+the main menu for the backdrop's; the build editors take nothing of the preset's look but the smoothing (`SmoothEdges`, which leaves High's four
+samples alone). `GraphicsTierRulesTests` lists every script that makes a camera. One that draws into a texture has the texture's samples.
 
 **2. A shader version of its own** (`BBTS_MIDDLE_BLOCKS` in `BlockAtlas`, `BlockAtlasTransparent` and `LitColor`). Medium used to draw with
 High's shaders and zeros in the globals of High's parts; behind a branch that never runs they still kept their registers. A

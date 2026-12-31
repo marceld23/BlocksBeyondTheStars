@@ -25,6 +25,63 @@ public sealed class GraphicsTierRulesTests
     [InlineData(High, false, 4)]
     public void EdgeSmoothing(int preset, bool smaa, int samples) => Assert.Equal(samples, GraphicsTierRules.MsaaSamples(preset, smaa));
 
+    /// <summary>A camera without SMAA has nothing left on Medium. On High it has its four samples, and SMAA on top would change the
+    /// picture; below Medium there was never any smoothing.</summary>
+    [Theory]
+    [InlineData(Potato, true, false)]
+    [InlineData(Low, true, false)]
+    [InlineData(Medium, true, true)]
+    [InlineData(Medium, false, false)] // two samples then
+    [InlineData(High, true, false)]
+    [InlineData(High, false, false)]
+    public void SmaaStandsInForTheSamples_OnMediumOnly(int preset, bool smaa, bool needed)
+        => Assert.Equal(needed, GraphicsTierRules.SmaaReplacesSamples(preset, smaa));
+
+    /// <summary>Every script that makes a camera. One that draws to the screen gets the preset's look or at least its smoothing; a new
+    /// one fails here until somebody has decided which.</summary>
+    [Fact]
+    public void EveryCameraOnTheScreen_IsSmoothed()
+    {
+        string[] smoothed = { "CutsceneStage.cs", "EditorSceneKit.cs", "IntroCinematic.cs", "MenuBackground.cs", "WorldRig.cs" };
+        string[] drawIntoATexture =
+        {
+            "AvatarPreviewRig.cs", "CameraTool.cs", "ClipFrameWriter.cs", "EditorPreviewCapture.cs", "EnemyPortraitRig.cs",
+            "LayerCanvasEditor.cs", "ShipPreviewRig.cs", "TexturePreviewRig.cs", "VisorHud.cs", "WorldPreviewCapture.cs",
+        };
+        const string clearsOnly = "ShellClearCamera.cs";
+        string folder = Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts");
+        var makers = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f) is var text
+                && (text.Contains("AddComponent<Camera>()", StringComparison.Ordinal) || text.Contains(", typeof(Camera))", StringComparison.Ordinal)))
+            .Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal);
+        Assert.Equal(smoothed.Concat(drawIntoATexture).Append(clearsOnly).Order(StringComparer.Ordinal), makers);
+        Assert.All(smoothed, f => Assert.Matches("ApplyCameraLook\\(|SmoothEdges\\(", Script(f)));
+        Assert.All(drawIntoATexture, f => Assert.Contains(".targetTexture = ", Script(f)));
+    }
+
+    [Fact]
+    public void TheBuildEditors_TakeTheSmoothing_AndNothingElse()
+    {
+        Assert.Contains("settings?.SmoothEdges(cam);", Script("EditorSceneKit.cs"));
+        Assert.DoesNotContain("ApplyCameraLook", Script("EditorSceneKit.cs")); // it changes the renderer as well
+        Assert.Contains("CreateEditorCamera(transform, 800f, Shell != null ? Shell.Settings : null);", Script("ShipEditor.cs"));
+        Assert.Contains("CreateEditorCamera(transform, 1600f, Shell != null ? Shell.Settings : null);", Script("StructureEditor.cs"));
+        string tier = Script("ClientSettings.HighDetails.cs");
+        int rule = tier.IndexOf("!GraphicsTierRules.SmaaReplacesSamples((int)Preset, SmaaOn)", StringComparison.Ordinal);
+        Assert.InRange(rule, 0, tier.IndexOf("cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;", StringComparison.Ordinal));
+    }
+
+    /// <summary>In the main menu there is no world camera: the backdrop's takes the change, or it stands there with Medium's one sample and
+    /// without SMAA.</summary>
+    [Fact]
+    public void AChangeInTheMainMenu_ReachesTheBackdrop()
+    {
+        Assert.Contains("public void ApplyCameraLook() => ApplyCameraLook(LiveCameraData);", Script("ClientSettings.cs"));
+        string tier = Script("ClientSettings.HighDetails.cs");
+        int world = tier.IndexOf("if (ActiveCameraData != null)", StringComparison.Ordinal);
+        Assert.InRange(world, 0, tier.IndexOf("MenuBackground.Active != null ? MenuBackground.Active.Camera : null;", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(Potato, 0f, 0f)]
     [InlineData(Low, 40f, 40f)]

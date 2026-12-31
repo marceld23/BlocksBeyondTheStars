@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 
+using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 namespace BlocksBeyondTheStars.Client
@@ -56,6 +57,39 @@ namespace BlocksBeyondTheStars.Client
 
             urp.msaaSampleCount = GraphicsTierRules.MsaaSamples((int)Preset, SmaaOn);
             urp.shadowDistance = GraphicsTierRules.ShadowReach((int)Preset, HighDetails.DesktopClass);
+        }
+
+        /// <summary>The camera a change of the settings reaches: the world's, or in the main menu the backdrop's. Without the second
+        /// the backdrop lost Medium's samples there and got no SMAA for them (#4885).</summary>
+        private static UniversalAdditionalCameraData LiveCameraData
+        {
+            get
+            {
+                if (ActiveCameraData != null)
+                {
+                    return ActiveCameraData;
+                }
+
+                var backdrop = MenuBackground.Active != null ? MenuBackground.Active.Camera : null; // null until its first frame
+                return backdrop != null ? backdrop.GetUniversalAdditionalCameraData() : null;
+            }
+        }
+
+        /// <summary>Edge smoothing for a camera that draws to the screen but takes nothing else of <see cref="ApplyCameraLook()"/> (the
+        /// build editors). It does something only where SMAA stands in for the samples: High's editors keep their four samples and
+        /// nothing on top (#4885).</summary>
+        public void SmoothEdges(Camera camera)
+        {
+            if (camera == null || !GraphicsTierRules.SmaaReplacesSamples((int)Preset, SmaaOn)
+                || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset)
+            {
+                return;
+            }
+
+            var cd = camera.GetUniversalAdditionalCameraData();
+            cd.renderPostProcessing = true; // SMAA is a part of it; no volume lies over an editor, so nothing else comes with it
+            cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            cd.antialiasingQuality = AntialiasingQuality.High;
         }
     }
 }

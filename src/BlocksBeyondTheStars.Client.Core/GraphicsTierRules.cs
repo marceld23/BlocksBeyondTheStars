@@ -27,6 +27,12 @@ namespace BlocksBeyondTheStars.Client
         /// (SMAA); a player who switches that off gets two samples, so the edges are never left without any smoothing.</summary>
         public static int MsaaSamples(int preset, bool smaa) => At(smaa ? Msaa : MsaaNoSmaa, preset);
 
+        /// <summary>Whether SMAA is the only smoothing a preset has, because it draws fewer samples on its account. Then every camera that
+        /// draws to the screen needs SMAA, also one that takes nothing else of the preset's look: SMAA belongs to the camera, the
+        /// samples to all of them.</summary>
+        public static bool SmaaReplacesSamples(int preset, bool smaa)
+            => smaa && MsaaSamples(preset, smaa: true) < MsaaSamples(preset, smaa: false);
+
         /// <summary>How far from the eye the sun's shadows reach, in metres (0 = none).</summary>
         /// <param name="preset">The preset's index.</param>
         /// <param name="desktop">A desktop computer: High reaches further there.</param>
