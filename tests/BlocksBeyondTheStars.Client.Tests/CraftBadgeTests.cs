@@ -65,13 +65,34 @@ public sealed class CraftBadgeTests
     }
 
     [Fact]
-    public void FreeBuilding_AsksForRoomOnly()
+    public void FreeBuilding_AsksForRoom_AndAModuleForItsWorkshop()
     {
         var input = Input(known: false, creative: true, factoryAway: true, station: false);
 
         Assert.Equal(CardBadge.Ready, CraftGate.BadgeOf(Recipe(CraftingStation.Factory), input));
-        Assert.Equal(CardBadge.Ready, CraftGate.BadgeOf("test_bp", Cost, input, placeInReach: false));
+        Assert.Equal(CardBadge.Ready, CraftGate.BadgeOf("test_bp", Cost, input));
+        Assert.Equal(CardBadge.NeedStation, CraftGate.BadgeOf("test_bp", Cost, input, placeInReach: false)); // the server wants it aboard
         Assert.Equal(CardBadge.NoRoom, CraftGate.BadgeOf(Recipe(), Input(creative: true, slots: 0)));
+    }
+
+    /// <summary>The server refuses a tier below the fitted one, and an afterburner in a ship without a boost. Such a card must not
+    /// say "craftable", in free building neither.</summary>
+    [Fact]
+    public void AModuleTheShipHasNoUseFor_SaysSo_WhateverThePlayerBrings()
+    {
+        CardBadge Of(string module, bool creative, string[]? fitted, bool noBoost = false)
+            => CraftGate.BadgeOf(Content.GetShipModule(module)!, Input(known: false, creative: creative), placeInReach: true, fitted, noBoost);
+
+        foreach (bool creative in new[] { true, false })
+        {
+            Assert.Equal(CardBadge.BetterFitted, Of("ai_core_mk2", creative, new[] { "ai_core_mk3" }));
+            Assert.Equal(CardBadge.BetterFitted, Of("planet_scanner", creative, new[] { "guardian_scanner" }));
+            Assert.Equal(CardBadge.NoBoost, Of("afterburner", creative, null, noBoost: true));
+        }
+
+        Assert.Equal(CardBadge.Ready, Of("ai_core_mk3", true, new[] { "ai_core_mk2" }));
+        Assert.Equal(CardBadge.Ready, Of("afterburner", true, null));
+        Assert.Equal(CardBadge.Ready, Of("ai_core_mk2", true, null, noBoost: true));
     }
 
     /// <summary>The badge is green exactly when the craft button is live, whatever is missing.</summary>

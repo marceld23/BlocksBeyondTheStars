@@ -59,6 +59,16 @@ public sealed class GuidedMenuWiringTests
         Assert.Contains("JumpToBlueprint(pre)", tech); // #4862: the prerequisites are buttons
     }
 
+    /// <summary>The remembered hold is for the path's counting only; the gate behind badges and buttons keeps the live one.</summary>
+    [Fact]
+    public void ThePathCountsTheRememberedHold_TheGateTheLiveOne()
+    {
+        Assert.Contains("Hold = Game.PathCargo", Script("CraftingTechShipUI.Path.cs"));
+        Assert.Contains("gate, _game.PathCargo)", Script("HudPinnedRecipe.cs"));
+        Assert.Contains("_player.Hold.OnShips(m.Ships)", Script("GameBootstrap.Space.cs"));
+        Assert.DoesNotContain("PathCargo", Script("CraftingTechShipUI.Recipes.cs"));
+    }
+
     [Fact]
     public void TheMenu_WorksOutNoAmountsOfItsOwn()
     {

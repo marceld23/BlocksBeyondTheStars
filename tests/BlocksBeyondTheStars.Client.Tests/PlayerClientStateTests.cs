@@ -120,6 +120,44 @@ public sealed class PlayerClientStateTests
         Assert.Equal(0, player.CargoSlots);
     }
 
+    /// <summary>#4870: the server sends the hold only aboard. The path counts what the client saw there last, on foot and on the
+    /// next world too; what can be crafted follows the live list.</summary>
+    [Fact]
+    public void PathHold_RemembersTheHoldOnFoot_UntilAnotherShipOrANewJoin()
+    {
+        var player = new PlayerClientState();
+        void Aboard(string item) => player.OnInventory(new InventoryUpdate { Cargo = new[] { Stack(0, item, 10) }, CargoSlotCount = 48 }, false, Content, AllShown);
+        void OnFoot() => player.OnInventory(new InventoryUpdate(), false, Content, AllShown);
+        void Ships(string active) => player.Hold.OnShips(new[] { new NetOwnedShip { Id = "a", Active = active == "a" }, new NetOwnedShip { Id = "b", Active = active == "b" } });
+
+        player.OnJoin("me");
+        Aboard("titanium_plate"); // the join sends the inventory before the ships
+        Ships("a");
+        OnFoot();
+        Assert.Empty(player.Cargo);
+        Assert.Equal("titanium_plate", Assert.Single(player.Hold.Stacks).Item);
+
+        Ships("a"); // a module was fitted: the same ship
+        Assert.Single(player.Hold.Stacks);
+        player.OnInventory(new InventoryUpdate { CargoSlotCount = 48 }, false, Content, AllShown); // aboard, and the hold is empty
+        Assert.Empty(player.Hold.Stacks);
+
+        // Switched while landed: the snap and the new ship's hold come before the ship list.
+        Aboard("titanium_plate");
+        player.OnRespawnNotice(new RespawnNotice { Reason = PathHold.SwitchedToken });
+        Aboard("cable");
+        Ships("b");
+        OnFoot();
+        Assert.Equal("cable", Assert.Single(player.Hold.Stacks).Item);
+
+        Ships("a"); // switched without stepping aboard: nobody told what is in there
+        Assert.Empty(player.Hold.Stacks);
+
+        Aboard("cable");
+        player.OnJoin("me");
+        Assert.Empty(player.Hold.Stacks);
+    }
+
     [Fact]
     public void ResearchToast_NewlyCrossedThresholds_CheapestFirst_AtMostSix()
     {

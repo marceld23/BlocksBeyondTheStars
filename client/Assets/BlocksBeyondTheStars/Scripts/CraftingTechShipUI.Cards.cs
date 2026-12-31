@@ -17,14 +17,17 @@ namespace BlocksBeyondTheStars.Client
         private (string text, Color color) BadgeLook(CardBadge badge) => (L(CraftGate.BadgeKey(badge)), badge switch
         {
             CardBadge.Ready => UiKit.Ok,
-            CardBadge.NeedBlueprint => PathDim,
+            CardBadge.NeedBlueprint or CardBadge.BetterFitted or CardBadge.NoBoost => PathDim,
             CardBadge.NeedMaterials => new Color(1f, 0.5f, 0.5f),
             _ => PathAmber, // nothing is missing, the player only has to go somewhere or make room
         });
 
         private CardBadge BadgeOf(RecipeDefinition r) => CraftGate.BadgeOf(r, Gate);
 
-        private CardBadge BadgeOf(ShipModuleDefinition m) => CraftGate.BadgeOf(m.RequiredBlueprint, m.BuildCost, Gate, ShipBuildOkNow());
+        /// <summary>For a module that is not fitted (<see cref="ModuleFitted"/>).</summary>
+        private CardBadge BadgeOf(ShipModuleDefinition m) => CraftGate.BadgeOf(m, Gate, ShipBuildOkNow(), Game.ShipCombat?.Modules, ShipHasNoBoost);
+
+        private bool ShipHasNoBoost => Game.ShipCombat != null && Game.ShipCombat.NoBoost;
 
         private CardBadge BadgeOf(ShipDefinition s) => CraftGate.BadgeOf(s.RequiredBlueprint, s.CraftCost, Gate);
 

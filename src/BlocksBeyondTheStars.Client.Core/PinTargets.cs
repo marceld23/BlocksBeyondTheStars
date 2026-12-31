@@ -61,6 +61,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Nothing is missing any more.</summary>
         public bool Ready { get; internal set; }
 
+        /// <summary>Everything is there, but part of it lies in the hold and the player is not aboard.</summary>
+        public bool InTheHold { get; internal set; }
+
         public string Header(Localizer loc) => loc.Get(Own ? "ui.hud.pinned" : "ui.hud.path_parts");
 
         public string Title(Localizer loc)
@@ -107,7 +110,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>What there is to do once everything is there.</summary>
-        public string ReadyKey => Kind switch
+        public string ReadyKey => InTheHold ? "ui.cargo.not_aboard" : Kind switch
         {
             PathTargetKind.Research => "ui.hud.pin_ready_research",
             PathTargetKind.Module => "ui.hud.pin_ready_build",
@@ -127,7 +130,8 @@ namespace BlocksBeyondTheStars.Client
     /// What stands on the pinned card (#4870). The player's own pin always wins. While they pinned nothing, a guided player sees
     /// the parts of what they are working on: the first target of the running steps, taken apart by the planner the server
     /// uses too (<see cref="GuidedPathPlanner"/>). A target behind a blueprint the player does not have yet is that blueprint
-    /// first. Counting is the crafting menu's (<see cref="CraftGate.Owned(ItemAmount, in CraftGateInput)"/>).
+    /// first. Counting is the crafting menu's (<see cref="CraftGate.Owned(ItemAmount, in CraftGateInput)"/>); only the path's
+    /// card counts the ship's hold on foot as well, as the server does.
     /// </summary>
     public static class PinTargets
     {
@@ -136,8 +140,11 @@ namespace BlocksBeyondTheStars.Client
         public const int MaxCollect = 6;
 
         /// <param name="pathParts">The path may use the card: VEGA's hints are on and the player did not switch it off.</param>
+        /// <param name="hold">The hold for the path's card (<see cref="PathHold"/>); null = the gate's. The player's own pin
+        /// always takes the gate's: it says what a workbench would take now.</param>
         /// <returns>The card, or null for no card.</returns>
-        public static PinCard? Resolve(string? pinnedRecipe, GuidedPathState? path, bool pathParts, int knowledge, in CraftGateInput gate)
+        public static PinCard? Resolve(string? pinnedRecipe, GuidedPathState? path, bool pathParts, int knowledge, in CraftGateInput gate,
+            NetItemStack[]? hold = null)
         {
             if (!string.IsNullOrEmpty(pinnedRecipe) && gate.Content.GetRecipe(pinnedRecipe!) is { Outputs: { Count: > 0 } } recipe)
             {
@@ -149,13 +156,15 @@ namespace BlocksBeyondTheStars.Client
                 return null;
             }
 
+            var counting = hold == null ? gate : gate.WithCargo(hold);
             foreach (var order in path.Orders)
             {
                 for (int i = 0; i < order.Targets.Length; i++)
                 {
                     int count = i < order.Counts.Length ? Math.Max(1, order.Counts[i]) : 1;
-                    if (ForTarget(order.Targets[i], count, knowledge, gate) is { } card)
+                    if (ForTarget(order.Targets[i], count, knowledge, counting) is { } card)
                     {
+                        card.InTheHold = card.Ready && ForTarget(order.Targets[i], count, knowledge, gate) is { Ready: false };
                         return card;
                     }
                 }

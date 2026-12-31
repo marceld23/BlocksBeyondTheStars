@@ -138,6 +138,30 @@ public sealed class GuidedPathPlannerTests
         Assert.Equal(4, Assert.Single(plan.Materials).Need);
     }
 
+    /// <summary>Several targets are one plan: their needs add up before they are rounded to whole crafts, and what the player has
+    /// is taken off once.</summary>
+    [Fact]
+    public void SeveralTargets_AreOnePlan_OutOfOneStock()
+    {
+        var drill = (PathTargets.Craft("titanium_drill"), 1);
+        var radar = (PathTargets.Module("radar_array"), 1);
+        int NeedOf(GuidedPlan plan, string item) => plan.Parts.Concat(plan.Materials).Where(p => p.Item == item).Sum(p => p.Need);
+
+        var both = Planner.ForTargets(new (string?, int)[] { drill, radar, ("dance:tango", 1) });
+        Assert.Equal(new[] { "titanium_drill", "radar_array" }, both.Parts.Where(p => p.Kind == PathPartKind.Target).Select(p => p.Key));
+        Assert.Equal(PathPartKind.Target, both.Parts[^2].Kind);
+        Assert.Equal(NeedOf(Planner.ForTarget(drill.Item1), "cable") + NeedOf(Planner.ForTarget(radar.Item1), "cable"), NeedOf(both, "cable"));
+
+        int cables = NeedOf(both, "cable");
+        var some = Planner.ForTargets(new (string?, int)[] { drill, radar }, a => a.Item == "cable" ? cables - 1 : 0);
+        Assert.Equal(1, some.Parts.Single(p => p.Item == "cable").Missing);
+
+        // Five ore still to find: the two the player has are counted there already, so the plate's ore comes on top.
+        var ore = Planner.ForTargets(new (string?, int)[] { (PathTargets.Item("iron_ore"), 5), (PathTargets.Item("iron_plate"), 1) }, a => a.Item == "iron_ore" ? 2 : 0);
+        Assert.Equal(5 + NeedOf(Planner.ForTarget(PathTargets.Item("iron_plate")), "iron_ore"), ore.Materials.Single(m => m.Item == "iron_ore").Missing);
+        Assert.Same(GuidedPlan.Empty, Planner.ForTargets(System.Array.Empty<(string?, int)>()));
+    }
+
     [Fact]
     public void Runs_BecomePieces_OnlyForARecipe()
     {

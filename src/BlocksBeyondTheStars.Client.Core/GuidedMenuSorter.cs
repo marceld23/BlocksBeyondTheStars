@@ -30,7 +30,8 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>The player has it, or something better made from it: it is no suggestion any more.</summary>
             public bool Owned;
 
-            /// <summary>A factory's bulk recipe is no suggestion either: its twin from the workshop is.</summary>
+            /// <summary>No suggestion either: a factory's bulk recipe (its twin from the workshop is), and a module the ship has no
+            /// use for.</summary>
             public bool Suggested = true;
         }
 
@@ -100,6 +101,7 @@ namespace BlocksBeyondTheStars.Client
                 Blueprint = m.RequiredBlueprint,
                 Category = _input.Content.Categories.OfModule(m.Key).FirstOrDefault(c => c != "ship"), // "ship" is every module's
                 Owned = _input.FittedModules.Contains(m.Key),
+                Suggested = CraftGate.NoUse(m, _input.Content, _input.FittedModules, _input.NoBoost) == null,
             });
 
         private IEnumerable<Entry> Ships() => _input.Content.Ships.Values.Where(s => !string.IsNullOrEmpty(s.RequiredBlueprint)).Select(s => new Entry
@@ -120,7 +122,7 @@ namespace BlocksBeyondTheStars.Client
                 return false;
             }
 
-            if (CraftGate.Owned(item, _input.Gate) > 0)
+            if (CraftGate.Owned(item, _input.Counting) > 0)
             {
                 return true;
             }
@@ -135,16 +137,17 @@ namespace BlocksBeyondTheStars.Client
         private List<PathGroup> Now()
         {
             var groups = new List<PathGroup>();
-            var works = _path.Orders.Select(o => (order: o, targets: _path.TargetsOf(o).ToList())).ToList();
-            foreach (var (order, targets) in works)
+            var works = _path.Orders.Select(o => (order: o, targets: _path.TargetsOf(o).ToList()))
+                .Select(o => (o.order, o.targets, plan: PlanHere(o.targets))).ToList();
+            foreach (var (order, targets, plan) in works)
             {
                 var group = new PathGroup(PathGroupKind.Now, "now" + groups.Count, groups.Count == 0 ? "ui.path.now" : "ui.path.for",
-                    targets.SelectMany(CardsFor).ToList())
+                    CardsFor(targets, plan))
                 {
                     Order = order,
                     OpenByDefault = true,
-                    Collect = CollectFor(targets),
-                    Stations = StationsFor(targets),
+                    Collect = plan.Materials.Where(p => p.Missing > 0).ToList(),
+                    Stations = StationsFor(plan),
                 };
 
                 // The step on the objective line always shows, even when it asks for nothing here.
@@ -155,7 +158,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool busy = groups.Exists(g => g.Cards.Count > 0);
-            Add(groups, PathGroupKind.Enough, "enough", "ui.path.enough", works.SelectMany(w => w.targets).SelectMany(EnoughFor).ToList());
+            Add(groups, PathGroupKind.Enough, "enough", "ui.path.enough", works.SelectMany(w => PartsOf(w.plan, p => p.Missing <= 0)).ToList());
             string helpful = _input.State.Section == TrainingSection ? "ui.path.helpful_now" : "ui.path.helpful";
             Add(groups, PathGroupKind.Helpful, "helpful", helpful, Suggest(_path.Helpful), open: !busy);
             foreach (var theme in _path.OpenThemes)
@@ -177,57 +180,38 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A target and what is missing for it, as far as this tab has the cards.</summary>
-        private IEnumerable<PathCard> CardsFor(PathTargetWork work)
+        /// <summary>What a step's targets take together, as far as this tab has the cards for it.</summary>
+        private GuidedPlan PlanHere(List<PathTargetWork> targets) => _tab switch
+        {
+            MenuTab.Tech => _path.PlanOf(targets.SelectMany(t => t.Research), Array.Empty<PathTargetWork>()),
+            MenuTab.Crafting => _path.PlanOf(targets.SelectMany(t => t.Research), targets),
+            _ => _path.PlanOf(Array.Empty<string>(), targets.Where(t => t.Card?.Kind is PathCardKind.Module or PathCardKind.Ship)),
+        };
+
+        /// <summary>The step's targets, then what is missing for them, as far as this tab has the cards.</summary>
+        private List<PathCard> CardsFor(List<PathTargetWork> targets, GuidedPlan plan)
         {
             if (_tab == MenuTab.Tech)
             {
-                return work.Research.Where(b => Take(PathCardKind.Blueprint, b)).Select(b => new PathCard(PathCardKind.Blueprint, b, isTarget: b == work.AskedBlueprint)).ToList();
+                return targets.SelectMany(t => t.Research.Where(b => Take(PathCardKind.Blueprint, b))
+                    .Select(b => new PathCard(PathCardKind.Blueprint, b, isTarget: b == t.AskedBlueprint))).ToList();
             }
 
-            var cards = new List<PathCard>();
-            if (work.Card is { } card && Take(card.Kind, card.Key))
-            {
-                cards.Add(card);
-            }
-
-            if (_tab == MenuTab.Crafting)
-            {
-                cards.AddRange(PartsOf(work, p => p.Missing > 0));
-            }
-
+            var cards = targets.Select(t => t.Card).OfType<PathCard>().Where(c => Take(c.Kind, c.Key)).ToList();
+            cards.AddRange(PartsOf(plan, p => p.Missing > 0));
             return cards;
         }
 
-        private IEnumerable<PathCard> EnoughFor(PathTargetWork work)
-            => _tab == MenuTab.Crafting ? PartsOf(work, p => p.Missing <= 0) : Array.Empty<PathCard>();
+        private List<PathCard> PartsOf(GuidedPlan plan, Func<PathPart, bool> which)
+            => _tab != MenuTab.Crafting
+                ? new List<PathCard>()
+                : plan.Parts.Where(p => p.Kind != PathPartKind.Target && which(p) && Take(PathCardKind.Recipe, p.Key))
+                    .Select(p => new PathCard(PathCardKind.Recipe, p.Key, p.Need, p.Have)).ToList();
 
-        private List<PathCard> PartsOf(PathTargetWork work, Func<PathPart, bool> which)
-            => Merged(work.Plans.SelectMany(p => p.Parts).Where(p => p.Kind != PathPartKind.Target))
-                .Where(p => which(p) && Take(PathCardKind.Recipe, p.Key))
-                .Select(p => new PathCard(PathCardKind.Recipe, p.Key, p.Need, p.Have)).ToList();
-
-        /// <summary>One line per thing. Where two plans need the same, the one with more missing stands: the amounts are the
-        /// planner's, never a sum of our own.</summary>
-        private static IEnumerable<PathPart> Merged(IEnumerable<PathPart> parts)
-            => parts.GroupBy(p => p.Item + "|" + p.Group).Select(g => g.OrderByDescending(p => p.Missing).First());
-
-        private IReadOnlyList<PathPart> CollectFor(List<PathTargetWork> targets)
-            => Merged(targets.SelectMany(PlansHere).SelectMany(p => p.Materials)).Where(p => p.Missing > 0).ToList();
-
-        /// <summary>The plans whose material the player needs for a card of this tab.</summary>
-        private IEnumerable<GuidedPlan> PlansHere(PathTargetWork work) => _tab switch
-        {
-            MenuTab.Tech => work.ResearchPlans,
-            MenuTab.Crafting => work.Plans,
-            _ => work.Card?.Kind is PathCardKind.Module or PathCardKind.Ship ? new[] { work.OwnPlan } : Array.Empty<GuidedPlan>(),
-        };
-
-        private IReadOnlyList<CraftingStation> StationsFor(List<PathTargetWork> targets)
+        private IReadOnlyList<CraftingStation> StationsFor(GuidedPlan plan)
             => _tab != MenuTab.Crafting || _input.Gate.Creative
                 ? Array.Empty<CraftingStation>()
-                : targets.SelectMany(t => t.Plans).SelectMany(p => p.Stations).Distinct()
-                    .Where(s => s is not (CraftingStation.Factory or CraftingStation.Market) && !_input.Gate.StationAvailable(s)).ToList();
+                : plan.Stations.Where(s => s is not (CraftingStation.Factory or CraftingStation.Market) && !_input.Gate.StationAvailable(s)).ToList();
 
         /// <summary>The cards behind some blueprints that the player does not have yet, in the blueprints' order.</summary>
         private List<PathCard> Suggest(IReadOnlyList<string> blueprints)

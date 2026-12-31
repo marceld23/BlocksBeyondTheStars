@@ -361,7 +361,7 @@ namespace BlocksBeyondTheStars.Client
                 LastMessage = BlocksBeyondTheStars.Client.Core.HudStatusText.Format(Localizer?.Get(BlocksBeyondTheStars.Client.Core.HudStatusText.BoardedKey) ?? "Boarded {0}.", m.Name);
                 _player.OnStationBoarded(m.StationId);
             };
-            Network.OwnedShipsReceived += m => _space.OnOwnedShips(m);
+            Network.OwnedShipsReceived += m => { _space.OnOwnedShips(m); _player.Hold.OnShips(m.Ships); }; // #4870: another ship, another hold
             Network.WreckRepairStatusChanged += m => _space.OnWreckRepair(m); // a claimed wreck shows none
             Network.ShipRepairStatusChanged += m => _space.OnShipRepair(m); // an intact ship shows none
             // An incoming trade invitation (#981) needs an answer, so it is held as state — a toast alone
