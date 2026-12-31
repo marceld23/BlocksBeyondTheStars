@@ -47,8 +47,15 @@ internal sealed partial class GuidedPathSystem
     private GuidedView BuildView(PlayerSession s, string section, IReadOnlyList<GuidedTarget> running)
     {
         var targets = new List<GuidedTarget>(running);
-        foreach (string gear in Path.Sections.Find(x => x.Id == section)?.Gear ?? new List<string>())
+        int at = Path.Sections.FindIndex(x => x.Id == section);
+        var gearSoFar = Path.Sections.Take(at + 1).SelectMany(x => x.Gear).ToHashSet(StringComparer.Ordinal);
+        foreach (string gear in at < 0 ? new List<string>() : Path.Sections[at].Gear)
         {
+            if (!_content.PathPlanner.GearInReach(gear, s.State.UnlockedBlueprints.Contains, gearSoFar))
+            {
+                continue; // comes by itself once the blueprint it waits for is known
+            }
+
             string target = _content.PathPlanner.TargetOf(gear) ?? PathTargets.Research(gear);
             if (!targets.Exists(t => t.Target == target))
             {

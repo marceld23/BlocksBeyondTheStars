@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BlocksBeyondTheStars.Shared.Bio;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Missions;
@@ -97,23 +98,25 @@ public sealed partial class GameServer
         return hint.Tip >= 0 && !HasOrMade(session, hint.Item) ? 3 + hint.Tip : null;
     }
 
-    /// <summary>Whether the player has the thing: on them, worn, in the hold, parked — or, for a block, built once before (it
-    /// stands somewhere), or their ship or a station beside them does its job.</summary>
+    /// <summary>Whether the player has the thing, or the better one it was made into: on them, worn, in the hold, parked — or, for
+    /// a block, built once before (it stands somewhere), or their ship or a station beside them does its job.</summary>
     private bool HasOrMade(PlayerSession session, ItemDefinition item)
     {
-        bool Same(ItemDefinition own) => own.Key == item.Key;
-        if (OwnsGear(session, Same) || GearRules.Holds(_content, session.State.Equipment, Same))
+        var better = _craftHintIndex.MadeInto(item.Key);
+        bool Does(ItemDefinition own) => own.Key == item.Key || better.Contains(own.Key);
+        if (OwnsGear(session, Does) || GearRules.Holds(_content, session.State.Equipment, Does))
         {
             return true;
         }
 
         if (item.Vehicle is { } vehicle)
         {
-            return session.State.DeployedSpeeders.Any(d => VehicleKind(d) == vehicle.Kind);
+            return session.State.DeployedSpeeders.Any(d => VehicleKind(d) == vehicle.Kind || better.Contains(VehicleKind(d)));
         }
 
         return !string.IsNullOrEmpty(item.PlacesBlock)
                && (CounterOf(session.State, AchievementCounters.Craft(item.Key)) > 0
+                   || (item.PlacesBlock == BioItems.Lab && ShipOf(session).HasModule(BioItems.LabModule)) // no crafting station
                    || (StationModuleForBlock(item.PlacesBlock) is { } module
                        && (ShipOf(session).HasModule(module) || NearStationBlock(session.State, item.PlacesBlock))));
     }
@@ -135,6 +138,7 @@ public sealed partial class GameServer
         {
             // Several recipes in one step are alternatives: the first one stands for them.
             if (_stepByProgressKey.TryGetValue(key, out var step) && step.Event == GameEventKeys.CraftAny && step.Args.Length > 0
+                && PackRunsFor(session, step.Pack) && StepRunsForClient(session, step) // a story put away keeps its counters
                 && _content.GetRecipe(step.Args[0]) is not null)
             {
                 string target = PathTargets.Craft(step.Args[0]);
@@ -229,7 +233,7 @@ public sealed partial class GameServer
             return null;
         }
 
-        foreach (var (key, _) in ores)
+        foreach (string key in ores.Select(static o => o.Key).Distinct()) // one entry per block, nearest first; the search is dear
         {
             if (!session.Vega.VegaTipMentioned.Contains("need:" + key) && NeededFor(session, key) is { } target)
             {

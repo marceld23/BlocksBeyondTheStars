@@ -157,6 +157,11 @@ public sealed class GuidedPathPlanner
         return recipe is null ? null : PathTargets.Craft(recipe.Key);
     }
 
+    /// <summary>Whether the player can work towards a piece of the path's gear: everything its blueprint builds on is known, or
+    /// is gear of the path so far. Else it waits (<c>ion_pulse</c> for the crystal workshop). The one rule for menu and VEGA.</summary>
+    public bool GearInReach(string blueprint, Func<string, bool> knows, ICollection<string> gearSoFar)
+        => _content.GetBlueprint(blueprint) is { } bp && bp.Prerequisites.All(p => knows(p) || gearSoFar.Contains(p));
+
     private IEnumerable<RecipeDefinition> MadeBy(string item)
         => _byOutput.TryGetValue(item, out var list) ? list : Enumerable.Empty<RecipeDefinition>();
 
