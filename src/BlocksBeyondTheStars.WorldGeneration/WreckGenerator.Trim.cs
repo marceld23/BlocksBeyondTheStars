@@ -93,6 +93,25 @@ public static partial class WreckGenerator
         }
     }
 
+    /// <summary>#4891: marks the engine blocks that kept their cube, and the repaired look of those the decay took.</summary>
+    private static void MarkEngines(VoxelGrid grid, WreckLayoutHull hull, ushort nozzle)
+    {
+        int mark = StandingShipEngines.MarkFor();
+        for (int i = 0; nozzle != 0 && i < hull.Intact.Length; i++)
+        {
+            if (hull.Intact[i] != nozzle || hull.Shapes.ContainsKey(i))
+            {
+                continue;
+            }
+
+            hull.Shapes[i] = mark;
+            if (grid.Blocks[i] == nozzle && !grid.Shapes.ContainsKey(i))
+            {
+                grid.Shapes[i] = mark;
+            }
+        }
+    }
+
     /// <summary>Whether the cell that holds a part (<see cref="ShipTrimChange.Support"/>) still stands.</summary>
     private static bool StandsOnHull(VoxelGrid grid, Vector3i support) => grid.Solid(support.X, support.Y, support.Z);
 

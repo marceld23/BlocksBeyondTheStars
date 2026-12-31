@@ -99,6 +99,17 @@ public static partial class DerelictGenerator
             }
         }
 
+        /// <summary>#4890: the look of the ships parked inside, where they still stand. A small part never takes a cell the decay gave
+        /// away: a doorway, a chest, the arrival, the guardian bay and the room round it.</summary>
+        private void LayParked()
+        {
+            bool AtBay(Vector3i c) => _spawner is { } b && Math.Abs(c.X - b.X) <= 1 && Math.Abs(c.Y - b.Y) <= 1 && Math.Abs(c.Z - b.Z) <= 1;
+            if (_source.Parked is { } parked)
+            {
+                _g.LayParked(parked, c => _reserved.Contains(c) || AtBay(c));
+            }
+        }
+
         /// <summary>Most of the screens went dark: a share of the <c>lab_panel</c> cells, in cell order.</summary>
         private void DeadScreens(Random rng)
         {

@@ -14,7 +14,8 @@ namespace BlocksBeyondTheStars.Client
     // outer faces. The chunk that holds a detail's lowest block draws the whole detail, over its own border if need be, so
     // nothing is cut at a chunk seam. The blocks below stay what they are: their faces, their edges and their collider. With
     // a plan an engine block shows a plain dark casing instead of the painted ring (the bell is the nozzle now), and a dyed
-    // hull plate is painted like the undyed one beside it. Planets, bases, trains and built vehicles have no plan.
+    // hull plate is painted like the undyed one beside it. Planets, bases, trains and built vehicles have no plan; the bells of
+    // a ship that stands in the world as blocks are in ChunkMesher.StandingBells.cs.
     public static partial class ChunkMesher
     {
         [System.ThreadStatic] private static List<HullQuad> _hullQuadScratch;
@@ -60,11 +61,22 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>An engine block of a ship wears a plain dark casing on all sides, a gun's barrel too: the glowing ring belongs to a
-        /// block without a bell, as it stands on a planet.</summary>
-        private static void WearCasing(MeshBuild ctx, BlockId id, ref Rect uv, ref float matR, ref float matG, ref float emission)
+        /// block without a bell, as players build it. Without a plan the ship's blocks are those that say where their exhaust goes
+        /// (#4891); they are noted for <see cref="AddStandingBells"/>.</summary>
+        private static void WearCasing(MeshBuild ctx, BlockId id, int x, int y, int z, ref Rect uv, ref float matR, ref float matG, ref float emission)
         {
             var traits = ctx.Traits;
-            if (ctx.Hull == null || ctx.Atlas == null || id.Value != traits.NozzleOf() || traits.CasingOf() == 0)
+            if (ctx.Atlas == null || id.Value != traits.NozzleOf() || traits.CasingOf() == 0)
+            {
+                return;
+            }
+
+            bool standing = CubeFacing.FrontOf(ctx.Chunk.GetShape(x, y, z)) >= 0;
+            if (standing)
+            {
+                ctx.StandingEngineCells.Add(new Shared.Geometry.Vector3i(x, y, z));
+            }
+            else if (ctx.Hull == null)
             {
                 return;
             }
@@ -144,36 +156,54 @@ namespace BlocksBeyondTheStars.Client
 
         private static void EmitBell(ChunkMeshData data, MeshBuild ctx, in HullBell bell, List<HullQuad> quads, System.Func<BlockId, Color> paintTint)
         {
-            ushort tile = ctx.Traits.BellOf();
-            var look = new DetailLook
-            {
-                Tile = PatchOf(ctx.Atlas.TileUv(tile)), Gloss = BellGloss, Metal = BellMetalness, TintMode = PaintMode,
-                Origin = new Vector3(bell.X, bell.Y, bell.Z),
-                Along = new Vector3(1f / bell.W, 0f, -0.45f) * 0.7f, Across = new Vector3(0f, 1f / bell.H, -0.45f) * 0.7f,
-            };
             var (dye, glow) = ctx.Chunk.GetModifierLocal(LocalIndexOf(bell.Anchor));
-            Color bellTint = BellMetal, rimTint = RimMetal;
+            var colors = BellColorsOf(ctx, dye, paintTint);
+            colors.Throat = SrgbTint(glow != 0 ? glow : ctx.Hull.EngineRgb) * ThroatTint;
+            colors.Hot = true;
+            EmitBellFaces(data, ctx, in bell, quads, BellLookOf(ctx, in bell), in colors);
+        }
+
+        private struct BellColors
+        {
+            public Color Mount, Bell, Rim, Throat;
+
+            /// <summary>The engine has power: the throat shines.</summary>
+            public bool Hot;
+        }
+
+        private static BellColors BellColorsOf(MeshBuild ctx, int dye, System.Func<BlockId, Color> paintTint)
+        {
+            Color paint = paintTint != null ? paintTint(new BlockId(ctx.Traits.HullPlateOf())) : Color.black;
+            var colors = new BellColors { Bell = BellMetal, Rim = RimMetal, Mount = paint.r + paint.g + paint.b > 0.001f ? paint * 0.35f : MountMetal };
             if (dye != 0)
             {
-                bellTint = SrgbTint(dye) * 0.6f; // a dyed engine has a painted bell
-                rimTint = bellTint * 0.55f;
+                colors.Bell = SrgbTint(dye) * 0.6f; // a dyed engine has a painted bell
+                colors.Rim = colors.Bell * 0.55f;
             }
 
-            Color paint = paintTint != null ? paintTint(new BlockId(ctx.Traits.HullPlateOf())) : Color.black;
-            Color mount = paint.r + paint.g + paint.b > 0.001f ? paint * 0.35f : MountMetal;
-            Color throat = SrgbTint(glow != 0 ? glow : ctx.Hull.EngineRgb) * ThroatTint;
+            return colors;
+        }
+
+        private static DetailLook BellLookOf(MeshBuild ctx, in HullBell bell) => new DetailLook
+        {
+            Tile = PatchOf(ctx.Atlas.TileUv(ctx.Traits.BellOf())), Gloss = BellGloss, Metal = BellMetalness, TintMode = PaintMode,
+            Origin = new Vector3(bell.X, bell.Y, bell.Z),
+            Along = new Vector3(1f / bell.W, 0f, -0.45f) * 0.7f, Across = new Vector3(0f, 1f / bell.H, -0.45f) * 0.7f,
+        };
+
+        private static void EmitBellFaces(ChunkMeshData data, MeshBuild ctx, in HullBell bell, List<HullQuad> quads, DetailLook look, in BellColors colors)
+        {
             foreach (var quad in quads)
             {
-                bool hot = quad.Part == HullPart.Throat;
                 look.Tint = quad.Part switch
                 {
-                    HullPart.Mount => mount,
-                    HullPart.Bell => bellTint,
-                    HullPart.Rim => rimTint,
+                    HullPart.Mount => colors.Mount,
+                    HullPart.Bell => colors.Bell,
+                    HullPart.Rim => colors.Rim,
                     HullPart.Lining => LiningMetal,
-                    _ => throat,
+                    _ => colors.Throat,
                 };
-                look.Emission = hot ? ThroatEmission : 0f;
+                look.Emission = colors.Hot && quad.Part == HullPart.Throat ? ThroatEmission : 0f;
                 EmitDetail(data, ctx, in quad, in look, new Vector3(0f, 0f, -1f), bell.Z - 1);
             }
         }
@@ -240,6 +270,11 @@ namespace BlocksBeyondTheStars.Client
 
             /// <summary>The two directions of the tile run a little along the height as well, so no face has an empty piece of tile.</summary>
             public Vector3 Origin, Along, Across;
+
+            /// <summary>#4891: the detail belongs to a ship that stands in the chunk as blocks. Its faces are given in the ship's frame,
+            /// counted from the chunk's own corner.</summary>
+            public bool Standing;
+            public EngineFrame Frame;
         }
 
         /// <summary>Writes one face. Each corner takes the light of the cell before the hull it lies in: <paramref name="outward"/> from the
@@ -250,7 +285,7 @@ namespace BlocksBeyondTheStars.Client
             int corners = quad.IsTriangle ? 3 : 4;
             Vector3 a = ToUnity(quad.A), b = ToUnity(quad.B), c = ToUnity(quad.C), d = ToUnity(quad.D);
             Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
-            Vector3 run = (b - a).normalized;
+            Vector3 run = look.Standing ? ToUnity(look.Frame.Direction(quad.B - quad.A)).normalized : (b - a).normalized;
             var tangent = new Vector4(run.x, run.y, run.z, 1f);
             float shade = look.Shade > 0f ? look.Shade : Mathf.Lerp(0.6f, 1f, (normal.y + 1f) * 0.5f);
             var floor = quad.Part == HullPart.VentFloor ? 0.3f : 1f;
@@ -263,8 +298,15 @@ namespace BlocksBeyondTheStars.Client
                 float bright = i < 2 ? quad.ShadeAb : quad.ShadeCd;
                 Vector3 at = p + (outward * 0.3f);
                 int lx = Mathf.FloorToInt(at.x), ly = Mathf.FloorToInt(at.y), lz = planeZ != int.MinValue ? planeZ : Mathf.FloorToInt(at.z);
-                Vector3 place = p - look.Origin;
-                data.Verts.Add(p - origin);
+                Vector3 place = p - look.Origin, vertex = p - origin;
+                if (look.Standing)
+                {
+                    var lit = look.Frame.Cell(new Shared.Geometry.Vector3i(lx, ly, lz));
+                    (lx, ly, lz) = (lit.X + (int)origin.x, lit.Y + (int)origin.y, lit.Z + (int)origin.z);
+                    vertex = ToUnity(look.Frame.Point(new System.Numerics.Vector3(p.x, p.y, p.z)));
+                }
+
+                data.Verts.Add(vertex);
                 data.Colors.Add(new Color(look.Gloss, look.Metal, (hot ? 1f : bright) * shade * floor, look.Emission * (hot ? bright : 1f)));
                 data.Uvs.Add(new Vector2(look.Tile.xMin + (Mathf.Clamp01(Vector3.Dot(place, look.Along)) * look.Tile.width),
                     look.Tile.yMin + (Mathf.Clamp01(Vector3.Dot(place, look.Across)) * look.Tile.height)));

@@ -118,6 +118,8 @@ public sealed partial class GameServer : IObserverHost
 
     void IObserverHost.PlaceLandedShip() => PlaceLandedShip();
 
+    void IObserverHost.SendShipStations(PlayerSession session) => SendShipStations(session);
+
     void IObserverHost.EndAtmosphereFlight(PlayerSession session, FlightEnd reason, bool parkShip) => EndAtmosphereFlight(session, reason, parkShip);
 
     void IObserverHost.BroadcastLandingPads(PlayerSession? always) => BroadcastLandingPads(always);

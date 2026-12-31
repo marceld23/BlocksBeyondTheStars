@@ -84,10 +84,11 @@ public static partial class WreckGenerator
     /// cells to at least two caches and one module. <paramref name="wreckSigns"/> (a world of terrain generation 56,
     /// <see cref="WreckSigns.Applies"/>, #4444): about every sixth light the decay kills fails instead; false builds exactly
     /// the wreck this method always built. <paramref name="trim"/> (#4767, the ship's own, <see cref="GameContent.GetShipTrim"/>)
-    /// is laid over the finished wreck; null builds the plain hull every wreck had before the trims.
+    /// is laid over the finished wreck; null builds the plain hull every wreck had before the trims. <paramref name="engines"/>
+    /// (#4891): its engine blocks say which side their exhaust leaves through (<see cref="StandingShipEngines"/>).
     /// </summary>
     public static WreckStructure GenerateFromLayout(ShipDefinition design, ShipLayout layout, long seed, GameContent content,
-        int groundRow = PlanetGroundRow, bool wreckSigns = false, ShipTrim? trim = null)
+        int groundRow = PlanetGroundRow, bool wreckSigns = false, ShipTrim? trim = null, bool engines = false)
     {
         var rng = NewRandom(design.Key, seed);
         string drawnOrigin = DrawOrigin(rng); // always drawn: the markers follow it in the stream
@@ -115,6 +116,11 @@ public static partial class WreckGenerator
 
         var beds = FormQuartersBeds(hull, grid, markers, content); // last: a standing wreck's breaches and markers stay where they are
         int parts = LayTrim(grid, hull, trim, content, origin == "alien", groundRow);
+        if (engines)
+        {
+            MarkEngines(grid, hull, StandingShipEngines.BlockOf(content));
+        }
+
         var extras = new WreckCellExtras(hull.Offset, hull.Interior, grid.Mods, grid.Shapes, hull.Mods, hull.Shapes, beds);
         return new WreckStructure(hull.W, hull.H, hull.L, design.Key, origin, grid.Blocks, hull.Intact, markers, extras) { SmallParts = parts };
     }

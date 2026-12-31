@@ -156,6 +156,8 @@ namespace BlocksBeyondTheStars.Client
                 CrystalFarForms = !LookProbe.BevelOff;
                 SoftEdges = BlockShapeGeometry.SoftTierAllows;
                 SmoothLamp = GameLook.SmoothLampLight;
+                BellLevel = HullDetails.LevelNow;
+                StandingEngineCells.Clear();
                 int n = WorldConstants.ChunkSize;
                 ColliderFaces = _colliderFaceScratch ??= new byte[n * n * n];
                 System.Array.Clear(ColliderFaces, 0, ColliderFaces.Length);

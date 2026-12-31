@@ -79,12 +79,12 @@ public sealed partial class GameServer
     /// <summary>The pure part of a giant wreck's build. Thread-safe: it reads only the template and the content, and the
     /// structure it makes is its own until it is taken. <paramref name="useCache"/>: through the process cache.
     /// <paramref name="abandonBeds"/>: the world's generation builds the wreck's beds as the abandoned twin (44).
-    /// <paramref name="wreckSigns"/>: its failing lamps and alien slime (56, #4444/#4445). <paramref name="trim"/>: the ship's
+    /// <paramref name="wreckSigns"/>: its failing lamps and alien slime (56, #4444/#4445). <paramref name="trims"/>: the ship's
     /// slopes and small parts (#4766).</summary>
     private static GiantBuildParts BuildGiantWreckParts(StructureTemplate t, long seed, GameContent content, string name, bool useCache,
-        bool abandonBeds, bool wreckSigns, bool trim)
+        bool abandonBeds, bool wreckSigns, (bool Hull, bool Parked) trims)
     {
-        var wreck = GiantWreckBuildCache.Build(t, seed, content, useCache, abandonBeds, wreckSigns, trim);
+        var wreck = GiantWreckBuildCache.Build(t, seed, content, useCache, abandonBeds, wreckSigns, trims);
         var build = GiantBaseBuild(name, wreck.Layout);
         var (min, max) = build.CellBox();
         var shell = HullShell.Build(min, max, build.Cells.Select(kv => new KeyValuePair<Vector3i, ushort>(kv.Key, kv.Value.Value)),
@@ -141,14 +141,15 @@ public sealed partial class GameServer
         long seed = GiantWreckPlacer.BuildSeed(_meta.Seed, site.Id);
         var content = _content;
         string name = site.Body.Name;
-        bool abandonBeds = GiantWreckBedsAbandoned, wreckSigns = GiantWreckSigns, trim = site.Trimmed;
+        bool abandonBeds = GiantWreckBedsAbandoned, wreckSigns = GiantWreckSigns;
+        var trims = site.Trims;
         try
         {
             var thread = new Thread(() =>
             {
                 try
                 {
-                    job.Parts = BuildGiantWreckParts(template, seed, content, name, useCache: true, abandonBeds, wreckSigns, trim);
+                    job.Parts = BuildGiantWreckParts(template, seed, content, name, useCache: true, abandonBeds, wreckSigns, trims);
                 }
                 catch (System.Exception e)
                 {
@@ -191,7 +192,7 @@ public sealed partial class GameServer
 
         how = "built inline";
         return BuildGiantWreckParts(site.Template, GiantWreckPlacer.BuildSeed(_meta.Seed, site.Id), _content, site.Body.Name,
-            useCache: GiantBuildThreads, GiantWreckBedsAbandoned, GiantWreckSigns, site.Trimmed);
+            useCache: GiantBuildThreads, GiantWreckBedsAbandoned, GiantWreckSigns, site.Trims);
     }
 
     /// <summary>Whether this world builds a giant wreck's beds as the abandoned twin: a save of terrain generation 44 or later.
@@ -305,14 +306,14 @@ internal static class GiantWreckBuildCache
     /// <summary>The decayed wreck of <paramref name="t"/> for <paramref name="seed"/> — from the cache when it holds it (and
     /// <paramref name="useCache"/>), else built (and kept, with <paramref name="useCache"/>).</summary>
     internal static GiantDerelictLayout Build(StructureTemplate t, long seed, GameContent content, bool useCache = true,
-        bool abandonBeds = false, bool wreckSigns = false, bool trim = false)
+        bool abandonBeds = false, bool wreckSigns = false, (bool Hull, bool Parked) trims = default)
     {
         if (!useCache)
         {
-            return BuildFresh(t, seed, content, abandonBeds, wreckSigns, trim);
+            return BuildFresh(t, seed, content, abandonBeds, wreckSigns, trims);
         }
 
-        string key = KeyFor(t, seed, content, abandonBeds, wreckSigns, trim);
+        string key = KeyFor(t, seed, content, abandonBeds, wreckSigns, trims);
         lock (Gate)
         {
             for (var node = Entries.First; node is not null; node = node.Next)
@@ -328,7 +329,7 @@ internal static class GiantWreckBuildCache
         }
 
         Interlocked.Increment(ref s_misses);
-        var wreck = BuildFresh(t, seed, content, abandonBeds, wreckSigns, trim);
+        var wreck = BuildFresh(t, seed, content, abandonBeds, wreckSigns, trims);
         lock (Gate)
         {
             Entries.AddFirst(new KeyValuePair<string, GiantDerelictLayout>(key, wreck));
@@ -342,19 +343,20 @@ internal static class GiantWreckBuildCache
     }
 
     private static GiantDerelictLayout BuildFresh(StructureTemplate t, long seed, GameContent content, bool abandonBeds,
-        bool wreckSigns, bool trim)
+        bool wreckSigns, (bool Hull, bool Parked) trims)
     {
-        var space = GiantShipGenerator.BuildSpace(t, seed, content, abandonBeds, wreckSigns: wreckSigns, trim: trim);
+        var space = GiantShipGenerator.BuildSpace(t, seed, content, abandonBeds, wreckSigns: wreckSigns, trim: trims.Hull, parked: trims.Parked);
         return DerelictGenerator.GenerateShip(space, seed, content, GiantShipGenerator.IsAlien(t));
     }
 
     /// <summary>The cache key: what the build is a pure function of.</summary>
     internal static string KeyFor(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false,
-        bool wreckSigns = false, bool trim = false)
+        bool wreckSigns = false, (bool Hull, bool Parked) trims = default)
         => GiantShipGenerator.Fingerprint(t) + "|" + seed.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + (abandonBeds ? "|beds" : string.Empty)
            + (wreckSigns ? "|signs" : string.Empty)
-           + (trim ? "|trim" : string.Empty)
+           + (trims.Hull ? "|trim" : string.Empty)
+           + (trims.Parked ? "|parked" : string.Empty)
            + "|r" + GiantShipGenerator.RuinRevision.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + "|d" + DerelictGenerator.ShipDecayRevision.ToString(System.Globalization.CultureInfo.InvariantCulture)
            + "|" + Signature(content);

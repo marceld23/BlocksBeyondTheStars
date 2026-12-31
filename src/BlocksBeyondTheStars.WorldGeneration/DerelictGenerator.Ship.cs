@@ -236,6 +236,7 @@ public static partial class DerelictGenerator
             }
 
             string hash = _g.ContentHash(content, _doors, _arrival, _spawner);
+            LayParked(); // after the hash: a later change to a small ship's trim must not keep a carrier wreck away (#4890)
             var layout = _g.ToLayout(GiantSizeTier, GiantSourcePrefix + _source.Key);
             layout.Doors = _doors;
             layout.Arrival = _arrival;

@@ -19,9 +19,10 @@ public sealed class GiantSpaceLayout
     private readonly Dictionary<int, int> _shapes;
 
     internal GiantSpaceLayout(string key, VoxelGrid grid, IReadOnlyList<SettlementMarker> markers, Vector3i entrance, int intactCells,
-        GiantShipTrim? trim = null)
+        GiantShipTrim? trim = null, ParkedShipTrim? parked = null)
     {
         Trim = trim;
+        Parked = parked;
         Key = key;
         Width = grid.W;
         Height = grid.H;
@@ -42,10 +43,15 @@ public sealed class GiantSpaceLayout
     /// the flying cruiser). Null for a ship without one, and for a wreck that is built plain.</summary>
     public GiantShipTrim? Trim { get; }
 
-    /// <summary>Lays <see cref="Trim"/> over this layout itself, for a preview or a dump that shows the wreck without its decay.</summary>
+    /// <summary>#4890: the look of the ships parked inside, not laid yet, like <see cref="Trim"/>. Null when nothing is parked there, and
+    /// for a wreck whose parked ships stay plain.</summary>
+    public ParkedShipTrim? Parked { get; }
+
+    /// <summary>Lays <see cref="Trim"/> and <see cref="Parked"/> over this layout itself, for a preview or a dump that shows the wreck without its decay.</summary>
     public GiantSpaceLayout WithTrim(bool lights = false)
     {
         Trim?.Lay(Blocks, _mods, _shapes, lights);
+        Parked?.Lay(Blocks, _mods, _shapes, GiantShipGenerator.UsedBy(Markers).Contains);
         return this;
     }
 

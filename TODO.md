@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🛸 The ships in the wrecks look like those that fly (#4890, #4891, #4892) — ✅ 2026-12-31 (PR #4893; server + WorldGeneration + Client.Core + client + data + tools + tests + docs; no new texts; additive marks in the save; no save, protocol or terrain generation bump)
+
+A player asked why the giant carrier wreck still holds "old ships". How it works: [GIANT_SHIPS.md](docs/developer/GIANT_SHIPS.md) §4.2, [LOOK.md](docs/developer/LOOK.md) §28.
+
+- ✅ **The 16 ships parked in the carrier wear their own trim (#4890):** slopes, dyes and small parts of the same ship in flight, in space and on planets. `carrier.json` only gained the list `parkedShips`.
+- ✅ **Round engine bells on ships that stand in the world as blocks (#4891):** parked in the carrier or crashed on a planet. Their engine blocks store the side of the exhaust; the bell is dark, because a wreck has
+  no power. Engine blocks a player builds with stay plain.
+- ✅ **A ship lost in space can be repaired again (#4892, its own player report):** a take-off by hand empties the client's list of ship stations, and the rescue, the respawn at an own heal tank and the way out
+  of observer mode never sent a new one — no console on the cockpit, no E, no repair. `SendWorldScopedLists` carries the list now.
+- ✅ **Only in wrecks built from now on.** Wrecks that stand in a world stay as they are (marks `t2`, `trim=2`, `engines=1`).
+- ⬜ Nobody has looked at it in the running game yet.
+
 ### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — ✅ 2026-12-31 (PR #4889; server + Shared + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-give-never-lock.md). How: [GUIDED_PATH.md](docs/developer/GUIDED_PATH.md).

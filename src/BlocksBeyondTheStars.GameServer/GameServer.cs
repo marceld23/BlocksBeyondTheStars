@@ -2677,6 +2677,7 @@ public sealed partial class GameServer
     /// body drew the previous body's.</summary>
     private void SendWorldScopedLists(PlayerSession session)
     {
+        SendShipStations(session); // the parked ship's: a lift-off by hand empties the list, and without it the cockpit can't be used
         SendDataCubes(session);
         SendNetFragments(session);
         SendFactories(session);

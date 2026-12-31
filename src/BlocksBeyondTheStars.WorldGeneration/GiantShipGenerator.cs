@@ -82,15 +82,16 @@ public static partial class GiantShipGenerator
     /// <paramref name="wreckSigns"/> (a world of terrain generation 56, <see cref="WreckSigns.Applies"/>): about every sixth
     /// lamp fails instead of dying, and the wreck may carry alien slime (<see cref="WreckSigns"/>). False builds exactly the
     /// wreck this method always built. <paramref name="trim"/>: the ship's trim over the finished wreck, above the ground row
-    /// (<see cref="GiantShipTrim"/>); the blocks and markers of the plain wreck stay where they are.
+    /// (<see cref="GiantShipTrim"/>); the blocks and markers of the plain wreck stay where they are. <paramref name="parked"/>: the
+    /// ships parked inside wear their own trim too (<see cref="ParkedShipTrim"/>).
     /// </summary>
     public static LandmarkLayout BuildPlanet(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool atmosphere, bool abandonBeds = false, bool wreckSigns = false, bool trim = false)
-        => LandmarkBuild.Whole(into => BuildPlanetInSlices(t, seed, turns, content, surfaceBlock, atmosphere, into, abandonBeds, wreckSigns, trim));
+        bool atmosphere, bool abandonBeds = false, bool wreckSigns = false, bool trim = false, bool parked = false)
+        => LandmarkBuild.Whole(into => BuildPlanetInSlices(t, seed, turns, content, surfaceBlock, atmosphere, into, abandonBeds, wreckSigns, trim, parked));
 
     /// <summary>The same wreck a slice at a time, for whoever must not wait for all of it at once.</summary>
     public static IEnumerable<int> BuildPlanetInSlices(StructureTemplate t, long seed, int turns, GameContent content, string surfaceBlock,
-        bool atmosphere, LandmarkBuild into, bool abandonBeds, bool wreckSigns, bool trim)
+        bool atmosphere, LandmarkBuild into, bool abandonBeds, bool wreckSigns, bool trim, bool parked)
     {
         turns = ((turns % 4) + 4) % 4;
         var grid = EmptyGrid(t, turns);
@@ -102,6 +103,7 @@ public static partial class GiantShipGenerator
         var markers = LandmarkGenerator.ReadMarkers(t, turns, grid, content);
         int groundRow = System.Math.Clamp(t.GroundRow, 0, grid.H - 1);
         var hullTrim = trim ? GiantShipTrim.Plan(t, grid, markers, content, turns, firstRow: groundRow + 1) : null;
+        var ships = parked ? ParkedShipTrim.Plan(t, grid, content, turns) : null;
         yield return 0;
         bool alien = IsAlien(t);
         var options = new RuinOptions
@@ -131,6 +133,7 @@ public static partial class GiantShipGenerator
 
         yield return 0;
         hullTrim?.Lay(grid.Blocks, grid.Mods, grid.Shapes, lights: false);
+        ships?.Lay(grid.Blocks, grid.Mods, grid.Shapes, UsedBy(markers).Contains, grid.Cavity);
         int cavities = VoxelGrid.CountOf(grid.Cavity);
 
         var structure = new SettlementStructure(grid.W, grid.H, grid.L, Tier, ruined: true, inhabitant: string.Empty, grid.Blocks,
@@ -148,12 +151,14 @@ public static partial class GiantShipGenerator
     /// scorch marks at all (no soot tint, no crystal). False (every giant wreck) builds exactly what it always built.
     /// <paramref name="wreckSigns"/>: the failing lamps and the alien slime of generation 56, as on a planet (<see cref="BuildPlanet"/>).
     /// <paramref name="trim"/>: the wreck brings its ship's trim along (<see cref="GiantSpaceLayout.Trim"/>); the decay lays it last.
+    /// <paramref name="parked"/>: that of the ships parked inside too (<see cref="GiantSpaceLayout.Parked"/>).
     /// </summary>
     public static GiantSpaceLayout BuildSpace(StructureTemplate t, long seed, GameContent content, bool abandonBeds = false,
-        bool fresh = false, bool wreckSigns = false, bool trim = false)
+        bool fresh = false, bool wreckSigns = false, bool trim = false, bool parked = false)
     {
         var grid = Fill(t, 0, content, "stone", out var markers);
         var hullTrim = trim ? GiantShipTrim.Plan(t, grid, markers, content) : null;
+        var ships = parked ? ParkedShipTrim.Plan(t, grid, content) : null;
         int intact = 0;
         foreach (ushort b in grid.Blocks)
         {
@@ -182,7 +187,7 @@ public static partial class GiantShipGenerator
             WreckSigns.LaySlime(grid, content, SlimeSeed("space", t, seed), IsAlien(t), groundRow: 0, avoid);
         }
 
-        return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact, hullTrim);
+        return new GiantSpaceLayout(t.Key, grid, markers, entrance, intact, hullTrim, ships);
     }
 
     /// <summary>
@@ -207,6 +212,19 @@ public static partial class GiantShipGenerator
     /// <summary>#4445: the slime's seed for a setting — its own mix, so it never shares a pattern with the ruin.</summary>
     private static long SlimeSeed(string setting, StructureTemplate t, long seed)
         => unchecked((long)StableHashing.Mixed("slime:giant:" + setting + ":" + t.Key, seed));
+
+    /// <summary>The cells the markers use: their own and the one above it (a chest's lid, a boarder's head).</summary>
+    internal static HashSet<Vector3i> UsedBy(IEnumerable<SettlementMarker> markers)
+    {
+        var used = new HashSet<Vector3i>();
+        foreach (var m in markers)
+        {
+            used.Add(m.LocalPos);
+            used.Add(new Vector3i(m.LocalPos.X, m.LocalPos.Y + 1, m.LocalPos.Z));
+        }
+
+        return used;
+    }
 
     /// <summary>The cells of the markers.</summary>
     private static List<Vector3i> MarkerCells(List<SettlementMarker> markers)

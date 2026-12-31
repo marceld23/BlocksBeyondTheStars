@@ -218,11 +218,11 @@ public sealed class CurrentGenerationPlacementGoldenTests : IDisposable
         ["varied_1:loot"] = "586ffe1637e264f6",
         ["varied_1:pads"] = "54e1faff15917818",
         ["varied_1:records"] = "73bef809c1a06002",
-        ["varied_4242:edits"] = "50c8179f2aef0766", // re-pinned 2026-12-29: a new wreck wears its ship's trim (#4767); without the trims the old value comes out
+        ["varied_4242:edits"] = "eb333682be598dfc", // re-pinned 2026-12-31: a new wreck's engine blocks know their side (#4891); without that the old value comes out
         ["varied_4242:features"] = "be2a6680cf431f74",
         ["varied_4242:loot"] = "4051c7a1e628b365",
         ["varied_4242:pads"] = "fe38a1da7c59c258",
-        ["varied_4242:records"] = "7f063acbdf865322", // re-pinned 2026-12-29: a new wreck wears its ship's trim (#4767); without the trims the old value comes out
+        ["varied_4242:records"] = "cf48d67fed4f0dda", // re-pinned 2026-12-31: a new wreck's engine blocks know their side (#4891); without that the old value comes out
     };
 
     /// <summary>Linux-only pins, for a case whose terrain differs on that libm (none so far).</summary>

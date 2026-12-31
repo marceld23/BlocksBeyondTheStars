@@ -47,6 +47,7 @@ is a landmark stays one and is refused by the check below.
 | `ruinStrength` | 0..1, 0 = the profile's own (0.5); used for both settings |
 | `ruinZones` | optional, at most 16 boxes like a landmark's, profiles `crash`, `hull` or `lattice` (`GiantShipRules.ZoneProfiles` = `LandmarkRules.GiantShipProfiles`); in space every zone decays as `hull` with its own strength (`LandmarkRules.GiantProfileOf`) |
 | `hullTrim` | #4766: true = the ship gets slopes and small parts on its outer hull by rule (§4.1). All shipped ships but `sample_hulk` have it, and the editor writes it |
+| `parkedShips` | #4890: the small ships standing inside, `{ship, x, y, z}` = a ship key and the cell where its layout's (0, 0, 0) lies, its stern toward −z. The cells hold the plain hulls; the game lays each ship's own look over them (§4.2). Only the carrier has some. The editor keeps the list of a loaded file and shows no row for it |
 | `style` | empty = metal; `alien` = a crystal ship: scorch and rubble become crystal, no soot, no scrap |
 | `weight`, `pack`, `planetTypes`, `pinOnly`, `minTerrainGeneration` | as for landmarks. The shipped ships set `minTerrainGeneration: 42`; a `pinOnly` ship is never rolled (admin stamp and tests only) |
 | cell `keep` | never decays and holds what hangs on it: stairs, ladder shafts, the way to every deck |
@@ -233,6 +234,28 @@ running game yet.
 Without the mark the wreck is built plain, for good, and its base hash comes out as stored. `hullTrim` is no part of the
 template's fingerprint, so an older pin still names the same ship.
 
+### 4.2 The ships parked inside (#4890, #4891)
+
+The carrier holds 16 small ships of seven types in its hangars, copied from their layouts when its script ran. A layout
+knows no trim, so for a while they were the only ships in the game with square edges. `ParkedShipTrim` reads `parkedShips` and
+lays the trim of each ship ([SHIP_TRIMS.md](SHIP_TRIMS.md)) over it:
+
+- **Planned from the intact ship, laid last**, like §4.1. A form goes only where the block is still the intact one and has no form
+  yet, a dye only where the plate still has its own, a small part only on a free cell whose plate still stands. Lamps among the
+  parts are left out: a wreck has no power. A part without a dye takes that of its plate.
+- **Nothing in use is covered.** No part takes the cell of a marker or the one above it, and in space none that the decay gave
+  away (doorways, chests, the arrival, the guardian bay and the cells round it).
+- **Cells that do not fit are left alone.** `ShipTrims.Resolve` names the block a change expects. If a layout is changed later, the
+  carrier keeps the cells its standing wrecks were built from, and the trim skips what no longer matches.
+- **Engines.** Each engine block of a parked ship stores the side its exhaust leaves through (`StandingShipEngines`), and the client
+  puts a round bell there ([LOOK.md](LOOK.md) §28).
+- **On a planet** the wreck lies turned. Cells, forms and engine sides turn with it.
+
+`parkedShips` is no part of the fingerprint, and the blocks, rooms, markers and random draws are those of the wreck without it. **A
+carrier that already stands keeps its plain ships**, by the same marks as above with a higher number: `trim=2` in the placement
+record, `t2` in the pin. In space the base hash is taken before the parked ships are laid. So a later change to the trim of a small ship
+never keeps a carrier away; the ships in it then show the new look from the next start on.
+
 ## 5. On planets (terrain generation 42, #3608, #3610, #3611)
 
 One line of the structures boot stage, right after the landmarks (`BootDetail("giant wrecks", …)` →
@@ -325,7 +348,7 @@ taken — every pinned ship first — and a fresh pick only chooses among `Giant
 none is free). Each wreck used to pick on its own, so two wrecks of a world were the same ship about one time in four.
 A wreck stores only the players' changes over its
 base build, and the base is rebuilt every server run, so the first build pins everything it depends on in
-`WorldMetadata.GiantWreckDesigns`: `key|fingerprint|r<ruin revision>|d<ship-decay revision>|b<base hash>`, and `|t1` when it has the hull trim (§4.1)
+`WorldMetadata.GiantWreckDesigns`: `key|fingerprint|r<ruin revision>|d<ship-decay revision>|b<base hash>`, and `|t1` when it has the hull trim (§4.1), `|t2` when the ships parked inside wear theirs too (§4.2)
 (`GiantShipGenerator.RuinRevision`, `DerelictGenerator.ShipDecayRevision`, `GiantDerelictLayout.BaseHash` — the decayed
 wreck by block keys, dyes, shapes, doors, arrival and guardian bay), and marks the id with the `GeneratedLoot` key
 `derelict-shape:giant:<id>` (never rebuilt as a legacy station). On a later start: anything differs (the ship, a revision —
@@ -536,7 +559,7 @@ new block shifts every block id); names and texts are locale keys (`giantship.<k
 |---|---|
 | Rules, template, pool | `Shared/Definitions/GiantShipRules.cs`, `StructureTemplate.cs` (`GiantShip`), `LandmarkRules.cs` (`ProfileCrash`, `GiantShipProfiles`); `Shared/Content/GameContent.GiantShips.cs`, `StructureCatalog.GiantShips.cs`, `ContentLoader.cs` |
 | Placement rule, option | `data/structure_types.json` (`giant_wreck`), `StructureTypeRules.cs`, `WorldDescription.cs` (`GiantWrecksGeneration`, `GiantWrecks`), `ServerConfig.cs` (`PlaceGiantWrecks`, `GiantWreckChance`), `ServerConfigOptions.cs` (`giant-wrecks`) |
-| Wreck builds | `WorldGeneration/GiantShipGenerator*.cs`, `StructureRuiner.Giant.cs`, `StructureRuiner.GiantDecay.cs`, `RuinOptions.cs` (`FreezeWater`), `GiantWreckPlacer.cs`, `DerelictGenerator.Ship*.cs`, `HullShell.cs` |
+| Wreck builds | `WorldGeneration/GiantShipGenerator*.cs`, `GiantShipTrim.cs`, `ParkedShipTrim.cs`, `StandingShipEngines.cs`, `StructureRuiner.Giant.cs`, `StructureRuiner.GiantDecay.cs`, `RuinOptions.cs` (`FreezeWater`), `GiantWreckPlacer.cs`, `DerelictGenerator.Ship*.cs`, `HullShell.cs` |
 | Server, planets | `GameServer/GameServerGiantWrecks.cs` (gate, roll, seat, record, stamp), `…GiantWrecksWorld.cs` (map, VEGA, scan), `…GiantWrecksAdmin.cs`, the landmark files it shares (`…LandmarkLife.cs`, `…LandmarkStamp.cs`, `…LandmarkStream.cs`, `…LandmarkWorld.cs`, `FarTerrainSystem.cs`) |
 | Server, space | `GameServerGiantDerelicts.cs` (placement, build, flight spot), `…GiantDerelictPins.cs` (the pin, the spot pin), `…GiantDerelictBuilds.cs` (prebuild, cache), `…GiantDerelictLife.cs` (chests, sounds, VEGA, scanner), `…SpaceStructureBox.cs`, `…SpaceStructureDesign.cs`, `…SpaceStructureDerived.cs`, `…SpaceStructureDerivedStore.cs` (delta, record, coalesced writes), `GameServerDerelicts.cs` (routing), `Shared/State/WorldMetadata.cs` (`GiantWreckDesigns`, `GiantWreckSpots`), `Networking/Protocol.cs` (version 12) |
 | Wire | `Networking/Messages/StructureMessages.cs` (`SpaceShipDesign.Serial/PartIndex/PartCount`, `StructureBlockChanged`), `LandmarkMessages.cs` (`NetLandmark.Kind`) |
@@ -554,6 +577,7 @@ none, keep-clear, a changed ship, the one-in-twenty roll), `GiantWreckWorldTests
 cell and a delta, a changed ship, the guardian bay, VEGA, the flight spot), `HullShellTests`, `DerivedStationTests`,
 `AbandonedBedTests` (generation 45: only abandoned two-cell beds aboard, the markers unmoved), `CruiserWreckTests` (§14),
 `GiantShipTrimTests` (§4.1: outside only, nothing lost, an older wreck stays plain),
+`ParkedShipTrimTests` (§4.2: every parked ship against the same ship in flight, in space and in all four turns on a planet, older wrecks),
 `TemplatePropShapeTests` (no shipped ship or landmark places a rug, pot or stretcher as a cube, §3);
 Client.Tests `SpaceDesignAssemblerTests`, `FlightStructureMeshTests`, `GiantShipEditorTests`, `WorldOptionsLayoutTests`.
 

@@ -2893,8 +2893,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   as a wreck and fly yourself — the same size and the same shape, down to the engine pods.
 - **Every ship has sloped edges** (#4766): Guardian drones and their commander, UFOs (their rim is rounder now), traders, raiders,
   the hunters' shuttle and the big cruiser look like your own ships, with vents, pipes, plates and engine nozzles. They fly,
-  fight and take hits exactly as before. The **giant ship wrecks** and hunter camps you find from now on look like that too; the ones
-  that already stand in your world stay as they are.
+  fight and take hits exactly as before. The **giant ship wrecks** and hunter camps you find from now on look like that too, and so do
+  the small ships parked in the hangars of the big carrier. Crashed and parked ships have round engine nozzles as well, only dark: they have
+  no power. Wrecks that already stand in your world stay as they are.
 - **Rocks are solid.** You cannot fly into or through an asteroid, a piece of wreckage or the wreck: the ship stops
   softly at the rock and slides along it, like at a station hull. A gentle touch, resting against a rock or sliding
   along it does no harm — only **flying into an asteroid fast** dents the shield (then the hull), more the faster

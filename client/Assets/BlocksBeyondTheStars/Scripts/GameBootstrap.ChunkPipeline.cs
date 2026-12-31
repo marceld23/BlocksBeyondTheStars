@@ -415,6 +415,8 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            MarkBellReachDirty(m.X, m.Y, m.Z, oldId);
+
             // #1903: a water surface reads its shore up to WaterSurface.MeshReach blocks away, so a flood spreading
             // inland also changes the foam of water in chunks that are not face neighbours of the edited cell. #4707: a bed
             // of water plants carries the water just as far, so an edit in or beside one reaches those chunks too.

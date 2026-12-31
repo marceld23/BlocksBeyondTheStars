@@ -98,6 +98,11 @@ public sealed class StructureTemplate
     /// world generation). Not part of the ship's fingerprint: a wreck that already stands is remembered as built without them.</summary>
     public bool HullTrim { get; set; }
 
+    /// <summary>#4890: the small ships parked inside a giant ship. The body holds their plain hulls as blocks; the list says which ship
+    /// stands where, so the world generation can lay each ship's own trim over them (ParkedShipTrim). Not part of the ship's
+    /// fingerprint, like <see cref="HullTrim"/>.</summary>
+    public List<ParkedShip> ParkedShips { get; set; } = new();
+
     /// <summary>#3893: an SPS GUIDE TOWER (<see cref="SpsTowerRules"/>) — the ruin of a Scout and Pioneer Service guide tower,
     /// a landmark-shaped template of <c>data/sps_towers/</c> that only the tower stamper offers. It is never a landmark and
     /// no other pool ever offers it.</summary>
@@ -226,6 +231,19 @@ public sealed class TemplatePaletteEntry
 
     /// <summary>#3487: the ruin pass leaves these cells standing.</summary>
     public bool Keep { get; set; }
+}
+
+/// <summary>#4890: a small ship parked inside a giant ship: the ship's key (<c>data/ships</c>) and the template cell in which the cell
+/// (0, 0, 0) of its layout lies. It stands as its layout has it, stern toward −Z.</summary>
+public sealed class ParkedShip
+{
+    public string Ship { get; set; } = string.Empty;
+
+    public int X { get; set; }
+
+    public int Y { get; set; }
+
+    public int Z { get; set; }
 }
 
 /// <summary>One ruin zone of a landmark (<see cref="StructureTemplate.RuinZones"/>): a box of the template (inclusive corners,

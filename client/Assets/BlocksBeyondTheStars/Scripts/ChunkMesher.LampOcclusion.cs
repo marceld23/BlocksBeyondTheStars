@@ -67,7 +67,7 @@ namespace BlocksBeyondTheStars.Client
         public static byte LampOpacity(byte[] table, ushort id, int shape)
         {
             byte v = id < table.Length ? table[id] : LampOpaque;
-            return shape != 0 && v == LampOpaque ? LampShaped : v;
+            return v == LampOpaque && !Shared.World.ShapeCode.IsCube(shape) ? LampShaped : v; // a cube that only stores its front is whole
         }
     }
 }

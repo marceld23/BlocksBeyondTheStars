@@ -137,6 +137,30 @@ public sealed class ShipRescueTests : IDisposable
         Assert.Equal("iron_plate:" + (int)Math.Ceiling(hullMax * 0.5f / 10f), status.Needs);
     }
 
+    /// <summary>#4892 (a player, after a take-off by hand: "I can't repair my ship at the console, there is none any more"). The take-off
+    /// empties the client's list of stations, so the rescue has to bring a new one — for a ship left a wreck as well.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALostShip_ComesHomeWithItsStations(bool keepShip)
+    {
+        var (server, transport, pilots) = Flying("stations", Alice);
+        server.RulesForTest.KeepShipOnDeath = keepShip;
+        int before = transport.Sent.Count;
+
+        ShootDown(server, pilots[Alice], Alice);
+
+        var sent = transport.Sent.Skip(before).Where(x => x.Conn == pilots[Alice].ConnectionId).Select(x => x.Msg).ToList();
+        int reset = sent.FindLastIndex(m => m is WorldReset);
+        int list = sent.FindLastIndex(m => m is ShipStations);
+        Assert.True(reset >= 0 && list > reset, "the stations of the parked ship follow the way home");
+        var cockpit = Assert.Single(((ShipStations)sent[list]).Stations, s => s.Type == "cockpit");
+        var (origin, size) = server.LandedShipBoundsForTest(Alice);
+        Assert.InRange(cockpit.X, origin.X, origin.X + size.X);
+        Assert.InRange(cockpit.Y, origin.Y, origin.Y + size.Y);
+        Assert.InRange(cockpit.Z, origin.Z, origin.Z + size.Z);
+    }
+
     [Fact]
     public void WithAnotherPilotInTheFlight_TheDownedPilot_GetsTheSameRescueAndReadout()
     {

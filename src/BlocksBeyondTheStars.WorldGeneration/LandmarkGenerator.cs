@@ -246,7 +246,8 @@ public static class LandmarkGenerator
         return (x, z);
     }
 
-    private static int TurnShape(int shape, int turns)
+    /// <summary>A packed form turned with the template by <paramref name="turns"/> quarter turns.</summary>
+    internal static int TurnShape(int shape, int turns)
     {
         for (int i = 0; i < turns; i++)
         {

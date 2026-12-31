@@ -126,6 +126,9 @@ public sealed partial class GameServer
         /// <summary>#4766: a giant wreck built with its ship's trim (its record's <c>trim=1</c>).</summary>
         public bool Trimmed;
 
+        /// <summary>#4890: the ships parked in a giant wreck wear their own trim (its record's <c>trim=2</c>).</summary>
+        public bool ParkedTrimmed;
+
         /// <summary>Whether a giant wreck lies under a sky with air (its record's <c>air</c>): plants, no ice.</summary>
         public bool Atmosphere;
     }

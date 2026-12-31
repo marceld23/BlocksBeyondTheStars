@@ -34,7 +34,7 @@ namespace BlocksBeyondTheStars.Client
     /// <c>usercontent/giant_ship_templates/</c> (the local server offers it to the next new world) and an export bundle
     /// <c>giant_ship_exports/&lt;key&gt;/giant_ship.json</c> for <c>tools/merge_structure.py</c>.</item>
     /// </list>
-    /// The fields the form does not show — a loaded file's ruin zones and minimum terrain generation — go from the loaded file
+    /// The fields the form does not show — a loaded file's ruin zones, parked ships and minimum terrain generation — go from the loaded file
     /// to the saved one unchanged.
     /// </summary>
     public sealed partial class StructureEditor
@@ -51,6 +51,7 @@ namespace BlocksBeyondTheStars.Client
             public int groundRow;
             public double ruinStrength;
             public List<ZoneJson> ruinZones = new();
+            public List<ParkedShipJson> parkedShips = new(); // #4890, no form row: kept from the loaded file
             public int minTerrainGeneration; // no form row: kept from the loaded file
             public int width, height, length;
             public List<PaletteJson> palette = new();
@@ -58,12 +59,34 @@ namespace BlocksBeyondTheStars.Client
             public List<CellJson> cells = new();
         }
 
+        [Serializable] private sealed class ParkedShipJson
+        {
+            public string ship;
+            public int x, y, z;
+        }
+
+        /// <summary>What the form does not show: taken from a loaded file and written back unchanged.</summary>
+        private sealed class GiantShipKept
+        {
+            public readonly List<RuinZone> Zones = new();
+            public readonly List<ParkedShip> Parked = new(); // the small ships standing in it (#4890)
+            public int MinGeneration;
+
+            public void Take(List<RuinZone> zones, IEnumerable<ParkedShip> parked, int minGeneration)
+            {
+                Zones.Clear();
+                Zones.AddRange(zones);
+                Parked.Clear();
+                Parked.AddRange(parked);
+                MinGeneration = minGeneration;
+            }
+        }
+
         private bool _giantShipMode;
         private string _gsStyle = string.Empty;
         private float _gsStrength; // 0 = the ruin pass's own
         private string _gsNameKey = string.Empty;
-        private readonly List<RuinZone> _gsZones = new(); // a loaded file's, written back unchanged
-        private int _gsMinGeneration;
+        private readonly GiantShipKept _gsKept = new();
         private bool _wreckInSpace; // the wreck preview shows the space wreck (else the planet one)
 
         private string GiantShipExportsRoot => Path.Combine(AppPaths.Root, "giant_ship_exports");
@@ -79,8 +102,7 @@ namespace BlocksBeyondTheStars.Client
             _gsStyle = string.Empty;
             _gsStrength = 0f;
             _gsNameKey = string.Empty;
-            _gsZones.Clear();
-            _gsMinGeneration = 0;
+            _gsKept.Take(new List<RuinZone>(), Array.Empty<ParkedShip>(), 0);
         }
 
         // ---------------------------------------------------------------- the form
@@ -141,8 +163,8 @@ namespace BlocksBeyondTheStars.Client
 
             var t = BuildGiantShipTemplate("preview", design, null);
             var cells = space
-                ? SpaceWreckCells(GiantShipGenerator.BuildSpace(t, _previewSeed, Shell.Content, trim: true).WithTrim())
-                : RuinCells(GiantShipGenerator.BuildPlanet(t, _previewSeed, 0, Shell.Content, PreviewSurface(), atmosphere: true, trim: true));
+                ? SpaceWreckCells(GiantShipGenerator.BuildSpace(t, _previewSeed, Shell.Content, trim: true, parked: true).WithTrim())
+                : RuinCells(GiantShipGenerator.BuildPlanet(t, _previewSeed, 0, Shell.Content, PreviewSurface(), atmosphere: true, trim: true, parked: true));
             ShowPreview(PreviewKind.Wreck, cells);
             _wreckInSpace = space;
             _statusSeverity = EditorStatusSeverity.Info;
@@ -209,8 +231,9 @@ namespace BlocksBeyondTheStars.Client
                 GroundRow = _groundRow,
                 RuinStrength = _gsStrength,
                 NameKey = (_gsNameKey ?? string.Empty).Trim(),
-                MinTerrainGeneration = _gsMinGeneration,
-                RuinZones = CopyZones(_gsZones),
+                MinTerrainGeneration = _gsKept.MinGeneration,
+                RuinZones = CopyZones(_gsKept.Zones),
+                ParkedShips = new List<ParkedShip>(_gsKept.Parked),
             };
 
             var solid = new HashSet<Vector3i>();
@@ -324,13 +347,19 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        private static List<ParkedShipJson> ToParkedJsons(List<ParkedShip> ships)
+            => ships.ConvertAll(s => new ParkedShipJson { ship = s.Ship, x = s.X, y = s.Y, z = s.Z });
+
+        private static List<ParkedShip> FromParkedJsons(List<ParkedShipJson> ships)
+            => (ships ?? new List<ParkedShipJson>()).ConvertAll(s => new ParkedShip { Ship = s.ship ?? string.Empty, X = s.x, Y = s.y, Z = s.z });
+
         private static GiantShipJson ToGiantShipJson(StructureTemplate t)
         {
             var json = new GiantShipJson
             {
                 key = t.Key, name = t.Name, pack = t.PackOrDefault, nameKey = t.NameKey ?? string.Empty, style = t.Style ?? string.Empty,
                 weight = t.Weight, planetTypes = new List<string>(t.PlanetTypes), groundRow = t.GroundRow, ruinStrength = t.RuinStrength,
-                ruinZones = ToZoneJsons(t.RuinZones), minTerrainGeneration = t.MinTerrainGeneration,
+                ruinZones = ToZoneJsons(t.RuinZones), parkedShips = ToParkedJsons(t.ParkedShips), minTerrainGeneration = t.MinTerrainGeneration,
                 width = t.Width, height = t.Height, length = t.Length, rows = new List<string>(t.Rows),
             };
             foreach (var p in t.Palette)
@@ -357,6 +386,7 @@ namespace BlocksBeyondTheStars.Client
                 MinTerrainGeneration = j.minTerrainGeneration, Width = j.width, Height = j.height, Length = j.length,
                 Rows = j.rows ?? new List<string>(),
             };
+            t.ParkedShips.AddRange(FromParkedJsons(j.parkedShips));
             foreach (var p in j.palette ?? new List<PaletteJson>())
             {
                 t.Palette.Add(new TemplatePaletteEntry { Kind = p.kind ?? "block", Id = p.id ?? string.Empty, Tint = p.tint, Glow = p.glow, Shape = p.shape, Keep = p.keep });
@@ -445,8 +475,7 @@ namespace BlocksBeyondTheStars.Client
             _gsStyle = GiantShipGenerator.IsAlien(source) ? GiantShipRules.StyleAlien : string.Empty;
             _gsStrength = (float)source.RuinStrength;
             _gsNameKey = source.NameKey ?? string.Empty;
-            _gsZones.AddRange(CopyZones(source.RuinZones));
-            _gsMinGeneration = source.MinTerrainGeneration;
+            _gsKept.Take(CopyZones(source.RuinZones), source.ParkedShips, source.MinTerrainGeneration);
             _groundRow = source.GroundRow;
             _loadedFrom = "giant_ship:" + (copy ? "copy:" : string.Empty) + source.Key;
             OpenActiveSection();

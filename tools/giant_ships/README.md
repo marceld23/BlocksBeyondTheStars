@@ -25,6 +25,10 @@ uv run --no-project python tools/landmarks/preview.py artifacts/gs/ships/carrier
   a floor with two cells of headroom), has a marker outside the ship or a `door_slide` without `axis=x|z`, or names an
   unknown block or a material token. It prints the stats line, the bounding box of the blocks, the glass share and the
   compact JSON size with a deflate estimate.
+- **Small ships of the game parked inside** (`carrier.py`, `_park`): write their plain blocks and call `d.parked_ship(key, x, y, z)`
+  with the cell where the layout's (0, 0, 0) lies. The game gives them the slopes, dyes, small parts and engine nozzles of the
+  flying ship ([GIANT_SHIPS.md](../../docs/developer/GIANT_SHIPS.md) §4.2). Do not run `carrier.py` again only because a ship layout has
+  changed: other cells are another ship, and every carrier wreck that stands in a world is pinned to this one.
 - Content rules: the game is for children — abandoned wrecks, everyone got away, nothing frightening; no names, symbols
   or recognisable designs of a real franchise; existing blocks only. The name and the Codex text are locale keys
   (`giantship.<key>.name`, `giantship.<key>.desc`), never literals.
