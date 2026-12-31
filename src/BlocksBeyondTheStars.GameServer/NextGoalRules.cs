@@ -39,6 +39,9 @@ internal enum NextGoalRank
     Blueprint,
     Craft,
 
+    /// <summary>What to fetch for the next thing on the guided path.</summary>
+    PathPart,
+
     /// <summary>A home — before the travelling only where nothing is a duty.</summary>
     Home,
 
@@ -67,6 +70,11 @@ internal readonly record struct GoalMission(string Id, string Title, bool Ready,
 /// <summary>Something with a name.</summary>
 internal readonly record struct GoalThing(string Id, string Name);
 
+/// <summary>The next step towards something on the guided path (#4871). <paramref name="Target"/> is its target word, so the goal
+/// stays the same while its parts fill up. An empty <paramref name="Part"/> = everything is there, the module only has to be
+/// fitted.</summary>
+internal readonly record struct GoalPart(string Target, string Name, string Part, int Have, int Need);
+
 /// <summary>A village with a mission board; <paramref name="New"/> = the player was never in it, or is in it now.</summary>
 internal readonly record struct GoalVillage(string Id, string Name, Vector3f Spot, bool New);
 
@@ -88,6 +96,9 @@ internal sealed class NextGoalFacts
 
     /// <summary>Where <see cref="Craft"/> is made; empty = in the hand.</summary>
     public string CraftAt { get; set; } = string.Empty;
+
+    /// <summary>Only for a guided player (#4871).</summary>
+    public GoalPart? PathPart { get; set; }
 
     public bool StationBoard { get; set; }
 
@@ -129,6 +140,8 @@ internal static class NextGoalRules
     internal const string BlueprintKey = Prefix + "blueprint";
     internal const string CraftKey = Prefix + "craft";
     internal const string CraftHandKey = Prefix + "craft_hand";
+    internal const string PathGetKey = Prefix + "path_get";
+    internal const string PathFitKey = Prefix + "path_fit";
     internal const string HomeKey = Prefix + "home";
     internal const string VillageKey = Prefix + "board_village";
     internal const string StationKey = Prefix + "board_station";
@@ -152,7 +165,7 @@ internal static class NextGoalRules
     internal static readonly string[] AllKeys =
     {
         TrainingKey, CourseKey, CourseBlueprintKey, HandInKey, HandInMenuKey, MissionMineKey, MissionGetKey, MissionOtherKey, MissionFromHoldKey,
-        OfferKey, BlueprintKey, CraftKey, CraftHandKey, HomeKey, VillageKey, StationKey, WorldKey, SystemKey, JumpGeneratorKey, JumpBlueprintKey,
+        OfferKey, BlueprintKey, CraftKey, CraftHandKey, PathGetKey, PathFitKey, HomeKey, VillageKey, StationKey, WorldKey, SystemKey, JumpGeneratorKey, JumpBlueprintKey,
         FreeKey, OtherSideKey, FallenWaitKey, FallenSoonKey, FallenShipKey, MarkerKey,
     };
 
@@ -231,6 +244,14 @@ internal static class NextGoalRules
             goals.Add(facts.CraftAt.Length > 0
                 ? new NextGoal(NextGoalRank.Craft, CraftId(craft.Id), CraftKey, Pack(craft.Name, facts.CraftAt))
                 : new NextGoal(NextGoalRank.Craft, CraftId(craft.Id), CraftHandKey, craft.Name));
+        }
+
+        if (facts.PathPart is { } part)
+        {
+            string id = "path:" + part.Target;
+            goals.Add(part.Part.Length > 0
+                ? new NextGoal(NextGoalRank.PathPart, id, PathGetKey, Pack(part.Name, part.Part), part.Need > 1 ? part.Have : 0, part.Need > 1 ? part.Need : 0)
+                : new NextGoal(NextGoalRank.PathPart, id, PathFitKey, part.Name));
         }
 
         if (facts.StationBoard)
