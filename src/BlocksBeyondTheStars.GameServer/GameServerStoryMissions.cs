@@ -189,7 +189,7 @@ public sealed partial class GameServer
                     continue;
                 }
 
-                if (mission.StoryChapterIndex < current && !mission.Keep)
+                if (mission.StoryChapterIndex < current && !StaysOpen(s, mission))
                 {
                     // The story moved on: what is through counts, the rest is let go — no step of it speaks any more.
                     bool satisfied = ChapterSatisfied(s, mission.Chapter);
@@ -209,7 +209,7 @@ public sealed partial class GameServer
 
             if (!changed)
             {
-                changed = StartNextMission(s, pack, current) || StartBesideMission(s, pack, current);
+                changed = StartPathOrder(s, pack, current) || StartNextMission(s, pack, current) || StartBesideMission(s, pack, current);
             }
 
             if (!changed)
@@ -239,23 +239,25 @@ public sealed partial class GameServer
                 continue; // #4832: it neither waits nor makes one wait (StartBesideMission)
             }
 
+            bool order = RunsAsPathOrder(s, mission); // #4872: handed out by the path (StartPathOrder), runs beside these
             if (mission.StoryChapterIndex == current)
             {
-                if (ChapterRuns(s, mission.Chapter))
+                if (!order && ChapterRuns(s, mission.Chapter))
                 {
                     return false; // one of the chapter's own runs: one at a time
                 }
 
                 own = true;
             }
-            else if (mission.Keep && mission.StoryChapterIndex < current)
+            else if (mission.Keep && !order && mission.StoryChapterIndex < current)
             {
                 kept = true;
                 keptRuns |= ChapterRuns(s, mission.Chapter);
             }
         }
 
-        if ((!own && !kept) || !MissionStartAllowed(s))
+        if ((!own && !kept) || !MissionStartAllowed(s)
+            || (RunningPathOrder(s) is not null && _uptime - s.Story.Help.LineAt < BesideMissionQuietSeconds))
         {
             return false;
         }
@@ -270,7 +272,8 @@ public sealed partial class GameServer
     /// (<paramref name="earlier"/>, #3892) the kept ones of the chapters before it: starts the first that is not through and
     /// feasible (true); what this world cannot offer is closed as skipped on the way (<paramref name="changed"/>), its
     /// alternative standing in. A kept mission of the current chapter waits while an earlier kept one still runs
-    /// (<paramref name="keptRuns"/>) — it cannot be lost, and the chapter's next mission goes first.</summary>
+    /// (<paramref name="keptRuns"/>) — it cannot be lost, and the chapter's next mission goes first. #4872: what stands behind an
+    /// open order of the path in its chapter waits for it.</summary>
     private bool HandOutFirst(PlayerSession s, CompiledPack pack, int current, bool earlier, bool keptRuns, ref bool changed)
     {
         foreach (var mission in pack.Missions)
@@ -279,6 +282,16 @@ public sealed partial class GameServer
             if (!inGroup || mission.IsAlternative || mission.Def.Beside || ChapterDoneOrSkipped(s, mission.Chapter) || (mission.Keep && keptRuns))
             {
                 continue;
+            }
+
+            if (RunsAsPathOrder(s, mission))
+            {
+                if (earlier)
+                {
+                    continue;
+                }
+
+                return false;
             }
 
             if (EvaluateStoryCondition(mission.FeasibleIf, s))
@@ -333,7 +346,7 @@ public sealed partial class GameServer
 
         var m = MilestonesOf(s);
         string packId = chapter.Pack.Id;
-        if (!chapter.Steps.Any(st => m.Contains(StoryPackKeys.StepDone(packId, st.Id))))
+        if (!MissionWasPlayed(s, mission))
         {
             m.Remove(StoryPackKeys.ChapterDone(packId, mission.Id));
             m.Add(StoryPackKeys.ChapterSkipped(packId, mission.Id));
@@ -345,6 +358,7 @@ public sealed partial class GameServer
         NoteStoryHelpProgress(s); // #4727
         PayLeadBonus(mission.StoryChapterId);
         RevealStoryInsight(s, MissionInsightEvent(mission.Id)); // #3685: a mission may end on a memory of VEGA's (pack data)
+        NotePathOrderPlayed(s, mission); // #4873: the section's reward
     }
 
     /// <summary>The insight event of a story mission finished by playing (#3685): an insight of the pack whose event is
@@ -357,7 +371,8 @@ public sealed partial class GameServer
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>The running mission step VEGA's chip shows for this player — the first active step of the first running mission of
-    /// their current chapter, else (#3892) of a kept mission of an earlier chapter that still runs — or null.</summary>
+    /// their current chapter, else (#3892) of a kept mission of an earlier chapter that still runs — or null. An order of the
+    /// guided path comes before both (#4871).</summary>
     private CompiledStep? MissionChipStep(PlayerSession s)
     {
         if (!StoryMissionsRunFor(s, out var pack))
@@ -365,12 +380,17 @@ public sealed partial class GameServer
             return null;
         }
 
+        if (RunningPathOrder(s) is { } order && CurrentStepOf(s, order) is { } ordered)
+        {
+            return ordered;
+        }
+
         int current = TrackChapterIndex(s);
         CompiledStep? kept = null;
         foreach (var mission in pack.Missions)
         {
             bool own = mission.StoryChapterIndex == current;
-            if (!own && (kept is not null || !mission.Keep || mission.StoryChapterIndex > current))
+            if (!own && (kept is not null || !StaysOpen(s, mission) || mission.StoryChapterIndex > current))
             {
                 continue;
             }
@@ -442,15 +462,14 @@ public sealed partial class GameServer
 
         var cache = s.Story.StoryLeads;
         var signature = LeadSignatureOf(s, cache.Epoch);
-        if (cache.MissionLead is null || cache.MissionLeadStep != step.ProgressKey || cache.MissionSignature != signature)
+        if (!cache.MissionLeads.TryGetValue(step.ProgressKey, out var known) || known.Lead is null || known.Signature != signature)
         {
             _missionLeadResolutions++;
-            cache.MissionLead = ResolveLead(s, _story.Chapters[mission.StoryChapterIndex], new StoryLead { Type = step.LeadType }, 0, standIn: false);
-            cache.MissionLeadStep = step.ProgressKey;
-            cache.MissionSignature = signature;
+            known = (signature, ResolveLead(s, _story.Chapters[mission.StoryChapterIndex], new StoryLead { Type = step.LeadType }, 0, standIn: false));
+            cache.MissionLeads[step.ProgressKey] = known;
         }
 
-        return cache.MissionLead;
+        return known.Lead;
     }
 
     /// <summary>How many mission lead resolutions ran (the "no per-tick cost" guard of the tests).</summary>
@@ -461,7 +480,8 @@ public sealed partial class GameServer
     private bool LeadBridgeEvidence(PlayerSession s, CompiledStep step) => step.LeadKind switch
     {
         StoryLeadTypes.Research => s.State.UnlockedBlueprints.Contains(step.LeadArg),
-        StoryLeadTypes.Module => ShipOf(s).HasModule(step.LeadArg),
+        StoryLeadTypes.Module => ShipOf(s).HasModule(step.LeadArg)
+                                 || (MissionOf(step.Chapter) is { } mission && RunsAsPathOrder(s, mission) && FittedInAnyShip(s, step.LeadArg)),
         StoryLeadTypes.UniqueSite => UniqueSiteTarget(step.LeadArg) is { } site && s.State.LandedBodies.Contains(site),
         _ => false,
     };
@@ -617,13 +637,14 @@ public sealed partial class GameServer
             return;
         }
 
+        CompiledChapter? skipped = null;
         if (action == StoryPackActions.SkipChapter && pack.ChaptersById.TryGetValue(intent.ChapterId ?? string.Empty, out var mission))
         {
-            SkipChapter(s, mission);
+            skipped = SkipChapter(s, mission) ? mission : null;
         }
         else if (action == StoryPackActions.SkipStep && pack.StepsById.TryGetValue(intent.StepId ?? string.Empty, out var step))
         {
-            SkipStep(s, step);
+            skipped = SkipStep(s, step) ? step.Chapter : null;
         }
         else
         {
@@ -632,6 +653,7 @@ public sealed partial class GameServer
         }
 
         AdvanceStoryMissions(s);
+        NotePathOrderSkippedByHand(s, skipped);
         SendVegaObjective(s);
     }
 
@@ -646,7 +668,7 @@ public sealed partial class GameServer
         }
 
         int current = TrackChapterIndex(s);
-        var chip = StoryWaitingFor() is null ? MissionChipStep(s) : null; // #4832: the wait is on the chip then, and marked in the Journal
+        var chip = StoryWaitingFor() is null || RunningPathOrder(s) is not null ? MissionChipStep(s) : null; // #4832: the wait is on the chip then, and marked in the Journal
         var rows = new List<NetStoryMission>();
         foreach (var mission in pack.Missions)
         {
@@ -658,7 +680,7 @@ public sealed partial class GameServer
 
         foreach (var mission in pack.Missions)
         {
-            if (mission.Keep && mission.StoryChapterIndex < current && ChapterRuns(s, mission.Chapter)
+            if (StaysOpen(s, mission) && mission.StoryChapterIndex < current && ChapterRuns(s, mission.Chapter)
                 && JournalMissionRow(s, mission, chip) is { } row)
             {
                 rows.Add(row);

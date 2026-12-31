@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Networking;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
@@ -117,6 +118,11 @@ internal sealed partial class GuidedPathSystem : IGuidedPath
 
         s.State.PathMode = mode;
         _host.SavePlayer(s.State);
+        if (GuidedFor(s))
+        {
+            _host.OnPathChosen(s);
+        }
+
         Push(s, force: true);
         JournalSystem.MarkJournalDirty(s);
     }
@@ -171,13 +177,26 @@ internal sealed partial class GuidedPathSystem : IGuidedPath
     }
 
     /// <summary>The path as the client shows it now.</summary>
-    internal GuidedPathState StateOf(PlayerSession s) => new()
+    internal GuidedPathState StateOf(PlayerSession s)
     {
-        Available = Available(s),
-        Guided = GuidedFor(s),
-        Chosen = s.State.PathMode.Length > 0,
-        Section = SectionOf(s),
-    };
+        var state = new GuidedPathState
+        {
+            Available = Available(s),
+            Guided = GuidedFor(s),
+            Chosen = s.State.PathMode.Length > 0,
+        };
+        if (!state.Guided)
+        {
+            return state;
+        }
 
-    public string SectionOf(PlayerSession s) => GuidedFor(s) ? Path.Sections[0].Id : string.Empty;
+        int section = _host.PathSectionOf(s);
+        state.Section = Path.Sections[section].Id;
+        state.Helpful = Path.Sections[section].Gear.Select(PathTargets.Research).ToArray();
+        state.Earlier = Path.Sections.Take(section).SelectMany(x => x.Gear).Select(PathTargets.Research).ToArray();
+        _host.FillPath(s, state);
+        return state;
+    }
+
+    public string SectionOf(PlayerSession s) => GuidedFor(s) ? Path.Sections[_host.PathSectionOf(s)].Id : string.Empty;
 }

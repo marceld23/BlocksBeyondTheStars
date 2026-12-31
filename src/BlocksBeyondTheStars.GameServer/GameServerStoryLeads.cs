@@ -145,15 +145,9 @@ internal sealed class StoryLeadCache
         return true;
     }
 
-    /// <summary>#2476: the lead a story mission's lead bridge on the chip resolves to (its placed text, its marker, the heal tank's
-    /// spot) — resolved again only when the step or <see cref="MissionSignature"/> changed.</summary>
-    public ResolvedStoryLead? MissionLead { get; set; }
-
-    /// <summary>#2476: the progress key of the step <see cref="MissionLead"/> was resolved for.</summary>
-    public string MissionLeadStep { get; set; } = string.Empty;
-
-    /// <summary>#2476: the signature <see cref="MissionLead"/> was resolved under.</summary>
-    public StoryLeadSignature MissionSignature { get; set; }
+    /// <summary>#2476: what the lead bridges of the running story missions resolve to (the placed text, the marker, the heal tank's
+    /// spot), by the step's progress key — resolved again only when the signature changed. Two may run at once (#4872).</summary>
+    public Dictionary<string, (StoryLeadSignature Signature, ResolvedStoryLead? Lead)> MissionLeads { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -386,8 +380,12 @@ public sealed partial class GameServer
 
         _repo.SavePlayer(s.State);
         _log.Info($"Story lead {lead.ChapterId}:{lead.Number} ({lead.Lead.Type}) followed by '{s.State.Name}'.");
-        TryAlternativeMemory(s, StoryMemoryTriggers.Lead);
-        PayLeadBonus(lead.ChapterId);
+        if (!FollowedByGift(s, lead)) // #4873
+        {
+            TryAlternativeMemory(s, StoryMemoryTriggers.Lead);
+            PayLeadBonus(lead.ChapterId);
+        }
+
         MarkJournalDirty(s);
         SendVegaObjective(s);
         return true;
@@ -855,12 +853,12 @@ public sealed partial class GameServer
     {
         var lead = cache.Current;
         string identity = lead?.Identity ?? string.Empty;
-        if (StoryWaitingFor() is not null)
+        if (StoryWaitingFor() is not null && RunningPathOrder(s) is null)
         {
             lead = SettlementWhileWaiting(cache); // #4832: the chip says "or help settlements" — the marker shows where
             identity = "wait:" + (lead?.Identity ?? string.Empty);
         }
-        else if (!FinaleOpen && MissionChipStep(s) is { } step)
+        else if (MissionsOnTheLine(s) && MissionChipStep(s) is { } step)
         {
             // #2476: a story mission on the chip marks its own target — a lead bridge's place where it can be followed from
             // here — and nothing else (the lead's marker would point somewhere the chip does not talk about).
@@ -918,14 +916,14 @@ public sealed partial class GameServer
         }
 
         // #4832: the story waits for a better drill — nothing else on the chip would move it on.
-        if (s.SupportsPacks && StoryTrackStarted(s) && StoryWaitingFor() is { } wait)
+        if (s.SupportsPacks && StoryTrackStarted(s) && StoryWaitingFor() is { } wait && RunningPathOrder(s) is null)
         {
             return (wait.ChipKey, string.Empty, ObjectiveSources.Story);
         }
 
         // #2476: a running story mission is the chapter's compass while it runs — it takes the lead's place on the chip (its lead
         // bridge with the lead's own placed text). Never over the open finale: that stays the finale's (never muted).
-        if (!FinaleOpen && MissionObjectiveFor(s) is { } mission)
+        if (MissionsOnTheLine(s) && MissionObjectiveFor(s) is { } mission)
         {
             return mission;
         }

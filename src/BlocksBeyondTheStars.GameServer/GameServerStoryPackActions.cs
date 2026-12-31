@@ -347,6 +347,11 @@ public sealed partial class GameServer
     /// <summary>"I know this": skips one active step (or the next one of a running chapter). Grants nothing.</summary>
     private bool SkipStep(PlayerSession s, CompiledStep step)
     {
+        if (LeavesAsAWhole(s, step))
+        {
+            return SkipChapter(s, step.Chapter); // #4874
+        }
+
         if (!(step.Def.Skippable ?? true) || StepComplete(s, step) || !PackRunsFor(s, step.Pack) || !ChapterRuns(s, step.Chapter))
         {
             return false;

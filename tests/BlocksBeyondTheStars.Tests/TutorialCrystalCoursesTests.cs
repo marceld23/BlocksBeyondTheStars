@@ -245,7 +245,7 @@ public sealed class TutorialCrystalCoursesTests : IDisposable
         var c8 = Chapter("c8");
         var c14 = Chapter("c14");
         Assert.True(c8.Optional && c14.Optional);
-        Assert.Equal(new[] { "chapter:tutorial:b5", "blueprint:comm_radio" }, c8.Requires);
+        Assert.Equal(new[] { "any:[chapter:tutorial:b5,world:guided_path]", "blueprint:comm_radio" }, c8.Requires); // #4875: VEGA starts it on the path
         Assert.Equal(new[] { "blueprint:comm_radio" }, c8.OfferWhen); // synthesis §3.2: "comm radio researched"
         Assert.Equal(new[] { "chapter:tutorial:b4" }, c14.Requires);
         Assert.Equal(new[] { "any:[world:factory_near,blueprint:fabricator]" }, c14.OfferWhen);

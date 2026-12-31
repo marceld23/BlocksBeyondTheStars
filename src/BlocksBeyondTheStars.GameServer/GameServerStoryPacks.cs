@@ -1822,7 +1822,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (PackHelpWaits(s, pack))
+        if (PackHelpWaits(s, pack, step))
         {
             HoldStepHelp(s, step);
         }
@@ -1954,7 +1954,7 @@ public sealed partial class GameServer
 
         if (!esc.OfferSent && offerAfter > 0 && open >= offerAfter
             && (step.Tier == StoryStepTiers.Must || (step.Chapter.Optional && !step.Pack.IsStoryMissions)) // a course step blocks; VEGA's missions never nag
-            && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true))
+            && (step.Def.Skippable ?? true) && (step.Chapter.Def.Skippable ?? true) && !LeavesAsAWhole(s, step))
         {
             esc.OfferSent = true;
             SendSkipOffer(s, step);
@@ -2223,7 +2223,7 @@ public sealed partial class GameServer
         AdvancePlayer(s);
         foreach (var pack in PlayerPacks)
         {
-            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey) && !PackHelpWaits(s, pack))
+            if (ChipStepOf(s, pack) is { } chip && before.Contains(chip.ProgressKey) && !PackHelpWaits(s, pack, chip))
             {
                 SpeakStepStart(s, chip);
             }

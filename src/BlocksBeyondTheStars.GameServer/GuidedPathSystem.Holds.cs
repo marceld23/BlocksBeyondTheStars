@@ -3,7 +3,6 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Linq;
 using BlocksBeyondTheStars.Shared.Definitions;
-using BlocksBeyondTheStars.Shared.Story;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -11,9 +10,6 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <c>data/guided_path.json</c>. A held hint is not burned and a held course not offered, so both come later by themselves.</summary>
 internal sealed partial class GuidedPathSystem
 {
-    /// <summary>The milestone of a section the player reached (<c>path:section:&lt;id&gt;</c>).</summary>
-    internal const string SectionMilestone = "path:section:";
-
     public bool HoldsHint(PlayerSession s, string hintId)
         => Path.HoldHints.TryGetValue(hintId, out string? until) && GuidedFor(s) && !Reached(s, until);
 
@@ -35,14 +31,9 @@ internal sealed partial class GuidedPathSystem
         }
 
         string section = SectionOf(s);
-        return Path.Sections.Skip(wanted).Any(x => x.Id == section || s.State.Milestones.Contains(SectionMilestone + x.Id));
+        return Path.Sections.Skip(wanted).Any(x => x.Id == section || s.State.Milestones.Contains(GameServer.PathSectionPrefix + x.Id));
     }
 
-    /// <summary>The project was started, or is behind the player: done, skipped, or its pack switched off by them.</summary>
-    private static bool QuestBegun(PlayerSession s, GuidedPathQuest quest)
-    {
-        var m = s.State.Milestones;
-        return m.Contains(StoryPackKeys.ChapterActive(quest.Pack, quest.Chapter)) || m.Contains(StoryPackKeys.ChapterDone(quest.Pack, quest.Chapter))
-               || m.Contains(StoryPackKeys.ChapterSkipped(quest.Pack, quest.Chapter)) || m.Contains(StoryPackKeys.OptOut(quest.Pack));
-    }
+    /// <summary>The project runs, or is behind the player for good.</summary>
+    private bool QuestBegun(PlayerSession s, GuidedPathQuest quest) => _host.QuestRuns(s, quest.Id) || _host.QuestPassed(s, quest.Id);
 }
