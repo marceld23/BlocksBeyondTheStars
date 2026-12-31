@@ -278,6 +278,21 @@ public sealed class JournalViewTests
         Assert.Empty(Words(blocked));
     }
 
+    /// <summary>#4876: VEGA's projects are optional chapters only. "Restart" plays the mandatory ones again — a button that does
+    /// nothing is not shown; the projects are replayed one by one.</summary>
+    [Fact]
+    public void AStoryOfOptionalPartsOnly_HasNoRestart()
+    {
+        var quests = Tutorial(Chapter("bio", StoryChapterStates.Done, optional: true), Chapter("ship", StoryChapterStates.Locked, optional: true));
+        quests.Id = "quests";
+        quests.Kind = StoryRegistry.KindSide;
+        quests.MandatoryRunning = false;
+        Assert.Equal(new[] { StoryPackActions.Track, StoryPackActions.OptOut }, JournalPackPage.PackActions(quests).Select(a => a.Action).ToArray());
+
+        quests.Chapters = new[] { Chapter("c1", StoryChapterStates.Done), Chapter("bio", StoryChapterStates.Done, optional: true) };
+        Assert.Contains(StoryPackActions.RestartPack, JournalPackPage.PackActions(quests).Select(a => a.Action));
+    }
+
     /// <summary>#2498: after "Skip all" — or on a "Short courses only" world, where the training was skipped silently — the
     /// restart reads "Start basic training": every mandatory part skipped, none played. Once a part was done (or one runs
     /// again), it is the restart it always was; the courses (optional) do not count.</summary>

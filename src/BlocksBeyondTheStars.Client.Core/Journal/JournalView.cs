@@ -455,7 +455,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (pack.Started)
             {
-                if (pack.Chapters.Length == 0 || pack.Chapters.Any(c => !c.Optional)) // a restart plays the mandatory chapters again: VEGA's projects have none
+                if (!OptionalOnly(pack))
                 {
                     actions.Add(new JournalAction(SkippedWhole(pack) ? "ui.journal.start_basic_training" : "ui.journal.restart_pack",
                         StoryPackActions.RestartPack));
@@ -466,6 +466,11 @@ namespace BlocksBeyondTheStars.Client
 
             return actions;
         }
+
+        /// <summary>#4876: a side story of optional chapters only (VEGA's projects): a restart plays the mandatory chapters again,
+        /// so there is nothing to restart. The training keeps its button, whatever it holds.</summary>
+        private static bool OptionalOnly(NetStoryPack pack)
+            => pack.Kind != StoryRegistry.KindTutorial && pack.Chapters.Length > 0 && pack.Chapters.All(c => c.Optional);
 
         /// <summary>#2498: the story's mandatory part was skipped as a whole and none of it played — every mandatory chapter
         /// reads <see cref="StoryChapterStates.Skipped"/> (none done, none running or replaying). Its restart then starts the
