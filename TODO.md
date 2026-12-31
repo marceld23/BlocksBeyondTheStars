@@ -29,8 +29,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ### ⏱️ The glitch.fun workflow runs its tests on twelve runners instead of one — 2026-12-31 (workflow + docs only)
 
-- ✅ `glitch-only.yml` gates the store upload with the shared `tests.yml` (full tier), exactly as `release.yml` does. Its own copy ran the whole suite on one runner: on `main` the twelve shards'
-  test steps added up to about 128 minutes that day, which one runner has to work off in a row, beside a 30-minute browser build and close to the job's limit of 150 minutes. The slowest shard job took 17 to 18 minutes.
+- ✅ `glitch-only.yml` gates the store upload with the shared `tests.yml` (full tier), exactly as `release.yml` does. Its own copy ran the whole suite on one runner: 107 minutes for
+  v2026.12.31, beside a 29-minute browser build and with a job limit of 150 minutes. On twelve runners the slowest shard job took 17 to 18 minutes that day.
 
 ---
 
@@ -41,7 +41,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
   which the store's own tool does since 2026-12-08. A local mock server that insists on it gives the old tool the same error and accepts the new one.
 - ✅ A test that failed only on a fast runner (`RobotDialogTests`, #4854): it sent 64 messages from a start budget of 60 and counted on the clock for the rest. It keeps the
   flood gate open now, like the other tests that send faster than a hand. With the refill switched off it was the only one of 2075 tests that send raw messages.
-- ⏳ Open: the proof against the real store. v2026.12.31 still has to get there (dispatch `glitch-only.yml` with this version after the merge); until then 2026.12.30 stays playable there.
+- ✅ Proven against the real store: `glitch-only.yml` with the newer tool uploaded v2026.12.31 on the first try (2026-12-31 11:48 UTC), and it is the active build there.
 
 ---
 

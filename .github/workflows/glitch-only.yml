@@ -64,8 +64,8 @@ jobs:
 
   # Same gate as release.yml: nothing reaches the public store unless the suite passed on this commit.
   # It is the same sharded matrix (reusable tests.yml, tier full, no -warnaserror), so it finishes inside
-  # the WebGL build it runs beside. Until v2026.12.31 this job ran the whole suite on ONE runner: the
-  # shards' test steps add up to about two hours, close to the 150-minute limit the job had.
+  # the WebGL build it runs beside. Until v2026.12.31 this job ran the whole suite on ONE runner,
+  # which took 107 minutes by then and came close to the 150-minute limit the job had.
   # Per-shard .trx artifacts land as glitch-test-results-<shard>.
   test:
     name: Full test suite (store gate)
