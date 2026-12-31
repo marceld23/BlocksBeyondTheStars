@@ -172,6 +172,12 @@ public sealed partial class GameServer
         [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
         [StoryWorldPredicates.TitaniumPlateCarried] = s => CarriesItem(s, TitaniumPlateItem),
         [StoryWorldPredicates.FirstIronOpen] = s => s.State.Missions.All(m => m.MissionId != FirstIronMissionId), // #4837
+        // #4860: the guided path and VEGA's projects (GameServerQuestPlaces.cs).
+        [StoryWorldPredicates.GuidedPath] = s => _guidedPathSystem.GuidedFor(s),
+        [StoryWorldPredicates.SalvageInSystem] = SalvageInSystem,
+        [StoryWorldPredicates.StarDartOwned] = s => OwnsShipType(s, GuardFighterShip),
+        [StoryWorldPredicates.DockingModuleFitted] = s => FittedInAnyShip(s, "docking_module"),
+        [StoryWorldPredicates.StarDartTitanium] = CarriesStarDartTitanium,
         // #3673: the movement lessons wait while the player flies the ship (or rides) — where TutorialMovementEvents counts.
         [StoryWorldPredicates.OnFoot] = OnFoot,
     };

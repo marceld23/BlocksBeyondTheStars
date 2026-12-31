@@ -98,6 +98,11 @@ public sealed class WorldMetadata
     /// ⇒ 0, the old pace.</summary>
     public int PacingVersion { get; set; }
 
+    /// <summary>#4868: a player of this world who never chose follows the guided path. Written once at creation from the world's
+    /// mode (<see cref="Configuration.WorldModes.StartsGuided"/>) and never changed, also not by <c>/gamemode</c>. Absent in older
+    /// saves ⇒ false: nobody's running game changes by itself.</summary>
+    public bool GuidedPathDefault { get; set; }
+
     /// <summary>#4831: the best tier of a drill any player of this world ever owned, however they got it. It never falls:
     /// a drill lost or given away still counts. Absent in older saves ⇒ 0, noted again when an owner is seen.</summary>
     public int BestDrillTier { get; set; }

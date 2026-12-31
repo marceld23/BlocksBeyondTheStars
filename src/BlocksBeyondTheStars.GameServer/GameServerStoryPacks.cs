@@ -1236,6 +1236,11 @@ public sealed partial class GameServer
         var m = MilestonesOf(s);
         bool replay = ChapterReplaying(s, step.Chapter);
         bool first = !StepDoneOrSkipped(s, step);
+        if (first)
+        {
+            NoteStepTime(s, step, skipped: false);
+        }
+
         m.Add(replay ? StoryPackKeys.StepReplay(step.Pack.Id, step.Id) : StoryPackKeys.StepDone(step.Pack.Id, step.Id));
         if (replay && first)
         {
@@ -1287,6 +1292,11 @@ public sealed partial class GameServer
         var m = MilestonesOf(s);
         bool replay = ChapterReplaying(s, step.Chapter);
         bool first = !StepDoneOrSkipped(s, step);
+        if (first)
+        {
+            NoteStepTime(s, step, skipped: true);
+        }
+
         m.Add(replay ? StoryPackKeys.StepReplay(step.Pack.Id, step.Id) : StoryPackKeys.StepSkipped(step.Pack.Id, step.Id));
         if (replay && first)
         {
@@ -1655,7 +1665,7 @@ public sealed partial class GameServer
     private static readonly bool[] ChipChapterPasses = { false, true };
 
     /// <summary>A pack objective for the chip.</summary>
-    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "", string Arg = "");
+    private readonly record struct PackObjective(string PackId, string Key, int Progress, int Target, string Source, string StepId = "", string Arg = "", string ChapterId = "");
 
     /// <summary>The step of a pack that owns the chip: the first active blocking do step of the first running chapter
     /// (non-optional chapters in order first, then optional ones), or null — also while that step waits (#3673,
@@ -1724,7 +1734,7 @@ public sealed partial class GameServer
 
         string source = step.IsMission ? ObjectiveSources.Mission : pack.IsTutorial ? ObjectiveSources.Tutorial : ObjectiveSources.Story;
         s.State.StepProgress.TryGetValue(step.ProgressKey, out int count);
-        return new PackObjective(pack.Id, key, count, step.Required, source, step.Id);
+        return new PackObjective(pack.Id, key, count, step.Required, source, step.Id, ChapterId: step.Chapter.Id);
     }
 
     /// <summary>Rank 3 of the chip order: a tutorial pack's mandatory part ("basic training").</summary>
@@ -1776,6 +1786,7 @@ public sealed partial class GameServer
     /// packs, offers optional chapters and escalates help on the chip steps.</summary>
     private void TickStoryPacksFor(PlayerSession s)
     {
+        CountActivePlay(s); // #4866
         TickPackExtrasFor(s); // #3347/#3350/#3357: pack texts, hidden blueprints, pack systems
         if (PlayerPacks.Count == 0)
         {

@@ -448,6 +448,7 @@ public sealed class NetCodecTests
         [401] = typeof(BodyLandInfo),            // … its land for the far view
         [402] = typeof(WorldLoadProgress),       // … how far its world is
         [403] = typeof(EntryCoverClosedIntent),  // #4790: the clouds are closed, the world may change
+        [404] = typeof(GuidedPathState),         // #4869: the guided path
     };
 
     // ---- Extended tags (#1951) ----
@@ -549,6 +550,43 @@ public sealed class NetCodecTests
         }
     }
 
+    /// <summary>#4869: the guided path with content in it — the browser's codec path reads properties only.</summary>
+    [Fact]
+    public void GuidedPathState_RoundTripsOnBothPaths()
+    {
+        foreach (var encode in new Func<object, byte[]>[] { NetCodec.Encode, NetCodec.EncodeJson })
+        {
+            var back = Assert.IsType<GuidedPathState>(NetCodec.Decode(encode(new GuidedPathState
+            {
+                Available = true,
+                Guided = true,
+                Chosen = true,
+                Section = "ch3",
+                Orders = new[]
+                {
+                    new NetPathOrder
+                    {
+                        PackId = "vega_protocol", ChapterId = "ch3", StepId = "m_tools.2", TitleKey = "title", TextKey = "text",
+                        TextArgs = new[] { "one" }, Targets = new[] { "craft:titanium_drill" }, Counts = new[] { 2 },
+                    },
+                },
+                Helpful = new[] { "research:headlamp" },
+                Earlier = new[] { "research:medkit" },
+                OpenThemes = new[] { "shipyard" },
+                QuestsThrough = new[] { "ship" },
+            })));
+            Assert.True(back is { Available: true, Guided: true, Chosen: true, Section: "ch3" });
+            var order = Assert.Single(back.Orders);
+            Assert.Equal(("vega_protocol", "ch3", "m_tools.2", "title", "text"), (order.PackId, order.ChapterId, order.StepId, order.TitleKey, order.TextKey));
+            Assert.Equal(new[] { "one" }, order.TextArgs);
+            Assert.Equal(new[] { "craft:titanium_drill" }, order.Targets);
+            Assert.Equal(new[] { 2 }, order.Counts);
+            Assert.Equal(new[] { "research:headlamp" }, back.Helpful);
+            Assert.Equal(new[] { "research:medkit" }, back.Earlier);
+            Assert.Equal(new[] { "shipyard" }, back.OpenThemes);
+            Assert.Equal(new[] { "ship" }, back.QuestsThrough);
+        }
+    }
     /// <summary>#4789/#4790: the flight messages with content in them — nested land facts, lists, bitmaps — and the defaults that
     /// are not zero.</summary>
     [Fact]

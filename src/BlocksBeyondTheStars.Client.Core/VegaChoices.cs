@@ -65,6 +65,8 @@ namespace BlocksBeyondTheStars.Client
             StoryPackActions.StartChapter,
             StoryPackActions.DeclineChapter,
             StoryPackActions.SkipStep,
+            StoryPackActions.PathGuided, // #4868
+            StoryPackActions.PathFree,
         };
 
         private VegaChoiceSet(VegaChoice primary, VegaChoice? secondary)

@@ -64,7 +64,7 @@ public sealed partial class GameServer
 
     /// <summary>The objective chip's fields as one comparable value (#2462; the pack of a pack objective since #2466; the
     /// world story's id on its own chip and the step behind a pack objective since #2471).</summary>
-    internal readonly record struct VegaChip(string Key, string Arg, int Progress, int Target, string Source, bool TutorialActive, string PackId = "", string StepId = "");
+    internal readonly record struct VegaChip(string Key, string Arg, int Progress, int Target, string Source, bool TutorialActive, string PackId = "", string StepId = "", string ChapterId = "");
 
     private void SendVegaLine(PlayerSession session, string lineKey, byte kind, string arg = "")
     {
@@ -213,7 +213,7 @@ public sealed partial class GameServer
     }
 
     private static VegaChip PackChip(PackObjective objective, bool tutorialActive)
-        => new(objective.Key, objective.Arg, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId);
+        => new(objective.Key, objective.Arg, objective.Progress, objective.Target, objective.Source, tutorialActive, objective.PackId, objective.StepId, objective.ChapterId);
 
     /// <summary>Objective-chip-only update (no new speech) — e.g. the mining counter ticking up.</summary>
     private void SendVegaObjective(PlayerSession session)

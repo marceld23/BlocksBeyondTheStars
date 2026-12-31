@@ -197,15 +197,24 @@ public sealed partial class GameServer
         s.Vega.VegaTipReadyAt = Math.Max(s.Vega.VegaTipReadyAt, _uptime + VegaTipGap); // the tips keep their distance
     }
 
+    /// <summary>Where the player is and looks: on foot their own place, at the helm the ship's.</summary>
+    private (Vector3f At, float Yaw, bool Flying) PoseForHelp(PlayerSession s)
+    {
+        var p = s.State;
+        if (!_playerInstance.TryGetValue(p.PlayerId, out var id) || !_spaceInstances.TryGetValue(id, out var flight))
+        {
+            return (p.Position, p.Yaw, false);
+        }
+
+        return (PilotPositionIn(flight, p.PlayerId), flight.PlayerPoses.TryGetValue(p.PlayerId, out var pose) ? pose.Yaw : p.Yaw, true);
+    }
+
     /// <summary>Notes where the player is, whether they moved or looked around, and whether something hurt them or their
     /// ship.</summary>
     private void ObserveForStoryHelp(PlayerSession s, StoryHelpState help)
     {
         var p = s.State;
-        var flight = _playerInstance.TryGetValue(p.PlayerId, out var id) && _spaceInstances.TryGetValue(id, out var found) ? found : null;
-        bool flying = flight is not null;
-        var at = flight is null ? p.Position : PilotPositionIn(flight, p.PlayerId);
-        float yaw = flight is not null && flight.PlayerPoses.TryGetValue(p.PlayerId, out var pose) ? pose.Yaw : p.Yaw;
+        var (at, yaw, flying) = PoseForHelp(s);
         if (!at.Equals(help.Position) || yaw != help.Yaw || p.Pitch != help.Pitch)
         {
             help.Position = at;

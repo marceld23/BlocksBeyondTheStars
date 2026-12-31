@@ -326,31 +326,14 @@ namespace BlocksBeyondTheStars.Client
             return (null, 1);
         }
 
-        /// <summary>The recipe an ingredient's breakdown shows: one a beginner can follow, so without a blueprint and not a
-        /// factory's or a market's. Of those the item's own recipe (its key is the item's: polymer from the workshop, not from
-        /// oil), then the first that needs no pumped liquid, then the first at all: water is melted snow, not filtered mud. An
-        /// item without such a recipe shows the one it is taken apart by (<see cref="DisassembleRecipe"/>, which follows the
-        /// server and stays as it is).</summary>
+        /// <summary>The recipe an ingredient's breakdown shows: the one a beginner can follow
+        /// (<see cref="GuidedPathPlanner.EasyRecipeFor"/>, the same choice the guided path makes). An item without such a
+        /// recipe shows the one it is taken apart by (<see cref="DisassembleRecipe"/>, which follows the server and stays as
+        /// it is).</summary>
         public static (RecipeDefinition?, int) BreakdownRecipe(string item, GameContent content)
-        {
-            var easy = content.Recipes.Values.Where(r => string.IsNullOrEmpty(r.RequiredBlueprint)
-                && r.Station is not (CraftingStation.Factory or CraftingStation.Market)).ToList();
-            foreach (var among in new[]
-                     {
-                         easy.Where(r => r.Key == item),
-                         easy.Where(r => !r.Inputs.Any(i => content.Sources.Of(i.Item).Liquid != null)),
-                         easy,
-                     })
-            {
-                var (recipe, perCraft) = DisassembleRecipe(item, among);
-                if (recipe != null)
-                {
-                    return (recipe, perCraft);
-                }
-            }
-
-            return DisassembleRecipe(item, content.Recipes.Values);
-        }
+            => content.PathPlanner.EasyRecipeFor(item) is { } easy
+                ? DisassembleRecipe(item, new[] { easy })
+                : DisassembleRecipe(item, content.Recipes.Values);
 
         /// <summary>Mutable copy of an inventory snapshot for the fit dry-run (occupied slots only).</summary>
         private sealed class SimStack

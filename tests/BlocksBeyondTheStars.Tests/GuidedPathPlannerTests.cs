@@ -1,0 +1,126 @@
+// Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Collections.Generic;
+using System.Linq;
+using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
+using Xunit;
+
+namespace BlocksBeyondTheStars.Tests;
+
+/// <summary>#4867: the parts list behind "Now", VEGA's tips and the pinned card.</summary>
+public sealed class GuidedPathPlannerTests
+{
+    private readonly GameContent _c = TestContent.Shared;
+
+    private GuidedPathPlanner Planner => _c.PathPlanner;
+
+    /// <summary>Every part comes after what it is made of, the target last.</summary>
+    [Fact]
+    public void TheTitaniumDrill_ListsItsPartsInMakingOrder()
+    {
+        var plan = Planner.ForTarget(PathTargets.Craft("titanium_drill"));
+
+        var order = plan.Parts.Select(p => p.Item).ToList();
+        Assert.Equal("titanium_drill", order[^1]);
+        Assert.Equal(PathPartKind.Target, plan.Target!.Kind);
+        Assert.True(order.IndexOf("iron_ingot") < order.IndexOf("iron_plate"));
+        Assert.True(order.IndexOf("titanium_ingot") < order.IndexOf("titanium_plate") || !order.Contains("titanium_ingot"));
+        Assert.Contains(plan.Materials, m => m.Item == "titanium_ore" && m.Need > 0);
+        Assert.DoesNotContain(plan.Parts, p => p.Kind == PathPartKind.Material);
+    }
+
+    /// <summary>What two parts share is added up before it is rounded to whole crafts.</summary>
+    [Fact]
+    public void Needs_AreSummedBeforeRounding()
+    {
+        foreach (string module in new[] { "radar_array", "jump_generator" })
+        {
+            var plan = Planner.ForTarget(PathTargets.Module(module));
+            foreach (var part in plan.Parts.Where(p => p.Kind == PathPartKind.Part))
+            {
+                int direct = _c.GetShipModule(module)!.BuildCost.Where(c => c.Item == part.Item).Sum(c => c.Count);
+                int forOthers = plan.Parts.Where(p => p.Kind == PathPartKind.Part).Sum(user =>
+                {
+                    var recipe = _c.GetRecipe(user.Key)!;
+                    int perCraft = recipe.Outputs.Single(o => o.Item == user.Item).Count;
+                    return recipe.Inputs.Where(i => i.Item == part.Item).Sum(i => i.Count) * ((user.Need + perCraft - 1) / perCraft);
+                });
+                Assert.Equal(direct + forOthers, part.Need);
+            }
+        }
+    }
+
+    /// <summary>What the player has is taken off, and with it everything only that part would have needed.</summary>
+    [Fact]
+    public void WhatThePlayerHas_ShortensThePlan()
+    {
+        var bag = new Dictionary<string, int> { ["titanium_plate"] = 100, ["cable"] = 1 };
+        var plan = Planner.ForTarget(PathTargets.Craft("titanium_drill"), 1, a => bag.GetValueOrDefault(a.Item));
+
+        var plates = plan.Parts.Single(p => p.Item == "titanium_plate");
+        Assert.Equal(0, plates.Missing);
+        Assert.Equal(plates.Need, plates.Have); // never "100 of 4"
+        Assert.DoesNotContain(plan.Materials, m => m.Item == "titanium_ore");
+        var cable = plan.Parts.Single(p => p.Item == "cable");
+        Assert.Equal(1, cable.Have);
+        Assert.True(cable.Missing > 0);
+    }
+
+    /// <summary>An ingredient behind a blueprint of its own is one line: the player usually has it, and its parts would bury
+    /// the plan.</summary>
+    [Fact]
+    public void EarlierGear_IsOneLine()
+    {
+        var plan = Planner.ForTarget(PathTargets.Craft("laser_pistol"));
+        Assert.Equal(PathPartKind.Gear, plan.Parts.Single(p => p.Item == "gauss_pistol").Kind);
+    }
+
+    [Fact]
+    public void ThePlan_NamesTheForgeForTheFirstPlate()
+    {
+        Assert.Contains(CraftingStation.Refinery, Planner.ForTarget(PathTargets.Craft("titanium_drill")).Stations);
+        Assert.Empty(Planner.ForTarget(PathTargets.Craft("titanium_drill"), 1, _ => 1000).Stations); // nothing left to make but the drill
+    }
+
+    /// <summary>Every blueprint has a plan that ends, or opens only a function.</summary>
+    [Fact]
+    public void EveryBlueprint_HasAPlan()
+    {
+        foreach (var bp in _c.Blueprints.Values)
+        {
+            string? target = Planner.TargetOf(bp.Key);
+            var unlocks = BlueprintUnlocks.For(_c, bp.Key);
+            Assert.Equal(unlocks.Items.Count + unlocks.Modules.Count + unlocks.Ships.Count > 0, target is not null);
+            if (target is null)
+            {
+                continue;
+            }
+
+            var plan = Planner.ForTarget(target);
+            Assert.Equal(PathTargets.Parse(target).Key, plan.Target!.Key);
+            Assert.True(plan.Parts.Count <= 20, $"{bp.Key}: {plan.Parts.Count} parts");
+            Assert.Equal(plan.Parts.Count, plan.Parts.Select(p => p.Item + p.Group).Distinct().Count());
+            Assert.All(plan.Parts.Concat(plan.Materials), p => Assert.True(p.Need > 0, bp.Key + ": " + p.Item));
+        }
+    }
+
+    [Fact]
+    public void AnUnknownTarget_IsAnEmptyPlan_NotAnError()
+    {
+        Assert.Same(GuidedPlan.Empty, Planner.ForTarget("craft:does_not_exist"));
+        Assert.Same(GuidedPlan.Empty, Planner.ForTarget("dance:tango"));
+        Assert.Same(GuidedPlan.Empty, Planner.ForTarget(""));
+        Assert.Same(GuidedPlan.Empty, Planner.ForTarget(null));
+    }
+
+    [Fact]
+    public void AFoundThing_IsAMaterial()
+    {
+        var plan = Planner.ForTarget(PathTargets.Item("neodymium_ore"), 2, _ => 1);
+        var ore = Assert.Single(plan.Materials);
+        Assert.Equal((2, 1, 1), (ore.Need, ore.Have, ore.Missing));
+        Assert.Empty(plan.Parts);
+    }
+}

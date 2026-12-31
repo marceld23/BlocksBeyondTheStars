@@ -44,6 +44,9 @@ public sealed class PlayerSessionStory
     /// <summary>#4839: the player's next goal and when it was last looked at.</summary>
     internal NextGoalState NextGoal { get; } = new();
 
+    /// <summary>#4860: the player's guided path — what their client has of it, and the clock of their play.</summary>
+    internal GuidedPathMemory Path { get; } = new();
+
     /// <summary>#2471: server uptime of the last Journal push (the coalescing clock).</summary>
     public double JournalPushedAt { get; set; } = double.NegativeInfinity;
 

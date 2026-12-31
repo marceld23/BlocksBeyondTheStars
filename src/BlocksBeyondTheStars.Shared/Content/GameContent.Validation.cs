@@ -924,6 +924,7 @@ public sealed partial class GameContent
         ValidateIncidents(problems, RequireItem); // #4152: data/incidents.json
         ValidateMarket(problems); // #4228: data/market.json
         ValidateGrowth(problems); // data/growth.json
+        ValidateGuidedPath(problems); // #4867: data/guided_path.json
         ValidateLodges(problems);
         ValidateFestivals(problems);
         ValidateFestivalCalendars(problems); // #3315, with the HUD frames and skins their doors unlock

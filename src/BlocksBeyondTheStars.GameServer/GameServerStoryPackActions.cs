@@ -34,6 +34,12 @@ public sealed partial class GameServer
             return;
         }
 
+        if (action is StoryPackActions.PathGuided or StoryPackActions.PathFree)
+        {
+            _guidedPathSystem.Choose(s, guided: action == StoryPackActions.PathGuided); // #4868: VEGA's question or the Journal's switch
+            return;
+        }
+
         if (action == StoryPackActions.RequestStates)
         {
             PushJournal(s, force: true); // #2471: the Journal opened — the full picture now, live progress included
@@ -49,6 +55,19 @@ public sealed partial class GameServer
         ApplyStoryPackIntent(s, intent, action);
         PushJournal(s, force: false);
         SyncStoryMarkers(s); // #2570: a skipped step (or story) takes its help marker along at once — also while paused
+    }
+
+    /// <summary>The player skips a pack: as VEGA's first question's answer (#2499, it gets her hint) it also says that they need
+    /// no path (#4868) — stored first, since the skip may start the story at once.</summary>
+    private void SkipPackOnRequest(PlayerSession s, CompiledPack pack)
+    {
+        bool known = AnswersAskSkip(s, pack);
+        if (known)
+        {
+            _guidedPathSystem.KnowsTheGame(s);
+        }
+
+        SkipPack(s, pack, journalHint: known);
     }
 
     private void ApplyStoryPackIntent(PlayerSession s, StoryPackIntent intent, string action)
@@ -103,7 +122,7 @@ public sealed partial class GameServer
                 StartPackOnRequest(s, pack);
                 break;
             case StoryPackActions.SkipPack:
-                SkipPack(s, pack, journalHint: AnswersAskSkip(s, pack)); // #2499: the first-start question's "skip" gets the hint
+                SkipPackOnRequest(s, pack);
                 break;
             case StoryPackActions.RestartPack:
                 RestartPackOnRequest(s, pack);

@@ -521,7 +521,7 @@ public sealed partial class GameServer
     private WorldMetadata CreateInitialMetadata()
     {
         long seed = _config.Seed != 0 ? _config.Seed : WorldGenerator.StableHash(_config.WorldName);
-        return new WorldMetadata
+        var meta = new WorldMetadata
         {
             WorldName = _config.WorldName,
             Seed = seed,
@@ -539,6 +539,8 @@ public sealed partial class GameServer
             CreatedWithShipObjects = true,
             PacingVersion = WorldMetadata.CurrentPacingVersion, // only a world born with it has the new pace
         };
+        meta.GuidedPathDefault = WorldModes.StartsGuided(WorldModes.Of(meta.RulesOverride, meta.HasCreativeHeadStart())); // #4868
+        return meta;
     }
 
     /// <summary>
@@ -4204,6 +4206,7 @@ public sealed partial class GameServer
         StoryMissionsOnJoin(session); // #2476: a running story mission listens again
         SendVegaJournal(session); // the tips log snapshot — after the tutorial's migration, so it lists the migrated steps
         PushJournal(session, force: true); // #2471: the Journal's stories and the objective list, once everything above ran
+        _guidedPathSystem.Push(session, force: true); // #4869
         RestoreStationOnJoin(session, savedLocation, savedPosition); // #1925: quit on a station → back on it
 
         // Hosted worlds: one-time welcome (community rules + beta notice) on the player's FIRST join of

@@ -124,7 +124,11 @@ internal sealed class JournalSystem
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>Something the Journal shows changed for this player; the next <see cref="TickJournal"/> sends it.</summary>
-    internal static void MarkJournalDirty(PlayerSession s) => s.Story.JournalDirty = true;
+    internal static void MarkJournalDirty(PlayerSession s)
+    {
+        s.Story.JournalDirty = true;
+        s.Story.Path.Dirty = true; // #4869: it follows the same steps
+    }
 
     /// <summary>Per server tick (wherever the players are — in space too): pushes the Journal of every dirty session whose
     /// last push is at least <see cref="JournalPushGapSeconds"/> old. Cheap while nothing changed (one flag per session).</summary>

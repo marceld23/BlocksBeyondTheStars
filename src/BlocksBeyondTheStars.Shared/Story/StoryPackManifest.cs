@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Definitions;
 
 namespace BlocksBeyondTheStars.Shared.Story;
 
@@ -306,6 +307,14 @@ public sealed class StoryStepHook
 
     /// <summary>Marker provider (<c>nearest_ore:&lt;block&gt;</c>, <c>nearest_settlement</c>); empty = not a "where" step.</summary>
     public string Reveal { get; set; } = string.Empty;
+
+    /// <summary>#4876: blueprints VEGA gives the player when the step completes (<c>onComplete</c> only) — one they know
+    /// already is left out. A skipped step gives nothing.</summary>
+    public List<string> Blueprints { get; set; } = new();
+
+    /// <summary>#4876: items VEGA gives the player when the step completes (<c>onComplete</c> only), once per player; without
+    /// room they wait until there is some.</summary>
+    public List<ItemAmount> Items { get; set; } = new();
 }
 
 /// <summary>
@@ -581,6 +590,11 @@ public static class StoryRevealProviders
     /// guard post is known (<c>world:sps_guard_post_known</c>).</summary>
     public const string NearestSpsGuard = "nearest_sps_guard";
 
+    /// <summary><c>nearest_wreck</c> — the nearest place to salvage in the player's star system (#4878): a wreck on their world is
+    /// marked there; one on another world makes that world the space waypoint. Nothing while there is none
+    /// (<c>world:salvage_in_system</c>).</summary>
+    public const string NearestWreck = "nearest_wreck";
+
     /// <summary><c>pack_site:&lt;id&gt;</c> — a site the gameplay code registered for a pack (#3349,
     /// <c>GameServer.RegisterPackSite</c>: the Sounders' Choir Tower), while the player is on its world. Nothing elsewhere.</summary>
     public const string PackSite = "pack_site";
@@ -600,7 +614,8 @@ public static class StoryRevealProviders
         if (string.Equals(reveal, NearestSettlement, StringComparison.Ordinal) || string.Equals(reveal, NearestFoodPlant, StringComparison.Ordinal)
             || string.Equals(reveal, NearestStation, StringComparison.Ordinal) || string.Equals(reveal, NearestMonument, StringComparison.Ordinal)
             || string.Equals(reveal, NearestRuneShrine, StringComparison.Ordinal)
-            || string.Equals(reveal, NearestSpsTower, StringComparison.Ordinal) || string.Equals(reveal, NearestSpsGuard, StringComparison.Ordinal))
+            || string.Equals(reveal, NearestSpsTower, StringComparison.Ordinal) || string.Equals(reveal, NearestSpsGuard, StringComparison.Ordinal)
+            || string.Equals(reveal, NearestWreck, StringComparison.Ordinal))
         {
             return true;
         }

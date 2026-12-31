@@ -109,6 +109,7 @@ internal static class StoryVocabularyDoc
     {
         "src/BlocksBeyondTheStars.Shared/Story/GameEventKeys.cs",
         "src/BlocksBeyondTheStars.Shared/Story/StoryCondition.cs",
+        "src/BlocksBeyondTheStars.Shared/Story/StoryWorldPredicates.cs",
         "src/BlocksBeyondTheStars.Shared/Story/CutsceneDefinition.cs",
         "src/BlocksBeyondTheStars.Shared/Story/StoryPackManifest.cs",
         "src/BlocksBeyondTheStars.Shared/Story/StoryLeads.cs",

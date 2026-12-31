@@ -143,6 +143,7 @@ namespace BlocksBeyondTheStars.Client
             };
             Network.StoryPackStatesReceived += m => _story.OnStoryPackStates(m, Content); // #2471: the Journal's stories
             Network.ObjectiveListReceived += m => _story.OnObjectiveList(m); // #2471: the objectives in the chip order
+            Network.GuidedPathStateReceived += m => _story.OnGuidedPathState(m); // #4869: the guided path
             Network.VegaJournalReceived += m => _story.OnVegaJournal(m, Content);
             Network.RelayNetworkReceived += m => _story.OnRelayNetwork(m); // #1125: server-authoritative, render-only
             Network.StoryStateReceived += m => _story.OnStoryState(m, Content);

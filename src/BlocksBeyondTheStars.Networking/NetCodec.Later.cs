@@ -94,12 +94,19 @@ public static partial class NetCodec
     }
 
     /// <summary>Preparing the world of a body ahead of time (#4789, ids 400 to 402). No protocol bump: they go with the messages of
-    /// <see cref="RegisterAtmosphereFlightMessages"/>. The next message after these takes 404.</summary>
+    /// <see cref="RegisterAtmosphereFlightMessages"/>. The next message after these takes 405.</summary>
     private static void RegisterWorldPrepareMessages()
     {
         Register(400, typeof(AtmosphereApproachIntent));    // Client -> Server
         Register(401, typeof(BodyLandInfo));                // Server -> Client
         Register(402, typeof(WorldLoadProgress));           // Server -> Client
+    }
+
+    /// <summary>The guided path (#4869, id 404). No protocol bump: it goes only to a client with the word
+    /// <see cref="ClientFeatures.Path1"/>.</summary>
+    private static void RegisterGuidedPathMessages()
+    {
+        Register(404, typeof(GuidedPathState));              // Server -> Client
     }
 
     /// <summary>#3502 the in-game admin view (ids 336–347): admin mode, the roster, the event log, the direct chat and the world's
@@ -177,6 +184,8 @@ public static partial class NetCodec
     /// taken. A method of its own so that <see cref="RegisterAdminViewMessages"/> stays under the code-health limit.</summary>
     private static void RegisterSkyLightsMessages()
     {
+        RegisterGuidedPathMessages();
+
         // #3901 the generic boss bar: a boss fight's name, health, shield and phase (the escort cruiser, #3900). No protocol
         // bump — an older client drops it (no bar; the fight itself is ordinary space state). The next message after
         // this takes 362.

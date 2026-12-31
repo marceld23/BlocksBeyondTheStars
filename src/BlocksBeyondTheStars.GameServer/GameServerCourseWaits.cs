@@ -31,7 +31,7 @@ public sealed partial class GameServer
         {
             if (ch.Optional && ChapterRuns(s, ch) && NeedOf(s, ch) is { } need)
             {
-                return new PackObjective(pack.Id, need.GoalKey, 0, 0, ObjectiveSources.Tutorial, Arg: LocalizedName(s.Locale, need.NameKey, need.Id));
+                return new PackObjective(pack.Id, need.GoalKey, 0, 0, ObjectiveSources.Tutorial, Arg: LocalizedName(s.Locale, need.NameKey, need.Id), ChapterId: ch.Id);
             }
         }
 

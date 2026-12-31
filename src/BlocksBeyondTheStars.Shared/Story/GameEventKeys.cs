@@ -289,6 +289,9 @@ public static class GameEventKeys
     /// <summary>The player switched their active ship in the fleet. Arg: the ship id switched to.</summary>
     public const string ShipSwitched = "ship:switched";
 
+    /// <summary>#4878: a finished ship came out of the shipyard's list for the player. Arg: the ship type.</summary>
+    public const string ShipCrafted = "ship:crafted";
+
     /// <summary>A block was placed inside a base zone the player owns or shares with an ally (the core itself not). Arg: the
     /// block key.</summary>
     public const string BaseBuilt = "base:built";
@@ -343,8 +346,12 @@ public static class GameEventKeys
     /// sampler, a defeat, a companion's gift). Arg: <c>plant</c>, <c>animal</c> or <c>mineral</c>.</summary>
     public const string SampleTaken = "sample:taken";
 
-    /// <summary>A bio-lab action worked. Arg: <c>analyse</c>, <c>mix</c>, <c>change</c>, <c>wash</c> or <c>seedling</c>.</summary>
+    /// <summary>A bio-lab action worked. Arg: <c>analyse</c>, <c>mix</c>, <c>change</c>, <c>wash</c>,
+    /// <c>seedling</c> or <c>synthesis</c> (#4877).</summary>
     public const string BioLabUsed = "biolab:used";
+
+    /// <summary>#4881: a body part was installed on the player. Arg: the item key.</summary>
+    public const string BodyInstalled = "body:installed";
 
     /// <summary>The player talked to someone (a greeting or a conversation — not to a sleeper). Arg: the NPC's role.</summary>
     public const string NpcTalked = "npc:talked";
@@ -724,10 +731,10 @@ public static class GameEventKeys
             MissionBoardAccepted, VisitWorld,
             MinigamePlayed, GadgetUsed, PlanetScanned, AsteroidDestroyed, InteriorEntered, EvaStarted, PlayerZeroG,
             StationLeft, MarkerSet, SalvageFound,
-            ShipRepaired, ShipEdited, ShipKeelPlaced, ShipSwitched, BaseBuilt, BaseSealed, BaseWalled, DoorOpened, SpawnSet,
+            ShipRepaired, ShipEdited, ShipKeelPlaced, ShipSwitched, ShipCrafted, BaseBuilt, BaseSealed, BaseWalled, DoorOpened, SpawnSet,
             StationCoreDeployed, StationZeroG,
             CraftStation, FactoryClaimed,
-            CreatureFed, CompanionCared, PlantAny, SampleTaken, BioLabUsed, NpcTalked, NpcAnswered, NpcPeople, MoveClimbed,
+            CreatureFed, CompanionCared, PlantAny, SampleTaken, BioLabUsed, BodyInstalled, NpcTalked, NpcAnswered, NpcPeople, MoveClimbed,
             MoveAirborne, VehicleBoarded, ChatSent, AllyJoined, PaintBlock, PoiReached,
             ShipRolled, ShipBoosted, ShipEvaded, CarryLifted, ThrowAny, ThrowHit, EmotePlayed, PlayerFallen, PlayerRevived,
             RunePlayed, MelodySolved, DiscDecoded, DiscInserted, ChamberOpened, EchoQuestioned, DialogDone,

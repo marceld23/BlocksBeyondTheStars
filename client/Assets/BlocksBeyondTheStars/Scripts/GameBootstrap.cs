@@ -600,6 +600,7 @@ namespace BlocksBeyondTheStars.Client
                         Network.ShowsOtherSide = true;
                         Network.FliesOverPlanets = true; // #4790: dives, flies over planets and draws the others who do — atmosflight1
                         Network.ShowsNextGoal = true; // #4839: the objective line names the next goal — goals1
+                        Network.ShowsGuidedPath = true; // #4868: shows the guided path and VEGA's projects — path1
                         // #3021 "My festivals": the selection rides on the join, so the join's own greeting already follows it.
                         Network.FestivalPreset = (int)FestivalMood.Preset(Settings);
                         Network.FestivalCustom = FestivalMood.Custom(Settings);
