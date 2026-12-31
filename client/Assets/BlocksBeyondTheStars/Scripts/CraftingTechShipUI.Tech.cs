@@ -23,55 +23,24 @@ namespace BlocksBeyondTheStars.Client
     {
         private float BuildTechList()
         {
+            float y = TechHeader();
+            if (ShowsPathPage)
+            {
+                return BuildPathPage(y); // #4869
+            }
+
             // A progression tree: order by tier (prerequisite depth) and indent each tier, so the unlock
             // chain reads top-to-bottom / left-to-right like a tech tree; A–Z in the game language within a tier (#2566).
             // #3104: the shared categories (a blueprint may sit in several); #3107: the search also finds category names.
             var shown = Game.Content.Blueprints.Values
                 .Where(bp => BlueprintShown(bp) // #3350: a hidden blueprint is not in the tree yet
-                             && (_category == "all" || Cats.OfBlueprint(bp.Key).Contains(_category))
+                             && (ListsAll || Cats.OfBlueprint(bp.Key).Contains(_category))
                              && MatchesSearchIn(L($"blueprint.{bp.Key}.name"), Cats.OfBlueprint(bp.Key))
-                             && (!_craftableOnly || ResearchableNow(bp)))
+                             && (!FilterOn || ResearchableNow(bp)))
                 .OrderBy(TechTier).ThenBy(bp => L($"blueprint.{bp.Key}.name"), NameOrder)
                 .ToList();
 
-            float y = 0f;
-
-            // Header (#1103): how much of the tree is done and what the player could research next — the
-            // "how far am I" line the tab never had. Counts the whole tree, not the current filter.
-            {
-                int total = Game.Content.Blueprints.Values.Count(BlueprintShown); // #3350: hidden ones do not count yet
-                int done = 0;
-                BlueprintDefinition next = null;
-                foreach (var bp in Game.Content.Blueprints.Values)
-                {
-                    if (Game.UnlockedBlueprints.Contains(bp.Key))
-                    {
-                        done++;
-                        continue;
-                    }
-
-                    if (ResearchableNow(bp) && (next == null || bp.KnowledgeCost < next.KnowledgeCost))
-                    {
-                        next = bp; // the cheapest researchable one is the natural "next"
-                    }
-                }
-
-                UiKit.AddText(_listContent, 0, y, 760, 28,
-                    L("ui.tech.progress").Replace("{done}", Mathf.Min(done, total).ToString()).Replace("{total}", total.ToString()),
-                    20, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-                y += 28f;
-                string nextLine = next != null
-                    ? L("ui.tech.next").Replace("{name}", L($"blueprint.{next.Key}.name"))
-                    : L("ui.tech.next_none");
-                UiKit.AddText(_listContent, 0, y, 760, 24, nextLine, 16, next != null ? UiKit.TextCol : UiKit.CyanDim, TextAnchor.MiddleLeft);
-                y += 26f;
-                // #3104: the balance moved here from the header strip, which now holds the search box.
-                UiKit.AddText(_listContent, 0, y, 760, 24,
-                    $"{L("ui.tech.knowledge")}: {Game.Knowledge}   ·   {L("item.data_fragment.name")}: {Owned("data_fragment")}",
-                    16, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
-                y += 34f;
-            }
-
+            var why = SearchReasons();
             int lastTier = -1;
             foreach (var bp in shown)
             {
@@ -83,29 +52,46 @@ namespace BlocksBeyondTheStars.Client
                     lastTier = tier;
                 }
 
-                var (label, col) = TechStatus(bp);
-                // The card names the knowledge cost against the balance (#1191) so the player sees at a glance
-                // which nodes their knowledge already covers — the detail pane used to be the only place.
-                if (bp.KnowledgeCost > 0 && !Game.UnlockedBlueprints.Contains(bp.Key))
-                {
-                    label += "  ·  " + L("ui.tech.card_knowledge")
-                        .Replace("{have}", Game.Knowledge.ToString())
-                        .Replace("{need}", bp.KnowledgeCost.ToString());
-                }
-
-                AddCard(y, L($"blueprint.{bp.Key}.name"), "cat_tech", label, col, bp.Key, () => { _selected = bp.Key; RebuildDetail(); }, Mathf.Min(tier, 4) * 28f, contentKey: bp.Key);
-                y += 88f;
+                y = BlueprintCard(bp, WithReason(BlueprintStatus(bp), why(bp.Key)), y, Mathf.Min(tier, 4) * 28f);
             }
 
-            if (_craftableOnly && shown.Count == 0)
+            if (FilterOn && shown.Count == 0)
             {
-                // Filter on, nothing left: say so instead of leaving an empty pane under the progress header.
-                var none = UiKit.AddText(_listContent, 0, y, 760, 52, L("ui.tech.researchable_now_none"), 18, UiKit.CyanDim, TextAnchor.UpperLeft);
-                none.horizontalOverflow = HorizontalWrapMode.Wrap;
-                y += 56f;
+                y = EmptyPageLine(y); // filter on, nothing left: say so instead of leaving an empty pane under the header
             }
 
             return CrossTabSection(y); // #3182: what the search finds in the Crafting and Ship tabs
+        }
+
+        /// <summary>Header (#1103): how much of the tree is done and what the player could research next — the "how far am I" line
+        /// the tab never had. Counts the whole tree, not the current filter. On a path page (#4869) only the balance: the
+        /// path names what is next itself. Returns the next y.</summary>
+        private float TechHeader()
+        {
+            float y = 0f;
+            if (!GuidedMenuPages.IsPathPage(_category))
+            {
+                var tree = Game.Content.Blueprints.Values.Where(BlueprintShown).ToList(); // #3350: hidden ones do not count yet
+                // The cheapest researchable one is the natural "next"; on the path only one that belongs to it.
+                var next = tree.Where(bp => ResearchableNow(bp) && GuidedMenu.Announces(bp.Key, ActivePath, Game.Content))
+                    .OrderBy(bp => bp.KnowledgeCost).FirstOrDefault();
+                UiKit.AddText(_listContent, 0, y, 760, 28,
+                    L("ui.tech.progress").Replace("{done}", tree.Count(bp => Game.UnlockedBlueprints.Contains(bp.Key)).ToString())
+                        .Replace("{total}", tree.Count.ToString()),
+                    20, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+                y += 28f;
+                string nextLine = next != null
+                    ? L("ui.tech.next").Replace("{name}", L($"blueprint.{next.Key}.name"))
+                    : L("ui.tech.next_none");
+                UiKit.AddText(_listContent, 0, y, 760, 24, nextLine, 16, next != null ? UiKit.TextCol : UiKit.CyanDim, TextAnchor.MiddleLeft);
+                y += 26f;
+            }
+
+            // #3104: the balance moved here from the header strip, which now holds the search box.
+            UiKit.AddText(_listContent, 0, y, 760, 24,
+                $"{L("ui.tech.knowledge")}: {Game.Knowledge}   ·   {L("item.data_fragment.name")}: {Owned("data_fragment")}",
+                16, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
+            return y + 34f;
         }
 
         /// <summary>The "Researchable now" filter (#2563; "Enough knowledge" before, #1191, which left prerequisites and
@@ -118,6 +104,10 @@ namespace BlocksBeyondTheStars.Client
         /// <c>hiddenUntil</c> only once the server said it may be seen, or once it is researched (<see cref="HiddenBlueprints"/>).</summary>
         private bool BlueprintShown(BlueprintDefinition bp)
             => Game?.Network != null ? Game.Network.IsBlueprintShown(bp, Game.UnlockedBlueprints) : HiddenBlueprints.IsShown(bp, Game?.UnlockedBlueprints, null);
+
+        /// <summary>#4863: whether the menu names a recipe — as secret as its blueprint, except in free building.</summary>
+        private bool RecipeShown(RecipeDefinition r)
+            => FreeCrafting() || Game?.Network == null || Game.Network.IsRecipeShown(r, Game.Content, Game.UnlockedBlueprints);
 
         /// <summary>Where <paramref name="bp"/> stands for this player (<see cref="BlueprintResearch.StateOf"/>), from the
         /// researched set, the knowledge balance and what inventory + cargo hold.</summary>
@@ -152,7 +142,7 @@ namespace BlocksBeyondTheStars.Client
         private float DetailTech()
         {
             var bp = Game.Content.GetBlueprint(_selected);
-            if (bp == null)
+            if (bp == null || !BlueprintShown(bp))
             {
                 return 0f;
             }
@@ -175,13 +165,9 @@ namespace BlocksBeyondTheStars.Client
             {
                 UiKit.AddText(_detail, 8, y, 620, 26, L("ui.tech.prereqs"), 20, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
                 y += 30f;
-                foreach (var pre in bp.Prerequisites)
-                {
-                    bool ok = Game.UnlockedBlueprints.Contains(pre);
-                    UiKit.AddText(_detail, 20, y, 620, 26, $"{(ok ? "✓" : "✗")} {L($"blueprint.{pre}.name")}", 18,
-                        ok ? UiKit.Ok : new Color(1f, 0.5f, 0.5f), TextAnchor.UpperLeft);
-                    y += 28f;
-                }
+                // #4862: buttons like everything else the pane names — a missing one is where the player goes next.
+                y = ChipRow(bp.Prerequisites.Select(pre => ((Game.UnlockedBlueprints.Contains(pre) ? "✓ " : "✗ ") + L($"blueprint.{pre}.name"),
+                    (System.Action)(() => JumpToBlueprint(pre)))), y);
             }
 
             y = TechUnlocksSection(bp.Key, y);
@@ -309,7 +295,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var bp in Game.Content.Blueprints.Values)
             {
-                if (ResearchableNow(bp))
+                if (ResearchableNow(bp) && GuidedMenu.Asks(bp.Key, ActivePath, Game.Content)) // #4869: a suggestion does not ask
                 {
                     return true;
                 }

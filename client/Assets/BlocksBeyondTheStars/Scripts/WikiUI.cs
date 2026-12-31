@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using BlocksBeyondTheStars.Shared.Bio;
 using BlocksBeyondTheStars.Shared.Content;
@@ -351,9 +352,9 @@ namespace BlocksBeyondTheStars.Client
             // Items/Tech/Ships/Modules carry a DescriptionKey (shown under each name). Blocks/Planets have none in their
             // definitions, but the locale tables hold block.*.desc / planet.*.desc — derived by convention (".name" →
             // ".desc"); Desc() renders nothing for a key without a locale entry, so cosmetic blocks stay name-only.
-            "blocks" => BuildEntries(L("ui.wiki.blocks"), Entries(Game?.Content?.Blocks?.Values, d => d.NameKey, d => ToDescKey(d.NameKey))),
-            "items" => BuildEntries(L("ui.wiki.items"), Entries(Game?.Content?.Items?.Values, d => d.NameKey, d => d.DescriptionKey)),
-            "tech" => BuildEntries(L("ui.wiki.tech"), Entries(Game?.Content?.Blueprints?.Values, d => d.NameKey, d => d.DescriptionKey)),
+            "blocks" => BuildEntries(L("ui.wiki.blocks"), Entries(Game?.Content?.Blocks?.Values.Where(d => ItemShown(d.Key)), d => d.NameKey, d => ToDescKey(d.NameKey))),
+            "items" => BuildEntries(L("ui.wiki.items"), Entries(Game?.Content?.Items?.Values.Where(d => ItemShown(d.Key)), d => d.NameKey, d => d.DescriptionKey)),
+            "tech" => BuildEntries(L("ui.wiki.tech"), Entries(Game?.Content?.Blueprints?.Values.Where(BlueprintShown), d => d.NameKey, d => d.DescriptionKey)),
             "ships" => BuildEntries(L("ui.wiki.ships"), Entries(Game?.Content?.Ships?.Values, d => d.NameKey, d => d.DescriptionKey)),
             "modules" => BuildEntries(L("ui.wiki.modules"), Entries(Game?.Content?.ShipModules?.Values, d => d.NameKey, d => d.DescriptionKey)),
             "planets" => BuildEntries(L("ui.wiki.planets"), PlanetEntries()),
@@ -363,6 +364,15 @@ namespace BlocksBeyondTheStars.Client
             "lore" => BuildLore(),
             _ => string.Empty,
         };
+
+        /// <summary>#4863: what only a hidden blueprint makes stays a secret in the Codex too — free building shows everything.</summary>
+        private bool ItemShown(string key)
+            => ShowsSecrets || Game.Network.IsItemShown(key, Game.Content, Game.UnlockedBlueprints);
+
+        private bool BlueprintShown(BlocksBeyondTheStars.Shared.Definitions.BlueprintDefinition bp)
+            => ShowsSecrets || Game.Network.IsBlueprintShown(bp, Game.UnlockedBlueprints);
+
+        private bool ShowsSecrets => Game?.Network == null || Game.Rules?.GameMode == "Creative";
 
         /// <summary>The name of a species (or a deposit) of the research book by its seed.</summary>
         private string SeedName(uint seed, bool mineral)
