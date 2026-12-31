@@ -49,7 +49,9 @@ a random world. Diminishing returns / a kill cap stop combat grind from triviali
   Journal's number still shows every machine (`StoryState.HalvedKills`).
 - *"Start the story now"* (#4832): when the basic training has not moved for 15 minutes of play, VEGA mentions the Journal's
   button once per player (`vega.hint.story_start_now`), in a quiet moment only. The time is saved with the player
-  (`PlayerState.TrainingIdleStep` / `TrainingIdleSeconds`), so short sessions add up; progress in the training resets it.
+  (`PlayerState.TrainingIdleStep` / `TrainingIdleSeconds`), so short sessions add up; progress in the training resets it. A guided player
+  gets no such line: VEGA starts the story herself after an hour of play, or after half an hour with 45 knowledge (#4874,
+  `TickPathStoryStart`); the lessons stay open.
 
 **Three progress drivers** all feed the same score:
 - **Net fragments** — text-only pickups placed deterministically on planet surfaces (datacube-style) from
@@ -453,6 +455,8 @@ row is the line, the Journal's `ObjectiveList` takes the next ones:
    packs, an open mini event (`StoryChipCandidates`, as described above). A started course whose next step has an unmet `requires`
    names the course or the blueprint that comes first (`GameServerCourseWaits.cs`), in its own place here and in the Journal's
    chapter row (`NetStoryChapter.RequiresKeys`);
+   A player on the guided path has their own order here (#4871, `GuidedChipCandidates`): finale → the pinned story → the order or the chapter's
+   mission → the project → the basic training → the chapter's lead; then courses, side stories and mini events as for everybody;
 3. the **next goal** (source `goal`, follows the hints mute): the training waits for the player to walk → hand in a finished
    mission → an accepted mission with its count → a mission of the Missions tab → a useful blueprint they can afford → better
    gear they can make → the board of the station or of a new village → hand in a finished mission another world or a station
@@ -498,7 +502,8 @@ Code: `GameServerStoryHelp.cs`; the state is `StoryHelpState` on `PlayerSession.
 
 **The training and the story.** A player *follows* the story when their track started and it is pinned
 (`FollowsStory`: `PlayerState.TrackedStoryId`). For them the open basic training holds nothing of the story back; for
-everyone else it does as before (`TrainingHoldsStory`). The readers:
+everyone else it does as before (`TrainingHoldsStory`). On the guided path it holds nothing back either (#4871): the project's steps give help unless
+another story is pinned, and the basic training is quiet while an order, a mission or a project runs. The readers:
 
 | Reader | While the story is followed |
 |---|---|
@@ -604,6 +609,14 @@ letting go, and the hand-out has a second group:
   (`StartBesideMission`; handed out after 30 s of silence from VEGA). It is let go with its chapter like any other. The chip
   shows the first running one in data order; the steps of the others keep their help and their evidence
   (`StepsBesideTheChip`) and speak when they are done.
+- **Orders of the guided path** (#4872, `GameServerGuidedPathStory.cs`): for a player whose setting is guided, the missions named as `order` in
+  `data/guided_path.json` (`m_tools`, `m_radar`, `m_jump`) are handed out by `StartPathOrder`, one at a time and beside the chapter's own mission,
+  and outlive their chapter (`StaysOpen`) until the Guardian is beaten. The *setting* decides, not whether the client knows the path: an
+  evening with an older client costs nobody their radar. Before the first step speaks VEGA has given the blueprint, so the texts have a guided
+  variant (`world:guided_path`). A gift closes the first step, therefore only the last one counts as "played", and a lead
+  followed by a gift pays no chapter bonus (`FollowedByGift`). An order that lapsed while the player went without the path comes back when they
+  return to it, except one they skipped themselves (`path:skipped:<mission>`) or whose goal they reached another way. The finale's chip gives way to an open
+  order only while the ship cannot jump there (`PathOrderLeadsToFinale`).
 - A mission in the last chapter is never let go anyway; `keep` changes nothing there (validator warning). In a player pack
   it is an error; on a mission that only stands in for one that is not kept, a warning.
 

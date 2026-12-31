@@ -55,10 +55,13 @@ connect it with the story.
   title, no chapter bonus. Steps that ask for exactly this blueprint close.
 - **Orders** (`m_tools`, `m_radar`, `m_jump`) do not lapse with the end of their chapter as long as the player's setting is
   guided. They stand first on the objective line, one at a time.
-- **Rewards** come once per player and section, and only when the order was *played*: its last step has its done key. A part
+- **Rewards** come once per player and section, and only when the order was *played*: its last step has its done key. Whoever had the drill or the
+  module already gets none, and neither does somebody who comes to the path later for what they did before (`PathBegins`). A part
   that does not fit into the backpack goes into the player's own ship hold, or waits. Nothing is dropped on the ground.
 - **Projects** start by themselves, one at a time, when nothing more important runs. One that cannot start yet waits and lets
-  the next one go first. After ten minutes without progress VEGA offers once to leave it for now.
+  the next one go first. After ten minutes of play without progress VEGA offers once to leave it for now. A project is behind the player
+  (`QuestPassed`, milestone `path:quest:<id>`) when it is done or skipped, when this world does not have it, or when its pack is switched off;
+  then its theme opens. The crystal workshop is made of jobs: the blueprint of the next job comes with the hand-in of the last one.
 - **The training** never holds up the story of a guided player for good: after an hour of play, or half an hour with 45
   knowledge, VEGA starts the story and the lessons stay open.
 
@@ -71,7 +74,7 @@ For free players the same tips changed too (#4864): a running step or accepted m
 `data/categories.json`, then silence. Before that VEGA named the first of 527 recipes that fitted.
 
 What is remembered: milestones `path:section:<id>`, `path:gift:<blueprint>`, `path:reward:<section>` (`:due` while it waits for
-room), `path:hint:switch`, `path:on`. Never with the prefix `vega:` or `story:`, because those are counted elsewhere.
+room), `path:quest:<id>`, `path:leave:<id>` (offered once), `path:skipped:<mission>`, `path:hint:switch`, `path:on`. Never with the prefix `vega:` or `story:`, because those are counted elsewhere.
 
 ### The projects
 
@@ -113,12 +116,12 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
 
 | Field | Content |
 | --- | --- |
-| `Available`, `Guided`, `Default` | for the switch in the Journal |
-| `Section` | number for "Comes in chapter 5" |
+| `Available`, `Guided`, `Chosen` | for the switch in the Journal; `Chosen` = the player has decided, not the world |
+| `Section` | id of the section; the client reads the chapter number for "Comes in chapter 5" from the path file |
 | `Orders` | first the step of the objective line, then the path order, the project, other running steps with a target |
 | `Orders[].Targets`, `Counts` | what is still to do, all of it; `Counts` in runs for `craft:`, in pieces for `item:` |
 | `Helpful`, `Earlier` | gear of this and of earlier sections as `research:` words |
-| `Themes` | the themes that are open |
+| `OpenThemes`, `QuestsThrough` | the themes that are open, the projects that are behind the player |
 
 ## What the client shows
 
