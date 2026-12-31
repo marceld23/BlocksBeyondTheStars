@@ -409,7 +409,7 @@ public sealed class QuestPackTests : IDisposable
             new StructureEditIntent { StructureId = station, X = x, Y = y, Z = 0, ItemKey = item });
 
         server.DeployStationCoreForTest("Pilot");
-        Assert.Equal((8, 1), (Holds(p, "metal_panel"), Holds(p, "door_hinge")));
+        Assert.Equal((10, 1), (Holds(p, "metal_panel"), Holds(p, "door_hinge")));
         string id = server.OwnedStationIdForTest("Pilot")!;
         for (int i = 1; i <= 11; i++)
         {

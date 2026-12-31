@@ -5290,7 +5290,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   a **reward** that helps with the next one.
 - **VEGA's projects** come one after the other between the story's tasks, each with its blueprints as a gift: a **bio lab**, a **ship of your
   own**, the **crystal workshop**, a **station**, the **matter forge** and **bionics**. No time for one? VEGA offers to leave it for
-  now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path.
+  now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path. The
+  crystal workshop stands in the Journal with VEGA's short courses.
 - **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
   which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
   takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.

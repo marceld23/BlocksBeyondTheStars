@@ -92,7 +92,7 @@
       "steps": [
         { "id": "station.1", "skippable": false, "objective": { "event": "station:core_deployed" }, "feasibleIf": [ "world:free_flight" ], "alternative": "station.1a",
           "alreadyDoneIf": [ "world:station_owned" ],
-          "onComplete": { "items": [ { "item": "metal_panel", "count": 8 }, { "item": "door_hinge", "count": 1 } ] },
+          "onComplete": { "items": [ { "item": "metal_panel", "count": 10 }, { "item": "door_hinge", "count": 1 } ] },
           "explain": { "startKey": "story.quests.station.1.start", "chipKey": "story.quests.station.1.chip", "hintKey": "story.quests.station.1.hint" } },
         { "id": "station.1a", "skippable": false, "objective": { "event": "base:founded" }, "alreadyDoneIf": [ "world:base_here" ],
           "explain": { "startKey": "story.quests.station.1a.start", "chipKey": "story.quests.station.1a.chip", "hintKey": "story.quests.station.1a.hint" } },
