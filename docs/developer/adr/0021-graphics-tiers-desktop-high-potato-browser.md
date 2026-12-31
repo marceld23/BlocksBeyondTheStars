@@ -60,8 +60,8 @@ client on High the graphics shall look as good as they can; on Potato the deskto
   tiers a shader variant, a pass or a byte of download.
 - **Medium has to run on weaker graphics cards** (2026-12-31, #4884): it is what a new desktop install starts on. What costs a lot and is
   hardly missed there is High's alone — depth of field in play, the blur of the soft distance, shadows beyond 50 m, extra samples per
-  pixel. The numbers a measurement moves are in one table (`Client.Core/GraphicsTierRules.cs`), Medium has a shader version without High's
-  parts, and on a slow card the game draws its 3D picture with fewer pixels
+  pixel. The numbers a measurement moves are in one table (`Client.Core/GraphicsTierRules.cs`), and on a slow card the game draws
+  its 3D picture with fewer pixels
   ([ADVANCED_GRAPHICS.md](../ADVANCED_GRAPHICS.md) § "One table for what a preset draws").
 - The Art Bible's rule 7 (preset-gated effects) and the strategy's small-hardware constraint stay; this ADR says which
   way the gating points: up for desktop High, down to a working floor for Potato and the browser.

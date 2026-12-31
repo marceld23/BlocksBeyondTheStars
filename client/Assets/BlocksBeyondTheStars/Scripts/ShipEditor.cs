@@ -122,7 +122,7 @@ namespace BlocksBeyondTheStars.Client
             _palette = BuildPalette();
             ResetMeta();
 
-            _cam = EditorSceneKit.CreateEditorCamera(transform, 800f);
+            _cam = EditorSceneKit.CreateEditorCamera(transform, 800f, Shell != null ? Shell.Settings : null);
             _yaw = 0f;
 
             _view = new EditorVoxelChunkView(transform);

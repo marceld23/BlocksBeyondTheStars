@@ -106,7 +106,7 @@ namespace BlocksBeyondTheStars.Client
             _key = EditorMode == Mode.Station ? "my_station" : "my_settlement";
             _name = L(EditorMode == Mode.Station ? "ui.ed.default.station" : "ui.ed.default.settlement");
 
-            _cam = EditorSceneKit.CreateEditorCamera(transform, 1600f);
+            _cam = EditorSceneKit.CreateEditorCamera(transform, 1600f, Shell != null ? Shell.Settings : null);
             EditorSceneKit.Frame(_cam.transform, ref _pitch, _yaw, _design.Keys, MaxW, MaxL); // opening view (#1390)
 
             _view = new EditorVoxelChunkView(transform);

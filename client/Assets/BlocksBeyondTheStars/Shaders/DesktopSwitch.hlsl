@@ -29,13 +29,4 @@
 #define BBTS_FINE_SWITCH(type, name) type name
 #endif
 
-// The same for a global that only High ever sets (#4886). Medium draws the blocks, the water and the models with a version of its own
-// (BBTS_MIDDLE_BLOCKS, a keyword of BlockAtlas, BlockAtlasTransparent and LitColor): High's without what only High shows.
-// Only for a global that is 0 on Medium at all times: one that is merely smaller there would lose its value without a word.
-#if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU) || defined(BBTS_PLAIN_BLOCKS) || defined(BBTS_MIDDLE_BLOCKS)
-#define BBTS_HIGH_SWITCH(type, name) static const type name = (type)0
-#else
-#define BBTS_HIGH_SWITCH(type, name) type name
-#endif
-
 #endif

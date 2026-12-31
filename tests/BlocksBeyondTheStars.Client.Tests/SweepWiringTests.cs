@@ -66,7 +66,7 @@ public sealed class SweepWiringTests
         foreach (var (gate, part) in new[]
         {
             ("if (samples > 1)", "msaa"), ("if (GameLook.FocusBlur)", "dof"), ("if (sky != null && sky.DistanceSoftEnabled)", "softdist"),
-            ("if (FxKit.Preset == QualityPreset.Medium)", "middleblocks"),
+            ("if (FxKit.Preset == QualityPreset.Medium)", "fineblocks"),
         })
         {
             int at = parts.IndexOf(gate, StringComparison.Ordinal);
@@ -76,7 +76,6 @@ public sealed class SweepWiringTests
 
         Assert.Contains("urp.upscalingFilter = on ? filter : UpscalingFilterSelection.FSR;", parts);
         Assert.Contains("yield return (\"smaa\", on => cam.antialiasing = on ? smoothing : AntialiasingMode.None);", parts);
-        Assert.Contains("case \"middleblocks\": MiddleBlocksOff = true; return true;", Script("LookProbe.cs"));
     }
 
     /// <summary>A part that brings the camera's look back must not undo the run's own <c>msaa=</c> or <c>shadowdist=</c>, which the look
@@ -119,6 +118,16 @@ public sealed class SweepWiringTests
         int set = probe.IndexOf("(shell.Settings.WindowedWidth, shell.Settings.WindowedHeight) = size.Value;", StringComparison.Ordinal);
         Assert.InRange(kept, probe.IndexOf("_vdOverride > 0 || size != null)", StringComparison.Ordinal), set);
         Assert.InRange(set, kept, probe.IndexOf("shell.Settings.Apply();", StringComparison.Ordinal));
+    }
+
+    /// <summary>#4888: the switch was cut to 8 without a word while the settings go to 16, so a run asked for 12 chunks measured 8.</summary>
+    [Fact]
+    public void TheViewDistance_GoesAsFarAsTheSettings()
+    {
+        string probe = Script("PerfProbe.cs");
+        Assert.Contains("vd = Mathf.Clamp(v, 1, 16);", probe);
+        Assert.Contains("S.ViewDistanceChunks = Mathf.Clamp(S.ViewDistanceChunks + 1, 1, 16);", Script("UiSettings.Graphics.cs"));
+        Assert.Contains("vd = Mathf.Clamp(qv, 1, 8);", probe); // the browser's query
     }
 
     /// <summary>A place given with <c>-perfAt</c> is the one the sweep stands at, and the view stays on it.</summary>

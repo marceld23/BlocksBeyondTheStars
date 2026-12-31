@@ -1345,7 +1345,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The active gameplay camera's URP data, set by <see cref="WorldRig"/> so graphics changes made in
-        /// the pause menu push live (SMAA + the SSAO-renderer choice). Null in the main menu (no world camera yet);
+        /// the pause menu push live (SMAA + the SSAO-renderer choice). Null in the main menu (<c>LiveCameraData</c>);
         /// the camera reads the settings on creation, so menu changes still apply on entry. Static (not serialized).</summary>
         public static UniversalAdditionalCameraData ActiveCameraData
         {
@@ -1403,11 +1403,11 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>Pushes the per-camera look settings to the gameplay camera: post-processing on (the global
+        /// <summary>Pushes the per-camera look settings to the gameplay or the menu's camera: post-processing on (the global
         /// Volume — bloom/tonemap/grade — and SMAA both need it), SMAA from <see cref="Smaa"/> (Medium+), and the
         /// renderer choice — index 0 = full-res SSAO (High), index 2 = half-res SSAO (Medium), index 1 = SSAO-free
         /// (Potato/Low). SSAO was the measured Low→Medium frame-time cliff (#374).</summary>
-        public void ApplyCameraLook() => ApplyCameraLook(ActiveCameraData);
+        public void ApplyCameraLook() => ApplyCameraLook(LiveCameraData);
 
         /// <summary>The URP renderer the preset selects. The index carries the SSAO cost tier: 0 = full-resolution SSAO
         /// (High), 2 = half-resolution SSAO (Medium — Downsample renderer), 1 = SSAO-free (Potato/Low). Measured (#374):
@@ -1426,7 +1426,7 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="ActiveCameraData"/> is ever assigned (#1421).</summary>
         public void ApplyCameraLook(UniversalAdditionalCameraData cd)
         {
-            ApplyTierNumbers(); // before the way out: the SMAA switch of the main menu comes here without a camera
+            ApplyTierNumbers(); // before the way out: the SMAA switch may come here without a camera
             if (cd == null)
             {
                 return;

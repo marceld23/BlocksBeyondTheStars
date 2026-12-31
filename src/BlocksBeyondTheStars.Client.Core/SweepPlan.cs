@@ -23,7 +23,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Where Medium's time goes, each part alone: savings overlap, so they do not add up. <c>msaa</c> is a part only for a player
         /// without SMAA (<see cref="GraphicsTierRules.MsaaSamples"/>); otherwise the sweep skips it.</summary>
-        public const string MediumList = "msaa,smaa,nearshadows,surfaceforms,crowns,crownmid,middleblocks,fineblocks,ssao,halfpixels";
+        public const string MediumList = "msaa,smaa,nearshadows,surfaceforms,crowns,crownmid,fineblocks,ssao,halfpixels";
 
         public const int MaxRounds = 5;
 

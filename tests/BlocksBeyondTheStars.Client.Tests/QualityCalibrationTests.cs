@@ -79,16 +79,16 @@ public sealed class QualityCalibrationTests
     [Theory]
     [InlineData(4.9f, QualityCalibration.High)]
     [InlineData(5.0f, QualityCalibration.Medium)] // High would need 13.5 ms here, past the 13.3 ms a step up may fill
-    [InlineData(9.1f, QualityCalibration.Medium)] // the reference laptop standing still, before #4885
-    [InlineData(16.2f, QualityCalibration.Medium)] // and walking
+    [InlineData(6.5f, QualityCalibration.Medium)] // the reference laptop standing still
+    [InlineData(8.06f, QualityCalibration.Medium)] // and walking
     public void StartStep_CountsHighAsDearAsItWasMeasured(float mediumGpuP90, int expected)
     {
         Assert.Equal(expected, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(Stats(16.7f, 18f, mediumGpuP90)), Gpu, string.Empty));
 
-        // PerfProbe 2026-12-25, GPU p90 in the same three spots (ADVANCED_GRAPHICS.md), against the Medium before #4885. High kept its
-        // cost and Medium became cheaper, by a quarter at the very most: the factor lies above these ratios, but not far.
-        float[] ratios = { 18.6f / 9.08f, 32.78f / 16.21f, 33.2f / 14.45f };
-        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Max(), ratios.Max() / 0.75f);
+        // PerfProbe 2026-12-31, GPU p90 of High and Medium standing, walking and outdoors (ADVANCED_GRAPHICS.md). The factor lies at the
+        // top end, where the walk is, and not far above it: every tenth more keeps High from cards that could draw it.
+        float[] ratios = { 14.91f / 6.50f, 21.61f / 8.06f, 22.42f / 9.75f };
+        Assert.InRange(QualityCalibration.HighGpuCostFactor, ratios.Max(), ratios.Max() * 1.05f);
     }
 
     [Fact]
@@ -201,8 +201,44 @@ public sealed class QualityCalibrationTests
     [Fact]
     public void WithoutAGpuTime_TheMedianDecides()
     {
-        Assert.True(QualityCalibration.MediumScale(World(Stats(34f, 40f)), 1f, Gpu) < 1f);
+        Assert.True(QualityCalibration.MediumScale(World(Stats(36f, 40f)), 1f, Gpu) < 1f);
         Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(33f, 60f)), 1f, Gpu)); // 30 fps, held by VSync
+        Assert.Equal(1f, QualityCalibration.MediumScale(World(Stats(33.4f, 34f)), 1f, Gpu)); // or by the player's own limit
+    }
+
+    /// <summary>VSync shows 60, 30 or 20 fps, whatever the card really needs. A step up on that number would fall back at the next start,
+    /// and again and again: without a GPU time the scale only goes down.</summary>
+    [Fact]
+    public void WithoutAGpuTime_TheScaleNeverSwings()
+    {
+        const float refresh = 1000f / 60f;
+        Assert.Equal(0.65f, QualityCalibration.MediumScale(World(Stats(refresh, 18f), scale: 0.65f), 0.65f, Gpu));
+        for (float whole = 5f; whole <= 80f; whole += 0.5f)
+        {
+            float scale = 1f;
+            for (int start = 0; start < 12; start++)
+            {
+                float needs = whole * (0.35f + (0.65f * scale * scale));
+                float shown = refresh * (float)System.Math.Ceiling(needs / refresh);
+                float next = QualityCalibration.MediumScale(World(Stats(shown, shown * 1.1f), scale: scale), scale, Gpu);
+                Assert.True(next <= scale, $"{whole} ms: {scale} -> {next}");
+                scale = next;
+            }
+        }
+    }
+
+    /// <summary>The first start after the update finds a measurement of the Medium before #4885, which cost more. It must
+    /// not make the picture softer; whether the machine is slow, the next measurement says.</summary>
+    [Fact]
+    public void AMeasurementOfTheMediumBefore_DoesNotShrinkTheNewOne()
+    {
+        var slow = Stats(28f, 32f, gpuP90: 27f);
+        var old = World(slow, scale: 0f); // what a settings file without the field gives
+        Assert.False(old.ScaleKnown);
+        Assert.Equal(1f, QualityCalibration.MediumScale(old, 1f, Gpu));
+        Assert.True(QualityCalibration.MediumScale(World(slow), 1f, Gpu) < 1f);
+        Assert.Equal(QualityCalibration.High,
+            QualityCalibration.StartStep(QualityCalibration.Medium, true, World(Stats(16.7f, 18f, gpuP90: 3f), scale: 0f), Gpu, string.Empty)); // High as before
     }
 
     /// <summary>A frame that waits for the processor gains nothing from fewer pixels, and it must not look like room for more either.</summary>
@@ -263,7 +299,7 @@ public sealed class QualityCalibrationTests
         Assert.Equal(QualityCalibration.Medium, QualityCalibration.StartStep(QualityCalibration.Medium, true, World(fast, scale: 0.85f), Gpu, string.Empty));
     }
 
-    /// <summary>A record from a settings file of an older version, or an empty one, was drawn with all pixels.</summary>
+    /// <summary>A record from a settings file of an older version, or an empty one, was drawn with all pixels, as far as High is asked.</summary>
     [Fact]
     public void ARecordWithoutAScale_IsTheWholePicture()
     {

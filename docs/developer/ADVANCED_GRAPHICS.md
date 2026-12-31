@@ -465,22 +465,28 @@ from `FrameTimingManager` (`GpuFrameTime`; Player Settings → Frame Timing Stat
 or an API without timer queries — the VSync-capped wall-clock p90 has to stay under 18 ms. A software renderer
 (Microsoft Basic Render Driver, llvmpipe, softpipe, SwiftShader) and a laptop on battery never step up.
 
-**The High cost factor** (`QualityCalibration.HighGpuCostFactor = 2.2`, #3283). PerfProbe on 2026-12-25, reference
-laptop (Ryzen 9 PRO 7940HS, RTX 2000 Ada Laptop GPU, Direct3D 12), seed 424242, 1600 × 900, view distance 12, VSync off,
-both presets with the same build and one after the other:
+**The High cost factor** (`QualityCalibration.HighGpuCostFactor = 2.7`, #3283, #4887). PerfProbe on 2026-12-31, reference
+laptop (Ryzen 9 PRO 7940HS, RTX 2000 Ada Laptop GPU, Direct3D 12), seed 424242, 1600 × 900, view distance 8, a quiet
+machine, both presets with the same build:
 
 | GPU p50 / p90 | idle | walk | open ground (`-perfOutdoor`) |
 |---|---|---|---|
-| Medium | 9.0 / 9.1 ms | 12.5 / 16.2 ms | 14.2 / 14.5 ms |
-| High | 18.3 / 18.6 ms | 27.0 / 32.8 ms | 32.7 / 33.2 ms |
-| High ÷ Medium (p90) | 2.05 | 2.02 | 2.30 |
+| Medium | 6.26 / 6.50 ms | 6.71 / 8.06 ms | 9.46 / 9.75 ms |
+| High | 14.45 / 14.91 ms | 16.59 / 21.61 ms | 21.80 / 22.42 ms |
+| High ÷ Medium (p90) | 2.29 | 2.68 | 2.30 |
 
-The factor is the middle of these ratios; the runs of the build before the second look round read 2.2–2.4. With it a step
-up needs a GPU p90 of at most 6.1 ms in the world sample at Medium (6.7 ms with the old 2.0). The reference laptop reads
-9–16 ms there and stays on Medium; a GPU about two and a half times as fast gets High. Only this step uses the factor: the
-menu's step to Medium compares with 1.0, and the browser has no GPU time and does not offer High. The world
-sample is kept with the GPU's name but without the version of the game that took it, so the first start after an update
-that made Medium dearer still judges by the cheaper sample.
+The factor lies at the top end of these ratios, because walking is what the world sample mostly sees. With it a step up needs
+a GPU p90 of at most 4.9 ms in the world sample at Medium. The reference laptop reads 6.5–9.8 ms there and stays on Medium; a
+GPU about 1.7 times as fast gets High. (This build still had the shader version that was dropped afterwards, see the section on
+the lighter Medium. It saved 0.3 ms on this card, so without it the ratios are a little lower and the factor keeps a margin.)
+Only this step uses the factor: the menu's step to Medium compares with 1.0, and the browser has no GPU time and does not offer
+High. The world sample is kept with the GPU's name but without the version of the game that took it, so the first start after an
+update that made Medium dearer still judges by the cheaper sample.
+
+*Before the lighter Medium* (2026-12-25, the same laptop, seed and window) the GPU p90 was 9.1 / 16.2 / 14.5 ms on Medium and
+18.6 / 32.8 / 33.2 ms on High (idle / walk / open ground), 2.05, 2.02 and 2.30 times as much, and the factor was 2.2. ⚠ That run
+was noted with view distance 12, but until 2026-12-31 the probe cut `-perfVd` down to 8 without a word. Whether it saw 8 or 12
+chunks is not known, so do not compare its times with the table above.
 
 *The first measurement, which gave 2.0:* PerfProbe on 2026-11-06, the same laptop and seed, view distance 8, 30 s idle +
 30 s walk, quiet machine. ⚠ Until #3954 (2026-11-23) the probe did not skip the prologue cinematic, which has held the
@@ -505,14 +511,24 @@ PerfProbe (`-perfProbe -perfPreset <name>`) writes the GPU p50/p90 next to the w
 
 **What Medium could save** is measured with `-perfOutdoor 15 -perfSweep medium -perfSweepRounds 3`; the list of its parts is in
 [CLIENT_TESTING.md](CLIENT_TESTING.md). These are switches of the probe; the preset itself is unchanged. `fineblocks` (the short shaders
-of Low) is an upper limit, it takes the whole finer look away. A part switched off this way still pays for its place in the shader,
-so leaving it out at compile time would save somewhat more.
+of Low) is an upper limit, it takes the whole finer look away.
 
 ### One table for what a preset draws, and a lighter Medium (#4884–#4888)
 
 Medium is what a new desktop install starts on, so it has to run on weaker graphics cards too. On a Radeon 780M (a processor's
 built-in graphics, 1920 × 1080, view distance 8) it did not: about 50 ms of GPU time a frame, 20 fps, where Low needs 17 ms. Medium got
-lighter in three steps; **High, Low, Potato and the browser draw what they drew before.**
+lighter in two steps; **High, Low, Potato and the browser draw what they drew before.**
+
+Measured on that card on 2026-12-31, both Mediums under the same conditions: PerfProbe, seed 424242, 1920 × 1080, view distance 8, a quiet machine,
+the whole 3D resolution. "Now" is the build with this change, still with the shader version that was dropped afterwards (see below):
+
+| GPU p50 / p90, Radeon 780M | idle | walk | open ground |
+|---|---|---|---|
+| Medium before | 34.8 / 41.0 ms | 53.2 / 81.1 ms | 48.3 / 50.4 ms |
+| Medium now | 25.1 / 27.3 ms | 29.7 / 36.8 ms | 31.9 / 35.0 ms |
+
+What is left there, from a sweep of that build (three rounds, outdoors): the near crowns cost 7.6 ms, their tufts 1.0 ms, and 75 % of the 3D
+resolution (step 2) saves another 7.8 ms, where the prediction below says 8.1 ms.
 
 **1. The numbers** that a measurement moves are one Unity-free table, `GraphicsTierRules` in Client.Core: change them there and nowhere
 else (`GraphicsTierRulesTests` pins the other presets).
@@ -528,21 +544,27 @@ else (`GraphicsTierRulesTests` pins the other presets).
 | all balls of light together | 4 screens | 2.5 screens | 8 screens |
 
 The samples and the reach are applied by one helper for `Apply()` and `ApplyCameraLook()`: the SMAA row of the settings calls only
-the second, and nobody may be left without any edge smoothing.
+the second, and nobody may be left without any edge smoothing. The samples belong to the pipeline, SMAA to each camera. So on Medium
+a camera that draws to the screen has no smoothing unless it is given SMAA: `ApplyCameraLook()` does it for the world's camera, in
+the main menu for the backdrop's; the build editors take nothing of the preset's look but the smoothing (`SmoothEdges`, which leaves High's four
+samples alone). `GraphicsTierRulesTests` lists every script that makes a camera. One that draws into a texture has the texture's samples.
 
-**2. A shader version of its own** (`BBTS_MIDDLE_BLOCKS` in `BlockAtlas`, `BlockAtlasTransparent` and `LitColor`). Medium used to draw with
-High's shaders and zeros in the globals of High's parts; behind a branch that never runs they still kept their registers. A
-global that only High ever sets is declared with `BBTS_HIGH_SWITCH` (`DesktopSwitch.hlsl`): a constant 0 in every other version. ⚠ Only for
-one that is 0 on Medium at all times — one that is merely smaller there would lose its value without a word. `GameLook.Near.cs` turns on
-this version, `BBTS_PLAIN_BLOCKS` (Low and Potato) or neither (High), `ShaderPrewarm` warms the one the preset draws with, and
-`PlainBlocksShaderStripper` keeps the browser and the traced light free of it.
+**Not a step: a shader version of its own.** Medium draws with High's shaders and zeros in the globals of High's parts; a version of the
+blocks, the water and the models without those parts was built and measured on 2026-12-31 (three rounds outdoors, view distance 8), and it
+made the picture 0.30 ms *slower* on the Radeon 780M (0.08 to 0.46 ms; 1920 × 1080) and 0.31 ms faster on the RTX 2000 Ada (0.27 to 0.34 ms;
+1600 × 900). It was dropped (#4886), because the card it was meant for gained nothing and it cost a keyword, more shader variants
+and a rule for every new switch of High.
 
-**3. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
+**2. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
 measurement on Medium on the same graphics card, and only while the game chose the preset and the player left the *3D resolution* alone:
 
-- GPU p90 over 25 ms (without a GPU time: a median over 33.3 ms) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,
+- GPU p90 over 25 ms (without a GPU time: a median over 35 ms, so a frame rate held at 30 is not slow) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,
   else 65 %. The prediction is `gpu × (0.42 + 0.58 × pixels)`: on the 780M half the pixels saved 14.1 of 48.9 ms.
-- Later one step up again when that is predicted at 20 ms or less, so it does not swing.
+- Later one step up again when that is predicted at 20 ms or less, so it does not swing. Without a GPU time never: VSync holds the
+  median at the display's rate, which says nothing about the room there is. Such a machine stays where a slow measurement put it
+  until the player moves the row.
+- A measurement from before the lighter Medium has no scale in the settings file (`AutoWorldScale` 0) and changes nothing: that Medium
+  cost more. The first world after the update measures anew.
 - A slow frame with a GPU p90 under 20 ms is the processor's, and fewer pixels would not help.
 - The interface always keeps the screen's resolution. FSR sharpens the picture. The settings row shows "100 % (automatic: 75 %)"; the first
   step there, or any preset picked by hand, ends the automatic for good or until Medium is automatic again. A measurement with fewer

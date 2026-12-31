@@ -18,8 +18,7 @@ namespace BlocksBeyondTheStars.Client
     /// <para>#3261: the desktop loading screen now warms the same collection a few variants per frame while it waits
     /// for the bundled server (<see cref="WarmUpSome"/>); <see cref="WarmUp"/> in GameBootstrap then only finishes what
     /// is left — usually nothing. Caveat unchanged: on DX12/Vulkan a variant warm-up is not a full pipeline warm-up.
-    /// Low and Potato warm Medium's versions next to their short ones on purpose, so a step up to Medium costs no hitch. High's are
-    /// warmed on High alone (#4886); a step up to it by hand compiled its traced versions in play before that as well.</para>
+    /// Low and Potato warm the full versions next to their short ones on purpose, so a step up to Medium costs no hitch.</para>
     /// <para>#4622: in a WebGL 2 tab one variant of a world shader takes the browser and its driver seconds to translate, so
     /// there the set holds only what the browser's presets can draw with (<see cref="WebGl2"/>), and the loading screen
     /// warms it one variant per frame.</para>
@@ -230,12 +229,10 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                bool middle = DrawsMiddleVersion(name);
                 foreach (var fog in Fogs)
                     foreach (var shadow in Shadows)
                     {
                         keywords.Clear();
-                        if (middle) keywords.Add(GameLook.MiddleBlocksKeyword);
                         if (fog != null) keywords.Add(fog);
                         keywords.AddRange(shadow);
                         if (TryAdd(collection, shader, PassType.ScriptableRenderPipeline, keywords.ToArray()))
@@ -323,11 +320,6 @@ namespace BlocksBeyondTheStars.Client
 
             return added;
         }
-
-        /// <summary>Whether a shader is warmed in Medium's version (<see cref="GameLook.MiddleBlocksKeyword"/>) instead of High's: on every
-        /// preset below High of a desktop client. The three shaders that have it are those of <see cref="PlainShaders"/>.</summary>
-        private static bool DrawsMiddleVersion(string shader)
-            => HighDetails.DesktopClass && FxKit.Preset < QualityPreset.High && !LookProbe.MiddleBlocksOff && System.Array.IndexOf(PlainShaders, shader) >= 0;
 
         /// <summary>Adds the shadow × soft-shadow variants of the short version of <see cref="PlainShaders"/>, only where the world is
         /// drawn with it (<see cref="GameLook.PlainBlocks"/>).</summary>

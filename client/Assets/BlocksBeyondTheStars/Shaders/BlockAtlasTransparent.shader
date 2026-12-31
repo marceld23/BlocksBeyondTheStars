@@ -32,7 +32,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             // Low and Potato take the short version, as the blocks do (DesktopSwitch.hlsl).
-            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS BBTS_MIDDLE_BLOCKS
+            #pragma multi_compile_fragment _ BBTS_PLAIN_BLOCKS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             // Scene depth (enabled by the URP asset's depth texture, Phase 0) — lets water read its own column
@@ -186,7 +186,7 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
 
             // The room the eye is in (RoomReflections.cs, High only): see BlockAtlas.shader.
             TEXTURECUBE(_Sc_RoomCube); SAMPLER(sampler_Sc_RoomCube);
-            BBTS_HIGH_SWITCH(float4, _Sc_RoomProbe);
+            BBTS_FINE_SWITCH(float4, _Sc_RoomProbe);
             float4 _Sc_RoomMin;
             float4 _Sc_RoomMax;
 
@@ -937,9 +937,6 @@ Shader "BlocksBeyondTheStars/BlockAtlasTransparent"
                     }
                     #endif
                     steps = dive ? 0 : steps;
-                    #ifdef BBTS_MIDDLE_BLOCKS
-                    steps = shoreSeen * mirror > 0.004 ? steps : 0; // on a lake too no image is searched for where it counts for nothing
-                    #endif
                     float3 sp = i.wp;
                     float3 spBefore = i.wp;
                     float stepLen = 0.5;

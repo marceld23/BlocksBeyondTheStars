@@ -44,7 +44,7 @@ Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-gi
 - ✅ **VEGA's projects, for everybody (#4876–#4881).** Five side stories in the Journal lead step by step to a bio lab, a ship of one's own, a station, the matter forge and bionics, and
   give the blueprints on the way (`data/stories/quests`). A step of a side pack can give blueprints and items; what does not fit waits. Also new for everybody: a refused ship says why, and
   blocks and doors set on a station from outside count for "build something".
-- 🚧 **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, a shader version without High's parts, and on a slow graphics card fewer 3D pixels from the next start on.
+- 🚧 **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, and on a slow graphics card fewer 3D pixels from the next start on. (A shader version of its own was measured and dropped.)
   High, Low, Potato and the browser stay as they are.
 
 ---

@@ -158,8 +158,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The editor's own camera under <paramref name="parent"/>: solid deep-space backdrop, the given
-        /// far clip, and the scene's audio listener.</summary>
-        public static Camera CreateEditorCamera(Transform parent, float farClip)
+        /// far clip, the edge smoothing of <paramref name="settings"/>, and the scene's audio listener.</summary>
+        public static Camera CreateEditorCamera(Transform parent, float farClip, ClientSettings settings)
         {
             var camGo = new GameObject("EditorCamera");
             camGo.transform.SetParent(parent, false);
@@ -167,6 +167,7 @@ namespace BlocksBeyondTheStars.Client
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.02f, 0.03f, 0.06f);
             cam.farClipPlane = farClip;
+            settings?.SmoothEdges(cam);
             camGo.AddComponent<AudioListener>();
             return cam;
         }
