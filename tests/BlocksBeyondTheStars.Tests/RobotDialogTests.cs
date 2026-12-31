@@ -112,10 +112,16 @@ public sealed class RobotDialogTests : IDisposable
     }
 
     private static void Talk(SvGameServer server, PlayerSession who)
-        => server.HandlePayloadForTest(who.ConnectionId, NetCodec.Encode(new TalkToCompanionIntent { CompanionId = who.State.TamedCreatures.Single().Id }));
+    {
+        who.Throttles.MsgBudget = 60.0; // a test sends faster than a hand: keep the flood gate open
+        server.HandlePayloadForTest(who.ConnectionId, NetCodec.Encode(new TalkToCompanionIntent { CompanionId = who.State.TamedCreatures.Single().Id }));
+    }
 
     private static void Choose(SvGameServer server, PlayerSession who, int index)
-        => server.HandlePayloadForTest(who.ConnectionId, NetCodec.Encode(new NpcDialogChoiceIntent { ChoiceIndex = index, NpcId = NpcDialogState.RobotNpcId }));
+    {
+        who.Throttles.MsgBudget = 60.0;
+        server.HandlePayloadForTest(who.ConnectionId, NetCodec.Encode(new NpcDialogChoiceIntent { ChoiceIndex = index, NpcId = NpcDialogState.RobotNpcId }));
+    }
 
     private static List<NpcDialogState> Panels(RecordingTransport t, PlayerSession who)
         => t.Sent.Where(x => x.Conn == who.ConnectionId).Select(x => x.Msg).OfType<NpcDialogState>().ToList();

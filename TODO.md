@@ -32,6 +32,8 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 - ✅ The store's deploy tool is pinned to `0a4b6ca` (before: `71e6e7c`, June 2026) in `release.yml`, `glitch-only.yml` and `scripts/publish-glitch-webgl.ps1`.
   The upload of v2026.12.31 failed eleven times in a row with HTTP 500 at its first call; the older tool does not declare that it can upload to Azure storage,
   which the store's own tool does since 2026-12-08. A local mock server that insists on it gives the old tool the same error and accepts the new one.
+- ✅ A test that failed only on a fast runner (`RobotDialogTests`, #4854): it sent 64 messages from a start budget of 60 and counted on the clock for the rest. It keeps the
+  flood gate open now, like the other tests that send faster than a hand. With the refill switched off it was the only one of 2075 tests that send raw messages.
 - ⏳ Open: the proof against the real store. v2026.12.31 still has to get there (dispatch `glitch-only.yml` with this version after the merge); until then 2026.12.30 stays playable there.
 
 ---
