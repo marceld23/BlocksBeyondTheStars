@@ -199,10 +199,12 @@ What a run reports (#4044), besides the frame times, the GPU time and the main a
 - **The screen** — resolution, refresh rate, render scale, MSAA and the rendering threading mode, without which a GPU
   time says little. The reference laptop renders 3840 × 2400; a 1080p display has less than a quarter of those pixels.
 
-Two switches make the runs of different machines comparable:
+Three switches make the runs of different machines comparable:
 
 - `-perfSize 1920x1080` opens the run's window with that many pixels (`ProbeWindow`; at most as large as the display). Without it the size comes
   from the player's settings file; the game ignores Unity's `-screen-width`. The settings file is put back at the end of the run.
+- `-perfVd <1-16>` sets the view distance in chunks (a browser run's `perfVd=` ends at 8). Until 2026-12-31 the desktop switch ended at 8 too and
+  said nothing, so an older run noted with more may have been taken at 8.
 - `-force-device-index 1` is Unity's own switch and starts the game on the second graphics card of a computer that has two (0 is the first
   one). So a laptop can also measure what its built-in graphics can do. The log names the card in its `[Graphics]` line; check it before
   you trust a number.

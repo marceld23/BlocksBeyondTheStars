@@ -113,7 +113,7 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else if (string.Equals(a, "-perfVd", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[i + 1], out var v))
                 {
-                    vd = Mathf.Clamp(v, 1, 8);
+                    vd = Mathf.Clamp(v, 1, 16); // as far as the settings row goes; a browser tab below stays at 8
                 }
                 else if (string.Equals(a, "-perfOut", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
