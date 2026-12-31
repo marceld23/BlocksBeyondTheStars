@@ -96,7 +96,7 @@
   "story.vega.m.archive.1.done": "Der Service wollte sein Wissen weitergeben. Jetzt ist es bei uns angekommen.",
   "story.vega.m.tools.title": "Besseres Werkzeug",
   "story.vega.m.tools.1.start": "Titan ist zu hart für unseren Bohrer, und ein besserer Bohrer braucht Titanplatten. Die Handelskonsole im Schiff verkauft Titan, und manche Aufträge von der Auftragstafel einer Siedlung bringen dir Platten ein. Besorgen wir uns die erste.",
-  "story.vega.m.tools.1.start_guided": "Titan ist zu hart für unseren Bohrer. Ich habe noch den Bauplan für einen besseren, er gehört jetzt dir. Dafür brauchen wir Titanplatten. Die Handelskonsole im Schiff verkauft Titan, und manche Aufträge von der Auftragstafel einer Siedlung bringen Platten ein.",
+  "story.vega.m.tools.1.start_guided": "Titan ist zu hart für unseren Bohrer. Der Bauplan für einen besseren gehört jetzt dir. Er braucht Titanplatten: Die Handelskonsole im Schiff verkauft Titan, und manche Aufträge von der Auftragstafel einer Siedlung bringen Platten ein.",
   "story.vega.m.tools.1.obj": "Besorg dir eine Titanplatte",
   "story.vega.m.tools.1.hint": "Im All zeigt dir der Schiffsscanner (letzter Platz), was in einem Asteroiden steckt. Such einen mit Titanerz und zerleg ihn mit dem Laser. Auf einer Welt macht die Schmiede aus dem Erz Platten. An Bord kann das ein Raffinerie-Modul.",
   "story.vega.m.tools.2.start": "Aus Titanplatten können wir einen besseren Bohrer bauen. Erforsche den Titanbohrer am Cockpit: Menü ({key:UiMenu}), Reiter Baupläne. Dann bau ihn an einer Werkbank oder in der Werkstatt im Schiff.",
