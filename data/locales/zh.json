@@ -4712,7 +4712,7 @@
   "ui.station.block.workbench": "工作台 — 制作：菜单 ({key:UiMenu}) → 制作",
   "ui.station.block.forge": "熔炉 — 提炼配方：菜单 ({key:UiMenu}) → 制作",
   "ui.station.block.detoxifier": "解毒器 — 解毒配方：菜单 ({key:UiMenu}) → 制作",
-  "ui.station.block.matter_forge": "物质熔炉",
+  "ui.station.block.matter_forge": "物质熔炉 — 变换配方：菜单 ({key:UiMenu}) → 制作",
   "ui.station.block.algae_tank": "藻类罐 — 藻类口粮：菜单 ({key:UiMenu}) → 制作",
   "ui.station.block.campfire": "篝火 — 篝火配方：菜单 ({key:UiMenu}) → 制作",
   "ui.station.block.stove": "灶台 —篝火配方：菜单（{key:UiMenu}）→ 制作",
