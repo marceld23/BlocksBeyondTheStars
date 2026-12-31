@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — 🚧 2026-12-31 (branch `feat/guided-path`; server + Shared + Client.Core + client + shaders + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
+### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — ✅ 2026-12-31 (PR #4889; server + Shared + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-give-never-lock.md). How: [GUIDED_PATH.md](docs/developer/GUIDED_PATH.md).
 
@@ -44,8 +44,11 @@ Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-gi
 - ✅ **VEGA's projects, for everybody (#4876–#4881).** Five side stories in the Journal lead step by step to a bio lab, a ship of one's own, a station, the matter forge and bionics, and
   give the blueprints on the way (`data/stories/quests`). A step of a side pack can give blueprints and items; what does not fit waits. Also new for everybody: a refused ship says why, and
   blocks and doors set on a station from outside count for "build something".
-- 🚧 **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, and on a slow graphics card fewer 3D pixels from the next start on. (A shader version of its own was measured and dropped.)
-  High, Low, Potato and the browser stay as they are.
+- ✅ **A lighter Medium (#4884–#4888).** One table for the numbers of a preset, and on a slow graphics card fewer 3D pixels from the next start on. Measured on a Radeon 780M (1920 × 1080, view distance 8):
+  outdoors 48.3 → 31.9 ms of GPU time a frame, and another 7.8 ms less at a 3D resolution of 75 %. High, Low, Potato and the browser stay as they are. A shader version of its own was built, measured and dropped.
+- ⬜ **A play test with real beginners:** does the first hour answer "what do I build now?" (GUIDED_PATH.md).
+- ⬜ **A look by eye:** the My path pages, the card on the screen, the badges; Medium in motion (edges without multisampling, the end of the shadows at 50 m, leaf clusters to tufts at 12–18 m).
+- ⬜ **Small leftover:** two tasks that run side by side and need the same material each count the same pieces.
 
 ---
 ### 🔒 AI backend without orjson — Dependabot alerts #58–#60 (critical, high, medium) — 2026-12-31 (lock file only)
