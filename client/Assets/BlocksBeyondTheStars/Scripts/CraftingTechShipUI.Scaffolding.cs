@@ -65,9 +65,9 @@ namespace BlocksBeyondTheStars.Client
             UiKit.AddText(card.transform, tx, 44, cw - tx - 16, 28, status, 18, statusCol, TextAnchor.MiddleLeft);
 
             // Freshly crafted / freshly unlocked → the card pulses for a moment (celebration juice).
-            if (!string.IsNullOrEmpty(contentKey) && contentKey == _celebrateKey && Time.unscaledTime < _celebrateUntil)
+            if (Celebration.Celebrates(contentKey))
             {
-                card.gameObject.AddComponent<CardPulse>().Until = _celebrateUntil;
+                card.gameObject.AddComponent<CardPulse>().Until = Celebration.Until;
             }
         }
 
