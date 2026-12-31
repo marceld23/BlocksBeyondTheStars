@@ -28,7 +28,7 @@ public sealed class AutoRenderScaleWiringTests
             "AutoScaleAllowed => PresetAuto && Preset == QualityPreset.Medium && !RenderScaleByHand && RenderScale > 0.999f\n"
             + "            && HighDetails.DesktopClass && AutoQualityCalibrator.Enabled;", settings);
         Assert.Contains("public float AutoRenderScale = 1f;", settings); // an older settings file starts with the whole picture
-        Assert.Contains("public float AutoWorldScale = 1f;", settings);
+        Assert.Contains("public float AutoWorldScale;", settings); // and its old measurement says that it knows no scale
     }
 
     [Fact]

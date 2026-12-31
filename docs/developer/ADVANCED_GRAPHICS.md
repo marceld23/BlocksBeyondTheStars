@@ -543,9 +543,13 @@ this version, `BBTS_PLAIN_BLOCKS` (Low and Potato) or neither (High), `ShaderPre
 **3. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
 measurement on Medium on the same graphics card, and only while the game chose the preset and the player left the *3D resolution* alone:
 
-- GPU p90 over 25 ms (without a GPU time: a median over 33.3 ms) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,
+- GPU p90 over 25 ms (without a GPU time: a median over 35 ms, so a frame rate held at 30 is not slow) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,
   else 65 %. The prediction is `gpu × (0.42 + 0.58 × pixels)`: on the 780M half the pixels saved 14.1 of 48.9 ms.
-- Later one step up again when that is predicted at 20 ms or less, so it does not swing.
+- Later one step up again when that is predicted at 20 ms or less, so it does not swing. Without a GPU time never: VSync holds the
+  median at the display's rate, which says nothing about the room there is. Such a machine stays where a slow measurement put it
+  until the player moves the row.
+- A measurement from before the lighter Medium has no scale in the settings file (`AutoWorldScale` 0) and changes nothing: that Medium
+  cost more. The first world after the update measures anew.
 - A slow frame with a GPU p90 under 20 ms is the processor's, and fewer pixels would not help.
 - The interface always keeps the screen's resolution. FSR sharpens the picture. The settings row shows "100 % (automatic: 75 %)"; the first
   step there, or any preset picked by hand, ends the automatic for good or until Medium is automatic again. A measurement with fewer

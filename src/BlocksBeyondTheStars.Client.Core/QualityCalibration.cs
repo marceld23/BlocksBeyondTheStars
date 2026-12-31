@@ -131,8 +131,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A GPU p90 above this (40 fps) is too slow for the scale it was measured at.</summary>
         public const float ScaleDownGpuMs = 25f;
 
-        /// <summary>Without a GPU time: a median above this (30 fps) is too slow. With one: the frame is slow, whoever is to blame.</summary>
+        /// <summary>With a GPU time: a median above this (30 fps) is a slow frame, whoever is to blame.</summary>
         public const float ScaleDownMedianMs = 1000f / 30f;
+
+        /// <summary>Without a GPU time: a median above this is too slow. A little more than 30 fps take, or a frame rate that VSync or the
+        /// player's own limit holds at 30 would count as slow.</summary>
+        public const float ScaleDownMedianOnlyMs = 35f;
 
         /// <summary>A slow frame whose GPU p90 lies below this waits for the processor; fewer pixels would not help it.</summary>
         public const float SlowCpuGpuMs = 20f;
@@ -222,16 +226,16 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>With which share of the 3D picture's width and height the coming session draws Medium (#4887): fewer pixels when the
-        /// last world measurement at Medium on THIS GPU was too slow, more again when there is room. On another GPU the whole
+        /// last world measurement at Medium on THIS GPU was too slow, more again when its GPU time shows room. On another GPU the whole
         /// picture: what the last one could not do says nothing about this one.</summary>
         /// <param name="world">The last world measurement, with the scale it was taken at.</param>
         /// <param name="current">The scale of the last session.</param>
         /// <param name="deviceName">This session's GPU.</param>
         public static float MediumScale(WorldSampleRecord world, float current, string? deviceName)
         {
-            if (world.Preset != Medium || world.Stats.Frames == 0)
+            if (world.Preset != Medium || world.Stats.Frames == 0 || !world.ScaleKnown)
             {
-                return current;
+                return current; // without its scale it is a sample of the Medium before #4885, which cost more
             }
 
             if (!SameDevice(world.DeviceName, deviceName))
@@ -250,13 +254,18 @@ namespace BlocksBeyondTheStars.Client
                 return LargestScaleWithin(world, ScaleDownTargetMs);
             }
 
+            if (!s.HasGpuTime)
+            {
+                return current; // VSync holds the median at the display's rate, so it never shows how much room there is
+            }
+
             float next = NextLargerScale(current);
             return next > current && ScaledCost(world, next) <= ScaleUpTargetMs ? next : current;
         }
 
         /// <summary>Whether a world measurement asks for fewer pixels.</summary>
         public static bool ScaleTooDear(FrameSampleStats s)
-            => s.Frames > 0 && (s.HasGpuTime ? s.GpuP90Ms > ScaleDownGpuMs : s.MedianMs > ScaleDownMedianMs);
+            => s.Frames > 0 && (s.HasGpuTime ? s.GpuP90Ms > ScaleDownGpuMs : s.MedianMs > ScaleDownMedianOnlyMs);
 
         /// <summary>What the measured frame would cost at another scale, in ms: the GPU time, or the median where there is none.</summary>
         public static float ScaledCost(WorldSampleRecord world, float scale)
@@ -329,8 +338,11 @@ namespace BlocksBeyondTheStars.Client
             _scale = scale;
         }
 
-        /// <summary>The share of the 3D picture's width and height that was drawn; 1 = all of it (#4887).</summary>
-        public float Scale => _scale > 0f ? _scale : 1f;
+        /// <summary>False for a measurement of a version that did not write its scale down (#4887).</summary>
+        public bool ScaleKnown => _scale > 0f;
+
+        /// <summary>The share of the 3D picture's width and height that was drawn; 1 = all of it, also where it is not known (#4887).</summary>
+        public float Scale => ScaleKnown ? _scale : 1f;
 
         /// <summary>The preset it was measured on; -1 = no measurement.</summary>
         public int Preset { get; }

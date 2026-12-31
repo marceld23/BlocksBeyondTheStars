@@ -22,8 +22,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The GPU (<c>SystemInfo.graphicsDeviceName</c>) that rendered it — another GPU ignores the measurement.</summary>
         public string AutoWorldGpu = "";
 
-        /// <summary>The 3D resolution it was drawn at, as a share of the screen's.</summary>
-        public float AutoWorldScale = 1f;
+        /// <summary>The 3D resolution it was drawn at, as a share of the screen's; 0 = not written down, a measurement from before the lighter
+        /// Medium (#4885). Such a one does not shrink the picture (<see cref="WorldSampleRecord.ScaleKnown"/>).</summary>
+        public float AutoWorldScale;
 
         /// <summary>The 3D resolution the calibration chose for Medium on a slow graphics card (#4887), as a share of the screen's; 1 = all
         /// of it. Read it through <see cref="AutoScaleNow"/>.</summary>
