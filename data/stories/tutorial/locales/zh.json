@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "基础训练完成！你已经会生存、建造、研究和飞行了。短课程：菜单（{key:UiMenu}）→ “航行日志” → “日志”。",
   "story.tutorial.refresher": "你的训练记录看起来有点少。想复习一下吗？重新开始教程：菜单（{key:UiMenu}）→ “航行日志” → “日志”。",
   "story.tutorial.ask_skip": "要我带你学学基础吗？如果你已经会玩了，可以跳过训练。",
+  "story.tutorial.ask_path": "要我一直按顺序告诉你下一个要建的东西吗？你随时都可以在日志里改这个设置。",
   "story.tutorial.skipped_hint": "好的，不训练了。哪天想学，它在这里：菜单（{key:UiMenu}）→ “航行日志” → “日志”。",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "六个部分",

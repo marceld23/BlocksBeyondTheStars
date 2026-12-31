@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "기본 훈련 완료! 이제 살아남고, 만들고, 연구하고, 날 수 있어요. 짧은 강좌: 메뉴({key:UiMenu}) → “항해일지” → “일지”.",
   "story.tutorial.refresher": "훈련 기록이 빈약해 보여요. 복습할래요? 튜토리얼 다시 시작: 메뉴({key:UiMenu}) → “항해일지” → “일지”.",
   "story.tutorial.ask_skip": "기본을 알려 줄까요? 이미 게임을 알고 있다면 훈련을 건너뛸 수 있어요.",
+  "story.tutorial.ask_path": "내가 항상 다음에 만들 것을 하나씩 보여줄까요? 언제든지 일지에서 바꿀 수 있어요.",
   "story.tutorial.skipped_hint": "알겠어요, 훈련은 없이 갈게요. 원하면 여기 있어요: 메뉴({key:UiMenu}) → “항해일지” → “일지”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "파트 6개",

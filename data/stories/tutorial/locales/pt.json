@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Treinamento básico concluído! Você sabe sobreviver, construir, pesquisar e voar. Cursos rápidos: menu ({key:UiMenu}) → “Registro” → “Diário”.",
   "story.tutorial.refresher": "Seu registro de treinamento está curto. Quer uma revisão rápida? Reinicie o tutorial: menu ({key:UiMenu}) → “Registro” → “Diário”.",
   "story.tutorial.ask_skip": "Quer que eu te mostre o básico? Se você já conhece o jogo, pode pular o treinamento.",
+  "story.tutorial.ask_path": "Quer que eu sempre mostre a próxima coisa para construir, uma depois da outra? Você pode mudar isso no seu Diário a qualquer momento.",
   "story.tutorial.skipped_hint": "Certo, sem treinamento. Se um dia quiser, você encontra aqui: menu ({key:UiMenu}) → “Registro” → “Diário”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Seis partes",

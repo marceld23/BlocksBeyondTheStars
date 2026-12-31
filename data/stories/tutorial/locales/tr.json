@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Temel eğitim tamamlandı! Artık hayatta kalabilir, inşa edebilir, araştırma yapabilir ve uçabilirsin. Kısa kurslar: menü ({key:UiMenu}) → “Kayıtlar” → “Günlük”.",
   "story.tutorial.refresher": "Eğitim kayıtların ince görünüyor. Kısa bir tekrar ister misin? Eğitimi yeniden başlat: menü ({key:UiMenu}) → “Kayıtlar” → “Günlük”.",
   "story.tutorial.ask_skip": "Sana temelleri göstereyim mi? Oyunu zaten biliyorsan eğitimi atlayabilirsin.",
+  "story.tutorial.ask_path": "Yapman gereken bir sonraki şeyi sana hep sırayla göstereyim mi? Bunu istediğin zaman Günlük içinde değiştirebilirsin.",
   "story.tutorial.skipped_hint": "Tamam, eğitim yok. Bir gün istersen burada bulursun: menü ({key:UiMenu}) → “Kayıtlar” → “Günlük”.",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Altı bölüm",

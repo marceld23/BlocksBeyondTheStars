@@ -309,7 +309,7 @@ renders in **linear colour space**, and the hand-written shaders are all dual-pi
     *Real-time indirect light* below and [ADR 0023](adr/0023-real-time-indirect-light-on-desktop-high-and-unity-6-7.md).
 - **The game look** (#3927–#3942, epic #4612): golden sunlight against cool, deep shade, moonlit nights, a sky gradient
   with a warm and a cool side, a tilted sun arc, models in the real sun, a stronger outdoor bloom, glowing haze and
-  depth of field in play; the calm tile set, soft block edges, joints and materials; grass clumps, plants as bodies with
+  depth of field in play (High only since #4885); the calm tile set, soft block edges, joints and materials; grass clumps, plants as bodies with
   a baked far picture, micro-block crowns with crown forms; fur, feathers and gloss on creatures, rounded avatars and
   tools; textured debris, clouds as lit heaps, water with a depth and a mirror; devices as forms inside their cube, ship
   cabins lit by their lamps; stepped far terrain with trees and mountain ranges behind it; a nebula per star system;
@@ -449,13 +449,15 @@ as off, so their saved preset never moves. The rules are Unity-free in Client.Co
   backdrop is a space scene without terrain, SSAO on ground, shadow cascades or grass, so it cannot vouch for High. (Since
   #3705 it is the corvette before a real "varied" world, simpler on Potato/Low — see
   [CLIENT_SHELL_AND_ASSETS.md](CLIENT_SHELL_AND_ASSETS.md) § "Menu backdrop and first impressions".)
+  The same measurement decides **with how many pixels Medium is drawn** (#4887, below).
 - **Shell sample** (`AutoQualityCalibrator`, 6 s warm-up + 15 s over studio logo, title and main menu; the first-start film only counts as warm-up, and the verdict falls in the menu, the save select or the multiplayer screen): one
   notch per session — down when the wall-clock median is over 40 ms, up **at most to Medium** when there is headroom.
   A step down from High remembers the GPU (`AutoHighRejectedGpu`); High is not tried on it again.
 - **World** (`WorldPerfWatch`, after `WorldReady` + 12 s, never during a cutscene, the space view, loading or an
   unfocused window): one 20 s sample per session, kept only for the next start. A slow world **never changes a
   setting** by itself. Instead, a 30 s window with a median over 40 ms shows the `ui.perf.slow_hint` toast once per
-  session — for hand-picked and auto presets alike, unless Potato and a view distance of 2 leave nothing to lower.
+  session — for hand-picked and auto presets alike, unless Potato and a view distance of 2 leave nothing to lower. A slow
+  sample taken on battery is not kept: plugged in, the same laptop may be fast enough.
 
 **Headroom.** With GPU time, the GPU p90 × the preset's cost factor has to fit 80 % of the 16.7 ms budget, and the
 wall-clock median has to stay at or under 20 ms (a CPU that already misses 50 fps gains nothing). The GPU time comes
@@ -507,6 +509,46 @@ PerfProbe (`-perfProbe -perfPreset <name>`) writes the GPU p50/p90 next to the w
 forms (`growthforms`), the short shaders of Low (`fineblocks`: an upper limit, it takes the whole finer look away), and the first
 three together, because savings overlap. These are switches of the probe; the preset itself is unchanged. A part switched off this
 way still pays for its place in the shader, so leaving it out at compile time would save somewhat more.
+
+### One table for what a preset draws, and a lighter Medium (#4884–#4888)
+
+Medium is what a new desktop install starts on, so it has to run on weaker graphics cards too. On a Radeon 780M (a processor's
+built-in graphics, 1920 × 1080, view distance 8) it did not: about 50 ms of GPU time a frame, 20 fps, where Low needs 17 ms. Medium got
+lighter in three steps; **High, Low, Potato and the browser draw what they drew before.**
+
+**1. The numbers** that a measurement moves are one Unity-free table, `GraphicsTierRules` in Client.Core: change them there and nowhere
+else (`GraphicsTierRulesTests` pins the other presets).
+
+| | Medium before | Medium now | High |
+|---|---|---|---|
+| samples per pixel while drawing (SMAA runs after it) | 2 | 1; with SMAA switched off 2 | 4 |
+| reach of the sun's shadows | 70 m | 50 m | 150 m on a desktop |
+| depth of field in play | yes | no | yes |
+| blur pass of *Soft distance* (the softer far textures stay) | yes | no | yes |
+| near crowns as clusters / with a shadow of their own shape | 24 m / 22.5 m | 18 m / 12 m | 48 m / 28 m |
+| leaf tufts behind them: end / budget | 48 m / 8000 | 40 m / 5000 | none |
+| all balls of light together | 4 screens | 2.5 screens | 8 screens |
+
+The samples and the reach are applied by one helper for `Apply()` and `ApplyCameraLook()`: the SMAA row of the settings calls only
+the second, and nobody may be left without any edge smoothing.
+
+**2. A shader version of its own** (`BBTS_MIDDLE_BLOCKS` in `BlockAtlas`, `BlockAtlasTransparent` and `LitColor`). Medium used to draw with
+High's shaders and zeros in the globals of High's parts; behind a branch that never runs they still kept their registers. A
+global that only High ever sets is declared with `BBTS_HIGH_SWITCH` (`DesktopSwitch.hlsl`): a constant 0 in every other version. ⚠ Only for
+one that is 0 on Medium at all times — one that is merely smaller there would lose its value without a word. `GameLook.Near.cs` turns on
+this version, `BBTS_PLAIN_BLOCKS` (Low and Potato) or neither (High), `ShaderPrewarm` warms the one the preset draws with, and
+`PlainBlocksShaderStripper` keeps the browser and the traced light free of it.
+
+**3. Fewer 3D pixels on a slow card** (`QualityCalibration.MediumScale`). Only at the start of a session, only from a world
+measurement on Medium on the same graphics card, and only while the game chose the preset and the player left the *3D resolution* alone:
+
+- GPU p90 over 25 ms (without a GPU time: a median over 33.3 ms) → the largest of 100, 85, 75 and 65 % that is predicted at 22 ms or less,
+  else 65 %. The prediction is `gpu × (0.42 + 0.58 × pixels)`: on the 780M half the pixels saved 14.1 of 48.9 ms.
+- Later one step up again when that is predicted at 20 ms or less, so it does not swing.
+- A slow frame with a GPU p90 under 20 ms is the processor's, and fewer pixels would not help.
+- The interface always keeps the screen's resolution. FSR sharpens the picture. The settings row shows "100 % (automatic: 75 %)"; the first
+  step there, or any preset picked by hand, ends the automatic for good or until Medium is automatic again. A measurement with fewer
+  pixels never counts toward High, and the preset itself is still never lowered by a slow world.
 
 ### Fog banks in the air (#3273)
 
@@ -597,7 +639,7 @@ preview cameras (their `_Sc_Fog` is off).
   - It is deliberately **not** a mip bias: with point filtering that only moves the hard mip bands closer, and the
     cutout leaves would lose coverage (distant trees thinning out).
   - Silhouettes stay crisp, so a village or a creature far away is as easy to spot as before.
-- **Soft distance (#3462, Medium+ on a desktop client, own switch *Soft distance* — `ClientSettings.DistanceSoftness`):**
+- **Soft distance (#3462, High on a desktop client — Medium had it until #4885 —, own switch *Soft distance*, `ClientSettings.DistanceSoftness`):**
   - `DistanceSoftView` enqueues `DistanceSoftPass` on the world cameras at `BeforeRenderingPostProcessing`, after the
     transparents and the heat shimmer and before bloom, while `Sky.DistanceBlur01 > 0`.
   - The passes:

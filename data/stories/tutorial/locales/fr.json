@@ -5,6 +5,7 @@
   "story.tutorial.graduated": "Entraînement de base terminé ! Tu sais survivre, construire, rechercher et piloter. Mini-cours : menu ({key:UiMenu}) → « Carnet » → « Journal ».",
   "story.tutorial.refresher": "Ton journal de formation est léger. Tu veux un rappel ? Recommence le tutoriel : menu ({key:UiMenu}) → « Carnet » → « Journal ».",
   "story.tutorial.ask_skip": "Tu veux que je te montre les bases ? Si tu connais déjà le jeu, tu peux passer l'entraînement.",
+  "story.tutorial.ask_path": "Dois-je toujours te montrer la prochaine chose à construire, l’une après l’autre ? Tu peux changer ça dans ton Journal à tout moment.",
   "story.tutorial.skipped_hint": "D'accord, pas d'entraînement. Si tu le veux un jour, tu le trouveras ici : menu ({key:UiMenu}) → « Carnet » → « Journal ».",
   "story.tutorial.cut.title_arg": "{0}",
   "story.tutorial.cut.welcome.kicker": "Six parties",

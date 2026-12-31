@@ -871,7 +871,8 @@ separate unlock; admins can still disable it through server world rules.
   window loses focus** — opens the pause menu when you switch to another window (not while another menu, the chat,
   the death screen or a cutscene is up — the same moments in which Esc does not open it).
 - **Graphics → 3D resolution** (desktop): draws the world at 50–100 % of the screen's resolution and sharpens it; the
-  menus and the HUD stay crisp. Lower runs faster.
+  menus and the HUD stay crisp. Lower runs faster. On a slow graphics card the game may lower it by itself (see *Quality preset*); the
+  row then shows both values, such as **100 % (automatic: 75 %)**, and as soon as you move it, it is yours.
 - **Accessibility:** **Story text size** and a **dark box behind story text** for the cutscene and story lines (the
   size also applies to the speaker's box, the reading frame, banners and the credits; title cards keep theirs);
   **Colour vision** (*Standard · Red-green weakness · Blue-yellow weakness*) changes the signal colours for "good" and
@@ -898,9 +899,12 @@ separate unlock; admins can still disable it through server world rules.
   above Low). **High** comes only after
   the game has measured about half a minute of real play on Medium with room to spare. It then switches at the **next start**,
   never while you play. A laptop running on battery does not step up.
+- **Medium on a slow graphics card:** if that half minute of play on Medium was too slow, the game keeps Medium and draws the 3D world with
+  a little fewer pixels from the **next start** on (85, 75 or 65 %); menus and texts stay sharp. When there is room again, it goes back up. It
+  does so only while the game chose the preset itself and you have not touched **3D resolution**.
 - **Your choice wins:** once you pick a preset yourself, the game never changes it again. A game you already had keeps
   the preset it had before this update.
-- **When the world runs slowly** (well under 25 frames per second for half a minute), a short note says that a lower
+- **When the world runs slowly** (well under 25 frames per second for half a minute), a short note says that a lower 3D resolution, a lower
   preset or a shorter view distance helps. It shows once per session and changes nothing by itself.
 
 ### View distance and far view (Settings → Graphics)
@@ -1062,7 +1066,7 @@ The air and the weather leave their mark on the world (atmosphere package, Octob
   switching this applies as the world streams in.)
 - **Soft particles**: dust, mist and smoke no longer cut a hard line into the ground (Medium and up).
 - **Soft distance** (only on worlds with air): far away, inside the haze, the block textures soften a little toward
-  their colour, so the distant landscape stops flickering when you move. On **Medium** and up (not in the browser) the
+  their colour, so the distant landscape stops flickering when you move. On **High** (not in the browser) the
   far landscape beyond the loaded blocks also gets a very slight blur — the mountains read as far away; the blocks
   around you are never blurred. Both follow the world's clear-weather view, so a storm, the night or fog still haze the
   view in but do not smear your buildings closer by. **Settings → Graphics → Soft distance** switches **both** off (your
@@ -1172,9 +1176,8 @@ frame rate and never changes a world's own colours or how the game plays.
   Natural rock, soil and grass show **terrain steps** — broken edges and set-back walls that run through several blocks,
   with the same bright, cut edges as whole blocks. Only nature's own ground gets them: a block you placed stays a plain cube, and so does the rock around a
   tunnel or a room you **dug out yourself** — walls you cut out of a mountain stay flat (in old worlds too).
-  The view focuses on what is in the middle of the picture, and the background well behind it goes soft (a look into
-  the distance stays sharp; off with **Reduced effects**). **High** reaches farther than Medium and adds ten more low
-  clouds. On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
+  **High** reaches farther than Medium and adds ten more low clouds; and only on High the view focuses on what is in the middle of the
+  picture, and the background well behind it goes soft (a look into the distance stays sharp; off with **Reduced effects**). On **Medium**, tree crowns farther away are closed blocks with small cubes on their faces, so a giant tree does not
   look like a stack of blocks.
 - **Also on Medium and High:** clouds are solid heaps with bright edges toward the sun; by day the air
   around you is clear and the land behind it lies in cooler, paler layers; behind the last land stand soft mountain
