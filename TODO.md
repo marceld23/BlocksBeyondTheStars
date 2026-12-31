@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4855) — ✅ 2026-12-30 (PR #4852), not released yet (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
+### 🧭 Difficulty, story pace, the training, the Sounders' Song, and always a next goal (#4827–#4855) — ✅ 2026-12-30 (PR #4852, `41b97d481`), released in v2026.12.31 (server + Shared + Client.Core + client + shaders + data + sounds + tests + docs; texts in 14 languages; additive messages and save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0026](docs/developer/adr/0026-world-modes-story-pace-and-the-next-goal.md). How: [HARD_SURVIVAL.md](docs/developer/HARD_SURVIVAL.md), [STORY_IMPLEMENTATION.md](docs/developer/STORY_IMPLEMENTATION.md),
 [TUTORIAL_PACK.md](docs/developer/TUTORIAL_PACK.md), [STORY_SOUNDERS.md](docs/developer/STORY_SOUNDERS.md).

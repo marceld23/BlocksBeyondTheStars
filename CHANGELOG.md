@@ -11,6 +11,83 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2026.12.31] — 2026-12-31
+
+**You always know what to do next.** The game now shows a **next goal** at all times, tells you **where to find** what you are missing, and
+gives you time to build better gear before the big story fights begin. There is a gentler world mode called **Adventure**, Hard Survival got
+harder, and you can **sleep until morning**. Most of this comes from reports you sent us from the game.
+
+ℹ️ **Compatibility:** nothing in your saves is converted. The **save version stays at 31**, the **network protocol at 15** and **world
+generation at 64**. The new story pace and the harder Hard Survival apply to **new worlds**; worlds you already have keep their rules.
+Everything else is there in every world. An older game can still join a newer server, but it shows no next goals until it is updated. All new
+texts are there in all 14 languages.
+
+### 🧭 Always a next goal (#4839, #4845)
+
+- **The line at the top right always names something you can do now**, also without a story, between two lessons and after the ending: hand
+  in a job, build a better tool, visit a village, fly to another world. Where it helps, a marker shows the way. The goal is in the Tab menu
+  too, even when you have switched VEGA's hints off and the line is hidden.
+- **It says exactly where a finished mission is handed in**, also on another world, and tells you when the things for it are still in your
+  ship's hold.
+- **The Journal shows the whole task with its hint.** VEGA repeats a hint when you ask for it or get stuck.
+- **"Where to find it":** missing an ingredient? The game tells you how deep to dig here, which worlds have it, who sells it and which tool
+  you need. In an older save it also says when a material only exists in newly created worlds.
+
+### 🌍 World modes (#4834, #4835)
+
+- **New: Adventure.** Like Explorer, but an empty stomach does no harm. The food bar stays, and eating still helps you.
+- **You choose between Sandbox, Adventure, Explorer and Hard Survival** when you create a world. Creative has no card of its own any more;
+  Creative worlds you already have stay as they are. The browser version has no choice of the mode yet.
+- **Hard Survival is harder in new worlds:** machines come back sooner, more enemies wait in space, and oxygen and food run down at normal
+  speed. Every second machine you defeat counts for the story.
+
+### 🤖 Story and first tools (#4827–#4833)
+
+- **The story waits for you.** Defeated machines, finished jobs and newly mapped star systems count only once somebody has started it. In new
+  worlds "The Guardian" comes only after you had a titanium drill or have done a lot already. The new mission "Better Tools" leads you there.
+- **Your first titanium drill is easier to build:** 4 titanium plates instead of 6, and no steel. Three iron ore make two ingots now.
+- **The gauss pistol shoots faster**, and VEGA tells you about your first better weapon and where titanium comes from.
+
+### 🎓 Training (#4836–#4838)
+
+- **A clearer order and better texts:** first you pick berries, then you eat them. Every task has a hint.
+- **Stuck?** When VEGA offers to skip a step, there is a button for it. If she means another step than the one at the top right, she says which
+  one.
+- VEGA, the Codex and the item texts name the right menu tabs and keys now.
+
+### 🎵 The Sounders' Song (#4840–#4844)
+
+- **This side story goes on in every world with players**, not only in one of them.
+- **Its markers only show places that still help you**, and they leave empty hiding places and broken shrines.
+- **Every singing shrine gives each player the next disc they are missing**, once.
+
+### 🌙 Nights and weather (#4847–#4849)
+
+- **Sleep until morning:** lie down in a bed and choose it. When everybody on foot on this world joins in, the night is skipped. A world rule
+  sets how many players it takes.
+- **Your stomach growls** when your food runs low, and food has no warning beep any more. In Adventure it growls just once, softly, when the
+  food bar is empty.
+- **Warmth, snow and thaw follow the sun at the place where you stand**, not one clock for the whole planet.
+
+### 🛬 From your reports of December 30 (#4853–#4855)
+
+- **You can land on a free landing field of a city from the air**, also in a city you have never visited. If the field is taken, the outline
+  goes to the next free one.
+- **Your friendly robot is now called Bodyguard Guardian** and tells you what it used to be.
+- **The Star Dart is now called Guard Fighter.** Its description and VEGA tell you where it comes from.
+
+### 🔧 Fixed
+
+- **A guard against the bright white flash** that could fill the screen while drilling. We could not make it happen ourselves, so please tell
+  us if you still see it (#4846).
+- **Your ship's shield number rises** while it recharges, a parked ship shows its shield as full, and repairs in Sandbox no longer show a
+  price (#4850).
+- **Tracks on Earth** appear even when somebody else is on another world with a rail line.
+- **The Logbook and the Journal** had the same name in eight languages. Now the Logbook has its own.
+- **The skin Maguett** has a new version by its painter (#4851).
+
+Thank you to everybody who sends in reports from the game!
+
 ## [2026.12.30] — 2026-12-30
 
 **The huge update of the year: fly freely over the planets, and everything looks much better.** Dive into a planet's **atmosphere**, fly
@@ -14815,7 +14892,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.30...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.31...HEAD
+[2026.12.31]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.30...v2026.12.31
 [2026.12.30]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.29...v2026.12.30
 [2026.12.29]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...v2026.12.29
 [2026.12.28]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.27...v2026.12.28
