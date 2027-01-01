@@ -234,8 +234,8 @@ namespace BlocksBeyondTheStars.Client
             bool haveFrag = !haveCore && TryGetFragmentSignal(out fragPos);
             PlaceBlip(_compassFrag, haveFrag, fragPos, radius, out float fragDist);
 
-            // VEGA's story help marker (#2570): the target of the story step the player has been stuck on, up until that
-            // step is done or skipped. Its own flag blip (the nearest one, should there be several); its caption takes the
+            // VEGA's story marker (#2570): the target of the objective line (#4909: markers of missions that run beside it are
+            // on the map only). Its own flag blip (the nearest one, should there be several); its caption takes the
             // shared row unless the core or the fragment holds it (#4723) — the other's blip stays.
             bool haveStory = TryGetStoryMarker(out var storyPos);
             PlaceBlip(_compassStory, haveStory, storyPos, radius, out float storyDist);
@@ -548,8 +548,8 @@ namespace BlocksBeyondTheStars.Client
             return best < float.MaxValue;
         }
 
-        /// <summary>#2570: the nearest of VEGA's story help markers on this world (the server sends the player's own only,
-        /// while the story step behind it is open) — wrap-resolved through the same bearing the blips use.</summary>
+        /// <summary>#2570: the nearest of VEGA's story markers on this world that the objective line is about (#4909; the server
+        /// sends the player's own only, while the step behind it is open), wrap-resolved through the bearing the blips use.</summary>
         private bool TryGetStoryMarker(out Vector3 pos)
         {
             pos = Vector3.zero;
@@ -562,7 +562,7 @@ namespace BlocksBeyondTheStars.Client
 
             for (int i = 0; i < markers.Length; i++)
             {
-                if (!StoryMarkerText.IsStory(markers[i]))
+                if (!StoryMarkerText.FollowsGoal(markers[i]))
                 {
                     continue;
                 }

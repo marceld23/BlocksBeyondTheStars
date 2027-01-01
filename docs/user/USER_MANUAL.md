@@ -2400,7 +2400,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Aboard a ship, stations are ship modules** (#2585). In the ship only the module counts: a station block built
   into a ship — say a forge right beside the cabin's workbench — is only decoration, and VEGA tells you once per
   block kind which module does its job. Modules are built in the **Ship** tab (research the blueprint first if it
-  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
+  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*) and adds that you can also place
+  the block on a world and stand next to it; the algae tank,
   which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
   **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
   a world, while you walk around inside it out in space, or from the pilot's seat in flight (a stove anywhere in the
@@ -5266,9 +5267,11 @@ called **stories**:
   shows what you can really do in this world. When the things for a mission lie in your ship's hold, it tells you to take them
   along: a mission board takes only what you carry. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
   visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
-- **It names what comes first (#4895).** When a task asks you to make or build something you cannot make yet, the line says so:
-  "Research the blueprint: Titanium Drill", then the first material that is missing with *have / need*, and the task itself as soon as
-  everything is there. It does this for VEGA's story, the side stories and VEGA's projects, with and without the guided path.
+- **It names what comes first (#4895, #4908).** When a task asks you to make or build something you cannot make yet, the line tells you the
+  next step and what it is for: "Research the blueprint: Titanium Drill", then "For “Titanium Plate”: get Stone 0/6", then make the
+  forge, place it on a world and stand next to it, and make the plate there. A step you do not need is left out: with a refinery module
+  in your ship you need no forge, and when you buy or find the plate, the task is done. It does this for VEGA's story, the side
+  stories and VEGA's projects, with and without the guided path.
 - **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
   the Journal writes it behind the course (*now — needs: Workshop and titanium*).
 - **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a
@@ -5307,7 +5310,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path. The
   crystal workshop stands in the Journal with VEGA's short courses.
 - **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
-  which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
+  which you make them, and one line with what is left to collect. A station you have not made yet, such as the forge, stands in that list
+  too. When everything is there, it says what to do. A recipe you pin yourself
   takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.
 
 ### Story: how VEGA's story starts
@@ -5362,15 +5366,24 @@ stays one page away, and you may research, build and visit whatever you like at 
   Radar Array", … Each chapter has one or two; the chip shows the first one you can follow from where you are, and
   when it has a place, a marker only you see points at it (a **violet goal flag** on this world's map and your compass,
   labelled with the lead and there until you follow it, or your flight target for a body in this star system; a fragment
-  keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
+  keeps its signal on the map). The compass shows only the target of the goal you read; the flags of missions that run beside it
+  are on the planet map. Follow it and the chip moves on to the next — the Journal
   lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a net fragment or a
-  job from a settlement with a mission board on this world — also when you have already done one in this chapter — else
-  **"Explore …"**. The settlement's marker stays up while the chip asks for a job. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
+  job from a settlement with a mission board — also when you have already done one in this chapter ("Another job in Testville? Every
+  one moves the story on") — else **"Explore …"**. If you have already taken a job, the chip and its flag show that one first. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
   within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
   progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
   only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
   points. In **Hard Survival** machines come back faster, so there two destroyed machines count as one for the story (in
   worlds created with this version or later).
+- **The settlement keeps its name.** When the story asks you to help a settlement, the chip names it, and it stays the same one until you
+  have handed in a job there or walk into another settlement with a mission board. Flying away, scanning or a friend's find does not
+  change it. A finished job that counts says so: *"This counts for VEGA's story."*
+- **No net fragment on this world?** Then the chip names a place that has one. If there is a settlement with a mission board, its people
+  know more: the first job you finish there, of any kind, gives you the fragment. Otherwise the chip names the nearest planet or moon
+  with a fragment ("Find the net fragment on Kepler-3 c"), makes it your flight target, and VEGA tells you once.
+- **Playing together:** when a friend moves the story on to the next chapter, a short message tells you who it was, because your
+  goal changes with it.
 - **Better tools before "The Guardian".** In a world created with this version or later the story waits once: before the
   chapter *The Guardian*, until any player of the world has owned a **titanium drill** (or a better one; built, found, bought
   or as a gift). The chip then says "Build a titanium drill, or help settlements" (in a world without settlements "… or explore
@@ -5400,7 +5413,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
   Jump Generator* (research them, then build them into your ship) and, after the finale, *Survey Orders* from a station
   board. While a mission runs, the chip shows its current step instead of the lead ("VEGA: Read the observatory's last
-  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not. If a
+  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not (for *Better
+  Tools* it first tells you what skipping costs: the story may wait for a titanium drill later). If a
   world cannot offer what a mission needs (no observatory in reach, every fragment already found …), VEGA picks another
   one. A mission never holds the story back: when the world reaches the next chapter, an unfinished mission is simply let
   go and the next chapter brings its own. The finale's chapter has none — the Guardian core is that chapter's mission.

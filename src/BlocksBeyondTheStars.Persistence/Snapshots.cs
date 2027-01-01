@@ -130,6 +130,10 @@ public sealed class PlayerSnapshot
 
     public int TrainingIdleSeconds { get; set; }
 
+    /// <summary>The settlement the story points at (#4909, <see cref="PlayerState.StorySettlement"/>). Absent in older saves ⇒
+    /// the nearest one is named again.</summary>
+    public StorySettlement? StorySettlement { get; set; }
+
     /// <summary>The <c>custom</c> anchors of owed cutscenes (#2459, <see cref="PlayerState.CutsceneAnchors"/>). Absent in older
     /// saves ⇒ none (a re-offered scene then frames the player, as before); null while empty.</summary>
     public Dictionary<string, CutsceneAnchor>? CutsceneAnchors { get; set; }
@@ -362,6 +366,7 @@ public static class StateMapper
         StepTimes = p.StepTimes.Count > 0 ? new Dictionary<string, int>(p.StepTimes, System.StringComparer.Ordinal) : null,
         TrainingIdleStep = p.TrainingIdleStep.Length > 0 ? p.TrainingIdleStep : null, // #4832
         TrainingIdleSeconds = p.TrainingIdleSeconds,
+        StorySettlement = p.StorySettlement?.Clone(), // #4909
         CutsceneAnchors = p.CutsceneAnchors.Count > 0 ? CloneCutsceneAnchors(p.CutsceneAnchors) : null,
         UnlockedGames = p.UnlockedGames.ToList(),
         LandedBodies = p.LandedBodies.ToList(),
@@ -732,6 +737,7 @@ public static class StateMapper
             : new Dictionary<string, int>(System.StringComparer.Ordinal),
         TrainingIdleStep = s.TrainingIdleStep ?? string.Empty, // #4832
         TrainingIdleSeconds = s.TrainingIdleSeconds,
+        StorySettlement = s.StorySettlement?.Clone(), // #4909
         CutsceneAnchors = CloneCutsceneAnchors(s.CutsceneAnchors),
         UnlockedGames = new HashSet<string>(s.UnlockedGames ?? new List<string>()),
         LandedBodies = new HashSet<string>(s.LandedBodies ?? new List<string>()),

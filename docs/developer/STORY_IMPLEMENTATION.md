@@ -340,10 +340,10 @@ the old behaviour and are mirrored in `StoryRegistry.BuildVegaProtocol` (no-drif
 
 | Word | Feasible | Followed by | Marker |
 |---|---|---|---|
-| `fragment` | an unread net fragment on the player's current world | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below) |
+| `fragment` | an unread net fragment on the player's current world; else a settlement job or another world (see **A fragment goal always has a place** below) | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below); a settlement gets a lead marker, another world the space waypoint |
 | `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, a jump lane from the player's system (#4723), landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
 | `monument` | a monument on the player's world whose runes they have not read (scan ledger) | a first reading of a monument (`scan:any` = monument) | a lead marker at the monument |
-| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`) | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest such settlement |
+| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`), or the chosen one on another world within reach | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the chosen settlement (see **The settlement the story points at** below) |
 | `machines` | the world's rules field machines | a machine destroyed (`defeat:any` machine / space machine) | — |
 | `heal_tank` | the player's ship is landed on their world | standing within 3.5 m of its heal tank (1 Hz check) | a lead marker at the tank |
 | `research:<bp>` | the blueprint exists | `research:any`, or evidence: already researched | — |
@@ -361,6 +361,37 @@ of `StoryMarkerSignature` (so `SyncStoryMarkers` pushes every change), shows onl
 body, is hidden while the VEGA hints are muted (un-muting brings it back), and goes when the lead is followed
 (`CompleteLead`) or the current lead changes. Until #2742 it was a 30-second private ping raised once per lead, usually gone
 before VEGA's line was read and never back; the private-ping path is removed.
+
+**What the compass shows** (#4909): `NetMarker.GoalLine` says for a story marker whether the objective line is about it
+(`GoalLineOn`) or about something else (`GoalLineBeside`, a mission that runs beside it). The compass shows only the first
+(`StoryMarkerText.FollowsGoal`), the planet map all of them. It is part of `StoryMarkerSignature`, so a new goal on the line sends the
+markers again. 0 comes from an older server: then every story marker is on the compass, as before.
+
+**The settlement the story points at** (#4909, `GameServerStorySettlement.cs`): chosen once — the nearest one with a mission board
+when the goal comes up — and kept with the player (`PlayerState.StorySettlement`: world, place key, name). Scans, blueprints,
+launches, landings, restarts and another player's finds leave it alone. It is let go when a job from its board is handed in
+(`SettlementOfJob`: board job, bounty, police case or chain step), when the player walks into another settlement with a board
+(`NoteStorySettlementEntered`, 1 Hz), and in another star system that has one where the player is. From another body the
+line names its world too and sets the space waypoint. The line always names the settlement (`vega.goal.settlement`); once the
+chapter's job is done its own words ask for another one (`vega.goal.settlement_again`, #4910), and then a job the player already holds
+comes first, with its marker (`NextGoalSystem.HeldJobFor`).
+
+**A fragment goal always has a place** (#4907, `GameServerStoryFragmentGoal.cs`). About half of all worlds have no surface fragment. The
+goal "find a net fragment" is, in this order:
+1. a fragment on the player's world — the text names the world, the signal marks it;
+2. a settlement with a mission board, while the pack's settlement thread (`missionThreads`, `settlement`) still has an unread fragment:
+   the first finished job of **any** kind from there hands it over, also a bounty, a police case or a chain step, which count for
+   nothing else;
+3. the nearest planet or moon of the star system that has one, as its first load will roll it. It becomes the space waypoint and VEGA
+   names it once per world (`vega.step.marked_world`). When none has, the nearest unloaded one is given a fragment.
+
+A world that was given a fragment — here or by the pity budget — is noted in `StoryState.FragmentWorlds` and gets it again at every load;
+before, the next load took it away, because the budget was spent. The note changes nothing about worlds that roll a fragment of their
+own: the roll is drawn in the same order, and the gift counts only where it says none.
+
+**The crew moved on** (#4909, `GameServerStoryCrew.cs`): one player's deed can open the next chapter for everybody and close the
+others' mission. The others get one toast in their language (`srv.story.crew_moved_on`) that says who it was; the one who did it has
+the chapter's own scene.
 
 **Fragment signals** (#4723, `RevealFragmentSignals` in `GameServerNetFragments.cs`): the 1 Hz story pass marks every
 unread fragment on the player's world once their story track has started, while the story is not won — whatever the chip
@@ -448,13 +479,30 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
-**What a step needs first** (#4895, `GameServerStepNeeds.cs`). A step that asks for a thing the player cannot make yet reads as the first
-thing in the way, with the texts of the next goal: `vega.goal.blueprint` while its blueprint is missing, then `vega.goal.path_get` for the
-first material they do not own enough of (with its own have / need), then the step's own line. It works on the steps of the story missions,
-side stories and projects that ask for something behind a blueprint, and on a chapter lead to a ship module; the source and the marker
-of the row stay those of the step, and the Journal keeps the step's text. Where several things would do, one that can be made now is
-enough. Left out for a player on the guided path (their plan says it already, #4871), where crafting is free, for a blueprint the story
-still hides, in the basic training, and for a client without `goals1` (the material: `path1`).
+**What a step needs first** (#4895, #4908, `GameServerStepNeeds.cs`). A step that asks for a thing the player cannot make yet reads as the
+next thing they can do about it, and the sentence keeps what it is for ("For “Titanium Plate”: …"). The ladder, with the texts of the
+next goal:
+1. `vega.goal.blueprint` while a blueprint is missing;
+2. the station, when the ship has no module for it and the player never had the block: its materials one by one (`path_get`, with their own
+   have / need), then `path_make` for the station. A station that needs another one first (a forge a workbench) is looked at the same way, at
+   most three deep;
+3. `path_place` while the station is in the bag ("place this on a world and stand next to it"), `mission_from_hold` while it lies in the ship;
+4. the materials of the thing itself (`path_get`, `mission_from_hold`);
+5. `path_place` while the station stands somewhere else, then `craft` beside it. At the hand, the workshop and the shipyard the step's own
+   line says it.
+
+A player who owns the thing already, bought or found, never sees the ladder: the step is done. It works on the steps of the story
+missions, side stories and projects, and on a chapter lead to a ship module, guided or not; the source and the marker of the row stay those
+of the step, and the Journal keeps the step's text. Where several things would do, one that can be made now is enough. Left out where
+crafting is free, for a blueprint the story still hides, and in the basic training.
+
+**Older clients.** `path_make`, `path_place` and the three settlement texts go only to a client with the feature word `goals2`
+(`NetworkClient.ShowsGoalSteps`). Without it the line uses the older text that says nearly the same: `path_get` with the station's name,
+`craft`, `story.vega.obj.settlement_help` (without the name). Without `path1` only the blueprint is named, without `goals1` nothing. The two
+toasts (`srv.story.crew_moved_on`, `srv.mission.counts_for_story`) are written by the server in the player's language, so every client shows them.
+
+**Skipping asks first** (#4909): a mission whose skip has a price later on has a text `ui.journal.skip_cost.<mission id>` (today `m_tools`, the
+gate before "The Guardian"). The Journal then asks before it sends the skip (`JournalPackPage.SkipCostKey`).
 
 **The objective line and its order** (#4839: a player always has a goal on it). `ChipCandidates` is the one order; the first
 row is the line, the Journal's `ObjectiveList` takes the next ones:
