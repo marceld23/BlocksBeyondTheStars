@@ -256,7 +256,6 @@ namespace BlocksBeyondTheStars.Client
                     ?? PeopleTools.Parts(kind.ToString(), rgb, model); // #4759: the people's own tools
             if (shaped != null)
             {
-                shaped = HeldItemMerge.ForTier(kind, look != null && look.Count > 0, shaped);
                 HeldItemMerge.Build(holder.transform, kind, shaped); // one mesh per material, a drill's bit apart
                 if (kind == Kind.Bow)
                 {

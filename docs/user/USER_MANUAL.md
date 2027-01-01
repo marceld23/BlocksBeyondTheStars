@@ -1194,6 +1194,7 @@ frame rate and never changes a world's own colours or how the game plays.
   boxes. Players and NPCs have narrow bevelled edges, held tools rounded ones; barrels and handles are flattened, drill bits are cones.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
+  A drill shows all its parts on every preset and in the browser.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
 - **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low or goes
   between Medium and High; how
