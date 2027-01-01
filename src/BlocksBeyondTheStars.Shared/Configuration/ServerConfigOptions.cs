@@ -308,6 +308,7 @@ public static class ServerConfigOptions
         Switch("stations", Choice<Frequency>((c, v) => c.World.SpaceStations = v), "Space station frequency (world option)."),
         Switch("wormholes", Choice<Frequency>((c, v) => c.World.Wormholes = v), "How many wormhole pairs the galaxy has (#2242)."),
         Switch("debris-fields", Choice<Frequency>((c, v) => c.World.DebrisFields = v), "How many systems hold a debris field (#2353)."),
+        Switch("asteroid-fields", Choice<Frequency>((c, v) => c.World.AsteroidFields = v), "How many rocks the asteroid field of a system has (#4922; Off = no fields)."),
         Switch("derelicts", Choice<Frequency>((c, v) => c.World.Derelicts = v), "How often a system holds broken old stations (#2632; Off removes them all)."),
         Switch("giant-wrecks", Choice<Frequency>((c, v) => c.World.GiantWrecks = v), "How often a system holds a giant ship wreck (#3614; Off removes them all)."),
         Switch("sps-towers", Choice<Frequency>((c, v) => c.World.SpsTowers = v), "How often an inhabited world carries a guide tower ruin (#3893; Off removes them all, the guaranteed one too)."),

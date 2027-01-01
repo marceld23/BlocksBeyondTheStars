@@ -725,8 +725,9 @@ public sealed class SpaceCombatTests : IDisposable
             int blocksBefore = server.StructureBlockCountForTest(ast.Id);
             Assert.True(blocksBefore > 0, "a voxel asteroid should start with ore blocks");
 
-            // First hit carves the rock down (fewer blocks) but doesn't destroy it.
-            server.FireWeapon("Pilot", "asteroid_breaker", ast.Id);
+            // First hit carves the rock down (fewer blocks) but doesn't destroy it — the laser; the breaker takes a rock
+            // this small in one go (#4921).
+            server.FireWeapon("Pilot", "ship_laser_basic", ast.Id);
             int blocksAfter = server.StructureBlockCountForTest(ast.Id);
             Assert.True(blocksAfter < blocksBefore, "shooting should carve voxel blocks off the asteroid");
 

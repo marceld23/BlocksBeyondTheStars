@@ -102,6 +102,12 @@ public static class ClientFeatures
     /// projects and their texts — the Unity client announces it. Without it nothing of that is sent and the player is free,
     /// as before.</summary>
     public const string Path1 = "path1";
+
+    /// <summary>#4921, #4922: the client keeps the rocks of a flight (<see cref="SpaceState.RocksKept"/>), builds a rock from its
+    /// recipe (<see cref="SpaceShipDesign.Rock"/>) and takes a whole crater in one message
+    /// (<see cref="StructureBlockChanged.MoreX"/>) — the Unity client announces it. Without it every rock travels as before:
+    /// block by block, and in every state.</summary>
+    public const string Rocks1 = "rocks1";
 }
 
 /// <summary>

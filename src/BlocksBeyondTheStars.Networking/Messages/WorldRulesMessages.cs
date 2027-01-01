@@ -132,6 +132,10 @@ public sealed class ServerRules
     /// it in a bed. EMPTY from a server that predates the rule — the client then hides the world-options row and the choice.</summary>
     public string NightSkip { get; set; } = string.Empty;
 
+    /// <summary>The asteroid fields of the world (#4922): "Off", "VeryRare", "Rare", "Normal" or "Frequent" — how many rocks one
+    /// has. EMPTY from a server that predates them — the client then hides the row.</summary>
+    public string AsteroidFields { get; set; } = string.Empty;
+
     /// <summary>The world's tutorial rule (#2466): "Auto", "OptIn", "Off" or "Courses" (#2498, "Short courses only" — an older
     /// client does not know the word and hides the row). EMPTY from a server that predates it.</summary>
     public string TutorialPolicy { get; set; } = string.Empty;
@@ -253,6 +257,10 @@ public sealed class SetWorldRulesIntent
 
     /// <summary>The "Sleep until morning" rule (#4848): "Off"/"One"/"Two"/"Three"/"All" to set it, empty to leave unchanged.</summary>
     public string NightSkip { get; set; } = string.Empty;
+
+    /// <summary>The asteroid fields (#4922): "Off"/"VeryRare"/"Rare"/"Normal"/"Frequent" to set them, empty to leave
+    /// unchanged.</summary>
+    public string AsteroidFields { get; set; } = string.Empty;
 
     /// <summary>The tutorial rule (#2466): "Auto"/"OptIn"/"Off"/"Courses" (#2498) to set it, empty to leave unchanged.</summary>
     public string TutorialPolicy { get; set; } = string.Empty;

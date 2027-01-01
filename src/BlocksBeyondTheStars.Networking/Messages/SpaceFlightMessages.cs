@@ -239,6 +239,13 @@ public sealed class SpaceState
     public float EvaStartY { get; set; }
     public float EvaStartZ { get; set; }
     public float EvaStartYaw { get; set; }
+
+    /// <summary>#4922: <see cref="Entities"/> leaves out the rocks (kind Asteroid) the recipient already has and that did not
+    /// change; <see cref="RocksGone"/> names the ones that are no more. Sent only to a client with
+    /// <see cref="ClientFeatures.Rocks1"/>, whose <c>NetworkClient</c> fills them in again before anyone sees the state.
+    /// Additive.</summary>
+    public bool RocksKept { get; set; }
+    public string[]? RocksGone { get; set; }
 }
 
 /// <summary>A remote player's presence in a space instance: their ship (or floating EVA suit) position +

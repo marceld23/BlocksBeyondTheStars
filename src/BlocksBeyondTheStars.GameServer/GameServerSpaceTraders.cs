@@ -368,6 +368,7 @@ public sealed partial class GameServer
         float y = (float)(_traderRng.NextDouble() * 70 - 25);
         trader.Pos = new Vector3f(
             (float)System.Math.Cos(ang) * TraderArriveRadius, y, (float)System.Math.Sin(ang) * TraderArriveRadius);
+        trader.Pos = _asteroidFieldSystem.GoalOverField(instance, trader.Pos); // #4922
 
         // Destination: dock at a station contact (about half the time, if one exists), else head into the inner
         // system to LAND on a planet/moon (if a pad is free on arrival) or simply pass through and warp out.
@@ -387,8 +388,8 @@ public sealed partial class GameServer
             trader.DestBodyId = PickLandableBody(instance); // empty → pure fly-through
             double a2 = _traderRng.NextDouble() * System.Math.PI * 2;
             float r2 = 40f + (float)_traderRng.NextDouble() * 60f;
-            trader.Target = new Vector3f(
-                (float)System.Math.Cos(a2) * r2, (float)(_traderRng.NextDouble() * 30 - 10), (float)System.Math.Sin(a2) * r2);
+            trader.Target = _asteroidFieldSystem.GoalOverField(instance, new Vector3f(
+                (float)System.Math.Cos(a2) * r2, (float)(_traderRng.NextDouble() * 30 - 10), (float)System.Math.Sin(a2) * r2));
             AimTraderAtBody(instance, trader); // #3824: a trader that lands flies to its body, not to a point in the void
         }
 
@@ -468,6 +469,7 @@ public sealed partial class GameServer
                 float step = System.Math.Min((float)(TraderCruiseSpeed * dt), dist) / dist;
                 t.Pos = new Vector3f(t.Pos.X + dx * step, t.Pos.Y + dy * step, t.Pos.Z + dz * step);
                 t.Yaw = (float)System.Math.Atan2(dx, dz) * Rad2Deg; // degrees — the client rotates by Euler Y
+                KeepTraderOverField(instance, t, dt); // #4922
                 moved = true;
             }
 
@@ -489,7 +491,7 @@ public sealed partial class GameServer
                         }
                         else
                         {
-                            SetExitTarget(t); // no pad free / no landable body → pass through and warp out
+                            SetExitTarget(instance, t); // no pad free / no landable body → pass through and warp out
                             t.Phase = NpcTraderPhase.Departing;
                         }
                     }
@@ -499,7 +501,7 @@ public sealed partial class GameServer
                 case NpcTraderPhase.Docked:
                     if (DockedTraderIsDue(t))
                     {
-                        CastOffTrader(t);
+                        CastOffTrader(instance, t);
                         moved = true;
                     }
 
@@ -563,12 +565,12 @@ public sealed partial class GameServer
         t.Yaw = (float)System.Math.Atan2(dx, dz) * Rad2Deg;
     }
 
-    private void SetExitTarget(NpcTrader t)
+    private void SetExitTarget(SpaceInstance instance, NpcTrader t)
     {
         double ang = _traderRng.NextDouble() * System.Math.PI * 2;
         float y = (float)(_traderRng.NextDouble() * 70 - 25);
-        t.Target = new Vector3f(
-            (float)System.Math.Cos(ang) * TraderExitRadius, y, (float)System.Math.Sin(ang) * TraderExitRadius);
+        t.Target = _asteroidFieldSystem.GoalOverField(instance, new Vector3f(
+            (float)System.Math.Cos(ang) * TraderExitRadius, y, (float)System.Math.Sin(ang) * TraderExitRadius));
     }
 
     // ------------------------------------------------------------------ flight-view poses + warp FX

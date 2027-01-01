@@ -467,7 +467,7 @@ public sealed partial class GameServer
     // #3758: Homing (no boresight needed), FlightSpeed (hits on arrival), Targets + ConeCos (several targets in a
     // cone), Stun (seconds the hit hostile holds its fire) — see ShipWeaponRules for the module stats behind them.
     private readonly record struct WeaponSpec(float Damage, float Range, double Cooldown, float Energy, bool IsCombat, bool CanMine,
-        bool Homing = false, float FlightSpeed = 0f, int Targets = 1, float ConeCos = 1f, float Stun = 0f);
+        bool Homing = false, float FlightSpeed = 0f, int Targets = 1, float ConeCos = 1f, float Stun = 0f, float RockDamage = 0f);
 
     // #694: ship weapons are rate-limited and energy-gated SERVER-side now (both stats existed in
     // data/ship_modules.json but were never enforced — the only limit was the client's local fire timer).
@@ -1005,7 +1005,8 @@ public sealed partial class GameServer
         // Asteroids are always present as scenery + mining targets; breaking them is gated at fire
         // time. Launching from an asteroid body means the ship starts INSIDE the belt, so the local
         // field is dense (#683 S1); anywhere else it stays the classic sparse trio.
-        int asteroids = anchor?.Kind == CelestialKind.AsteroidField ? DenseAsteroidFieldTarget : AsteroidFieldTarget;
+        // #4922: the asteroid of the system's field has the field's own rocks around it.
+        int asteroids = IsFieldAsteroid(anchor) ? 0 : anchor?.Kind == CelestialKind.AsteroidField ? DenseAsteroidFieldTarget : AsteroidFieldTarget;
         instance.AsteroidFieldTarget = asteroids;
         for (int i = 0; i < asteroids; i++)
         {
@@ -1031,6 +1032,7 @@ public sealed partial class GameServer
         AddPersistedStations(instance); // item 20 S4: re-create player-built stations floating in this instance
         AddDerelictToInstance(instance); // #1129: "The Long Quiet" drifts in exactly one body's space
         AddDerelictHulls(instance, anchor); // #2632: the system's broken old stations (their contacts came with the stations)
+        _asteroidFieldSystem.AddTo(instance); // #4922: the system's asteroid field
         RestoreFloatingSalvage(instance); // #1475: salvage left floating when this space was last torn down
 
         // Hostile NPC drones only when space combat is enabled and NPC enemies are switched on. Once the
@@ -1183,7 +1185,7 @@ public sealed partial class GameServer
         int spawned = 0;
         foreach (var b in system.Bodies)
         {
-            if (b.Kind != CelestialKind.AsteroidField || b.Id == anchor.Id || spawned >= BeltClusterCap)
+            if (b.Kind != CelestialKind.AsteroidField || b.Id == anchor.Id || spawned >= BeltClusterCap || IsFieldAsteroid(b))
             {
                 continue;
             }
@@ -1297,7 +1299,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (target.Position.DistanceSquared(shipPos) > weapon.Range * weapon.Range)
+        if (ShotDistanceSquared(instance, target, shipPos) > weapon.Range * weapon.Range) // #4921: to a rock's surface
         {
             RejectSpace(session, "@srv.space.out_of_range");
             return;
@@ -1328,6 +1330,7 @@ public sealed partial class GameServer
             _shipWeaponReadyAt[cdKey] = _uptime + weapon.Cooldown * 0.95;
         }
 
+        NoteRockAim(instance, target, weapon, shipPos, new Vector3f(dirX, dirY, dirZ)); // #4921: the crater goes where the nose points
         ResolveShipShot(instance, session, playerId, weapon, target, shipPos); // #3758: one target, several, or a missile on its way
     }
 
@@ -1344,7 +1347,7 @@ public sealed partial class GameServer
         // debris fragment (#2353).
         if (IsCarvedKind(target.Kind) && instance.Structures.ContainsKey(target.Id))
         {
-            CarveAsteroidToHull(instance, target);
+            CarveAsteroidToHull(instance, target, session);
             if (target.Kind == CombatEntityKind.Wreck)
             {
                 NoteWreckHull(instance, target); // #2354: the carved state outlives the flight
@@ -1405,6 +1408,7 @@ public sealed partial class GameServer
 
         if (target.Kind == CombatEntityKind.Asteroid && session is not null)
         {
+            CreditSpaceMining(session, target.Loot); // #4921: a small rock's ore counts as mined, like a big one's parts
             RaiseGameEvent(session, GameEventKeys.AsteroidDestroyed); // #2479: the pilot course's asteroid lesson
         }
 
@@ -1543,9 +1547,9 @@ public sealed partial class GameServer
         float ty = target.Position.Y - shipPos.Y;
         float tz = target.Position.Z - shipPos.Z;
         float dist = (float)System.Math.Sqrt(tx * tx + ty * ty + tz * tz);
-        if (dist < 3f)
+        if (dist - target.BodyRadius < 3f)
         {
-            return true; // point-blank
+            return true; // point-blank (#4921: at a rock's surface)
         }
 
         float dirLen = (float)System.Math.Sqrt(dirLenSq);
@@ -1557,7 +1561,7 @@ public sealed partial class GameServer
             // the body itself plus a distance-scaled corridor (space entities are big and drift fast).
             float along = System.Math.Max(0f, dot) * dist;
             float missSq = dist * dist - along * along;
-            float allowed = 2.5f * System.Math.Max(1f, target.Scale) + 0.1f * dist;
+            float allowed = System.Math.Max(2.5f * System.Math.Max(1f, target.Scale), target.BodyRadius) + 0.1f * dist;
             if (dot <= 0f || missSq > allowed * allowed)
             {
                 RejectSpace(session, "@srv.space.missed");
@@ -1704,7 +1708,8 @@ public sealed partial class GameServer
             FlightSpeed: (float)ShipWeaponRules.Stat(def, ShipWeaponRules.StatFlightSpeed),
             Targets: ShipWeaponRules.Targets(def),
             ConeCos: ShipWeaponRules.ConeCos(def),
-            Stun: (float)ShipWeaponRules.Stat(def, ShipWeaponRules.StatStun));
+            Stun: (float)ShipWeaponRules.Stat(def, ShipWeaponRules.StatStun),
+            RockDamage: (float)def.Stats.GetValueOrDefault(RockDamageStat, def.Stats.GetValueOrDefault("weapon_damage", 10)) * _shipWeaponDamage); // #4921
         return true;
     }
 
@@ -2050,6 +2055,7 @@ public sealed partial class GameServer
 
         // #1530: the loop bodies may close an instance / change a roster, so they iterate COPIES — reused scratch
         // lists instead of three fresh ToList() allocations per tick.
+        _asteroidFieldSystem.Tick(); // #4922: mined rocks grow back
         _spaceInstanceScratch.Clear();
         _spaceInstanceScratch.AddRange(_spaceInstances.Values);
         foreach (var instance in _spaceInstanceScratch)
@@ -2077,6 +2083,7 @@ public sealed partial class GameServer
             // Hostile movement: drones/UFOs/cruisers patrol around their post and CHASE the ship when it
             // comes in range (they used to hang motionless at their spawn points forever).
             bool hostilesMoved = MoveSpaceHostiles(instance, dt);
+            KeepHostilesOutOfRocks(instance, dt); // #4922
             AnnounceHostileSpotting(instance); // warn the pilot the moment a hostile starts hunting the ship
             instance.HostileSyncTimer += dt;
             if (hostilesMoved && instance.HostileSyncTimer >= 0.15)
@@ -2266,7 +2273,7 @@ public sealed partial class GameServer
     /// local field would never replenish in a belt-rich system.</summary>
     private void RespawnAsteroids(SpaceInstance instance, double dt)
     {
-        int count = instance.Entities.Count(e => e.Kind == CombatEntityKind.Asteroid
+        int count = instance.AsteroidFieldTarget == 0 ? 0 : instance.Entities.Count(e => e.Kind == CombatEntityKind.Asteroid
             && e.Position.X * e.Position.X + e.Position.Z * e.Position.Z <= LaunchFieldRange * LaunchFieldRange);
         if (count >= instance.AsteroidFieldTarget)
         {
@@ -2768,7 +2775,7 @@ public sealed partial class GameServer
         => shipsAhead <= 0 ? 0f : (shipsAhead % 2 == 1 ? 1f : -1f) * 8f * ((shipsAhead + 1) / 2);
 
     private void SendSpaceState(PlayerSession session, SpaceInstance instance, bool skipLaunch = false, bool hyperjump = false,
-        SpacePlayerPose? resume = null, bool wormhole = false, SpacePlayerPose? evaStart = null, bool fromAir = false)
+        SpacePlayerPose? resume = null, bool wormhole = false, SpacePlayerPose? evaStart = null, bool fromAir = false, bool update = false)
     {
         var (systemName, bodyName) = LocationNamesFor(session.CurrentLocationId); // #1565: the flight names where it is
 
@@ -2786,12 +2793,14 @@ public sealed partial class GameServer
 
         var systemPilots = SystemPilotsElsewhere(session.State.PlayerId, instance);
         instance.SystemPilotsSent = systemPilots.Length > 0; // the same list for every pilot of the instance
+        var (entities, rocksKept, rocksGone) = EntitiesOnWire(session, instance, update);
         Send(session, new SpaceState
         {
             InstanceId = instance.Id,
             Kind = instance.Kind,
-            // #3902: a cruiser wreck's name in the receiver's language; #4436: the patrols as this receiver's truce sees them
-            Entities = WithGuardianTruce(session, instance, WithCruiserWreckNames(session, instance.Entities.Select(ToNet).ToArray())),
+            Entities = entities,
+            RocksKept = rocksKept,
+            RocksGone = rocksGone,
             SkipLaunch = skipLaunch,
             Hyperjump = hyperjump,
             HasResumePose = resume.HasValue || launchBeside, // #2118: where the ship floated before the flight view closed; #2440: the launch column
@@ -3000,7 +3009,7 @@ public sealed partial class GameServer
         {
             if (FindSessionByPlayerId(playerId) is { } session)
             {
-                SendSpaceState(session, instance);
+                SendSpaceState(session, instance, update: true);
             }
         }
     }

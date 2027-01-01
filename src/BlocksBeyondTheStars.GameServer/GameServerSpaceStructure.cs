@@ -1011,6 +1011,7 @@ public sealed partial class GameServer
                 Z = pos.Z,
                 Block = BlockId.AirValue,
             });
+            OnRockHandMined(instance, session, s, pos, def); // #4921
 
             GiveShipTrimWay(s, pos, instance); // #4762: the small part on this plate goes with it
             PublishShipHatches(s); // #4669
@@ -1043,7 +1044,7 @@ public sealed partial class GameServer
             }
             else if (isAsteroid && instance.Entities.FirstOrDefault(e => e.Id == s.Id) is { } ent)
             {
-                ent.Hull = ent.HullMax = s.Cells.Count; // keep the shoot-path hull in step with mined blocks
+                FitHullToCells(ent, s);
                 if (ent.Kind == CombatEntityKind.Wreck)
                 {
                     NoteWreckHull(instance, ent); // #2354
@@ -1671,6 +1672,12 @@ public sealed partial class GameServer
     /// (<see cref="ShipDesignParts"/>, GameServerSpaceStructureDesign.cs).</summary>
     private void SendShipDesign(PlayerSession session, SpaceStructure s, string? kindOverride = null)
     {
+        if (session.SupportsRocks && RockDesign(s) is { } rock)
+        {
+            Send(session, rock); // #4922: a recipe instead of its blocks
+            return;
+        }
+
         foreach (var part in ShipDesignParts(s, kindOverride))
         {
             Send(session, part);
@@ -1794,7 +1801,7 @@ public sealed partial class GameServer
         }
 
         var s = MakeAsteroidStructure(entity.Id, pos, family, radius);
-        entity.HullMax = entity.Hull = System.Math.Max(8, s.Cells.Count); // hull == blocks → carve maps to damage
+        FitRock(entity, s, new RockBody(radius, s.Cells.Count)); // its hull: as many points as it has blocks (#4921: up to radius 3)
         instance.Entities.Add(entity);
         instance.Structures[s.Id] = s;
 
@@ -1812,12 +1819,18 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>Carves a voxel asteroid's blocks to match its remaining hull fraction after a laser hit (item 20
-    /// S3) — removes the outermost blocks first so the rock visibly shrinks, broadcasting each removal.</summary>
-    private void CarveAsteroidToHull(SpaceInstance instance, CombatEntity asteroid)
+    /// <summary>Carves a wreck's or a fragment's blocks to match its remaining hull fraction after a laser hit (item 20
+    /// S3) — removes the outermost blocks first so it visibly shrinks, broadcasting each removal. A rock: <see cref="CarveRock"/>.</summary>
+    private void CarveAsteroidToHull(SpaceInstance instance, CombatEntity asteroid, PlayerSession? session)
     {
         if (!instance.Structures.TryGetValue(asteroid.Id, out var s) || s.Cells.Count == 0)
         {
+            return;
+        }
+
+        if (s.Rock is { } rock)
+        {
+            CarveRock(instance, session, asteroid, s, rock); // #4921: a rock gets a crater, and its hull is no block count
             return;
         }
 
