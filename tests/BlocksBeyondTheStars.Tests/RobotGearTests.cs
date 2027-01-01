@@ -390,6 +390,49 @@ public sealed class RobotGearTests : IDisposable
         Assert.Equal(RobotGear.FlagJetpack, server.NetCreatureForTest(robot.Id).GearFlags); // wears it; the flame is out
     }
 
+    /// <summary>#4918: an owner in grav boots goes up and comes down all the time. The robot stays down for a jump, and comes
+    /// along once they stand up there or stay up; for everybody else it starts at once, as before.</summary>
+    [Theory]
+    [InlineData(false, false, 1)]
+    [InlineData(true, true, 1)]
+    [InlineData(true, false, 10)]
+    public void TheRobotWaitsForGravBoots_ButNotForTheirOwnerOnALedge(bool boots, bool onLedge, int startsInStep)
+    {
+        var (server, _, owner, robot) = Started($"gear_boots_{boots}_{onLedge}");
+        Give(server, owner, RobotGear.JetpackItem, slot: 3);
+        var up = OwnerOnPlatform(server, owner, _content);
+        if (boots)
+        {
+            owner.State.Equipment.SetSlot((int)EquipSlot.Feet, new ItemStack("grav_boots", 1));
+        }
+
+        owner.State.Position = onLedge ? up : new Vector3f(Centre.X + 0.5f, Centre.Y + 5, Centre.Z + 0.5f);
+        int step = 0;
+        while (!robot.RobotFlying && step < 30)
+        {
+            server.MoveCompanionsForTest(0.1);
+            step++;
+        }
+
+        Assert.InRange(step, startsInStep, startsInStep + 1); // the sum of ten tenths is not quite one
+    }
+
+    /// <summary>#4918: hop after hop never adds up to the second it waits.</summary>
+    [Fact]
+    public void JumpingOnTheSpotInGravBoots_NeverStartsTheRobot()
+    {
+        var (server, _, owner, robot) = Started("gear_boots_hops");
+        Give(server, owner, RobotGear.JetpackItem, slot: 3);
+        owner.State.Equipment.SetSlot((int)EquipSlot.Feet, new ItemStack("grav_boots", 1));
+        var floor = new Vector3f(Centre.X + 0.5f, Centre.Y, Centre.Z + 0.5f);
+        for (int i = 0; i < 60; i++)
+        {
+            owner.State.Position = new Vector3f(floor.X, floor.Y + (i % 10 < 7 ? 4f : 0f), floor.Z);
+            server.MoveCompanionsForTest(0.1);
+            Assert.False(robot.RobotFlying, $"step {i}");
+        }
+    }
+
     [Fact]
     public void WithAJetpack_TheRobotNeverFliesIntoAParkedHull()
     {
