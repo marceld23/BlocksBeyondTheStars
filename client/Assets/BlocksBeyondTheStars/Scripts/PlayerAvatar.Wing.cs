@@ -46,7 +46,7 @@ namespace BlocksBeyondTheStars.Client
             var left = RocketWingPose.Arm(-1f, _swimTilt);
             _armL.localRotation = Quaternion.Slerp(_armL.localRotation, Turned(left.Shoulder), k);
             _elbowL.localRotation = Quaternion.Slerp(_elbowL.localRotation, Quaternion.Euler(left.Elbow, 0f, 0f), k);
-            if ((_held != null && !_fightGloves) || _swingTimer > 0f)
+            if ((_held != null && !_fightGloves && (_float.Stones == null || _float.Reach > 0f)) || _swingTimer > 0f) // #4928: stones leave the hand free
             {
                 return;
             }

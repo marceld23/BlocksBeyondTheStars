@@ -410,6 +410,38 @@ public sealed class AquarisTechnicianTests
         }
     }
 
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(4f)]  // the usual farthest place
+    [InlineData(20f)] // walled in: twelve blocks on every axis
+    public void TheEye_FliesToAPlaceFurtherOff_AndIsThereBeforeItCloses(float away)
+    {
+        var block = new Vector3(away, 0.5f, 0f);
+        var home = TechnicianBody.Pivot(TechnicianGroup.Eye);
+        var last = TechnicianWake.Eye(0f, block, false, out _).At;
+        for (int i = 1; i < 540; i++)
+        {
+            var at = TechnicianWake.Eye(i * Frame, block, false, out _).At;
+            Assert.True(Vector3.Distance(at, last) / Frame < 6f, $"{Vector3.Distance(at, last) / Frame:0.0} m/s at {i * Frame:0.0} s");
+            last = at;
+        }
+
+        Assert.True(Vector3.Distance(TechnicianWake.Eye(TechnicianWake.ChordAt - 0.6f, block, false, out _).At, home) < 1e-3f);
+        Assert.Equal(block, TechnicianWake.Eye(0.9f, block, false, out _).At); // it waits in its block for the figure's place
+    }
+
+    /// <summary>The server's message starts the scene, and the same message plays the clip.</summary>
+    [Fact]
+    public void TheServersSound_StartsTheScene()
+    {
+        string game = ClientTestPaths.ScriptPartsText("GameBootstrap");
+        Assert.Contains("SoundFxReceived += m => ClientAudio.Instance?.Fx(m,", game);
+        Assert.Contains("SoundFxReceived += m => AquarisWakeScene.OnSound(this, m);", game);
+        string server = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "src", "BlocksBeyondTheStars.GameServer", "Aquaris", "AquarisSystem.cs"));
+        Assert.Contains($"WakeSound = \"{TechnicianWake.Sound}\";", server);
+        Assert.Contains($"Look = \"{TechnicianBody.LookKey}\";", server);
+    }
+
     /// <summary>The wiring in the Unity code, which no .NET test compiles.</summary>
     [Fact]
     public void TheUnitySide_BuildsTheFigure_AndHidesItWhileItWakes()
@@ -421,7 +453,10 @@ public sealed class AquarisTechnicianTests
         Assert.Contains("AquarisWakeScene.Stop();", view);
 
         string scene = ClientTestPaths.ScriptPartsText("AquarisWakeScene");
-        Assert.Contains("ClientAudio.Instance?.At(WakeSound", scene);
+        Assert.DoesNotContain("ClientAudio", scene); // the clip plays once, on the ordinary sound path
+        Assert.Contains("TechnicianFigure.Near(", scene);
+        Assert.Matches(@"OnDestroy\(\)[\s\S]*_figure\.Hidden = false;", scene); // however it ends, the figure shows
+        Assert.Contains("n.Technician.Hidden", view); // no name over a figure that is not there yet
         Assert.Contains("FxKit.ReducedEffects", scene);
         Assert.Contains("FxKit.Preset > QualityPreset.Potato", scene);
     }

@@ -93,6 +93,12 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (kind == HeldItem.Kind.Float)
+            {
+                look.Held = StonesBeside(entry.Root, weapon); // #4928
+                return;
+            }
+
             look.Held = HeldItem.Build(right, kind, tint, blockKey, weapon);
             if (look.Held != null)
             {
@@ -125,6 +131,27 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return anchor;
+        }
+
+        /// <summary>A floating item (#4928): its stones hang beside the robot, sized to its rig; no hand holds them.</summary>
+        private static GameObject StonesBeside(GameObject root, string weapon)
+        {
+            var held = FloatStones.Build(root.transform, weapon, figure: true);
+            if (held != null)
+            {
+                float k = RobotSize(root);
+                var at = Floating.FloatPlaces.Robot;
+                held.GetComponent<FloatStones>().HangAt(root.transform, new Floating.FloatPlace(at.At * k, at.Scale * k));
+            }
+
+            return held;
+        }
+
+        /// <summary>How big the rig is: its reactor is 0.3 hunter units wide.</summary>
+        private static float RobotSize(GameObject root)
+        {
+            var reactor = root.transform.Find("BodyRig/Reactor");
+            return reactor != null ? reactor.localScale.x / 0.3f : 1f;
         }
 
         /// <summary>The jetpack on the back, behind the reactor, sized to the rig (the reactor is 0.3 hunter units wide), with

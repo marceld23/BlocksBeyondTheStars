@@ -455,7 +455,7 @@ components, a category sidebar and blueprint state.
   holds every plate in the frame of its joint; the plates of one joint are one shared mesh on one shared material, so a whole
   armour is twelve draws and no figure makes a mesh or a material of its own (`AquarisPlates.cs`). They breathe 6 mm outward in
   four seconds by their transform alone; with Reduced effects they stand still. `AquarisArmourTests` measures the gap to the
-  suit, and that no plate reaches into another one, a pack, the open glider, the lamp or the battery while the figure stands,
+  suit, and that no plate reaches into another one, a pack, the open glider, the rocket pods, the lamp or the battery while the figure stands,
   walks, runs (with `HumanGait`'s own stride) or sits. A new gear box on the trunk or the head belongs into that test.
   **Light stones (#4929):** worn stones with `lightStones` in `data/items.json` shine on the lamp key instead of a beam
   (`GearLook.LightStonesLit`; a worn lamp wins). `LightStones.cs` sits on the figure, own or remote: one entry in the effect

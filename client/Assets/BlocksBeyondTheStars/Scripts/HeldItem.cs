@@ -21,8 +21,9 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="Icon"/> (#2534) are the held miniatures of <see cref="HeldMiniatures"/>: the vehicle's hull, the plant's
         /// in-world look, and the extruded icon of any other item without a model. <see cref="Axe"/> and <see cref="Bow"/>
         /// (#2647) are the wilderness folk's NPC tools (<see cref="HeldItemShapes.NpcToolParts"/>). <see cref="Lump"/> (#2838)
-        /// is a mined ore held as a small lump of its block (<see cref="HeldItemShapes.Lump"/>).</summary>
-        public enum Kind { None, Block, Drill, Gun, Blade, Scanner, Tool, Gadget, Hand, Hoe, Hammer, Gloves, Vehicle, Plant, Icon, Axe, Bow, Lump, Pick }
+        /// is a mined ore held as a small lump of its block (<see cref="HeldItemShapes.Lump"/>). <see cref="Float"/> (#4928) is held by
+        /// nobody: stones that float before the player (<see cref="FloatStones"/>).</summary>
+        public enum Kind { None, Block, Drill, Gun, Blade, Scanner, Tool, Gadget, Hand, Hoe, Hammer, Gloves, Vehicle, Plant, Icon, Axe, Bow, Lump, Pick, Float }
 
         /// <summary>What a working NPC carries (#1869), from the server's <c>NetNpc.Held</c> hint — not an item:
         /// the gardener's hoe, the craftsman's hammer, the guard's blade. The simple shape; <c>NpcView.HoldPeopleTool</c> puts
@@ -140,6 +141,11 @@ namespace BlocksBeyondTheStars.Client
                 return (Kind.None, Color.white, null); // unreachable since #2534 (a tool-less item is held as its icon)
             }
 
+            if (def.HeldFloat != null)
+            {
+                return (Kind.Float, Color.white, null); // #4928: from the data, before the kinds that lie in a hand
+            }
+
             switch (tool.Kind)
             {
                 // #3763: a drill-kind tool whose own model has no bit on its axis is a pick (the wooden pickaxe) — read from
@@ -193,9 +199,9 @@ namespace BlocksBeyondTheStars.Client
             System.Collections.Generic.IReadOnlyList<BlocksBeyondTheStars.Shared.Definitions.HeldModelPart> look = null,
             bool left = false)
         {
-            if (kind == Kind.None)
+            if (kind is Kind.None or Kind.Float)
             {
-                return null;
+                return kind == Kind.None ? null : FloatStones.Build(parent, itemKey, figure: false);
             }
 
             var holder = new GameObject(left ? "HeldLeft" : "Held");
@@ -701,6 +707,11 @@ namespace BlocksBeyondTheStars.Client
             if (held == null || !held.activeInHierarchy)
             {
                 return false;
+            }
+
+            if (held.TryGetComponent(out FloatStones stones))
+            {
+                return stones.TryMuzzle(out world); // #4928
             }
 
             if (held.TryGetComponent(out EnergyBowString bowString))

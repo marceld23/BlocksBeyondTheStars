@@ -99,6 +99,7 @@ public sealed class AquarisArmourTests
             var cap = AvatarArmourFit.ShoulderCap;
             var c = new AvatarBox(-side * cap.X, cap.Y, cap.Z, cap.Width, cap.Height, cap.Depth);
             float x = side * AvatarArmourFit.ShoulderX, elbow = AvatarArmourFit.ShoulderY + AvatarArmourFit.ElbowDrop;
+            yield return ("shoulder block", Put(ShoulderBlock(side))); // drawn in place of the cap under a chest piece
             yield return ("shoulder cap", Put(c.From(x, AvatarArmourFit.ShoulderY)));
             yield return ("upper arm", Put(AvatarArmourFit.UpperArm.From(x, AvatarArmourFit.ShoulderY)));
             yield return ("forearm", Put(AvatarArmourFit.LowerArm.From(x, elbow)));
@@ -109,6 +110,12 @@ public sealed class AquarisArmourTests
             yield return ("shin", Put(AvatarArmourFit.LowerLeg.From(hip, knee)));
             yield return ("foot", Put(new AvatarBox(hip, knee - 0.44f, 0.06f, 0.24f, 0.12f, 0.32f)));
         }
+    }
+
+    private static AvatarBox ShoulderBlock(float side)
+    {
+        var s = AvatarArmourFit.Shoulder;
+        return new AvatarBox(side * s.X, s.Y, s.Z, s.Width, s.Height, s.Depth);
     }
 
     /// <summary>What else the trunk and the head of a figure can wear, with the joint it hangs on.</summary>
@@ -126,6 +133,9 @@ public sealed class AquarisArmourTests
         yield return ("lamp", OnHead(0.70f, 0.16f, 0.30f, 0.22f, 0.22f, 0.26f));
         foreach (float side in new[] { -1f, 1f })
         {
+            yield return ("shoulder block", Put(ShoulderBlock(side)));
+            yield return ("rocket pod", Put(new AvatarBox(side * 0.15f, 1.38f, -0.25f, 0.13f, 0.50f, 0.15f))); // the rocket hang glider, folded (#4919)
+            yield return ("rocket nozzle", Put(new AvatarBox(side * 0.15f, 1.09f, -0.25f, 0.09f, 0.10f, 0.11f)));
             foreach (float tip in new[] { 5f, 8f, 11f }) // the open wing and its flutter
             {
                 var wing = Matrix4x4.CreateRotationZ(side * tip * MathF.PI / 180f) * Shift(side * 0.10f, 1.56f, -0.31f);
@@ -225,6 +235,24 @@ public sealed class AquarisArmourTests
         }
 
         Assert.True(closest > 0.005f, $"{where}: {closest * 100f:0.00} cm");
+    }
+
+    [Fact]
+    public void TheArms_SwingPastThePlatesOfTheTrunk()
+    {
+        foreach (var (pose, p) in Poses())
+        {
+            var trunk = Plates(p, DeepestBreath).Where(b => b.Joint is ArmourJoint.Chest or ArmourJoint.Head).ToList();
+            foreach (var (joint, limb) in new[]
+                     {
+                         (ArmourJoint.ArmLeft, AvatarArmourFit.UpperArm), (ArmourJoint.ArmRight, AvatarArmourFit.UpperArm),
+                         (ArmourJoint.ForearmLeft, AvatarArmourFit.LowerArm), (ArmourJoint.ForearmRight, AvatarArmourFit.LowerArm),
+                     })
+            {
+                var arm = Put(limb, Frame(joint, p));
+                Assert.All(trunk, b => Assert.True(b.Box.Gap(arm) > 0.002f, $"{pose}: {b.Name} and the {joint}: {b.Box.Gap(arm) * 100f:0.00} cm"));
+            }
+        }
     }
 
     [Fact]

@@ -568,7 +568,7 @@ namespace BlocksBeyondTheStars.Client
             // #2777: a player carries what they hold — the upper arm a little forward, the forearm out in front, a smaller
             // walk swing — instead of dangling it by the leg; the item is kept pointing ahead (below). NPCs keep their
             // tools at their side, and every pose with its own arms (asleep, climbing, seated, gliding) drops the carry.
-            float carryTarget = _held != null && !_fightGloves && _suit && !_lying && !_climbing && !_seated && !_gliding ? 1f : 0f;
+            float carryTarget = _held != null && _float.Stones == null && !_fightGloves && _suit && !_lying && !_climbing && !_seated && !_gliding ? 1f : 0f;
             _carry = Mathf.MoveTowards(_carry, carryTarget, dt * CarryBlendRate);
             if (_carry > 0f)
             {
@@ -596,6 +596,7 @@ namespace BlocksBeyondTheStars.Client
             // Tool/weapon chop overrides the right arm: raise, then drive down (with an elbow snap); a drill with a bit holds
             // steady ahead instead (PlayerAvatar.Flourish.cs).
             PoseSwing(dt, ref armR, ref elbowR, ref level);
+            _float.PoseArm(dt, _headPose.LookWanted, ref armR, ref elbowR); // #4928: an empty hand points while the stones are used
 
             // #2278: a glove blow overrides the arms — one straight jab (alternating) or both arms pushing forward.
             if (_punchTimer > 0f)
@@ -711,6 +712,7 @@ namespace BlocksBeyondTheStars.Client
             PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)
             PlaceWingArms(); // #4919: … and under the open sail on its bar (PlayerAvatar.Wing.cs)
             PlaceRifle(dt); // #4920: a rifle has both arms (PlayerAvatar.Rifle.cs)
+            PlaceFloat(dt); // #4928: stones hang beside the figure (PlayerAvatar.Float.cs)
             PlaceShoulderCaps(); // #4775
             // #3412: the mirror of #3401 — a POSITIVE X swings the hanging shin back (−z), which is how a knee bends. The
             // older -knee folded every shin forward: seated shins pointed up, the squat knelt on its knees, the walk's back
@@ -840,6 +842,12 @@ namespace BlocksBeyondTheStars.Client
             if (_swingTimer <= 0f)
             {
                 FinishSwap(); // #2778: the swing is made with the new item — a holster / draw in progress just completes
+                if (_float.Stones != null)
+                {
+                    _float.Stones.Swing(); // #4928: stones are never swung, and the arm does not chop
+                    return;
+                }
+
                 _swingTimer = SwingDuration;
                 _heldSpin?.Drive(SwingDuration + 0.1f); // #3095: a drill's bit runs while it mines (each swing keeps it going)
             }
@@ -983,6 +991,7 @@ namespace BlocksBeyondTheStars.Client
             _fightGloves = kind == HeldItem.Kind.Gloves && _handL != null;
             ApplyClimbPadsVisible(); // #2278: the climbing gloves' pads hide under the fight gloves (no z-fighting)
             OnHeldRebuilding(kind, itemKey); // #3095: the old item's flourish ends with it
+            _float.Take(null);
 
             if (kind == HeldItem.Kind.None || kind == HeldItem.Kind.Hand)
             {
@@ -995,6 +1004,16 @@ namespace BlocksBeyondTheStars.Client
                 _held = HeldItem.BuildAvatarGlove(_handR, itemKey, look, left: false);
                 _heldL = HeldItem.BuildAvatarGlove(_handL, itemKey, look, left: true);
                 ApplyHeldVisible();
+                return;
+            }
+
+            if (kind == HeldItem.Kind.Float)
+            {
+                // #4928: on the figure, not in its hand; it is still the held item, so it hides, shimmers and goes like one.
+                _held = FloatStones.Build(transform, itemKey, figure: true);
+                _float.Take(_held);
+                ApplyHeldVisible();
+                ShimmerHeld();
                 return;
             }
 
