@@ -208,6 +208,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 ClientAudio.Instance?.Cue("glove_charge", 0.5f); // #2278: the gloves hum awake as they are pulled on
             }
+            else if (kind == HeldItem.Kind.Float && !firstRefresh && !sameItem)
+            {
+                CueGather(key); // #4928: the stones fly together and click
+            }
             else if (swap == Viewmodel.Swap.Holster && Time.time - _lastDrawCue > DrawCueGap)
             {
                 ClientAudio.Instance?.Cue("gear_equip", DrawCueVolume); // #2778: the draw, quietly (not once per scrolled slot)

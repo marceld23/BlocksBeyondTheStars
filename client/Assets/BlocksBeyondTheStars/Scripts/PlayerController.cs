@@ -950,6 +950,7 @@ namespace BlocksBeyondTheStars.Client
             LateBeamWeapon(); // #3898: a held beam ends when the on-foot update did not run
             LateBowWeapon(); // #4183: … and a drawn bow is let down without a shot
             LateRifle(); // #4920
+            Avatar?.SetSeenOverShoulder(ThirdPerson && ThirdPersonView == ThirdPersonView.Shoulder); // #4928
             _standIn.EndFrame();
         }
 

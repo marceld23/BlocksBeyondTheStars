@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Floating;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
@@ -523,6 +524,12 @@ namespace BlocksBeyondTheStars.Client
             if (HoldingRifle && FxStyleResolver.ShotCue(look.Style) is { } shot)
             {
                 audio.CuePitched(shot, 1f, RifleRules.SoundPitch); // #4920: its pistol's sound, a little deeper
+                return;
+            }
+
+            if (FloatCues.Shot(HeldFloatShape) is { } stones)
+            {
+                audio.Cue(stones); // #4928: each floating weapon has a sound of its own
                 return;
             }
 

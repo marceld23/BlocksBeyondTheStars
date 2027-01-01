@@ -246,7 +246,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var mesh = HeldItem.Build(_holder, kind, tint, blockKey, itemKey, look);
-            if (mesh != null)
+            if (mesh != null && kind != HeldItem.Kind.Float) // #4928: what floats is in no hand
             {
                 mesh.transform.localScale = Vector3.one * ItemScale;
                 HeldItem.AttachHand(mesh, kind, itemKey, Game != null ? Game.Content : null); // #2777: held by the suit hand
@@ -445,6 +445,11 @@ namespace BlocksBeyondTheStars.Client
 
             FinishSwap(); // #2778: using the item cuts its draw short — an action never waits for the animation
             CancelFlourish(); // #3095: … and its flourish
+            if (FloatSwing())
+            {
+                return; // #4928: stones are never swung (Viewmodel.Float.cs)
+            }
+
             _spin?.Drive(SwingDuration + 0.1f); // #3095: a drill's bit runs while it mines (each swing keeps it going)
 
             if (_kind == HeldItem.Kind.Gloves)
@@ -594,6 +599,11 @@ namespace BlocksBeyondTheStars.Client
 
                 PoseCarry(shown: false); // #3828: the wall has the hands
                 return;
+            }
+
+            if (PoseFloat(dt))
+            {
+                return; // #4928: stones hang before the eye, calm, in no hand (Viewmodel.Float.cs)
             }
 
             float moving = Mathf.Clamp01(speed / 5f);
