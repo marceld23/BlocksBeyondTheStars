@@ -47,22 +47,25 @@ public sealed class RessawLookTests
     public void OnlyRessawAndTheRedFluid_GlowStill(string? key, bool expected) => Assert.Equal(expected, LiquidLook.GlowsStill(key));
 
     [Fact]
-    public void TheRedFluid_IsAStillGlowingDecoration_InTheShippedData()
+    public void TheRedFluid_StandsStillAndGlows_AndAPumpTakesIt_InTheShippedData()
     {
-        // #3644: you swim through it like water, it glows and lights its surface like Ressaw — and it is decoration only:
-        // never mined, never pumped (no drops), no item, and none of Ressaw's mechanics (the server keys those to "ressaw").
+        // #3644: you swim through it like water, it glows and lights its surface like Ressaw, and it has none of Ressaw's
+        // mechanics (the server keys those to "ressaw"). #4923: never mined, but a fluid pump takes it — one cell, one item,
+        // and the item puts exactly that cell down again. It has no price and is an ingredient of nothing that runs on it.
         var fluid = Content.GetBlock(LiquidLook.RedFluidKey);
         Assert.NotNull(fluid);
         Assert.True(fluid!.Liquid);
         Assert.False(fluid.Solid);
         Assert.False(fluid.Mineable);
-        Assert.Empty(fluid.Drops);
+        var drop = Assert.Single(fluid.Drops);
+        Assert.Equal((LiquidLook.RedFluidKey, 1), (drop.Item, drop.Count));
         Assert.Null(fluid.RandomDrops);
         Assert.False(fluid.Flammable);
         Assert.True(fluid.Emission > 0f, "the red fluid glows");
         Assert.True(fluid.LightSurfaceOnly, "a tank lights from its surface, not its depth");
         Assert.Equal("grosstechniker", fluid.Civilization);
-        Assert.DoesNotContain(Content.Items.Values, i => i.PlacesBlock == LiquidLook.RedFluidKey || i.Key == LiquidLook.RedFluidKey);
+        var item = Assert.Single(Content.Items.Values, i => i.PlacesBlock == LiquidLook.RedFluidKey);
+        Assert.Equal((LiquidLook.RedFluidKey, 64), (item.Key, item.MaxStack));
         Assert.Equal(LiquidLook.RessawKey, BlocksBeyondTheStars.Shared.Definitions.RessawCrackRules.LiquidKey);
     }
 

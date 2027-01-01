@@ -134,7 +134,8 @@ public sealed partial class GameServer
     /// player GLOBALLY ("char:&lt;id&gt;" — the whole point of a recurring face), everyone else keeps the
     /// per-place role key.</summary>
     private string DialogNpcKey(PlayerSession session, ServerNpc npc)
-        => !string.IsNullOrEmpty(npc.CharacterId) ? "char:" + npc.CharacterId : NpcKeyForNpc(session, npc);
+        => AquarisSystem.IsTechnician(npc) ? string.Empty // #4924: none of the people one knows — no standing, no radio
+            : !string.IsNullOrEmpty(npc.CharacterId) ? "char:" + npc.CharacterId : NpcKeyForNpc(session, npc);
 
     /// <summary>Best dialogue for this NPC + player right now, or null (→ the ordinary greeting bubble).
     /// An authored character offers their own dialogue first; once that is done they fall back to the
@@ -253,9 +254,9 @@ public sealed partial class GameServer
             return;
         }
 
-        if (TryIncidentTalk(session, npc))
+        if (TryIncidentTalk(session, npc) || TryAquarisTalk(session, npc))
         {
-            return; // #4152: an NPC a mini event brought — its handler talks (before the child line, the wish and the dialogues)
+            return; // #4152: an NPC a mini event brought — its handler talks (before the child line, the wish and the dialogues); #4924: so does the woken Grand Technician
         }
 
         if (npc.IsChild)
@@ -327,6 +328,13 @@ public sealed partial class GameServer
             SayKeeperBanterBesideTalk(session, npc); // #4219: a restaurant keeper's line about the rival, beside the panel
         }
 
+        OpenNpcDialog(session, npc, npcKey, dialog);
+    }
+
+    /// <summary>Opens a dialog's panel at its first node and holds the NPC for the talk (a dialog of one line is over at
+    /// once).</summary>
+    private void OpenNpcDialog(PlayerSession session, ServerNpc npc, string npcKey, DialogDefinition dialog)
+    {
         var node = dialog.Nodes[0];
         string text = DialogOpeningText(session, npc, npcKey, dialog, node);
         int[] shown = ShownChoices(session, node); // #3347: a reply's visibleIf
@@ -425,7 +433,7 @@ public sealed partial class GameServer
             Send(session, new NpcDialogState
             {
                 NpcId = npc.Id,
-                Name = npc.Name,
+                Name = DialogNameOf(session, npc),
                 End = true,
                 Action = NpcDialogState.ActionClose,
             });
@@ -629,7 +637,10 @@ public sealed partial class GameServer
         _dialogResponseOverride = string.Empty;
         _dialogConsequencePack = PackOfDialog(active.Dialog); // #3347: whose milestones a milestone: consequence may set
         ApplyDialogConsequence(session, npc, npcKey, choice.Consequence, paysReward);
-        RaiseGameEvent(session, GameEventKeys.NpcAnswered, npc.Role); // #2482: the neighbours course
+        if (npcKey.Length > 0)
+        {
+            RaiseGameEvent(session, GameEventKeys.NpcAnswered, npc.Role); // #2482: the neighbours course
+        }
 
         int nextNode = TakeNextNode(active, choice.Next, out bool led); // #4742: the consequence may lead on
         bool end = nextNode < 0 || nextNode >= active.Dialog.Nodes.Count;
@@ -654,7 +665,7 @@ public sealed partial class GameServer
             Send(session, new NpcDialogState
             {
                 NpcId = npc.Id,
-                Name = npc.Name,
+                Name = DialogNameOf(session, npc),
                 Text = (_dialogResponseOverride.Length > 0 ? _dialogResponseOverride : Localize(session.Locale, choice.ResponseKey))
                     + _dialogExtraText, // #2598: a consequence may replace the authored answer (a present that doesn't fit)
                 Face = FaceOfSaid(session, _dialogResponseOverride.Length > 0 ? _dialogResponseOverride : Localize(session.Locale, choice.ResponseKey)),
@@ -750,6 +761,10 @@ public sealed partial class GameServer
 
             case IncidentConsequence when parts.Length >= 3:
                 ApplyIncidentConsequence(session, parts[1], parts[2]); // #4152: an answer to a mini event's NPC → its Choice handler
+                break;
+
+            case AquarisSystem.Look when parts.Length >= 2:
+                ApplyAquarisConsequence(session, parts[1]); // #4924: the woken Grand Technician's own (GameServerAquaris.cs)
                 break;
 
             case StoryPackMilestones.Consequence when parts.Length >= 2:
@@ -926,71 +941,4 @@ public sealed partial class GameServer
     /// <summary>The stable face seed an authored character carries onto the wire (0 = not authored).</summary>
     private static int CharacterFaceVariant(ServerNpc npc)
         => string.IsNullOrEmpty(npc.CharacterId) ? 0 : unchecked((int)WorldGenerator.StableHash("charface:" + npc.CharacterId));
-
-    // ---------------- Test hooks ----------------
-
-    /// <summary>Test seam: talks to the given NPC as the player (mirrors <see cref="TalkToNpcIntent"/>), on the player's
-    /// own world as the dispatcher would.</summary>
-    public void TalkToNpcForTest(string playerId, int npcId)
-    {
-        if (FindSessionByPlayerId(playerId) is { } s)
-        {
-            Serve(s);
-            HandleTalkToNpc(s, new TalkToNpcIntent { NpcId = npcId });
-        }
-    }
-
-    /// <summary>Test seam: picks a reply in the player's active dialogue (#2616: <paramref name="npcId"/> 0 = the
-    /// current conversation, like an older client).</summary>
-    public void ChooseDialogForTest(string playerId, int choiceIndex, int npcId = 0)
-    {
-        if (FindSessionByPlayerId(playerId) is { } s)
-        {
-            Serve(s);
-            HandleNpcDialogChoice(s, new NpcDialogChoiceIntent { ChoiceIndex = choiceIndex, NpcId = npcId });
-        }
-    }
-
-    /// <summary>Test seam (#2616): the player closes the panel of <paramref name="npcId"/> (the client's leave).</summary>
-    public void LeaveDialogForTest(string playerId, int npcId)
-        => ChooseDialogForTest(playerId, NpcDialogChoiceIntent.Leave, npcId);
-
-    /// <summary>Test/inspection: the key + node of the player's active dialogue, or null.</summary>
-    public (string Key, int Node)? ActiveDialogForTest(string playerId)
-        => FindSessionByPlayerId(playerId)?.Npc.Conversation is { } c ? (c.Dialog.Key, c.Node) : null;
-
-    /// <summary>Test/inspection (#2616): the NPC id the player is talking with, or null.</summary>
-    public int? ConversationNpcForTest(string playerId)
-        => FindSessionByPlayerId(playerId)?.Npc.Conversation?.Npc.Id;
-
-    /// <summary>Test seam (#2616): runs the active world's conversation sweep now (skips the 1 Hz throttle).</summary>
-    public void SweepNpcConversationsForTest() => SweepNpcConversations();
-
-    /// <summary>Test/inspection (#2616): whether a player's talk holds this NPC (standing still, the routine waiting).</summary>
-    public bool NpcTalkHeldForTest(int npcId) => _npcs.FirstOrDefault(n => n.Id == npcId) is { } npc && _uptime < npc.TalkHoldUntil;
-
-    /// <summary>Test/inspection: NPC ids + names + roles + character ids on the active world.</summary>
-    public IReadOnlyList<(int Id, string Name, string Role, string CharacterId)> NpcRosterForTest()
-        => _npcs.Select(n => (n.Id, n.Name, n.Role, n.CharacterId)).ToList();
-
-    /// <summary>Test seam: runs the due-radio drain immediately.</summary>
-    public void TickDialogRadioForTest() => TickDialogRadio();
-
-    /// <summary>Test seam: queues a dialog-promised radio call that is due right away.</summary>
-    public void QueueDialogRadioForTest(string playerId, string npcKey, string npcName, string place,
-        string bodyId, string lineKey)
-        => _dialogRadioPending.Add((playerId, npcKey, npcName, place, bodyId, lineKey, _uptime,
-            _uptime + DialogRadioGiveUpSeconds));
-
-    /// <summary>Test/inspection: how many dialog-promised calls are still waiting to fire.</summary>
-    public int DialogRadioPendingForTest => _dialogRadioPending.Count;
-
-    /// <summary>Test seam: clears the repeatable-dialogue reward cooldowns (#1162), as if an hour passed.</summary>
-    public void SkipDialogRewardCooldownForTest(string playerId)
-    {
-        if (FindSessionByPlayerId(playerId) is { } session)
-        {
-            session.Npc.DialogRewardCooldownUntil.Clear();
-        }
-    }
 }

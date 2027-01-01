@@ -96,7 +96,7 @@ public static class StoryPackMilestones
     public static readonly IReadOnlyList<string> ReservedPrefixes = new[]
     {
         "story", "lore", "dialog", "dialogflag", "vega", "char", "npcthread", "festival_gift", "festival_gift_due", "tutorial",
-        "insight", "mem", "obj", "track", "cut", "none",
+        "insight", "mem", "obj", "track", "cut", "none", "aquaris",
     };
 
     /// <summary>Whether <paramref name="prefix"/> (without the colon) may be a pack's own milestone namespace.</summary>

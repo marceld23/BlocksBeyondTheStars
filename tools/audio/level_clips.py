@@ -56,11 +56,12 @@ CLASSES: dict[str, tuple[str, float]] = {
 RULES: list[tuple[str, str]] = [
     ("step", r"^step_"),
     ("foley", r"^(climb_|land$|land_|jump$|jump_\d|emote_|swim_|breath_|heartbeat|surface_gasp|water_splash|wing_flap|suit_thruster|"
-              r"spring_jump$|glider_open$|rcs_puff|ship_cooling_tick|cargo_creak|stomach_)"),  # stomach_: #4847
+              r"spring_jump$|glider_open$|rcs_puff|ship_cooling_tick|cargo_creak|stomach_|"  # stomach_: #4847
+              r"grav_jump$|grav_bounce$|aquaris_gather$|aquaris_click$)"),  # #4918 the grav boots, #4928 floating stones on every switch
     # #3363: the Sounders pack's own animals (the series' Soundi, the Soundrak, the Qualis, the Soundelings) are creatures.
     # Sol (#3973-#3975): the Earth animals' recorded voices are creatures too.
     ("creature", r"^(creature_|animal_|soundi_call_|soundrak_scream_|quali_song_|soundeling_coo_)"),
-    ("voice", r"^(npc_voice_|npc_human_|npc_alien_|vega_chatter_|echo_hum_|elder_hum_)"),  # #3363: the Sounders' hums
+    ("voice", r"^(npc_voice_|npc_human_|npc_alien_|vega_chatter_|echo_hum_|elder_hum_|aquaris_tones)"),  # #3363: the Sounders' hums; #4924
     ("sting", r"^(festival_|chapter_sting|sting_|jumave_sting$|splash_intro$)"),  # sting_*: the musical accents
     ("ui", r"^(ui_|hit_confirm)"),
     ("weather", r"^(rain_loop|storm_loop|drizzle_loop|gale_loop|blizzard_loop|sandstorm_loop|ash_loop|acid_hiss|"
@@ -73,7 +74,8 @@ RULES: list[tuple[str, str]] = [
                 r"boat_engine_loop|rope_reel|lift_motor|factory_hum|data_cube_hum|anomaly_hum|wormhole_hum|"
                 r"pod_beacon|beam_idle|clone_tank_bubble|reactor_hum|ship_exterior_idle|alarm_siren_\d|"
                 r"guardian_beam_loop|"  # #3898: the Guardian laser's held beam
-                r"entry_rumble_loop|hull_rattle_loop)$"),  # #4804: a ship in a dive, a hull in gusts
+                r"entry_rumble_loop|hull_rattle_loop|"  # #4804: a ship in a dive, a hull in gusts
+                r"aquaris_cone_hum)$"),  # #4928: the turning stones of the Aquaris drill
 ]
 SLACK = 1.5       # dB — closer than this counts as levelled; the guard test allows TOLERANCE
 TOLERANCE = 3.0   # dB — the guard's allowance (re-encoding moves a level by a fraction of a dB)

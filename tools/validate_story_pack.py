@@ -128,6 +128,7 @@ FALLBACK_PREDICATES = [
     "first_iron_open",  # #4837
     "guided_path", "salvage_in_system", "star_dart_owned", "docking_module_fitted", "star_dart_titanium",
     "in_space", "lore_unread",
+    "aquaris_awake", "aquaris_speaks",  # #4924
 ]
 # #3349: the marker providers (StoryRevealProviders) without an argument.
 REVEAL_PROVIDERS = ["nearest_settlement", "nearest_food_plant", "nearest_station", "nearest_monument", "nearest_rune_shrine",
@@ -137,7 +138,7 @@ SYSTEM_PLACEMENTS = ["edge", "inside"]
 # #3347: milestone families the game writes - a pack's milestonePrefix may not be one (StoryPackMilestones).
 RESERVED_MILESTONE_PREFIXES = {
     "story", "lore", "dialog", "dialogflag", "vega", "char", "npcthread", "festival_gift", "festival_gift_due", "tutorial",
-    "insight", "mem", "obj", "track", "cut", "none",
+    "insight", "mem", "obj", "track", "cut", "none", "aquaris",
 }
 
 KNOWN_FIELDS = {

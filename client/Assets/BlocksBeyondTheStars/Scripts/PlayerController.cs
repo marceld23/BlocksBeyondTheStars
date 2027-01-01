@@ -226,6 +226,8 @@ namespace BlocksBeyondTheStars.Client
             _vehicles.Player = this;
             _train = gameObject.AddComponent<PlayerTrainRider>();
             _train.Player = this;
+            _glide = new PlayerGlide(this);
+            _standIn = new PlayerStandIn(this);
         }
 
         private void Start()
@@ -325,6 +327,7 @@ namespace BlocksBeyondTheStars.Client
                 _spawned = false;
                 _settling = false;
                 _awaitingFloor = false;
+                ForgetGround(); // #4911: no rescue goes back to a place of the world before
             }
 
             if (TakeAirArrival())
@@ -943,6 +946,7 @@ namespace BlocksBeyondTheStars.Client
             LateAudio(); // #3240: the ears, the bubble bed and the breath/heartbeat layer (PlayerController.Audio.cs)
             LateBeamWeapon(); // #3898: a held beam ends when the on-foot update did not run
             LateBowWeapon(); // #4183: … and a drawn bow is let down without a shot
+            _standIn.EndFrame();
         }
 
         private void OnDestroy()

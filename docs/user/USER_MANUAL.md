@@ -1840,6 +1840,7 @@ round.
   you go down head first; swimming backwards you lean back a little. Hold **Run** (Left Shift, or the pad/touch run
   switch) to **sprint swim**: faster, lying nearly level (it uses stamina like running). Other players see you swim the
   same way. Only your figure tilts — you still fit through the same gaps as standing.
+- Open a menu (the inventory, the map, the chat …) while you swim and you **stay at your depth** until you close it.
 - Swimming against a low bank lifts you out onto the land; at a higher bank, press **Space** while you swim towards it.
   Water **breaks falls**. Deep, swimmable water (lakes, ponds, seas) is common on wet worlds.
   With your head under water your suit runs on its tank — on **every** world, even one with breathable air. On a world
@@ -1941,6 +1942,10 @@ on a ladder or a wall, on the rope, flying, gliding, in zero-g, seated or riding
 - Running sounds and feels faster: quicker footsteps, a slightly wider view (the **Camera motion** comfort option
   turns that off), a hard breath when the stamina gets low and an exhale after a long run.
 - The first time your stamina runs low, VEGA explains the bar once.
+- **Faster than the world loads?** On a slow computer or a slow connection you can reach land that has not arrived yet.
+  You do not fall through: you **walk on** (or drive on, in a speeder) at the height of the natural land, a little slower
+  the longer it takes, and the prompt says "Stabilising position…". When the land is there you stand on it, or on what
+  was built at that spot. Below the ground you keep your height meanwhile. None of this costs health.
 
 ### Energy rope gun
 A pistol that shoots a glowing **energy rope** which sticks to any solid block up to **24 blocks** away — and then
@@ -4385,11 +4390,11 @@ with a game version that has generation 35 get them — an older world never cha
 
 ### Lost civilizations (worlds created since generation 43)
 Long before you, other peoples lived in this galaxy. They are gone — nobody is home any more — but their buildings are
-still there. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
+still there, and somewhere down there somebody is only asleep. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
 worlds created with a game version that has generation 43 have them; an older world never changes.
 
 - **The Vanished People and the Grand Technicians.** A people that vanished long ago built with **dark, sand-coloured
-  stone** and covered it with little pictures like an old script — nobody can read it any more. Scientists call their
+  stone** and covered it with little pictures like an old script — hardly anyone can read it today. Scientists call their
   machines the **Grand Technicians**: bodies of floating stone pieces around one big eye. All of it lies **deep under
   water on one ocean world** of your galaxy (a new galaxy always has one, unless you set ocean worlds to *Off* in the
   world options). Down there you find the
@@ -4400,8 +4405,17 @@ worlds created with a game version that has generation 43 have them; an older wo
     dwelling there is an **air pocket**: swim into the tunnels under the great eye and up the red glass tube, and you come
     up in a bubble of air above the red fluid — catch your breath there before you dive on.
   - **The red fluid** glows softly in tanks and basins. VEGA thinks it once gave the machines their energy. It is
-    **completely harmless** — you can swim through it, it never hurts you, and it cannot be mined or pumped. It is just
-    beautiful.
+    **completely harmless** — you can swim through it and it never hurts you. A **fluid pump** takes it: one cell gives
+    one **Red Fluid**, and you can put it down again. It **never refills**, no trader buys it and no machine runs on it —
+    but somebody down there needs it.
+  - **Waking a small Grand Technician.** The small white eyes on the sea floor look as if they were asleep. Pump up
+    **6 Red Fluid**, swim to a **small** white eye and press the **Use** key (the prompt appears once you carry red fluid).
+    The eye opens, its stones float up — and somebody is awake. It works once in every game you start, for everybody who plays there. The
+    giant eye goes on sleeping, and it does not work on other worlds or inside a base.
+  - **The one who wakes** hovers in its place, hums and is always friendly. Talk to it with the Use key. **For 8 blocks around it
+    you can breathe**, even under water (the O2 bar says *bubble of air*), and hostile creatures leave you alone there. Nobody can
+    hurt it. Once you have met it, it is on your **planet map**. You cannot set a base core within 16 blocks of it, and if it gets walled in, it
+    moves to a free spot nearby.
 - **The Labyrinth Builders.** On up to **three poisonous or airless worlds** of your galaxy (planets or moons, each in
   another system) stands a **labyrinth**: walls of near-black stone about **twenty blocks high**, narrow alleys and wide
   avenues, halls, dead ends and several ways in. In the middle is a square with a **great statue** and a chest; smaller
@@ -5748,7 +5762,8 @@ controls line at the bottom leaves out the quick-bar keys.
   longer answers; without a pocket in range the card says so.
 - **Fluid pump** (`fluid_pump`, workshop recipe + the `fluid_pump` blueprint after the titanium drill): a
   **right-click** gadget that pulls **one cell of liquid** into your pack (2 suit energy, 0.4 s): **oil**,
-  **water** or **lava**. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
+  **water**, **lava** or the **red fluid** of the sunken ruins. Under water it looks **through** the water for you: aim at another liquid in reach with nothing solid in
+  between, and the pump takes that one; with none there it takes the water around you. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
   under living worlds** — worlds with plants *and* animals; the terrain scanner's **oil echo** points you to the
   nearest one. On worlds created from 2026-10 on, about **one pocket in three seeps**: a black **tar patch** on the
   ground with a small **oil puddle** in the middle, and under it a column of soft tar straight down to the pocket —
@@ -7980,6 +7995,11 @@ confirmation is the brief HUD toast.
 | `/setweather clear\|clouds\|rain\|storm\|fog\|blizzard\|heatwave\|…` | Set the weather of the world you stand in (every weather key works; `cloudy` is accepted for `clouds`). It arrives at once and holds **everywhere on the planet for five minutes** at full strength, whatever the biome or the height; then the world's own weather takes over again. What falls still follows the world: `rain` is snow on a frozen world and a sandstorm on a dry desert |
 | `/giant colossus\|sandworm\|leviathan\|sky` | Summon this world's colossus, sandworm, leviathan or sky giant near you (a sandworm needs a sand sea, a leviathan a deep sea) — for testing |
 | `/sol` · `/system key` | Make **Sol** (our solar system) — or another hand-made star system by its key — join the galaxy at once, at its pinned spot past the rim; the star map shows it to everyone |
+| `/technician where` | Say where the small Grand Technician of this world is awake (see *Lost civilizations*) |
+| `/technician here` · `/technician move` | On foot, on any world: wake one right beside you, without an eye and without red fluid · bring the one that is awake to you |
+| `/technician speak` | Let it speak as if it had its Language Memory |
+| `/technician reset` | Let it sleep again: it is gone, somebody can wake one anew (the eye that was used does not come back), and you yourself have never met it |
+| `/technician refill` | Fill the red fluid in the giant dwelling's tank up again |
 | `/giant guardian` | Lay a **guardian giant that can wake** about 30 blocks in front of you (its feet toward you) on fairly flat, dry ground — a new one each time, for testing the boss fight; `/tp giant` takes you to the giants of this world |
 | `/spstower list` · `/spstower key [post\|nopost]` | List the guide-tower ruins of the game · lay that ruin in front of you, with or without its guard post (worlds of generation 47 and later); `/tp tower [n]` takes you to the towers of this world |
 | `/cruiser` · `/cruiser echo` | Call the escort cruiser (the space boss) into your current flight — it arrives about twelve seconds later · the story's cruiser that carries ECHO |

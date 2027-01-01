@@ -133,7 +133,7 @@ namespace BlocksBeyondTheStars.Client
 
             _rope.Attach(new Vector3f(anchor.x, anchor.y, anchor.z), new Vector3f(normal.x, normal.y, normal.z),
                 new Vector3i(cell.x, cell.y, cell.z), RopeRange(), RopeSolidAt);
-            _airTakeoffY = transform.position.y; // a slack rope catches a fall measured from here
+            _glide.TakeoffY = transform.position.y; // a slack rope catches a fall measured from here
             if (_ropeLine == null)
             {
                 _ropeLine = RopeFx.Rent(_ropeLook);
@@ -257,7 +257,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             bool pull = InputMap.SecondaryHeld();
-            float fallDrop = grounded ? 0f : _airTakeoffY - transform.position.y;
+            float fallDrop = grounded ? 0f : _glide.TakeoffY - transform.position.y;
             var steer = (transform.right * h + transform.forward * v) * _effMoveSpeed;
             var feet = transform.position;
             var step = _rope.Step(new Vector3f(feet.x, feet.y, feet.z), Time.deltaTime, pull, grounded, fallDrop, RopeSightClear(),

@@ -108,6 +108,8 @@ public sealed partial class GameServer
                 pois.Add(new NetPoi { Type = CivilizationMapType, Name = CivilizationSiteName(site, session.Locale), X = cx, Z = cz });
             }
         }
+
+        _aquarisSystem.AppendPoi(session, pois); // #4924: whoever somebody woke there
     }
 
     /// <summary>A civilization site's name in a player's language: its template's own name key when the template has one that

@@ -234,6 +234,29 @@ namespace BlocksBeyondTheStars.Client
             return found && AimCellInReach(hit.X, hit.Y, hit.Z, further);
         }
 
+        /// <summary>The fluid the pump draws: for a diver the first OTHER fluid the ray meets through the water
+        /// (<see cref="PumpAim"/>, #4915), else the first fluid or block, as before.</summary>
+        private bool AimPump(out Vector3Int hitCell)
+        {
+            if (Game?.World != null && Camera != null)
+            {
+                Vector3 o = Camera.transform.position;
+                Vector3 dir = Camera.transform.forward;
+                var cells = new AimCells(this, FluidAim.None, ships: false, fluidsAreBlocks: true);
+                var ray = new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength);
+                if (PumpAim.TryOtherFluid(ref cells, ray, Game.Circumference, PumpDraws, out var hit) && AimCellInReach(hit.X, hit.Y, hit.Z))
+                {
+                    hitCell = new Vector3Int(hit.X, hit.Y, hit.Z);
+                    return true;
+                }
+            }
+
+            return AimBlock(out hitCell, out _, includeFluids: true);
+        }
+
+        private bool PumpDraws(string key)
+            => Game.Content?.GetBlock(key) is { } block && BlocksBeyondTheStars.Shared.Content.MiningRules.IsPumpable(block);
+
         /// <summary>One walk along the aim ray over <paramref name="cells"/>; <paramref name="ship"/> is the parked ship the hit
         /// cell belongs to. False without a world or a camera, and when nothing stops the ray.</summary>
         private bool WalkAim(AimCells cells, out AimHit hit, out LandedShipModel ship, float further = 0f)

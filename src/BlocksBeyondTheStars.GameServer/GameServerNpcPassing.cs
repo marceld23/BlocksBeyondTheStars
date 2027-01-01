@@ -181,7 +181,8 @@ public sealed partial class GameServer
         => npc.Pose != 2 && !npc.OtherSideOnly && (npc.Goal is null || npc.OnErrand) && npc.Role != "guardian" && npc.Job != "streamer"
            && (npc.TalkWith is null || _uptime >= npc.TalkUntil)
            && !npc.VisitingAway && !IsGuestJob(npc.Job) && npc.Phase != NpcPhase.Festival
-           && !IncidentWire.IsAlienVisitorLook(npc.Look);
+           && !IncidentWire.IsAlienVisitorLook(npc.Look)
+           && !AquarisSystem.IsTechnician(npc); // #4924: it hums, and only when asked
 
     /// <summary>Whether the player is in a conversation — #2616: the one validity rule (a talk the player walked away
     /// from is over, even before the 1 Hz sweep ended it).</summary>

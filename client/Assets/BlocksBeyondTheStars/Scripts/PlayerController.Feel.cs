@@ -50,7 +50,7 @@ namespace BlocksBeyondTheStars.Client
 
             // A hold under the feet or the hands answers at once; the air and the water carry the body on.
             bool firm = (Game != null && Game.Spectating)
-                || (_controller.enabled && _controller.isGrounded) || _climbing || _pullingUp || _flying;
+                || (_controller.enabled && (_controller.isGrounded || _standIn.Standing)) || _climbing || _pullingUp || _flying;
             if (!firm)
             {
                 ProbeFooting(out _, out firm); // a ladder's rungs are a hold too
