@@ -2059,6 +2059,14 @@ players.
   - **You hold a rifle with both hands.** When you climb, swim or sit, one hand lets go. Other players see you lift the rifle to
     your shoulder when you shoot.
   - A rifle sets plants alight when its pistol does. Your robot can carry one too; it is then about as strong as with the pistol.
+- **Things that float** (late in the game you can learn to make them): weapons and tools made of stones with red signs. You do not
+  hold them, they **float around you** and your hands stay empty.
+  - **A weapon** floats as an open ring or triangle round your crosshair. One stone after the other shoots. A stone that has just
+    shot is **dark**; when it glows again, it is ready.
+  - **A tool** floats low on your right. The drill's stones spin while you mine, the scanner's eye opens when it looks at something,
+    and the pump's stones run while it pumps.
+  - When you switch, the stones fly together and click. When you climb, they fly away, because you need both hands.
+  - Other players see the stones beside your head. With **Reduced effects** the stones hang still and only glow.
 - **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
   composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
   light**. It is the one weapon you **draw**:

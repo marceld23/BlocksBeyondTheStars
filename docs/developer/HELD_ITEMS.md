@@ -24,6 +24,7 @@ pointing along +Z:
 | `Gloves` | one glove per hand | `heldGrip: "gloves"` + `heldModel` (#2278) |
 | `Block` | the block's cube (#2744) — or the world's own mesh of it (#2776, below) | the block atlas |
 | `Lump` | a small irregular lump of the block (#2838, below) | `HeldItemShapes.Lump` + the block's cube faces |
+| `Float` | stones that hang before the player, in no hand (#4928, §11) | the item's `heldFloat` block: `FloatPattern`, drawn by `FloatStones` |
 | `Vehicle`, `Plant`, `Icon` | miniatures (#2534) | `HeldMiniatures`: the vehicle's own blocks (`VehicleVoxels`), the placed plant, the extruded icon |
 | `Hand` | the bare suit fist (#1033) | an empty slot, or an item without any picture |
 
@@ -612,8 +613,58 @@ a pump is asked with `MiningRules.IsFluidPump`, never by comparing with `fluid_p
 `ShotTargets`, `ShotHit`), how much of the weapon's pause is left (`PauseLeft(Time.time)`, 1 → 0) and whether the hand digs and
 where (`IsDigging(Time.time)`, `DigPoint`). Only the own player has one; other players are drawn from their `ActionFx`.
 
+## 11. Items that float (#4928, the `heldFloat` block)
+
+An item with a `tool` and a `heldFloat` block is held by nobody: its stones hang in the air and both hands stay empty.
+`HeldItem.For` answers `Kind.Float` from the data, before the kinds that lie in a hand. (Worn light stones have the block too, but no
+`tool`; they are `LightStones`, and in the quick bar they are held as their icon.)
+
+```json
+"heldFloat": { "pattern": "ring", "place": "front", "stones": 8, "radius": 0.30, "size": 0.045 }
+```
+
+| Part | Where | What it knows |
+|---|---|---|
+| `FloatPattern` | Client.Core `Floating/` | how the stones stand: `ring`, `triangle`, `cone`, `eye`, `pump`, `orbit`. A figure's ring and triangle are smaller, with bigger stones |
+| `FloatMotion` | Client.Core | what they do, from the frame times alone: bob, shot, glow, working. Allocates nothing |
+| `FloatPlaces` | Client.Core | where they hang: in first person, on a figure, beside a robot |
+| `FloatCues` | Client.Core | their sounds, by pattern |
+| `FloatStones` | client | puts one renderer per stone there; the component sits on the held item's holder |
+| `FloatFigure` | client | one figure's place, its wall check and its pointing arm |
+
+**First person** (`Viewmodel.Float.cs`): a `front` item is an open frame round the crosshair, 0.80 m before the eye; at least 15° stay
+free and it covers less than 2.5 % of the screen. A `side` item hangs low at the right. A shot moves the frame forward for 0.6 s.
+Before a wall the picture is moved and shrunk toward the eye alike, so it looks the same and nothing sticks in the wall. There is no
+swing. A switch uses the clock of §4: the stones fly together in 0.20 s and apart in 0.12 s; climbing sends them away too.
+
+**On a figure** (`PlayerAvatar.Float.cs`): the holder is a child of the figure, not of the hand, but it is still `_held`, so hiding,
+the cloak and removing work unchanged. The stones hang at the right beside the head; for the own figure in the Shoulder view at the
+left, where the crosshair is not. Near a wall they move in, while the figure climbs, sits, hangs on a rope or carries a block they wait
+small over the shoulder, and under a glider, in bed or knocked down they are gone. While they are used the right arm points the way
+with an empty hand. Beyond 48 m they stand still.
+
+**Shots.** Ask `TryMuzzle` first, then `FloatShot`: the muzzle is the stone that shoots *next*, and the shot spends it. A ring turns the
+next stone into the same place; a press of the triangle takes one stone per shot. A spent stone is dark until the weapon's pause is
+over. Other players' shots arrive as `ActionFx` and do the same in `FxRemote`; shots within 0.12 s of each other are one press and
+are heard once.
+
+**Work.** A drill turns with every swing (`FloatStones.Swing`), also on a spacewalk. A pump and a scanner say themselves when they are
+used (`PlayerController.WorkStones`), so a hand that digs beside them does not set them off.
+
+**Other places that draw a held item:** a robot companion has them beside it (`FloatStones.HangAt`), a thrown one flies as its icon, a
+clip's `heldItems` go through the first-person view. A new place that draws held items must decide about `Kind.Float` too.
+
+**Looks and cost.** The stones wear the ruins' stone with red signs (`GlyphStones`, no shader and no keyword of their own). Brightness is
+one of four shared materials, never a property block. Edges are cut on a desktop from Medium up; Low, Potato and the browser draw plain
+boxes. Motion is the same on every preset, because it is only transforms. With **Reduced effects** no stone ever moves; the glow alone
+shows a shot and a working tool.
+
 ## Tests
 
+- `FloatMotionTests` (§11, client suite) — for every floating tool in the data: the stones never touch or jump, one stone after the other
+  shoots, each shot of a press has its own, nothing moves with Reduced effects, no allocation per frame. `FloatViewTests` — measured: the
+  free crosshair, the covered screen at three shapes, the wall, and on a figure the crosshair in all three views from 40° up to 60°
+  down. `FloatStonesWiringTests` — every place that draws a held item, as source text.
 - `RifleDataTests` (server suite, #4920) — the word in the data, limits, worth, recipes, the robot. `RifleShotTests` — whom the aim
   help takes, the remembered press, two presses in one pause against the real server, the wiring. `RiflePoseTests` — measured on all
   six models: the crosshair free at rest, in the kick and while reloading, nothing near the camera, no open forearm in the picture,
