@@ -48,17 +48,22 @@ public sealed class AquarisRumourTests : IDisposable
         }
     }
 
-    private SvGameServer World(long seed, out RecordingTransport t, int generation = WorldDescription.CurrentTerrainGeneration)
+    private SvGameServer World(long seed, out RecordingTransport t, int generation = WorldDescription.CurrentTerrainGeneration, bool hidden = true,
+        GameContent? content = null)
     {
         t = new RecordingTransport();
         var repo = new SqliteWorldRepository(new SaveGamePaths(_root, "w" + seed + "_" + generation));
         _repos.Add(repo);
         var config = new ServerConfig { WorldName = "w", Seed = seed, AutoSaveIntervalMinutes = 9999 }.Lean();
-        config.ApplyNewWorldDefaults(); // the hidden star map
+        if (hidden)
+        {
+            config.ApplyNewWorldDefaults(); // the hidden star map
+        }
+
         config.World.StarSystemCount = 36;
         config.World.TerrainGeneration = generation;
         config.Rules.FreeSpaceFlight = true;
-        var server = new SvGameServer(config, Content, t, repo);
+        var server = new SvGameServer(config, content ?? Content, t, repo);
         server.Start();
         return server;
     }
@@ -94,6 +99,10 @@ public sealed class AquarisRumourTests : IDisposable
         server.Ship.Modules.Add("jump_generator");
         Assert.Equal(told, server.CivilizationRumourForTest("Eve"));
         Assert.False(server.ChartHiddenForTest(p, system.Id));
+        var map = t.To<StarMapData>(p)[^1]; // sent with the rumour: the map may show the name, and no worlds yet
+        Assert.Equal(new[] { system.Id }, map.NamedSystemIds);
+        Assert.Contains(map.Systems, s => s.Id == system.Id && s.Name == system.Name);
+        Assert.Equal(CurrentSystem(server) == system.Id, map.KnownSystemIds.Contains(system.Id));
         Assert.DoesNotContain(home.Name, server.CivilizationRumourForTest("Eve"), StringComparison.Ordinal); // once per player
 
         // One jump, and the landing map of that world shows the great ruin as soon as somebody has been there.
@@ -110,16 +119,62 @@ public sealed class AquarisRumourTests : IDisposable
         var ruin = Assert.Single(Ruins(server, t, p, home.Id));
         Assert.True(ruin.X > 300 && ruin.Z > 200, $"the middle of the ruin, not its corner ({ruin.X}, {ruin.Z})");
         Assert.NotEmpty(ruin.Name);
-        Assert.Empty(Ruins(server, t, server.AddLocalPlayer("Bob"), home.Id)); // nobody told Bob
+        var bob = server.AddLocalPlayer("Bob");
+        Assert.Empty(Ruins(server, t, bob, home.Id)); // nobody told Bob
+        server.SendStarMapForTest("Bob");
+        Assert.Empty(t.To<StarMapData>(bob)[^1].NamedSystemIds);
         server.Travel("Eve", home.Id);
         Assert.Equal(home.Id, p.CurrentLocationId);
     }
+
+    private static string CurrentSystem(SvGameServer server) => server.Galaxy.FindBody(server.ActiveLocationId)!.SystemId;
 
     private static NetPoi[] Ruins(SvGameServer server, RecordingTransport t, PlayerSession p, string body)
     {
         t.Sent.Clear();
         server.RequestLandingPadsForTest(p, body);
         return t.To<LandingPadList>(p).Last(l => l.BodyId == body).Signals.Where(s => s.Type == SvGameServer.CivilizationMapType).ToArray();
+    }
+
+    /// <summary>The map of a world without the hidden star map charts nothing, and it still learns the name.</summary>
+    [Fact]
+    public void OnAnOpenStarMap_TheNameArrivesToo()
+    {
+        var server = World(42, out var t, hidden: false);
+        var home = server.Galaxy.FindBody(server.Metadata.CivilizationHomes[Civ][0])!;
+        var p = server.AddLocalPlayer("Eve");
+        server.Ship.Modules.Add("jump_generator");
+        t.Sent.Clear();
+        Assert.Contains(home.Name, server.CivilizationRumourForTest("Eve"), StringComparison.Ordinal);
+        Assert.Equal(new[] { home.SystemId }, Assert.Single(t.To<StarMapData>(p)).NamedSystemIds);
+    }
+
+    /// <summary>Nobody is sent to a world without a ruin: no site found a place there, or the kind is switched off and nobody has
+    /// been there. A ruin that stands already stays worth telling, whatever the switch says now.</summary>
+    [Theory]
+    [InlineData(true, null, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, null, false)]
+    [InlineData(false, true, true)]
+    public void TheRumour_IsToldOnlyWhereARuinStands_OrCanStand(bool kindOn, bool? placed, bool told)
+    {
+        var content = TestContent.Fresh();
+        content.SetStructureTypes(StructureTypeRules.Parse($$"""{ "{{StructureTypeRules.Civilization}}": { "enabled": {{(kindOn ? "true" : "false")}} } }"""));
+        var server = World(42, out _, content: content);
+        string home = server.Metadata.CivilizationHomes[Civ][0];
+        if (placed is { } stands)
+        {
+            server.Metadata.Placements.Add(new StructurePlacementRecord { LocationId = home, Kind = CivilizationRules.RecordKind(Civ), Placed = stands });
+        }
+
+        var p = server.AddLocalPlayer("Eve");
+        server.Ship.Modules.Add("jump_generator");
+        for (int i = 0; i < 6; i++)
+        {
+            server.CivilizationRumourForTest("Eve");
+        }
+
+        Assert.Equal(told, p.State.Milestones.Contains(SvGameServer.CivilizationRumourPrefix + "npc.rumour.civ.grosstechniker.place"));
     }
 
     [Fact]

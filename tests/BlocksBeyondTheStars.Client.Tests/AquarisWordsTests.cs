@@ -77,6 +77,35 @@ public sealed class AquarisWordsTests
 
     private const string AquarisMemory = "language_memory";
 
+    /// <summary>The line before the trade window stays as long as it takes to read; the quartermaster's jobs open as quickly as ever.</summary>
+    [Fact]
+    public void TheLineBeforeTheTradeWindow_StaysAsLongAsItTakesToRead()
+    {
+        foreach (var locale in new[] { Shared.Localization.GameLocale.English, Shared.Localization.GameLocale.German })
+        {
+            string line = Content.CreateLocalizer(locale).Get("dlg.aquaris_name.r_plans");
+            Assert.InRange(DialogReadTime.BeforeTrade(line), 4.5f, DialogReadTime.Longest);
+        }
+
+        Assert.Equal(DialogReadTime.Short, DialogReadTime.BeforeTrade("Here!"));
+        Assert.Equal(DialogReadTime.Short, DialogReadTime.BeforeTrade(null));
+        Assert.Equal(DialogReadTime.Longest, DialogReadTime.BeforeTrade(new string('x', 900)));
+
+        string panel = ClientTestPaths.ScriptPartsText("NpcDialogUi");
+        Assert.Contains("CloseAfterLine(DialogReadTime.BeforeTrade(m.Text))", panel, StringComparison.Ordinal);
+        Assert.Contains("CloseAfterLine(DialogReadTime.Short)", panel, StringComparison.Ordinal);
+    }
+
+    /// <summary>The three places that print a system's name ask whether the NAME is known; what shows the worlds still asks whether
+    /// the player has been there.</summary>
+    [Fact]
+    public void TheStarMaps_ShowTheNameOfASystemARumourNamed()
+    {
+        Assert.Contains("string name = Game.KnowsSystemName(sys.Id) ||", ClientTestPaths.ScriptPartsText("CraftingTechShipUI"), StringComparison.Ordinal);
+        Assert.Contains("DisplayName(sys.Shown(), game.KnowsSystemName(sys.Id),", ClientTestPaths.ScriptPartsText("GalaxyChartStars"), StringComparison.Ordinal);
+        Assert.Contains("DisplayName(sys.Shown(), Game.KnowsSystemName(sys.Id),", ClientTestPaths.ScriptPartsText("SpaceMap"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheCodexGetsAPageOfItsOwn_AndTheOldPageStaysAsItWas()
     {

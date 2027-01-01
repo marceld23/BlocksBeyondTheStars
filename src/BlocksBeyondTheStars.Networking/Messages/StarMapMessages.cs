@@ -159,6 +159,10 @@ public sealed class StarMapData
     /// unknown system is a single "hyperjump here" entry on the travel screen.</summary>
     public string[] KnownSystemIds { get; set; } = System.Array.Empty<string>();
 
+    /// <summary>#4926: star systems a rumour named to THIS player. The map shows their NAME; their bodies stay hidden until
+    /// the player enters them (<see cref="KnownSystemIds"/>). Additive; an older client ignores it.</summary>
+    public string[] NamedSystemIds { get; set; } = System.Array.Empty<string>();
+
     /// <summary>Host bodies (planet/moon/asteroid) where THIS player has a commissioned space station orbiting —
     /// the travel screen badges them "you have a station here".</summary>
     public string[] MyStationBodyIds { get; set; } = System.Array.Empty<string>();

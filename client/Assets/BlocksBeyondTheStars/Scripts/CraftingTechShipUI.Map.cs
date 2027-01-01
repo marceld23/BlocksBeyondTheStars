@@ -62,7 +62,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A never-entered system's name reads "Unknown system" (#1113) — the galaxy is discovered,
-        /// not read off a chart. A fitted radar array decodes the beacon signals and shows real names.
+        /// not read off a chart. A fitted radar array decodes the beacon signals and shows real names, and a rumour
+        /// that names a system writes its name on the map (#4926).
         /// Frontier systems (#1122) carry a tag either way: the far rim is richer, and that is worth
         /// telegraphing BEFORE the player has been there — it is the reason to fly far.</summary>
         private string SystemDisplayName(NetStarSystem sys)
@@ -72,7 +73,7 @@ namespace BlocksBeyondTheStars.Client
                 return string.Empty;
             }
 
-            string name = Game.KnowsSystem(sys.Id) || sys.Id == CurrentSystemId() || HasRadarArray()
+            string name = Game.KnowsSystemName(sys.Id) || sys.Id == CurrentSystemId() || HasRadarArray()
                 ? sys.Shown() // #2952: the player's own name for it
                 : L("ui.map.system_unknown");
             if (sys.Tier >= 2)

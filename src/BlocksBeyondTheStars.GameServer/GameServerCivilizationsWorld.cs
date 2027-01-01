@@ -403,13 +403,13 @@ public sealed partial class GameServer
 
     /// <summary>#4926: a rumour that leads to a civilization's home — told without a roll of its own to a player who can get there
     /// with one jump (or without any), and never on that world. It names the world and its system, charts the system on a hidden
-    /// star map and marks the great ruin for this player. Empty when there is none to tell.</summary>
+    /// star map, puts its name on any star map and marks the great ruin for this player. Empty when there is none to tell.</summary>
     private string TryEmitPlaceRumour(PlayerSession session)
     {
         foreach (var civ in _content.Civilizations)
         {
             if (civ.PlaceRumours.Count == 0 || !_meta.CivilizationHomes.TryGetValue(civ.Key, out var homes) || homes.Count == 0
-                || homes.Contains(_world.LocationId) || _galaxy?.FindBody(homes[0]) is not { } home || !OneJumpAway(session, home))
+                || homes.Contains(_world.LocationId) || _galaxy?.FindBody(homes[0]) is not { } home || !OneJumpAway(session, home) || !RuinsMayStand(civ, home))
             {
                 continue;
             }
@@ -423,6 +423,7 @@ public sealed partial class GameServer
 
             session.State.Milestones.Add(CivilizationRumourPrefix + line.Key);
             ChartNamedPlace(session, home.Id);
+            SendStarMap(session); // also when nothing new was charted: the map learns the name
             _repo.SavePlayer(session.State);
             string system = _galaxy.Systems.FirstOrDefault(s => s.Id == home.SystemId)?.Name ?? home.SystemId;
             return Localize(session.Locale, line.Key).Replace("{place}", home.Name, System.StringComparison.Ordinal)
@@ -430,6 +431,30 @@ public sealed partial class GameServer
         }
 
         return string.Empty;
+    }
+
+    /// <summary>Whether somebody who goes there finds ruins: one stands, or nobody has been there yet and the kind is switched on.
+    /// What was decided there counts before the switch — a ruin that stands stays when the kind is switched off later.</summary>
+    private bool RuinsMayStand(CivilizationDefinition civ, CelestialBody home)
+    {
+        var decided = _meta.Placements.Where(r => r.LocationId == home.Id && r.Kind == CivilizationRules.RecordKind(civ.Key)).ToList();
+        return decided.Count > 0 ? decided.Exists(r => r.Placed) : StructureType(StructureTypeRules.Civilization) is { Enabled: true };
+    }
+
+    /// <summary>The systems a rumour named to the player, of those their star map shows (<see cref="StarMapData.NamedSystemIds"/>).</summary>
+    private string[] NamedSystemIdsFor(PlayerSession session, NetStarSystem[] shown)
+    {
+        var named = new List<string>();
+        foreach (var civ in _content.Civilizations)
+        {
+            if (ToldTheWayTo(session, civ.Key) && _meta.CivilizationHomes.TryGetValue(civ.Key, out var homes) && homes.Count > 0
+                && _galaxy?.FindBody(homes[0])?.SystemId is { } system && Array.Exists(shown, s => s.Id == system) && !named.Contains(system))
+            {
+                named.Add(system);
+            }
+        }
+
+        return named.ToArray();
     }
 
     /// <summary>Whether the player can fly to a body as things are: it lies in their star system, or their ship has a jump

@@ -144,11 +144,11 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (m.Action == NpcDialogState.ActionMissions)
             {
-                StartCoroutine(CloseAfterLine()); // #3089: the quartermaster shows the jobs
+                StartCoroutine(CloseAfterLine(DialogReadTime.Short)); // #3089: the quartermaster shows the jobs
             }
             else if (m.Action == NpcDialogState.ActionTrade)
             {
-                StartCoroutine(CloseAfterLine()); // #4591: the innkeeper shows what the tavern sells
+                StartCoroutine(CloseAfterLine(DialogReadTime.BeforeTrade(m.Text))); // #4591: the innkeeper shows what the tavern sells; #4927: a longer line first
             }
         }
 
@@ -161,11 +161,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3089: after the quartermaster's "Here you go" the panel goes by itself and the Missions tab opens on the
         /// jobs on offer (the server lists the board the player is at); closing it sooner opens the tab at once. #4591: the
-        /// innkeeper's counter opens the same way.</summary>
-        private System.Collections.IEnumerator CloseAfterLine()
+        /// innkeeper's counter opens the same way, after <paramref name="seconds"/> that follow the length of the line.</summary>
+        private System.Collections.IEnumerator CloseAfterLine(float seconds)
         {
             var line = _state;
-            yield return new WaitForSecondsRealtime(1.4f); // long enough to read the short line
+            yield return new WaitForSecondsRealtime(seconds);
             if (ReferenceEquals(_state, line))
             {
                 Close();

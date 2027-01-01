@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// What the hyperspace chart draws, for every host of <see cref="GalaxyChartWidget"/> — the flight chart's Hyperspace
     /// tab and the travel screen's Galaxy view (#3130) — so both read the galaxy the same way: the name gated by the #1113
-    /// rule (a bare "?" for a system never entered, unless a radar array is aboard), the player's own name for it (#2952),
+    /// rule (a bare "?" for a system never entered, unless a radar array is aboard or a rumour named it, #4926), the player's own name for it (#2952),
     /// the frontier tag, the server's star colour (#1604) with a warm-yellow fallback, the party's whereabouts, the
     /// finale accent, the relay lanes (#1125) and the wormhole pairs the player knows (#2242).
     /// </summary>
@@ -41,7 +41,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 bool current = sys.Id == currentSystemId;
                 bool known = game.KnowsSystem(sys.Id);
-                string label = GalaxyChartLayout.DisplayName(sys.Shown(), known, current, radar, "?"); // #2952: own name
+                string label = GalaxyChartLayout.DisplayName(sys.Shown(), game.KnowsSystemName(sys.Id), current, radar, "?"); // #2952: own name
                 if (sys.Tier >= 2 && label != "?")
                 {
                     label = $"{label} · {frontier}";

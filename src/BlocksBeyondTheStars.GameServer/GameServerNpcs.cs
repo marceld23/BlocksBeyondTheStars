@@ -925,7 +925,7 @@ public sealed partial class GameServer
                 var net = ToNetNpc(npc);
                 if (AquarisSystem.IsTechnician(npc))
                 {
-                    net.NameKey = _aquarisSystem.NameKeyFor(session.State); // #4925: each player learns its name in their own talk
+                    NameTechnicianFor(session, net); // #4925: each player learns its name in their own talk
                 }
 
                 list.Add(net);

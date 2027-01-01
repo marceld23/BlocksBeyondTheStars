@@ -210,6 +210,33 @@ public sealed class AquarisTalkTests : IDisposable
         Assert.True(Assert.Single(server.Metadata.AquarisAwake).Speaks);
     }
 
+    /// <summary>A client of an older release has no text for the key of its name and would show the raw key: it is sent the name
+    /// as text. A client of this release keeps the key and shows it in its own language.</summary>
+    [Theory]
+    [InlineData(true, "", AquarisSystem.NameKey)]
+    [InlineData(false, "The Watch", AquarisSystem.UnnamedKey)]
+    public void AnOlderClient_GetsItsNameAsText_AndANewOneTheKey(bool newest, string name, string key)
+    {
+        var server = World("client" + newest, out var t, speaks: true);
+        var p = Guest(server, "Ada");
+        if (!newest)
+        {
+            p.ClientFeatures.Remove(ClientFeatures.Goals2);
+        }
+
+        NetNpc Seen()
+        {
+            server.TickForTest(0.1);
+            return t.To<NpcList>(p)[^1].Npcs.Single(n => n.Look == AquarisSystem.Look);
+        }
+
+        var before = Seen();
+        Assert.Equal((string.Empty, AquarisSystem.UnnamedKey), (before.Name, before.NameKey)); // both know this text
+        Naming(server, t, p);
+        var after = Seen();
+        Assert.Equal((name, key), (after.Name, after.NameKey));
+    }
+
     // ---------------------------------------------------------------- two players
 
     [Fact]
