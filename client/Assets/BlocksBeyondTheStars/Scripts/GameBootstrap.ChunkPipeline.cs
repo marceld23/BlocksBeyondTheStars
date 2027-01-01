@@ -73,21 +73,9 @@ namespace BlocksBeyondTheStars.Client
 
                 var (collider, gen) = _syncCooks[coord];
                 _syncCooks.Remove(coord);
-                bool current = _colliderGen.TryGetValue(coord, out var wanted) && wanted == gen
-                    && _chunkObjects.TryGetValue(coord, out var view) && view?.Collider != null;
-                if (!current)
+                if (!HandOverCollider(coord, collider, gen)) // cooks on the spot
                 {
                     Destroy(collider); // superseded while it waited
-                    continue;
-                }
-
-                var mcol = _chunkObjects[coord].Collider;
-                var previous = mcol.sharedMesh;
-                mcol.sharedMesh = collider; // cooks on the spot
-                _colliderAppliedGen[coord] = gen;
-                if (previous != null && previous != collider)
-                {
-                    Destroy(previous);
                 }
             }
         }

@@ -154,7 +154,7 @@ namespace BlocksBeyondTheStars.Client
             bool frozen = ControlFrozenByUi;
             bool still = _seatCell is not null || _restCell is not null || Game.TrainSeat >= 0 || Game.SpaceViewActive
                          || Game.InVehicle
-                         || (frozen && !_climbing && _controller != null && _controller.isGrounded);
+                         || (frozen && !_climbing && _controller != null && (_controller.isGrounded || _standIn.Standing));
             if (!still)
             {
                 return;

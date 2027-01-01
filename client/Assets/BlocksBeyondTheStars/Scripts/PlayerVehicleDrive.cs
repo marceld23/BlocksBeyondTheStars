@@ -175,6 +175,7 @@ namespace BlocksBeyondTheStars.Client
             float targetSpeed = outOfFuel ? 0f : (throttle >= 0f ? throttle * maxSpeed : throttle * cruise * 0.45f);
 
             float vSpeed;
+            float groundShare = 1f;
             Vector3 planar;
             if (boat)
             {
@@ -258,6 +259,10 @@ namespace BlocksBeyondTheStars.Client
                     groundY = columnY;
                 }
 
+                // #4911: where the ground has not arrived the speeder hovers on over the land as it is known, slower the
+                // longer it is missing.
+                groundShare = Player.StandIn.Drive(SpeederHoverHeight, transform.forward * _speederSpeed, ref groundY);
+
                 bool overFluid = under != SpeederFluid.None;
                 bool hovering = !float.IsNaN(groundY) || overFluid;
                 if (hovering)
@@ -284,7 +289,7 @@ namespace BlocksBeyondTheStars.Client
                     _speederAutoHop = false;
                 }
 
-                planar = transform.forward * _speederSpeed;
+                planar = transform.forward * (_speederSpeed * groundShare);
                 if (stranded && _speederHasDryPos)
                 {
                     Vector3 back = _speederLastDryPos - transform.position;
@@ -323,7 +328,7 @@ namespace BlocksBeyondTheStars.Client
             // A hard horizontal stop at speed = ran into a wall/cliff → report the impact (server scales the hull
             // damage from the speed and jolts the driver). For the boat the intended speed is the drifting hull's,
             // not the bow's, so a sharp turn never reads as a crash.
-            float wanted = boat ? planar.magnitude : Mathf.Abs(_speederSpeed);
+            float wanted = boat ? planar.magnitude : Mathf.Abs(_speederSpeed) * groundShare;
             Vector3 moved = transform.position - before;
             moved.y = 0f;
             float actual = moved.magnitude / Mathf.Max(1e-4f, Time.deltaTime);

@@ -44,8 +44,15 @@ namespace BlocksBeyondTheStars.Client
             transform.position = pos;
             _controller.enabled = true;
             _verticalVelocity = 0f;
+            _standIn.Reset(); // #4911
             ResetFeel(); // no leftover walk, jump grace or camera lag across a teleport
         }
+
+        /// <summary>#4911: walking on where the ground has not arrived — created in <see cref="Awake"/>, shared with the
+        /// speeder.</summary>
+        private PlayerStandIn _standIn;
+
+        internal PlayerStandIn StandIn => _standIn;
 
         // --- Never fall out of the world -----------------------------------------------------------------
         // Reported by a player: "Beim Bauen bin ich von einem Block gefallen, ich wollte mich mit einem Block
@@ -61,6 +68,14 @@ namespace BlocksBeyondTheStars.Client
         /// out-of-world guard restores to.</summary>
         private Vector3 _lastSafeGround;
         private bool _hasSafeGround;
+
+        /// <summary>Another world: the place to go back to was in the one before.</summary>
+        private void ForgetGround()
+        {
+            _hasSafeGround = false;
+            _embeddedFrames = 0;
+            _standIn.Reset();
+        }
 
         /// <summary>Consecutive frames spent stuck inside solid geometry (see <see cref="GuardAgainstFallingOut"/>).</summary>
         private int _embeddedFrames;
@@ -154,6 +169,14 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            // #4911: over missing ground the stand-in floor carries the body, and may carry it through what will be a hill. It
+            // is put right when the chunk arrives, and no place here is a safe one to come back to.
+            if (_standIn.Missing)
+            {
+                _embeddedFrames = 0;
+                return;
+            }
+
             // Solid at chest height OR at eye height means the capsule is inside geometry, not merely brushing
             // it (the eye check is what stops a block placed at head height from x-raying the world, #1460).
             // Only blocks that really collide count — walking through grass or past a wall torch is not being stuck.
@@ -162,20 +185,7 @@ namespace BlocksBeyondTheStars.Client
                 || EnclosedAt(transform.position + Vector3.up * eyeHeight);
             if (embedded)
             {
-                if (++_embeddedFrames >= EmbeddedFramesBeforeRescue && _hasSafeGround)
-                {
-                    // #1488: say so. A player reported a "falling" jolt while standing on a solid station floor
-                    // and building at its edge — the prime suspect is this rescue firing while the chunk's
-                    // collider is still being re-baked off-thread. The line names the spot and whether a bake
-                    // was pending, so the next report settles it.
-                    var at = transform.position;
-                    bool bakePending = Game != null && Game.ColliderBakePendingAt(at);
-                    Debug.Log($"[FallGuard] rescued to {_lastSafeGround} after {_embeddedFrames} embedded frames at {at} " +
-                              $"(world {Game?.LoadingPlanetType ?? "?"}, grounded {grounded}, collider bake pending {bakePending})");
-                    SnapTo(_lastSafeGround);
-                    _embeddedFrames = 0;
-                }
-
+                CountEmbeddedFrame(grounded);
                 return;
             }
 
@@ -187,6 +197,26 @@ namespace BlocksBeyondTheStars.Client
                 _lastSafeGround = transform.position;
                 _hasSafeGround = true;
             }
+        }
+
+        /// <summary>One more frame inside solid geometry; after enough of them, back to the last safe ground.</summary>
+        private void CountEmbeddedFrame(bool grounded)
+        {
+            if (++_embeddedFrames < EmbeddedFramesBeforeRescue || !_hasSafeGround)
+            {
+                return;
+            }
+
+            // #1488: say so. A player reported a "falling" jolt while standing on a solid station floor
+            // and building at its edge — the prime suspect is this rescue firing while the chunk's
+            // collider is still being re-baked off-thread. The line names the spot and whether a bake
+            // was pending, so the next report settles it.
+            var at = transform.position;
+            bool bakePending = Game != null && Game.ColliderBakePendingAt(at);
+            Debug.Log($"[FallGuard] rescued to {_lastSafeGround} after {_embeddedFrames} embedded frames at {at} " +
+                      $"(world {Game?.LoadingPlanetType ?? "?"}, grounded {grounded}, collider bake pending {bakePending})");
+            SnapTo(_lastSafeGround);
+            _embeddedFrames = 0;
         }
 
         /// <summary>
@@ -362,6 +392,12 @@ namespace BlocksBeyondTheStars.Client
             // #2743: a monorail wagon's floor holds wherever its box is (wagon to wagon across the gap); its door openings
             // and the train's open ends fall through to the probe below, which finds air there.
             if (_train.Frame != null && _train.View != null && _train.View.WagonAt(ahead, out _, RailRules.WagonGap) != null)
+            {
+                return true;
+            }
+
+            // #4911: ground that has not arrived yet is no ledge — sneaking goes on too.
+            if (Game != null && !Game.GroundKnownAt(ahead - Vector3.up * 0.5f))
             {
                 return true;
             }
