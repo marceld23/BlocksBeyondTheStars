@@ -592,7 +592,7 @@ namespace BlocksBeyondTheStars.Client
             var actions = new List<JournalAction>();
             if (mission.State == StoryChapterStates.Active && mission.Skippable)
             {
-                actions.Add(new JournalAction("ui.journal.skip_mission", StoryPackActions.SkipChapter, mission.Id));
+                actions.Add(new JournalAction(SkipMissionKey, StoryPackActions.SkipChapter, mission.Id));
             }
 
             if (mission.Steps.FirstOrDefault(st => st.State == StoryChapterStates.Active && !string.IsNullOrEmpty(st.HintKey)) is { } step)
@@ -602,6 +602,14 @@ namespace BlocksBeyondTheStars.Client
 
             return actions;
         }
+
+        /// <summary>The label of the button that skips a whole story mission.</summary>
+        public const string SkipMissionKey = "ui.journal.skip_mission";
+
+        /// <summary>#4909: what skipping costs, asked before a mission is skipped — the key of the question, or empty for any other
+        /// button. Only a mission whose skip has a price later on has such a text; the caller asks when the text exists.</summary>
+        public static string SkipCostKey(JournalAction action)
+            => action.LabelKey == SkipMissionKey ? "ui.journal.skip_cost." + action.ChapterId : string.Empty;
 
         internal static string Format(string template, params object[] args)
         {

@@ -61,6 +61,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Nothing is missing any more.</summary>
         public bool Ready { get; internal set; }
 
+        /// <summary>#4908: the name of the station block the player has but is not near; empty = none is out of reach.</summary>
+        public string FarStationKey { get; internal set; } = string.Empty;
+
         /// <summary>Everything is there, but part of it lies in the hold and the player is not aboard.</summary>
         public bool InTheHold { get; internal set; }
 
@@ -105,6 +108,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 NewLine(text).Append(loc.Get(ReadyKey));
             }
+            else if (Lines.Count == 0 && Collect.Count == 0 && FarStationKey.Length > 0)
+            {
+                NewLine(text).Append(loc.Get("ui.craft.hint_need_block").Replace("{block}", loc.Get(FarStationKey)));
+            }
 
             return text.ToString();
         }
@@ -130,7 +137,7 @@ namespace BlocksBeyondTheStars.Client
     /// What stands on the pinned card (#4870). The player's own pin always wins. While they pinned nothing, a guided player sees
     /// the parts of what they are working on: the first target of the running steps, taken apart by the planner the server
     /// uses too (<see cref="GuidedPathPlanner"/>). A target behind a blueprint the player does not have yet is that blueprint
-    /// first. Counting is the crafting menu's (<see cref="CraftGate.Owned(ItemAmount, in CraftGateInput)"/>); only the path's
+    /// first. A station they never had counts as a part (#4908). Counting is the crafting menu's (<see cref="CraftGate.Owned(ItemAmount, in CraftGateInput)"/>); only the path's
     /// card counts the ship's hold on foot as well, as the server does.
     /// </summary>
     public static class PinTargets
@@ -162,9 +169,9 @@ namespace BlocksBeyondTheStars.Client
                 for (int i = 0; i < order.Targets.Length; i++)
                 {
                     int count = i < order.Counts.Length ? Math.Max(1, order.Counts[i]) : 1;
-                    if (ForTarget(order.Targets[i], count, knowledge, counting) is { } card)
+                    if (ForTarget(order.Targets[i], count, knowledge, counting, path) is { } card)
                     {
-                        card.InTheHold = card.Ready && ForTarget(order.Targets[i], count, knowledge, gate) is { Ready: false };
+                        card.InTheHold = card.Ready && ForTarget(order.Targets[i], count, knowledge, gate, path) is { Ready: false };
                         return card;
                     }
                 }
@@ -187,7 +194,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The card of one target word; null for a word or a key this client does not know (a newer server), and for a
         /// blueprint the player has already.</summary>
-        private static PinCard? ForTarget(string target, int count, int knowledge, in CraftGateInput gate)
+        private static PinCard? ForTarget(string target, int count, int knowledge, in CraftGateInput gate, GuidedPathState path)
         {
             var content = gate.Content;
             var (kind, key) = PathTargets.Parse(target);
@@ -223,9 +230,33 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var card = new PinCard { Kind = kind, Key = key, NameKey = name, Count = count };
-            AddParts(card, target, count, gate);
-            card.Ready = card.Lines.Count == 0 && card.Collect.Count == 0;
+            AddStations(card, AddParts(card, target, count, gate), gate, path);
+            card.Ready = card.Lines.Count == 0 && card.Collect.Count == 0 && card.FarStationKey.Length == 0;
             return card;
+        }
+
+        /// <summary>#4908: the stations the plan needs and the player is not near: one they never had is a part that is missing,
+        /// one they carry or made before only has to be gone to. A host that does not say what is in reach leaves them out.</summary>
+        private static void AddStations(PinCard card, GuidedPlan plan, in CraftGateInput gate, GuidedPathState path)
+        {
+            foreach (var station in plan.Stations)
+            {
+                string name = station.ToString().ToLowerInvariant();
+                string? block = (gate.Aboard ? CraftStationText.AboardBlockKey(name) : null) ?? CraftStationText.BlockKey(name);
+                if (block == null || station is CraftingStation.Factory or CraftingStation.Market || gate.StationAvailable?.Invoke(station) != false)
+                {
+                    continue;
+                }
+
+                if (!path.StationsTold || Array.IndexOf(path.Stations, name) >= 0 || CraftGate.Owned(new ItemAmount(block, 1), gate) > 0)
+                {
+                    card.FarStationKey = $"block.{block}.name";
+                }
+                else
+                {
+                    card.Lines.Insert(0, new PinLine($"block.{block}.name", 0, 1));
+                }
+            }
         }
 
         /// <summary>A blueprint to research: the ones before it, the knowledge, and what the research takes.</summary>
@@ -269,7 +300,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private static void AddParts(PinCard card, string target, int count, in CraftGateInput gate)
+        private static GuidedPlan AddParts(PinCard card, string target, int count, in CraftGateInput gate)
         {
             var input = gate;
             var plan = gate.Content.PathPlanner.ForTarget(target, count, need => CraftGate.Owned(need, input));
@@ -288,6 +319,8 @@ namespace BlocksBeyondTheStars.Client
                     card.Collect.Add(new PinLine(NameOf(material.Item, material.Group), material.Have, material.Need));
                 }
             }
+
+            return plan;
         }
 
         private static string NameOf(string item, string? group)

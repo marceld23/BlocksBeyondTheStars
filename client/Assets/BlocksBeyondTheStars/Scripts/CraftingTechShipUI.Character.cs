@@ -93,6 +93,7 @@ namespace BlocksBeyondTheStars.Client
             y = AddFrontierAndBaseVisitorsRows(rules, y);
             y = AddFriendlyVisitorsAndIncidentsRows(rules, y);
             y = AddNightSkipRow(rules, y);
+            y = AddAsteroidFieldRow(rules, y);
             y = AddFestivalsRow(rules, y);
             y = AddPlayerModeRows(rules, y);
 
@@ -520,6 +521,21 @@ namespace BlocksBeyondTheStars.Client
             return y + 40f;
         }
 
+        /// <summary>#4922: how many rocks the asteroid fields have (only when the server knows them). Returns the y below.</summary>
+        private float AddAsteroidFieldRow(ServerRules rules, float y)
+        {
+            if (string.IsNullOrEmpty(rules?.AsteroidFields))
+            {
+                return y;
+            }
+
+            y = StepRow(y, L("ui.worldopt.asteroid_fields"), WorldCreationOptions.Freq, "ui.worldopt.fr.", rules.AsteroidFields,
+                v => Game?.Network?.SendSetWorldRules(asteroidFields: v));
+            UiKit.AddText(_listContent, 16, y - 12f, 760, 42, L("ui.worldopt.asteroid_fields.hint"), 15, UiKit.CyanDim, TextAnchor.UpperLeft)
+                .horizontalOverflow = HorizontalWrapMode.Wrap; // two lines in the longer languages
+            return y + 40f;
+        }
+
         /// <summary>The festivals switch (only when the server sends a value). Returns the y below.</summary>
         private float AddFestivalsRow(ServerRules rules, float y)
         {
@@ -796,7 +812,7 @@ namespace BlocksBeyondTheStars.Client
             s.Save();
         }
 
-        private GameObject _storySwitchDialog; // #2506: the "change the main story?" confirm, one at a time
+        private GameObject _storySwitchDialog; // #2506: the "change the main story?" confirm (#4909: or the Journal's skip question), one at a time
 
         /// <summary>#2506: the "Main story" row's −/+ — switching a story on goes straight to the server; leaving a running
         /// story asks first (<see cref="ShowStorySwitchDialog"/>). The server checks the admin role and keeps every story's

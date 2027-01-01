@@ -201,6 +201,7 @@ namespace BlocksBeyondTheStars.Client
             var now = new BlockId(m.Block);
             if (now.IsAir) { vs.Cells.Remove(key); }
             else { vs.Cells[key] = now; }
+            vs.SkinStale = true; // #4922: a field rock's far skin shows what is left
 
             SetCellLook(ref vs.Mods, ref vs.Shapes, key, now.IsAir ? 0 : m.Tint, now.IsAir ? 0 : m.Glow, now.IsAir ? 0 : m.Shape);
             var content = Game.Content;
@@ -457,7 +458,7 @@ namespace BlocksBeyondTheStars.Client
             // S5: unload far voxel bodies (keep their data; rebuild when you come back near) so dozens of
             // structures don't all carry live meshes. The reference is the suit on an EVA, else the ship.
             Vector3 viewer = _eva ? _evaPos : (_ship != null ? _ship.transform.localPosition : Vector3.zero);
-            float farSq = FarStructUnload * FarStructUnload;
+            int skins = 0;
             float stationReach = 0f;
             foreach (var vs in _structs.Values)
             {
@@ -475,7 +476,8 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else
                 {
-                    near = (vs.Pos - viewer).sqrMagnitude <= farSq;
+                    near = BodyInView(vs, (vs.Pos - viewer).magnitude); // #4922: a field's far rocks as skins
+                    stationReach = Mathf.Max(stationReach, FieldRockReach(vs));
                 }
 
                 if (!near)
@@ -492,6 +494,10 @@ namespace BlocksBeyondTheStars.Client
                 if (vs.BigHull)
                 {
                     UpdateHullLod(vs, boxDistance);
+                }
+                else if (vs.Far || vs.Lod != null)
+                {
+                    UpdateRockSkin(vs, ref skins);
                 }
 
                 if (vs.ExtrasDirty)

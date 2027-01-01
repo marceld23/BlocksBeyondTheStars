@@ -57,6 +57,7 @@ public sealed class ContentCategoriesTests
 
     [Theory]
     [InlineData("jetpack", "movement", "suit")]
+    [InlineData("rocket_glider", "movement", "suit")] // #4919
     [InlineData("boat", "movement")]
     [InlineData("speeder", "movement")]
     [InlineData("rail_cab", "movement")]
@@ -110,6 +111,7 @@ public sealed class ContentCategoriesTests
     [InlineData("monorail", "movement")]
     [InlineData("crystal_lift", "crystal", "movement")]
     [InlineData("jetpack", "movement", "suit")]
+    [InlineData("rocket_glider", "movement", "suit")]
     [InlineData("ship_corvette", "ship", "movement", "combat")]
     [InlineData("station_profession_posts", "base")]
     public void Blueprint_SitsInTheExpectedCategories(string blueprint, params string[] expected)

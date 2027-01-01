@@ -352,6 +352,10 @@ public sealed class PlayerState
     /// <inheritdoc cref="TrainingIdleStep"/>
     public int TrainingIdleSeconds { get; set; }
 
+    /// <summary>#4909: the settlement the story's "help a settlement" points at, or null before one was named. Persisted
+    /// additively; an older build drops it on re-save, and the nearest one is named again.</summary>
+    public StorySettlement? StorySettlement { get; set; }
+
     /// <summary>#3904: the world (location id) of the rune gate this player crossed to the other side through; empty = no
     /// entry gate remembered (the player is on our side). Set at the crossing, cleared at the return. Persisted
     /// additively, so a save written while its player was over there puts them back at the gate on our side at the next

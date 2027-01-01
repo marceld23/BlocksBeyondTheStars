@@ -375,6 +375,8 @@ public sealed class AquarisGearTests : IDisposable
     {
         var item = _content.GetItem(key)!;
         Assert.Equal(RobotGear.WeaponPiece, RobotGear.PieceOf(item));
-        Assert.Equal(RobotGear.WeaponDamageShare * item.Tool!.Damage, RobotGear.ShotDamage(item, 1f), 3);
+        // #4920: a weapon with a pause of more than a second counts per second, like the rifles.
+        float perSecond = item.Tool!.Damage / System.Math.Max(1f, item.Tool.CooldownSeconds);
+        Assert.Equal(RobotGear.WeaponDamageShare * perSecond, RobotGear.ShotDamage(item, 1f), 3);
     }
 }

@@ -22,7 +22,7 @@ public sealed class LightStoneTests
     /// <summary>The game's content with a test item for the stones, whatever the real one is.</summary>
     private static GameContent Content(HeldFloatProperties? shape)
     {
-        var content = ContentLoader.LoadFromDirectory(Path.Combine(ClientTestPaths.RepoRoot(), "data"));
+        var content = TestContent.Fresh();
         var items = (IDictionary<string, ItemDefinition>)content.Items;
         foreach (string key in items.Where(i => i.Value.LightStones).Select(i => i.Key).ToList())
         {

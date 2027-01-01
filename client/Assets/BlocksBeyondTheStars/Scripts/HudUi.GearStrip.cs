@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client
         // lives on its own plain overlay canvas: the HUD canvas may render through the visor camera, where a tap lands
         // wrong, and on a tablet the touch layer's full-screen look pad (sort 100) would swallow every tap below it.
         /// <summary>The worn ACTIVE gear, in the strip's order — the Suit tab's "Can be used actively" list reads it too.</summary>
-        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "aquaris_light", "jetpack", "glider", "stealth_suit" }; // #3339/#4928: the Ressaw lamp and the light stones switch like the suit lamp
+        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "aquaris_light", "jetpack", "glider", "rocket_glider", "stealth_suit", PlayerGravBoots.ItemKey }; // #3339/#4928: the Ressaw lamp and the light stones switch like the suit lamp
 
         private sealed class GearCell
         {
@@ -28,7 +28,9 @@ namespace BlocksBeyondTheStars.Client
             public Image Frame;
             public RawImage Icon;
             public TMP_Text Label;
-            public Image EnergyFill; // the jetpack's and the cloak's suit energy; null on the lamp and the glider
+            public Image EnergyFill; // the jetpack's, the rocket hang glider's and the cloak's suit energy; null on the pieces that use none
+            public float Pull;       // the grav boots: the pull their label names, and that label
+            public string PullText;
         }
 
         private const float GearCellSize = 48f, GearPitch = 58f;
@@ -76,11 +78,12 @@ namespace BlocksBeyondTheStars.Client
 
         // --- gear strip (#2290) ---
 
-        /// <summary>The gear strip (#2290): one small button per worn ACTIVE piece — lamp, jetpack, glider, stealth suit — in
+        /// <summary>The gear strip (#2290): one small button per worn ACTIVE piece — lamp, jetpack, glider, stealth suit, grav boots — in
         /// line with the quick-bar past its right end (above its left end while the touch controls are up: their ► / … /
         /// DOWN / USE buttons own the right). Lit while the piece is on, dimmed while off; its control under it (a "hold"
         /// mark on the two that ride the jump); the suit energy left on the two that spend it. A tap toggles the lamp or
-        /// the cloak, or says how the jetpack and the glider are used — on a tablet; on the desktop the cursor is locked.
+        /// the cloak, or says how the jetpack, the glider and the grav boots are used — on a tablet; on the desktop the cursor is
+        /// locked.
         /// Hidden with the quick-bar, while dead / respawning / loading, and while nothing active is worn. The cells are
         /// rebuilt only when the worn set, the layout or the language changes; their states follow at the refresh rate.</summary>
         private void RefreshGearStrip(BlocksBeyondTheStars.Shared.Localization.Localizer loc)
@@ -136,7 +139,7 @@ namespace BlocksBeyondTheStars.Client
                 cell.Frame.color = on ? UiKit.SlotSelected : UiKit.SlotIdle;
                 cell.Icon.color = on ? Color.white : GearOffTint;
                 cell.Label.color = on ? UiKit.Cyan : UiKit.CyanDim;
-                string label = GearLabel(loc, cell.Key, touch);
+                string label = cell.Key == PlayerGravBoots.ItemKey ? PullReading(loc, cell) : GearLabel(loc, cell.Key, touch);
                 if (cell.Label.text != label)
                 {
                     cell.Label.text = label;
@@ -217,15 +220,15 @@ namespace BlocksBeyondTheStars.Client
             icon.texture = tex != null ? tex : IconFactory.ForItem(key, BlocksBeyondTheStars.Shared.Definitions.ToolKind.None);
 
             Image energy = null;
-            if (key == "jetpack" || key == "stealth_suit")
+            if (key == "jetpack" || key == "rocket_glider" || key == "stealth_suit")
             {
                 energy = UiHolo.AddBar(frame.transform, 6f, GearCellSize - 7f, GearCellSize - 12f, 3f,
                     new Color(0.03f, 0.07f, 0.13f, 0.9f), Energy).Fill;
             }
 
-            if (key == "jetpack" || key == "glider")
+            if (key == "jetpack" || key == "glider" || key == "rocket_glider")
             {
-                // The "hold" mark: these two are no switch — they work while the jump is held.
+                // The "hold" mark: these are no switch — they work while the jump is held.
                 UiText.Add(frame.transform, 3f, 1f, GearCellSize - 6f, 12f, loc.Get("ui.hud.gear_hold"), 9, UiKit.TextCol,
                     TextAnchor.UpperLeft, FontStyle.Bold, UiText.Look.Outline);
             }
@@ -240,7 +243,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Whether a strip piece is on: the lamp lit, the jetpack firing, the glider open (the controller's
-        /// state), the cloak up (the server's answer).</summary>
+        /// state), the cloak up (the server's answer), the grav boots while there is a pull.</summary>
         private bool GearOn(string key)
         {
             switch (key)
@@ -254,13 +257,17 @@ namespace BlocksBeyondTheStars.Client
                     return _playerRig != null && _playerRig.JetpackActive;
                 case "glider":
                     return _playerRig != null && _playerRig.Gliding;
+                case "rocket_glider": // #4919: its rocket burns or its wing is open
+                    return _playerRig != null && (_playerRig.JetpackActive || _playerRig.Gliding);
+                case PlayerGravBoots.ItemKey:
+                    return !Game.OnFootInSpace; // floating: no pull, nothing to push off
                 default:
                     return Game.Stealthed;
             }
         }
 
         /// <summary>The control under a strip cell: the lamp's and the cloak's key (nothing on a tablet — the cell itself is
-        /// the button there), the jump for the jetpack and the glider.</summary>
+        /// the button there), the jump for the jetpack and the gliders. The grav boots show <see cref="PullReading"/>.</summary>
         private static string GearLabel(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string key, bool touch)
         {
             switch (key)
@@ -276,8 +283,30 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A tap on a strip cell (#2290): the lamp and the cloak toggle like their keys; the jetpack and the glider
-        /// have nothing to switch, so the tap says how they are used.</summary>
+        /// <summary>The pull here under the grav boots (#4918), "0.4 g" as on the clock; nothing pulls while floating.</summary>
+        private string PullReading(BlocksBeyondTheStars.Shared.Localization.Localizer loc, GearCell cell)
+        {
+            float pull = Game.OnFootInSpace || _playerRig == null ? 0f : _playerRig.Pull;
+            if (cell.PullText == null || pull != cell.Pull)
+            {
+                cell.Pull = pull;
+                cell.PullText = string.Format(loc.Get("ui.hud.gravity"), pull.ToString("0.0"));
+            }
+
+            return cell.PullText;
+        }
+
+        /// <summary>#4918: how strong the pull is here, how high the grav boots jump with it, and the two controls — what a tap on
+        /// their cell says and the Suit tab shows, so mouse and pad players read it too.</summary>
+        internal static string GravBootsLine(BlocksBeyondTheStars.Shared.Localization.Localizer loc, GameBootstrap game, PlayerController rig)
+            => game.OnFootInSpace || rig == null
+                ? loc.Get("ui.hud.gear_grav_floating")
+                : ExpandKeyTokens(loc, loc.Get("ui.hud.gear_grav_hint"))
+                    .Replace("{pull}", rig.Pull.ToString("0.0"))
+                    .Replace("{height}", rig.GravBoots.JumpHeight.ToString("0.#"));
+
+        /// <summary>A tap on a strip cell (#2290): the lamp and the cloak toggle like their keys; the jetpack and the gliders
+        /// have nothing to switch, so the tap says how they are used; the grav boots add how strong the pull is here.</summary>
         private void OnGearTapped(string key)
         {
             var loc = Game?.Localizer;
@@ -309,8 +338,11 @@ namespace BlocksBeyondTheStars.Client
                     }
 
                     break;
+                case PlayerGravBoots.ItemKey:
+                    Game.ShowMessage(GravBootsLine(loc, Game, _playerRig));
+                    break;
                 default:
-                    Game.ShowMessage(loc.Get(key == "jetpack" ? "ui.hud.gear_jetpack_hint" : "ui.hud.gear_glider_hint")
+                    Game.ShowMessage(loc.Get(key == "jetpack" ? "ui.hud.gear_jetpack_hint" : key == "glider" ? "ui.hud.gear_glider_hint" : "ui.hud.gear_rocket_glider_hint")
                         .Replace("{key}", JumpGlyph(loc)));
                     break;
             }

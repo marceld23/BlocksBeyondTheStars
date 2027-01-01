@@ -32,6 +32,21 @@ namespace BlocksBeyondTheStars.Client
             _ => null,
         };
 
+        /// <summary>The placed world block that provides a crafting station, or null (mirrors the server's
+        /// <c>GameServer.StationBlockFor</c>).</summary>
+        public static string? BlockKey(string? station) => station switch
+        {
+            "workshop" => "workbench",
+            "refinery" => "forge",
+            "detoxifier" => "detoxifier",
+            "transmuter" => "matter_forge",
+            "decontaminator" => "decontaminator", // #2067
+            "algaetank" => "algae_tank",
+            "campfire" => "campfire",
+            "factory" => "factory_terminal",
+            _ => null,
+        };
+
         /// <summary>A station that works on a world only — no ship module provides it and no block built into the ship does:
         /// the algae tank (mirrors the server's <c>StationMissingReason</c>, which says "@srv.craft.world_only" for exactly
         /// it). The campfire used to be one; since #4343 a stove built into the ship cooks aboard

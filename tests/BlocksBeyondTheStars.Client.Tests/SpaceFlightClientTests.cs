@@ -161,6 +161,8 @@ public sealed class SpaceFlightClientTests
         h.Server.ShipMove("Mate", -127f, 1.5f, 9f, 0f);
         h.Tick(0.3);
 
+        // A poll takes a bounded number of messages, and a flight begins with one design per rock of the system's field (#4922).
+        h.PumpUntil(() => flight.Last!.Players.Any(p => p.PlayerId == "Mate" && p.Eva), 20, 0.05);
         var partner = Assert.Single(flight.Last!.Players, p => p.PlayerId == "Mate");
         Assert.True(SpaceRadarMath.IsRadarPilot(partner.PlayerId, flight.Id)); // #2710: on the radar, spacewalk or not
         Assert.True(partner.Eva);

@@ -267,6 +267,7 @@ public sealed class StoryGuidanceTests : IDisposable
     {
         var (server, _) = World("standins_settlement", SlowStory);
         var p = Join(server, 1, "Pilot");
+        p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1)); // the chapter's fragment is found; until then a job here gives it (#4907)
         AddSettlement(server, p);
         server.AddMissionDefForTest(new MissionDefinition { Id = "help_test_1", ChainId = "help_test", Step = 1, Surface = "radio" });
         while (server.NetFragmentCount > 0)
@@ -301,6 +302,7 @@ public sealed class StoryGuidanceTests : IDisposable
         AddSettlement(server, p, template, ruined);
         p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1));
         p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 2));
+        p.Story.StoryLeads.Epoch++; // the test wrote the keys itself: resolve again
         Assert.Null(server.CurrentLeadForTest(p));
         Assert.Equal(StoryLeads.ExploreKey, server.StoryObjectiveForTest(p).Key);
 

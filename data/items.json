@@ -127,8 +127,11 @@
   { "key": "titan_chest",     "nameKey": "item.titan_chest.name",     "category": "component", "equipSlot": "chest", "maxStack": 1,    "descriptionKey": "item.titan_chest.desc", "armorResistance": 0.3, "thermalInsulation": 0.2 },
   { "key": "titan_legs",      "nameKey": "item.titan_legs.name",      "category": "component", "equipSlot": "legs",  "maxStack": 1,    "descriptionKey": "item.titan_legs.desc", "armorResistance": 0.2, "thermalInsulation": 0.12 },
   { "key": "spring_boots",    "nameKey": "item.spring_boots.name",    "category": "component", "equipSlot": "feet",  "maxStack": 1,    "descriptionKey": "item.spring_boots.desc", "armorResistance": 0.12, "thermalInsulation": 0.1, "fallProtection": 0.5, "jumpBoost": 0.6 },
+  // #4918 the grav boots (an upgrade of the spring boots): jumpBoost is the least they give, "gravBoots" the rest (GravBootRules).
+  { "key": "grav_boots",      "nameKey": "item.grav_boots.name",      "category": "component", "equipSlot": "feet",  "maxStack": 1,    "descriptionKey": "item.grav_boots.desc", "armorResistance": 0.12, "thermalInsulation": 0.1, "fallProtection": 0.95, "jumpBoost": 0.6, "gravBoots": { "lift": 2, "jumpLimit": 8, "bounceShare": 0.4, "bounceFrom": 4, "push": 9, "bounceLimit": 10 } },
   { "key": "titan_boots",     "nameKey": "item.titan_boots.name",     "category": "component", "equipSlot": "feet",  "maxStack": 1,    "descriptionKey": "item.titan_boots.desc", "armorResistance": 0.14, "thermalInsulation": 0.12, "fallProtection": 0.4 },
   { "key": "glider",          "nameKey": "item.glider.name",          "category": "component", "equipSlot": "back",  "maxStack": 1,    "descriptionKey": "item.glider.desc", "wing": true },
+  { "key": "rocket_glider",   "nameKey": "item.rocket_glider.name",   "category": "component", "equipSlot": "back",  "maxStack": 1,    "descriptionKey": "item.rocket_glider.desc", "thrust": true, "wing": true },
   { "key": "suit_battery",    "nameKey": "item.suit_battery.name",    "category": "component", "equipSlot": "module", "maxStack": 1,    "descriptionKey": "item.suit_battery.desc", "suitEnergyBonus": 50 },
   // #3290 the guardian set: robot metal from the Guardian's machines, three armour pieces (a side-grade to titanium: less
   // insulation, a little corrosion guard), a sword with a blue hologram blade and a precise single-cell laser drill.

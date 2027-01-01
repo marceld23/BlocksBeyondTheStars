@@ -6345,6 +6345,7 @@ public sealed partial class GameServer
             FlushFloatingSalvage();        // #2748: floating space salvage, atomic with the cargo saved above
             FlushDerivedStations();        // #3613: the giant wrecks' coalesced changes — never lost on a clean stop
             FlushMarketLedger(force: true); // #4230: the shared market's stock and purses, atomic with the wallets above
+            NoteMinedRocks();              // #4922: the asteroid fields, atomic with the ore saved above
             _repo.SaveMetadata(_meta);
         });
     }
@@ -6879,6 +6880,7 @@ public sealed partial class GameServer
             Circumference = WorldCircumferenceOf(b), // #2691: the client sizes every view of this body from THIS value
             VisibleDiameter = b.Fixed?.VisibleDiameter ?? 0f, // #3970: a fixed drawn size (Sol's giants), else 0 = from Circumference
             Landscape = (int)LandscapeOfBody(b), // #4556: the map names it before landing
+            InAsteroidField = IsFieldAsteroid(b), // #4922
             RingSeed = b.RingSeed, // #596: 0 = no rings; the client renders the ring system from this
             PadsTotal = total,
             PadsFree = total > 0 ? FreePadCount(b.Id, total, receiver.State.PlayerId) : 0,
@@ -6944,6 +6946,7 @@ public sealed partial class GameServer
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
             Incidents = r.Incidents.ToString(), // #4152: "Off" / "Rare" / "Normal" (empty = a server without the rule)
             NightSkip = r.NightSkip.ToString(), // #4848 (empty = a server without the rule)
+            AsteroidFields = _meta.Description.AsteroidFields.ToString(), // #4922 (empty = a server without the fields)
             TutorialPolicy = r.TutorialPolicy.ToString(), // #2466
             Festivals = r.Festivals ? "On" : "Off", // #3001 (empty = a server without festivals)
             FestivalPick = r.FestivalPick ?? string.Empty,
@@ -7053,6 +7056,7 @@ public sealed partial class GameServer
 
         ApplyIncidentRuleIntent(intent.Incidents); // #4152: "Off"/"Rare"/"Normal" — live: the next due roll reads it
         ApplyNightSkipRule(intent.NightSkip); // #4848: how many must lie down to skip the night
+        ApplyAsteroidFieldRule(intent.AsteroidFields); // #4922: how many rocks a field has, from the next flight on
         ApplyFestivalRuleIntent(intent); // #3001: the festivals switch and the manual pick
 
         bool tutorialPolicyChanged = false;

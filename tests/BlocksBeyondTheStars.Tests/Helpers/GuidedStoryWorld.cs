@@ -84,13 +84,19 @@ internal sealed class GuidedStoryWorld : IDisposable
         Open();
     }
 
-    /// <summary>A player of this build. <paramref name="path"/> false = a client from before the path.</summary>
-    public PlayerSession Join(int conn, string name, bool guided = true, bool path = true)
+    /// <summary>A player of this build. <paramref name="path"/> false = a client from before the path, <paramref name="steps"/>
+    /// false = one from before the later texts of the line (v2027.1.1).</summary>
+    public PlayerSession Join(int conn, string name, bool guided = true, bool path = true, bool steps = true)
     {
         var features = new List<string> { ClientFeatures.Packs1, ClientFeatures.Cutscenes1, ClientFeatures.Choices1, ClientFeatures.Goals1 };
         if (path)
         {
             features.Add(ClientFeatures.Path1);
+        }
+
+        if (path && steps)
+        {
+            features.Add(ClientFeatures.Goals2);
         }
 
         Deliver(conn, new JoinRequest { ContentFingerprint = TestJoin.Fingerprint, PlayerName = name, Features = features.ToArray() });

@@ -56,7 +56,7 @@ public sealed partial class GameServer
         }
 
         int margin = StationGravityMargin + (p.AboveAtmosphere ? 0 : StationGravityHysteresis);
-        bool outside = BeyondStationBox(station, p.Position, margin);
+        bool outside = BeyondStationBox(station, p.Position, margin) && !(IsDerelictId(station.Id) && JumpsOnRoof(station, p.Position));
         if (outside && !p.AboveAtmosphere
             && (!_stationFloatHinted.TryGetValue(p.PlayerId, out var hintedFor) || hintedFor != station.Id))
         {
@@ -86,7 +86,7 @@ public sealed partial class GameServer
         {
             // Beyond the hull's own box (not the gravity margin): outside every cell of the hull by construction, so
             // nothing aboard — a deck, a roof walk, a jump — ever triggers it.
-            if (!BeyondStationBox(station, p.Position, DerelictSpacewalkMargin))
+            if (!LeftDerelictHull(station, p.Position))
             {
                 return false;
             }
@@ -138,6 +138,17 @@ public sealed partial class GameServer
         => pos.X < station.BoundsMin.X - margin || pos.X > station.BoundsMax.X + 1 + margin
         || pos.Y < station.BoundsMin.Y - margin || pos.Y > station.BoundsMax.Y + 1 + margin
         || pos.Z < station.BoundsMin.Z - margin || pos.Z > station.BoundsMax.Z + 1 + margin;
+
+    /// <summary>#4918: whether a position is one a jump from the roof reaches: over the stamped box (and the little step
+    /// beside it), at most the highest jump of the game above its top. In a wreck's 0.2 g a plain jump goes six blocks up
+    /// and takes three seconds — far past the margins at the sides, where only a fall leads.</summary>
+    private static bool JumpsOnRoof(BoardableStation station, Vector3f pos)
+    {
+        const float reach = Shared.World.GravBootRules.HighestJump + 1f;
+        float roof = station.BoundsMax.Y + 1;
+        return pos.Y >= roof && pos.Y <= roof + reach
+            && !BeyondStationBox(station, new Vector3f(pos.X, roof, pos.Z), DerelictSpacewalkMargin);
+    }
 
     /// <summary>Zero-g construction mode (#1842): a boarder of a player-built station switches the float on or off
     /// for themselves. Only honoured while boarded on a stamped player station — on an NPC station, on a planet or

@@ -195,7 +195,7 @@ public sealed class FootstepRulesTests
         Assert.DoesNotContain("_stepTimer", player);
         Assert.DoesNotContain("Cue(\"land\"", player);
         Assert.Contains("MoveAudio(grounded, inWater, h, v, prevVy);", player);
-        Assert.Contains("LandingAudio(prevVy);", player);
+        Assert.Contains("LandingAudio(prevVy, soft);", player);
         Assert.Contains("FootstepRules.Landing(", player);
         Assert.Contains("FootstepSurface.TakeClip(", player);
         Assert.Contains(".PlayOwn(", player);

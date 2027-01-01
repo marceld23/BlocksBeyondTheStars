@@ -483,7 +483,7 @@ public sealed partial class GameServer
             }
 
             float px = rx - (lx * t), py = ry - (ly * t), pz = rz - (lz * t);
-            float radius = SpaceCombatRules.HeavyCoverRadius * System.Math.Max(1f, rock.Scale);
+            float radius = System.Math.Max(SpaceCombatRules.HeavyCoverRadius * System.Math.Max(1f, rock.Scale), rock.BodyRadius); // #4921: a big rock covers more
             if ((px * px) + (py * py) + (pz * pz) <= radius * radius)
             {
                 at = rock.Position;

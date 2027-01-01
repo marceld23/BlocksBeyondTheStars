@@ -11,6 +11,8 @@ using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Story;
 using Xunit;
@@ -18,18 +20,25 @@ using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
 namespace BlocksBeyondTheStars.Tests;
 
-/// <summary>#4895: while a story step asks to build something behind a blueprint, the objective line of a free player names
-/// the blueprint, then the missing material, then the step — in the world story, its leads and the projects. Nothing changes
-/// for the guided path, for older clients, for steps that need no blueprint, or for a blueprint the story still hides.</summary>
+/// <summary>#4895: while a story step asks to build something, the objective line names the blueprint, then the missing material,
+/// then the step — in the world story, its leads and the projects. Since #4908 it goes all the way down, for guided players too:
+/// a station nobody has yet, a place for it, the walk to it. Nothing changes in Creative, for older clients, or for a
+/// blueprint the story still hides.</summary>
 public sealed class StepNeedsTests : IDisposable
 {
     private const string V = StoryRegistry.DefaultStoryId;
     private const string Q = SvGameServer.QuestPackId;
     private const string Research = "vega.goal.blueprint";
     private const string Get = "vega.goal.path_get";
+    private const string MakeFirst = "vega.goal.path_make";
+    private const string Place = "vega.goal.path_place";
+    private const string FromHold = "vega.goal.mission_from_hold";
+    private const string MakeHere = "vega.goal.craft";
+    private const string Plate = "story.vega.m.tools.1.obj";
     private const string Drill = "story.vega.m.tools.2.obj";
 
-    private static readonly string[] Newest = { ClientFeatures.Packs1, ClientFeatures.Cutscenes1, ClientFeatures.Goals1, ClientFeatures.Path1 };
+    private static readonly string[] Shipped = { ClientFeatures.Packs1, ClientFeatures.Cutscenes1, ClientFeatures.Goals1, ClientFeatures.Path1 }; // v2027.1.1
+    private static readonly string[] Newest = Shipped.Append(ClientFeatures.Goals2).ToArray();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bbts_step_needs_" + Guid.NewGuid().ToString("N"));
     private readonly GameContent _content = TestContent.Shared;
@@ -91,6 +100,15 @@ public sealed class StepNeedsTests : IDisposable
     /// <summary>"Better Tools" asks for the drill, and nothing else of the chapter is on the line.</summary>
     private static PlayerSession WantsTheDrill(SvGameServer server, params string[] features)
     {
+        var p = WantsAPlate(server, features);
+        server.RaiseGameEventForTest(p, GameEventKeys.CraftAny, "titanium_plate");
+        server.TickStoryMissionsForTest(p);
+        return p;
+    }
+
+    /// <summary>"Better Tools" asks for the plate, and nothing else of the chapter is on the line.</summary>
+    private static PlayerSession WantsAPlate(SvGameServer server, params string[] features)
+    {
         var p = Join(server, features);
         server.StartStoryTrackForTest(p);
         for (int i = 0; server.StorySnapshot.Fragments * 3 < 21; i++)
@@ -105,8 +123,6 @@ public sealed class StepNeedsTests : IDisposable
         }
 
         Settle(server, p);
-        server.RaiseGameEventForTest(p, GameEventKeys.CraftAny, "titanium_plate");
-        server.TickStoryMissionsForTest(p);
         return p;
     }
 
@@ -178,16 +194,105 @@ public sealed class StepNeedsTests : IDisposable
         Assert.Equal((Drill, string.Empty), Line(server));
     }
 
+    /// <summary>A forge in the block grid, two steps from the player.</summary>
+    private void Forge(SvGameServer server, PlayerSession p, bool there)
+    {
+        var at = new Vector3i((int)Math.Floor(p.State.Position.X) + 2, (int)Math.Floor(p.State.Position.Y), (int)Math.Floor(p.State.Position.Z));
+        server.World.SetBlock(at, there ? _content.GetBlock("forge")!.NumericId : default);
+    }
+
+    /// <summary>#4908: every rung of the way to a plate, for a player who never had a forge. The goal stays in the sentence.</summary>
     [Theory]
-    [InlineData("guided")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePlate_LeadsToTheForge_ToItsPlace_AndBackToThePlate(bool guided)
+    {
+        var (server, _) = World("ladder_" + guided);
+        var p = WantsAPlate(server);
+        p.State.PathMode = guided ? PathModes.Guided : PathModes.Free;
+        EmptyHands(p);
+        p.State.AboardShip = false;
+        Forge(server, p, false);
+        var hold = p.Ships[p.ActiveShipId].Cargo;
+        (string?, string?) For(string key, string what) => (key, Two("Titanium Plate", what));
+
+        Assert.Equal(For(Get, "Stone"), Line(server));
+        Assert.Equal((0, 6), server.ObjectiveCounterForTest("Ann"));
+        Give(p, "stone", 6);
+        Assert.Equal(For(Get, "Iron Plate"), Line(server));
+        Assert.Equal((0, 4), server.ObjectiveCounterForTest("Ann"));
+        hold.Add("iron_plate", 4, 999);
+        Assert.Equal(For(MakeFirst, "Forge"), Line(server));
+        Assert.Equal((0, 0), server.ObjectiveCounterForTest("Ann"));
+
+        EmptyHands(p);
+        p.State.AchievementCounters[AchievementCounters.Craft("forge")] = 1; // it was made
+        hold.Add("forge", 1, 999);
+        Assert.Equal(For(FromHold, "Forge"), Line(server));
+        EmptyHands(p);
+        Give(p, "forge", 1);
+        Assert.Equal(For(Place, "Forge"), Line(server));
+
+        EmptyHands(p);
+        Forge(server, p, true);
+        Assert.Equal(For(Get, "Titanium Ore"), Line(server));
+        Assert.Equal((0, 2), server.ObjectiveCounterForTest("Ann"));
+        hold.Add("titanium_ore", 2, 999);
+        Assert.Equal(For(FromHold, "Titanium Ore"), Line(server));
+        EmptyHands(p);
+        Give(p, "titanium_ore", 2);
+        Assert.Equal(For(MakeHere, "Forge"), Line(server));
+        Forge(server, p, false); // walked away from it
+        Assert.Equal(For(Place, "Forge"), Line(server));
+        Assert.Equal((ObjectiveSources.Story, V), (server.ObjectiveSourceForTest("Ann"), server.ObjectivePackForTest("Ann")));
+
+        // Bought, earned or made: whoever has a plate is through.
+        Give(p, "titanium_plate", 1);
+        server.TickStoryMissionsForTest(p);
+        server.TickSkyLightMissionsForTest(p);
+        Assert.Equal("Titanium Drill", Line(server).Arg!.Split(LineText.ArgSeparator)[0]); // its blueprint, or its next part
+    }
+
+    /// <summary>Aboard with the refinery module no forge is needed.</summary>
+    [Fact]
+    public void WithARefineryInTheShip_ThePlateAsksForTheOre_ThenSendsToTheRefinery()
+    {
+        var (server, _) = World("refinery");
+        var p = WantsAPlate(server);
+        EmptyHands(p);
+        p.Ships[p.ActiveShipId].Modules.Add("refinery");
+        Assert.Equal((Get, Two("Titanium Plate", "Titanium Ore")), Line(server));
+        p.Ships[p.ActiveShipId].Cargo.Add("titanium_ore", 2, 999);
+        Assert.Equal((MakeHere, Two("Titanium Plate", "Refinery in your ship")), Line(server));
+    }
+
+    /// <summary>A client of v2027.1.1 does not know "make this first" and "place it": it reads a sentence it has.</summary>
+    [Fact]
+    public void AShippedClient_NeverGetsATextItLacks()
+    {
+        var (server, _) = World("ladder_old");
+        var p = WantsAPlate(server, Shipped);
+        EmptyHands(p);
+        p.State.AboardShip = false;
+        Forge(server, p, false);
+        Give(p, "stone", 6);
+        Give(p, "iron_plate", 4);
+        Assert.Equal((Get, Two("Titanium Plate", "Forge")), Line(server));
+        EmptyHands(p);
+        Give(p, "forge", 1);
+        Assert.Equal((Get, Two("Titanium Plate", "Titanium Ore")), Line(server)); // "you have everything" comes only once that is true
+        Give(p, "titanium_ore", 2);
+        Assert.Equal((MakeHere, Two("Titanium Plate", "Forge")), Line(server));
+    }
+
+    [Theory]
     [InlineData("creative")]
     [InlineData("old client")]
-    public void TheGuidedPath_Creative_AndAnOlderClient_KeepTheStepsText(string who)
+    public void Creative_AndAnOlderClient_KeepTheStepsText(string who)
     {
         var (server, _) = World("keep_" + who[..3], c => c.Rules.GameMode = who == "creative" ? GameMode.Creative : c.Rules.GameMode);
         var p = who == "old client" ? WantsTheDrill(server, ClientFeatures.Packs1, ClientFeatures.Cutscenes1) : WantsTheDrill(server);
         EmptyHands(p);
-        p.State.PathMode = who == "guided" ? PathModes.Guided : PathModes.Free;
         p.State.UnlockedBlueprints.Remove("titanium_drill");
         Assert.NotEqual(Research, Line(server).Key);
         Assert.NotEqual(Get, Line(server).Key);
@@ -204,16 +309,16 @@ public sealed class StepNeedsTests : IDisposable
         Assert.Equal(Drill, Line(server).Key);
     }
 
-    /// <summary>A plate can be bought, earned or smelted: the step before the drill keeps its words.</summary>
+    /// <summary>A thing of the hand or the workshop with everything there needs no other words than the step's.</summary>
     [Fact]
-    public void AStepWithoutABlueprint_KeepsItsText()
+    public void AStepThatCanBeDoneNow_KeepsItsText()
     {
         var (server, _) = World("plate");
         var p = Join(server);
         server.StartStoryTrackForTest(p);
         EmptyHands(p);
-        var step = server.StepLineForTest(p, V, "m_tools.1");
-        Assert.Equal("story.vega.m.tools.1.obj", step.Key);
+        Give(p, "titanium_block", 1); // the workshop takes it apart into plates
+        Assert.Equal(Plate, server.StepLineForTest(p, V, "m_tools.1").Key);
     }
 
     [Theory]
@@ -260,7 +365,13 @@ public sealed class StepNeedsTests : IDisposable
             Give(p, need.Item, need.Count);
         }
 
-        Assert.Equal("story.quests.matter.3.chip", server.StepLineForTest(p, Q, "matter.3").Key);
+        // The sand is there, so the line is about the sand: first the station, and with it aboard the way to it (#4908).
+        string sand = En(_content.GetItem(_content.GetRecipe("compact_sand")!.Outputs[0].Item)!.NameKey);
+        Assert.StartsWith(sand + LineText.ArgSeparator, server.StepLineForTest(p, Q, "matter.3").Arg, StringComparison.Ordinal);
+        p.Ships[p.ActiveShipId].Modules.Add("transmuter");
+        var make = server.StepLineForTest(p, Q, "matter.3");
+        Assert.Equal(MakeHere, make.Key);
+        Assert.StartsWith(sand + LineText.ArgSeparator, make.Arg, StringComparison.Ordinal);
     }
 
     [Fact]

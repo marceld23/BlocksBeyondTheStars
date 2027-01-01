@@ -110,7 +110,6 @@ namespace BlocksBeyondTheStars.Client
         private const float EvaMinePace = 0.28f; // seconds between mining hits while LMB is held (#685)
         private const float EvaReach = 6f;   // how far the suit can build/mine
         private const float SuitRadius = 0.45f; // suit collision radius vs the voxel hull
-        private const float FarStructUnload = 95f; // S5: drop a voxel body's mesh beyond this (data kept)
         private const float FarStationUnload = 900f; // #1917: a station hull stays drawn this far from its box — a landmark
         private const float StationReachMargin = 80f; // #1917: flight room kept beyond the farthest station hull
         private const float ShipHullRadius = 2.5f;    // #1917: the flight ship's collision radius against station hulls

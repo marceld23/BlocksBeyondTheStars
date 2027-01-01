@@ -313,6 +313,17 @@ public sealed class PlayerSession
     /// and hears nothing of either.</summary>
     public bool SupportsPath => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Path1);
 
+    /// <summary>#4907 to #4910: the client has the later texts of the objective line (<c>goals2</c>); without it the server sends
+    /// the older text (<see cref="NextGoalRules.Known"/>).</summary>
+    public bool SupportsGoalSteps => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Goals2);
+
+    /// <summary>#4921, #4922: the client keeps a flight's rocks, builds them from recipes and takes craters whole
+    /// (<c>rocks1</c>); without it every rock is in every state and every block is a message.</summary>
+    public bool SupportsRocks => ClientFeatures.Contains(Networking.Messages.ClientFeatures.Rocks1);
+
+    /// <summary>#4922: the rocks this client has been told of (only with <see cref="SupportsRocks"/>).</summary>
+    internal RocksTold RocksTold { get; } = new();
+
     /// <summary>#3904: true while the player is on the other side — the same world, in a player state. Session state, false
     /// by default. The other-side core (<c>GameServerOtherSide*.cs</c>) owns it and is the only writer; everybody else only
     /// reads it (what a player may do over there, who sees whom, which chunk variant they get).</summary>
