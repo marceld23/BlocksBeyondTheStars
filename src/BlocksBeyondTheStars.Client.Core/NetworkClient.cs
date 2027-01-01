@@ -755,6 +755,20 @@ namespace BlocksBeyondTheStars.Client
                 Focus = focus ?? string.Empty,
             });
 
+        /// <summary>#4901: switches the residents of my base on or off; the answer is a
+        /// <see cref="BaseResidentsReceived"/> and a <see cref="YieldStatusReceived"/>.</summary>
+        public void SendBaseResidents(string bodyId, int cellX, int cellY, int cellZ, bool on)
+            => Send(new YieldIntent
+            {
+                Action = YieldIntent.ActionResidents,
+                Kind = YieldIntent.KindBase,
+                BodyId = bodyId ?? string.Empty,
+                CellX = cellX,
+                CellY = cellY,
+                CellZ = cellZ,
+                ResidentsOn = on,
+            });
+
         /// <summary>#2999: reads or collects the yield store of my station (aboard it, at its core).</summary>
         public void SendStationYield(string stationId, bool collect)
             => Send(new YieldIntent

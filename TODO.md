@@ -27,6 +27,22 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🎨 Colours that answer the mouse, a base without residents, painted Guardian machines, soft landings in wrecks (#4899, #4900, #4901, #4902, #4903, #4904) — ✅ 2027-01-01 (server + Shared + Networking + Client.Core + client + tests + docs; texts in 14 languages; additive fields on existing messages; no save, protocol or terrain generation bump)
+
+Four reports of one evening. Justus: "I cannot pick a colour", "I want no people in my base", "I want to paint the enemies too". Moritz: "I glide down slowly in a wreck and still lose a quarter of my hearts".
+
+- ✅ **The colours can be clicked (#4899).** The colour fields of My Tools, the dyes of the Form Editor and the texture's own colours were pictures the pointer looked through, so only the gamepad reached them. They are made
+  by one helper now (`UiKit.AddSwatchButton`); a guard test reads the scripts for the mistake, and the EditMode tests check every button of the three editors.
+- ✅ **My Tools starts from the standard tool (#4900).** One button puts the tool the player knows onto the canvas to recolour (`ToolLookTemplate`); the empty canvas says so.
+- ✅ **A base without residents (#4901).** A switch at the core screen, one per base, for its owner: off sends everybody away and nobody moves in, on brings the same people back
+  ([NPC_ROUTINES.md](docs/developer/NPC_ROUTINES.md) §3).
+- ✅ **The Guardian's machines on the ground can be painted (#4902):** eight looks with their plates, joints, edges, stripes and tank in the Texture Editor, previewed on the machine, published to a world like every other
+  texture ([CREATOR_SUITE.md](docs/developer/CREATOR_SUITE.md) §2). The eyes stay red.
+- ✅ **Jumps and slow falls are harmless in the wrecks (#4903).** At 0.2 g the harmless landing speed was lower than the landing of a plain jump. `FallRules` (Shared, one rule for both sides) counts the landing speed there as at
+  1 g, about 24 blocks of drop; every body from 0.35 g on keeps its rule ([DERELICT_STATIONS.md](docs/developer/DERELICT_STATIONS.md)).
+- ✅ **Moritz is in the credits (#4904),** in the game and in the README.
+- ⬜ Nobody has looked at it in the running game yet.
+
 ### 🧭 Clear next steps: mission boards, what a task needs, docking from inside (#4894, #4895, #4896, #4897) — ✅ 2027-01-01 (server + Networking + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (405) and one additive field; no save, protocol or terrain generation bump)
 
 Three reports from one evening of two players: "I cannot accept the mission", "the story says build a titanium drill, but how?", "K does nothing".

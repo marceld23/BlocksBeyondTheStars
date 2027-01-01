@@ -245,6 +245,22 @@ public sealed class WorldTextureTests : IDisposable
     }
 
     [Fact]
+    public void ThePlatesOfTheGuardiansMachines_ArePublishable_ButNoMadeUpOnes()
+    {
+        // #4902: one key per machine and surface, and the plating they all start from.
+        var (server, client, repo, inbox) = Start("wt7c");
+        inbox.Clear();
+        Publish(client, server, "enemy_tank_spider_tank", 1, 0, Data(Frame(200)));
+        server.Tick(3.0); // past the 2 s pacing
+        Publish(client, server, "enemy_robot", 1, 0, Data(Frame(90)));
+        Assert.Empty(inbox.OfType<ActionRejected>());
+        server.Tick(3.0);
+        Publish(client, server, "enemy_tank_spider_hat", 1, 0, Data(Frame(200)));
+        Assert.Equal("@srv.worldtex.bad_key", Assert.Single(inbox.OfType<ActionRejected>()).Reason);
+        Assert.Equal(new[] { "enemy_robot", "enemy_tank_spider_tank" }, repo.ListWorldTextures().Select(t => t.Key).OrderBy(k => k, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void AFloraLook_IsPublishable_ButNoLookABlockDoesNotName()
     {
         // #2832: a look is another tile of its block — publishable like the block; a made-up look number is not.

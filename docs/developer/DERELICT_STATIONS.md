@@ -197,9 +197,11 @@ A derelict rides the **player-station machinery**, not the NPC-station one:
   (`GameServer.WorldGravityOf` returns it for every `station:derelict:…` world but The Long Quiet's) instead of the
   planet-band roll every body gets — a player found 1.24 g in a wreck whose life support was dead ("why is there
   gravity in broken wrecks?", 2026-12-02; decision Marcel: very weak, not weightless). 0.2 is the lower rail the
-  client's movement (`PlayerController.RecomputeGravity`) and the server's `SafeFallSpeed` both clamp to, so no
-  protocol change and both sides agree: the jump is about five times the usual height, the walk at the light-world
-  cap, the number of blocks one may fall unharmed as everywhere. The Long Quiet keeps its roll — its life support still
+  client's movement (`PlayerController.RecomputeGravity`) clamps to, so no protocol change and both sides agree: the
+  jump is about five times the usual height, the walk at the light-world cap. **Falls (#4903):** `FallRules` (Shared, used by
+  both sides) lets the harmless landing speed grow with √g on every body, but under a faint pull (below 0.3 g, only the
+  derelicts) the landing speed itself counts, 14 blocks per second as at 1 g — about 24 blocks of drop. With √g the limit
+  was 6.3, and every plain jump, which lands at 7, cost health. The Long Quiet keeps its roll — its life support still
   runs, so "dead systems → faint gravity" stays one rule. `DerelictStationTests.AGeneratedDerelict_HasOnlyAFaintPull_…`.
 - **Leaving the hull is a real spacewalk (#2636, `GameServerDerelictSpacewalk.cs`).** Screelit: "You can fall through
   holes into space and then slowly suffocate." Caught in ONE place, `RescueDriftingBoarder` (the 1 Hz void check): a

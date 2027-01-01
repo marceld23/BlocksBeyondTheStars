@@ -65,7 +65,11 @@ namespace BlocksBeyondTheStars.Client
             RefreshExampleButton();
         }
 
-        private void OnLookChanged() => ShowLook(_lookEntry, _lookContent);
+        private void OnLookChanged()
+        {
+            ShowLook(_lookEntry, _lookContent);
+            ShowEnemy(_lookEntry);
+        }
 
         private void DestroyLook()
         {

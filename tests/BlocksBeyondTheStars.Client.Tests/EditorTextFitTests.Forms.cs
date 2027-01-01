@@ -30,7 +30,7 @@ public sealed partial class EditorTextFitTests
             "ui.form.problem_empty_cell", "ui.form.problem_detailed", "ui.shape.custom.exported", "ui.shape.custom.imported",
             "ui.shape.custom.import_failed", "ui.shape.custom.saved", "ui.shape.custom.multi_in_menu", "ui.toollook.saved", "ui.toollook.limit",
             "ui.toollook.standard_again", "ui.toollook.problem_empty", "ui.toollook.problem_parts", "ui.tex.code_copied", "ui.toollook.pasted",
-            "ui.toollook.no_tools") with { Sample = "Mein Tisch" },
+            "ui.toollook.no_tools", "ui.toollook.template_done", "ui.toollook.template_short", "ui.toollook.empty_tip") with { Sample = "Mein Tisch" },
         Wrap("Form / tool-look / shape hint (shell status bar, 680 wide, 2 lines)", 680f, 2, 16, "ui.form.hint", "ui.form.hint_pad",
             "ui.form.hint_pad_panel", "ui.toollook.hint", "ui.toollook.hint_pad", "ui.shape.custom.hint"),
     }.Concat(WhenMerged(
@@ -72,6 +72,7 @@ public sealed partial class EditorTextFitTests
         FitLine("ToolLookEditor hand here (320)", 320f, 13, 16, "ui.toollook.hand_here"),
         FitLine("ToolLookEditor colours kicker (upper case, 384)", 384f * FormKickerShare, 13, 16, "ui.toollook.colours"),
         Button("ToolLookEditor glow switch (384×44)", 384f, 44f, "ui.toollook.glow_toggle"),
+        Button("ToolLookEditor start from the standard tool (384×44)", 384f, 44f, "ui.toollook.template"),
         FitLine("ToolLookEditor glow state (384)", 384f, 13, 16, "ui.toollook.glow_on", "ui.toollook.glow_off"),
         Label("ToolLookEditor budget (384)", 384f, 16, "ui.toollook.budget") with { Sample = "88" },
         FitLine("ToolLookEditor preview kicker (upper case, 572)", FormRightW * FormKickerShare, 13, 16, "ui.shape.custom.preview"),

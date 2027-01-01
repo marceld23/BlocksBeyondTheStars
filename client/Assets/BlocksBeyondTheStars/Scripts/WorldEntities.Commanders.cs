@@ -36,9 +36,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The legionary: the hunter's armour without its forearm blades, two golden horns — bigger than a robot's, in
         /// the core guard's gold, splayed outward with a tip each — and the Guardian spear in the right claw, held like the
         /// plain robot's sword.</summary>
-        private static void DressLegionary(Entry en, Transform eyes)
+        private static void DressLegionary(Entry en, GuardianSkin skin, Transform eyes)
         {
-            AddHunterArmour(en, blades: false);
+            AddHunterArmour(en, skin, blades: false);
             var gold = SkinOf(EnemyCatalog.CoreGuard).Trim;
             foreach (float side in new[] { -1f, 1f })
             {

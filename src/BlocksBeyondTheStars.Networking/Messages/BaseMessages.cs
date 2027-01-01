@@ -153,6 +153,11 @@ public sealed class BaseResidentList
     public int Cap { get; set; }
 
     public NetBaseResident[] People { get; set; } = System.Array.Empty<NetBaseResident>();
+
+    /// <summary>#4901: the server knows the residents switch (<see cref="YieldIntent.ActionResidents"/>), and whether the owner has
+    /// them switched off — then <see cref="People"/> is empty. Additive.</summary>
+    public bool CanSwitch { get; set; }
+    public bool SwitchedOff { get; set; }
 }
 
 /// <summary>
@@ -162,11 +167,14 @@ public sealed class BaseResidentList
 /// </summary>
 public sealed class YieldIntent
 {
-    /// <summary><c>status</c>, <c>collect</c> or (#3036) <c>focus</c>.</summary>
+    /// <summary><c>status</c>, <c>collect</c>, (#3036) <c>focus</c> or (#4901) <c>residents</c>.</summary>
     public string Action { get; set; } = string.Empty;
 
     /// <summary>#3036: the focus to set with <see cref="ActionFocus"/> (<c>BaseFocus</c>: "", market, miner, lumberjack, radio). Additive.</summary>
     public string Focus { get; set; } = string.Empty;
+
+    /// <summary>#4901: whether people may live at the base, with <see cref="ActionResidents"/>. Additive.</summary>
+    public bool ResidentsOn { get; set; }
 
     /// <summary><c>base</c> (by <see cref="BodyId"/> + cell) or <c>station</c> (by <see cref="StationId"/>).</summary>
     public string Kind { get; set; } = string.Empty;
@@ -182,6 +190,10 @@ public sealed class YieldIntent
 
     /// <summary>#3036: set the base's focus to <see cref="Focus"/> (free, any time; base only).</summary>
     public const string ActionFocus = "focus";
+
+    /// <summary>#4901: switch the base's residents to <see cref="ResidentsOn"/> (free, any time; base only). The answer is a
+    /// <see cref="BaseResidentList"/> and the <see cref="YieldStatus"/>.</summary>
+    public const string ActionResidents = "residents";
     public const string KindBase = "base";
     public const string KindStation = "station";
 }

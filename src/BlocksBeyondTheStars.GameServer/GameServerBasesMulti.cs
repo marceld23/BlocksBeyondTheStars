@@ -170,10 +170,9 @@ public sealed partial class GameServer
         int others = 0;
         foreach (var o in _bases)
         {
-            if (o.Id != b.Id && o.OwnerId == b.OwnerId && o.Planet == b.Planet
-                && _meta.BaseResidents.TryGetValue(BaseBoardKey(o), out var plan))
+            if (o.Id != b.Id && o.OwnerId == b.OwnerId && o.Planet == b.Planet)
             {
-                others += plan.Count;
+                others += BaseResidentCount(o); // #4901: a base whose residents are switched off holds nobody
             }
         }
 

@@ -473,7 +473,7 @@ public sealed class DerelictStationTests : IDisposable
 
             string id = BoardGuaranteed(server, p);
             Assert.Equal(SvGameServer.DerelictGravity, server.GravityFactor); // the environment the boarder is sent
-            Assert.Equal(0.2f, SvGameServer.DerelictGravity);                 // the rail the client and the fall rule clamp to
+            Assert.Equal(0.2f, SvGameServer.DerelictGravity);                 // the rail the client clamps to; falls: FallRulesTests
 
             foreach (var cls in new[] { WorldConstants.WorldSizeClass.Asteroid, WorldConstants.WorldSizeClass.Moon, WorldConstants.WorldSizeClass.Planet })
             {

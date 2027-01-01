@@ -393,6 +393,29 @@ public sealed class AtmosphereTests : IDisposable
     }
 
     [Fact]
+    public void InAWrecksFaintPull_ASlowGlideDownIsHarmless_AndALongFallStillHurts()
+    {
+        // #4903, Moritz: "I glide slowly from deck 3 to deck 2 and lose a quarter of my hearts".
+        var server = Started("rocky", out var repo);
+        using (repo)
+        {
+            var session = server.AddLocalPlayer("Glider");
+            var p = session.State;
+            p.AboardShip = false;
+            p.Position = new Vector3f(0.5f, GroundY(server) + 1, 0.5f);
+            server.SetGravityFactorForTest(SvGameServer.DerelictGravity);
+
+            p.Health = 100f;
+            server.FallDamageForTest("Glider", 7f); // any plain jump
+            server.FallDamageForTest("Glider", 12f); // about 18 blocks, the reported drop
+            Assert.Equal(100f, p.Health);
+
+            server.FallDamageForTest("Glider", 20f); // 50 blocks, down a whole giant ship
+            Assert.True(p.Health < 100f);
+        }
+    }
+
+    [Fact]
     public void FirstFloatAboveTheLine_VegaExplainsTheWayDown_OncePerPlayer()
     {
         var link = new LoopbackLink();

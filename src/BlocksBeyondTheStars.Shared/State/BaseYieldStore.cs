@@ -29,6 +29,10 @@ public sealed class BaseYieldStore
     /// core and go with it. Empty = none (and every store of a player station).</summary>
     public string Focus { get; set; } = string.Empty;
 
+    /// <summary>#4901: the owner switched the base's residents off — nobody lives there and nobody moves in, and their saved plan
+    /// waits. Kept with the store for the same reason as the focus. False in every older save.</summary>
+    public bool ResidentsOff { get; set; }
+
     /// <summary>How many items lie ready (a method, not a property: the store is saved as JSON).</summary>
     public int CountReady() => Items.Values.Sum();
 }

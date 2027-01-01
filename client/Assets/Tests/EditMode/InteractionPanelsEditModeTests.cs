@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using System.Linq;
 using BlocksBeyondTheStars.Client;
+using BlocksBeyondTheStars.Networking.Messages;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -141,6 +143,25 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             p.Open("Name it", string.Empty, null);
 
             Assert.IsTrue(KeysHint(p.CanvasForTest).gameObject.activeSelf);
+        }
+
+        [Test]
+        public void BaseResidents_TheSwitchNamesWhatItDoes_AndStaysAwayOnAnOlderServer()
+        {
+            InputMap.DeviceOverrideForTest = InputDeviceKind.KeyboardMouse;
+            var p = NewPanel<BeaconLabelUi>("BeaconLabel");
+            p.Open("Name it", string.Empty, null);
+            void Answer(BaseResidentList list) => p.GetType()
+                .GetMethod("ShowResidents", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(p, new object[] { list });
+
+            Answer(new BaseResidentList { Cap = 5, CanSwitch = true }); // #4901
+            Assert.IsNotNull(Find(p.CanvasForTest, "ui.base.res_switch_off"));
+            AssertTapTargets(p.CanvasForTest);
+            Answer(new BaseResidentList { Cap = 5, CanSwitch = true, SwitchedOff = true });
+            Assert.IsNotNull(Find(p.CanvasForTest, "ui.base.res_switch_on"));
+            Answer(new BaseResidentList { Cap = 5 });
+            Assert.IsFalse(p.CanvasForTest.GetComponentsInChildren<Button>(false)
+                .Any(b => b.GetComponentInChildren<Text>(true)?.text.StartsWith("ui.base.res_switch") == true));
         }
 
         [Test]

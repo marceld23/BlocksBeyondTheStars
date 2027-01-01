@@ -22,6 +22,9 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Crossed cards with an alpha cutout (plants, torch, lantern).</summary>
         Billboard,
+
+        /// <summary>A Guardian machine of the ground, the surface painted on it (#4902).</summary>
+        Enemy,
     }
 
     /// <summary>One texture the editor can open.</summary>
@@ -63,6 +66,10 @@ namespace BlocksBeyondTheStars.Client
         /// material that the game multiplies over each part's colour (<see cref="HeldTextures"/>).</summary>
         public const string GroupHeld = "tex_held";
 
+        /// <summary>The plates of the Guardian's machines on the ground (#4902): <c>enemy_*</c> keys, one per machine and surface
+        /// (<see cref="EnemyTextures"/>).</summary>
+        public const string GroupEnemies = "tex_enemies";
+
         private static readonly string[] CategoryOrder = { "terrain", "ore", "building", "light", "door", "machine", "flora" };
 
         public static List<TextureEntry> Build(GameContent content, Func<string, string> localize)
@@ -97,7 +104,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 string key = asset.name;
                 if (blockKeys.Contains(key) || key.EndsWith(GameTextures.AnimSuffix, StringComparison.Ordinal)
-                    || HeldTextures.MaterialOfKey(key) != null) // listed below, with or without a bundled tile
+                    || HeldTextures.MaterialOfKey(key) != null || EnemyTextureKeys.IsKey(key)) // listed below, with or without a bundled tile
                 {
                     continue;
                 }
@@ -170,6 +177,11 @@ namespace BlocksBeyondTheStars.Client
                 });
             }
 
+            foreach (string key in EnemyTextureKeys.All)
+            {
+                entries.Add(EnemyEntry(localize, key));
+            }
+
             // Icon mode (#1962): the item icons of the build. They come in every size; the editor paints them on its
             // one canvas size (64×64), which is what a hotbar slot shows anyway.
             foreach (var icon in Resources.LoadAll<Texture2D>("icons"))
@@ -231,6 +243,22 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return TexturePreviewKind.Cube;
+        }
+
+        /// <summary>#4902: a surface of a Guardian machine, under the machine's name: "Scan Drone – Plates". The plating all of them
+        /// start from comes first in the list's own words.</summary>
+        private static TextureEntry EnemyEntry(Func<string, string> localize, string key)
+        {
+            string Localized(string locKey, string fallback)
+            {
+                string text = localize != null ? localize(locKey) : null;
+                return string.IsNullOrEmpty(text) || text == locKey ? fallback : text;
+            }
+
+            string label = EnemyTextureKeys.TryParse(key, out string look, out string surface)
+                ? $"{Localized("enemy." + look + ".name", look.Replace('_', ' '))} – {Localized("ui.tex.enemy." + surface, surface)}"
+                : Localized("ui.tex.enemy.all", key.Replace('_', ' '));
+            return new TextureEntry { Key = key, Label = label, Group = GroupEnemies, Preview = TexturePreviewKind.Enemy };
         }
 
         /// <summary>#3289: a biome look (<c>rune_stone_desert</c>) is another tile of its block — listed beside it, under its

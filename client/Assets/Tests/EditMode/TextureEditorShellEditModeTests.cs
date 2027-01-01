@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using BlocksBeyondTheStars.Client;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Textures;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -156,6 +157,52 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.AreSame(shell.SaveButton, primaries[0]);
             Assert.AreSame(UiKit.PrimarySprite, ((Image)toolBar.Buttons[0].targetGraphic).sprite, "the pen is the selected tool");
             Assert.AreEqual(6, toolBar.Buttons.Length, "pen, fill, pick, eraser, line, box in ONE bar");
+        }
+
+        [Test]
+        public void ThePointerReachesEveryButton_AndAColourOfTheTileIsPicked()
+        {
+            var editor = StartEditor();
+            FormEditorShellEditModeTests.AssertThePointerReachesEveryButton(ShellOf(editor).Canvas); // #4899
+
+            Paint(editor);
+            Call(editor, "RefreshTileColors");
+            var swatches = (System.Collections.Generic.List<Image>)Get(editor, "_tileSwatches");
+            var red = swatches.FirstOrDefault(s => s.gameObject.activeSelf && s.color.r > 0.99f && s.color.g < 0.01f);
+            Assert.IsNotNull(red, "the painted red is one of the tile's colours");
+            red.GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(new TexelColor(255, 0, 0), Get(editor, "_primary"));
+        }
+
+        /// <summary>A public field of a catalogue entry (the entry type is the client's own).</summary>
+        private static object FieldOf(object entry, string field) => entry.GetType().GetField(field).GetValue(entry);
+
+        [Test]
+        public void TheGuardiansMachines_AreListed_StartFromTheirLook_AndShowOnTheMachine()
+        {
+            LogAssert.ignoreFailingMessages = true; // the machines' part builder calls Object.Destroy, which logs outside play mode
+            var editor = StartEditor();
+            var entries = Entries(editor).Cast<object>().Where(e => (string)FieldOf(e, "Group") == "tex_enemies").ToList();
+            CollectionAssert.AreEquivalent(EnemyTextureKeys.All.ToList(), entries.Select(e => (string)FieldOf(e, "Key")).ToList()); // #4902
+
+            var stage = GameObject.Find("TexturePreviewStage");
+            var tile = (Texture)Get(editor, "_tex");
+            var cube = stage.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name == "Model");
+            foreach (object entry in entries)
+            {
+                string key = (string)FieldOf(entry, "Key");
+                Call(editor, "Open", entry);
+                Assert.Greater(ModelOf(editor).DominantColors(1).Count, 0, key + " opens with the look it has");
+                int painted = stage.GetComponentsInChildren<MeshRenderer>(false)
+                    .Count(r => r != cube && r.sharedMaterial != null && r.sharedMaterial.mainTexture == tile);
+                Assert.Greater(painted, 0, key + " shows on a part of the machine");
+                Assert.IsFalse(cube.enabled, key + " is not on the cube");
+            }
+
+            object block = Entries(editor).Cast<object>().First(e => (string)FieldOf(e, "Group") != "tex_enemies" && FieldOf(e, "IconName") == null);
+            Call(editor, "Open", block);
+            Assert.IsFalse(stage.GetComponentsInChildren<Transform>(true).Any(p => p.name == "Torso" || p.name == "Pod" || p.name == "Thorax"),
+                "the machine is gone");
         }
 
         [Test]
