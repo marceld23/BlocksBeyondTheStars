@@ -1033,7 +1033,8 @@ last minute — `PlayerSession.Tutorial.HerdBeggedAt`, stamped where VEGA's `fee
 `seed_carried` (an item whose block is a plant), `hostile_near` (a machine, a hostile animal or a hostile robber within 40
 blocks on the player's own world), `bandit_hail` (a robber's demand is pending), `climbing` (the pose), `train_here` (a
 train the player may board on their world), `multiplayer` (the server hosts more than one player — a singleplayer host
-passes `--max-players 1`), `radio_worn`, `planet_wrecks` (`GameServerTutorialMore.cs`). A predicate reads the player's
+passes `--max-players 1`), `radio_worn`, `planet_wrecks` (`GameServerTutorialMore.cs`); since #4924 and #4925 the woken Grand
+Technician's `aquaris_awake`, `aquaris_speaks` and `language_memory_carried` (one is in the backpack). A predicate reads the player's
 own body/system, never the active world cursor. A new predicate is a name in `StoryWorldPredicates` plus one line in
 `GameServer.WorldPredicates`.
 

@@ -194,6 +194,15 @@ public static class GearLook
     /// lamp's beam needs both bits.</summary>
     public static bool LightStonesLit(int mask) => (mask & (LampLit | Lamp)) == LampLit;
 
+    /// <summary>#4928: writes what shines on the player (<see cref="SuitEquipment.ShineOf"/>) into a mask of worn gear. While the
+    /// stones shine, a worn lamp with a beam leaves the mask: both bits together would mean its beam.</summary>
+    public static int WithShine(int worn, LampShine shine) => shine switch
+    {
+        LampShine.Beam => worn | LampLit,
+        LampShine.Stones => (worn & ~Lamp) | LampLit,
+        _ => worn,
+    };
+
     /// <summary>The style of the head piece in <paramref name="mask"/> (0 = classic), 0–7 and 9–15.</summary>
     public static int HeadStyle(int mask) => StyleOf(mask, HeadStyleShift, TitanHelmet);
 

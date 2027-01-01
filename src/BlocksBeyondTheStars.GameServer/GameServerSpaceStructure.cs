@@ -1229,7 +1229,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>Whether a cell of the own parked ship, or of the own construction site, is near enough to edit: the normal
-    /// reach with slack for the ray from the camera. #4928: taking a block out reaches as far as the held tool mines.</summary>
+    /// reach with slack for the ray from the camera. #4928: taking a block out reaches as far as the held tool mines; a door (its
+    /// cells are air in the structure) keeps the normal reach.</summary>
     private bool InShipEditReach(PlayerState p, Vector3f cellCentre, bool mine)
     {
         float reach = (mine ? MiningRules.MineReach(ActiveTool(p)) : MiningRules.NormalReach) + 2f;
@@ -1275,7 +1276,7 @@ public sealed partial class GameServer
         // camera-ray aim).
         var cellCentre = new Vector3f(
             rec.Origin.X + pos.X + 0.5f, rec.Origin.Y + pos.Y + 0.5f, rec.Origin.Z + pos.Z + 0.5f);
-        if (!InShipEditReach(p, cellCentre, intent.Mine))
+        if (!InShipEditReach(p, cellCentre, intent.Mine && !s.Get(pos).IsAir))
         {
             Reject(session, "structure", "@srv.structure.far");
             return;

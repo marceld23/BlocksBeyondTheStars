@@ -366,7 +366,7 @@ public static class GameEventKeys
     /// step listens.</summary>
     public const string MoveClimbed = "move:climbed";
 
-    /// <summary>The jetpack fired, or the glider's wing opened. Arg: <see cref="AirborneJetpack"/> or <see cref="AirborneGlider"/>.</summary>
+    /// <summary>The jetpack fired, or the glider's wing opened; the rocket hang glider reports both the same way. Arg: <see cref="AirborneJetpack"/> or <see cref="AirborneGlider"/>.</summary>
     public const string MoveAirborne = "move:airborne";
 
     /// <summary>The player boarded a vehicle. Arg: <see cref="VehicleSpeeder"/>, <see cref="VehicleBoat"/> or

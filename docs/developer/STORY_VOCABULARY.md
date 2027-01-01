@@ -301,7 +301,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-117 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+118 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -367,6 +367,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:job_active` | The player has a job from a mission board (or a settlement's job chain) in progress. |
 | `world:jump_ready` | The player's active ship has a jump generator fitted. |
 | `world:keel_laid` | The player has laid a ship keel — a self-built ship exists in their fleet, finished or not. |
+| `world:language_memory_carried` | The player carries a Language Memory in the backpack. |
 | `world:lore_unread` | An old text the player has not read yet can open for them now at one of the places a step may send them to — a wreck, a ruin, a vault, a data terminal, a settlement, a monument or a guide tower, where this world has them. |
 | `world:machine_catchup` | Running machines catch up on return (the world rule `MachineCatchUpMinutes` is not 0). |
 | `world:machine_circuit` | A machine of the player's has finished a job a signal started (the Crystal workshop's fifth job, or any such circuit since) — the "machine circuit" the automation lesson builds on. |

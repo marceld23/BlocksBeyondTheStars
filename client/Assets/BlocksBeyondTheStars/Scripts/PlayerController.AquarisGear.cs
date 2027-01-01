@@ -165,11 +165,18 @@ namespace BlocksBeyondTheStars.Client
         private float SwimShare()
             => Game.WearsAquarisSuit() && Game.IsPlainWaterAt(transform.position + (Vector3.up * 1.1f)) ? AquarisSuitRules.SwimSpeed : SwimSpeedMul;
 
-        /// <summary>The worn light stones shine: switched on with the lamp key, and no lamp with a beam is worn (that one wins).
-        /// What the others see is <see cref="GearLook.LightStonesLit"/> in the presence mask.</summary>
-        public bool LightStonesOn => _lampOn && WearsLamp() && !Game.WearsBeamLamp() && !(Game is { Airborne: true });
+        /// <summary>What shines on the player now, by the rule the server asks too (<see cref="SuitEquipment.ShineOf"/>). Dark for a
+        /// pilot over a planet.</summary>
+        private LampShine Shine => Game == null ? LampShine.Dark : Game.LampShine(_lampOn && !Game.Airborne);
 
-        /// <summary>Whether the lit lamp throws a beam: a lamp on the helmet, or the recording tool's.</summary>
-        private bool LampHasBeam => (_capture != null && _capture.LampLit) || (Game != null && Game.WearsBeamLamp());
+        /// <summary>The worn light stones shine: switched on with the lamp key. They win over a lamp with a beam, which rests.
+        /// What the others see is <see cref="GearLook.LightStonesLit"/> in the presence mask.</summary>
+        public bool LightStonesOn => Shine == LampShine.Stones;
+
+        /// <summary>A lamp throws its beam: the worn one, or the recording tool's. For the gear strip.</summary>
+        public bool LampBeamOn => LampOn && LampHasBeam;
+
+        /// <summary>Whether the lit lamp throws a beam: a lamp on the helmet while no light stones are worn, or the recording tool's.</summary>
+        private bool LampHasBeam => (_capture != null && _capture.LampLit) || Shine == LampShine.Beam;
     }
 }

@@ -462,7 +462,8 @@ namespace BlocksBeyondTheStars.Client
             // preview and boarding keep the near aim.
             string mineId = _evaAimStructId;
             var mineCell = _evaAimHit;
-            bool mines = _evaHasAim || (EvaMineReach() > EvaReach && AimVoxel(out mineId, out mineCell, out _, EvaMineReach()));
+            bool mines = _evaHasAim || (EvaMineReach() > EvaReach && AimVoxel(out mineId, out mineCell, out _, EvaMineReach())
+                && !IsEvaDoor(mineId, mineCell)); // a door keeps the arm's reach, and the ray stops at it
             UpdateAimHighlight(mines, mineId, mineCell);
             UpdateEvaDoorGhost();
 
@@ -494,6 +495,15 @@ namespace BlocksBeyondTheStars.Client
                     Game.Network?.SendStructureEdit(_evaAimStructId, _evaAimPlace.x, _evaAimPlace.y, _evaAimPlace.z, mine: false, item);
                 }
             }
+        }
+
+        /// <summary>Whether a cell the spacewalk aim ended at is a door of that structure.</summary>
+        private bool IsEvaDoor(string structId, Vector3Int at)
+        {
+            var cell = new Vector3i(at.x, at.y, at.z);
+            return structId == _shipStructureId
+                ? _shipDoorCells.Contains(cell)
+                : _structs.TryGetValue(structId, out var vs) && vs.DoorCells != null && vs.DoorCells.Contains(cell);
         }
 
         /// <summary>#4928: how far the suit mines with the tool in hand: as far as on foot for a drill with a longer reach of its

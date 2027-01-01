@@ -14,9 +14,8 @@ using BlocksBeyondTheStars.WorldGeneration;
 
 namespace BlocksBeyondTheStars.GameServer;
 
-/// <summary>The server's side of the woken Grand Technician (#4924): the host of <see cref="AquarisSystem"/>, its tick step, its
-/// talk (the dialogs of <c>data/dialogs.json</c> with the character <c>aquaris</c>) and the consequences <c>aquaris:…</c> of a
-/// reply. No state here (ADR 0019).</summary>
+/// <summary>The server's side of the woken Grand Technician (#4924): the host of <see cref="AquarisSystem"/> and its tick step; its
+/// talk and its plans are in GameServerAquarisTalk.cs. No state here (ADR 0019).</summary>
 public sealed partial class GameServer : IAquarisHost
 {
     /// <summary>The civilization whose home world it sleeps on.</summary>
@@ -37,7 +36,7 @@ public sealed partial class GameServer : IAquarisHost
     {
         int seed = unchecked((int)WorldGenerator.StableHash("aquaris:" + record.LocationId));
         var npc = MakeNpc("settler", "settlers", robotic: false, new Vector3f(record.X, record.Y, record.Z), new Random(seed));
-        npc.NameKey = AquarisSystem.NameKeyOf(record);
+        npc.NameKey = AquarisSystem.UnnamedKey; // what a player is sent: NpcsInReachOf
         npc.Name = string.Empty;
         npc.CharacterId = AquarisSystem.Look;
         npc.Look = AquarisSystem.Look;
@@ -153,66 +152,9 @@ public sealed partial class GameServer : IAquarisHost
 
     void IAquarisHost.SendPlanetPois(PlayerSession session) => SendPlanetPois(session);
 
+    bool IAquarisHost.ToldTheWay(PlayerSession session) => ToldTheWayTo(session, TechnicianCivilization);
+
     void IAquarisHost.CheatLog(PlayerState admin, string message) => CheatLog(admin, message);
-
-    // ---------------- Its talk ----------------
-
-    /// <summary>The name over the talk panel: its own in the player's language (the packet's name is empty, so that every client
-    /// shows the text of the name key), everybody else's coined one.</summary>
-    private string DialogNameOf(PlayerSession session, ServerNpc npc)
-        => AquarisSystem.IsTechnician(npc) ? Localize(session.Locale, npc.NameKey) : npc.Name;
-
-    /// <summary>A talk with the woken Grand Technician: only the dialogs written for it (the first one whose conditions hold) —
-    /// no greeting, no welcome, no wish, no memory of people, no AI wording, nothing a settler would say. Without a dialog that
-    /// holds it hums.</summary>
-    private bool TryAquarisTalk(PlayerSession session, ServerNpc npc)
-    {
-        if (!AquarisSystem.IsTechnician(npc))
-        {
-            return false;
-        }
-
-        _aquarisSystem.Meet(session);
-        var dialog = AllDialogs(session).FirstOrDefault(d => string.Equals(d.Character, AquarisSystem.Look, StringComparison.OrdinalIgnoreCase)
-            && d.Nodes.Count > 0
-            && !(d.OncePerPlayer && session.State.Milestones.Contains(DialogDoneMilestonePrefix + d.Key + ":done"))
-            && ConditionTextsHold(d.VisibleIf, session));
-        if (dialog is null)
-        {
-            Send(session, new NpcGreeting
-            {
-                NpcId = npc.Id,
-                Name = DialogNameOf(session, npc),
-                Role = npc.Role,
-                Text = Localize(session.Locale, "dlg.aquaris_hum.r_hum"),
-                GreetingId = NextGreetingId(),
-            });
-            return true;
-        }
-
-        OpenNpcDialog(session, npc, string.Empty, dialog);
-        return true;
-    }
-
-    /// <summary>A reply's consequence <c>aquaris:&lt;operation&gt;</c>: <c>give_memory</c> hands over a Language Memory
-    /// (<see cref="AquarisSystem.GiveMemory"/>; when that fails it only hums), <c>named</c> notes that it told this player what
-    /// its people call themselves.</summary>
-    private void ApplyAquarisConsequence(PlayerSession session, string operation)
-    {
-        switch (operation)
-        {
-            case "give_memory":
-                if (_aquarisSystem.GiveMemory(session) is not (AquarisMemoryResult.Given or AquarisMemoryResult.SpeaksAlready))
-                {
-                    _dialogResponseOverride = Localize(session.Locale, "dlg.aquaris_hum.r_hum");
-                }
-
-                break;
-            case "named":
-                _aquarisSystem.TellName(session);
-                break;
-        }
-    }
 
     // ---------------- Test seams ----------------
 

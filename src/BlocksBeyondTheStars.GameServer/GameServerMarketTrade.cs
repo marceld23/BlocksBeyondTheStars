@@ -246,7 +246,7 @@ public sealed partial class GameServer
 
         if (!place.Machine)
         {
-            if (!RecordTavernTrade(session, place)) // #4591: the innkeeper remembers a purchase at the tavern
+            if (!RecordTavernTrade(session, place) && !IsAquarisPlace(place)) // #4591: the innkeeper remembers a purchase at the tavern; #4927: the technician keeps no list
             {
                 RecordVendorTrade(session.State);
             }

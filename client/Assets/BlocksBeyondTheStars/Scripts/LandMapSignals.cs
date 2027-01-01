@@ -8,14 +8,14 @@ using UnityEngine;
 namespace BlocksBeyondTheStars.Client
 {
     /// <summary>
-    /// #4727: the unread net fragments on the landing map, with the glyph, colour and dark disc of the planet map's marker, and
-    /// one line above the map that names it. A layer of its own under the pads that takes no click: the map opens with the list
+    /// #4727: the unread net fragments on the landing map — and the great ruins a rumour led to (#4926) —, with the glyph, colour
+    /// and dark disc of the planet map's marker, and one line above the map that names each kind. A layer of its own under the pads that takes no click: the map opens with the list
     /// from the last landing when it has one, which carries no signals, and the server's answer then fills only this layer.
     /// </summary>
     public sealed class LandMapSignals : MonoBehaviour
     {
         private const float KeyRise = 21f;
-        private const float KeyWidth = 420f;
+        private const float KeyWidth = 300f;
 
         private GameBootstrap _game;
         private string _bodyId;
@@ -69,11 +69,19 @@ namespace BlocksBeyondTheStars.Client
                 Mark(signal.Type, x, y, LandMapSpots.SignalSize);
             }
 
-            if (signals.Length > 0)
+            // One name per kind of mark, side by side: the fragments, then the ruins a rumour led to (#4926).
+            float at = 0f;
+            for (int i = 0; i < signals.Length && at < _map.x; i++)
             {
-                Mark(signals[0].Type, 0f, -KeyRise, 18f);
-                var name = UiKit.AddText(transform, 24f, -KeyRise, KeyWidth, 18f, signals[0].Name, 14, WorldMap.PoiLook(signals[0].Type).col);
+                if (i > 0 && signals[i].Type == signals[i - 1].Type)
+                {
+                    continue;
+                }
+
+                Mark(signals[i].Type, at, -KeyRise, 18f);
+                var name = UiKit.AddText(transform, at + 24f, -KeyRise, KeyWidth, 18f, signals[i].Name, 14, WorldMap.PoiLook(signals[i].Type).col);
                 UiKit.FitLabelSingleLine(name, KeyWidth, 11, 14);
+                at += KeyWidth + 30f;
             }
         }
 

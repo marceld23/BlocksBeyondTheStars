@@ -25,8 +25,8 @@ public static class CivilizationText
     /// <summary>The Codex's discoveries group (heading <c>ui.wiki.discoveries.civilization</c>).</summary>
     public const string CodexGroup = "civilization";
 
-    /// <summary>The discovery ledger of a civilization: <c>civ:&lt;key&gt;</c> (<see cref="CivilizationRules.DiscoveryKey"/>) —
-    /// once per player.</summary>
+    /// <summary>The discovery ledger of a civilization: <c>civ:&lt;key&gt;</c> (<see cref="CivilizationRules.DiscoveryKey(string)"/>) —
+    /// once per player. A later page of its Codex entry (#4925) is a row of its own: <c>civ:&lt;key&gt;:&lt;page&gt;</c>.</summary>
     public const string LedgerPrefix = CivilizationRules.RecordKindPrefix;
 
     /// <summary>The scan readout's subject of a civilization site: <c>civ_&lt;key&gt;</c>.</summary>
@@ -66,6 +66,14 @@ public static class CivilizationText
     public static (string Name, string Desc) CodexLine(string ledgerKey, string? recordedName, GameContent? content, Func<string, string?> text)
     {
         string key = LedgerCivilization(ledgerKey) ?? ledgerKey;
+        int colon = key.IndexOf(':');
+        if (colon > 0)
+        {
+            var page = content?.GetCivilization(key.Substring(0, colon))?.Codex.More.Find(m => m.Key == key.Substring(colon + 1));
+            string pageName = Known(page?.TitleKey, text) ?? (string.IsNullOrEmpty(recordedName) ? key : recordedName!);
+            return (pageName, Known(page?.TextKey, text) ?? string.Empty);
+        }
+
         var civ = content?.GetCivilization(key);
         string? title = civ == null ? null : Known(civ.Codex.TitleKey, text) ?? Known(civ.NameKey, text);
         string name = title ?? (string.IsNullOrEmpty(recordedName) ? key : recordedName!);

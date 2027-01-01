@@ -922,7 +922,13 @@ public sealed partial class GameServer
             if (!npc.VisitingAway && (!npc.OtherSideOnly || session.OtherSide) // #2602: away = not in the village; #3905
                 && WrapDistSq(session.State.Position, npc.Pos) <= reachSq)
             {
-                list.Add(ToNetNpc(npc));
+                var net = ToNetNpc(npc);
+                if (AquarisSystem.IsTechnician(npc))
+                {
+                    net.NameKey = _aquarisSystem.NameKeyFor(session.State); // #4925: each player learns its name in their own talk
+                }
+
+                list.Add(net);
             }
         }
 

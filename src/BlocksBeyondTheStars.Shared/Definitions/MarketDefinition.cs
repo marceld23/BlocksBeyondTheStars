@@ -78,6 +78,10 @@ public sealed class MarketCounter
     /// blaster), by key. A counter that names some has one of them on offer EVERY day, in turn — instead of the random
     /// pick of <see cref="Blueprints"/> every few days. Empty = the classic rule.</summary>
     public List<string> BlueprintKeys { get; set; } = new();
+
+    /// <summary>#4927: the counter has ALL of its <see cref="BlueprintKeys"/> on offer every day, in their order — and may name
+    /// blueprints that stay hidden until the player owns them (the keeper tells who may look at the counter).</summary>
+    public bool BlueprintsAll { get; set; }
 }
 
 /// <summary>One lot a counter sells.</summary>
@@ -198,6 +202,9 @@ public static class MarketPurses
 
     /// <summary>The ship's own console.</summary>
     public const string Console = "console";
+
+    /// <summary>#4927: a counter that only sells and never pays.</summary>
+    public const string None = "none";
 
     /// <summary>The purse of a place of <paramref name="kind"/>: the most it ever holds; 0 for an unknown kind.</summary>
     public static int Of(MarketDefinition market, string kind)

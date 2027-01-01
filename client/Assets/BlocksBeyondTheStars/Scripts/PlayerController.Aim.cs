@@ -137,10 +137,7 @@ namespace BlocksBeyondTheStars.Client
             if (WalkAim(new AimCells(this, FluidAim.None, ships: true, fluidsAreBlocks: false), out var solid, out _)
                 && AimCellInReach(solid.X, solid.Y, solid.Z))
             {
-                // The tip of a tall plant stands outside the plant's own cell: there the walk's own distance counts.
-                float solidDist = solid.OutsideCell ? solid.Distance : RayBox.Entry(o.x, o.y, o.z, dir.x, dir.y, dir.z,
-                    solid.X, solid.Y, solid.Z, solid.X + 1f, solid.Y + 1f, solid.Z + 1f);
-                if (solidDist < doorDist)
+                if (!DoorAim.StandsBefore(doorDist, new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength), solid))
                 {
                     doorId = 0;
                     return false;
@@ -215,7 +212,23 @@ namespace BlocksBeyondTheStars.Client
             bool found = WalkAim(new AimCells(this, fluidSurfaces, ships: true, fluidsAreBlocks: false), out var hit, out ship, further);
             hitCell = new Vector3Int(hit.X, hit.Y, hit.Z);
             placeCell = new Vector3Int(hit.PlaceX, hit.PlaceY, hit.PlaceZ);
-            return found && AimCellInReach(hit.X, hit.Y, hit.Z, further);
+            return found && AimCellInReach(hit.X, hit.Y, hit.Z, further) && !DoorStopsFarDig(hit, further);
+        }
+
+        /// <summary>#4928: a door keeps the normal reach, so one that stands farther away is not mined. A drill with a longer reach
+        /// stops at it all the same and never takes the wall behind it (<see cref="DoorAim.StopsFarDig"/>).</summary>
+        private bool DoorStopsFarDig(in AimHit hit, float further)
+        {
+            if (further <= 0f || Game.Views.Doors == null)
+            {
+                return false;
+            }
+
+            Vector3 o = Camera.transform.position;
+            Vector3 dir = Camera.transform.forward;
+            var ray = new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength + further);
+            Game.Views.Doors.AimDoor(o, dir, ray.Length, out _, out float door); // infinitely far without one
+            return DoorAim.StopsFarDig(further, door, ray, hit);
         }
 
         /// <summary>Ray-marches the voxel grid (Amanatides &amp; Woo) along the aim ray and returns the first

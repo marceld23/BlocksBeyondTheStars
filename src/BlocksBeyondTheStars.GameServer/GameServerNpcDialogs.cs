@@ -75,7 +75,8 @@ public sealed partial class GameServer
         /// <summary>The world the talk happens on (the NPC's).</summary>
         public string LocationId { get; }
 
-        public DialogDefinition Dialog { get; }
+        /// <summary>#4925: set only when a consequence leads on into another dialog of the same NPC (with <see cref="NextNode"/>).</summary>
+        public DialogDefinition Dialog { get; set; }
 
         /// <summary>The node whose choices the client shows.</summary>
         public int Node { get; set; }

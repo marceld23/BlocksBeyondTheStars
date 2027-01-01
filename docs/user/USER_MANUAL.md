@@ -286,7 +286,7 @@ Last updated: 2026-12-30.
 | **Middle mouse** | **Hotbar slot actions** on the selected slot: swap it against any backpack item, and for a building material also colour it (dye / glow / own pattern) or re-form it — see §5 → Hotbar slot actions (rebindable) |
 | **F** | Attack with the held tool/weapon — hits what's **under your crosshair** (the reticle turns red over a target; with **auto-aim** on, the nearest enemy in front of you is acquired automatically) |
 | **R** | At your own **cockpit / ship console** — inside the parked ship, or at the helm after **F** stepped you into the floating ship — while the repair panel is up: repair the ship (see §5 → Repairing your own ship; pressed elsewhere while the panel is up, a hint says where to go); otherwise repair the targeted wreck breach with the selected hotbar block (see §5 → Wrecks); with a **shaped block, furniture, ladder, stairs or a block with a front** (machines, counters, devices) selected: rotate its placement orientation (**Shift+R** cycles backwards — see §5 → Craftable block shapes) |
-| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). **Light stones**, which you can learn to make late in the game, go on with the same key: they have no beam and light up everything around you. They only shine while you wear no lamp with a beam, so take the suit lamp off first. It is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
+| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). **Light stones**, which you can learn to make late in the game, go on with the same key: they have no beam and light up everything around you. While you wear them they shine instead of your lamp's beam (the Ressaw lamp's night sight goes on); take them off and the beam is back. The suit lamp is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
 | **B** | Switch the **stealth suit's** cloak on / off (requires the stealth suit **worn** in the chest slot; drains suit energy) — rebindable |
 | **G** | Loot the nearest container (**E** does it too when there is nothing else to use beside you; a storage crate opens instead) — take everything out of the nearest storage crate; at an **empty** crate a short message says *The crate is empty.* |
 | **Q** | **Feed** — with food in your hand and a **begging herd** nearby, throw the animals one piece (see §5 → Creatures); never wastes food. With a **block** in your hand and nothing to feed: **lift the block over your head** (and put it back) — the attack control then throws it (see *Throwing a block*) — rebindable (Settings → Controls → *Feed an animal / lift a block*) |
@@ -311,7 +311,8 @@ Last updated: 2026-12-30.
 | **Esc** | Close the current screen; if no game screen is open, open the pause menu (Resume · Settings · **Back to my ship** while on foot · Quit) |
 
 Interaction reach is ~6 m (extended by reach equipment). A few rare tools mine or pump from farther away; their description
-says so. Building, doors and crates keep the normal reach.
+says so. Building, doors and crates keep the normal reach, and such a
+tool does not dig through a door that stands farther away.
 
 **The third-person view.** *Settings → Accessibility → Third-person view* chooses where the camera sits when you see
 your own figure (**V**): **High** (the default) looks down at you from above and behind and moves around you as you look
@@ -4510,6 +4511,14 @@ worlds created with a game version that has generation 43 have them; an older wo
     you can breathe**, even under water (the O2 bar says *bubble of air*), and hostile creatures leave you alone there. Nobody can
     hurt it. Once you have met it, it is on your **planet map**. You cannot set a base core within 16 blocks of it, and if it gets walled in, it
     moves to a free spot nearby.
+  - **Giving it words.** At first it only hums. Answer it, and VEGA notes a free plan for you: the **Language Memory**. Build it
+    at a workshop from 1 hacking chip, 2 circuit boards, 4 crystals, 6 data fragments, 4 glyph bands and 4 red fluid, then talk to it
+    again and choose *Give the Language Memory*. One is enough for everybody in the world. Did you build a second one? Once it can
+    talk, it gives you all the parts back.
+  - **Its name.** Every player hears its name in a talk of their own, also when somebody else gave it the memory. There is a present
+    with it — a plan and 3 red fluid — and a new page in your Codex. Afterwards you can ask it things as often as you like.
+  - **Its plans.** Say *Show me your plans*: the normal trade window opens, with all its plans on every day. They cost credits
+    (1,000 to 2,050) and a little knowledge. It sells nothing else and buys nothing.
 - **The Labyrinth Builders.** On up to **three poisonous or airless worlds** of your galaxy (planets or moons, each in
   another system) stands a **labyrinth**: walls of near-black stone about **twenty blocks high**, narrow alleys and wide
   avenues, halls, dead ends and several ways in. In the middle is a square with a **great statue** and a chest; smaller
@@ -4528,6 +4537,9 @@ worlds created with a game version that has generation 43 have them; an older wo
 - **VEGA** speaks up when you find a ruin and at a few special spots inside — each only once.
 - **Rumours:** settlers on other worlds sometimes tell you about these places — a sea world with a red light in the
   deep, walls so high you get lost between them. Each rumour you hear only once, and never on the world itself.
+  As soon as you can get there with **one jump**, somebody tells you the **name** of the sea world and of its star system. That system
+  is then on your star map, and the giant's dwelling is on your planet map when you arrive (on the landing map too, once
+  somebody has been on that world). When somebody down there can talk, settlers tell of plans for sale.
 - **Admins** standing on such a world get there with `/tp civ` (`/tp` on its own lists them with their names) — for a
   sunken ruin that is its floor inside the ruin (beside the big eye at the giant ruin), so mind your air.
 - **Seeing under water:** on the sea worlds the water is clear — you see about 30 m. Where the sea was too shallow, the
@@ -4591,8 +4603,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   the map shows everybody the towns of that world; a world option (*Guide towers*) sets how often they stand.
 - **The relay console** stands in the room at the tower's foot. Press *Interact* on it: each time it shows another of
   its old records.
-- **The hacking chip** talks to the old machines. Hunters carry one now and then, and the workshop builds one from
-  10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
+- **The hacking chip** talks to the old machines. Hunters carry one now and then, researchers sell one every third day, and the
+  workshop builds one from 10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
   one chip, the tower's lamps turn **blue** from the bottom to the top, the console plays its last message, and the
   tower marks the places it still knows on your map (landmarks, wrecks, old sites, other towers). A tower stays blue for
   everybody.
