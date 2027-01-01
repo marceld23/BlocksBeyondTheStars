@@ -335,9 +335,10 @@ A world is ready in pieces, so that nobody else on the server waits for it.
 
 **1. Calculating a body** (`BodyPreparation`): calibration, rivers and the search for the landing pads. It reads the content and its own
 generator and touches nothing of the server, so any thread may run a slice. With worker threads one background thread below normal
-priority does it, one body at a time; without them — the browser runs the server in the picture's thread — the tick runs slices within
-`PrepareBudgets`. A pilot who heads for a body starts it; so does the pad list. The results are the same as without preparation, bit
-for bit.
+priority does it, one body at a time. It comes up to normal priority while somebody waits for that body (a pad list, a world load or
+`FinishNow`), because a slice at low priority can hold the waiting side for seconds on a busy two-core PC.
+Without worker threads — the browser runs the server in the picture's thread — the tick runs slices within `PrepareBudgets`. A pilot
+who heads for a body starts it; so does the pad list. The results are the same as without preparation, bit for bit.
 
 **2. Building the world** (`GameServerWorldLoad.cs`): there is **one list of steps**, `WorldLoadSteps`, and two drivers. `LoadWorld`
 runs the whole list at once (server start, landing by the list, join, respawn). `WorldLoadSystem` runs it a few milliseconds per tick
