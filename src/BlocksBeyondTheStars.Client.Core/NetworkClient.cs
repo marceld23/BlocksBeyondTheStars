@@ -567,14 +567,16 @@ namespace BlocksBeyondTheStars.Client
         /// <c>GameEventKeys.UiEvents</c>). Cheap and safe to send always: the server raises it only for a step that waits for
         /// it, an older server drops the tag. The same flag is sent at most every <see cref="UiTutorialEventGapSeconds"/>.
         /// Returns whether it went out.</summary>
-        public bool SendUiTutorialEvent(string id)
+        public bool SendUiTutorialEvent(string id) => SendUiTutorialEvent(id, _uiTutorialClock.ElapsedMilliseconds);
+
+        /// <summary>The same with the time of the caller's own clock (milliseconds, never running back).</summary>
+        public bool SendUiTutorialEvent(string id, long now)
         {
             if (string.IsNullOrEmpty(id))
             {
                 return false;
             }
 
-            long now = _uiTutorialClock.ElapsedMilliseconds;
             if (_uiTutorialSentAt.TryGetValue(id, out long at) && now - at < (long)(UiTutorialEventGapSeconds * 1000))
             {
                 return false;
