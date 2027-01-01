@@ -112,7 +112,8 @@
       "blueprints": ["clone_tank", "bionic_breath", "bionic_skin", "cyber_legs", "cyber_nerves", "cyber_muscles", "bio_crossing", "bionics_2"]
     }
   ],
-  "secret": ["guardian_speeder", "sounder_spindle", "sounder_resonance", "sounder_obsidian", "sounder_voice", "sounder_crossing"],
+  "secret": ["guardian_speeder", "sounder_spindle", "sounder_resonance", "sounder_obsidian", "sounder_voice", "sounder_crossing",
+    "aquaris_light", "aquaris_ring", "aquaris_triangle", "aquaris_drill", "aquaris_pump", "aquaris_scanner", "aquaris_armor"],
   "holdHints": {
     "crystal_mined": "crystal", "crystal_researchable": "crystal", "crystal_researched": "crystal",
     "first_sample": "bio", "scanner_unknown": "ch3", "radar_scanner": "ch6"

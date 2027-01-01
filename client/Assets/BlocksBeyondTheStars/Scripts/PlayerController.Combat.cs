@@ -121,6 +121,7 @@ namespace BlocksBeyondTheStars.Client
                     var normal = terrain ? FaceNormal(target, ct.forward) : -ct.forward;
                     Weapons.Fire(look, from, target, targetId != null || terrain, normal, local: true, terrain: terrain);
                     SendFx(BlocksBeyondTheStars.Shared.Definitions.FxActionKinds.Shot, heldKey, from, target, targetId != null || terrain);
+                    NoteShot(look, from, target, targetId, targetPos, targetId != null || terrain, normal); // #4929: and the further shots of a volley
                 }
             }
         }

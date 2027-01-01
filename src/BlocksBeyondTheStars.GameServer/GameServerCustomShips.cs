@@ -473,7 +473,7 @@ public sealed partial class GameServer
         var pos = new Vector3i(intent.X, intent.Y, intent.Z);
         var cellCentre = new Vector3f(
             rec.Origin.X + pos.X + 0.5f, rec.Origin.Y + pos.Y + 0.5f, rec.Origin.Z + pos.Z + 0.5f);
-        if (WrapDistSq(p.Position, cellCentre) > 10f * 10f)
+        if (!InShipEditReach(p, cellCentre, intent.Mine))
         {
             Reject(session, "structure", "@srv.structure.far");
             return;

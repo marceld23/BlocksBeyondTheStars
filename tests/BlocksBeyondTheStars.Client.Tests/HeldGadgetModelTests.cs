@@ -19,7 +19,8 @@ public sealed class HeldGadgetModelTests
     private static readonly GameContent Content = TestContent.Shared;
     private static readonly HeldItemShapes.Rgb Tint = new(0.6f, 0.85f, 0.9f);
 
-    /// <summary>The gadgets held as a gadget: not the vehicles (held as their hull) nor the rope gun (held as a gun).</summary>
+    /// <summary>The gadgets held as a gadget: not the vehicles (held as their hull), the rope gun (held as a gun) nor the pump
+    /// made of floating stones (#4917, <c>heldFloat</c>).</summary>
     public static readonly string[] Gadgets =
     {
         "blueprint_tool", "field_medkit", "stasis_projector", "terrain_blaster", "fluid_pump", "terrain_scanner",
@@ -45,7 +46,7 @@ public sealed class HeldGadgetModelTests
     public void TheList_IsEveryGadgetTheHandHoldsAsAGadget()
     {
         var inData = Content.Items.Values
-            .Where(i => i.Tool?.Kind == ToolKind.Gadget && i.Vehicle == null && !i.Key.EndsWith("_gun", System.StringComparison.Ordinal))
+            .Where(i => i.Tool?.Kind == ToolKind.Gadget && i.Vehicle == null && i.HeldFloat == null && !i.Key.EndsWith("_gun", System.StringComparison.Ordinal))
             .Select(i => i.Key).OrderBy(k => k, System.StringComparer.Ordinal);
         Assert.Equal(Gadgets.OrderBy(k => k, System.StringComparer.Ordinal), inData);
     }

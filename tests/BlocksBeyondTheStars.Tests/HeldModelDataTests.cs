@@ -19,7 +19,8 @@ public sealed class HeldModelDataTests
     [Fact]
     public void EveryGadget_HasAHeldModel()
     {
-        var gadgets = Content.Items.Values.Where(i => i.Tool?.Kind == ToolKind.Gadget && i.Vehicle == null).ToList();
+        // A gadget of floating stones (#4917, heldFloat) has no model: its look follows from that block.
+        var gadgets = Content.Items.Values.Where(i => i.Tool?.Kind == ToolKind.Gadget && i.Vehicle == null && i.HeldFloat == null).ToList();
         Assert.True(gadgets.Count >= 22, "the 21 gadgets and the rope gun");
         foreach (var item in gadgets)
         {

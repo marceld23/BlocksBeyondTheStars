@@ -4,7 +4,8 @@
 (gloves), #2534 (miniatures), #2744 (block faces), #2776–#2778 (the block's own look, a hand on every item, the
 holster and draw), #2798–#2800 (no shared planes, the scanners' handle, gun or blade by range), #2836–#2838
 (materials on every part, a model for every gadget, ores held as a lump), #3898 (held-beam weapons, §7) and
-#4181–#4185 (draw weapons: the energy bow, §8) — §7 and §8 are the two parts of this document the server decides.
+#4181–#4185 (draw weapons: the energy bow, §8) and #4928/#4929 (tool values for the Aquaris gear, §10) — §7 to §10 are the
+parts of this document the server decides.
 
 The selected quick-bar item is shown in three places: the first-person view (`Viewmodel`, on the camera), the local
 avatar's hand in third person and every other player's avatar (`PlayerAvatar`). All three build the same model through
@@ -578,12 +579,48 @@ of the palm, 0.27 m on the figure), `Magazine` and `Butt`. They come from the it
 
 **Sound**: the pistol's shot at pitch 0.85 (`RifleRules.SoundPitch`), for the shooter and for others.
 
+## 10. Firing while held, several shots, a longer reach (#4928, #4929, the Aquaris gear)
+
+Three more values in an item's `tool` block. Each works for any item that carries it; no code asks for an item key.
+
+| Field | Used by | Meaning |
+|---|---|---|
+| `holdToFire` | `aquaris_ring` | the weapon goes on firing while the fire control is down |
+| `maxTargets` | `aquaris_triangle` (3) | one press sends this many shots, each at a target of its own |
+| `mineReach` | `aquaris_drill`, `aquaris_pump` (12) | how far the tool mines or pumps, in blocks (0 = the normal 8) |
+
+**Firing while held.** The press is the ordinary shot. After it `HoldFireLatch` (Client.Core, asked once a frame by
+`PlayerController.HandleHoldFire`) says whether the hold asks for another one, and the weapon's own pause (`WeaponSwingReady`)
+says when. Mouse, fire key, gamepad and the touch buttons all count. A release, another item, a menu, a seat or an empty suit
+battery ends the hold, and only a new press starts it again. The server knows nothing of a hold: it gets one `AttackEntity` per
+shot and its cooldown decides, so a client that asks faster gains nothing.
+
+**Several shots.** `VolleyRules` (Shared) is the one rule for the server and for the shooter's own picture. The aimed target
+comes first and is chosen as for every weapon; the others are the nearest within 30° of the aim, in range and in clear sight.
+Only machines and robbers that fight (`MayBeExtra`) — never an animal, a pet, a companion, a resident or a player, and no
+guardian giant. Shots left over fly to the first target for the eye only: they do no second damage. Energy and cooldown count
+once per press. `GameServerVolley.cs` picks the targets before the first blow and lands the hits after it. The first shot is
+relayed like every shot; the server sends the others to the players around itself (`ActionFx`, kind `Shot`, `maxTargets` − 1 of
+them, in the same moment). A press that hits nothing stays one relayed shot for the others, while the shooter sees all of them.
+
+**A longer reach.** `MiningRules.MineReach(tool)` and `PumpReach(tool)` are asked by the client's aim ray and by the server's
+`WithinReach`. Only mining and pumping go farther: building, doors, crates and the interact key keep `NormalReach`. It counts on
+foot, inside ships and stations, and on a spacewalk (`SpaceView.Eva.cs`, where the arm otherwise reaches 6). Whether an item is
+a pump is asked with `MiningRules.IsFluidPump`, never by comparing with `fluid_pump`.
+
+**What a drawer may read.** `PlayerController.Hand` (`HandAction`, Client.Core) keeps the last shot (`ShotNumber`, `ShotAt`,
+`ShotTargets`, `ShotHit`), how much of the weapon's pause is left (`PauseLeft(Time.time)`, 1 → 0) and whether the hand digs and
+where (`IsDigging(Time.time)`, `DigPoint`). Only the own player has one; other players are drawn from their `ActionFx`.
+
 ## Tests
 
 - `RifleDataTests` (server suite, #4920) — the word in the data, limits, worth, recipes, the robot. `RifleShotTests` — whom the aim
   help takes, the remembered press, two presses in one pause against the real server, the wiring. `RiflePoseTests` — measured on all
   six models: the crosshair free at rest, in the kick and while reloading, nothing near the camera, no open forearm in the picture,
   both hands on the gun without a stretched arm, the gun out of the (armoured) body at every look, the editor template.
+- `AquarisGearClientTests` (§10, client suite) — the hold, the shots and pause of `HandAction`, whom a press may hit, and the Unity
+  wiring as source text. Server suite `AquarisGearTests` — three targets for one price, who is spared, the reach across the
+  world's seam, the pump, the scanner, the light stones and the armour.
 - `HeldBlockLookTests` — which look a key gets (dye, glow, forms, designs, player forms, props, the cache key).
 - `HeldHandsTests` — grip choice and data values, the fist on every data tool model, the palm/pinch/stem contact, the
   forearm, the swing pivot, the bare fist of #1033 unchanged; no hand face in the plane of an item face (#2798), the

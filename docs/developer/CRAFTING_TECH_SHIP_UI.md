@@ -362,7 +362,7 @@ components, a category sidebar and blueprint state.
 - Suit page (#2288): a **paper doll** (`BuildSuitPage`) — the armour / oxygen / insulation status line, a simple figure
   drawn from holo shapes with thin lines to its slots (head, chest, legs, feet on the left; back, tank, liner on the
   right; the four module slots of #2293 in a row under it), the passive hint, and **Can be used actively**: the worn
-  lamp, jetpack, glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
+  lamp (light stones included), jetpack, glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
   a tablet). The slots are `AddGridSlot` buttons, so the pad walks them by geometry. Clicking any slot opens the
   **slot picker** (#2289, `ShowSlotPicker`) and a worn piece also fills the detail pane (Take off there too).
 - Disc socket (#3354): the twelfth slot, `EquipSlot.Disc` (`equipSlot: "disc"` — the Song Discs Hearing, Calm and Light).
@@ -432,6 +432,15 @@ components, a category sidebar and blueprint state.
   legs and boots, 6 for head and legs. The full table stands in `GearLook.cs`; `GearLookRoomTests` fails when two items of a
   slot share a code. A style a client does not know is drawn as the plain piece of the slot. There is no room left for
   another back item or another state: that takes a new layout of the 32 bits and a new protocol version.
+  **Two kinds of lamp (#4928):** `SuitEquipment.IsLamp` is every worn lamp the lamp key switches, `IsBeamLamp` only those that
+  throw a beam (the suit lamp and the Ressaw lamp). Light stones (`lightStones` in the item data) are a lamp without a beam; with
+  both worn the beam wins and the stones stay dark. The own player asks `PlayerController.LightStonesOn`, others are read from
+  the mask with `GearLook.LightStonesLit`.
+  **The Aquaris armour (#4930):** `SuitEquipment.AquarisSuitComplete` asks for all four pieces (`aquarisSuit`), and
+  `AquarisSuitRules` holds what the full set does **in water only**: swimming at 0.90 of the walking speed instead of 0.62, half
+  the air use (never below the floor of 0.45 that all air savers share), and 1.5 times the sight, at most 64 m
+  (`UnderwaterView.FarFor`). Nothing on land, in a dense gas or in a glowing liquid. The client asks
+  `GameBootstrap.WearsAquarisSuit()`, which keeps its answer until the worn gear changes.
   **Closed suits (#4747):** plates leave the joints free, but the DISTRU suit and the Ressaw diving suit are one piece.
   `Client.Core/ClosedSuit.cs` says from the mask which body part wears what: the chest piece closes shoulders, arms and
   elbows and gives the hands gloves, the leg piece closes pelvis, legs and knees; the feet are the boots' business.
