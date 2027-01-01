@@ -62,7 +62,7 @@ The state lives in `GuardianTrainSystem` (+ `.Chase.cs`, `.Stations.cs`) behind 
   (sword or laser robots; Archive Guardians at wagons 5 and 10), walking inside their wagons (clamped to the 3-wide
   walkway) and striking riders within reach. With nobody near for 90 s they are cleared and come back on the next visit.
   When the last falls the train **departs** (autopilot, speed setting 2) and runs as a shuttle between the stations.
-- **The chase** (#4507). Boarding the running train (`TryBoard`) needs a worn jetpack — without one the server says so
+- **The chase** (#4507). Boarding the running train (`TryBoard`) needs worn thrust (`WearsThrust`: the jetpack or the rocket hang glider) — without it the server says so
   and VEGA explains. A chaser rides wagon 0's frame (`Chasers`), placed at `ChaseStart` beside the head and clamped
   into the chase box (±10 across, −3…+12 up, from the train's tail − 8 to 10 ahead of the head); their suit energy is
   refilled every tick. The train runs by hand at 8 blocks/s, so it carries on to the line's ends. The roof cannons (one
@@ -86,7 +86,7 @@ The state lives in `GuardianTrainSystem` (+ `.Chase.cs`, `.Stations.cs`) behind 
 - `TrainView` draws the Guardian wagons dark (tint 0.22/0.22/0.26) from their 5-wide grids (`GridOriginOf`), measures
   each wagon box by its item, and snaps the drawing when the facing flips (the turn round).
 - `PlayerTrainRider` clamps per wagon item; a chaser (`NetTrain.Chasers` holds the local player) flies freely with the
-  jetpack in wagon 0's frame and is held in the same chase box (`GuardianTrainRules.ClampChase`); F lets go with the plain
+  jetpack (or the rocket hang glider's rocket; its wing stays folded there) in wagon 0's frame and is held in the same chase box (`GuardianTrainRules.ClampChase`); F lets go with the plain
   exit. The head's E opens no cab panel.
 - `GuardianTrainView` (added in `WorldRig` beside the train view): pins the parts' points to the drawn wagons every frame
   (the analytic aim then finds the turret where it is drawn), draws the cannons' red shots and a burst when a part

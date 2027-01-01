@@ -301,6 +301,22 @@ public sealed class GuardianTrainTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("rocket_glider", true)] // #4919: a rocket is a rocket
+    [InlineData("glider", false)]
+    public void TheChase_AsksForARocketOnTheBack_NotForTheJetpackByName(string worn, bool chases)
+    {
+        var server = StartWithGuardianLine("chase_" + worn, out var repo, out var p);
+        using (repo)
+        {
+            var train = RunningTrain(server, p);
+            TestGear.Wear(p.State, worn);
+            p.State.Position = server.WagonPoseForTest(train.Id, 0)!.Value.Pos;
+            server.EnterTrainForTest(p.State.PlayerId, train.Id, 0);
+            Assert.Equal(chases ? GuardianTrainRules.PhaseChase : GuardianTrainRules.PhaseRunning, server.GuardianTrainPhaseForTest);
+        }
+    }
+
     [Fact]
     public void AChasedTrain_TurnsAtTheLineEnd_WithItsHeadLeading_BehindABlackout()
     {

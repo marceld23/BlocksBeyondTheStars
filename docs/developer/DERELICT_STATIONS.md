@@ -206,8 +206,11 @@ A derelict rides the **player-station machinery**, not the NPC-station one:
 - **Leaving the hull is a real spacewalk (#2636, `GameServerDerelictSpacewalk.cs`).** Screelit: "You can fall through
   holes into space and then slowly suffocate." Caught in ONE place, `RescueDriftingBoarder` (the 1 Hz void check): a
   generated derelict's boarder `DerelictSpacewalkMargin` (2) blocks clear of the hull's own cell box — outside every
-  cell of the hull by construction, so a deck, the roof or a jump on it never triggers it — is queued and stepped out
-  after the world loop (`TickDerelictSpacewalks`, a world change never runs inside another world's tick):
+  cell of the hull by construction, so a deck or the roof never triggers it — is queued and stepped out
+  after the world loop (`TickDerelictSpacewalks`, a world change never runs inside another world's tick). **Over the roof**
+  the margin is higher (#4918, `JumpsOnRoof`): a plain jump in 0.2 g peaks 6 blocks up and is above the 2 for three seconds, so
+  nearly every jump on the highest deck ended in a spacewalk. Up to 13 blocks over the box top (`GravBootRules.HighestJump` + 1),
+  straight above the hull, a boarder is still aboard and the wreck's gravity holds them (`OutsideStationGravity`, else 8). Then:
   - `LeaveStation(playerId, spacewalkFrom)` — the undock path — with the ship's float spot in `_dockedFromEva`: the
     spot remembered at a spacewalk boarding when it lies 12+ blocks clear of the hull (`BoardStation` remembers the
     SUIT's spot — at a door or inside a breach a ship would stick in the hull), else `DerelictShipWaitPoint` (20 blocks
@@ -331,7 +334,7 @@ restart, a derelict nobody stored is beta, a stored old one (a row without the m
 and is airless too**; mining persists across a restart + hull follows + the post drops a vendor, EVA mining reaches the
 interior, The Long Quiet still breathes and catches a fall, the CLI option),
 `DerelictSpacewalkTests` (#2636: falling out opens an EVA at the matching flight spot and the tank drains; a long fall
-starts just under the hull; nothing aboard — decks, roof, a jump, the box edge — steps out; E inside a breached room
+starts just under the hull; nothing aboard — decks, roof, a jump of up to 12 blocks, the box edge — steps out, beside the hull or higher it does; E inside a breached room
 boards onto that deck, E away from any opening arrives on the command deck; 60 beta seeds have a standable arrival under
 the roof in a closed hub; 200 legacy seeds of both sources keep their closed, standable arrival by an independent copy of
 the station air rule; a menu travel boards onto the command deck, where the tank drains),

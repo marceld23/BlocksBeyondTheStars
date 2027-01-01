@@ -480,6 +480,10 @@ namespace BlocksBeyondTheStars.Client
                 {
                     _nextEvaMine = Time.time + EvaMinePace * Game.DigPaceFactor; // #4542
                     Game.Network?.SendStructureEdit(mineId, mineCell.x, mineCell.y, mineCell.z, mine: true);
+                    if (Camera != null && Camera.TryGetComponent<Viewmodel>(out var hand))
+                    {
+                        hand.FloatWork(FloatStones.RemoteWorkSeconds); // #4928: a drill of stones turns out here too
+                    }
                 }
             }
             else if (_evaHasAim && InputMap.SecondaryDown())

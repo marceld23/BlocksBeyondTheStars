@@ -714,6 +714,28 @@ public sealed class TutorialMoreCoursesTests : IDisposable
 
     // ---------------- C13 On the move ----------------
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheOnTheMoveCourse_CountsTheRocketHangGlider_AsAFlight(bool byRocket)
+    {
+        var (server, _, _) = World("moving_rocket");
+        var p = LocalPastTraining(server, "Pilot");
+        Unlock(p, "glider");
+        Start(server, p, "c13");
+        var at = p.State.Position;
+        for (int i = 0; i <= 3; i++)
+        {
+            Deliver(server, p, new MoveIntent { X = at.X, Y = at.Y + i, Z = at.Z, Climbing = i > 0 });
+        }
+
+        Assert.Equal("c13.3", server.ChipStepForTest(p, T));
+        TestGear.Wear(p.State, "rocket_glider"); // #4919: in place of the glider, which went into it
+        p.State.SuitEnergy = 100f;
+        Deliver(server, p, byRocket ? new SetJetpackIntent { Active = true } : new SetGlidingIntent { Active = true });
+        Assert.True(Done(p, "c13.3"));
+    }
+
     [Fact]
     public void TheOnTheMoveCourse_ClimbsGlidesAndBoardsABoat_AndTellsAboutWhatComesLater()
     {

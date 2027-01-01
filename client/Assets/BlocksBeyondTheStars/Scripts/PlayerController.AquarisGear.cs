@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Floating;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
@@ -62,13 +63,54 @@ namespace BlocksBeyondTheStars.Client
             var tool = HeldTool();
             var extras = targetId != null ? VolleyPoints(tool, targetId, targetFeet) : NoPoints;
             var shots = HandAction.ShotsTo(tool, ToShared(to), extras);
-            _hand.NoteShot(Time.time, (tool?.CooldownSeconds ?? 0f) * Game.SwingCooldownFactor, shots, hit);
+            float pause = (tool?.CooldownSeconds ?? 0f) * Game.SwingCooldownFactor;
+            _hand.NoteShot(Time.time, pause, shots, hit);
+            ShootStone(pause);
             for (int i = 1; i < shots.Length; i++)
             {
-                // A little beside each other, or shots at one target would look like one.
-                var beside = Camera.transform.right * (i % 2 == 1 ? 0.14f : -0.14f);
-                Weapons.Fire(look, from + beside, new Vector3(shots[i].X, shots[i].Y, shots[i].Z), hit, normal, local: true, terrain: hit && targetId == null);
+                // Each from its own stone; otherwise a little beside each other, or shots at one target would look like one.
+                var start = HeldFloatShape != null ? Muzzle(Camera.transform) : from + (Camera.transform.right * (i % 2 == 1 ? 0.14f : -0.14f));
+                ShootStone(pause);
+                Weapons.Fire(look, start, new Vector3(shots[i].X, shots[i].Y, shots[i].Z), hit, normal, local: true, terrain: hit && targetId == null);
             }
+        }
+
+        // ---------------- what floats (#4928) ----------------
+
+        /// <summary>The held item's stones, null for an item that lies in the hand.</summary>
+        private HeldFloatProperties HeldFloatShape => Game?.Content?.GetItem(ItemKey.Base(Game.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty))?.HeldFloat;
+
+        /// <summary>The stone that was asked for its muzzle has shot, in both views; it stays dark for <paramref name="pause"/> seconds.</summary>
+        private void ShootStone(float pause)
+        {
+            _viewmodel?.FloatShot(pause);
+            Avatar?.FloatShot(pause);
+        }
+
+        /// <summary>The floating tool works for a moment.</summary>
+        private void WorkStones(float seconds)
+        {
+            _viewmodel?.FloatWork(seconds);
+            Avatar?.FloatWork(seconds);
+        }
+
+        /// <summary>A floating item is taken: its stones fly together, then click into their places. Scrolled past, it clicks for nobody.</summary>
+        private void CueGather(string key)
+        {
+            bool calm = UiKit.ReducedMotion;
+            if (!calm && Time.time - _lastDrawCue > DrawCueGap)
+            {
+                ClientAudio.Instance?.Cue(FloatCues.Gather, 0.5f);
+            }
+
+            _lastDrawCue = Time.time;
+            FxKit.Delay(calm ? 0f : HeldSwap.HolsterSeconds + HeldSwap.DrawSeconds, () =>
+            {
+                if (_heldKey == key)
+                {
+                    ClientAudio.Instance?.Cue(FloatCues.Click, 0.6f);
+                }
+            }, this);
         }
 
         private static readonly Vector3f[] NoPoints = System.Array.Empty<Vector3f>();

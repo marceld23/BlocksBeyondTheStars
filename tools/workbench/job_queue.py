@@ -13,7 +13,8 @@ but a picture run may go on beside it. Two jobs that start Unity never run at on
 also wait while somebody else has Unity or the game open: people come before the queue.
 
 With "tests 2" or "tests 3" (for the whole machine, until "tests 1") a second and a third plain test run may go on beside the first,
-while enough memory is free. Unity, a player build and the game still have the heavy lane for themselves.
+while enough memory is free. Unity, a player build, the game and a whole suite ("dotnet test" without --filter) still have the heavy lane
+for themselves.
 
 "builds 2" opens a second place of the light lane in the same way, for "dotnet build" and the client compile check only. Two jobs that
 work in the same checkout never run at once, and the second place stays closed while Unity, a player build or the game has the heavy lane.
@@ -44,6 +45,7 @@ HOME = pathlib.Path(os.environ.get("BBTS_QUEUE_DIR") or pathlib.Path(os.environ.
 GIT_BASH = pathlib.Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git" / "usr" / "bin" / "bash.exe"
 
 PLAIN_TEST = re.compile(r"\bdotnet(\.exe)?\s+test\b", re.IGNORECASE)
+WHOLE_SUITE = re.compile(r"\bdotnet(\.exe)?\s+test\b(?![^\n;]*--filter)", re.IGNORECASE)  # a test run without a filter
 PLAIN_BUILD = re.compile(r"\bdotnet(\.exe)?\s+build\b|client_compile_check", re.IGNORECASE)
 BORROWED = re.compile(r"--reference[\s=]+\S+", re.IGNORECASE)  # a checkout a job only reads
 ABSOLUTE = re.compile(r"[A-Za-z]:[\\/][^\s\"';|&]+")
@@ -78,8 +80,9 @@ def lane_of(asked, command):
 
 
 def is_plain_test(command):
+    """A run of chosen tests. A whole suite is none: it has the lane for itself."""
     text = full_text(command)
-    return bool(PLAIN_TEST.search(text)) and not UNITY.search(text) and not GAME.search(text)
+    return bool(PLAIN_TEST.search(text)) and not any(other.search(text) for other in (WHOLE_SUITE, UNITY, GAME))
 
 
 def is_plain_build(command):
