@@ -243,8 +243,10 @@ namespace BlocksBeyondTheStars.Client
                 Vector3 o = Camera.transform.position;
                 Vector3 dir = Camera.transform.forward;
                 var cells = new AimCells(this, FluidAim.None, ships: false, fluidsAreBlocks: true);
-                var ray = new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength);
-                if (PumpAim.TryOtherFluid(ref cells, ray, Game.Circumference, PumpDraws, out var hit) && AimCellInReach(hit.X, hit.Y, hit.Z))
+                float further = PumpFurther; // #4928: the pump stones draw from farther away
+                var ray = new AimRay(o.x, o.y, o.z, dir.x, dir.y, dir.z, AimRayLength + further);
+                if (PumpAim.TryOtherFluid(ref cells, ray, Game.Circumference, PumpDraws, out var hit)
+                    && AimCellInReach(hit.X, hit.Y, hit.Z, further))
                 {
                     hitCell = new Vector3Int(hit.X, hit.Y, hit.Z);
                     return true;

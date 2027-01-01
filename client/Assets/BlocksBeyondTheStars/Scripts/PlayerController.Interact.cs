@@ -350,7 +350,7 @@ namespace BlocksBeyondTheStars.Client
             bool aimed = key switch
             {
                 "remote_control" => AimTarget(out cell, out _, out _),
-                BlocksBeyondTheStars.Shared.Content.MiningRules.FluidPump => AimPump(out cell),
+                _ when BlocksBeyondTheStars.Shared.Content.MiningRules.IsFluidPump(key) => AimPump(out cell),
                 _ => AimBlock(out cell, out _, includeFluids: true),
             };
             Vector3 target = aimed

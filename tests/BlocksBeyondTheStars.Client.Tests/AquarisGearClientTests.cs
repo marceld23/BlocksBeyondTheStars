@@ -247,6 +247,8 @@ public sealed class AquarisGearClientTests
         Assert.Contains("HeldToolFluidAim(), MineFurther)", interact); // the held drill
         Assert.Contains("further: mine ? MineFurther : 0f", interact);  // the click: placing keeps the normal reach
         Assert.Contains("float further = includeFluids && Game != null ? PumpFurther : 0f;", Script("PlayerController.Aim.cs"));
+        Assert.Contains("AimRayLength + further);", Script("PlayerController.Aim.cs")); // a diver's pump too (#4915)
+        Assert.Contains("MiningRules.IsFluidPump(key) => AimPump(out cell)", interact);
         string eva = Script("SpaceView.Eva.cs");
         Assert.Contains("SendStructureEdit(mineId, mineCell.x, mineCell.y, mineCell.z, mine: true)", eva);
         Assert.Contains("else if (_evaHasAim && InputMap.SecondaryDown())", eva); // building keeps the arm's reach
