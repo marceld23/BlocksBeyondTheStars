@@ -126,6 +126,15 @@ namespace BlocksBeyondTheStars.Client
         public static float VerticalAccel(bool atSurface, bool diveHeld, float swimAccel)
             => atSurface && !diveHeld ? System.Math.Max(swimAccel, SurfaceAccel) : swimAccel;
 
+        /// <summary>#4916: the vertical speed of a diver whose hands are in a panel (a menu, the chat): it eases to nothing, and the
+        /// depth is kept — no key is read, so neither the float nor the slow sink applies. A fall into the water ends the same
+        /// way. Never past zero.</summary>
+        public static float HoldDepth(float verticalSpeed, float swimAccel, float dt)
+        {
+            float step = System.Math.Max(0f, swimAccel * dt);
+            return verticalSpeed > 0f ? System.Math.Max(0f, verticalSpeed - step) : System.Math.Min(0f, verticalSpeed + step);
+        }
+
         /// <summary>
         /// #3924: how far (degrees, forward; negative leans back) a swimming body tilts for its speed along the way it faces
         /// (<paramref name="forwardSpeed"/>, m/s, negative backwards) and its vertical speed (<paramref name="verticalSpeed"/>):
