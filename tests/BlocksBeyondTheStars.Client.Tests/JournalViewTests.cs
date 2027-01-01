@@ -250,6 +250,33 @@ public sealed class JournalViewTests
         Assert.Empty(JournalPackPage.StepActions(fly)); // an open extra counts silently — no skip
     }
 
+    /// <summary>#4909: skipping the tools mission has a price later on, so the Journal says it and asks first.</summary>
+    [Fact]
+    public void SkippingTheToolsMission_SaysWhatItCosts_AndOnlyThat()
+    {
+        var mission = new NetStoryMission
+        {
+            Id = "m_tools",
+            State = StoryChapterStates.Active,
+            Skippable = true,
+            Steps = new[] { new NetStoryMissionStep { Id = "m_tools.1", State = StoryChapterStates.Active, HintKey = "a.hint" } },
+        };
+        var actions = JournalPackPage.MissionActions(mission);
+        Assert.Equal(2, actions.Count);
+        string cost = JournalPackPage.SkipCostKey(actions[0]);
+        Assert.Equal("ui.journal.skip_cost.m_tools", cost);
+        Assert.Equal(string.Empty, JournalPackPage.SkipCostKey(actions[1])); // hearing the hint again costs nothing
+        foreach (string code in new[] { "en", "de" })
+        {
+            Assert.True(VegaLineBudgetTests.Core(code).ContainsKey(cost));
+            Assert.False(VegaLineBudgetTests.Core(code).ContainsKey("ui.journal.skip_cost.m_signal")); // no price, no question
+        }
+
+        string script = NextGoalClientTests.Script("CraftingTechShipUI.Journal.cs");
+        Assert.Contains("if (HasLoc(JournalPackPage.SkipCostKey(action)))", script);
+        Assert.Contains("OnNo = CloseStorySwitchDialog", script);
+    }
+
     [Fact]
     public void TheStorySwitches_FollowItsState()
     {

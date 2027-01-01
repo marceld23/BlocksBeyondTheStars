@@ -139,7 +139,7 @@ public sealed class ThirdPersonRigTests
         Assert.Contains("ThirdPersonRig.EaseBoom(_cameraBoomLength, ThirdPersonRig.AllowedBoom(full, hitAt), dt)", controller);
         Assert.Contains("ShowOwnFigureByBoom();", controller);
         Assert.Contains("ThirdPersonRig.AimRayLength(Reach, _cameraBoomLength)", controller);
-        Assert.Contains("ThirdPersonRig.CellWithinBodyReach(x, y, z, feet.x, feet.y, feet.z, Reach)", controller);
+        Assert.Contains("ThirdPersonRig.CellWithinBodyReach(x, y, z, feet.x, feet.y, feet.z, Reach + further)", controller); // #4928: further = 0 for everything but mining
         Assert.DoesNotContain("t <= Reach;", controller); // the block marches run AimRayLength
         Assert.Contains("pc.ThirdPersonView = ThirdPersonRig.Normalize((int)shell.Settings.ThirdPersonView);",
             ClientTestPaths.ScriptPartsText("WorldRig"));

@@ -436,10 +436,13 @@ public sealed partial class GameServer
         _repo.SavePlayer(session.State);
         var completed = MissionSucceeded(session, def, MissionOutcomes.Completed);
         completed.Credits = creditsPaid; // #4239: the "complete" toast names the credits
+        completed.Thanks = WithStoryThanks(session, def, completed.Thanks); // #4910
         Send(session, completed);
         OnAchievementMissionCompleted(session); // "Helping Hand" / "Quartermaster's Friend" (#1102)
         WorkHandedIn(session, missionId); // #4875: before the bridge, whose next step would ask for research
         RaiseGameEvent(session, GameEventKeys.MissionTurnedIn, missionId); // #2465: the mission bridge
+        string settlement = SettlementOfJob(session.State, def, pr);
+        ReleaseStorySettlement(session, settlement); // #4909
         if (IsBoardMissionId(missionId) && !IsShipBoardMission(missionId)) // #3087: nobody at the ship's board to call
         {
             NpcRadioOnBoardTurnIn(session, missionId, def.GiverName); // #1119: "something new on my board"
@@ -449,7 +452,11 @@ public sealed partial class GameServer
         if (def.CountsForStory)
         {
             RecordStoryMilestone();   // settlement helped (mission completed) → story milestone (P3)
-            TryThreadMission(session, def); // P7: a matching mission thread also yields a story fragment
+        }
+
+        if (def.CountsForStory || settlement.Length > 0) // #4907: a settlement's job of any kind has a fragment to tell of
+        {
+            TryThreadMission(session, def, settlement.Length > 0); // P7: a matching mission thread also yields a story fragment
         }
 
         if (IsChainMission(def))
@@ -469,7 +476,7 @@ public sealed partial class GameServer
     /// the fragment the way every other source hands one over (#2460, B45): the reader opens with its archive text
     /// and the Story tab marks it new — before, the find was recorded silently. Only a NEW find opens the reader;
     /// the thread matches every settlement job, and a re-read on each turn-in would be noise.</summary>
-    private void TryThreadMission(PlayerSession? session, BlocksBeyondTheStars.Shared.Missions.MissionDefinition def)
+    private void TryThreadMission(PlayerSession? session, BlocksBeyondTheStars.Shared.Missions.MissionDefinition def, bool fromSettlement = false)
     {
         if (_story is null || def is null)
         {
@@ -478,16 +485,7 @@ public sealed partial class GameServer
 
         foreach (var thread in _story.MissionThreads)
         {
-            if (string.IsNullOrEmpty(thread.FragmentKey))
-            {
-                continue;
-            }
-
-            string needle = thread.MissionIdContains ?? string.Empty;
-            bool match = needle.Length == 0
-                || (def.NameKey?.IndexOf(needle, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                || (def.Id?.IndexOf(needle, System.StringComparison.OrdinalIgnoreCase) >= 0);
-            if (!match)
+            if (string.IsNullOrEmpty(thread.FragmentKey) || !ThreadMatches(thread, def, fromSettlement))
             {
                 continue;
             }
@@ -1179,6 +1177,11 @@ public sealed partial class GameServer
             Thanks = outcome == MissionOutcomes.Completed ? MissionThanksText(def, session.Locale) : string.Empty, // #3180
         };
     }
+
+    /// <summary>#4910: the hand-in's toast says when the job moved the story on, in the player's language.</summary>
+    private string WithStoryThanks(PlayerSession session, MissionDefinition def, string thanks)
+        => !def.CountsForStory || !StoryCounts || !StoryTrackStarted(session) || _storyState.GuardianDefeated ? thanks
+            : (thanks + " " + Localize(session.Locale, "srv.mission.counts_for_story")).TrimStart();
 
     /// <summary>The board (giver) mission ids currently available to a player — runs the giver window so it
     /// reflects the never-run-dry refill (test/inspection).</summary>

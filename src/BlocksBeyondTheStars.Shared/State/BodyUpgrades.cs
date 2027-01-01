@@ -138,9 +138,10 @@ public static class BodyUpgrades
     /// <summary>The share of the damage from corrosive air, toxic water and poisonous food that gets past the body.</summary>
     public static float ToxinPass(in BodyStats body) => 1f - body.Toxin;
 
-    /// <summary>Air use: the preparation's factor times the body's, never below <see cref="MinOxygenDrain"/>.</summary>
-    public static float OxygenDrainFactor(IReadOnlyList<ActiveEffect>? effects, in BodyStats body)
-        => Math.Max(MinOxygenDrain, PlayerEffects.OxygenDrainFactor(effects) * (1f - body.Air));
+    /// <summary>Air use: the preparation's factor times the body's and the suit's (#4930: <see cref="AquarisSuitRules.AirUse"/>
+    /// under water), never below <see cref="MinOxygenDrain"/>.</summary>
+    public static float OxygenDrainFactor(IReadOnlyList<ActiveEffect>? effects, in BodyStats body, float suit = 1f)
+        => Math.Max(MinOxygenDrain, PlayerEffects.OxygenDrainFactor(effects) * (1f - body.Air) * suit);
 
     /// <summary>Cooldown of weapons and fists: the preparation's factor times the body's, never below
     /// <see cref="MinCooldown"/>.</summary>

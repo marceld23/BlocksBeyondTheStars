@@ -28,8 +28,10 @@ namespace BlocksBeyondTheStars.Client
         public const float MaxFar = 64f;
 
         /// <summary>The murk's far edge (m) for the liquid <paramref name="look"/> the camera is in, the planet type's
-        /// <paramref name="planetWaterView"/> (0 = none) and the world's air density (0..1).</summary>
-        public static float FarFor(LiquidLookKind look, double planetWaterView, float airDensity)
+        /// <paramref name="planetWaterView"/> (0 = none) and the world's air density (0..1). <paramref name="suit"/> is how
+        /// much further the worn suit sees (#4930: <c>AquarisSuitRules.ViewFactor</c>), never past <see cref="MaxFar"/> and never
+        /// in a glowing liquid.</summary>
+        public static float FarFor(LiquidLookKind look, double planetWaterView, float airDensity, float suit = 1f)
         {
             if (LiquidLook.GlowsStill(look))
             {
@@ -38,11 +40,11 @@ namespace BlocksBeyondTheStars.Client
 
             if (planetWaterView > 0.0)
             {
-                return (float)Math.Max(MinFar, Math.Min(MaxFar, planetWaterView));
+                return (float)Math.Max(MinFar, Math.Min(MaxFar, planetWaterView * suit));
             }
 
             float clarity = 1f - (Math.Max(0f, Math.Min(1f, airDensity)) * 0.6f);
-            return 5f + (18f * clarity);
+            return Math.Min(MaxFar, (5f + (18f * clarity)) * suit);
         }
 
         /// <summary>#4089: the smallest upward share of a view direction (its world-space y) that still heads for the water

@@ -19,15 +19,21 @@ namespace BlocksBeyondTheStars.Client
     {
         private readonly BeamTrigger _beamTrigger = new BeamTrigger();
         private HeldBeamLine _beamLine;
-        private int _beamFrame = -1;
-        private bool _beamHintShown;
-        private string _beamAutoTargetId;
-        private Vector3 _beamAutoTargetPos;
+        private readonly BeamWatch _beam = new BeamWatch();
+
+        /// <summary>What the beam's own side remembers from frame to frame.</summary>
+        private sealed class BeamWatch
+        {
+            public int Frame = -1;          // the last frame the on-foot update ran
+            public bool HintShown;          // the once-per-world line about holding the control
+            public string AutoTargetId;     // the auto-aim's target until the next tick
+            public Vector3 AutoTargetPos;
+        }
 
         /// <summary>Once a frame from the on-foot update: feeds the fire control to the trigger and does what it says.</summary>
         private void HandleBeamWeapon()
         {
-            _beamFrame = Time.frameCount;
+            _beam.Frame = Time.frameCount;
             if (Game == null)
             {
                 return;
@@ -47,10 +53,10 @@ namespace BlocksBeyondTheStars.Client
             float tick = beamWeapon ? BeamWeaponRules.Tick(tool) : BeamWeaponRules.DefaultTick;
             var step = _beamTrigger.Update(Time.deltaTime, held, canBeam, canPay, tick);
 
-            if (beamWeapon && !_beamHintShown)
+            if (beamWeapon && !_beam.HintShown)
             {
                 // Once per world: the weapon in the hand does something no other weapon does.
-                _beamHintShown = true;
+                _beam.HintShown = true;
                 Game.ShowMessage(HudUi.ExpandKeyTokens(Game.Localizer, Game.Localizer?.Get("ui.hud.beam_hold")
                     ?? "{key:PrimaryFire}: tap for a shot, hold to fire the beam. The beam drains suit energy."));
             }
@@ -90,13 +96,13 @@ namespace BlocksBeyondTheStars.Client
             if (tick)
             {
                 // Auto-aim is asked once per tick (its line-of-fire walks are not for every frame) and holds until the next.
-                _beamAutoTargetId = !aimed && Game.AutoAimOn ? BestConeTarget(range, AutoAimCone, out _beamAutoTargetPos) : null;
+                _beam.AutoTargetId = !aimed && Game.AutoAimOn ? BestConeTarget(range, AutoAimCone, out _beam.AutoTargetPos) : null;
             }
 
-            if (!aimed && _beamAutoTargetId != null)
+            if (!aimed && _beam.AutoTargetId != null)
             {
-                targetId = _beamAutoTargetId;
-                targetPos = _beamAutoTargetPos;
+                targetId = _beam.AutoTargetId;
+                targetPos = _beam.AutoTargetPos;
             }
 
             bool terrain = targetId == null && terrainDist < range - 0.01f;
@@ -143,7 +149,7 @@ namespace BlocksBeyondTheStars.Client
                 _beamLine = null;
             }
 
-            _beamAutoTargetId = null;
+            _beam.AutoTargetId = null;
             if (tellServer)
             {
                 Game?.Network?.SendBeamWeaponStop();
@@ -174,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
         /// ship's view) — a beam that was on ends, and a control still down is no new press when the input comes back.</summary>
         private void LateBeamWeapon()
         {
-            if (_beamFrame != Time.frameCount && _beamTrigger.Cancel())
+            if (_beam.Frame != Time.frameCount && _beamTrigger.Cancel())
             {
                 EndOwnBeam(tellServer: true);
             }

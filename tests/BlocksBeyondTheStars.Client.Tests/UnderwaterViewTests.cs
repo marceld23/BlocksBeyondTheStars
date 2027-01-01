@@ -47,7 +47,7 @@ public sealed class UnderwaterViewTests
     public void SkyMist_TakesTheReachFromUnderwaterView()
     {
         string mist = File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", "Sky.Mist.cs"));
-        Assert.Contains("float waterFar = UnderwaterView.FarFor(_murkLook, PlanetWaterView(), airDensity);", mist);
+        Assert.Contains("float waterFar = UnderwaterView.FarFor(_murkLook, PlanetWaterView(), airDensity, SuitSight());", mist);
         Assert.Contains("UnderwaterReach = waterFar;", mist);
     }
 }

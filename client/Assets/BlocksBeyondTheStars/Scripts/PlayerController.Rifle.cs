@@ -37,7 +37,7 @@ namespace BlocksBeyondTheStars.Client
         /// the first-person view hears whether the left hand is free.</summary>
         private void LateRifle()
         {
-            if (_beamFrame != Time.frameCount)
+            if (_beam.Frame != Time.frameCount)
             {
                 _swings.Forget();
             }

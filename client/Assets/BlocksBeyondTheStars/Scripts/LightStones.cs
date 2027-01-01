@@ -32,10 +32,6 @@ namespace BlocksBeyondTheStars.Client
         public static void AttachOwn(PlayerController player)
             => player.Avatar.gameObject.AddComponent<LightStones>()._own = player;
 
-        /// <summary>Whether the lamp key lights stones and no beam for this player.</summary>
-        public static bool InPlaceOfABeam(GameBootstrap game)
-            => game != null && LightStoneOrbit.InPlaceOfABeam(game.Equipment, game.Content);
-
         /// <summary>Lights or darkens the stones of another player's figure. They are made the first time they shine.</summary>
         public static void Show(GameObject figure, GameBootstrap game, bool lit)
         {
@@ -60,7 +56,7 @@ namespace BlocksBeyondTheStars.Client
             if (_own != null)
             {
                 _game = _own.Game;
-                _lit = _own.LampOn && InPlaceOfABeam(_game) && !_game.Airborne && !_game.CinematicCameraActive && !_game.SpaceViewActive;
+                _lit = _game != null && _own.LightStonesOn && !_game.CinematicCameraActive && !_game.SpaceViewActive;
                 view = _own.Camera;
                 eye = view != null && !_own.ThirdPerson ? view.transform : null;
             }

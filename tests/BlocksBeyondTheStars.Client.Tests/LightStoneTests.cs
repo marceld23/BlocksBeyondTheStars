@@ -40,15 +40,18 @@ public sealed class LightStoneTests
     public void TheLampKeyLightsTheStones_OnlyWithoutALampThatHasABeam()
     {
         var content = Content(Shape);
-        Assert.True(LightStoneOrbit.InPlaceOfABeam(Worn("helmet", "test_stones"), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn("test_stones", "suit_lamp"), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn("ressaw_lamp", "test_stones"), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn("suit_lamp"), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn("helmet"), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn(), content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(null, content));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(Worn("test_stones"), null));
-        Assert.False(LightStoneOrbit.InPlaceOfABeam(new[] { new NetItemStack { Item = "test_stones", Count = 0 } }, content));
+        (bool Lamp, bool Beam) With(params string[] items)
+        {
+            var player = new PlayerClientState();
+            player.OnInventory(new InventoryUpdate { Equipment = Worn(items) }, false, content, (_, _) => true);
+            return (player.WearsLamp(content), player.WearsBeamLamp(content));
+        }
+
+        Assert.Equal((true, false), With("helmet", "test_stones"));
+        Assert.Equal((true, true), With("test_stones", "suit_lamp"));
+        Assert.Equal((true, true), With("ressaw_lamp", "test_stones"));
+        Assert.Equal((false, false), With("helmet"));
+        Assert.Contains("LightStonesOn => _lampOn && WearsLamp() && !Game.WearsBeamLamp()", Script("PlayerController.AquarisGear.cs"));
     }
 
     [Fact]
@@ -142,7 +145,7 @@ public sealed class LightStoneTests
     public void TheScriptsWireTheStones_ToTheOwnFigureAndToTheOthers()
     {
         Assert.Contains("LightStones.AttachOwn(pc);", Script("WorldRig.cs"));
-        Assert.Matches(@"_lampLit = on && [^;]*!LightStones\.InPlaceOfABeam\(Game\)", Script("PlayerController.Gear.cs")); // no beam from stones
+        Assert.Contains("_own.LightStonesOn", Script("LightStones.cs")); // the one rule; the beam's is LampHasBeam (AquarisGearClientTests)
         Assert.Contains("GearLook.LightStonesLit(m.Gear)", Script("RemotePlayers.cs")); // from the whole mask
         string lamps = Script("RemotePlayers.Lamps.cs");
         Assert.Matches(@"LightStones\.Show\(r\.Go, Game, r\.StonesLit && !r\.Hidden && !r\.TimedOut && !\w+\)", lamps);

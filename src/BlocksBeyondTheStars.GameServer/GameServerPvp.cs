@@ -64,6 +64,8 @@ public sealed partial class GameServer
             return;
         }
 
+        var extras = VolleyExtras(session, tool, target.State.Position, PvpRules.TargetId(targetPlayerId), aimDir); // #4929: machines and robbers only
+        LandVolley(session, tool, target.State.Position, extras, SwingDamage(p, tool, isWeapon), aimDir);
         DamagePlayer(target.State, SwingDamage(p, tool, isWeapon, duel: true), mitigated: true);
         NoteCombat(session); // "Back to my ship" waits out a fight between players too
         NoteCombat(target);

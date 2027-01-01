@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.GameServer;
 public sealed partial class GameServer
 {
     private const string ShipId = "default";
-    private const float MaxReach = 8f;
+    private const float MaxReach = MiningRules.NormalReach;
     internal const int HotbarSlots = 9;
     private const int MaxPlayerNameLength = Protocol.MaxPlayerNameLength; // client-supplied names are capped to this on join (the client fields cap at the same, #1368)
 
@@ -2017,7 +2017,7 @@ public sealed partial class GameServer
             else if (!(submerged && BreathesInRessaw(p))) // #3337: in Ressaw the full diving suit holds the tank
             {
                 // Outside without breathable air (toxic / airless) or submerged underwater: drain the tank.
-                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * BodyUpgrades.OxygenDrainFactor(p.Effects, BodyOf(p)); // #2202, #4533: the hyper lung
+                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * BodyUpgrades.OxygenDrainFactor(p.Effects, BodyOf(p), SuitAirUse(p, submerged)); // #2202, #4533: the hyper lung, #4930: the Aquaris armour
                 if (!submerged && !p.InEva && !p.AboveAtmosphere && _oxygenExtractability > 0 && Wears(p, "oxygen_extractor"))
                 {
                     // The suit extracts some oxygen from a toxic atmosphere — reduces (never refills)
@@ -4895,7 +4895,8 @@ public sealed partial class GameServer
         // #3199: the reach next — pure arithmetic, while the block read below loads or generates the target chunk on the
         // tick thread. X and Z are free, so a far target used to cost a chunk per intent (a far air cell even a ghost-block
         // heal) before it was refused. Every path below asked for this same reach already: the doors, the fire and the torch.
-        if (!WithinReach(session.State, pos))
+        // #4928: a tool with a longer reach mines farther; the doors, the fire and the torch below keep the normal one.
+        if (!WithinReach(session.State, pos, MiningRules.MineReach(ActiveTool(session.State))))
         {
             Reject(session, "mine", "@out_of_reach");
             return;
@@ -6102,7 +6103,7 @@ public sealed partial class GameServer
 
     // ---------------- Helpers ----------------
 
-    private bool WithinReach(PlayerState player, Vector3i block)
+    private bool WithinReach(PlayerState player, Vector3i block, float reach = MaxReach)
     {
         // The client aims an 8 m ray FROM THE CAMERA at a block FACE, while this check used to measure the
         // BODY position to the block CENTRE off a move stream that only updates at 10 Hz (unreliable) — three
@@ -6125,7 +6126,7 @@ public sealed partial class GameServer
         dz = System.Math.Max(0.0, dz - 0.5);
 
         const double slack = 1.0; // covers the 10 Hz move-stream trailing the true position while walking
-        double max = MaxReach + slack;
+        double max = reach + slack;
         return dx * dx + dy * dy + dz * dz <= max * max;
     }
 

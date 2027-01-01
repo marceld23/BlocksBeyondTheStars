@@ -286,7 +286,7 @@ Last updated: 2026-12-30.
 | **Middle mouse** | **Hotbar slot actions** on the selected slot: swap it against any backpack item, and for a building material also colour it (dye / glow / own pattern) or re-form it — see §5 → Hotbar slot actions (rebindable) |
 | **F** | Attack with the held tool/weapon — hits what's **under your crosshair** (the reticle turns red over a target; with **auto-aim** on, the nearest enemy in front of you is acquired automatically) |
 | **R** | At your own **cockpit / ship console** — inside the parked ship, or at the helm after **F** stepped you into the floating ship — while the repair panel is up: repair the ship (see §5 → Repairing your own ship; pressed elsewhere while the panel is up, a hint says where to go); otherwise repair the targeted wreck breach with the selected hotbar block (see §5 → Wrecks); with a **shaped block, furniture, ladder, stairs or a block with a front** (machines, counters, devices) selected: rotate its placement orientation (**Shift+R** cycles backwards — see §5 → Craftable block shapes) |
-| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). It is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
+| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). **Light stones**, which you can learn to make late in the game, go on with the same key: they have no beam and light up everything around you. They only shine while you wear no lamp with a beam, so take the suit lamp off first. It is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
 | **B** | Switch the **stealth suit's** cloak on / off (requires the stealth suit **worn** in the chest slot; drains suit energy) — rebindable |
 | **G** | Loot the nearest container (**E** does it too when there is nothing else to use beside you; a storage crate opens instead) — take everything out of the nearest storage crate; at an **empty** crate a short message says *The crate is empty.* |
 | **Q** | **Feed** — with food in your hand and a **begging herd** nearby, throw the animals one piece (see §5 → Creatures); never wastes food. With a **block** in your hand and nothing to feed: **lift the block over your head** (and put it back) — the attack control then throws it (see *Throwing a block*) — rebindable (Settings → Controls → *Feed an animal / lift a block*) |
@@ -310,7 +310,8 @@ Last updated: 2026-12-30.
 | **Caps Lock** (hold) | Push-to-talk voice (if the server enabled voice; needs a **worn** radio; key is configurable — see §7 → Voice chat) |
 | **Esc** | Close the current screen; if no game screen is open, open the pause menu (Resume · Settings · **Back to my ship** while on foot · Quit) |
 
-Interaction reach is ~6 m (extended by reach equipment).
+Interaction reach is ~6 m (extended by reach equipment). A few rare tools mine or pump from farther away; their description
+says so. Building, doors and crates keep the normal reach.
 
 **The third-person view.** *Settings → Accessibility → Third-person view* chooses where the camera sits when you see
 your own figure (**V**): **High** (the default) looks down at you from above and behind and moves around you as you look
@@ -1857,6 +1858,8 @@ round.
   sides of it. Pick a water plant inside a bed or in open water and its water stays: the hole closes at once. In water one
   block deep the plant grows back there, if its root still has ground (a lily floats on water, so it needs water at least two
   blocks deep); under deeper water only the finger coral does. On dry land a picked plant leaves air like any other.
+- Some late suits help you dive: you swim faster, use less air and see farther. They only do so in water and with **all four
+  pieces** on; the **Suit** tab tells you when the set is complete.
 - **You can fight in the water.** Water dims the view rather than ending it: a few blocks of it are
   see-through, so you can hit something swimming beside you or just under the surface, while a whole lake
   still hides what is on the far side of it — nothing notices you across open water, and you cannot snipe
@@ -2432,7 +2435,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Aboard a ship, stations are ship modules** (#2585). In the ship only the module counts: a station block built
   into a ship — say a forge right beside the cabin's workbench — is only decoration, and VEGA tells you once per
   block kind which module does its job. Modules are built in the **Ship** tab (research the blueprint first if it
-  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
+  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*) and adds that you can also place
+  the block on a world and stand next to it; the algae tank,
   which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
   **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
   a world, while you walk around inside it out in space, or from the pilot's seat in flight (a stove anywhere in the
@@ -3640,7 +3644,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 
 ### Landing pads at your base (#3069)
 - Craft a **Landing Pad** at a workshop (`stone` ×6 + `iron_plate` ×3 + `cable` ×1 — available from the start) and place
-  it **within 64 blocks of one of your base cores**. The pad block marks the middle of a **17 × 17 landing square** — the
+  it **close to one of your base cores**: 64 blocks away or less in each direction, and no more than **32 blocks higher
+  or lower** than the core. Farther out the pad is refused — go closer to your base core. The pad block marks the middle of a **17 × 17 landing square** — the
   size of a public pad, so every ship fits. Up to **4 pads per base**.
 - The square must be **clear 16 blocks up** (blocks or water in it are refused; grass and flowers are fine), and it may
   not touch a public pad, another landing pad or someone else's base. While you hold the pad, a **preview** on the
@@ -5306,9 +5311,11 @@ called **stories**:
   shows what you can really do in this world. When the things for a mission lie in your ship's hold, it tells you to take them
   along: a mission board takes only what you carry. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
   visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
-- **It names what comes first (#4895).** When a task asks you to make or build something you cannot make yet, the line says so:
-  "Research the blueprint: Titanium Drill", then the first material that is missing with *have / need*, and the task itself as soon as
-  everything is there. It does this for VEGA's story, the side stories and VEGA's projects, with and without the guided path.
+- **It names what comes first (#4895, #4908).** When a task asks you to make or build something you cannot make yet, the line tells you the
+  next step and what it is for: "Research the blueprint: Titanium Drill", then "For “Titanium Plate”: get Stone 0/6", then make the
+  forge, place it on a world and stand next to it, and make the plate there. A step you do not need is left out: with a refinery module
+  in your ship you need no forge, and when you buy or find the plate, the task is done. It does this for VEGA's story, the side
+  stories and VEGA's projects, with and without the guided path.
 - **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
   the Journal writes it behind the course (*now — needs: Workshop and titanium*).
 - **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a
@@ -5347,7 +5354,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path. The
   crystal workshop stands in the Journal with VEGA's short courses.
 - **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
-  which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
+  which you make them, and one line with what is left to collect. A station you have not made yet, such as the forge, stands in that list
+  too. When everything is there, it says what to do. A recipe you pin yourself
   takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.
 
 ### Story: how VEGA's story starts
@@ -5402,15 +5410,24 @@ stays one page away, and you may research, build and visit whatever you like at 
   Radar Array", … Each chapter has one or two; the chip shows the first one you can follow from where you are, and
   when it has a place, a marker only you see points at it (a **violet goal flag** on this world's map and your compass,
   labelled with the lead and there until you follow it, or your flight target for a body in this star system; a fragment
-  keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
+  keeps its signal on the map). The compass shows only the target of the goal you read; the flags of missions that run beside it
+  are on the planet map. Follow it and the chip moves on to the next — the Journal
   lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a net fragment or a
-  job from a settlement with a mission board on this world — also when you have already done one in this chapter — else
-  **"Explore …"**. The settlement's marker stays up while the chip asks for a job. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
+  job from a settlement with a mission board — also when you have already done one in this chapter ("Another job in Testville? Every
+  one moves the story on") — else **"Explore …"**. If you have already taken a job, the chip and its flag show that one first. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
   within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
   progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
   only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
   points. In **Hard Survival** machines come back faster, so there two destroyed machines count as one for the story (in
   worlds created with this version or later).
+- **The settlement keeps its name.** When the story asks you to help a settlement, the chip names it, and it stays the same one until you
+  have handed in a job there or walk into another settlement with a mission board. Flying away, scanning or a friend's find does not
+  change it. A finished job that counts says so: *"This counts for VEGA's story."*
+- **No net fragment on this world?** Then the chip names a place that has one. If there is a settlement with a mission board, its people
+  know more: the first job you finish there, of any kind, gives you the fragment. Otherwise the chip names the nearest planet or moon
+  with a fragment ("Find the net fragment on Kepler-3 c"), makes it your flight target, and VEGA tells you once.
+- **Playing together:** when a friend moves the story on to the next chapter, a short message tells you who it was, because your
+  goal changes with it.
 - **Better tools before "The Guardian".** In a world created with this version or later the story waits once: before the
   chapter *The Guardian*, until any player of the world has owned a **titanium drill** (or a better one; built, found, bought
   or as a gift). The chip then says "Build a titanium drill, or help settlements" (in a world without settlements "… or explore
@@ -5440,7 +5457,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
   Jump Generator* (research them, then build them into your ship) and, after the finale, *Survey Orders* from a station
   board. While a mission runs, the chip shows its current step instead of the lead ("VEGA: Read the observatory's last
-  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not. If a
+  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not (for *Better
+  Tools* it first tells you what skipping costs: the story may wait for a titanium drill later). If a
   world cannot offer what a mission needs (no observatory in reach, every fragment already found …), VEGA picks another
   one. A mission never holds the story back: when the world reaches the next chapter, an unfinished mission is simply let
   go and the next chapter brings its own. The finale's chapter has none — the Guardian core is that chapter's mission.

@@ -3,15 +3,13 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Numerics;
-using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
-using BlocksBeyondTheStars.Shared.State;
 
 namespace BlocksBeyondTheStars.Client.Aquaris
 {
     /// <summary>
-    /// The light stones (#4929) without Unity: when they shine, and where they float. Round a figure they circle at the hips, one round in twelve
+    /// The light stones (#4929) without Unity: where they float (when they shine: <c>PlayerController.LightStonesOn</c>). Round a figure they circle at the hips, one round in twelve
     /// seconds; for the player's own eyes the same stones hang still at the lower left of the view, so they never cross it. With Reduced
     /// effects the circle stands, too.
     /// </summary>
@@ -44,37 +42,6 @@ namespace BlocksBeyondTheStars.Client.Aquaris
 
         // The quiet group in the view, in stone sizes.
         private static readonly Vector3[] Rest = { new Vector3(-0.75f, -0.35f, 0f), new Vector3(0.80f, -0.15f, 0.2f), new Vector3(0f, 0.95f, -0.1f) };
-
-        /// <summary>Whether light stones are worn and no lamp with a beam: then the lamp key lights them. With a lamp beside them the lamp
-        /// wins, as the presence says it (<see cref="GearLook.LightStonesLit"/>).</summary>
-        public static bool InPlaceOfABeam(NetItemStack[]? worn, GameContent? content)
-        {
-            if (worn == null || content == null)
-            {
-                return false;
-            }
-
-            bool stones = false;
-            foreach (var s in worn)
-            {
-                var def = s != null && s.Count > 0 ? content.GetItem(s.Item) : null;
-                if (def == null)
-                {
-                    continue;
-                }
-
-                if (def.LightStones)
-                {
-                    stones = true;
-                }
-                else if (SuitEquipment.IsLamp(def))
-                {
-                    return false;
-                }
-            }
-
-            return stones;
-        }
 
         /// <summary>How many stones, how wide and how big: what the item says.</summary>
         public static HeldFloatProperties ShapeOf(GameContent? content)

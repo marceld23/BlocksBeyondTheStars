@@ -415,6 +415,7 @@ public sealed class StoryHelpTests : IDisposable
         NoFragments(server);
         p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1));
         p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 2)); // nothing to follow here
+        p.Story.StoryLeads.Epoch++; // the test wrote the keys itself: resolve again
         foreach (var name in server.MonumentsForTest().Select(m => m.Archetype))
         {
             p.State.ScannedNames[$"monument:{p.CurrentLocationId}:{name}"] = name;
@@ -433,7 +434,7 @@ public sealed class StoryHelpTests : IDisposable
 
         AddSettlement(server, p);
         Again(server, p);
-        Assert.StartsWith("Help a settlement: do a job from its board (", t.Lines(p, Next)[1].LineArg, StringComparison.Ordinal);
+        Assert.StartsWith("Help the settlement Testvale: do a job from its board (", t.Lines(p, Next)[1].LineArg, StringComparison.Ordinal);
     }
 
     /// <summary>A world scores its first runes once, whoever reads them: the others are a step only for a chapter that asks.</summary>
@@ -448,6 +449,7 @@ public sealed class StoryHelpTests : IDisposable
         {
             p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 1));
             p.State.Milestones.Add(StoryPackKeys.Lead(V, "signature", 2)); // nothing to follow here
+            p.Story.StoryLeads.Epoch++; // the test wrote the keys itself: resolve again
             foreach (var name in server.MonumentsForTest().Select(m => m.Archetype))
             {
                 p.State.ScannedNames[$"monument:{p.CurrentLocationId}:{name}"] = name;

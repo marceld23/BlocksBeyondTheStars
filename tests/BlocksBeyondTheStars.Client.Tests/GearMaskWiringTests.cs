@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
-using BlocksBeyondTheStars.Shared.Content;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -71,7 +70,7 @@ public sealed class GearMaskWiringTests
     [Fact]
     public void TheWornRocketAndWing_AreAskedFromTheWornSlots()
     {
-        var content = ContentLoader.LoadFromDirectory(Path.Combine(ClientTestPaths.RepoRoot(), "data"));
+        var content = TestContent.Shared;
         foreach (var (item, thrust, wing) in new[] { ("jetpack", true, false), ("glider", false, true), ("helmet", false, false) })
         {
             var state = new PlayerClientState();
