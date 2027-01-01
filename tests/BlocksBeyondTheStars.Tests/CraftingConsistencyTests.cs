@@ -292,6 +292,7 @@ public sealed class CraftingConsistencyTests
             ("plasma_blaster", "laser_pistol"),
             ("atom_blaster", "laser_pistol"), // #4446: the DISTRU-Corporation's green laser
             ("spring_boots", "boots"), // #2295
+            ("grav_boots", "spring_boots"), // #4918
         };
 
         foreach (var (upgrade, predecessor) in chains)

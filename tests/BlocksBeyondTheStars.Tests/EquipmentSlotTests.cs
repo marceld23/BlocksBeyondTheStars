@@ -65,7 +65,7 @@ public sealed class EquipmentSlotTests : IDisposable
         foreach (var key in new[] { "helmet", "armor_chest", "stealth_suit", "armor_legs", "boots", "jetpack", "oxygen_tank_1", "oxygen_tank_2",
                      "oxygen_tank_3", "suit_liner_1", "suit_liner_2", "suit_liner_3", "suit_lamp", "oxygen_extractor", "comm_radio", "system_radio",
                      "galaxy_radio", "radar_scanner", "climbing_gloves", "climbing_claws",
-                     "titan_helmet", "titan_chest", "titan_legs", "spring_boots", "glider", "suit_battery" }) // #2294-#2297
+                     "titan_helmet", "titan_chest", "titan_legs", "spring_boots", "grav_boots", "glider", "suit_battery" }) // #2294-#2297, #4918
         {
             var def = _content.GetItem(key)!;
             Assert.NotNull(EquipSlots.Parse(def.EquipSlot));

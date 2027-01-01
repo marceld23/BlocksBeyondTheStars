@@ -19,22 +19,26 @@ namespace BlocksBeyondTheStars.Shared.State;
 /// </summary>
 public static class SuitEquipment
 {
-    /// <summary>Fall protection adds up (the boots today), but never makes a fall free.</summary>
+    /// <summary>Fall protection adds up (the boots today), but the sum never goes above this. Only one worn piece that is
+    /// better all by itself (the grav boots, #4918) raises the limit, and only to its own value.</summary>
     public const float MaxFallProtection = 0.75f;
 
-    /// <summary>Total fall protection (0..0.75) of the worn gear (#2110).</summary>
-    public static float FallProtection(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+    /// <summary>Total fall protection (0..0.75, with grav boots 0.95) of the worn gear (#2110). <paramref name="extra"/>: what
+    /// a changed piece and a preparation add, under the same limit.</summary>
+    public static float FallProtection(IEnumerable<ItemDefinition> items, Func<string, bool> worn, float extra = 0f)
     {
         float sum = 0f;
+        float limit = MaxFallProtection;
         foreach (var item in items)
         {
             if (item.FallProtection > 0f && worn(item.Key))
             {
                 sum += item.FallProtection;
+                limit = Math.Max(limit, item.FallProtection);
             }
         }
 
-        return Math.Min(MaxFallProtection, sum);
+        return Math.Min(limit, Math.Min(limit, sum) + extra);
     }
 
     /// <summary>Climbing gear never makes the grip endless.</summary>
@@ -192,6 +196,20 @@ public static class SuitEquipment
     /// <summary>#4917: whether a worn piece has a wing (<see cref="ItemDefinition.Wing"/>); see <see cref="WearsThrust"/>.</summary>
     public static bool WearsWing(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
         => WearsOne(wornKeys, lookup, static def => def.Wing);
+
+    /// <summary>#4918: the numbers of the worn grav boots, or null without them; see <see cref="WearsThrust"/>.</summary>
+    public static GravBootsProperties? WornGravBoots(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+    {
+        foreach (string? key in wornKeys)
+        {
+            if (!string.IsNullOrEmpty(key) && lookup(key!)?.GravBoots is { } boots)
+            {
+                return boots;
+            }
+        }
+
+        return null;
+    }
 
     private static bool WearsOne(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup, Func<ItemDefinition, bool> has)
     {

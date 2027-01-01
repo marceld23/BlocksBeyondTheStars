@@ -32,6 +32,9 @@ internal interface IEquipmentHost : IServerHost
 
     /// <summary>#4534: a part went into a body place.</summary>
     void OnBodyPartInstalled(PlayerSession session);
+
+    /// <summary>#4918: VEGA's once-per-save line.</summary>
+    void ShipAiHintOnce(PlayerSession session, string hintId);
 }
 
 /// <summary>
@@ -48,6 +51,9 @@ internal sealed class EquipmentSystem
 {
     private const string StealthItem = "stealth_suit";
     private const float StealthDrainPerSecond = 3f; // suit energy spent while cloaked
+
+    /// <summary>#4918: the once-flag of VEGA's line on the first pair of grav boots (<c>vega.hint.grav_boots</c>).</summary>
+    internal const string GravBootsHintId = "grav_boots";
 
     private readonly IEquipmentHost _host;
     private readonly GameContent _content;
@@ -243,12 +249,14 @@ internal sealed class EquipmentSystem
     /// <summary>#4917: whether a worn piece has a wing (<see cref="SuitEquipment.WearsWing"/>).</summary>
     internal bool WearsWing(PlayerState p) => SuitEquipment.WearsWing(WornKeys(p), _content.GetItem);
 
-    /// <summary>Total fall protection (0..0.75) of the worn gear — the boots; a changed piece and a feather-fall
-    /// preparation add to it under the same cap.</summary>
+    /// <summary>#4918: whether the player wears grav boots.</summary>
+    internal bool WearsGravBoots(PlayerState p) => SuitEquipment.WornGravBoots(WornKeys(p), _content.GetItem) != null;
+
+    /// <summary>Total fall protection (0..0.75, with grav boots 0.95) of the worn gear — the boots; a changed piece and a
+    /// feather-fall preparation add to it under the same limit (<see cref="SuitEquipment.FallProtection"/>).</summary>
     internal float FallProtection(PlayerState p)
-        => System.Math.Min(SuitEquipment.MaxFallProtection,
-            SuitEquipment.FallProtection(_content.Items.Values, key => Wears(p, key))
-            + Shared.Bio.GearMods.Bonus(WornKeys(p), Shared.Bio.ModStat.Fall)
+        => SuitEquipment.FallProtection(_content.Items.Values, key => Wears(p, key),
+            Shared.Bio.GearMods.Bonus(WornKeys(p), Shared.Bio.ModStat.Fall)
             + Shared.Bio.PlayerEffects.Of(p.Effects, Shared.Bio.BioEffect.FeatherFall));
 
     /// <summary>The one-time migration of a save written before the slots existed: the best wearable piece of every kind
@@ -351,6 +359,11 @@ internal sealed class EquipmentSystem
         }
 
         _host.RaiseGameEvent(session, GameEventKeys.GearEquipped, def.Key); // #2469: the tutorial's "gear only works when worn"
+        if (def.GravBoots != null)
+        {
+            _host.ShipAiHintOnce(session, GravBootsHintId); // #4918: hold Jump for the full jump, Descend to land without a bounce
+        }
+
         if (slot == (int)EquipSlot.Disc)
         {
             _host.RaiseGameEvent(session, GameEventKeys.DiscInserted, def.Key); // #3354: a Song Disc in the obsidian chest's socket

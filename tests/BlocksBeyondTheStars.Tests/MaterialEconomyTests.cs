@@ -217,8 +217,8 @@ public sealed class MaterialEconomyTests
             "ai_memory_fragment", "access_code", "quantum_teleporter", "oxygen_extractor", "stealth_suit", "armor_chest",
             "armor_legs", "helmet", "oxygen_tank_3", "suit_liner_3", "suit_lamp", "jetpack", "radar_scanner", "galaxy_radio",
             "climbing_claws", // #2192: the top climbing module (the gloves go into it)
-            // #2294-#2297 the second suit tier (the boots are no end product any more: the spring boots take them).
-            "titan_helmet", "titan_chest", "titan_legs", "titan_boots", "spring_boots", "glider", "suit_battery",
+            // #2294-#2297 the second suit tier (the boots are no end product any more: the spring boots take them, and the grav boots the spring boots, #4918).
+            "titan_helmet", "titan_chest", "titan_legs", "titan_boots", "grav_boots", "glider", "suit_battery",
             // #4531: bionics and cyberware — a tier II part is not made from the tier I one, so every part is an end product.
             "night_eyes_1", "night_eyes_2", "eagle_eyes_1", "eagle_eyes_2", "hyper_lung_1", "hyper_lung_2", "toxin_filter_1",
             "toxin_filter_2", "heat_skin_1", "cold_skin_1", "climate_skin_2", "reflex_booster_1", "reflex_booster_2",

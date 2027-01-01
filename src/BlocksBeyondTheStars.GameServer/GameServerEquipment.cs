@@ -87,4 +87,6 @@ public sealed partial class GameServer : IEquipmentHost
     ShipState IEquipmentHost.Ship => _ship;
 
     float IEquipmentHost.AbsorbWithShield(PlayerState p, float damage) => AbsorbWithShield(p, damage);
+
+    void IEquipmentHost.ShipAiHintOnce(PlayerSession session, string hintId) => ShipAiHintOnce(session, hintId);
 }

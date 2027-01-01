@@ -74,7 +74,7 @@
     },
     {
       "id": "explore", "opens": "section:ch4",
-      "blueprints": ["climbing_claws", "energy_rope_gun", "spring_boots", "oxygen_tank_3", "oxygen_extractor", "suit_liner_2", "suit_liner_3",
+      "blueprints": ["climbing_claws", "energy_rope_gun", "spring_boots", "grav_boots", "oxygen_tank_3", "oxygen_extractor", "suit_liner_2", "suit_liner_3",
         "distru_suit", "jetpack", "glider", "suit_battery", "stealth_suit", "thermal_binoculars", "speeder", "monorail"]
     },
     {
