@@ -26,6 +26,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The ground under the body has not arrived yet.</summary>
         public bool Missing => _rule.Missing;
 
+        /// <summary>The share of its speed the body was left with by the last <see cref="Limit"/> (<see cref="StandInGround.Share"/>).</summary>
+        public float Share => _rule.Share;
+
         /// <summary>False for a touch-down on the stand-in floor and for the first one on real ground after it: no fall damage,
         /// no bounce (<see cref="StandInGround.LandingIsReal"/>).</summary>
         public bool LandingIsReal => _rule.LandingIsReal;
