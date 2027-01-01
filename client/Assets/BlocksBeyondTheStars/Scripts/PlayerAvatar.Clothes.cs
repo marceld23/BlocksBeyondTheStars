@@ -128,7 +128,7 @@ namespace BlocksBeyondTheStars.Client
         private void FitHead()
         {
             bool plate = ChestPieceWorn;
-            bool helmet = _gearMask >= 0 && GearLook.Has(_gearMask, GearLook.Helmet);
+            bool helmet = WearsPiece(GearLook.Helmet);
             bool hood = _colours.Clothes.Uniform || (helmet && GearLook.HeadStyle(_gearMask) == GearLook.StyleDistru);
             var wear = plate || hood ? HeadWear.Collar : _suit || _machine || helmet ? HeadWear.Helmet : HeadWear.Free;
             _headPose.Fit(wear, plate, _down ? HeadStance.Defeated : _swimming ? HeadStance.Swimming : HeadStance.Upright);

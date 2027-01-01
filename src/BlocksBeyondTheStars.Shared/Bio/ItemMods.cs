@@ -198,6 +198,9 @@ public static class ToolMods
             BeamTick = tool.BeamTick,
             DrawSeconds = tool.DrawSeconds, // #4182: the draw's length and tap share are the bow's own; power and range scale the full draw
             DrawMinFactor = tool.DrawMinFactor,
+            HoldToFire = tool.HoldToFire, // #4917: how a tool fires, how many it hits and how far it mines are its own
+            MaxTargets = tool.MaxTargets,
+            MineReach = tool.MineReach,
         };
     }
 }

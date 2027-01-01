@@ -366,8 +366,9 @@ volumetric march); `Headlamp.cs` sets its globals, `HeadlampRules` (Client.Core)
   `HeadlampRules.ScatterStrength`: `ScatterShare` 0.16 (0.10 until #4368) × d² / (d² + r₀²), eased to 0 at the lamp's reach — the light on
   the spot falls with 1 / (d² + r₀²) while the lit patch grows with d². The spot follows the beam over 0.12 s. It casts
   no shadow, and the other players' lamps have none.
-- **Other players (#3234):** the `GearLook.LampLit` bit of the presence's gear mask (switched on and worn; a bit, not a
-  field, so the presence stays under the compression threshold) re-sends the presence on a toggle; the
+- **Other players (#3234):** the `GearLook.LampLit` bit of the presence's gear mask together with `Lamp` (switched on
+  and worn; a bit, not a field, so the presence stays under the compression threshold; without `Lamp` it means light stones,
+  which have no beam, #4917) re-sends the presence on a toggle; the
   client uploads the nearest four lit lamps within 48 m as `_Sc_RLamp*` arrays from each avatar's helmet along its head.
 
 ### Caves, tunnels and nights are dark (#3265)

@@ -246,7 +246,7 @@ public sealed class AvatarArmourFitTests
     {
         // #3862: guardian and obsidian boots draw their set's style, the titanium boots carry a bit of their own.
         Assert.Contains("if (BuildArmourBoots(style))", Script("PlayerAvatar.GearSets.cs"));
-        Assert.Contains("bool titan = GearLook.Has(mask, GearLook.TitanBoots);", Script("PlayerAvatar.ArmourCover.cs"));
+        Assert.Contains("bool titan = GearLook.IsTitan(mask, GearLook.TitanBoots);", Script("PlayerAvatar.ArmourCover.cs"));
         Assert.Contains("BuildClassicBoots(mask);", Script("PlayerAvatar.cs"));
         int titanBoots = GearLook.Mask(k => k == "titan_boots");
         Assert.True(GearLook.Has(titanBoots, GearLook.Boots | GearLook.TitanBoots) && titanBoots > 0, "a positive mask (bit 30, not the sign)");
@@ -267,9 +267,10 @@ public sealed class AvatarArmourFitTests
         // picture and a spacewalk suit lost their panel), and not the flower bracelets, which sit in the chest slot but
         // only band the forearms.
         Assert.Contains(
-            "=> _gearMask >= 0 && GearLook.Has(_gearMask, GearLook.Chest) && GearLook.ChestStyle(_gearMask) != GearLook.StyleFlower;",
+            "=> WearsPiece(GearLook.Chest) && GearLook.ChestStyle(_gearMask) != GearLook.StyleFlower;",
             Script("PlayerAvatar.ArmourFit.cs"));
-        Assert.True(GearLook.Has(-1, GearLook.Chest)); // why the sign is asked first
+        Assert.Contains("WearsPiece(int piece) => _gearMask != -1 && GearLook.Has(_gearMask, piece);", Script("PlayerAvatar.ArmourFit.cs"));
+        Assert.True(GearLook.Has(-1, GearLook.Chest)); // why "never set" is asked first
         int bracelets = GearLook.Chest | (GearLook.StyleFlower << GearLook.ChestStyleShift);
         Assert.Equal(GearLook.StyleFlower, GearLook.ChestStyle(bracelets));
     }
