@@ -37,10 +37,12 @@ namespace BlocksBeyondTheStars.Client
         private static readonly List<int> Tris = new List<int>(), ReadTris = new List<int>();
 
         /// <summary>Builds the parts <paramref name="shapes"/> of a held model of <paramref name="kind"/> under
-        /// <paramref name="holder"/>.</summary>
-        public static void Build(Transform holder, HeldItem.Kind kind, IReadOnlyList<HeldItemShapes.Part> shapes)
+        /// <paramref name="holder"/>; <paramref name="standard"/> is the model a player's own look stands for.</summary>
+        public static void Build(Transform holder, HeldItem.Kind kind, IReadOnlyList<HeldItemShapes.Part> shapes,
+            IReadOnlyList<HeldItemShapes.Part> standard = null)
         {
-            var bit = kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes) : null;
+            var bit = kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes, standard) : null;
+            bool plain = HeldMeshBudget.PlainEdges(shapes.Count, HeldHandLook.On);
             var groups = new List<List<int>>();
             var groupOf = new Dictionary<(Material Of, bool Turns), List<int>>();
             var alone = new bool[shapes.Count];
@@ -78,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (group.Count > 1)
                 {
-                    Hang(nodes[group[0]], shapes, group);
+                    Hang(nodes[group[0]], shapes, group, plain);
                 }
             }
         }
@@ -140,14 +142,14 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Hangs the merged mesh of <paramref name="group"/> under its first part. The mesh is in the holder's space:
         /// the node undoes the part's own place and scale.</summary>
-        private static void Hang(Transform host, IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static void Hang(Transform host, IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
             var at = shapes[group[0]];
             var go = new GameObject("Merged");
             go.transform.SetParent(host, false);
             go.transform.localScale = new Vector3(1f / at.Size.X, 1f / at.Size.Y, 1f / at.Size.Z);
             go.transform.localPosition = new Vector3(-at.Position.X / at.Size.X, -at.Position.Y / at.Size.Y, -at.Position.Z / at.Size.Z);
-            var shared = MeshOf(shapes, group);
+            var shared = MeshOf(shapes, group, plain);
             var filter = go.AddComponent<MeshFilter>();
             RoundLod.Assign(filter, shared.Round, shared.Sharp, shared.Share);
             go.AddComponent<MeshRenderer>().sharedMaterial = MaterialOf(at);
@@ -155,9 +157,9 @@ namespace BlocksBeyondTheStars.Client
             shared.ShownBy.Add(filter);
         }
 
-        private static Shared MeshOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static Shared MeshOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
-            ulong key = KeyOf(shapes, group);
+            ulong key = KeyOf(shapes, group, plain);
             if (Cache.TryGetValue(key, out var shared) && shared.Round != null)
             {
                 return shared;
@@ -179,6 +181,12 @@ namespace BlocksBeyondTheStars.Client
                 {
                     share = Mathf.Max(share, own * Mathf.Min(part.Size.X, Mathf.Min(part.Size.Y, part.Size.Z)));
                 }
+            }
+
+            if (plain || !HeldMeshBudget.Fits(Array.ConvertAll(round, mesh => mesh.vertexCount)))
+            {
+                round = sharp; // #4912: a look of hundreds of boxes
+                share = 0f;
             }
 
             shared = new Shared { Key = key, Round = Combine(shapes, group, round), Share = share };
@@ -235,9 +243,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The shape of a merged mesh as a number: every part's place, size and form and how forms are drawn now.</summary>
-        private static ulong KeyOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static ulong KeyOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
             ulong key = 14695981039346656037UL; // FNV-1a, 64 bits
+            Mix(ref key, plain ? 1f : 0f);
             Mix(ref key, GameLook.ToolFormsMode);
             Mix(ref key, GameLook.ToolRoundShare);
             Mix(ref key, GameLook.ToolChamferShare);

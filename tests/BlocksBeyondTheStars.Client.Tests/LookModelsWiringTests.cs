@@ -18,13 +18,13 @@ public sealed class LookModelsWiringTests
     public void AHeldModel_IsOneMeshPerMaterial_AndADrillIsWholeOnEveryDevice()
     {
         string item = Read("Scripts", "HeldItem.cs");
-        Assert.Contains("HeldItemMerge.Build(holder.transform, kind, shaped);", item);
+        Assert.Contains("HeldItemMerge.Build(holder.transform, kind, shaped, own ? HeldOwnLook.Mark(holder, kind, rgb, official) : null);", item);
         Assert.Contains("HeldItemMerge.Release();", item);
 
         string merge = Read("Scripts", "HeldItemMerge.cs");
         Assert.DoesNotContain("DesktopClass", merge); // #4914: no preset and no platform shortens a model
         Assert.DoesNotContain("QualityPreset", merge);
-        Assert.Contains("kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes) : null", merge); // the bit stays apart
+        Assert.Contains("kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes, standard) : null", merge); // the bit stays apart
     }
 
     /// <summary>A change of the preset still builds the item in hand again where the suit hand round it looks different.</summary>

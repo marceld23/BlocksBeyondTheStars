@@ -9041,6 +9041,7 @@
   "ui.toollook.pasted": "Aussehen auf die Zeichenfläche eingefügt. Drück „Speichern“, um es für dieses Werkzeug zu behalten.",
   "ui.toollook.problem_empty": "Noch ist nichts gezeichnet.",
   "ui.toollook.problem_parts": "Zu viele Teile. Nutze größere Flächen in einer Farbe.",
+  "ui.toollook.not_saved": "Nicht gespeichert: zu viele kleine Teile ({0} von {1}). Im Spiel bleibt das Werkzeug, wie es war. Nimm größere Flächen in einer Farbe.",
   "ui.toollook.limit": "Du kannst höchstens {0} Werkzeugen ein eigenes Aussehen geben. Setze zuerst ein anderes auf Standard zurück.",
   "ui.toollook.rules": "Ein Aussehen ändert nur, wie das Werkzeug AUSSIEHT: Reichweite, Schaden und Tempo bleiben gleich. Gibst du das Werkzeug weiter, sieht der andere sein eigenes Aussehen dafür, nicht deins.",
   "ui.toollook.hint": "Linke Maustaste: malen · Rechte oder E: löschen · W / S: Ebene · Strg+Z: rückgängig",

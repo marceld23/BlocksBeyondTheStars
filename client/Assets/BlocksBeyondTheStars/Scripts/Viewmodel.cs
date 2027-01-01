@@ -388,7 +388,7 @@ namespace BlocksBeyondTheStars.Client
                     _evaKey = key;
                     var (k, t, bk) = HeldItem.For(Game.Content, key);
                     // Builds the holder if needed + rebuilds the mesh; a switch out there is drawn like on foot (#2778).
-                    SetHeldItem(k, t, bk, key, swap: first ? Swap.Instant : Swap.Holster);
+                    SetHeldItem(k, t, bk, key, Game.LocalToolLook(key), first ? Swap.Instant : Swap.Holster); // #4912: the own look too
                 }
 
                 ApplyVisible();

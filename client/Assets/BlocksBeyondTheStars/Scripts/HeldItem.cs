@@ -240,7 +240,9 @@ namespace BlocksBeyondTheStars.Client
 
             // #1931: every drill, gun, blade, scanner and (#2837) gadget has its own parts (the base item keeps the model its
             // kind had).
-            var model = look != null && look.Count > 0 ? look : (itemKey != null ? ModelResolver?.Invoke(BlocksBeyondTheStars.Shared.State.ItemKey.Base(itemKey)) : null);
+            bool own = look != null && look.Count > 0;
+            var official = itemKey != null ? ModelResolver?.Invoke(BlocksBeyondTheStars.Shared.State.ItemKey.Base(itemKey)) : null;
+            var model = own ? look : official;
             if (kind == Kind.Gloves)
             {
                 BuildGlove(holder.transform, tint, model, left);
@@ -252,11 +254,11 @@ namespace BlocksBeyondTheStars.Client
             var rgb = new HeldItemShapes.Rgb(tint.r, tint.g, tint.b);
             var shaped = kind == Kind.Bow
                 ? HeldItemShapes.BowParts(rgb, model)
-                : HeldItemShapes.Parts(kind.ToString(), rgb, model) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb)
+                : HeldItemShapes.Parts(kind.ToString(), rgb, model, own ? HeldItemShapes.LookParts : HeldModelPart.MaxParts) ?? HeldItemShapes.NpcToolParts(kind.ToString(), rgb)
                     ?? PeopleTools.Parts(kind.ToString(), rgb, model); // #4759: the people's own tools
             if (shaped != null)
             {
-                HeldItemMerge.Build(holder.transform, kind, shaped); // one mesh per material, a drill's bit apart
+                HeldItemMerge.Build(holder.transform, kind, shaped, own ? HeldOwnLook.Mark(holder, kind, rgb, official) : null); // one mesh per material, a drill's bit apart
                 if (kind == Kind.Bow)
                 {
                     EnergyBowString.Attach(holder, shaped);
@@ -496,9 +498,10 @@ namespace BlocksBeyondTheStars.Client
             var hand = new GameObject("Hand");
             hand.transform.SetParent(held, false);
             var tint = HandTintResolver?.Invoke() ?? DefaultGlove;
-            var boxes = HeldHands.For(tag.Grip, parts, new System.Numerics.Vector3(min.x, min.y, min.z),
-                new System.Numerics.Vector3(max.x, max.y, max.z));
-            HandBoxes(hand.transform, boxes, HandForms.CurlOf(tag.Grip, parts, HeldHands.PalmCentre(boxes), tag.HandTurn != Quaternion.identity), parts, tint, left: false);
+            var standard = HeldOwnLook.StandardOf(held); // #4912: a painted tool is held like the tool it is
+            var boxes = standard != null ? HeldHands.ForLook(tag.Grip, standard, parts)
+                : HeldHands.For(tag.Grip, parts, Num(min), Num(max));
+            HandBoxes(hand.transform, boxes, HandForms.CurlOf(tag.Grip, standard ?? parts, HeldHands.PalmCentre(boxes), tag.HandTurn != Quaternion.identity), parts, tint, left: false);
 
             var p = HeldHands.SwingPivot(boxes);
             var pivot = new Vector3(p.X, p.Y, p.Z);

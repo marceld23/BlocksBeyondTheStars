@@ -9041,6 +9041,7 @@
   "ui.toollook.pasted": "Look pasted onto the canvas. Press “Save” to keep it for this tool.",
   "ui.toollook.problem_empty": "Nothing is drawn yet.",
   "ui.toollook.problem_parts": "Too many parts. Use larger areas of one colour.",
+  "ui.toollook.not_saved": "Not saved: too many small parts ({0} of {1}). In the game the tool stays as it was. Use larger areas of one colour.",
   "ui.toollook.limit": "You can give at most {0} tools a look of your own. Set another one back to standard first.",
   "ui.toollook.rules": "A look is only how the tool LOOKS: reach, damage and speed stay the same. If you give the tool to someone else, they see their own look for it, not yours.",
   "ui.toollook.hint": "Left mouse: paint · Right mouse or E: erase · W / S: layer · Ctrl+Z: undo",

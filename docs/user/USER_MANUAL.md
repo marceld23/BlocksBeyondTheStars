@@ -7442,7 +7442,10 @@ outer hull.
   know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear) is a bit shorter
   there. One undo takes it back. The look belongs to **you**, not to the tool — everyone sees
   it in your hand from the next time you enter a world, it changes nothing about what the tool does, and a
-  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking).
+  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking) —
+  for the other players too, from the next time you enter a world. A look can have up to 256 parts; the line under the
+  colours counts them. With more than that **Save** keeps nothing and says so: use larger areas of one colour. You hold the
+  tool at its grip whatever you paint, a drill you recoloured still turns its tip, and on a spacewalk you see your look too.
 
 All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints or adds, **(X)** erases,
 **(Y)** picks a colour, the **d-pad up / down** walks layers or frames, **RB** undoes, **Start** switches

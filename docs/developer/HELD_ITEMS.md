@@ -102,7 +102,8 @@ older than a word does.
 its base 2 mm in front of the thread's. The thread turns so that it draws the chips back toward the hand while the bit spins.
 
 All of them stay inside the part's box, and everything that measures a model (the hand, the muzzle, the spinning bit) reads
-the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), and the wire format is unchanged. The
+the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), up to 256 of them where an official model has 32
+([CREATOR_SUITE.md](CREATOR_SUITE.md) §6), and the wire format is unchanged. The
 texture keeps tiling in metres as above. A formed part costs less than a rounded box (28 to 44 triangles against 300, a thread
 170 to 370). Far away a part shows its plain cube, a form the longer the more it leaves its box (`RoundLod`, LOOK.md §7;
 `HeldPartForms.LodShare`). On Potato every part stays a plain box (`GameLook.PlainFigures`, fixed for the run from the
@@ -377,8 +378,8 @@ Once a draw has brought a drill, a gun or a blade into the hand, it plays a shor
   (`ApplyVisible`). On the avatar the left arm reaches forward and across to the gun (`OffHandUpperArm`/`OffHandElbow`/
   `OffHandYaw`) and draws back a little with the pull.
 - **The moving parts** are the held model's own: `HeldSpin` (on the holder) turns the bit's boxes about the drill's
-  axis and a blade's boxes round its long axis. Only their rotations change — the grip, the hand and
-  `HeldItem.MuzzleOf` read positions, which stay. `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
+  axis and a blade's boxes round its long axis. A box on the axis keeps its position, which the grip, the hand and
+  `HeldItem.MuzzleOf` read; a painted bit's boxes beside the axis go round it (#4912). `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
   foremost box on the axis, roughly square across, plus the other square boxes on the axis at or ahead of its back face
   (a chuck, a collar, the mining beam's emitter ring). A box off the axis that reaches into that length makes it a pick
   — the wooden pickaxe is a drill by its tool kind and has no bit — and then nothing spins; since #3763 such an item is
