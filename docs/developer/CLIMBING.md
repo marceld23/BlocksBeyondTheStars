@@ -38,7 +38,8 @@ reported look), so no facing field is sent. Gloves and claws ride the presence g
 ## The movement chain
 
 `Move()` decides in this order: spectator → **running pull-up** → water → ladder → **wall** → creative flight → ground
-→ zero-g float → gravity and jetpack (or the glider, #2296: gliding at a wall while pushing towards it grabs the wall).
+→ zero-g float → gravity and jetpack (or the glider, #2296: gliding at a wall while pushing towards it grabs the wall;
+or the rocket hang glider's own step, #4919, see [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md)).
 `UpdateWallClimb` runs after water, ladder and flight are known, because all of
 them win, and before the vertical branches, which a climb replaces.
 

@@ -362,7 +362,7 @@ components, a category sidebar and blueprint state.
 - Suit page (#2288): a **paper doll** (`BuildSuitPage`) — the armour / oxygen / insulation status line, a simple figure
   drawn from holo shapes with thin lines to its slots (head, chest, legs, feet on the left; back, tank, liner on the
   right; the four module slots of #2293 in a row under it), the passive hint, and **Can be used actively**: the worn
-  lamp, jetpack, glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
+  lamp, jetpack, glider, rocket hang glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
   a tablet). The slots are `AddGridSlot` buttons, so the pad walks them by geometry. Clicking any slot opens the
   **slot picker** (#2289, `ShowSlotPicker`) and a worn piece also fills the detail pane (Take off there too).
 - Disc socket (#3354): the twelfth slot, `EquipSlot.Disc` (`equipSlot: "disc"` — the Song Discs Hearing, Calm and Light).
@@ -392,7 +392,7 @@ components, a category sidebar and blueprint state.
   shoulder pads and knee guards; the spring boots stand on a silver coil (`SpringStretch` on every jump, `SpringCompress`
   on a landing — remotes derive both from their interpolated height); the glider is a folded pack whose wings
   (`avatar_glider`, orange) unfold over 0.3 s on `SetGliding(true)` (local `PlayerController.Gliding`, remote
-  `PlayerPresence.Gliding`) and replaces the jetpack on the back; the suit battery is a pulsing cyan cell on the belt.
+  `PlayerPresence.Gliding`) and replaces the jetpack on the back; the rocket hang glider (#4919, below) is its own shape; the suit battery is a pulsing cyan cell on the belt.
   #3290–#3292: three bits per slot above the old ones (`GearLook.HeadStyle`/`ChestStyle`/`LegsStyle`, bits 16–24; 0 =
   classic, 1 guardian, 2 robber, 3 flower; the generic Helmet/Chest/Legs bit stays set) pick a set's look, drawn in
   `PlayerAvatar.GearSets.cs` instead of the classic plates of that slot: guardian = dark plates with small self-lit blue
@@ -454,3 +454,27 @@ components, a category sidebar and blueprint state.
   S 4, A/D sideways, gales drift it), reported by edge with `SendSetGliding`; a menu keeps an open wing, every place that
   cuts the jetpack folds it, a server refusal ("glider") folds it until Jump is let go. The HUD energy bar's full mark is
   `GameBootstrap.SuitEnergyMax` (150 with the battery).
+- **The rocket hang glider** (#4919, `rocket_glider`, an idea of Felix): one back item with the `thrust` **and** the `wing`
+  property. Nothing asks for the jetpack or the glider by name any more: the server asks `EquipmentSystem.WearsThrust` /
+  `WearsWing` (switching on, the Guardian train chase, taking gear off), the client `GameBootstrap.WearsThrust` /
+  `WearsWing`. No new message and no presence field: thrust and wing travel as the jetpack's and the glider's do, and
+  `PlayerController.SwitchFlight` always sends the old mode's "off" before the new one's "on".
+  - **Rule:** `Client.Core/RocketGlide.cs`, Unity-free, one `Step` per airborne frame. Jump = rocket (the jetpack's push,
+    top speed and 9 energy/s). The wing opens by itself in a **real fall** — the rocket burned 0.25 s since the last ground,
+    or the feet are 1.5 blocks under the take-off — once the fall is faster than 2.5 m/s, Jump was free for 0.35 s (or the
+    energy ran out), Crouch is free and more than 5 blocks are free below (one ray, asked only when all the rest says yes).
+    Open: 2.5 m/s sink, 10 m/s forward, 3 m/s sideways, 6 m/s² to gain or lose speed, 12 with back held, a gale drifts
+    2.5 m/s. In a real fall with air the body never falls faster than min(10, 0.9 × the world's safe landing speed), wing or
+    not. An empty tank with Jump held latches the rocket off until Jump is let go (an ion storm would otherwise switch
+    between rocket and wing every few frames). Without air only the rocket works.
+  - **World side:** `RocketFlight.cs` (air, wind, the ray, the wall loss, the first-person wing) behind the partial
+    `PlayerController.RocketFlight.cs`. Anything that carries the body — ground, water, ladder, wall, rope, seat, train, free
+    flight — calls `Rocket.Held` through `PlayerGlide.Held`.
+  - **Calculated reach** at 0.35 / 0.8 / 1 / 1.6 g: 419 / 371 / 361 / 343 blocks with 100 energy, 616 / 553 / 539 / 514
+    with the battery; `RocketGlideTests` flies them, together with the roof landing, the late Crouch and the storm.
+  - **Figure:** `PlayerAvatar.Wing.cs` (`AvatarWing` holds the wings of both gliders) draws two pods and a rolled sail when
+    folded and 16 boxes when open, hung from the back; `Client.Core/RocketWingPose.cs` holds the sizes, tilts the body from
+    12° hanging to 78° at 8 m/s (`PlayerAvatar.SwimLevel`) and puts the hands on the bar. The tilt comes from the figure's real
+    speed, so other players show it with no data of their own. The flames burn at both pods.
+  - **First person:** `FirstPersonWing.cs` shows the front edge, the bar and the left hand on it; the right hand keeps its
+    item (`Viewmodel.Wing.cs`; `LeftHandFree` is where a two-handed item says no).

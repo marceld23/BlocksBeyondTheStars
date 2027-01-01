@@ -242,6 +242,7 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   its own starts as a sibling class like `PlayerVehicleDrive` instead (#4319, guarded by the client class-state
   ratchet; see [DEVELOPER.md](DEVELOPER.md) § "Starting a new client feature as its own class"). The glider's state
   (the wing, the fall's start height, the refusal latch) is such a class, `PlayerGlide`; the steps stay in `Move()`.
+  The rocket hang glider (#4919) is `RocketFlight` beside it, with its rule in Client.Core (`RocketGlide`).
 - **Walking on where the ground has not arrived** (#4911) — `StandInGround` in Client.Core is the rule, `PlayerStandIn` its
   client side, one instance for the walk, the frame behind a menu and the speeder. There is no barrier and no full stop, by
   decision: one must be able to walk round a whole world.

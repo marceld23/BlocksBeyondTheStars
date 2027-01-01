@@ -188,7 +188,7 @@ amount.
 | `mission:board_accepted` | A job the player picked was accepted: a mission board's, a mission chain's or a stand-alone board job such as the cable run (never a story character's errand, never a pack's own bridge). Arg: the mission id. |
 | `mission:turned_in` | A mission was turned in. Arg: the mission id. |
 | `module:built` | A ship module was built. Arg: the module key. |
-| `move:airborne` | The jetpack fired, or the glider's wing opened. Arg: `jetpack` or `glider`. |
+| `move:airborne` | The jetpack fired, or the glider's wing opened; the rocket hang glider reports both the same way. Arg: `jetpack` or `glider`. |
 | `move:climbed` | The player climbed a wall (the climbing pose, rising). Amount: whole metres climbed — measured only while a step listens. |
 | `move:jump` | The player jumped or crouched on foot (at most once a second). Arg: `jump` or `crouch`. |
 | `move:walked` | The player walked on a surface. Amount: whole metres (sub-metre steps add up; jumps between reports longer than a few metres — a teleport, a respawn — never count). |
