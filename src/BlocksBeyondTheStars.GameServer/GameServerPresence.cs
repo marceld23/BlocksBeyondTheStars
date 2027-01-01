@@ -452,7 +452,7 @@ public sealed partial class GameServer
             Climbing = p.Climbing && p.InTrain.Length == 0,
             Crouching = p.Crouching && !p.Seated && !p.Climbing, // #2435: a seat or a wall wins over the squat
             Pitch = p.Pitch,                                     // #2434: where the player looks
-            Gear = GearMask(p) | (s.LampOn && WearsLamp(p) ? GearLook.LampLit : 0) | CarryBit(s) | (bed is null ? 0 : GearLook.LyingInBed), // #3234: switched on AND worn (#3339: any lamp); #3766
+            Gear = GearLook.WithShine(GearMask(p), LampShineOf(s)) | CarryBit(s) | (bed is null ? 0 : GearLook.LyingInBed), // #3234: switched on AND worn (#3339: any lamp); #3766
             Held = bed is null ? HeldItemKey(p) : string.Empty, // nobody holds a drill in bed
             FrameId = p.InTrain, // #2113: aboard a train — the wagon frame and the rider's offset in it
             LocalX = p.TrainLocalX,

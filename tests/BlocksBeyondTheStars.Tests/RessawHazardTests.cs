@@ -257,6 +257,9 @@ public sealed class RessawHazardTests : IDisposable
         p.LampOn = true;
         TickSeconds(server, p, 0.5);
         Assert.Equal(1f, NightSight(p), 3);
+        TestGear.Wear(p.State, "aquaris_light"); // #4928: light stones take over the light, not the night sight
+        TickSeconds(server, p, 30);
+        Assert.Equal(1f, NightSight(p), 3);
         TestGear.TakeOff(p.State, "ressaw_lamp");
         TickSeconds(server, p, 0.2);
         Assert.Equal(0f, NightSight(p)); // taken off: the same

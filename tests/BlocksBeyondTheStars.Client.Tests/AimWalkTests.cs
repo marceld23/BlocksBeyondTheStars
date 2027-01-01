@@ -70,6 +70,22 @@ public sealed class AimWalkTests
         Assert.Equal(place, (hit.PlaceX, hit.PlaceY, hit.PlaceZ));
     }
 
+    /// <summary>#4928: the stone drill digs 12 blocks away, a door is only taken out from 8. One that stands between keeps the
+    /// wall behind it whole; one behind the wall, or none (infinitely far), changes nothing.</summary>
+    [Theory]
+    [InlineData(4f, 9.5f, true)]
+    [InlineData(4f, 11f, false)]  // behind the wall's face
+    [InlineData(4f, float.PositiveInfinity, false)]
+    [InlineData(0f, 9.5f, false)] // the normal reach: the door itself was asked first, as ever
+    public void AFarDig_StopsAtADoorInFrontOfTheWall(float further, float door, bool stops)
+    {
+        var ray = Toward(0.5f, 1.5f, 0.5f, 20.5f, 1.5f, 0.5f, Reach + 4f);
+        Assert.True(March(new() { [(11, 1, 0)] = "stone" }, ray, out var wall)); // its face is 10.5 away
+
+        Assert.Equal(stops, DoorAim.StopsFarDig(further, door, ray, wall));
+        Assert.Equal(door <= 10.5f, DoorAim.StandsBefore(door, ray, wall));
+    }
+
     [Fact]
     public void ABlock_IsHit_AndTheCellBeforeItsFaceTakesThePlacedOne()
     {

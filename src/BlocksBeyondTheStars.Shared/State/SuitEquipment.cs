@@ -190,9 +190,15 @@ public static class SuitEquipment
     /// which pieces the key switches. Which of them throws a beam: <see cref="IsBeamLamp"/>.</summary>
     public static bool IsLamp(ItemDefinition? def) => def != null && (IsBeamLamp(def) || def.LightStones);
 
-    /// <summary>#4928: whether a lamp shines as a beam from the helmet. The light stones light all around instead. Worn together
-    /// with a beam lamp they stay dark: the beam wins.</summary>
+    /// <summary>#4928: whether a lamp shines as a beam from the helmet. The light stones light all around instead.</summary>
     public static bool IsBeamLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
+
+    /// <summary>#4928: what shines on a player whose lamp key is <paramref name="on"/>. Worn light stones win over every lamp with
+    /// a beam: everybody starts with a suit lamp on, so putting the stones on is a choice, and it has to show. Only the beam
+    /// rests then; a lamp's night sight goes on, the server keeps it running by the key alone. The one rule for the server's
+    /// mask, the own view, the other players and the gear strip.</summary>
+    public static LampShine ShineOf(bool on, bool stones, bool beamLamp)
+        => !on ? LampShine.Dark : stones ? LampShine.Stones : beamLamp ? LampShine.Beam : LampShine.Dark;
 
     /// <summary>#4917: whether a worn piece has a rocket (<see cref="ItemDefinition.Thrust"/>). Takes the keys of the worn
     /// slots and looks at nothing else, so it may be asked every frame.</summary>

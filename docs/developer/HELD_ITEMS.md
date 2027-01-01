@@ -604,7 +604,8 @@ relayed like every shot; the server sends the others to the players around itsel
 them, in the same moment). A press that hits nothing stays one relayed shot for the others, while the shooter sees all of them.
 
 **A longer reach.** `MiningRules.MineReach(tool)` and `PumpReach(tool)` are asked by the client's aim ray and by the server's
-`WithinReach`. Only mining and pumping go farther: building, doors, crates and the interact key keep `NormalReach`. It counts on
+`WithinReach`. Only mining and pumping go farther: building, doors, crates and the interact key keep `NormalReach`.
+A door farther away than that stops the drill's ray (`DoorAim.StopsFarDig`): neither the door nor the wall behind it is mined. It counts on
 foot, inside ships and stations, and on a spacewalk (`SpaceView.Eva.cs`, where the arm otherwise reaches 6). Whether an item is
 a pump is asked with `MiningRules.IsFluidPump`, never by comparing with `fluid_pump`.
 

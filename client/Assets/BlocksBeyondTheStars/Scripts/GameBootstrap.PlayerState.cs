@@ -244,6 +244,12 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4928: true while a worn lamp throws a beam, so every lamp but the light stones.</summary>
         public bool WearsBeamLamp() => _player.WearsBeamLamp(Content);
 
+        /// <summary>#4928: what shines with the lamp key <paramref name="on"/>: the worn light stones, a lamp's beam or nothing.</summary>
+        public BlocksBeyondTheStars.Shared.State.LampShine LampShine(bool on) => _player.LampShine(Content, on);
+
+        /// <summary>#4928: whether light stones are worn. They win over every other lamp.</summary>
+        public bool WearsLightStones() => _player.WearsLightStones(Content);
+
         /// <summary>#4930: true while the full Aquaris armour is worn. What it does in water:
         /// <see cref="BlocksBeyondTheStars.Shared.State.AquarisSuitRules"/>.</summary>
         public bool WearsAquarisSuit() => _player.WearsAquarisSuit(Content);

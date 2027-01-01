@@ -433,8 +433,10 @@ components, a category sidebar and blueprint state.
   slot share a code. A style a client does not know is drawn as the plain piece of the slot. There is no room left for
   another back item or another state: that takes a new layout of the 32 bits and a new protocol version.
   **Two kinds of lamp (#4928):** `SuitEquipment.IsLamp` is every worn lamp the lamp key switches, `IsBeamLamp` only those that
-  throw a beam (the suit lamp and the Ressaw lamp). Light stones (`lightStones` in the item data) are a lamp without a beam; with
-  both worn the beam wins and the stones stay dark. The own player asks `PlayerController.LightStonesOn`, others are read from
+  throw a beam (the suit lamp and the Ressaw lamp). Light stones (`lightStones` in the item data) are a lamp without a beam;
+  with both worn the **stones win** and the beam rests, because everybody starts with a suit lamp on. `SuitEquipment.ShineOf` is
+  the one rule (dark, beam or stones) and `GearLook.WithShine` writes it into the mask: while the stones shine the `Lamp` bit is
+  left out. The Ressaw lamp's night sight hangs on the lamp key alone, so it goes on beside the stones. The own player asks `PlayerController.LightStonesOn`, others are read from
   the mask with `GearLook.LightStonesLit`.
   **The Aquaris armour (#4930):** `SuitEquipment.AquarisSuitComplete` asks for all four pieces (`aquarisSuit`), and
   `AquarisSuitRules` holds what the full set does **in water only**: swimming at 0.90 of the walking speed instead of 0.62, half
@@ -456,7 +458,7 @@ components, a category sidebar and blueprint state.
   suit, and that no plate reaches into another one, a pack, the open glider, the lamp or the battery while the figure stands,
   walks, runs (with `HumanGait`'s own stride) or sits. A new gear box on the trunk or the head belongs into that test.
   **Light stones (#4929):** worn stones with `lightStones` in `data/items.json` shine on the lamp key instead of a beam
-  (`GearLook.LightStonesLit`; a worn lamp wins). `LightStones.cs` sits on the figure, own or remote: one entry in the effect
+  (`GearLook.LightStonesLit`; the stones win over a worn lamp). `LightStones.cs` sits on the figure, own or remote: one entry in the effect
   lights (`FxLights`, warm white, 14 m, on every graphics level; like all of them it shines through walls) and the stones, which
   circle the figure at 1 m, one round in twelve seconds. In first person the same stones hang still at the lower left of the
   view. Numbers and places: `Client.Core/Aquaris/LightStoneOrbit.cs`, tests: `LightStoneTests`.

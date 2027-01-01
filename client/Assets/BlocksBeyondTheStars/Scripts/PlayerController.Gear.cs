@@ -108,7 +108,7 @@ namespace BlocksBeyondTheStars.Client
                 0f, SuitEquipment.MaxClimbGrip);
             _gearWeight = BlocksBeyondTheStars.Shared.Bio.GearMods.Bonus(Game.WornKeys(), BlocksBeyondTheStars.Shared.Bio.ModStat.Weight);
 
-            int look = GearLook.Mask(HasItem);
+            int look = GearLook.Worn(GearLook.WithShine(GearLook.Mask(HasItem), Shine)); // #4928: no helmet lamp while the stones shine, as the others see it
             if (look != _gearLook)
             {
                 _gearLook = look;

@@ -287,10 +287,19 @@ public sealed class AquarisGearTests : IDisposable
         Assert.True(GearLook.LightStonesLit(mask));
         Assert.False(GearLook.Has(mask, GearLook.Lamp), "no helmet lamp, so no beam");
 
-        TestGear.Wear(alice.State, "suit_lamp"); // both worn: the suit lamp shines, the stones rest
+        TestGear.Wear(alice.State, "suit_lamp"); // both worn: the stones shine, the suit lamp rests
         mask = SeenGear(server, t, alice, bob);
-        Assert.False(GearLook.LightStonesLit(mask));
-        Assert.True(GearLook.Has(mask, GearLook.Lamp | GearLook.LampLit));
+        Assert.True(GearLook.LightStonesLit(mask));
+        Assert.False(GearLook.Has(mask, GearLook.Lamp), "both bits would draw a beam");
+
+        alice.LampOn = false; // off: the lamp is back on the helmet, dark
+        mask = SeenGear(server, t, alice, bob);
+        Assert.True(GearLook.Has(mask, GearLook.Lamp));
+        Assert.False(GearLook.Has(mask, GearLook.LampLit));
+
+        alice.LampOn = true;
+        TestGear.TakeOff(alice.State, "aquaris_light"); // without the stones the beam is as it always was
+        Assert.True(GearLook.Has(SeenGear(server, t, alice, bob), GearLook.Lamp | GearLook.LampLit));
     }
 
     private static int SeenGear(SvGameServer server, RecordingTransport t, PlayerSession who, PlayerSession by)
