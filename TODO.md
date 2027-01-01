@@ -27,6 +27,49 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🗿 Rifles, grav boots, a rocket hang glider, a real asteroid field, and the small Grand Technician who wakes up (#4907 to #4931) — ✅ 2027-01-01 (PR #PRNR), not released yet (server + Shared + Networking + Persistence + Client.Core + client + data + tests + docs; texts in 14 languages; additive fields on messages and in the world metadata; no new block, no save, protocol or terrain generation bump)
+
+Seven reports of one afternoon (Justus, Moritz, Felix) and five ideas: rifles, the technicians' ruins and a real asteroid field (Justus), grav boots (Moritz), a rocket hang glider (Felix).
+
+**Reports**
+
+- ✅ **The story goal always names a place (#4907).** A fragment here, else the settlement's board, else the nearest world of the system that has one, by name and as the flight target. Any finished settlement job brings the fragment; a world
+  that was given one keeps it.
+- ✅ **The line says the next step towards a thing (#4908):** blueprint, station material, make the station, place it on a world, own material, make it. "Forge 0/1" stands first on the card.
+- ✅ **The goal no longer jumps (#4909).** The chosen settlement is named and kept per player until a job there is done; the compass shows the goal's marker only; skipping "Better Tools" in the Journal says what it costs.
+- ✅ **A job that counts for the story says so (#4910).**
+- ✅ **No falling through the planet (#4911).** Where the ground has not arrived yet, the player walks on slowly over a held height instead of falling (no barrier, on purpose); the server sends the ground ahead first, a waited-for
+  worker no longer runs at low priority, and the rescue from rock leaves players alone whose client has no ground there yet. ⬜ Rare server ticks of 5 to 6 s remain on a simulated weak PC under full load: lack of CPU, not a lock.
+- ✅ **Own tool looks up to 256 parts (#4912),** held like the tool they replace, painted drills turn, and a removed look reaches the other players. The editor says when a look was not saved.
+- ✅ **Landing pad and sentry post say "go closer" (#4913).**
+- ✅ **Whole drills on every preset (#4914):** the three-box stand-in of Low, Potato and the browser is gone.
+- ✅ **Divers (#4915, #4916):** the fluid pump takes the fluid you aim at, also under water; with a menu open a diver keeps the depth, a climber the rung and a creative flyer the height.
+
+**Gear**
+
+- ✅ **One mask for every look (#4917):** 4-bit styles in the free combinations of the 32 bits, readable for an older client.
+- ✅ **Grav boots (#4918):** jump as high as the pull allows (at most 12 blocks), bounce after a deep fall (Crouch or the setting stops it), 95 % fall protection. New for everybody: an own jump on flat ground never hurts, and a jump on
+  the top deck of a wreck is no spacewalk any more ([GAME_FEEL.md](docs/developer/GAME_FEEL.md) §1.1).
+- ✅ **Rocket hang glider (#4919):** Jump is the rocket, letting go opens the wing, Crouch folds it.
+- ✅ **Rifles (#4920):** a frame and six rifles (scrap, gauss, laser, atom, plasma, Guardian), held with both hands, stronger and farther than their pistols, with a pause after the shot ([HELD_ITEMS.md](docs/developer/HELD_ITEMS.md) §9).
+
+**Asteroids** ([ASTEROID_FIELDS.md](docs/developer/ASTEROID_FIELDS.md))
+
+- ✅ **Big rocks are worth mining (#4921):** the hull follows the surface, they pay in parts at the crater, the breaker does 90 to a rock, and mined ore counts for missions. ⬜ The old two-pilot freeze (#2427) did not show in the new test; no
+  cause was found.
+- ✅ **One real field per system (#4922):** up to 90 rocks with room to fly between them, 60 titanium ores, whole again two hours after the last hit, off to 120 rocks in the world rules, in old worlds too. ⬜ Frame time on weak machines and
+  phones is not measured.
+
+**Aquaris** ([CIVILIZATIONS.md](docs/developer/CIVILIZATIONS.md) §8 and §9, [LORE_STRUCTURE.md](docs/developer/LORE_STRUCTURE.md) §C)
+
+- ✅ **The red fluid, a small white eye, and somebody wakes (#4923, #4924).** Six red fluid, one press of Use. Air and peace around it; one per world, kept in the world metadata. `/technician` helps to try it.
+- ✅ **Language Memory and the naming talk (#4925), a rumour that puts the world on the star map (#4926), its own counter (#4927).**
+- ✅ **Floating gear (#4928 to #4930):** light stones, Stone Ring, Stone Triangle, drill, pump stones, scanner eye and the armour, drawn as stones that float beside the player, for
+  everybody who looks. Worn light stones win over every lamp.
+- ℹ️ Only worlds started with v2026.11.18 or later have the ruins.
+
+- ⬜ **Nobody has looked at any of this in the running game yet.** All looks and flight numbers are calculated.
+
 ### 🎨 Colours that answer the mouse, a base without residents, painted Guardian machines, soft landings in wrecks (#4899, #4900, #4901, #4902, #4903, #4904) — ✅ 2027-01-01 (PR #4905, `322c542a3`), released in v2027.1.1 (server + Shared + Networking + Client.Core + client + tests + docs; texts in 14 languages; additive fields on existing messages; no save, protocol or terrain generation bump)
 
 Four reports of one evening. Justus: "I cannot pick a colour", "I want no people in my base", "I want to paint the enemies too". Moritz: "I glide down slowly in a wreck and still lose a quarter of my hearts".
