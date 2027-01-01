@@ -125,7 +125,7 @@ Handlers live in four files by place: `GameServerIncidentsFlight.cs`, `GameServe
   ([MINIGAMES_AND_WIKI.md](MINIGAMES_AND_WIKI.md)).
 - `lost_cargo` and `trader_breakdown` share a **held trader**: an ordinary `NpcTrader` with `HeldByIncident`, which
   `MoveTraders` leaves alone. Its pose id is the incident's space waypoint (`Incident.SpaceWaypointId`, carried by every
-  VEGA line of the incident; the client resolves an `npc:` pose id since #4156). The crates are ordinary floating
+  VEGA line of the incident but the thanks; the client resolves an `npc:` pose id since #4156). The crates are ordinary floating
   drops, so the tractor beam and flying through them work as always — but the incident's own drops are kept out of the
   flight's saved salvage (`FloatingDropsOf`). The hand-over (within 16 units) counts backpack and hold together.
 - `stowaway`: the species is chosen when the player **launches** (the launch body's world is the active one then) —

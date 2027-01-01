@@ -358,6 +358,46 @@ public sealed partial class NextGoalTests
         Assert.Single(transport.To<ShipAiLine>(p), l => l.SpaceWaypointId == p.CurrentLocationId);
     }
 
+    /// <summary>The client drops its target at every jump, so a pilot who comes back without having landed gets it again.</summary>
+    [Fact]
+    public void AfterJumpingThereAndBack_TheGoalBecomesTheWaypointAgain()
+    {
+        var (server, transport) = World("jump_back", c =>
+        {
+            WorldModes.Apply(c.Rules, WorldModes.Sandbox, WorldModes.Explorer); // no duty comes before a world
+            NoStory(c);
+        });
+        var p = Join(server, 1, "Ann");
+        server.PlaceBaseForTest(p, new Vector3i(300, 118, 0));
+        p.Ships[p.ActiveShipId].Modules.Add("jump_generator");
+        string home = server.Galaxy.Systems.Single(s => s.Bodies.Any(b => b.Id == p.CurrentLocationId)).Id;
+        var away = server.Galaxy.Systems.Where(s => s.Id != home && s.Bodies.Count > 0
+            && s.Bodies.FirstOrDefault(b => !string.IsNullOrEmpty(b.PlanetType)) is { Kind: CelestialKind.Planet or CelestialKind.Moon }).Take(2).ToArray();
+        p.State.LandedBodies.UnionWith(away[1].Bodies.Select(b => b.Id)); // nothing left to discover there
+
+        JumpAndSettle(server, p, away[0].Id);
+        string first = p.CurrentLocationId!;
+        Assert.Single(transport.To<ShipAiLine>(p), l => l.SpaceWaypointId == first);
+
+        JumpAndSettle(server, p, away[1].Id);
+        Assert.NotEqual(NextGoalRules.WorldKey, SettledKey(server, p));
+        JumpAndSettle(server, p, away[0].Id);
+        Assert.Equal((first, NextGoalRules.WorldKey), (p.CurrentLocationId, SettledKey(server, p)));
+        Assert.Equal(2, transport.To<ShipAiLine>(p).Count(l => l.SpaceWaypointId == first));
+    }
+
+    private static void JumpAndSettle(SvGameServer server, PlayerSession p, string systemId)
+    {
+        server.HyperjumpToSystem(Id(p), systemId);
+        Assert.True(server.InSpace(Id(p)));
+        Assert.Contains(server.Galaxy.Systems.Single(s => s.Id == systemId).Bodies, b => b.Id == p.CurrentLocationId);
+        _ = SettledKey(server, p);
+        for (int i = 0; i < 3; i++)
+        {
+            server.TickForTest(1.05);
+        }
+    }
+
     /// <summary>The dive brings the pilot into the world, the landing makes it known: until then it stays the goal.</summary>
     [Fact]
     public void AWorldToFlyTo_StaysTheGoalInItsAir_UntilTheLanding()

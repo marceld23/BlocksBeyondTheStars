@@ -375,7 +375,9 @@ with a settlement names its own. Another one takes its place at once when the pl
 (`NoteStorySettlementEntered`, 1 Hz), and in another star system that has one where the player is. From another body the
 line names its world too and sets the space waypoint (`FlightTargetFor`: a body of the player's system, never the one they are at, which
 a flight knows only as "home"). The client drops its waypoint with every world it enters or leaves, so the target goes out once per
-place: after each landing, launch and docking (`SendLeadWaypoint`; the fragment's world below likewise). The line always names the settlement (`vega.goal.settlement`); once the
+place: after each landing, launch and docking (`SendLeadWaypoint`; the fragment's world below likewise). It is a silent chip
+update: a target VEGA names out loud (a wreck, a station, a waiting trader) replaces it, a target the player picked stays
+(`ObjectiveTracker.WaypointToAdopt`, `StoryClientState.VegaWaypointId`). The line always names the settlement (`vega.goal.settlement`); once the
 chapter's job is done its own words ask for another one (`vega.goal.settlement_again`, #4910), and then a job the player already holds
 comes first, with its marker (`NextGoalSystem.HeldJobFor`).
 
@@ -533,7 +535,7 @@ lists the server holds anyway. A goal stays at least 15 s before a more importan
 once. For a guided player (#4871, `GameServerNextGoalPath.cs`) the useful blueprint and the better gear are the ones on the path: the
 blueprint that comes next, else the next thing for the first open target (make it, get a material, build the missing station,
 fit the module); the jump goals wait until the generator is on the path or its blueprint is known. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
-flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
+flight, and again after a jump in flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
 a world in every mode: **a new state needs a goal, or it fails**.
 Where a mission is handed in (`GameServerNextGoalHandIn.cs`) follows the gates of `HandleTurnInMission`: change both together.
 Goods that lie in the ship's hold do not count at a board away from the ship; the goal then says to take them along. A village
@@ -1457,7 +1459,7 @@ default) — no `Protocol.Version` bump.
 | `StoryStateMessage.RelayInsightKeys` | #2470: the relay insights this save has spoken (to a started player) — they join the VEGA log silently | empty — the log keeps what was spoken live |
 | `StoryStateMessage.NoteKeys` | #2471: the world story's non-beat narrator lines this player heard (Guardian reveal, insights, resolution line — from their once keys) — the Journal's "VEGA's notes" keep them across a rejoin | empty — the notes keep what was spoken this session |
 | `ShipAiLine.ObjectivePackId` | #2466; since #2471 also the world story's id on VEGA's own chip — the client labels the chip with the story's short name ("Training: …", "VEGA: …") instead of "Objective:" | an older client ignores it |
-| `ShipAiLine.SpaceWaypointId` | #2471: a space-flight nav target the line points at (the dock lesson's station, `nearest_station`) — the client makes it its space waypoint when it has none | ignored |
+| `ShipAiLine.SpaceWaypointId` | #2471: a space-flight nav target the line points at (the dock lesson's station, `nearest_station`) — the client makes it its space waypoint when it has none, or when the line is spoken and the one it has came from VEGA too | ignored |
 | `ShipAiLine.Choices` | #2499: the line's buttons, only to a client that announced `ClientFeatures.Choices1` (`NetworkClient.ShowsChoices`; the Unity client). Each entry is `ShipAiChoices.Encode` = `labelKey␟action␟packId[␟chapterId]` (U+001F), action `continue` (nothing sent) or a `StoryPackActions` word; the first is the primary (the continue control), the second the secondary (a deliberate click/tap/hold). A pick goes back as an ordinary `StoryPackIntent`. Used by the tutorial's first-start question and the course offers ([TUTORIAL_PACK.md](TUTORIAL_PACK.md#the-first-start-question-and-the-offer-buttons-2499)) | empty — the plain line; a `choices1`-less client never gets one |
 | `MissionResult.Outcome` / `Title` / `FreeText` | `accepted` / `completed` / `posted` and the mission's title (locale key, or display text when `FreeText`) for the toast (B24) | empty outcome — the client's toast says "Mission updated" and names the mission from its mission list |
 | `SetNpcCallsIntent.VegaHintsMuted` | the client's VEGA hints switch is off (sent at every join and from both settings screens): the server holds advisor hints (Kind 1), context tips and the bandit briefing back WITHOUT burning their once-flags (B31) | absent = hints on (today's behaviour) |

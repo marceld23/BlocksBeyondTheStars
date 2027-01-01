@@ -422,6 +422,20 @@ public sealed class JournalViewTests
         Assert.Equal("sys1-b1", ObjectiveTracker.WaypointToAdopt(null, false, "sys1-b1", "sys1-b0", "~home"));
     }
 
+    /// <summary>#4907: the story goal's world fills the waypoint after every landing and launch. VEGA's "I've set the wreck as your
+    /// flight target" must still come true, without ever taking a target the player chose.</summary>
+    [Fact]
+    public void ATargetVegaNamesOutLoud_ReplacesHerOwnSilentOne_ButNeverThePlayers()
+    {
+        Assert.Equal("wreck", ObjectiveTracker.WaypointToAdopt("sys0-b2", false, "wreck", vegaId: "sys0-b2", spoken: true));
+        Assert.Equal("wreck", ObjectiveTracker.WaypointToAdopt("~home", false, "wreck", "sys1-b0", "~home", "~home", spoken: true));
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("wreck", false, "sys0-b2", vegaId: "wreck", spoken: false)); // the chip's own update
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("their-own", false, "wreck", vegaId: "sys0-b2", spoken: true));
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("sys0-b2", false, "wreck", vegaId: null, spoken: true)); // picked by the player
+        Assert.Null(ObjectiveTracker.WaypointToAdopt(null, true, "wreck", vegaId: "sys0-b2", spoken: true)); // a free point
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("sys0-b2", false, string.Empty, vegaId: "sys0-b2", spoken: true));
+    }
+
     // ---------------- #2475: VEGA's chapter leads as tasks ----------------
 
     [Fact]
