@@ -98,10 +98,12 @@ namespace BlocksBeyondTheStars.Client
             // #3924: while swimming the line names the keys that swim up and dive instead — nothing else says that Crouch
             // dives. #4028: a double jump flies out of the water and from its surface again — not from under it.
             // #4028: on foot above the atmosphere line (or in a station's zero-g) the same slot names the keys that rise and
-            // sink — the line said "jump" up there, and nothing on screen told how to get back down.
+            // sink — the line said "jump" up there, and nothing on screen told how to get back down. #4919: so does the rocket
+            // hang glider while it flies, whose one key does three things.
             bool swimming = Game.Swimming;
             string swim = swimming ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_swim"))
-                : Game.OnFootInSpace ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_zero_g")) : null;
+                : Game.OnFootInSpace ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_zero_g"))
+                : _playerRig != null && _playerRig.RocketGliderInAir ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_rocket_glider")) : null;
             string fly = WaterTakeoff.ShowsFlyHint(Game.CanFly, swimming, Game.SwimmingAtSurface)
                 ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_fly"))
                 : null;

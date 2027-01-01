@@ -146,7 +146,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 _verticalVelocity -= _effGravity * Time.deltaTime;
                 ApplyReentryBrake();
-                if (Gliding && HasItem("glider"))
+                if (Gliding && Game != null && Game.WearsWing())
                 {
                     _verticalVelocity = PlayerGlide.Sink(_verticalVelocity, _effGravity, Time.deltaTime); // #2296: a wing open when the menu came up keeps carrying us (see the menu branch)
                     UpdateGlide(true);
@@ -490,7 +490,7 @@ namespace BlocksBeyondTheStars.Client
                         move.z += gust.z;
                     }
                 }
-                else if (InputMap.JumpHeld() && _glide.Armed(_verticalVelocity, transform.position.y) && HasItem("glider"))
+                else if (InputMap.JumpHeld() && _glide.Armed(_verticalVelocity, transform.position.y) && Game != null && Game.WearsWing())
                 {
                     // #2296: the glider — hold Jump on the way down and the wing opens, where there is air. It shares the
                     // back slot with the jetpack, so the two never meet here.

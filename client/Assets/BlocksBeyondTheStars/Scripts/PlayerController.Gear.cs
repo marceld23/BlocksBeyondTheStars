@@ -183,8 +183,8 @@ namespace BlocksBeyondTheStars.Client
         /// the avatar's plates all read this.</summary>
         private bool HasItem(string key) => Game != null && Game.Wears(key);
 
-        /// <summary>True when the player can fire the jetpack: carries one and has suit energy left.</summary>
-        private bool CanJetpack() => Game != null && Game.SuitEnergy > 0f && HasItem("jetpack");
+        /// <summary>True when the player can fire a rocket: worn gear has one (#4917) and suit energy is left.</summary>
+        private bool CanJetpack() => Game != null && Game.SuitEnergy > 0f && Game.WearsThrust();
 
         // Persistent jetpack thrust emitters (#1511), created on first use and toggled per frame.
         private ParticleSystem _jetFlameL, _jetFlameR;
@@ -203,6 +203,8 @@ namespace BlocksBeyondTheStars.Client
                     _jetFlameL = Weapons.CreateThrustFlame(transform, new Vector3(-0.2f, -0.1f, 0f), new Color(1f, 0.72f, 0.3f));
                     _jetFlameR = Weapons.CreateThrustFlame(transform, new Vector3(0.2f, -0.1f, 0f), new Color(1f, 0.55f, 0.2f));
                 }
+
+                PlaceJetFlames(); // #4919: at the rocket pods in third person
             }
 
             WeaponFx.SetThrust(_jetFlameL, active);

@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client
         // lives on its own plain overlay canvas: the HUD canvas may render through the visor camera, where a tap lands
         // wrong, and on a tablet the touch layer's full-screen look pad (sort 100) would swallow every tap below it.
         /// <summary>The worn ACTIVE gear, in the strip's order — the Suit tab's "Can be used actively" list reads it too.</summary>
-        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "jetpack", "glider", "stealth_suit" }; // #3339: the Ressaw lamp switches like the suit lamp
+        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "jetpack", "glider", "rocket_glider", "stealth_suit" }; // #3339: the Ressaw lamp switches like the suit lamp
 
         private sealed class GearCell
         {
@@ -28,7 +28,7 @@ namespace BlocksBeyondTheStars.Client
             public Image Frame;
             public RawImage Icon;
             public TMP_Text Label;
-            public Image EnergyFill; // the jetpack's and the cloak's suit energy; null on the lamp and the glider
+            public Image EnergyFill; // the jetpack's, the rocket hang glider's and the cloak's suit energy; null on the lamp and the glider
         }
 
         private const float GearCellSize = 48f, GearPitch = 58f;
@@ -217,15 +217,15 @@ namespace BlocksBeyondTheStars.Client
             icon.texture = tex != null ? tex : IconFactory.ForItem(key, BlocksBeyondTheStars.Shared.Definitions.ToolKind.None);
 
             Image energy = null;
-            if (key == "jetpack" || key == "stealth_suit")
+            if (key == "jetpack" || key == "rocket_glider" || key == "stealth_suit")
             {
                 energy = UiHolo.AddBar(frame.transform, 6f, GearCellSize - 7f, GearCellSize - 12f, 3f,
                     new Color(0.03f, 0.07f, 0.13f, 0.9f), Energy).Fill;
             }
 
-            if (key == "jetpack" || key == "glider")
+            if (key == "jetpack" || key == "glider" || key == "rocket_glider")
             {
-                // The "hold" mark: these two are no switch — they work while the jump is held.
+                // The "hold" mark: these are no switch — they work while the jump is held.
                 UiText.Add(frame.transform, 3f, 1f, GearCellSize - 6f, 12f, loc.Get("ui.hud.gear_hold"), 9, UiKit.TextCol,
                     TextAnchor.UpperLeft, FontStyle.Bold, UiText.Look.Outline);
             }
@@ -252,13 +252,15 @@ namespace BlocksBeyondTheStars.Client
                     return _playerRig != null && _playerRig.JetpackActive;
                 case "glider":
                     return _playerRig != null && _playerRig.Gliding;
+                case "rocket_glider": // #4919: its rocket burns or its wing is open
+                    return _playerRig != null && (_playerRig.JetpackActive || _playerRig.Gliding);
                 default:
                     return Game.Stealthed;
             }
         }
 
         /// <summary>The control under a strip cell: the lamp's and the cloak's key (nothing on a tablet — the cell itself is
-        /// the button there), the jump for the jetpack and the glider.</summary>
+        /// the button there), the jump for the jetpack and the gliders.</summary>
         private static string GearLabel(BlocksBeyondTheStars.Shared.Localization.Localizer loc, string key, bool touch)
         {
             switch (key)
@@ -273,7 +275,7 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        /// <summary>A tap on a strip cell (#2290): the lamp and the cloak toggle like their keys; the jetpack and the glider
+        /// <summary>A tap on a strip cell (#2290): the lamp and the cloak toggle like their keys; the jetpack and the gliders
         /// have nothing to switch, so the tap says how they are used.</summary>
         private void OnGearTapped(string key)
         {
@@ -306,7 +308,7 @@ namespace BlocksBeyondTheStars.Client
 
                     break;
                 default:
-                    Game.ShowMessage(loc.Get(key == "jetpack" ? "ui.hud.gear_jetpack_hint" : "ui.hud.gear_glider_hint")
+                    Game.ShowMessage(loc.Get(key == "jetpack" ? "ui.hud.gear_jetpack_hint" : key == "glider" ? "ui.hud.gear_glider_hint" : "ui.hud.gear_rocket_glider_hint")
                         .Replace("{key}", JumpGlyph(loc)));
                     break;
             }

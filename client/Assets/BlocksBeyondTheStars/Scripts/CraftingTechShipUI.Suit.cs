@@ -227,6 +227,7 @@ namespace BlocksBeyondTheStars.Client
             "ressaw_lamp" => L("ui.suit.active_ressaw_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)), // #3339
             "jetpack" => L("ui.suit.active_jetpack").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "glider" => L("ui.suit.active_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
+            "rocket_glider" => L("ui.suit.active_rocket_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)), // #4919
             _ => L("ui.suit.active_stealth").Replace("{key}", ActionKeyText(InputAction.ToggleStealth)),
         };
 
@@ -247,6 +248,7 @@ namespace BlocksBeyondTheStars.Client
             ["ressaw_lamp"] = "ui.equip.effect.lamp", // #3339: its night sight follows from the item data
             ["jetpack"] = "ui.equip.effect.jetpack",
             ["glider"] = "ui.equip.effect.glider",
+            ["rocket_glider"] = "ui.equip.effect.rocket_glider",
             ["stealth_suit"] = "ui.equip.effect.stealth",
             ["comm_radio"] = "ui.equip.effect.radio_planet",
             ["system_radio"] = "ui.equip.effect.radio_system",

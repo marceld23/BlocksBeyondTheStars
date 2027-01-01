@@ -113,7 +113,7 @@ public sealed class FigureJointsTests
         }
 
         Assert.InRange(lowest, -0.09f, 0f);
-        Assert.Contains("PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)\n            PlaceShoulderCaps();", Script("PlayerAvatar.cs"));
+        Assert.Contains("PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)\n            PlaceWingArms(); // #4919: … and under the open sail on its bar (PlayerAvatar.Wing.cs)\n            PlaceShoulderCaps();", Script("PlayerAvatar.cs"));
     }
 
     [Fact]
