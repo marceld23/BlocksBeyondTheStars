@@ -58,7 +58,7 @@ public sealed partial class GameServer
         {
             lead.Feasible = true;
             lead.TargetBodyId = body.Id;
-            lead.WaypointId = body.Id;
+            lead.WaypointId = FlightTargetFor(s, body.Id);
             lead.ChipArg = StarMapBodyName(s, body);
         }
 

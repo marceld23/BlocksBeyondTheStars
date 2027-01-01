@@ -61,7 +61,7 @@ public sealed partial class GameServer
         if (hyperjump && !silent)
         {
             OnAchievementHyperjump(session);        // "Jump Pilot" (#1102)
-            RecordStoryMilestone("hyperjump:first"); // the save's first jump between stars advances the arc (#1105)
+            RecordStoryMilestone("hyperjump:first", session); // the save's first jump between stars advances the arc (#1105)
             RaiseGameEvent(session, GameEventKeys.HyperjumpAny, body.SystemId); // #2465
         }
 

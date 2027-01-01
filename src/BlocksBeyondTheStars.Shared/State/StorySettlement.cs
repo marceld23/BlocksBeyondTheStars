@@ -17,5 +17,8 @@ public sealed class StorySettlement
     /// <summary>Its name as the player read it.</summary>
     public string Name { get; set; } = string.Empty;
 
-    public StorySettlement Clone() => new() { WorldId = WorldId, PlaceKey = PlaceKey, Name = Name };
+    /// <summary>A job from there was handed in since it was chosen: it keeps the goal on its own world only.</summary>
+    public bool Done { get; set; }
+
+    public StorySettlement Clone() => new() { WorldId = WorldId, PlaceKey = PlaceKey, Name = Name, Done = Done };
 }

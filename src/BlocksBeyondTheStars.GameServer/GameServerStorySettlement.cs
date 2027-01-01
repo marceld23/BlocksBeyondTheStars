@@ -19,8 +19,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item>it is the nearest one with a mission board when the goal comes up, and the line names it;</item>
 /// <item>it stays through launches, landings, scans and restarts — from another body of the system the line names its world and
 /// sets the flight target;</item>
-/// <item>it is let go when a job from its board is handed in, and another one takes its place when the player walks into it, or
-/// in another star system that has one where they are.</item>
+/// <item>once a job from its board is handed in it is done: it holds on its own world only, and the next world with a settlement
+/// names its own. Another one also takes its place when the player walks into it while the goal is on the line, or in another
+/// star system that has one where they are.</item>
 /// </list>
 /// The net fragment of a world that has none of its own (#4907) leads to the same settlement, see
 /// <c>GameServerStoryFragmentGoal.cs</c>.
@@ -43,7 +44,7 @@ public sealed partial class GameServer
                     return GoalAt(s, world, town);
                 }
             }
-            else if (InSystemOfPlayer(s, kept.WorldId) || (world is null && CanReachBody(s, kept.WorldId)))
+            else if (!kept.Done && (InSystemOfPlayer(s, kept.WorldId) || (world is null && CanReachBody(s, kept.WorldId))))
             {
                 return new SettlementGoal(kept, null);
             }
@@ -60,8 +61,12 @@ public sealed partial class GameServer
     }
 
     private SettlementGoal GoalAt(PlayerSession s, LoadedWorld world, SettlementInstance town)
-        => new(new StorySettlement { WorldId = world.LocationId, PlaceKey = PlaceKeyOn(world, town), Name = SettlementNameFor(town, s.Locale) },
-            SettlementMiddle(town));
+    {
+        string key = PlaceKeyOn(world, town);
+        bool done = s.State.StorySettlement is { Done: true } kept && kept.PlaceKey == key && kept.WorldId == world.LocationId;
+        var place = new StorySettlement { WorldId = world.LocationId, PlaceKey = key, Name = SettlementNameFor(town, s.Locale), Done = done };
+        return new SettlementGoal(place, SettlementMiddle(town));
+    }
 
     /// <summary><see cref="SettlementPlaceKey"/> for a loaded world that need not be the active one.</summary>
     private string PlaceKeyOn(LoadedWorld world, SettlementInstance town)
@@ -69,6 +74,11 @@ public sealed partial class GameServer
 
     private bool InSystemOfPlayer(PlayerSession s, string bodyId)
         => _galaxy?.FindBody(bodyId) is { } body && ResolveLocationHostBody(s.CurrentLocationId)?.SystemId == body.SystemId;
+
+    /// <summary>A body as the player's flight target, or empty when it cannot be one: a flight knows the bodies of its own system,
+    /// and the one it started from only as "home" — its id would take the client's one waypoint and lead nowhere.</summary>
+    private string FlightTargetFor(PlayerSession s, string bodyId)
+        => bodyId != s.CurrentLocationId && InSystemOfPlayer(s, bodyId) ? bodyId : string.Empty;
 
     /// <summary>The nearest settlement with a mission board on the player's world, or null when it has none (#4723: the lead asks
     /// for a job from its board).</summary>
@@ -113,7 +123,7 @@ public sealed partial class GameServer
         else
         {
             lead.TargetBodyId = goal.Place.WorldId;
-            lead.WaypointId = goal.Place.WorldId;
+            lead.WaypointId = FlightTargetFor(s, goal.Place.WorldId);
             name = _galaxy?.FindBody(goal.Place.WorldId) is { } body ? name + " (" + StarMapBodyName(s, body) + ")" : name;
         }
 
@@ -129,10 +139,11 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>1 Hz, on a world: whoever walks into another settlement with a board is sent to that one from now on.</summary>
+    /// <summary>1 Hz, on a world: whoever walks into another settlement with a board is sent to that one from now on. Only while
+    /// the line points at one — a village passed earlier is no choice.</summary>
     private void NoteStorySettlementEntered(PlayerSession s)
     {
-        if (!OwnWorldActive(s) || !OnFoot(s) || s.OtherSide || _worlds.Active is not { } world)
+        if (!s.Story.StoryLeads.SettlementShown || !OwnWorldActive(s) || !OnFoot(s) || s.OtherSide || _worlds.Active is not { } world)
         {
             return;
         }
@@ -160,12 +171,12 @@ public sealed partial class GameServer
         }
     }
 
-    /// <summary>A job was handed in: its settlement is done with, and the next goal may name another one.</summary>
+    /// <summary>A job was handed in: its settlement is done with, and another world's goal names another one.</summary>
     private static void ReleaseStorySettlement(PlayerSession s, string placeKey)
     {
-        if (placeKey.Length > 0 && s.State.StorySettlement?.PlaceKey == placeKey)
+        if (placeKey.Length > 0 && s.State.StorySettlement is { } place && place.PlaceKey == placeKey)
         {
-            s.State.StorySettlement = null;
+            place.Done = true;
             s.Story.StoryLeads.Epoch++;
         }
     }

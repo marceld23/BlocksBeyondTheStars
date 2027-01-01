@@ -275,6 +275,12 @@ namespace BlocksBeyondTheStars.Client
                     _spaceHasEvaStart = m.HasEvaStart; // #2636: …and the suit's own spot, when it fell out of a derelict
                     _spaceEvaStartPos = new Vector3(m.EvaStartX, m.EvaStartY, m.EvaStartZ);
                     _spaceEvaStartYaw = m.EvaStartYaw;
+                    if (m.Hyperjump || m.Wormhole)
+                    {
+                        SpaceWaypointId = null; // another system, and no WorldReset: the old target means nothing here
+                        SpaceWaypointPos = null;
+                    }
+
                     if (m.Hyperjump)
                     {
                         HyperjumpStarted?.Invoke(); // warp VFX as we arrive in flight in a new system

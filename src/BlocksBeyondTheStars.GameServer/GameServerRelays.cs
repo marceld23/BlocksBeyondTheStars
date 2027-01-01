@@ -202,7 +202,7 @@ public sealed partial class GameServer
         if (completed)
         {
             OnAchievementRelayCommissioned(session);  // "Relay Engineer" (#1125)
-            RecordStoryMilestone("relay:first");      // the save's first relay advances the arc
+            RecordStoryMilestone("relay:first", session);      // the save's first relay advances the arc
             RaiseGameEvent(session, GameEventKeys.RelayCommissioned, station.Id); // #2465
             foreach (var s in _sessions.Values.Where(x => x.Joined))
             {
@@ -289,7 +289,7 @@ public sealed partial class GameServer
 
         foreach (var lane in _relayLanes.Where(l => !before.Contains(l)))
         {
-            RecordStoryMilestone("relay:lane"); // the save's FIRST lane advances the arc (once-key dedupes)
+            RecordStoryMilestone("relay:lane", source); // the save's FIRST lane advances the arc (once-key dedupes)
             SpeakRelayInsightOnce("lane");
             if (source is not null)
             {

@@ -224,7 +224,7 @@ public sealed partial class GameServer
         BroadcastBasesOn(body);
         SendStarMap(session); // the player's travel-screen badge for this body lights up
         Send(session, new ServerMessage { Text = "@srv.base.founded:" + BaseNameFor(basePoint, session.Locale) });
-        RecordStoryMilestone("base:first"); // the first base of the save advances the arc (#1105)
+        RecordStoryMilestone("base:first", session); // the first base of the save advances the arc (#1105)
         RaiseGameEvent(session, GameEventKeys.BaseFounded, body); // #2465
         if (!AtmosphereBreathable)
         {
