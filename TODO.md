@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🗿 Rifles, grav boots, a rocket hang glider, a real asteroid field, and the small Grand Technician who wakes up (#4907 to #4931) — ✅ 2027-01-01 (PR #PRNR), not released yet (server + Shared + Networking + Persistence + Client.Core + client + data + tests + docs; texts in 14 languages; additive fields on messages and in the world metadata; no new block, no save, protocol or terrain generation bump)
+### 🗿 Rifles, grav boots, a rocket hang glider, a real asteroid field, and the small Grand Technician who wakes up (#4907 to #4931) — ✅ 2027-01-01 (PR #4932), not released yet (server + Shared + Networking + Persistence + Client.Core + client + data + tests + docs; texts in 14 languages; additive fields on messages and in the world metadata; no new block, no save, protocol or terrain generation bump)
 
 Seven reports of one afternoon (Justus, Moritz, Felix) and five ideas: rifles, the technicians' ruins and a real asteroid field (Justus), grav boots (Moritz), a rocket hang glider (Felix).
 
