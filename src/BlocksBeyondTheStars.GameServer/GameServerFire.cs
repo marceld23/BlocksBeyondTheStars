@@ -461,18 +461,12 @@ public sealed partial class GameServer
     }
 
     /// <summary>Hitting a flame stamps it out (#790). Fire is not mineable, so without this the swing was just
-    /// rejected and water was the only counter-play.</summary>
-    private bool TryStampOutFire(PlayerSession session, Vector3i pos, ushort block)
+    /// rejected and water was the only counter-play. <see cref="HandleMine"/> has checked the reach of the held tool.</summary>
+    private bool TryStampOutFire(Vector3i pos, ushort block)
     {
         if (_fireId == 0 || block != _fireId)
         {
             return false;
-        }
-
-        if (!WithinReach(session.State, pos))
-        {
-            Reject(session, "mine", "@out_of_reach");
-            return true;
         }
 
         Extinguish(pos);

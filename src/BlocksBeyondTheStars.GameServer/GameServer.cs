@@ -4895,7 +4895,7 @@ public sealed partial class GameServer
         // #3199: the reach next — pure arithmetic, while the block read below loads or generates the target chunk on the
         // tick thread. X and Z are free, so a far target used to cost a chunk per intent (a far air cell even a ghost-block
         // heal) before it was refused. Every path below asked for this same reach already: the doors, the fire and the torch.
-        // #4928: a tool with a longer reach mines farther; the doors, the fire and the torch below keep the normal one.
+        // #4928: a tool with a longer reach mines farther; the doors and the torch below keep the normal one.
         if (!WithinReach(session.State, pos, MiningRules.MineReach(ActiveTool(session.State))))
         {
             Reject(session, "mine", "@out_of_reach");
@@ -4951,7 +4951,7 @@ public sealed partial class GameServer
         // Hitting a flame stamps it out (#790), and swinging a torch at something flammable sets it alight
         // (#786). Both come BEFORE the protection and mineability checks: fire is not a mineable block, and a
         // torch must be able to light plants it could never mine. Ignition runs its own protection chain.
-        if (TryStampOutFire(session, pos, current.Value) || TryTorchIgnite(session, pos, current.Value))
+        if (TryStampOutFire(pos, current.Value) || TryTorchIgnite(session, pos, current.Value))
         {
             return;
         }
@@ -6746,6 +6746,7 @@ public sealed partial class GameServer
             Players = players,
             LandedBodyIds = landed.ToArray(),
             KnownSystemIds = known.ToArray(),
+            NamedSystemIds = NamedSystemIdsFor(session, systems), // #4926: a rumour told the name
             MyStationBodyIds = MyStationBodyIds(session.State.PlayerId), // bodies the player has a station orbiting
             MyBases = MyBaseList(session.State.PlayerId, session.Locale),                // bodies the player has founded a base on
             Wormholes = WormholesFor(session, hereBody?.SystemId),           // #2242: the rifts they can see, and where the known ones lead

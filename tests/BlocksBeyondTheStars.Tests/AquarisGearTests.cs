@@ -219,6 +219,25 @@ public sealed class AquarisGearTests : IDisposable
         Assert.True(server.World.GetBlock(far).IsAir, "the stone drill takes a block ten metres away");
     }
 
+    /// <summary>The client aims at a flame as far as the held drill reaches, so the server takes the hit from there too.</summary>
+    [Fact]
+    public void TheStoneDrill_StampsOutAFlame_AsFarAsItMines_AndOtherDrillsDoNot()
+    {
+        var server = Start("flame", new RecordingTransport());
+        var p = OnFoot(server, "Miner", 100.5f, 50.5f, "aquaris_drill");
+        var flame = new Vector3i(111, (int)Sky, 50);
+        server.World.SetBlock(flame, _content.GetBlock("fire")!.NumericId);
+
+        p.State.Inventory.SetSlot(5, new ItemStack("diamond_drill", 1));
+        p.State.SelectedHotbarSlot = 5;
+        server.MineBlockOnce("Miner", flame.X, flame.Y, flame.Z);
+        Assert.False(server.World.GetBlock(flame).IsAir, "every other drill keeps the normal reach");
+
+        p.State.SelectedHotbarSlot = 6;
+        server.MineBlockOnce("Miner", flame.X, flame.Y, flame.Z);
+        Assert.True(server.World.GetBlock(flame).IsAir, "the stone drill reaches a flame eleven blocks away");
+    }
+
     [Fact]
     public void ThePumpStones_DrawFromTwelveMetres_AndTheFluidPumpFromEight()
     {

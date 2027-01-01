@@ -47,6 +47,19 @@ public sealed partial class GameServer
     private string DialogNameOf(PlayerSession session, ServerNpc npc)
         => AquarisSystem.IsTechnician(npc) ? Localize(session.Locale, _aquarisSystem.NameKeyFor(session.State)) : npc.Name;
 
+    /// <summary>The name a player's client shows over its head, in the talk prompt and over the trade window: the key, in the
+    /// player's own language. A client of an older release has no text for the key of its name and would show the raw key, so it
+    /// gets the name as text beside the key of its people.</summary>
+    private void NameTechnicianFor(PlayerSession session, NetNpc net)
+    {
+        net.NameKey = _aquarisSystem.NameKeyFor(session.State);
+        if (net.NameKey == AquarisSystem.NameKey && !session.SupportsGoalSteps)
+        {
+            net.Name = Localize(session.Locale, net.NameKey);
+            net.NameKey = AquarisSystem.UnnamedKey;
+        }
+    }
+
     /// <summary>A talk with the woken Grand Technician: only the dialogs written for it (the first one whose conditions hold) —
     /// no greeting, no welcome, no wish, no memory of people, no AI wording, nothing a settler would say. Without a dialog that
     /// holds it hums.</summary>

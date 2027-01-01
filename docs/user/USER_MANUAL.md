@@ -6163,7 +6163,8 @@ controls line at the bottom leaves out the quick-bar keys.
 - Jumping to **another star system** requires a fitted **`jump_generator`** module — or a **wormhole**, if the
   system has one (§ Mysteries).
 - A star system you have **never entered** shows as **"Unknown system"** — its name is part of what you
-  discover. A fitted **`radar_array`** module decodes the beacon signals and reveals all system names.
+  discover. A fitted **`radar_array`** module decodes the beacon signals and reveals all system names. When a settler's
+  rumour names a system to you, your star map shows that name too; its worlds stay hidden until you go there.
 - **The hidden star map** (every new world): the whole galaxy is there from the start, but your star map shows only
   what you have **charted**. At first that is your home system and at least two stars near it. Systems that are not on
   your map cannot be jumped to yet. Your map grows by itself:

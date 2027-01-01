@@ -132,10 +132,12 @@ blocks (112 or 140 with Eagle Eyes, #4540); discovery, the Codex kind `civilizat
 
 **A rumour that leads there** (`placeRumours`, `TryEmitPlaceRumour`): the first line whose conditions hold, once per player, on any
 world but the home. It is told only to a player who can get there: same star system, a jump generator aboard, or a jump lane. It
-charts the system on a hidden star map (`ChartNamedPlace`) and puts the `giant` site on that player's planet map before anybody came
+charts the system on a hidden star map (`ChartNamedPlace`), puts its name on every star map (`StarMapData.NamedSystemIds`; the worlds
+stay hidden until the player enters it) and puts the `giant` site on that player's planet map before anybody came
 near it. The landing map shows it too (`LandingPadList.Signals`), from the placement record — so only once somebody has been on that
 world: before that not even the server knows where the ruin lies. A world older than `minTerrainGeneration`, or one in which the
-civilization has no home, never tells it.
+civilization has no home, never tells it; nor does one where nobody can find a ruin (`RuinsMayStand`: nothing found a place on the
+home, or the kind is switched off and nobody has been there).
 
 Admin (#3654, GameServerAdminTeleportSites.cs): `/tp civ [n]` lists and reaches every site of the current body in stamp
 order, named like the map entry (`civilization`, `zivilisation`, `volk`, `grosstechniker`, `labyrinth`, `maze` and their
@@ -201,7 +203,7 @@ walled in, the nearest free one at all.
 
 **What clients see**, in this order, everyone on the world: `SoundFx` with the id `aquaris_wake` and the middle of the eye's
 cell, then the `BlockChanged` of that cell, then the figure in the next `NpcList` (look `aquaris`, role `settler`, an empty name
-and a name key: `civ.grosstechniker.beings`, or `npc.aquaris.name` for a player it told its name — each client gets its own).
+and a name key: `civ.grosstechniker.beings`, or `npc.aquaris.name` for a player it told its name — each client gets its own; one of an older release, without `goals2`, gets that name as text).
 
 **The record** is `WorldMetadata.AquarisAwake` (additive, save version unchanged): body, feet, when, by whom, speaks, who gave
 the memory. The figure itself is never saved: once a second the system looks at the worlds players are on and puts a missing one
