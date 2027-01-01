@@ -11,6 +11,74 @@ Versions are date-based (CalVer) `YYYY.MM.N` — year, month, release counter wi
 Each release below mirrors its [GitHub release notes](https://github.com/marceld23/BlocksBeyondTheStars/releases);
 the richer, screenshot-laden versions live there. `(#123)` references the pull request or issue.
 
+## [2027.1.1] — 2027-01-01
+
+**"What do I build now?" has an answer.** If you like, VEGA leads you along a **guided path**: one task at a time, with exactly the parts you
+need for it. She gives you blueprints on the way, and five new **projects** take you step by step to a bio lab, a ship of your own, a station,
+a teleporter and eyes for the dark. You can also paint the **Guardian's machines**, and the **Medium** graphics preset is lighter.
+
+ℹ️ **Compatibility:** nothing in your saves is converted. The **save version stays at 31**, the **network protocol at 15** and **world
+generation at 64**. Everything works in the worlds you already have, except the better-looking ships in wrecks: those need a wreck that is built
+from now on. An older game can still join a newer server, but it knows neither the guided path nor the projects until it is updated. All new
+texts are there in all 14 languages.
+
+### 🧭 The guided path (#4860–#4875, #4882)
+
+- **My path** is a new first page in *Crafting*, *Blueprints* and *Ship*. It shows your task and every part that is still missing, in the order
+  in which you make them. Below it stands gear that helps in this part of the story.
+- **Nothing is locked.** Everything else is one page away, and each card says when it comes to you by itself and how to have it sooner.
+- **The parts are on the screen too**, in a small card "You need this for". A recipe you pin yourself takes its place.
+- **VEGA gives you the blueprints the story needs next**: the titanium drill, the radar array and the jump generator. They cost no knowledge.
+  Story missions on the path wait for you, and a finished one brings a reward that helps with the next.
+- **You decide.** VEGA asks at the very first start. Later you find the switch in the Journal under "The VEGA Protocol", in old worlds too. In
+  multiplayer everybody chooses for themselves. Without an answer the path is on in an Adventure world and off in the other modes.
+
+### 🔬 VEGA's projects (#4876–#4881)
+
+- **Five new side stories in the Journal, for everybody**, with or without the guided path: *Bio research*, *A ship of your own*, *A place for
+  visitors* (your own station), *From stone to teleporter* and *Eyes for the dark*.
+- **VEGA hands you the blueprints and the difficult parts** as you go. You can leave a project and go on with it later.
+
+### 📋 Clearer menus and tasks (#4861–#4865, #4894, #4895)
+
+- **The badge on a card names what is really in the way:** blueprint missing, only at a factory terminal, materials, station out of reach or
+  backpack full. The menu remembers your page, filter and folded groups while you play.
+- **A task says what comes first:** the blueprint to research, then the first missing material, then the task itself.
+- **Mission boards are marked:** the compass leads to the nearest one in a settlement you know, and the planet map shows those within 200 m.
+- **VEGA's crafting tips name something you have a use for.** When there is nothing worth a word, she says nothing.
+- **Your ship's trade console sells nickel and neodymium ore** as well, because many first worlds have neither.
+
+### 🎨 Paint the Guardian's machines, and colours you can click (#4899, #4900, #4902)
+
+- **The Texture Editor has a new group: the Guardian's machines on the ground**, from the robot to the tank spider. You paint plates, joints,
+  edges and stripes and see the result on the machine. The eyes stay red, so you always recognise one.
+- **The colours react to the mouse now** in My Tools, in the Form Editor and in the Texture Editor. Until now only a gamepad reached some of them.
+- **My Tools can start from the standard tool**, so you can simply recolour the one you know.
+
+### 🏠 Base, ships and wrecks (#4890–#4893, #4897, #4901, #4903)
+
+- **A base without residents:** a switch at the base core sends everybody away. Switch it on again and the same people come back.
+- **Docking from inside your own ship:** in space, **K** now works while you walk about aboard. Once you are docked, it takes you over to your
+  friend's ship. A message tells you that your request went out.
+- **Jumps and slow falls no longer hurt in wrecks** with low gravity. A fall down a whole giant ship still does.
+- **The small ships in the hangars of a new carrier wreck look like those that fly**, and ships parked there or crashed on a planet have round engine
+  nozzles.
+
+### 💻 A lighter Medium preset on the desktop (#4884, #4885, #4887, #4888)
+
+- **Medium asks less of the graphics card:** outdoors about a third less time per frame on our test machine with a Radeon 780M. Shadows, detailed
+  tree crowns and grass end a little closer to you, and the background no longer goes soft. High, Low, Potato and the browser stay as they were.
+- **If Medium is still too slow, the game draws the 3D world with fewer pixels** from the next start on. Menus and texts stay sharp. It does so
+  only while it chose the preset itself and you have not touched *3D resolution*.
+
+### 🔧 Fixed
+
+- **A ship lost in space can be repaired again** after the rescue. The console in the cockpit was gone when you had taken off by hand (#4892).
+- **Blocks and doors you set on your station from outside** count for tasks that ask you to build something.
+- **When a ship cannot be built**, the game says why.
+
+Felix and Moritz are in the credits now: their reports brought two of these fixes (#4896, #4904). Thank you to everybody who sends in reports from the game!
+
 ## [2026.12.31] — 2026-12-31
 
 **You always know what to do next.** The game now shows a **next goal** at all times, tells you **where to find** what you are missing, and
@@ -14892,7 +14960,8 @@ A graphics-quality pass and a licensing/foundation cleanup.
 
 - Initial public release.
 
-[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.31...HEAD
+[Unreleased]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2027.1.1...HEAD
+[2027.1.1]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.31...v2027.1.1
 [2026.12.31]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.30...v2026.12.31
 [2026.12.30]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.29...v2026.12.30
 [2026.12.29]: https://github.com/marceld23/BlocksBeyondTheStars/compare/v2026.12.28...v2026.12.29

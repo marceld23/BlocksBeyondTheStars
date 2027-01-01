@@ -27,7 +27,7 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
-### 🎨 Colours that answer the mouse, a base without residents, painted Guardian machines, soft landings in wrecks (#4899, #4900, #4901, #4902, #4903, #4904) — ✅ 2027-01-01 (server + Shared + Networking + Client.Core + client + tests + docs; texts in 14 languages; additive fields on existing messages; no save, protocol or terrain generation bump)
+### 🎨 Colours that answer the mouse, a base without residents, painted Guardian machines, soft landings in wrecks (#4899, #4900, #4901, #4902, #4903, #4904) — ✅ 2027-01-01 (PR #4905, `322c542a3`), released in v2027.1.1 (server + Shared + Networking + Client.Core + client + tests + docs; texts in 14 languages; additive fields on existing messages; no save, protocol or terrain generation bump)
 
 Four reports of one evening. Justus: "I cannot pick a colour", "I want no people in my base", "I want to paint the enemies too". Moritz: "I glide down slowly in a wreck and still lose a quarter of my hearts".
 
@@ -43,7 +43,7 @@ Four reports of one evening. Justus: "I cannot pick a colour", "I want no people
 - ✅ **Moritz is in the credits (#4904),** in the game and in the README.
 - ⬜ Nobody has looked at it in the running game yet.
 
-### 🧭 Clear next steps: mission boards, what a task needs, docking from inside (#4894, #4895, #4896, #4897) — ✅ 2027-01-01 (server + Networking + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (405) and one additive field; no save, protocol or terrain generation bump)
+### 🧭 Clear next steps: mission boards, what a task needs, docking from inside (#4894, #4895, #4896, #4897) — ✅ 2027-01-01 (PR #4898, `f1caa362f`), released in v2027.1.1 (server + Networking + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (405) and one additive field; no save, protocol or terrain generation bump)
 
 Three reports from one evening of two players: "I cannot accept the mission", "the story says build a titanium drill, but how?", "K does nothing".
 
@@ -55,7 +55,7 @@ Three reports from one evening of two players: "I cannot accept the mission", "t
 - ✅ **Felix is in the credits (#4896),** in the game and in the README, for the report behind #4892.
 - ⬜ Nobody has looked at it in the running game yet.
 
-### 🛸 The ships in the wrecks look like those that fly (#4890, #4891, #4892) — ✅ 2026-12-31 (PR #4893; server + WorldGeneration + Client.Core + client + data + tools + tests + docs; no new texts; additive marks in the save; no save, protocol or terrain generation bump)
+### 🛸 The ships in the wrecks look like those that fly (#4890, #4891, #4892) — ✅ 2026-12-31 (PR #4893, `0f3d1d6cd`), released in v2027.1.1 (server + WorldGeneration + Client.Core + client + data + tools + tests + docs; no new texts; additive marks in the save; no save, protocol or terrain generation bump)
 
 A player asked why the giant carrier wreck still holds "old ships". How it works: [GIANT_SHIPS.md](docs/developer/GIANT_SHIPS.md) §4.2, [LOOK.md](docs/developer/LOOK.md) §28.
 
@@ -67,7 +67,7 @@ A player asked why the giant carrier wreck still holds "old ships". How it works
 - ✅ **Only in wrecks built from now on.** Wrecks that stand in a world stay as they are (marks `t2`, `trim=2`, `engines=1`).
 - ⬜ Nobody has looked at it in the running game yet.
 
-### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — ✅ 2026-12-31 (PR #4889; server + Shared + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
+### 🧭 The guided path, VEGA's projects, and a lighter Medium preset (#4860–#4882, #4884–#4888) — ✅ 2026-12-31 (PR #4889, `18c736a94`), released in v2027.1.1 (server + Shared + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (404), additive save fields; no save, protocol or terrain generation bump)
 
 Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-give-never-lock.md). How: [GUIDED_PATH.md](docs/developer/GUIDED_PATH.md).
 
@@ -98,7 +98,7 @@ Why it is built this way: [ADR 0027](docs/developer/adr/0027-guided-path-sort-gi
 - **Exposure:** none found. The service only has orjson installed through these two packages; in a run of all four text flows nothing called it.
 - **Checked:** old and new lock side by side against a stand-in LLM endpoint: the same answers from `/npc-line`, `/npc-lines`, `/mission-text` and `/mission-plan`, the same fallbacks when the
   model fails, no connection to any other host. OSV knows no advisory for any package in the new lock.
-- ⬜ Roll the new AI image onto the VPS (`deploy.yml`, service `ai`).
+- ✅ The new AI image runs on the VPS (`sha-b3490ef`, checked 2027-01-01).
 - ⬜ `meteorjson` is maintained until 2027-05-31 only: look again before then at what `langsmith` and `langgraph-sdk` use.
 - ⬜ Pillow alerts #61/#62 (`tools/ai-assets`, `tools/planet_maps`; `ImageMath`, which no tool uses): bump both locks once Pillow 13.1.0 is out (planned for 2027-01-02).
 
