@@ -168,6 +168,9 @@ public sealed partial class GameServer
         [StoryWorldPredicates.SpsTowerLitByPlayer] = SpsTowerLitByPlayer,
         [StoryWorldPredicates.HackingChipCarried] = HackingChipCarried,
         [StoryWorldPredicates.SpaceBosses] = _ => SpaceBossesAllowed,
+        // #4924: the woken Grand Technician (Aquaris/AquarisSystem.cs).
+        [StoryWorldPredicates.AquarisAwake] = _ => _aquarisSystem.AnyoneAwake,
+        [StoryWorldPredicates.AquarisSpeaks] = _ => _aquarisSystem.AnyoneSpeaks,
         [StoryWorldPredicates.EchoFreed] = _ => EchoFreedInSave,
         [StoryWorldPredicates.BetterDrillOwned] = OwnsOrOwnedBetterDrill, // #4832
         [StoryWorldPredicates.TitaniumPlateCarried] = s => CarriesItem(s, TitaniumPlateItem),

@@ -1,5 +1,22 @@
 [
   {
+    "key": "aquaris_hum",
+    "character": "aquaris",
+    "minStage": "",
+    "oncePerPlayer": false,
+    "visibleIf": "not:world:aquaris_speaks",
+    "nodes": [
+      {
+        "promptKey": "dlg.aquaris_hum.prompt",
+        "choices": [
+          { "textKey": "dlg.aquaris_hum.c_wave", "responseKey": "dlg.aquaris_hum.r_wave" },
+          { "textKey": "dlg.aquaris_hum.c_hum", "responseKey": "dlg.aquaris_hum.r_hum_back" },
+          { "textKey": "dlg.aquaris_hum.c_bye", "responseKey": "dlg.aquaris_hum.r_hum" }
+        ]
+      }
+    ]
+  },
+  {
     "key": "snd_over_folk",
     "character": "snd_over_folk",
     "minStage": "",
