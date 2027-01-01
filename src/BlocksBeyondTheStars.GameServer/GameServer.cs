@@ -6849,7 +6849,7 @@ public sealed partial class GameServer
         OnAchievementVisitSystem(session); // "System Hopper" / "Starfarer" (#1102)
         if (session.State.KnownSystems.Count > 1)
         {
-            RecordStoryMilestone(); // a new star system mapped → story milestone (P3)
+            RecordStoryMilestone(session); // a new star system mapped → story milestone (P3)
             RaiseGameEvent(session, GameEventKeys.VisitSystem, systemId); // #2465: never the spawn system
         }
 

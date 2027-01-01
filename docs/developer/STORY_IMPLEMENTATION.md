@@ -369,10 +369,13 @@ markers again. 0 comes from an older server: then every story marker is on the c
 
 **The settlement the story points at** (#4909, `GameServerStorySettlement.cs`): chosen once — the nearest one with a mission board
 when the goal comes up — and kept with the player (`PlayerState.StorySettlement`: world, place key, name). Scans, blueprints,
-launches, landings, restarts and another player's finds leave it alone. It is let go when a job from its board is handed in
-(`SettlementOfJob`: board job, bounty, police case or chain step), when the player walks into another settlement with a board
+launches, landings, restarts and another player's finds leave it alone. Once a job from its board is handed in
+(`SettlementOfJob`: board job, bounty, police case or chain step) it is `Done`: it keeps the goal on its own world, and another world
+with a settlement names its own. Another one takes its place at once when the player walks into it while the line points at a settlement
 (`NoteStorySettlementEntered`, 1 Hz), and in another star system that has one where the player is. From another body the
-line names its world too and sets the space waypoint. The line always names the settlement (`vega.goal.settlement`); once the
+line names its world too and sets the space waypoint (`FlightTargetFor`: a body of the player's system, never the one they are at, which
+a flight knows only as "home"). The client drops its waypoint with every world it enters or leaves, so the target goes out once per
+place: after each landing, launch and docking (`SendLeadWaypoint`; the fragment's world below likewise). The line always names the settlement (`vega.goal.settlement`); once the
 chapter's job is done its own words ask for another one (`vega.goal.settlement_again`, #4910), and then a job the player already holds
 comes first, with its marker (`NextGoalSystem.HeldJobFor`).
 
@@ -391,7 +394,8 @@ own: the roll is drawn in the same order, and the gift counts only where it says
 
 **The crew moved on** (#4909, `GameServerStoryCrew.cs`): one player's deed can open the next chapter for everybody and close the
 others' mission. The others get one toast in their language (`srv.story.crew_moved_on`) that says who it was; the one who did it has
-the chapter's own scene.
+the chapter's own scene. A deed that is worth a milestone hands its player to `RecordStoryMilestone`: the arc moves before the deed's
+game event is raised.
 
 **Fragment signals** (#4723, `RevealFragmentSignals` in `GameServerNetFragments.cs`): the 1 Hz story pass marks every
 unread fragment on the player's world once their story track has started, while the story is not won — whatever the chip
@@ -485,7 +489,7 @@ next goal:
 1. `vega.goal.blueprint` while a blueprint is missing;
 2. the station, when the ship has no module for it and the player never had the block: its materials one by one (`path_get`, with their own
    have / need), then `path_make` for the station. A station that needs another one first (a forge a workbench) is looked at the same way, at
-   most three deep;
+   most three deep. Without any workshop (a self-built ship has none, and a workbench is made at one) the step keeps its own text;
 3. `path_place` while the station is in the bag ("place this on a world and stand next to it"), `mission_from_hold` while it lies in the ship;
 4. the materials of the thing itself (`path_get`, `mission_from_hold`);
 5. `path_place` while the station stands somewhere else, then `craft` beside it. At the hand, the workshop and the shipyard the step's own

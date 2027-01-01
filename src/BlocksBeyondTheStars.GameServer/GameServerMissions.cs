@@ -451,7 +451,7 @@ public sealed partial class GameServer
         // #2475 (E21): a teaching chain (the Crystal workshop) is not story progress — the chapter-lead bonus balances it.
         if (def.CountsForStory)
         {
-            RecordStoryMilestone();   // settlement helped (mission completed) → story milestone (P3)
+            RecordStoryMilestone(session); // settlement helped (mission completed) → story milestone (P3)
         }
 
         if (def.CountsForStory || settlement.Length > 0) // #4907: a settlement's job of any kind has a fragment to tell of

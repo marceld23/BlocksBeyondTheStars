@@ -160,7 +160,7 @@ public sealed partial class GameServer : IContainerHost
 
     void IContainerHost.TryRevealLoreText(PlayerSession session, string site) => TryRevealLoreText(session, site);
 
-    void IContainerHost.RecordStoryMilestone(string onceKey) => RecordStoryMilestone(onceKey);
+    void IContainerHost.RecordStoryMilestone(string onceKey, PlayerSession actor) => RecordStoryMilestone(onceKey, actor);
 
     void IContainerHost.SendDropPackets(PlayerSession session) => SendDropPackets(session);
 

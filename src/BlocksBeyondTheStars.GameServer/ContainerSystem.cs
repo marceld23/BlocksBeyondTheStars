@@ -38,7 +38,7 @@ internal interface IContainerHost : IServerHost
 
     void TryRevealLoreText(PlayerSession session, string site);
 
-    void RecordStoryMilestone(string onceKey);
+    void RecordStoryMilestone(string onceKey, PlayerSession actor);
 
     // The ground drop packets travel with the container list (GameServerDropPackets.cs)
     void SendDropPackets(PlayerSession session);
@@ -227,7 +227,7 @@ internal sealed class ContainerSystem
 
             if (site == "vault")
             {
-                _host.RecordStoryMilestone("vault:first"); // the save's first opened vault advances the arc (#1155)
+                _host.RecordStoryMilestone("vault:first", session); // the save's first opened vault advances the arc (#1155)
             }
         }
 

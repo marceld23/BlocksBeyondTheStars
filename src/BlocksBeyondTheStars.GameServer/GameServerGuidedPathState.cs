@@ -152,7 +152,8 @@ public sealed partial class GameServer
 
         state.StationsTold = true; // #4908
         state.Stations = GatedStations
-            .Where(x => StationBlockFor(x) is { } block && CounterOf(s.State, AchievementCounters.Craft(block)) > 0)
+            .Where(x => (StationBlockFor(x) is { } block && CounterOf(s.State, AchievementCounters.Craft(block)) > 0)
+                        || (StationModuleFor(x) is { } module && ShipOf(s).HasModule(module)))
             .Select(static x => x.ToString().ToLowerInvariant()).ToArray();
     }
 

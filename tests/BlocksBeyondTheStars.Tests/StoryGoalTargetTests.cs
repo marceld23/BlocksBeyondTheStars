@@ -12,6 +12,8 @@ using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Localization;
 using BlocksBeyondTheStars.Shared.Missions;
 using BlocksBeyondTheStars.Shared.Story;
+using BlocksBeyondTheStars.Shared.World;
+using BlocksBeyondTheStars.WorldGeneration;
 using Xunit;
 using SvGameServer = BlocksBeyondTheStars.GameServer.GameServer;
 
@@ -289,6 +291,177 @@ public sealed class StoryGoalTargetTests
         Assert.Equal((Settlement, "Farther"), Line(v));
     }
 
+    /// <summary>The flight targets the client was given since the last look. It forgets its one at every world it enters or leaves.</summary>
+    private static string[] Targets(GuidedStoryWorld w, PlayerSession p)
+    {
+        Seconds(w, 4);
+        var ids = w.Transport.To<ShipAiLine>(p).Where(l => l.SpaceWaypointId.Length > 0).Select(l => l.SpaceWaypointId).ToArray();
+        w.Transport.Sent.Clear();
+        return ids;
+    }
+
+    private static void Launch(GuidedStoryWorld w, PlayerSession p)
+    {
+        p.State.AboardShip = true;
+        w.Server.EnterSpace(Ann);
+        Assert.True(w.Server.InSpace(Ann));
+    }
+
+    private static string AnotherPlanet(GuidedStoryWorld w, string from)
+    {
+        var here = w.Server.Galaxy.FindBody(from)!;
+        return w.Server.Galaxy.Systems.Single(s => s.Id == here.SystemId).Bodies
+            .First(b => b.Id != from && b.Kind is CelestialKind.Planet or CelestialKind.Moon && b.Id != from && !string.IsNullOrEmpty(b.PlanetType)).Id;
+    }
+
+    /// <summary>The client has one flight target and drops it at every landing, launch and docking: from every other body of the
+    /// system the settlement's world has to be it again, and never the body right below, which a flight does not know by its id.</summary>
+    [Fact]
+    public void TheSettlementsWorld_IsTheFlightTarget_AfterEveryLandingLaunchAndDocking_ButNotFromItself()
+    {
+        using var w = new GuidedStoryWorld(c =>
+        {
+            Plain(c);
+            c.World.SpaceStations = Frequency.Frequent;
+        });
+        var p = Arrive(w, 1, Ann);
+        string home = p.CurrentLocationId!, other = AnotherPlanet(w, home);
+        AddVillage(w, p, "Nearby", 60);
+        FragmentFound(p);
+        Seconds(w, 2);
+        Assert.Equal((Settlement, "Nearby"), Line(w));
+
+        w.Transport.Sent.Clear();
+        Launch(w, p);
+        Assert.Empty(Targets(w, p));
+        Assert.StartsWith("Nearby (", Line(w).Arg, StringComparison.Ordinal);
+
+        w.Server.Travel(Ann, other); // the normal way: from home to another planet …
+        Assert.Equal(new[] { home }, Targets(w, p));
+        Launch(w, p); // … and up again
+        Assert.Equal(new[] { home }, Targets(w, p));
+        Assert.Empty(Targets(w, p)); // once per place
+
+        var station = w.Server.SpaceEntitiesFor(Ann).First(e => e.Kind == CombatEntityKind.SpaceStation);
+        w.Server.ShipMove(Ann, station.Position.X, station.Position.Y, station.Position.Z - 8f);
+        w.Server.BoardStation(Ann, station.Id);
+        Assert.True(w.Server.InStation(Ann));
+        Assert.All(Targets(w, p), id => Assert.Equal(home, id));
+        w.Server.LeaveStation(Ann);
+        Assert.True(w.Server.InSpace(Ann));
+        Assert.Equal(new[] { home }, Targets(w, p));
+
+        p.Ships[p.ActiveShipId].Modules.Add("jump_generator"); // and a flight in another system does not know it at all
+        string system = w.Server.Galaxy.FindBody(home)!.SystemId;
+        w.Server.HyperjumpToSystem(Ann, w.Server.Galaxy.Systems.First(s => s.Id != system && s.Bodies.Count > 0).Id);
+        Assert.NotEqual(system, w.Server.Galaxy.FindBody(p.CurrentLocationId!)!.SystemId);
+        Assert.DoesNotContain(home, Targets(w, p));
+    }
+
+    [Fact]
+    public void TheFragmentsWorld_IsTheFlightTargetAgainAfterTheLaunch_ButNotFromItself()
+    {
+        using var w = WithoutAFragment();
+        var p = Arrive(w, 1, Ann);
+        string body = w.Server.CurrentLeadForTest(p)!.WaypointId;
+        Assert.Contains(body, Targets(w, p));
+        Launch(w, p);
+        Assert.Equal(new[] { body }, Targets(w, p));
+        w.Server.Travel(Ann, body);
+        Seconds(w, 2);
+        Launch(w, p);
+        Assert.DoesNotContain(body, Targets(w, p));
+    }
+
+    /// <summary>A job done at home used to hold the goal at home, past the villages of every other world.</summary>
+    [Fact]
+    public void AfterAJobThere_TheGoalStaysOnItsWorld_ButAnotherWorldNamesItsOwnSettlement()
+    {
+        using var w = new GuidedStoryWorld(Plain);
+        var p = Arrive(w, 1, Ann);
+        string other = AnotherPlanet(w, p.CurrentLocationId!);
+        AddVillage(w, p, "Testvale", 60);
+        FragmentFound(p);
+        PickUpAll(w);
+        Seconds(w, 2);
+        HandIn(w, p, "Testvale", Hold(w, p, "Testvale", "_0"));
+        p.Story.StoryLeads.Epoch++;
+        Seconds(w, 2);
+        Assert.Equal((SettlementAgain, "Testvale"), Line(w));
+        Assert.True(p.State.StorySettlement!.Done);
+
+        w.Server.Travel(Ann, other);
+        w.Settle(p);
+        p.State.AboardShip = false;
+        PickUpAll(w);
+        AddVillage(w, p, "Farvale", 60);
+        p.Story.StoryLeads.Epoch++;
+        Seconds(w, 2);
+        Assert.Equal((SettlementAgain, "Farvale"), Line(w));
+        Assert.Equal((other, false), (p.State.StorySettlement!.WorldId, p.State.StorySettlement.Done));
+    }
+
+    [Fact]
+    public void AVillagePassedBeforeTheGoalIsOnTheLine_IsNotChosen()
+    {
+        using var w = new GuidedStoryWorld(Plain);
+        var p = Arrive(w, 1, Ann);
+        var start = p.State.Position;
+        AddVillage(w, p, "Nearby", 60);
+        AddVillage(w, p, "Farther", -260);
+        p.State.Position = BoardOf(w, "Farther"); // the line still asks for the fragment here
+        Seconds(w, 2);
+        Assert.NotEqual(Settlement, Line(w).Key);
+        Assert.Null(p.State.StorySettlement);
+        p.State.Position = start;
+        FragmentFound(p);
+        Seconds(w, 2);
+        Assert.Equal((Settlement, "Nearby"), Line(w));
+    }
+
+    /// <summary>The jump is booked before its game event is raised: who jumped has to be known by then. The save's first jump is
+    /// worth a point and the new system another one; each of them may be the one that turns the chapter.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void WhoJumpsIntoTheNextChapter_IsNamedToTheOthers(int pointsMissing)
+    {
+        int points = 0;
+        using (var count = new GuidedStoryWorld(Plain))
+        {
+            var (_, looker) = Crew(count);
+            string first = count.Server.TrackChapterIdForTest(looker);
+            for (; count.Server.TrackChapterIdForTest(looker) == first; points++)
+            {
+                Assert.True(points < 400);
+                count.Server.RecordStoryMilestoneForTest();
+            }
+        }
+
+        using var w = new GuidedStoryWorld(Plain);
+        var (ann, ben) = Crew(w);
+        string before = w.Server.TrackChapterIdForTest(ben);
+        for (int i = pointsMissing; i < points; i++)
+        {
+            w.Server.RecordStoryMilestoneForTest();
+        }
+
+        Assert.Equal(before, w.Server.TrackChapterIdForTest(ben));
+        ann.Ships[ann.ActiveShipId].Modules.Add("jump_generator");
+        Launch(w, ann);
+        string system = w.Server.Galaxy.FindBody(ann.CurrentLocationId!)!.SystemId;
+        w.Server.AdvanceUptimeForTest(1.0);
+        w.Server.HyperjumpToSystem(Ann, w.Server.Galaxy.Systems.First(s => s.Id != system && s.Bodies.Count > 0 && !ann.State.KnownSystems.Contains(s.Id)).Id);
+        Assert.NotEqual(before, w.Server.TrackChapterIdForTest(ben));
+        Assert.StartsWith("Ann ", Assert.Single(MovedOn(w, ben)), StringComparison.Ordinal);
+        Assert.Empty(MovedOn(w, ann));
+    }
+
+    private static (PlayerSession Ann, PlayerSession Ben) Crew(GuidedStoryWorld w) => (Arrive(w, 1, Ann), Arrive(w, 2, Ben));
+
+    private static string[] MovedOn(GuidedStoryWorld w, PlayerSession p)
+        => w.Transport.TextsTo(p).Where(t => t.Contains("moved VEGA's story on", StringComparison.Ordinal)).ToArray();
+
     [Fact]
     public void ACrewThatMovesTheStoryOn_IsNamedOnce_ToTheOthersOnly()
     {
@@ -305,9 +478,8 @@ public sealed class StoryGoalTargetTests
 
         Seconds(w, 5);
         Assert.NotEqual(before, w.Server.TrackChapterIdForTest(ben));
-        string[] Told(PlayerSession p) => w.Transport.TextsTo(p).Where(t => t.Contains("moved VEGA's story on", StringComparison.Ordinal)).ToArray();
-        Assert.StartsWith("Ann ", Assert.Single(Told(ben)), StringComparison.Ordinal);
-        Assert.Empty(Told(ann));
+        Assert.StartsWith("Ann ", Assert.Single(MovedOn(w, ben)), StringComparison.Ordinal);
+        Assert.Empty(MovedOn(w, ann));
     }
 
     [Fact]

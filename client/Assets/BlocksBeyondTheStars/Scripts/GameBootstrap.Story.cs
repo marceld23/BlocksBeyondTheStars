@@ -139,7 +139,8 @@ namespace BlocksBeyondTheStars.Client
                 _story.OnShipAiLine(m, Content); // the beat list, the VEGA log and the Story badge
 
                 // #2471 (B6.4): the dock lesson's help sets the station as the flight target — unless the player set one.
-                if (ObjectiveTracker.WaypointToAdopt(SpaceWaypointId, SpaceWaypointPos.HasValue, m.SpaceWaypointId) is { } waypoint)
+                if (ObjectiveTracker.WaypointToAdopt(SpaceWaypointId, SpaceWaypointPos.HasValue, m.SpaceWaypointId,
+                    StarMap?.ActiveLocationId, SpaceView.HomeWaypointId) is { } waypoint)
                 {
                     SpaceWaypointId = waypoint;
                 }

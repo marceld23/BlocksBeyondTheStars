@@ -119,10 +119,7 @@ internal sealed partial class AquarisSystem
         session.State.UnlockedBlueprints.Remove(MemoryItem); // its picture of the plan is part of the first talk
         _host.SaveAquaris(session);
         DropFigures();
-        foreach (var s in new List<PlayerSession>(_host.JoinedInActiveWorld()))
-        {
-            _host.SendPlanetPois(s);
-        }
+        SendMarks(toAll: true); // the administrator has forgotten it by now
 
         _host.CheatLog(session.State, "let the Grand Technicians sleep again");
         Say(session, "srv.technician.reset");

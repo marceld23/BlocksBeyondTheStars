@@ -418,6 +418,8 @@ public sealed class JournalViewTests
         Assert.Null(ObjectiveTracker.WaypointToAdopt("their-own", false, "sys0-st-local"));
         Assert.Null(ObjectiveTracker.WaypointToAdopt(null, true, "sys0-st-local")); // a free point of their own
         Assert.Null(ObjectiveTracker.WaypointToAdopt(null, false, string.Empty));
+        Assert.Equal("~home", ObjectiveTracker.WaypointToAdopt(null, false, "sys1-b0", "sys1-b0", "~home")); // right below after a jump
+        Assert.Equal("sys1-b1", ObjectiveTracker.WaypointToAdopt(null, false, "sys1-b1", "sys1-b0", "~home"));
     }
 
     // ---------------- #2475: VEGA's chapter leads as tasks ----------------

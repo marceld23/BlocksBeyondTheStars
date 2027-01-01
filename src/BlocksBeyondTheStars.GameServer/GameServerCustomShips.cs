@@ -882,7 +882,7 @@ public sealed partial class GameServer
         SendShipCombatStatus(session);
         Send(session, new ServerMessage { Text = "@srv.ship.commissioned" });
         OnAchievementShipCommissioned(session); // "Shipwright" (#1102)
-        RecordStoryMilestone("ship:first");     // the first self-built ship of the save advances the arc (#1105)
+        RecordStoryMilestone("ship:first", session);     // the first self-built ship of the save advances the arc (#1105)
         RaiseGameEvent(session, GameEventKeys.ShipCommissioned, uc.Id); // #2465
         _log.Info($"Self-built ship '{uc.Id}' of {p.Name} commissioned ({s.Cells.Count} cells).");
     }

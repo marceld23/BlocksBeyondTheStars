@@ -128,6 +128,15 @@ internal sealed class StoryLeadCache
     /// <summary>The lead the last marker went up for (<see cref="ResolvedStoryLead.Identity"/>).</summary>
     public string MarkedFor { get; set; } = string.Empty;
 
+    /// <summary>#4909: the flight target the client was given at <see cref="WaypointPlace"/>, empty = none.</summary>
+    public string WaypointFor { get; set; } = string.Empty;
+
+    /// <summary>#4909: where the player was then: in flight or not, and at which body or station.</summary>
+    public (bool InSpace, string Location) WaypointPlace { get; set; }
+
+    /// <summary>#4909: the line points at a settlement, so walking into another one chooses that one.</summary>
+    public bool SettlementShown { get; set; }
+
     /// <summary>#2742: the body the lead's ground marker stands on — empty while there is none. The marker is a persistent
     /// private story marker (no 30-second ping any more): it stays until the lead is followed or the current lead changes.</summary>
     public string MarkerLocationId { get; set; } = string.Empty;
@@ -851,39 +860,56 @@ public sealed partial class GameServer
         }
 
         KeepStorySettlement(s, lead); // #4909
+        cache.SettlementShown = lead?.Settlement is not null;
         TellFragmentWorld(s, lead); // #4907
-        if (identity == cache.MarkedFor)
+        if (identity != cache.MarkedFor)
+        {
+            cache.MarkedFor = identity;
+            cache.WaypointFor = string.Empty;
+            PlaceLeadMarker(s, cache, lead);
+        }
+
+        SendLeadWaypoint(s, cache, lead);
+    }
+
+    /// <summary>The ground marker of a new current lead; the old one goes.</summary>
+    private void PlaceLeadMarker(PlayerSession s, StoryLeadCache cache, ResolvedStoryLead? lead)
+    {
+        bool changed = cache.ClearMarker();
+        if (s.SupportsPacks // an older client shows no lead on its chip — a marker without one would puzzle
+            && lead?.GroundTarget is { } at && !InSpace(s.State.PlayerId) && s.CurrentLocationId is { Length: > 0 } loc)
+        {
+            (cache.MarkerLocationId, cache.MarkerAt) = (loc, at);
+            (cache.MarkerKey, cache.MarkerArg) = (lead.ObjKey, lead.ChipArg);
+            cache.MarkerFor = cache.MarkedFor;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            SendMarkers(s);
+        }
+    }
+
+    /// <summary>The flight target of the current lead, once per lead and place (#4909). The client drops its waypoint with every
+    /// world it enters or leaves, so after a landing, a launch or a visit to a station it goes out again.</summary>
+    private void SendLeadWaypoint(PlayerSession s, StoryLeadCache cache, ResolvedStoryLead? lead)
+    {
+        var place = (InSpace: InSpace(s.State.PlayerId), s.CurrentLocationId ?? string.Empty);
+        if (place != cache.WaypointPlace)
+        {
+            cache.WaypointPlace = place;
+            cache.WaypointFor = string.Empty;
+        }
+
+        if (lead is not { WaypointId.Length: > 0 } || lead.WaypointId == cache.WaypointFor || !s.SupportsPacks || s.Vega.VegaHintsMuted
+            || (lead.GroundTarget is not null && !place.InSpace)) // its marker stands here
         {
             return;
         }
 
-        cache.MarkedFor = identity;
-        bool hadMarker = cache.ClearMarker(); // a new lead (or none): the old marker goes
-        if (lead is not null && s.SupportsPacks) // an older client shows no lead on its chip — a marker without one would puzzle
-        {
-            if (lead.GroundTarget is { } at && !InSpace(s.State.PlayerId))
-            {
-                if (s.CurrentLocationId is { Length: > 0 } loc)
-                {
-                    cache.MarkerLocationId = loc;
-                    cache.MarkerAt = at;
-                    cache.MarkerKey = lead.ObjKey;
-                    cache.MarkerArg = lead.ChipArg;
-                    cache.MarkerFor = identity;
-                    SendMarkers(s);
-                    return;
-                }
-            }
-            else if (lead.WaypointId.Length > 0 && !s.Vega.VegaHintsMuted)
-            {
-                SendVegaWithObjective(s, new ShipAiLine { Kind = 0, SpaceWaypointId = lead.WaypointId }); // a chip update with the target
-            }
-        }
-
-        if (hadMarker)
-        {
-            SendMarkers(s);
-        }
+        cache.WaypointFor = lead.WaypointId;
+        SendVegaWithObjective(s, new ShipAiLine { Kind = 0, SpaceWaypointId = lead.WaypointId }); // a chip update with the target
     }
 
     // ---------------------------------------------------------------------------------------------

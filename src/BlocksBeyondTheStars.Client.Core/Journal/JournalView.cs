@@ -693,9 +693,11 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The space waypoint a VEGA line suggests (<see cref="ShipAiLine.SpaceWaypointId"/>, the dock lesson's station)
-        /// — taken only when the player has none of their own (neither a target nor a free point).</summary>
-        public static string? WaypointToAdopt(string? currentId, bool hasFreePoint, string? suggested)
-            => !string.IsNullOrEmpty(suggested) && string.IsNullOrEmpty(currentId) && !hasFreePoint ? suggested : null;
+        /// — taken only when the player has none of their own (neither a target nor a free point). The body the flight started at
+        /// or jumped to (<paramref name="launchBody"/>) has no id of its own in the flight: it becomes <paramref name="homeId"/>.</summary>
+        public static string? WaypointToAdopt(string? currentId, bool hasFreePoint, string? suggested, string? launchBody = null, string? homeId = null)
+            => string.IsNullOrEmpty(suggested) || !string.IsNullOrEmpty(currentId) || hasFreePoint ? null
+                : homeId is not null && suggested == launchBody ? homeId : suggested;
     }
 
     /// <summary>The Character tab's "Tutorial &amp; courses: on / off" switch (#2471, synthesis §5.8 "Einstellungen"; named so since

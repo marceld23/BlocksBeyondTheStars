@@ -636,6 +636,40 @@ public sealed class AquarisTests : IDisposable
         Assert.Contains(t.To<ActionRejected>(admin), r => r.Reason == "@srv.technician.unknown");
     }
 
+    /// <summary>An administrator calls it to another world: who stays behind has to lose the mark of a place where nobody is.</summary>
+    [Fact]
+    public void CalledToAnotherWorld_ItsMarkGoesFromTheMapOfThoseWhoStay()
+    {
+        var server = Sea("call_away", out var t);
+        var (eye, ada, record) = Awake(server, t);
+        var bea = Diver(server, "Bea", eye, east: 300f); // never met it, and nobody told them
+        string home = record.LocationId;
+        var admin = Diver(server, "Admin", eye);
+        admin.State.Role = PlayerRole.WorldAdmin;
+        void Call() => server.HandleForTest(admin, new AdminCommandIntent { Command = "technician", StringArg = "move" });
+        Call();
+        string mark = _content.CreateLocalizer(GameLocale.English).Get("ui.map.technician_awake"); // the ruin itself is on the map too
+        bool Marked(PlanetPoiList map) => Array.Exists(map.Pois, x => x.Type == SvGameServer.CivilizationMapType && x.Name == mark);
+        Assert.True(Marked(t.To<PlanetPoiList>(ada).Last()));
+
+        server.Travel("Admin", server.Galaxy.Systems.Single(s => s.Id == server.Galaxy.FindBody(home)!.SystemId).Bodies
+            .First(b => b.Id != home && !string.IsNullOrEmpty(b.PlanetType)).Id);
+        admin.State.AboardShip = false;
+        Assert.NotEqual(home, admin.CurrentLocationId);
+        for (int i = 0; i < 8; i++)
+        {
+            server.Tick(0.5); // everything else that sends the map has done so
+        }
+
+        Call();
+        Assert.Equal(admin.CurrentLocationId, Assert.Single(server.Metadata.AquarisAwake).LocationId);
+        t.Sent.Clear();
+        server.Tick(0.25);
+        server.Tick(0.25);
+        Assert.False(Marked(Assert.Single(t.To<PlanetPoiList>(ada))));
+        Assert.Empty(t.To<PlanetPoiList>(bea));
+    }
+
     // ---------------------------------------------------------------- the real ruin
 
     /// <summary>The shipped people with their giant dwelling only, at home on the start world.</summary>

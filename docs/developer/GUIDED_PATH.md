@@ -123,7 +123,7 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
 | `Helpful`, `Earlier` | gear of this and of earlier sections as `research:` words |
 | `OpenThemes`, `QuestsThrough` | the themes that are open, the projects that are behind the player |
 | `HoldTold`, `Hold` | outside the ship: what lies in its hold, because the path counts it and the inventory message shows it only aboard (`PathHold`) |
-| `StationsTold`, `Stations` | the crafting stations the player made once ("refinery"), so the card on the screen does not ask for a second one (#4908) |
+| `StationsTold`, `Stations` | the crafting stations the player made once or has as a ship module ("refinery"), so the card on the screen does not ask for a second one (#4908) |
 
 ## What the client shows
 
@@ -136,7 +136,8 @@ out the parts, because it knows the inventory. Sent when it changes, at most onc
 - **On the screen** the parts of the current target are pinned while the player has pinned nothing (`PinTargets` decides, `HudPinnedRecipe` draws).
   Off with VEGA's hints or with the Journal button "Parts on the screen" (`ClientSettings.PathPartsOnHud`, nothing is sent). A target behind an
   unknown blueprint is shown as that blueprint first. A station the plan needs and the player never had is a part too ("Forge 0/1", on top);
-  one they carry or made before is named only when everything else is there ("This recipe needs a Forge in reach") (#4908).
+  one they carry, made before or have as a ship module is named only when everything else is there ("Needs a Forge nearby — or your ship's
+  Refinery module while you're aboard", `CraftStationText.NeedStation`) (#4908).
 - **Toasts** for blueprints that are not on the path yet stay silent; the menu shows them as before (`GuidedMenu.Announces`). The dot on a tab
   lights only for a blueprint that a running step needs (`GuidedMenu.Asks`).
 

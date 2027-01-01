@@ -270,8 +270,9 @@ public sealed partial class GameServer
 
     /// <summary>Records a repeatable story milestone: a star system newly mapped, a settlement helped (mission
     /// turned in). Nothing before somebody started the story (#4830). The once-per-save firsts, which always count, go
-    /// through <see cref="RecordStoryMilestone(string)"/>.</summary>
-    public void RecordStoryMilestone()
+    /// through <see cref="RecordStoryMilestone(string, PlayerSession)"/>.</summary>
+    /// <param name="actor">Whose deed it is, so the others can read who moved the story on.</param>
+    public void RecordStoryMilestone(PlayerSession? actor = null)
     {
         if (!StoryCounts)
         {
@@ -279,6 +280,17 @@ public sealed partial class GameServer
         }
 
         _storyState.Milestones++;
+        AdvanceStoryFor(actor);
+    }
+
+    /// <summary>The arc moves on by a player's deed (null = nobody's).</summary>
+    private void AdvanceStoryFor(PlayerSession? actor)
+    {
+        if (actor is not null)
+        {
+            NoteStoryDeed(actor, _uptime);
+        }
+
         AdvanceStory();
     }
 
@@ -287,7 +299,7 @@ public sealed partial class GameServer
     /// the first rune read on a world (<c>monument:&lt;body&gt;</c>). The key is remembered in
     /// <see cref="StoryState.MilestoneKeys"/> so a first can never be farmed by repeating it; a duplicate key
     /// is a no-op.</summary>
-    public void RecordStoryMilestone(string onceKey)
+    public void RecordStoryMilestone(string onceKey, PlayerSession? actor)
     {
         if (!StoryActive || string.IsNullOrEmpty(onceKey) || !_storyState.MilestoneKeys.Add(onceKey))
         {
@@ -295,7 +307,7 @@ public sealed partial class GameServer
         }
 
         _storyState.Milestones++;
-        AdvanceStory();
+        AdvanceStoryFor(actor);
     }
 
     /// <summary>Reveals any beats the current progress newly crossed (to every online player who hasn't heard
@@ -1104,7 +1116,7 @@ public sealed partial class GameServer
     public void RecordStoryMilestoneForTest() => RecordStoryMilestone();
 
     /// <summary>Test hook: record a once-per-save milestone (mirrors the gameplay firsts, #1105).</summary>
-    public void RecordStoryMilestoneForTest(string onceKey) => RecordStoryMilestone(onceKey);
+    public void RecordStoryMilestoneForTest(string onceKey) => RecordStoryMilestone(onceKey, null);
 
     /// <summary>Test hook: switch the active story pack (mirrors the admin intent).</summary>
     public void SetActiveStoryForTest(string storyId) => SetActiveStory(storyId);
