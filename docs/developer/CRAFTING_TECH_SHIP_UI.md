@@ -387,8 +387,8 @@ components, a category sidebar and blueprint state.
   may wait in the hold. `JumpToRecipe` switches the page itself (`ShowMode(Crafting)`) so a jump from another tab keeps
   its selection.
 - Worn gear on the body (#2294–#2297): `PlayerAvatar.SetGear(int)` takes the `GearLook` mask — the local player builds it
-  from the worn slots (`GearLook.Mask(Game.Wears)`, rebuilt only when it changes), `RemotePlayers` passes the presence's
-  `Gear` straight through. Titanium pieces use the `avatar_armor_titan` texture in blue-silver plus a helmet crest,
+  from the worn slots (`GearLook.Mask(Game.Wears)`, rebuilt only when it changes), `RemotePlayers` passes the worn part of
+  the presence's `Gear` (`GearLook.Worn`, #4917; the states lamp lit, carrying and lying are read from the whole mask). Titanium pieces use the `avatar_armor_titan` texture in blue-silver plus a helmet crest,
   shoulder pads and knee guards; the spring boots stand on a silver coil (`SpringStretch` on every jump, `SpringCompress`
   on a landing — remotes derive both from their interpolated height); the glider is a folded pack whose wings
   (`avatar_glider`, orange) unfold over 0.3 s on `SetGliding(true)` (local `PlayerController.Gliding`, remote
@@ -413,14 +413,25 @@ components, a category sidebar and blueprint state.
   (bit 28, above the boots' style bits; only with the obsidian chest), draws a round disc on the chest; with the light disc it shines and a small
   violet-white point light (mirrored into the FX lights like a glowing creature) makes the wearer glow softly — other
   players see it too. The presence gains no field (#3234).
-  #4446, the DISTRU protective suit: style 7 (`GearLook.StyleDistru`) in all four slots — **the last value three style
-  bits hold**; a further set needs more bits, not a value of its own. A closed yellow hood (#F2C81E, folds #C79C12) with
+  #4446, the DISTRU protective suit: style 7 (`GearLook.StyleDistru`) in all four slots — the last value three style
+  bits hold (the next ones use the fourth bit, below). A closed yellow hood (#F2C81E, folds #C79C12) with
   a black mask (#1C1C1F), a grey filter and cheek tubes (#3A3A40) and a glass eye strip (#9FE8FF); the chest plate, arm
   and waist cover in yellow, a black backpack that encloses the suit's own pack (left out under a jetpack or the glider)
   and a hose over the left shoulder; yellow leg and shin plates; black boots with a yellow rim
   (`PlayerAvatar.Distru.cs`). `PlayerAvatar` may not gain state (#4319), so its five materials are found again by name
   in the figure's own material list (`DistruMaterial`) instead of five new fields. An older client meets style 7 in the
   `default:` branch of each `Build…Set` and draws the plain piece of the slot (the generic bit stays set).
+  **The fourth style bit (#4917):** all 32 bits of the mask are taken, so a slot's titanium bit doubles as the fourth bit
+  of its style. Style bits 0 plus that bit = the titanium piece, as ever; any other value plus that bit = the value + 8.
+  Every slot so holds 9–15 as well, with no new field and no new protocol version; a client from before reads the three
+  bits and draws the set of the value minus 8 (titanium where the slot has none). `GearLook.Piece(slot, style)` writes a piece, `HeadStyle` … `BootsStyle` read
+  it, and `GearLook.IsTitan(mask, titanBit)` asks for titanium (never test the titanium bit alone). Given away: 13 in all
+  slots = the Aquaris armour (`StyleAquaris`; older clients draw obsidian), boots 6 = the grav boots (`StyleGrav`), the
+  jetpack and the glider bit together = the rocket hang glider (`RocketGlider`), `LampLit` without `Lamp` = light stones that
+  shine (`LightStonesLit`; the lamp's beam needs both bits). Still free: 9, 10, 11, 12, 14 and 15 in every slot, 2 and 3 for
+  legs and boots, 6 for head and legs. The full table stands in `GearLook.cs`; `GearLookRoomTests` fails when two items of a
+  slot share a code. A style a client does not know is drawn as the plain piece of the slot. There is no room left for
+  another back item or another state: that takes a new layout of the 32 bits and a new protocol version.
   **Closed suits (#4747):** plates leave the joints free, but the DISTRU suit and the Ressaw diving suit are one piece.
   `Client.Core/ClosedSuit.cs` says from the mask which body part wears what: the chest piece closes shoulders, arms and
   elbows and gives the hands gloves, the leg piece closes pelvis, legs and knees; the feet are the boots' business.

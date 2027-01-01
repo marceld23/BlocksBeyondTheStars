@@ -431,9 +431,7 @@ public sealed partial class GameContent
                 problems.Add($"Item '{item.Key}' has invalid MaxStack {item.MaxStack}; must be >= 1.");
             }
 
-            BeamWeaponRules.Validate(item, problems); // #3898: a held beam's four values belong together
-            DrawWeaponRules.Validate(item, problems); // #4182: a draw weapon is a ranged weapon with a draw the game can keep
-            ConsumableRules.Validate(item, problems); // #4187/#4188: a drink and its effect
+            ValidateItemRules(item, problems); // GameContent.ItemRules.cs
         }
 
         foreach (var recipe in _recipes.Values)

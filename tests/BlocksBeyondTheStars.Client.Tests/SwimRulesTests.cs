@@ -293,6 +293,28 @@ public sealed class SwimRulesTests
         return new Run(feet, v, left);
     }
 
+    /// <summary>#4916: a diver who opens a panel keeps the depth at any frame rate — the vertical speed eases to nothing, up or
+    /// down, and never past it. It used to fall at full gravity: twenty blocks in a second and a half.</summary>
+    [Theory]
+    [InlineData(-1.5f, 1f / 240f)]
+    [InlineData(-1.5f, 1f / 10f)]
+    [InlineData(4f, 1f / 60f)]
+    [InlineData(-14f, 1f / 30f)] // a fall that ended in the water
+    public void BehindAPanel_TheDepthIsKept(float speed, float dt)
+    {
+        float v = speed, depth = 0f;
+        for (float t = 0f; t < 10f; t += dt)
+        {
+            float next = SwimRules.HoldDepth(v, 12f, dt);
+            Assert.True(next == 0f || System.MathF.Sign(next) == System.MathF.Sign(speed));
+            Assert.True(System.MathF.Abs(next) <= System.MathF.Abs(v));
+            v = next;
+            depth += v * dt;
+        }
+
+        Assert.Equal(0f, v);
+        Assert.True(System.MathF.Abs(depth) <= (speed * speed / 24f) + 0.01f, $"drifted {depth}");
+    }
     private static float MoveTowards(float current, float target, float maxDelta)
         => System.MathF.Abs(target - current) <= maxDelta ? target : current + (System.MathF.Sign(target - current) * maxDelta);
 }

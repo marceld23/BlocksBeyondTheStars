@@ -86,7 +86,7 @@ namespace BlocksBeyondTheStars.Client
         /// ankle guard for the titanium boots (#3862), the spring boots' coils on top of the plain ones (#2295).</summary>
         private void BuildClassicBoots(int mask)
         {
-            bool titan = GearLook.Has(mask, GearLook.TitanBoots);
+            bool titan = GearLook.IsTitan(mask, GearLook.TitanBoots);
             var m = titan ? _gearTitan : _gearPackMat;
             foreach (var (knee, side) in new[] { (_kneeL, "L"), (_kneeR, "R") })
             {

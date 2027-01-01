@@ -8,6 +8,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using BlocksBeyondTheStars.GameServer;
 using BlocksBeyondTheStars.Networking.Transport;
 using BlocksBeyondTheStars.Persistence;
 using BlocksBeyondTheStars.Shared.Configuration;
@@ -171,6 +172,99 @@ public sealed class ChunkGenerationPoolTests : IDisposable
         repo.Dispose(); // what such a test typically does — and then forgets server.Stop()
         return (new WeakReference(server), threads);
     }
+
+    /// <summary>#4911: work ahead runs below normal, and a chunk the tick waits for does not — else a machine whose cores are all
+    /// busy gives the workers no time and the tick stands still for seconds.</summary>
+    [Fact]
+    public void AWorker_RunsBelowNormal_OnlyForWorkAhead()
+    {
+        using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "priority"));
+        var world = PoolWorld(repo);
+        using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 2)!;
+        pool.PatienceMsForTest = 600_000;
+        var seen = new System.Collections.Concurrent.ConcurrentDictionary<ChunkCoord, ThreadPriority>();
+        pool.BeforeJobForTest = coord => seen[coord] = Thread.CurrentThread.Priority;
+
+        var ahead = Enumerable.Range(0, 6).Select(i => new ChunkCoord(10 + i, 4, 3)).ToList();
+        pool.Prefetch(world, ahead);
+        foreach (var coord in ahead)
+        {
+            Assert.True(SpinWait.SpinUntil(() => pool.TryAdopt(world, coord), TimeSpan.FromSeconds(60)), $"{coord} never came");
+        }
+
+        Assert.All(ahead, c => Assert.Equal(ThreadPriority.BelowNormal, seen[c]));
+
+        seen.Clear();
+        var needed = Enumerable.Range(0, 9).Select(i => new ChunkCoord(40 + i, 4, 3)).ToList();
+        pool.EnsureGenerated(world, needed);
+        Assert.All(needed, c => Assert.True(world.IsChunkLoaded(c)));
+        Assert.NotEmpty(seen); // the tick made some of them itself, the workers the rest
+        Assert.All(seen, s => Assert.Equal(ThreadPriority.Normal, s.Value));
+    }
+
+    /// <summary>#4911: a chunk a worker began as work ahead and the tick then needs: that worker comes up to normal at once.</summary>
+    [Fact]
+    public void AWorkerInTheMiddleOfWorkAhead_ComesUp_WhenTheTickWaitsForIt()
+    {
+        using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "raised"));
+        var world = PoolWorld(repo);
+        using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 1)!;
+        pool.PatienceMsForTest = 600_000;
+        var coord = new ChunkCoord(12, 4, 5);
+        using var begun = new ManualResetEventSlim();
+        ThreadPriority first = ThreadPriority.Lowest, last = ThreadPriority.Lowest;
+        pool.BeforeJobForTest = _ =>
+        {
+            first = Thread.CurrentThread.Priority;
+            begun.Set();
+            SpinWait.SpinUntil(() => Thread.CurrentThread.Priority == ThreadPriority.Normal, TimeSpan.FromSeconds(8));
+            last = Thread.CurrentThread.Priority;
+        };
+
+        pool.Prefetch(world, new[] { coord });
+        Assert.True(begun.Wait(TimeSpan.FromSeconds(60)));
+        pool.EnsureGenerated(world, new[] { coord });
+
+        Assert.Equal(ThreadPriority.BelowNormal, first);
+        Assert.Equal(ThreadPriority.Normal, last);
+        Assert.True(world.IsChunkLoaded(coord));
+        Assert.Equal(1, pool.AdoptedFromWorkers);
+    }
+
+    /// <summary>#4911: work ahead that gets no time comes up by itself — it may hold a cache of the generator that the tick needs
+    /// outside the pool, and Windows leaves a starved thread alone for four seconds. Two in a row: the watch goes on.</summary>
+    [Fact]
+    public void WorkAheadThatTakesTooLong_ComesUp_WithoutTheTickAsking()
+    {
+        using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "starved"));
+        var world = PoolWorld(repo);
+        using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 1)!;
+        var last = new System.Collections.Concurrent.ConcurrentQueue<ThreadPriority>();
+        pool.BeforeJobForTest = _ =>
+        {
+            SpinWait.SpinUntil(() => Thread.CurrentThread.Priority == ThreadPriority.Normal, TimeSpan.FromSeconds(8));
+            last.Enqueue(Thread.CurrentThread.Priority);
+        };
+
+        var ahead = new[] { new ChunkCoord(20, 4, 5), new ChunkCoord(22, 4, 5) };
+        pool.Prefetch(world, ahead);
+        foreach (var coord in ahead)
+        {
+            Assert.True(SpinWait.SpinUntil(() => pool.TryAdopt(world, coord), TimeSpan.FromSeconds(60)), $"{coord} never came");
+        }
+
+        Assert.Equal(new[] { ThreadPriority.Normal, ThreadPriority.Normal }, last);
+    }
+
+    private static WorldGenerator PoolGenerator()
+    {
+        var generator = new WorldGenerator(4911, Content);
+        generator.SetTerrainGeneration(WorldDescription.CurrentTerrainGeneration);
+        return generator;
+    }
+
+    private static ServerWorld PoolWorld(MemoryWorldRepository repo)
+        => new(Content, PoolGenerator(), repo, Content.GetPlanet("rocky")!, "pool-test:priority", 5472);
 
     [Fact]
     public void StreamPriority_PrefersTheDirectionOfView_AtEqualDistance()

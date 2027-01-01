@@ -173,7 +173,7 @@ public sealed class GuardianHelmetTests
         Assert.Contains("int light = EscortGuardLook.LightRgb;", sets);
 
         // A drawn face, a stock face and a police officer's beard: none is drawn under the closed helmet, and all come back.
-        Assert.Contains("=> _gearMask >= 0 && GearLook.Has(_gearMask, GearLook.Helmet) && GearLook.HeadStyle(_gearMask) == GearLook.StyleGuardian;", sets);
+        Assert.Contains("=> WearsPiece(GearLook.Helmet) && GearLook.HeadStyle(_gearMask) == GearLook.StyleGuardian;", sets);
         string avatar = Script("PlayerAvatar.cs");
         Assert.Contains("bool shown = _visible && !FaceCovered;", avatar);
         int setGear = avatar.IndexOf("public void SetGear(int mask)", StringComparison.Ordinal);

@@ -237,6 +237,12 @@ internal sealed class EquipmentSystem
         return false;
     }
 
+    /// <summary>#4917: whether a worn piece has a rocket (<see cref="SuitEquipment.WearsThrust"/>).</summary>
+    internal bool WearsThrust(PlayerState p) => SuitEquipment.WearsThrust(WornKeys(p), _content.GetItem);
+
+    /// <summary>#4917: whether a worn piece has a wing (<see cref="SuitEquipment.WearsWing"/>).</summary>
+    internal bool WearsWing(PlayerState p) => SuitEquipment.WearsWing(WornKeys(p), _content.GetItem);
+
     /// <summary>Total fall protection (0..0.75) of the worn gear — the boots; a changed piece and a feather-fall
     /// preparation add to it under the same cap.</summary>
     internal float FallProtection(PlayerState p)
