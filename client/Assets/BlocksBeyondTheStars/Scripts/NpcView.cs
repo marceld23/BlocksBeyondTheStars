@@ -1252,6 +1252,10 @@ namespace BlocksBeyondTheStars.Client
             foreach (var pair in _npcs)
             {
                 var n = pair.Value;
+                if (n.Technician != null && n.Technician.Hidden)
+                {
+                    continue; // #4924: it is still waking, no name hangs over the stones
+                }
 
                 // A known face reads as one (#1118): the relationship stage joins the nameplate. Absent
                 // from the standings = stranger, which deliberately shows nothing extra.
