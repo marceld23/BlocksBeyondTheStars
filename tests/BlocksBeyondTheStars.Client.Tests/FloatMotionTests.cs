@@ -75,6 +75,24 @@ public sealed class FloatMotionTests
         }
     }
 
+    /// <summary>The copy of the ring that is not drawn (first or third person) hears every shot and is never stepped.</summary>
+    [Fact]
+    public void ARingThatWasNotDrawnDuringAFight_DoesNotWhirl_WhenItIsSeenAgain()
+    {
+        var motion = Motion("aquaris_ring");
+        for (int shot = 0; shot < 60; shot++)
+        {
+            motion.Fire();
+        }
+
+        Run(motion, 0.3f);
+        var before = motion.Pose(0, 1f).At;
+        Run(motion, 0.12f); // in this time a turning ring moves on by 45 degrees
+        var now = motion.Pose(0, 1f).At;
+        float radius = new Vector2(before.X, before.Y).Length(), moved = new Vector2(now.X - before.X, now.Y - before.Y).Length();
+        Assert.True(moved < radius * 0.1f, $"moved {moved:0.000} at radius {radius:0.000}");
+    }
+
     [Theory]
     [MemberData(nameof(Held))]
     public void NoStoneJumps_BetweenTwoFrames(string item)

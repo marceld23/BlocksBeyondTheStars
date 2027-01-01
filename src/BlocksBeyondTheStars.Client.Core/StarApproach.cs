@@ -21,7 +21,7 @@ public static class StarApproach
 
     /// <summary>The autopilot passes the limit at this distance, and goes straight again once the way clears it by the smaller one.</summary>
     public const float Berth = 6f;
-    private const float ClearBy = 2f;
+    internal const float ClearBy = 2f;
 
     /// <summary>
     /// <paramref name="move"/> with its part toward the star held to what the distance allows. What goes sideways or away is left

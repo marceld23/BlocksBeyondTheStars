@@ -27,6 +27,9 @@ internal interface IAsteroidFieldHost : IServerHost
 
     IEnumerable<SpaceInstance> Flights { get; }
 
+    /// <summary>Where ships and suits are in a flight right now, parked ships included — not where somebody was who has left.</summary>
+    List<Vector3f> ShipsIn(SpaceInstance flight);
+
     /// <summary>The system's field; null for one that is to have none.</summary>
     AsteroidFieldSite? SiteIn(string systemId);
 
@@ -132,6 +135,13 @@ internal sealed class AsteroidFieldSystem
         return new Vector3f(at.X - (anchor.SystemX * Scale), at.Y, at.Z - (anchor.SystemZ * Scale));
     }
 
+    private static Vector3f InSystem(SpaceInstance flight, Vector3f at)
+    {
+        const float Scale = SystemBodyLayout.FlightViewScale;
+        var anchor = flight.Anchor!;
+        return new Vector3f(at.X + (anchor.SystemX * Scale), at.Y, at.Z + (anchor.SystemZ * Scale));
+    }
+
     private IEnumerable<SpaceInstance> FlightsIn(string systemId) => _host.Flights.Where(f => f.Anchor?.SystemId == systemId);
 
     // ---------------------------------------------------------------- the rocks of a flight
@@ -154,7 +164,7 @@ internal sealed class AsteroidFieldSystem
 
     private void AddRock(Field field, SpaceInstance flight, int index, List<(Vector3f Middle, float Radius)> stations, bool tell)
     {
-        if (field.Places[index] is not { } place || stations.Any(s => Near(place, s.Middle, s.Radius + field.Rocks[index].Radius + StationRoom)))
+        if (field.Places[index] is not { } place || !HasRoom(field, index, place, stations))
         {
             return;
         }
@@ -182,7 +192,11 @@ internal sealed class AsteroidFieldSystem
         _host.PlaceRock(flight, id, InFlight(flight, place), body, gone, tell);
     }
 
-    /// <summary>What the save knows of a rock, if it still holds: not once the rock has grown back.</summary>
+    private static bool HasRoom(Field field, int index, Vector3f place, List<(Vector3f Middle, float Radius)> stations)
+        => !stations.Exists(s => Near(place, s.Middle, s.Radius + field.Rocks[index].Radius + StationRoom));
+
+    /// <summary>What the save knows of a rock, if it still holds: not once the rock has grown back. While a flight is under way in
+    /// the system only <see cref="Regrow"/> brings a rock back, in all its flights at once and with its loot.</summary>
     private RockWear? WearOf(string id, RockRecipe recipe)
     {
         if (!_host.MinedRocks.TryGetValue(id, out var wear))
@@ -190,7 +204,7 @@ internal sealed class AsteroidFieldSystem
             return null;
         }
 
-        if (wear.Recipe == recipe.ToString() && !HasRegrown(wear))
+        if (wear.Recipe == recipe.ToString() && (_bodies.ContainsKey(id) || !HasRegrown(wear)))
         {
             return wear;
         }
@@ -252,10 +266,14 @@ internal sealed class AsteroidFieldSystem
     internal bool Left(SpaceInstance flight)
     {
         bool changed = Write();
-        var others = FlightsIn(flight.Anchor?.SystemId ?? string.Empty).Where(f => f != flight).ToList();
-        foreach (string id in flight.Structures.Keys.Where(k => _bodies.ContainsKey(k) && !others.Exists(f => f.Structures.ContainsKey(k))).ToList())
+        string systemId = flight.Anchor?.SystemId ?? string.Empty;
+        if (_sites.TryGetValue(systemId, out var site) && site is not null && !FlightsIn(systemId).Any(f => f != flight))
         {
-            _bodies.Remove(id);
+            // The last flight of the system: forget its rocks, those shot to nothing too, or a rock that grew back would count as paid.
+            foreach (string id in _bodies.Where(b => b.Value.FieldKey == site.Key).Select(b => b.Key).ToList())
+            {
+                _bodies.Remove(id);
+            }
         }
 
         foreach (string id in _host.MinedRocks.Where(r => HasRegrown(r.Value) && !_bodies.ContainsKey(r.Key)).Select(r => r.Key).ToList())
@@ -290,6 +308,8 @@ internal sealed class AsteroidFieldSystem
     private void Regrow(Field field)
     {
         List<(Vector3f Middle, float Radius)>? stations = null;
+        var flights = FlightsIn(field.SystemId).ToList();
+        var ships = new Lazy<List<Vector3f>>(() => flights.SelectMany(f => _host.ShipsIn(f).Select(s => InSystem(f, s))).ToList());
         for (int i = 0; i < field.Rocks.Count; i++)
         {
             string id = AsteroidFieldRules.RockId(field.Site.Key, i);
@@ -298,16 +318,15 @@ internal sealed class AsteroidFieldSystem
                 continue;
             }
 
-            var flights = FlightsIn(field.SystemId).ToList();
-            if (flights.Any(f => f.PlayerPoses.Values.Any(p => Near(p.Pos, InFlight(f, place), RegrowDistance))))
+            stations ??= _host.ThingsInTheWay(field.SystemId);
+            if (ships.Value.Exists(s => Near(s, place, RegrowDistance)) || !HasRoom(field, i, place, stations))
             {
-                continue;
+                continue; // what is left of a rock beside a new station stays as it is until the flight is over
             }
 
             _host.MinedRocks.Remove(id);
             _unwritten.Remove(id);
             _bodies.Remove(id);
-            stations ??= _host.ThingsInTheWay(field.SystemId);
             foreach (var flight in flights)
             {
                 _host.TakeRock(flight, id);

@@ -33,13 +33,44 @@ namespace BlocksBeyondTheStars.Client
             return new Vector3f(p.x, p.y, p.z);
         }
 
-        /// <summary>How far it is to what a weapon has to reach: the surface of a rock, the middle of everything else.</summary>
-        internal float WeaponDistance(string id, Vector3 from, float toMiddle)
+        /// <summary>How far it is to what a weapon has to reach: the surface of a rock, the middle of everything else. Only to
+        /// compare with <paramref name="range"/>: a rock beyond it is not measured exactly (<see cref="RockAim.Distance"/>).</summary>
+        internal float WeaponDistance(string id, Vector3 from, float toMiddle, float range)
         {
             return TryRock(id, out var rock)
-                && RockAim.TryHit(rock.Cells, new Vector3f(rock.Centre.x, rock.Centre.y, rock.Centre.z), InRock(rock, from), Vector3f.Zero, out _, out var point)
-                ? Mathf.Sqrt(point.DistanceSquared(InRock(rock, from)))
+                ? RockAim.Distance(rock.Cells, new Vector3f(rock.Centre.x, rock.Centre.y, rock.Centre.z), rock.Half.magnitude, InRock(rock, from), range, toMiddle)
                 : toMiddle;
+        }
+
+        /// <summary>Where the autopilot can go when it is sent into a rock: right beside it.</summary>
+        private Vector3 BesideRocks(Vector3 from, Vector3 target)
+        {
+            var goal = ToNumerics(target);
+            foreach (var vs in _structs.Values)
+            {
+                if (vs.Kind == "asteroid")
+                {
+                    goal = RockCourse.Reachable(ToNumerics(from), goal, ToNumerics(vs.Pos), vs.Half.magnitude);
+                }
+            }
+
+            return new Vector3(goal.X, goal.Y, goal.Z);
+        }
+
+        /// <summary>The point the autopilot steers at: round the next rock on its course, if there is one.</summary>
+        private Vector3 RoundRocks(Vector3 from, Vector3 target)
+        {
+            var course = new RockCourse(ToNumerics(from), ToNumerics(target));
+            foreach (var vs in _structs.Values)
+            {
+                if (vs.Kind == "asteroid")
+                {
+                    course.Look(ToNumerics(vs.Pos), vs.Half.magnitude);
+                }
+            }
+
+            var point = course.Point;
+            return new Vector3(point.X, point.Y, point.Z);
         }
 
         /// <summary>Whether the nose points at a block of this rock, and how far away it is.</summary>
@@ -102,6 +133,14 @@ namespace BlocksBeyondTheStars.Client
             float extent = 2f * Mathf.Max(vs.Half.x, Mathf.Max(vs.Half.y, vs.Half.z));
             if (!IsFieldRock(vs) || !RockViewRules.HasSkin(tier, extent))
             {
+                if (vs.Far)
+                {
+                    // The preset went down to one where this rock has no skin: it is drawn with its blocks again, or not at all.
+                    vs.Far = false;
+                    vs.MeshDirty = true;
+                    DropHullLod(vs);
+                }
+
                 return distance <= blocks;
             }
 
