@@ -29,8 +29,9 @@ One file per civilization: `data/civilizations/<key>.json` (`CivilizationDefinit
 | `ruin` | `rubble` blocks, `overgrowth` block (`none` = no flora; under water only an explicit one, e.g. `flora_seagrass`) |
 | `sites` | pools in stamp order: `{ "pool": "giant" \| "city" \| "small", "count": [min, max], "nameKey": map name }` |
 | `vega` | VEGA lines, each once per player: `{ "trigger", "value", "key" }` — `first` (first site found), `inside` (inside a site), `block` (near a block; `value` with a trailing `*` = prefix), `prop` (near a prop of pool `value`), `air` (in an air pocket) |
-| `codex` | `titleKey` + `textKey` of the Codex entry (only what players can know) |
+| `codex` | `titleKey` + `textKey` of the Codex entry (only what players can know); `more`: later pages `{ "key", "titleKey", "textKey" }`, each a Codex row of its own (ledger key `civ:<civilization>:<page>`) that game logic adds (§9) |
 | `rumours` | locale keys settlers on other worlds tell |
+| `placeRumours` | #4926: rumours that lead there, `{ "key", "visibleIf" }`. The text may hold `{place}` and `{system}`; `visibleIf` takes the story conditions. They come before the other rumours and have no roll of their own (below) |
 
 ## 2. Tags and templates
 
@@ -129,6 +130,13 @@ breathes (ocean worlds are breathable). Sunken sites cast no far silhouette.
 blocks (112 or 140 with Eagle Eyes, #4540); discovery, the Codex kind `civilization`, the scanner readout, VEGA's lines and the rumours on other worlds — see
 #3642.
 
+**A rumour that leads there** (`placeRumours`, `TryEmitPlaceRumour`): the first line whose conditions hold, once per player, on any
+world but the home. It is told only to a player who can get there: same star system, a jump generator aboard, or a jump lane. It
+charts the system on a hidden star map (`ChartNamedPlace`) and puts the `giant` site on that player's planet map before anybody came
+near it. The landing map shows it too (`LandingPadList.Signals`), from the placement record — so only once somebody has been on that
+world: before that not even the server knows where the ruin lies. A world older than `minTerrainGeneration`, or one in which the
+civilization has no home, never tells it.
+
 Admin (#3654, GameServerAdminTeleportSites.cs): `/tp civ [n]` lists and reaches every site of the current body in stamp
 order, named like the map entry (`civilization`, `zivilisation`, `volk`, `grosstechniker`, `labyrinth`, `maze` and their
 plurals also work). On land the spot is three blocks in front of the footprint like a landmark's, found by `StandSpot`:
@@ -183,7 +191,7 @@ walled in, the nearest free one at all.
 
 **What clients see**, in this order, everyone on the world: `SoundFx` with the id `aquaris_wake` and the middle of the eye's
 cell, then the `BlockChanged` of that cell, then the figure in the next `NpcList` (look `aquaris`, role `settler`, an empty name
-and a name key: `civ.grosstechniker.beings` until it speaks, `npc.aquaris.name` afterwards).
+and a name key: `civ.grosstechniker.beings`, or `npc.aquaris.name` for a player it told its name — each client gets its own).
 
 **The record** is `WorldMetadata.AquarisAwake` (additive, save version unchanged): body, feet, when, by whom, speaks, who gave
 the memory. The figure itself is never saved: once a second the system looks at the worlds players are on and puts a missing one
@@ -192,12 +200,30 @@ back from the record. Worlds without the people's ruins cost one list lookup.
 **Living with it.** It never walks (leash 0), nothing targets or hurts it, and it is left out of greetings, startle lines,
 waves and "welcome back" lines. When somebody walls it in, it moves to a free spot within 12 blocks. **8 blocks around it there is air** for everyone: life-support source 7, or 8 for a player who knows its
 name (`aquaris:named`). Inside that range hostile creatures leave players alone. No base core can be set within 16 blocks. It
-is on a player's map once that player has been within 12 blocks (`aquaris:met`).
+is on a player's map once that player has been within 12 blocks (`aquaris:met`), or was told of it by a rumour once it speaks.
 
-**Talking.** Its dialogs are found by `character: aquaris` in `data/dialogs.json`; conditions `world:aquaris_awake`,
-`world:aquaris_speaks`, `milestone:aquaris:met`, `milestone:aquaris:named`; consequences `aquaris:give_memory` (checks
-distance, item and state again, takes one `language_memory`, sets *speaks*) and `aquaris:named`. Dialog keys start with
-`aquaris_` so the admin reset can clear who heard them. Events: `aquaris:woken` and `aquaris:speaks`, for the one who did it and
+**Talking** (`GameServerAquarisTalk.cs`, #4925). Written lines only, never AI wording. The dialogs carry `character: aquaris` in
+`data/dialogs.json`; the first one whose conditions hold is the talk:
+
+| Dialog | When | What happens |
+|---|---|---|
+| `aquaris_hum` | it cannot speak, the player has no plan | it hums; the first answer brings its order, and VEGA notes the plan `language_memory` — free, for every player (`aquaris:order`) |
+| `aquaris_wait` | it cannot speak, the plan is known | waits. `aquaris:give_memory` checks distance, item and state again, takes exactly one `language_memory`, sets *speaks*, and the talk runs on in the next dialog. Was somebody quicker, nothing is taken and it runs on all the same |
+| `aquaris_name` | it speaks, this player does not know its name | once per player: the people's own name, its name (`aquaris:named`), and the present: the blueprint `aquaris_light`, 3 `gt_fluid`, and the second Codex page. Putting it off starts it again next time |
+| `aquaris_talk` | afterwards, again and again | its plans (`aquaris:plans`), eight questions, and the parts of a second memory back, exactly the recipe's inputs (`aquaris:return_memory`) |
+
+Conditions: `world:aquaris_awake`, `world:aquaris_speaks`, `world:language_memory_carried`, `milestone:aquaris:met`,
+`milestone:aquaris:named`. Node 1 of `aquaris_name` must stay the node with the questions: the hand-over jumps there. Dialog keys start
+with `aquaris_` so the admin reset can clear who heard them.
+
+**The word.** `AquarisWordsTests` reads every English and German text: what the people and the one awake are called may stand only
+in the lines that say it, in what comes after them, and on things every list hides until their plan is known.
+
+**Its plans** (#4927). After the naming it is a counter in the normal trade window (`aquaris` in `data/market.json`, `blueprintsAll`;
+[ECONOMY.md](ECONOMY.md)): all its blueprints every day, no goods, no purse, buys nothing. A player it did not tell its name has
+no counter there.
+
+ Events: `aquaris:woken` and `aquaris:speaks`, for the one who did it and
 everybody on foot within 24 blocks.
 
 **Admin** (cheats on): `/technician where | here | move | speak | reset | refill`. `refill` puts the red fluid of the giant

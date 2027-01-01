@@ -4416,6 +4416,14 @@ worlds created with a game version that has generation 43 have them; an older wo
     you can breathe**, even under water (the O2 bar says *bubble of air*), and hostile creatures leave you alone there. Nobody can
     hurt it. Once you have met it, it is on your **planet map**. You cannot set a base core within 16 blocks of it, and if it gets walled in, it
     moves to a free spot nearby.
+  - **Giving it words.** At first it only hums. Answer it, and VEGA notes a free plan for you: the **Language Memory**. Build it
+    at a workshop from 1 hacking chip, 2 circuit boards, 4 crystals, 6 data fragments, 4 glyph bands and 4 red fluid, then talk to it
+    again and choose *Give the Language Memory*. One is enough for everybody in the world. Did you build a second one? Once it can
+    talk, it gives you all the parts back.
+  - **Its name.** Every player hears its name in a talk of their own, also when somebody else gave it the memory. There is a present
+    with it — a plan and 3 red fluid — and a new page in your Codex. Afterwards you can ask it things as often as you like.
+  - **Its plans.** Say *Show me your plans*: the normal trade window opens, with all its plans on every day. They cost credits
+    (1,000 to 2,050) and a little knowledge. It sells nothing else and buys nothing.
 - **The Labyrinth Builders.** On up to **three poisonous or airless worlds** of your galaxy (planets or moons, each in
   another system) stands a **labyrinth**: walls of near-black stone about **twenty blocks high**, narrow alleys and wide
   avenues, halls, dead ends and several ways in. In the middle is a square with a **great statue** and a chest; smaller
@@ -4434,6 +4442,9 @@ worlds created with a game version that has generation 43 have them; an older wo
 - **VEGA** speaks up when you find a ruin and at a few special spots inside — each only once.
 - **Rumours:** settlers on other worlds sometimes tell you about these places — a sea world with a red light in the
   deep, walls so high you get lost between them. Each rumour you hear only once, and never on the world itself.
+  As soon as you can get there with **one jump**, somebody tells you the **name** of the sea world and of its star system. That system
+  is then on your star map, and the giant's dwelling is on your planet map when you arrive (on the landing map too, once
+  somebody has been on that world). When somebody down there can talk, settlers tell of plans for sale.
 - **Admins** standing on such a world get there with `/tp civ` (`/tp` on its own lists them with their names) — for a
   sunken ruin that is its floor inside the ruin (beside the big eye at the giant ruin), so mind your air.
 - **Seeing under water:** on the sea worlds the water is clear — you see about 30 m. Where the sea was too shallow, the
@@ -4497,8 +4508,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   the map shows everybody the towns of that world; a world option (*Guide towers*) sets how often they stand.
 - **The relay console** stands in the room at the tower's foot. Press *Interact* on it: each time it shows another of
   its old records.
-- **The hacking chip** talks to the old machines. Hunters carry one now and then, and the workshop builds one from
-  10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
+- **The hacking chip** talks to the old machines. Hunters carry one now and then, researchers sell one every third day, and the
+  workshop builds one from 10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
   one chip, the tower's lamps turn **blue** from the bottom to the top, the console plays its last message, and the
   tower marks the places it still knows on your map (landmarks, wrecks, old sites, other towers). A tower stays blue for
   everybody.
