@@ -154,6 +154,7 @@ public sealed partial class GameServer
     private StepNeed? StationNeed(PlayerSession s, string block, string station, string goal, int stationsAhead)
     {
         if (stationsAhead >= MaxStationsAhead || _content.PathPlanner.RecipeFor(block) is not { } recipe
+            || (recipe.Station == CraftingStation.Workshop && HasNoWorkshop(s)) // "make a workbench" would need one: the step's own text says more
             || (!string.IsNullOrEmpty(recipe.RequiredBlueprint) && !s.State.UnlockedBlueprints.Contains(recipe.RequiredBlueprint)
                 && FirstMissingBlueprint(s, recipe.RequiredBlueprint) is null)) // the story still hides it
         {
@@ -163,6 +164,13 @@ public sealed partial class GameServer
         return NeedOf(s, PathTargets.Craft(recipe.Key), goal, stationsAhead + 1)
                ?? new StepNeed(NextGoalRules.Known(s, NextGoalRules.PathMakeKey, NextGoalRules.PathGetKey), NextGoalRules.Pack(goal, station));
     }
+
+    /// <summary>No workshop in the ship the player flies, no workbench beside them, in their bags or made before. A self-built ship
+    /// starts like that, and a workbench is itself made at a workshop.</summary>
+    private bool HasNoWorkshop(PlayerSession s)
+        => StationBlockFor(CraftingStation.Workshop) is { } bench && !StationAvailable(s.State, ShipOf(s), CraftingStation.Workshop)
+           && !(StationModuleFor(CraftingStation.Workshop) is { } module && ShipOf(s).HasModule(module))
+           && CarriedOf(s, bench) == 0 && !(_content.GetItem(bench) is { } item && HasOrMade(s, item));
 
     /// <summary>The first material a target still needs, wherever the player keeps what they have; null when everything is there.</summary>
     private StepNeed? MaterialNeed(PlayerSession s, string target, string goal)

@@ -50,8 +50,8 @@ public sealed class GuidedPathState
     /// <summary>#4908: <see cref="Stations"/> is filled. False from an older server.</summary>
     public bool StationsTold { get; set; }
 
-    /// <summary>#4908: the crafting stations the player made once, as the server's lower-case names ("refinery"): one of them
-    /// stands somewhere, so the pinned card does not ask for another.</summary>
+    /// <summary>#4908: the crafting stations the player made once or has as a module in their ship, as the server's lower-case
+    /// names ("refinery"): one of them stands somewhere, so the pinned card does not ask for another.</summary>
     public string[] Stations { get; set; } = Array.Empty<string>();
 }
 

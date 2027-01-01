@@ -152,7 +152,8 @@ public sealed class PinTargetsTests
         Assert.Equal(new PinLine("block.forge.name", 0, 1), without.Lines[0]);
         Assert.False(without.Ready);
 
-        string far = En.Get("ui.craft.hint_need_block").Replace("{block}", En.Get("block.forge.name"));
+        string far = CraftStationText.NeedStation("refinery", En.Get("block.forge.name"), aboard: false, key => En.Get(key));
+        Assert.Contains(En.Get("module.refinery.name"), far, System.StringComparison.Ordinal); // the ship's module would do as well
         var carried = Card(path, Near(_ => false, ore, ("forge", 1)))!;
         Assert.DoesNotContain(carried.Lines, l => l.LabelKey == "block.forge.name");
         Assert.False(carried.Ready);

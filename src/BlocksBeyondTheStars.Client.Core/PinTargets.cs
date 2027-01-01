@@ -64,6 +64,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4908: the name of the station block the player has but is not near; empty = none is out of reach.</summary>
         public string FarStationKey { get; internal set; } = string.Empty;
 
+        /// <summary>The station of <see cref="FarStationKey"/>, and whether the player is in their ship: a module may do there.</summary>
+        internal string FarStation { get; set; } = string.Empty;
+
+        internal bool FarFromAboard { get; set; }
+
         /// <summary>Everything is there, but part of it lies in the hold and the player is not aboard.</summary>
         public bool InTheHold { get; internal set; }
 
@@ -110,7 +115,7 @@ namespace BlocksBeyondTheStars.Client
             }
             else if (Lines.Count == 0 && Collect.Count == 0 && FarStationKey.Length > 0)
             {
-                NewLine(text).Append(loc.Get("ui.craft.hint_need_block").Replace("{block}", loc.Get(FarStationKey)));
+                NewLine(text).Append(CraftStationText.NeedStation(FarStation, loc.Get(FarStationKey), FarFromAboard, key => loc.Get(key)));
             }
 
             return text.ToString();
@@ -236,7 +241,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#4908: the stations the plan needs and the player is not near: one they never had is a part that is missing,
-        /// one they carry or made before only has to be gone to. A host that does not say what is in reach leaves them out.</summary>
+        /// one they carry, made before or have as a ship module only has to be gone to. A host that does not say what is in reach
+        /// leaves them out.</summary>
         private static void AddStations(PinCard card, GuidedPlan plan, in CraftGateInput gate, GuidedPathState path)
         {
             foreach (var station in plan.Stations)
@@ -251,6 +257,8 @@ namespace BlocksBeyondTheStars.Client
                 if (!path.StationsTold || Array.IndexOf(path.Stations, name) >= 0 || CraftGate.Owned(new ItemAmount(block, 1), gate) > 0)
                 {
                     card.FarStationKey = $"block.{block}.name";
+                    card.FarStation = name;
+                    card.FarFromAboard = gate.Aboard;
                 }
                 else
                 {

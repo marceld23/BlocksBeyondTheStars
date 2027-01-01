@@ -260,10 +260,37 @@ public sealed class StepNeedsTests : IDisposable
         var (server, _) = World("refinery");
         var p = WantsAPlate(server);
         EmptyHands(p);
+        p.State.PathMode = PathModes.Guided;
+        Assert.DoesNotContain("refinery", server.GuidedPathForTest.StateOf(p).Stations);
         p.Ships[p.ActiveShipId].Modules.Add("refinery");
+        var told = server.GuidedPathForTest.StateOf(p);
+        Assert.True(told.StationsTold);
+        Assert.Contains("refinery", told.Stations); // the card on the screen must not ask for a forge ("0/1") on foot
         Assert.Equal((Get, Two("Titanium Plate", "Titanium Ore")), Line(server));
         p.Ships[p.ActiveShipId].Cargo.Add("titanium_ore", 2, 999);
         Assert.Equal((MakeHere, Two("Titanium Plate", "Refinery in your ship")), Line(server));
+    }
+
+    /// <summary>A self-built ship has no workshop, and a workbench is made at one: the line must not ask for the impossible.</summary>
+    [Fact]
+    public void WithoutAnyWorkshop_NoStationIsAskedFor_TheStepKeepsItsText()
+    {
+        var (server, _) = World("no_workshop");
+        var p = WantsAPlate(server);
+        EmptyHands(p);
+        p.State.AboardShip = false;
+        Forge(server, p, false);
+        Assert.Equal(Get, Line(server).Key);
+        Assert.NotEqual(0, p.Ships[p.ActiveShipId].Modules.RemoveAll(m => m == "workshop"));
+        Give(p, "stone", 99);
+        Give(p, "iron_plate", 99);
+        Give(p, "iron_ore", 99);
+        Give(p, "carbon", 99);
+        Assert.Equal(Plate, Line(server).Key);
+        Assert.Equal(Plate, server.StepLineForTest(p, V, "m_tools.1").Key);
+
+        Give(p, "workbench", 1); // with one in the bag there is a way again
+        Assert.Equal((Place, Two("Titanium Plate", "Workbench")), Line(server));
     }
 
     /// <summary>A client of v2027.1.1 does not know "make this first" and "place it": it reads a sentence it has.</summary>
