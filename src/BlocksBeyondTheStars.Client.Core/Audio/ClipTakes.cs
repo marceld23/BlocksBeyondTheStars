@@ -25,6 +25,7 @@ namespace BlocksBeyondTheStars.Client
             "place_stone", "place_metal", "place_crystal", "place_dirt", "place_wood", "place_glass",
             "melee_swing", "melee_hit",
             "air_bump", // #4804: a ship pushed about by a gust
+            "aquaris_tones", // #4924: the stone being hums a greeting, a question, contentedly
             "weapon_laser", "weapon_plasma", "weapon_gauss", "weapon_scrap",
             "land", "jump",
             "emote_cheer", "emote_bow",
