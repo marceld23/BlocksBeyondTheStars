@@ -181,7 +181,7 @@ public sealed partial class GameServer
         if (job?.Thread is { } thread)
         {
             how = thread.IsAlive ? "waited for its background build" : "built ahead in the background";
-            thread.Join();
+            AwaitedThread.Join(thread);
             if (job.Error is null && job.Parts is { } parts)
             {
                 return parts;
