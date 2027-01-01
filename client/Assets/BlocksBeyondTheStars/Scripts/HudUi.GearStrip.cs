@@ -249,10 +249,11 @@ namespace BlocksBeyondTheStars.Client
             switch (key)
             {
                 case "suit_lamp":
+                    return _playerRig != null && _playerRig.LampBeamOn; // #4928: rests while light stones shine
                 case "ressaw_lamp":
-                    return _playerRig != null && _playerRig.LampOn;
+                    return _playerRig != null && _playerRig.LampOn; // its night sight goes on beside the stones
                 case "aquaris_light":
-                    return _playerRig != null && _playerRig.LightStonesOn; // dark while a lamp with a beam is worn
+                    return _playerRig != null && _playerRig.LightStonesOn;
                 case "jetpack":
                     return _playerRig != null && _playerRig.JetpackActive;
                 case "glider":

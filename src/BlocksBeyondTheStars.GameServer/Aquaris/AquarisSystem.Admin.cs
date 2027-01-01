@@ -104,7 +104,6 @@ internal sealed partial class AquarisSystem
 
         record.Speaks = true;
         _host.SaveAquaris(null);
-        Rename(record);
         _host.CheatLog(session.State, "gave the woken Grand Technician a language");
         TellWhere(session);
     }
@@ -117,6 +116,7 @@ internal sealed partial class AquarisSystem
         session.State.Milestones.RemoveWhere(m => m.StartsWith("aquaris:", StringComparison.Ordinal)
             || m.StartsWith(HintMilestone, StringComparison.Ordinal)
             || m.StartsWith("dialog:aquaris_", StringComparison.Ordinal) || m.StartsWith("dialogflag:aquaris_", StringComparison.Ordinal));
+        session.State.UnlockedBlueprints.Remove(MemoryItem); // its picture of the plan is part of the first talk
         _host.SaveAquaris(session);
         DropFigures();
         foreach (var s in new List<PlayerSession>(_host.JoinedInActiveWorld()))

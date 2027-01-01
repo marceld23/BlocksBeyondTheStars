@@ -18,6 +18,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <c>MarketMath.Pick(seed, place, "blueprint", day-or-0, candidates)</c> over the candidates in key order: a blueprint
 /// with a valued, non-empty unlock cost that is never hidden (<see cref="BlueprintDefinition.HiddenUntil"/> empty — the
 /// story's own blueprints all are). The offer is the place's, not one player's: buying it does not take it off the shelf.
+/// <para>A counter with blueprints of its own has one of them on offer every day, in turn (#4446) — or all of them, one row
+/// each (#4927, <see cref="MarketCounter.BlueprintsAll"/>).</para>
 /// <para>Buying replaces only the unlock materials: the knowledge threshold and the prerequisites still hold, the research
 /// place (the cockpit) does not. The unlock itself runs the research path's tail (<see cref="CompleteBlueprintUnlock"/>),
 /// so the message, the achievement, the event and the hints are the same. The normal unlock is unchanged.</para>
@@ -27,22 +29,31 @@ public sealed partial class GameServer
     /// <summary>The blueprints a counter may offer, in key order (worked out once — the content never changes in a run).</summary>
     private List<BlueprintDefinition>? _marketBlueprintCandidates;
 
-    /// <summary>The blueprint row of the quote, or null when the counter has none on offer today (or this visit).</summary>
-    private MarketBlueprintLine? MarketBlueprintLineOf(PlayerSession session, MarketView view)
+    /// <summary>The blueprint rows of the quote: none when the counter has no blueprint on offer today (or this visit).</summary>
+    private IEnumerable<MarketBlueprintLine> MarketBlueprintLinesOf(PlayerSession session, MarketView view)
     {
-        if (MarketBlueprintOnOffer(view) is not { } bp)
+        foreach (var bp in MarketBlueprintsOnOffer(view))
         {
-            return null;
+            int price = MarketBlueprintPrice(view, bp);
+            yield return new MarketBlueprintLine
+            {
+                Blueprint = bp.Key,
+                Price = price,
+                Refusal = MarketBlueprintRefusal(session, bp, price) ?? string.Empty,
+            };
         }
-
-        int price = MarketBlueprintPrice(view, bp);
-        return new MarketBlueprintLine
-        {
-            Blueprint = bp.Key,
-            Price = price,
-            Refusal = MarketBlueprintRefusal(session, bp, price) ?? string.Empty,
-        };
     }
+
+    /// <summary>What the counter has on offer now: all of its own blueprints (#4927), or the one of the day — or nothing.</summary>
+    private List<BlueprintDefinition> MarketBlueprintsOnOffer(MarketView view)
+        => view.Counter is { BlueprintsAll: true } all ? OwnBlueprints(all)
+            : MarketBlueprintOnOffer(view) is { } one ? new List<BlueprintDefinition> { one }
+            : new List<BlueprintDefinition>();
+
+    /// <summary>A counter's own blueprints, in their order. A key the content does not hold is skipped (the content check
+    /// reports it).</summary>
+    private List<BlueprintDefinition> OwnBlueprints(MarketCounter counter)
+        => counter.BlueprintKeys.Where(k => _content.Blueprints.ContainsKey(k)).Select(k => _content.Blueprints[k]).ToList();
 
     /// <summary>The blueprint the counter has on offer now, or null.</summary>
     private BlueprintDefinition? MarketBlueprintOnOffer(MarketView view)
@@ -81,11 +92,10 @@ public sealed partial class GameServer
     }
 
     /// <summary>#4446: the blueprint a counter with its own list (<see cref="MarketCounter.BlueprintKeys"/>, the DISTRU counter)
-    /// has on offer on <paramref name="day"/>: one of them every day, in turn, from a start fixed by the place. A key the
-    /// content does not hold is skipped (the content check reports it).</summary>
+    /// has on offer on <paramref name="day"/>: one of them every day, in turn, from a start fixed by the place.</summary>
     private BlueprintDefinition? OwnBlueprintOnOffer(MarketCounter counter, string place, long day)
     {
-        var own = counter.BlueprintKeys.Where(k => _content.Blueprints.ContainsKey(k)).Select(k => _content.Blueprints[k]).ToList();
+        var own = OwnBlueprints(counter);
         if (own.Count == 0)
         {
             return null;
@@ -145,12 +155,12 @@ public sealed partial class GameServer
         return price > 0 && p.Credits < price ? "@srv.market.no_credits" : null;
     }
 
-    /// <summary>Buys the blueprint the counter has on offer: it must be the one on offer now, the player must be able to
+    /// <summary>Buys a blueprint the counter has on offer: it must be on offer now, the player must be able to
     /// research it (knowledge, prerequisites) and pay; a share of the price flows into the purse.</summary>
     private MarketTradeResult BuyMarketBlueprint(PlayerSession session, MarketView view, string blueprint)
     {
         var fail = new MarketTradeResult { Item = blueprint };
-        if (MarketBlueprintOnOffer(view) is not { } bp || bp.Key != blueprint)
+        if (MarketBlueprintsOnOffer(view).Find(b => b.Key == blueprint) is not { } bp)
         {
             fail.Reason = "@srv.market.not_offered";
             return fail;

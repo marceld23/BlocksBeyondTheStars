@@ -114,6 +114,20 @@ public sealed partial class GameServer
         return false;
     }
 
+    /// <summary>#4928: what shines on the player now — the worn light stones, a lamp's beam or nothing.</summary>
+    private LampShine LampShineOf(PlayerSession session)
+    {
+        bool stones = false, beam = false;
+        foreach (var stack in session.State.Equipment.Slots)
+        {
+            var def = stack is { IsEmpty: false } ? _content.GetItem(stack.Item) : null;
+            stones |= def is { LightStones: true };
+            beam |= SuitEquipment.IsBeamLamp(def);
+        }
+
+        return SuitEquipment.ShineOf(session.LampOn, stones, beam);
+    }
+
     /// <summary>#3339: keeps the lamp's night sight running while a night-sight lamp is worn and switched on, and ends it
     /// once the lamp goes off or comes off. Pushes the player state only when the effects changed.</summary>
     private void TickLampSight(PlayerSession session)

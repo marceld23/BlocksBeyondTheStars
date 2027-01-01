@@ -93,11 +93,7 @@ public sealed partial class GameServer
             }
         }
 
-        if (MarketBlueprintLineOf(session, view) is { } blueprint)
-        {
-            quote.Blueprints.Add(blueprint);
-        }
-
+        quote.Blueprints.AddRange(MarketBlueprintLinesOf(session, view));
         return quote;
     }
 

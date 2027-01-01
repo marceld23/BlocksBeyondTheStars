@@ -18,9 +18,10 @@ public sealed partial class GameServer
 
     /// <summary>
     /// VEGA gives the player a blueprint, whatever it builds on. That is no research: no <c>research:any</c>, nothing for the
-    /// "Researcher" ladder. False when the player knows it already (or it does not exist).
+    /// "Researcher" ladder. False when the player knows it already (or it does not exist). Somebody else's gift names its own
+    /// line (<paramref name="lineKey"/>, <c>{name}</c> = the blueprint).
     /// </summary>
-    private bool GiveBlueprint(PlayerSession s, string key)
+    private bool GiveBlueprint(PlayerSession s, string key, string lineKey = "srv.path.blueprint")
     {
         if (_content.GetBlueprint(key) is not { } blueprint || !s.State.UnlockedBlueprints.Add(key))
         {
@@ -29,7 +30,7 @@ public sealed partial class GameServer
 
         Send(s, new ServerMessage
         {
-            Text = Localize(s.Locale, "srv.path.blueprint").Replace("{name}", LocalizedName(s.Locale, blueprint.NameKey, blueprint.Key)),
+            Text = Localize(s.Locale, lineKey).Replace("{name}", LocalizedName(s.Locale, blueprint.NameKey, blueprint.Key)),
         });
         SendInventory(s);
         CloseResearchSteps(s, key);

@@ -30,7 +30,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><b>The scanner.</b> Any block of a site reads as the site (kind <see cref="CivilizationMapType"/>, its name, the info
 /// line <see cref="CivilizationScanInfo"/>); the scan's ledger is the civilization's discovery.</item>
 /// <item><b>Rumours.</b> A settler on a world that is no home of a civilization (terrain generation 43 or later, the
-/// civilization at home somewhere) sometimes tells one of its <c>rumours</c> — each once per player.</item>
+/// civilization at home somewhere) sometimes tells one of its <c>rumours</c> — each once per player. A <c>placeRumours</c> line
+/// (#4926) comes first: it names the home world and its system, charts it and puts the great ruin on that player's maps.</item>
 /// </list>
 /// </summary>
 public sealed partial class GameServer
@@ -102,7 +103,8 @@ public sealed partial class GameServer
         AppendGiantWreckPois(session, pois);
         foreach (var site in _civSites)
         {
-            if (_meta.RevealedPois.Contains(site.RevealKey))
+            if (_meta.RevealedPois.Contains(site.RevealKey)
+                || (site.Template.CivPool == CivilizationRules.PoolGiant && ToldTheWayTo(session, site.Civilization)))
             {
                 var (cx, cz, _, _) = site.Rect;
                 pois.Add(new NetPoi { Type = CivilizationMapType, Name = CivilizationSiteName(site, session.Locale), X = cx, Z = cz });
@@ -371,6 +373,11 @@ public sealed partial class GameServer
             return string.Empty;
         }
 
+        if (TryEmitPlaceRumour(session) is { Length: > 0 } way)
+        {
+            return way;
+        }
+
         var p = session.State;
         var untold = new List<string>();
         foreach (var civ in _content.Civilizations)
@@ -392,6 +399,78 @@ public sealed partial class GameServer
         p.Milestones.Add(CivilizationRumourPrefix + pick);
         _repo.SavePlayer(p); // once per player, even across a crash
         return Localize(session.Locale, pick);
+    }
+
+    /// <summary>#4926: a rumour that leads to a civilization's home — told without a roll of its own to a player who can get there
+    /// with one jump (or without any), and never on that world. It names the world and its system, charts the system on a hidden
+    /// star map and marks the great ruin for this player. Empty when there is none to tell.</summary>
+    private string TryEmitPlaceRumour(PlayerSession session)
+    {
+        foreach (var civ in _content.Civilizations)
+        {
+            if (civ.PlaceRumours.Count == 0 || !_meta.CivilizationHomes.TryGetValue(civ.Key, out var homes) || homes.Count == 0
+                || homes.Contains(_world.LocationId) || _galaxy?.FindBody(homes[0]) is not { } home || !OneJumpAway(session, home))
+            {
+                continue;
+            }
+
+            var line = civ.PlaceRumours.Find(r => r.Key.Length > 0 && !session.State.Milestones.Contains(CivilizationRumourPrefix + r.Key)
+                && ConditionTextsHold(r.VisibleIf, session));
+            if (line is null)
+            {
+                continue;
+            }
+
+            session.State.Milestones.Add(CivilizationRumourPrefix + line.Key);
+            ChartNamedPlace(session, home.Id);
+            _repo.SavePlayer(session.State);
+            string system = _galaxy.Systems.FirstOrDefault(s => s.Id == home.SystemId)?.Name ?? home.SystemId;
+            return Localize(session.Locale, line.Key).Replace("{place}", home.Name, System.StringComparison.Ordinal)
+                .Replace("{system}", system, System.StringComparison.Ordinal);
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>Whether the player can fly to a body as things are: it lies in their star system, or their ship has a jump
+    /// generator, or a jump lane leads there.</summary>
+    private bool OneJumpAway(PlayerSession session, CelestialBody body)
+    {
+        string? here = CurrentSystemOf(session);
+        return (here is not null && here == body.SystemId) || HasJumpGenerator(session) || HasJumpLane(here, body.SystemId);
+    }
+
+    /// <summary>Whether a rumour told the player the way to a civilization's home.</summary>
+    private bool ToldTheWayTo(PlayerSession session, string civilization)
+        => _content.GetCivilization(civilization) is { } civ
+           && civ.PlaceRumours.Exists(r => session.State.Milestones.Contains(CivilizationRumourPrefix + r.Key));
+
+    /// <summary>The great ruins of a body a rumour led the player to, for its landing map — once somebody has been there: before
+    /// that nobody, the server included, knows where on that world they lie.</summary>
+    private IEnumerable<NetPoi> LandingRuinsFor(PlayerSession session, CelestialBody body)
+    {
+        foreach (var civ in _content.Civilizations)
+        {
+            if (!_meta.CivilizationHomes.TryGetValue(civ.Key, out var homes) || !homes.Contains(body.Id) || !ToldTheWayTo(session, civ.Key))
+            {
+                continue;
+            }
+
+            foreach (var record in _meta.Placements.Where(r => r.Placed && r.LocationId == body.Id && r.Kind == CivilizationRules.RecordKind(civ.Key)))
+            {
+                if (_content.CivilizationTemplates.FirstOrDefault(t => t.Key == record.Template) is { } template
+                    && template.CivPool == CivilizationRules.PoolGiant)
+                {
+                    yield return new NetPoi
+                    {
+                        Type = CivilizationMapType,
+                        Name = TemplateDisplayName(template, session.Locale),
+                        X = record.X + (template.Width * 0.5f),
+                        Z = record.Z + (template.Length * 0.5f),
+                    };
+                }
+            }
+        }
     }
 
     /// <summary>Test seam: a settler's rumour for the player right now, the roll forced (see <see cref="TryEmitCivilizationRumour"/>).</summary>

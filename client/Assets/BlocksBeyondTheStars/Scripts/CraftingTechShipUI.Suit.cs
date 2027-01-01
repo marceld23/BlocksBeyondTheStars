@@ -223,11 +223,11 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>How an active piece is used, with the player's real control in it (#2288).</summary>
         private string ActiveGearHowTo(string key) => key switch
         {
-            "suit_lamp" => L("ui.suit.active_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
+            // #4928: worn light stones win over a beam. The suit lamp says how it gets its turn, the Ressaw lamp what it still does.
+            "suit_lamp" when Game.WearsLightStones() => L("ui.suit.active_lamp_rests"),
+            "ressaw_lamp" when Game.WearsLightStones() => L("ui.suit.active_ressaw_lamp_sight").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
+            "suit_lamp" or "aquaris_light" => L("ui.suit.active_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
             "ressaw_lamp" => L("ui.suit.active_ressaw_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)), // #3339
-            "aquaris_light" => Game.WearsBeamLamp() // #4928: a lamp with a beam wins; say how the stones get their turn
-                ? L("ui.suit.active_light_stones_rest")
-                : L("ui.suit.active_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
             "jetpack" => L("ui.suit.active_jetpack").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "glider" => L("ui.suit.active_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "rocket_glider" => L("ui.suit.active_rocket_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)), // #4919

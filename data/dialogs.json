@@ -4,14 +4,132 @@
     "character": "aquaris",
     "minStage": "",
     "oncePerPlayer": false,
-    "visibleIf": "not:world:aquaris_speaks",
+    "visibleIf": ["not:world:aquaris_speaks", "not:blueprint:language_memory"],
     "nodes": [
       {
         "promptKey": "dlg.aquaris_hum.prompt",
         "choices": [
-          { "textKey": "dlg.aquaris_hum.c_wave", "responseKey": "dlg.aquaris_hum.r_wave" },
-          { "textKey": "dlg.aquaris_hum.c_hum", "responseKey": "dlg.aquaris_hum.r_hum_back" },
+          { "textKey": "dlg.aquaris_wait.c_give", "responseKey": "dlg.aquaris_wait.r_give", "consequence": "aquaris:give_memory", "visibleIf": "world:language_memory_carried" },
+          { "textKey": "dlg.aquaris_hum.c_wave", "responseKey": "dlg.aquaris_hum.r_wave", "next": 1, "consequence": "aquaris:order" },
+          { "textKey": "dlg.aquaris_hum.c_hum", "responseKey": "dlg.aquaris_hum.r_hum_back", "next": 1, "consequence": "aquaris:order" },
           { "textKey": "dlg.aquaris_hum.c_bye", "responseKey": "dlg.aquaris_hum.r_hum" }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_hum.order",
+        "choices": [
+          { "textKey": "dlg.aquaris_hum.c_what", "responseKey": "dlg.aquaris_hum.r_what" },
+          { "textKey": "dlg.aquaris_hum.c_ok", "responseKey": "dlg.aquaris_hum.r_ok" }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "aquaris_wait",
+    "character": "aquaris",
+    "minStage": "",
+    "oncePerPlayer": false,
+    "visibleIf": "not:world:aquaris_speaks",
+    "nodes": [
+      {
+        "promptKey": "dlg.aquaris_wait.prompt",
+        "choices": [
+          { "textKey": "dlg.aquaris_wait.c_give", "responseKey": "dlg.aquaris_wait.r_give", "consequence": "aquaris:give_memory", "visibleIf": "world:language_memory_carried" },
+          { "textKey": "dlg.aquaris_hum.c_what", "responseKey": "dlg.aquaris_hum.r_what", "visibleIf": "not:world:language_memory_carried" },
+          { "textKey": "dlg.aquaris_wait.c_hum", "responseKey": "dlg.aquaris_wait.r_hum" },
+          { "textKey": "dlg.aquaris_hum.c_bye", "responseKey": "dlg.aquaris_hum.r_hum" }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "aquaris_name",
+    "character": "aquaris",
+    "minStage": "",
+    "oncePerPlayer": true,
+    "visibleIf": ["world:aquaris_speaks", "not:milestone:aquaris:named"],
+    "nodes": [
+      {
+        "promptKey": "dlg.aquaris_name.prompt",
+        "choices": [
+          { "textKey": "dlg.aquaris_name.c_hello", "responseKey": "dlg.aquaris_name.r_hello", "next": 1 },
+          { "textKey": "dlg.aquaris_name.c_talk", "responseKey": "dlg.aquaris_name.r_talk", "next": 1 },
+          { "textKey": "dlg.aquaris_name.c_later", "responseKey": "dlg.aquaris_name.r_later", "keepOpen": true }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_name.ask",
+        "choices": [
+          { "textKey": "dlg.aquaris_name.c_gt", "responseKey": "dlg.aquaris_name.r_gt", "next": 2 },
+          { "textKey": "dlg.aquaris_name.c_self", "responseKey": "dlg.aquaris_name.r_self", "next": 3 },
+          { "textKey": "dlg.aquaris_name.c_later", "responseKey": "dlg.aquaris_name.r_later", "keepOpen": true }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_name.other",
+        "choices": [
+          { "textKey": "dlg.aquaris_name.c_self", "responseKey": "dlg.aquaris_name.r_self", "next": 3 },
+          { "textKey": "dlg.aquaris_name.c_later", "responseKey": "dlg.aquaris_name.r_later", "keepOpen": true }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_name.vega",
+        "choices": [
+          { "textKey": "dlg.aquaris_name.c_you", "responseKey": "dlg.aquaris_name.r_you", "next": 4, "consequence": "aquaris:named" },
+          { "textKey": "dlg.aquaris_name.c_later", "responseKey": "dlg.aquaris_name.r_later", "keepOpen": true }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_name.present",
+        "choices": [
+          { "textKey": "dlg.aquaris_name.c_plans", "responseKey": "dlg.aquaris_name.r_plans", "consequence": "aquaris:plans" },
+          { "textKey": "dlg.aquaris_name.c_thanks", "responseKey": "dlg.aquaris_name.r_thanks" }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "aquaris_talk",
+    "character": "aquaris",
+    "minStage": "",
+    "oncePerPlayer": false,
+    "visibleIf": ["world:aquaris_speaks", "milestone:aquaris:named"],
+    "nodes": [
+      {
+        "promptKey": "dlg.aquaris_talk.prompt",
+        "promptVariants": ["dlg.aquaris_talk.prompt2", "dlg.aquaris_talk.prompt3", "dlg.aquaris_talk.prompt4"],
+        "choices": [
+          { "textKey": "dlg.aquaris_talk.c_plans", "responseKey": "dlg.aquaris_talk.r_plans", "consequence": "aquaris:plans" },
+          { "textKey": "dlg.aquaris_talk.c_ask", "responseKey": "dlg.aquaris_talk.r_ask", "next": 1 },
+          { "textKey": "dlg.aquaris_talk.c_return", "responseKey": "dlg.aquaris_talk.r_return", "consequence": "aquaris:return_memory", "visibleIf": "world:language_memory_carried" },
+          { "textKey": "dlg.aquaris_talk.c_bye", "responseKey": "dlg.aquaris_talk.r_bye" }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_talk.ask",
+        "choices": [
+          { "textKey": "dlg.aquaris_talk.c_here", "responseKey": "dlg.aquaris_talk.r_here", "next": 1 },
+          { "textKey": "dlg.aquaris_talk.c_built", "responseKey": "dlg.aquaris_talk.r_built", "next": 1 },
+          { "textKey": "dlg.aquaris_talk.c_where", "responseKey": "dlg.aquaris_talk.r_where", "next": 1 },
+          { "textKey": "dlg.aquaris_talk.c_more", "responseKey": "dlg.aquaris_talk.r_more", "next": 2 }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_talk.ask",
+        "choices": [
+          { "textKey": "dlg.aquaris_talk.c_fluid", "responseKey": "dlg.aquaris_talk.r_fluid", "next": 2 },
+          { "textKey": "dlg.aquaris_talk.c_float", "responseKey": "dlg.aquaris_talk.r_float", "next": 2 },
+          { "textKey": "dlg.aquaris_talk.c_slept", "responseKey": "dlg.aquaris_talk.r_slept", "next": 2 },
+          { "textKey": "dlg.aquaris_talk.c_more", "responseKey": "dlg.aquaris_talk.r_more", "next": 3 }
+        ]
+      },
+      {
+        "promptKey": "dlg.aquaris_talk.ask",
+        "choices": [
+          { "textKey": "dlg.aquaris_talk.c_others", "responseKey": "dlg.aquaris_talk.r_others", "next": 3 },
+          { "textKey": "dlg.aquaris_talk.c_stones", "responseKey": "dlg.aquaris_talk.r_stones", "next": 3 },
+          { "textKey": "dlg.aquaris_talk.c_plans", "responseKey": "dlg.aquaris_talk.r_plans", "consequence": "aquaris:plans" },
+          { "textKey": "dlg.aquaris_talk.c_bye", "responseKey": "dlg.aquaris_talk.r_bye" }
         ]
       }
     ]

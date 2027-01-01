@@ -63,6 +63,10 @@ public sealed class CivilizationDefinition
     /// <summary>Locale keys of the rumours settlers on other worlds tell about the civilization.</summary>
     public List<string> Rumours { get; set; } = new();
 
+    /// <summary>#4926: rumours that name the home world and its system, chart it and put its great ruin on the player's map —
+    /// told before the plain ones, each once per player, to somebody who can get there.</summary>
+    public List<CivilizationPlaceRumour> PlaceRumours { get; set; } = new();
+
     /// <summary>Whether the civilization is stamped by the civilization stage.</summary>
     public bool IsFramework => string.Equals(Placement, CivilizationRules.PlacementFramework, System.StringComparison.OrdinalIgnoreCase);
 }
@@ -154,4 +158,28 @@ public sealed class CivilizationCodex
     public string TitleKey { get; set; } = string.Empty;
 
     public string TextKey { get; set; } = string.Empty;
+
+    /// <summary>#4925: later pages of their own, which the game gives a player when they have learned more.</summary>
+    public List<CivilizationCodexPage> More { get; set; } = new();
+}
+
+/// <summary>One later Codex page of a civilization (#4925): in the discovery ledger as <c>civ:&lt;civilization&gt;:&lt;key&gt;</c>.</summary>
+public sealed class CivilizationCodexPage
+{
+    public string Key { get; set; } = string.Empty;
+
+    public string TitleKey { get; set; } = string.Empty;
+
+    public string TextKey { get; set; } = string.Empty;
+}
+
+/// <summary>A rumour that leads to a civilization's home (#4926).</summary>
+public sealed class CivilizationPlaceRumour
+{
+    /// <summary>The locale key of the line: <c>{place}</c> is the home world, <c>{system}</c> its star system.</summary>
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Conditions (the story grammar; a string or a list = all of them) under which it is told. Empty = always.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(Story.StoryConditionListConverter))]
+    public List<string> VisibleIf { get; set; } = new();
 }

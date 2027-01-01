@@ -13,7 +13,8 @@
 //             units, rotation = in stock every n-th day, exclusive = never with the travelling merchant), buys (items or
 //             @groups, paid at the specialist share), buysAll (everything else at the general share), priceFactor,
 //             share, stockFactor, blueprints, blueprintKeys (#4446: the counter's own blueprints — one of them on offer
-//             every day, in turn).
+//             every day, in turn), blueprintsAll (#4927: all of them every day — the woken technician's plans; only this
+//             counter may name hidden blueprints, because it opens only for a player who was told of them).
 // purses      the most a place can pay out, by the kind of place.
 {
   "rules": {
@@ -106,7 +107,8 @@
     "researchers": {
       "sells": [
         { "item": "data_fragment", "stock": 2 },
-        { "item": "circuit_board", "stock": 2 }
+        { "item": "circuit_board", "stock": 2 },
+        { "item": "hacking_chip", "rotation": 3, "stock": 1, "exclusive": true }
       ],
       "buys": ["@lore"]
     },
@@ -359,6 +361,12 @@
       ],
       "buys": [],
       "blueprintKeys": ["distru_suit", "atom_blaster"]
+    },
+    "aquaris": {
+      "sells": [],
+      "buys": [],
+      "blueprintsAll": true,
+      "blueprintKeys": ["aquaris_drill", "aquaris_ring", "aquaris_triangle", "aquaris_pump", "aquaris_scanner", "aquaris_armor"]
     },
     "ore_exchange": {
       "stockFactor": 2,

@@ -66,6 +66,9 @@ internal interface IAquarisHost : IServerHost
 
     void SendPlanetPois(PlayerSession session);
 
+    /// <summary>Whether a settler's rumour led the player to the ruins (#4926).</summary>
+    bool ToldTheWay(PlayerSession session);
+
     void CheatLog(PlayerState admin, string message);
 }
 
@@ -97,14 +100,15 @@ internal enum AquarisMemoryResult
 /// <list type="bullet">
 /// <item><b>The figure</b> is an NPC of the look <see cref="Look"/>, never saved itself: once a second the system puts it back
 /// from its <see cref="AquarisRecord"/> when it is missing, and moves it to a free spot when somebody walled it in. It hums
-/// until it gets a Language Memory (<see cref="GiveMemory"/>); then it speaks, with everybody.</item>
+/// until it gets a Language Memory (<see cref="GiveMemory"/>); then it speaks, with everybody — each player has a talk of their
+/// own in which it says what it is called, and after that it sells its plans (GameServerAquarisTalk.cs).</item>
 /// <item><b>Round it</b> people breathe (<see cref="BreathesNear"/>) and nothing hunts them (<see cref="Shelters"/>); nobody
 /// founds a base on top of it (<see cref="LivesNear"/>).</item>
 /// <item><b>VEGA</b> says what an eye looks like, which ones are too big, and — with enough fluid in the bag — what to
 /// press.</item>
 /// </list>
-/// <para>A world without these ruins and without somebody awake costs one comparison a tick. Before it speaks nobody in the game
-/// knows the word "Aquaris"; the texts say Grand Technician. Built once in <c>GameServer.ConstructSystems</c> (ADR 0019); ticked
+/// <para>A world without these ruins and without somebody awake costs one comparison a tick. Before it told a player its name
+/// (<see cref="TellName"/>) nothing that player reads has the word "Aquaris" or the name; the texts say Grand Technician. Built once in <c>GameServer.ConstructSystems</c> (ADR 0019); ticked
 /// per occupied world.</para>
 /// </summary>
 internal sealed partial class AquarisSystem
@@ -112,10 +116,10 @@ internal sealed partial class AquarisSystem
     /// <summary>The look and the character id of the woken one — what its dialogs bind to and the client draws it by.</summary>
     internal const string Look = "aquaris";
 
-    /// <summary>Its name until it speaks: what people call them.</summary>
+    /// <summary>Its name for a player it has not told its own: what people call them.</summary>
     internal const string UnnamedKey = "civ.grosstechniker.beings";
 
-    /// <summary>Its own name, once it speaks.</summary>
+    /// <summary>Its own name, once it told the player.</summary>
     internal const string NameKey = "npc.aquaris.name";
 
     internal const string EyeBlock = "gt_eye";
@@ -186,7 +190,8 @@ internal sealed partial class AquarisSystem
 
     internal static bool IsTechnician(GameServer.ServerNpc npc) => npc.Look == Look;
 
-    internal static string NameKeyOf(AquarisRecord record) => record.Speaks ? NameKey : UnnamedKey;
+    /// <summary>What it is called for a player — over its head, in the talk, on the map: each learns the name in their own talk.</summary>
+    internal string NameKeyFor(PlayerState p) => AnyoneSpeaks && p.Milestones.Contains(NamedMilestone) ? NameKey : UnnamedKey;
 
     // ---------------------------------------------------------------- the tick
 
@@ -366,15 +371,17 @@ internal sealed partial class AquarisSystem
         }
     }
 
-    /// <summary>The map mark of whoever is awake on the active world, for a player who met it.</summary>
+    /// <summary>The map mark of whoever is awake on the active world, for a player who met it or was told that somebody sells
+    /// plans there (#4926).</summary>
     internal void AppendPoi(PlayerSession session, List<NetPoi> pois)
     {
-        if (RecordHere() is { } r && session.State.Milestones.Contains(MetMilestone))
+        if (RecordHere() is { } r && (session.State.Milestones.Contains(MetMilestone) || (r.Speaks && _host.ToldTheWay(session))))
         {
+            string name = NameKeyFor(session.State);
             pois.Add(new NetPoi
             {
                 Type = GameServer.CivilizationMapType,
-                Name = _host.Localize(session.Locale, r.Speaks ? NameKey : "ui.map.technician_awake"),
+                Name = _host.Localize(session.Locale, name == UnnamedKey ? "ui.map.technician_awake" : name),
                 X = r.X,
                 Z = r.Z,
             });
@@ -567,33 +574,24 @@ internal sealed partial class AquarisSystem
             record.MemoryBy = session.State.PlayerId;
         });
         _host.SendInventory(session);
-        Rename(record);
         _log.Info($"'{session.State.Name}' gave the woken Grand Technician a language.");
         TellWitnesses(session, record, GameEventKeys.AquarisSpeaks, null);
         return AquarisMemoryResult.Given;
     }
 
-    /// <summary>The name over its head changes (the same figure: a talk with it goes on), and its name on the maps.</summary>
-    private void Rename(AquarisRecord record)
+    /// <summary>It told this player what its people and it are called: from now on the texts may say so to them, over its head and
+    /// on their map too. False when they knew it already.</summary>
+    internal bool TellName(PlayerSession session)
     {
-        EnsureFigure(WatchHere(), record).NameKey = NameKeyOf(record);
-        _host.BroadcastNpcs();
-        foreach (var s in _host.JoinedInActiveWorld())
+        if (!session.State.Milestones.Add(NamedMilestone))
         {
-            if (s.State.Milestones.Contains(MetMilestone))
-            {
-                _host.SendPlanetPois(s);
-            }
+            return false;
         }
-    }
 
-    /// <summary>It told this player what its people call themselves: from now on the texts may say so to them.</summary>
-    internal void TellName(PlayerSession session)
-    {
-        if (session.State.Milestones.Add(NamedMilestone))
-        {
-            _host.SavePlayer(session);
-        }
+        _host.SavePlayer(session);
+        _host.BroadcastNpcs();
+        _host.SendPlanetPois(session);
+        return true;
     }
 
     // ---------------------------------------------------------------- VEGA at an eye
