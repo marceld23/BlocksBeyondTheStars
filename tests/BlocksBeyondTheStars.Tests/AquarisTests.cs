@@ -346,7 +346,7 @@ public sealed class AquarisTests : IDisposable
 
         var figure = Assert.Single(second.AquarisFiguresForTest);
         Assert.Equal((record.X, record.Y, record.Z), (figure.Pos.X, figure.Pos.Y, figure.Pos.Z));
-        Assert.Equal(AquarisSystem.NameKey, figure.NameKey);
+        Assert.Equal(AquarisSystem.UnnamedKey, figure.NameKey); // #4925: each player learns its name in their own talk
         Assert.NotEqual(Block(AquarisSystem.EyeBlock), second.World.GetBlock(eye));
         Assert.NotEmpty(t2.Sent);
     }
@@ -481,10 +481,10 @@ public sealed class AquarisTests : IDisposable
             Assert.Equal("Grand Technicians", panel.Name);
             Assert.StartsWith("Hmmmm. Hm-hm. Hmmmm?", panel.Text, StringComparison.Ordinal);
             Assert.Equal(3, panel.Choices.Length);
-            server.ChooseDialogForTest(p.State.PlayerId, 0);
+            server.ChooseDialogForTest(p.State.PlayerId, 2); // nod and go: nobody asked what its picture means (AquarisTalkTests)
             var answer = t.To<NpcDialogState>(p)[^1];
             Assert.True(answer.End);
-            Assert.StartsWith("Hmm! Hm-hm-hm!", answer.Text, StringComparison.Ordinal);
+            Assert.Equal("Hmmmm.", answer.Text);
         }
 
         // Hours later, close by, with a shot fired beside it: no hello, no welcome back, no cry, no wave, no memory of people.
@@ -523,8 +523,14 @@ public sealed class AquarisTests : IDisposable
         Assert.Equal(1, ada.State.Inventory.CountOf(AquarisSystem.MemoryItem));
         Assert.Equal(new[] { "Ada", "Bea" }, heard.Actors.OrderBy(a => a, StringComparer.Ordinal));
         Assert.True(server.EvaluateStoryConditionForTest("world:aquaris_speaks", bea));
-        Assert.Equal("npc.aquaris.name", server.NetNpcForTest(Assert.Single(server.AquarisFiguresForTest).Id).NameKey);
+        Assert.Single(server.AquarisFiguresForTest);
+
+        // Its name is for whoever it told (#4925).
+        Assert.Contains(server.PlanetPoisForTest(bea.State.PlayerId), poi => poi.Name == "Grand Technician, awake");
+        Assert.True(server.AquarisForTest.TellName(bea));
+        Assert.False(server.AquarisForTest.TellName(bea));
         Assert.Contains(server.PlanetPoisForTest(bea.State.PlayerId), poi => poi.Name == "The Watch");
+        Assert.DoesNotContain(server.PlanetPoisForTest(ada.State.PlayerId), poi => poi.Name == "The Watch");
 
         // Nobody is awake on a world without anybody awake.
         server.Metadata.AquarisAwake.Clear();
@@ -539,7 +545,7 @@ public sealed class AquarisTests : IDisposable
             "srv.gt_eye.need", "srv.gt_eye.other_world", "srv.gt_eye.no_home", "srv.gt_eye.too_big", "srv.gt_eye.in_base", "srv.gt_eye.awake_here",
             "srv.gt_eye.awake_there", "srv.technician.where", "srv.technician.nobody", "srv.technician.not_here", "srv.technician.reset",
             "srv.technician.refilled", "srv.technician.unknown", "srv.base.somebody_lives_here", "ui.hud.technician_air", "ui.map.technician_awake",
-            "ui.admin.help_technician", "ui.use.gt_eye", "npc.aquaris.name", "item.gt_fluid.name", "item.gt_fluid.desc", "item.gt_eye.desc",
+            "ui.admin.help_technician", "ui.use.gt_eye", "item.gt_fluid.name", "item.gt_fluid.desc", "item.gt_eye.desc",
             "block.gt_fluid.desc", "block.gt_eye.desc", "block.glyph_stone.desc", "vega.civ.grosstechniker.pump", "vega.civ.grosstechniker.eye",
             "vega.civ.grosstechniker.eye_giant", "vega.civ.grosstechniker.wake", "vega.civ.grosstechniker.woke", "dlg.aquaris_hum.prompt",
             "dlg.aquaris_hum.c_wave", "dlg.aquaris_hum.r_wave", "dlg.aquaris_hum.c_hum", "dlg.aquaris_hum.r_hum_back", "dlg.aquaris_hum.c_bye",
@@ -673,6 +679,11 @@ public sealed class AquarisTests : IDisposable
 
         var p = server.AddLocalPlayer("Ada");
         p.State.AboardShip = false;
+
+        // #4926: whoever a rumour led here has the ruin on the map before anybody came near it; nobody else has.
+        Assert.DoesNotContain(server.PlanetPoisForTest("Ada"), poi => poi.Type == SvGameServer.CivilizationMapType);
+        p.State.Milestones.Add(SvGameServer.CivilizationRumourPrefix + "npc.rumour.civ.grosstechniker.place");
+        Assert.Single(server.PlanetPoisForTest("Ada"), poi => poi.Type == SvGameServer.CivilizationMapType);
         p.State.Role = PlayerRole.WorldAdmin;
         p.State.Inventory.Add("fluid_pump", 1, 1);
         foreach (var c in cells.Where(c => site.Structure.Get(c.X, c.Y, c.Z) == fluid.Value).Take(6))

@@ -244,9 +244,11 @@ public sealed class MaterialEconomyTests
             // #3352-#3354 the Sounders: the Song Discs are played in a Song Spindle and worn in the socket, the obsidian armour worn.
             "song_disc_beginning", "song_disc_builders", "song_disc_hearing", "song_disc_hunger", "song_disc_great_song",
             "song_disc_voices", "song_disc_calm", "song_disc_light", "song_disc", "obsidian_helmet", "obsidian_chest", "obsidian_legs", "obsidian_boots",
-            // #3894: the crossing disc is worn in the socket; the hacking chip is used at a guide tower's console and a capsule
-            // tank (the server takes it, no recipe does); ECHO's memory core is a keepsake.
-            "song_disc_crossing", "hacking_chip", "echo_memory_core",
+            // #3894: the crossing disc is worn in the socket; ECHO's memory core is a keepsake. The hacking chip was on this list
+            // until #4925: a Language Memory takes one.
+            "song_disc_crossing", "echo_memory_core",
+            // #4925: handed to the woken Grand Technician (the server takes it, no recipe does).
+            "language_memory",
             // #4249: a sign is put up on a wall or a block (the server takes it, no recipe does) and comes back when taken
             // down. A blank poster (#4145) too, but since #4584 the photo frame's recipe uses one as well.
             "sign",

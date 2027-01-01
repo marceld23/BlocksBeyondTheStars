@@ -71,7 +71,7 @@ public sealed class VendorTradeTests : IDisposable
     {
         using var w = new MarketTestWorld("vendor_screens");
         var p = w.Player("Ann");
-        var machineThemes = new[] { "returns", "posters", MarketCounters.ConsoleTheme };
+        var machineThemes = new[] { "returns", "posters", MarketCounters.ConsoleTheme, MarketCounters.AquarisTheme }; // no vendors: two machines, the ship, and the woken technician (AquarisTalkTests)
         foreach (string theme in Market.Counters.Keys.Where(t => !machineThemes.Contains(t)))
         {
             int vendor = w.Vendor(theme);
