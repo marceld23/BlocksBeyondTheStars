@@ -24,6 +24,7 @@ namespace BlocksBeyondTheStars.Client
     /// and the only set boots so far (their style has the mask's fourth slot).</item>
     /// <item><b>DISTRU protective suit</b> (#4446): the closed yellow suit with hood, breathing mask, backpack and hose, and
     /// black boots — <c>PlayerAvatar.Distru.cs</c>.</item>
+    /// <item><b>Aquaris stone armour</b> (#4930): plates of glyph stone that hover off the suit — <c>PlayerAvatar.Aquaris.cs</c>.</item>
     /// </list>
     /// Head-LOCAL units for the head pieces (the head is a 0.46-scaled unit cube, its front at z = 0.5 — see Build). The
     /// materials are this figure's own (<see cref="OwnLit"/>), made once on first use and destroyed with it.
@@ -57,6 +58,9 @@ namespace BlocksBeyondTheStars.Client
                 case GearLook.StyleDistru: // #4446 (PlayerAvatar.Distru.cs)
                     BuildDistruHood();
                     return true;
+                case GearLook.StyleAquaris: // #4930 (PlayerAvatar.Aquaris.cs)
+                    BuildAquarisHelmet();
+                    return true;
                 default:
                     return false;
             }
@@ -86,6 +90,9 @@ namespace BlocksBeyondTheStars.Client
                 case GearLook.StyleDistru: // #4446
                     BuildDistruSuit();
                     return true;
+                case GearLook.StyleAquaris: // #4930
+                    BuildAquarisChest();
+                    return true;
                 default:
                     return false;
             }
@@ -114,6 +121,12 @@ namespace BlocksBeyondTheStars.Client
             if (style == GearLook.StyleDistru)
             {
                 BuildDistruLegs(); // #4446
+                return true;
+            }
+
+            if (style == GearLook.StyleAquaris)
+            {
+                BuildAquarisLegs(); // #4930
                 return true;
             }
 
@@ -151,6 +164,12 @@ namespace BlocksBeyondTheStars.Client
             if (style == GearLook.StyleDistru && _kneeL != null && _kneeR != null)
             {
                 BuildDistruBoots(); // #4446
+                return true;
+            }
+
+            if (style == GearLook.StyleAquaris)
+            {
+                BuildAquarisBoots(); // #4930
                 return true;
             }
 
