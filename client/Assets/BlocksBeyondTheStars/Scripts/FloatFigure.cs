@@ -18,6 +18,7 @@ namespace BlocksBeyondTheStars.Client
         private bool _placed, _narrow, _still;
         private float _askIn, _scale;
         private Vector3 _at;
+        private FloatBody _body;
 
         /// <summary>The stones, or null while the figure holds something else.</summary>
         public FloatStones Stones { get; private set; }
@@ -60,20 +61,23 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            Stones.transform.localRotation = Quaternion.identity; // the poses turn what a hand holds; this hangs on the figure
             var eye = Camera.main;
             float far = eye != null ? (eye.transform.position - figure.position).sqrMagnitude : 0f;
-            bool still = _placed && gathered >= 1f && far > FloatPlaces.StillBeyond * FloatPlaces.StillBeyond;
+            bool distant = far > FloatPlaces.StillBeyond * FloatPlaces.StillBeyond;
+            bool still = _placed && gathered >= 1f && body == _body && distant;
             if (still && _still)
             {
                 return; // they are children of the figure and go where it goes
             }
 
             _still = still;
+            _body = body;
             AskWall(dt, figure, far);
             var wanted = FloatPlaces.OnFigure(body, OverShoulder, _narrow);
             float scale = wanted?.Scale ?? 0f;
             var at = wanted is { } p ? GlyphStones.ToUnity(p.At) : _at;
-            if (!_placed || UiKit.ReducedMotion || FxKit.ReducedEffects)
+            if (!_placed || distant || UiKit.ReducedMotion || FxKit.ReducedEffects)
             {
                 (_at, _scale) = (at, scale);
             }

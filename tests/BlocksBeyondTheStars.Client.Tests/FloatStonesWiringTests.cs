@@ -57,8 +57,10 @@ public sealed class FloatStonesWiringTests
         InOrder(avatar, "PoseSwing(dt, ref armR", "_float.PoseArm(dt", "if (_punchTimer > 0f)");
         InOrder(avatar, "PlaceRifle(dt);", "PlaceFloat(dt);");
         InOrder(avatar, "_held = FloatStones.Build(transform, itemKey, figure: true);", "_float.Take(_held);", "ApplyHeldVisible();", "ShimmerHeld();");
+        InOrder(Script("FloatFigure.cs"), "Stones.transform.localRotation = Quaternion.identity;", "body == _body", "if (still && _still)"); // far away they rest, but never swing
         Assert.Contains("_held != null && _float.Stones == null && !_fightGloves", avatar); // no arm carries them
         Assert.Contains("SetSeenOverShoulder(ThirdPerson && ThirdPersonView == ThirdPersonView.Shoulder)", Script("PlayerController.cs"));
+        Assert.Contains("(_float.Stones == null || _float.Reach > 0f)", Script("PlayerAvatar.Wing.cs")); // #4919: both hands at the bar of the rocket glider
     }
 
     [Fact]
