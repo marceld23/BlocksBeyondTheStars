@@ -374,6 +374,14 @@
     "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "guardian_plate", "count": 8 } ],
     "hiddenUntil": "blueprint:guardian_speeder"
   },
+  // #4925: the Language Memory. Never researched or bought: VEGA notes the plan in the first talk with the woken Grand
+  // Technician, free for every player while it cannot speak.
+  {
+    "key": "language_memory", "nameKey": "blueprint.language_memory.name", "descriptionKey": "blueprint.language_memory.desc",
+    "category": "Tools", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 1 } ],
+    "hiddenUntil": "blueprint:language_memory"
+  },
   // #4928/#4929/#4930: the Aquaris gear. Never researched: the light stones are a present, the others are bought from the
   // technician himself. Each stays hidden until the player knows it (Creative's unlock-all still grants it).
   {

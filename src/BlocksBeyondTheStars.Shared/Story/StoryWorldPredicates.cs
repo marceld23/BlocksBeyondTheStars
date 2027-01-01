@@ -404,6 +404,9 @@ public static class StoryWorldPredicates
     /// <summary>#4924: the woken Grand Technician got its Language Memory and speaks (the same for every player).</summary>
     public const string AquarisSpeaks = "aquaris_speaks";
 
+    /// <summary>#4925: the player carries a Language Memory in the backpack.</summary>
+    public const string LanguageMemoryCarried = "language_memory_carried";
+
     /// <summary>Every known predicate, in documentation order.</summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
@@ -427,6 +430,6 @@ public static class StoryWorldPredicates
         SpsTowerLitByPlayer, HackingChipCarried, SpaceBosses, EchoFreed,
         BetterDrillOwned, TitaniumPlateCarried, FirstIronOpen,
         GuidedPath, SalvageInSystem, StarDartOwned, DockingModuleFitted, StarDartTitanium, InSpace, LoreUnread,
-        AquarisAwake, AquarisSpeaks,
+        AquarisAwake, AquarisSpeaks, LanguageMemoryCarried,
     };
 }

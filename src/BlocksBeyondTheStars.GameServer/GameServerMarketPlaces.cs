@@ -20,6 +20,8 @@ namespace BlocksBeyondTheStars.GameServer;
 /// keeper (the grocer, a landmark keeper that sells inside) only serves a customer in its closed room.</item>
 /// <item><b>An innkeeper</b> (#4591) is no vendor: within the same reach, it serves the tavern's counter while it stands
 /// behind it (GameServerTavernCounter.cs).</item>
+/// <item><b>The woken technician</b> (#4927) is no vendor either: within the same reach it shows its plans to a player it has
+/// told its name (GameServerAquarisTalk.cs).</item>
 /// <item><b>A trade machine</b> of the theme must stand in the machine box around a player off the ship
 /// (<see cref="TradeMachineCellNear"/>).</item>
 /// <item><b>The console</b> trades exactly where the old themeless barter did (<see cref="MarketAvailable"/>): aboard, or
@@ -71,6 +73,11 @@ public sealed partial class GameServer
             if (vendor is null && InnkeeperInReach(p, vendorId) is { } innkeeper)
             {
                 return TavernPlace(innkeeper, out refusal); // #4591 (GameServerTavernCounter.cs)
+            }
+
+            if (vendor is null && AquarisPlace(session, vendorId) is { } plans)
+            {
+                return plans; // #4927 (GameServerAquarisTalk.cs)
             }
 
             if (vendor is null)

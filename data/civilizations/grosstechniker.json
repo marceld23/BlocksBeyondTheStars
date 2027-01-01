@@ -37,6 +37,14 @@
     { "trigger": "block", "value": "gt_mural_*", "key": "vega.civ.grosstechniker.mural" },
     { "trigger": "air", "key": "vega.civ.grosstechniker.air" }
   ],
-  "codex": { "titleKey": "civ.grosstechniker.codex.title", "textKey": "civ.grosstechniker.codex.text" },
-  "rumours": ["npc.rumour.civ.grosstechniker.1", "npc.rumour.civ.grosstechniker.2"]
+  "codex": {
+    "titleKey": "civ.grosstechniker.codex.title",
+    "textKey": "civ.grosstechniker.codex.text",
+    "more": [{ "key": "aquaris", "titleKey": "civ.grosstechniker.codex.aquaris.title", "textKey": "civ.grosstechniker.codex.aquaris.text" }]
+  },
+  "rumours": ["npc.rumour.civ.grosstechniker.1", "npc.rumour.civ.grosstechniker.2"],
+  "placeRumours": [
+    { "key": "npc.rumour.civ.grosstechniker.place", "visibleIf": ["not:world:aquaris_speaks", "not:milestone:aquaris:met"] },
+    { "key": "npc.rumour.civ.grosstechniker.plans", "visibleIf": ["world:aquaris_speaks", "not:milestone:aquaris:named"] }
+  ]
 }

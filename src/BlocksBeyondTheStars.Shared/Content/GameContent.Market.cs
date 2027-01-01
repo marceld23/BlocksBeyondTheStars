@@ -107,13 +107,14 @@ public sealed partial class GameContent
             problems.Add("Market: " + problem + ".");
         }
 
-        // #4446: a counter's own blueprints are real ones it can price (an unlock cost with a value) and nobody hides.
+        // #4446: a counter's own blueprints are real ones it can price (an unlock cost with a value) and nobody hides — but for
+        // the counter that shows them all to the players its keeper told of them (#4927).
         foreach (var kv in _market.Counters)
         {
             foreach (string key in kv.Value.BlueprintKeys)
             {
                 if (!_blueprints.TryGetValue(key, out var bp) || bp.UnlockCost.Count == 0 || MarketValues.Of(bp.UnlockCost) <= 0
-                    || !string.IsNullOrWhiteSpace(bp.HiddenUntil))
+                    || (!kv.Value.BlueprintsAll && !string.IsNullOrWhiteSpace(bp.HiddenUntil)))
                 {
                     problems.Add($"Market: counter '{kv.Key}' sells the blueprint '{key}', which is unknown, hidden or has no priced unlock cost.");
                 }
