@@ -39,6 +39,7 @@ namespace BlocksBeyondTheStars.Client
         public int Stations = 3;       // Normal (server default since #1114 — most systems get a station)
         public int Wormholes = 2;      // Rare — one pair in a standard universe (#2242)
         public int DebrisFields = 3;   // Normal — a field in roughly four of ten systems (#2353)
+        public int AsteroidFields = 3; // Normal — every system has a field of about 90 rocks (#4922); Off = none
         public int Derelicts = 3;      // Normal — one near the start, otherwise rarely 1–3 in a system (#2632); Off = none
         public int GiantWrecks = 3;    // Normal — one in the start system, otherwise rarely one in a system, ~every 20th planet (#3614); Off = none
         public int SpsTowers = 3;      // Normal — a guide tower ruin on about every sixth inhabited world, one for sure (#3893); Off = none
@@ -179,7 +180,7 @@ namespace BlocksBeyondTheStars.Client
             Creatures = other.Creatures; PlanetEnemies = other.PlanetEnemies; SpaceNpcs = other.SpaceNpcs; Ufos = other.Ufos;
             Bandits = other.Bandits;
             Flora = other.Flora; Ore = other.Ore; Settlements = other.Settlements; Wrecks = other.Wrecks; Wormholes = other.Wormholes;
-            DebrisFields = other.DebrisFields; Derelicts = other.Derelicts; GiantWrecks = other.GiantWrecks;
+            DebrisFields = other.DebrisFields; AsteroidFields = other.AsteroidFields; Derelicts = other.Derelicts; GiantWrecks = other.GiantWrecks;
             SpsTowers = other.SpsTowers;
             Vaults = other.Vaults; Stations = other.Stations; Exotic = other.Exotic; UniverseSize = other.UniverseSize;
             SystemVariance = other.SystemVariance; AsteroidBelts = other.AsteroidBelts; TerrainContinents = other.TerrainContinents;
@@ -225,6 +226,7 @@ namespace BlocksBeyondTheStars.Client
             if (Stations != 3) Arg("stations", Freq[Stations]);
             if (Wormholes != 2) Arg("wormholes", Freq[Wormholes]);
             if (DebrisFields != 3) Arg("debris-fields", Freq[DebrisFields]);
+            if (AsteroidFields != 3) Arg("asteroid-fields", Freq[AsteroidFields]); // #4922
             if (Derelicts != 3) Arg("derelicts", Freq[Derelicts]); // #2632
             if (GiantWrecks != 3) Arg("giant-wrecks", Freq[GiantWrecks]); // #3614
             if (SpsTowers != 3) Arg("sps-towers", Freq[SpsTowers]); // #3893

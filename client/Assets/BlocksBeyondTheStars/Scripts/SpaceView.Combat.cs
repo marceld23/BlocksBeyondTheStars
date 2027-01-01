@@ -413,13 +413,14 @@ namespace BlocksBeyondTheStars.Client
 
                 Vector3 to = new Vector3(e.X, e.Y, e.Z) - shipPos;
                 float dist = to.magnitude;
-                if (dist > range || dist < 0.001f)
+                if (dist < 0.001f || (dist > range && WeaponDistance(e.Id, shipPos, dist) > range)) // #4921: to a rock's surface
                 {
                     continue;
                 }
 
                 float align = Vector3.Dot(to / dist, fwd); // 1 = dead ahead
-                bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt); // #4739: the long boss, from bow to stern
+                bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt) // #4739: the long boss, from bow to stern
+                    || NoseMeetsRock(e.Id, shipPos, fwd, range, out hullAt); // #4921: any block of a rock
                 if (autoAim)
                 {
                     if (align < SpaceAutoAimCone && !onHull)

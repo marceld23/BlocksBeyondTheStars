@@ -45,9 +45,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Where the own shot at an entity ends: on the hull of the escort cruiser (#4739 — its middle lies 22 units
-        /// inside it), at the middle of everything else.</summary>
+        /// inside it), on the surface of a rock (#4921), at the middle of everything else.</summary>
         private Vector3 ShotEnd(NetCombatEntity e)
         {
+            if (RockShotEnd(e.Id, out var onRock))
+            {
+                return onRock;
+            }
+
             Vector3 middle = EntityWorld(e);
             return _ship != null ? EscortCruisers.HullPoint(e.Id, _ship.transform.position, middle, _ship.transform.forward) : middle;
         }
@@ -210,9 +215,9 @@ namespace BlocksBeyondTheStars.Client
             else
             {
                 ShowShotAt(target, look, mining, first: true);
-                if (EscortCruisers.EscortRig(target.Id) != null)
+                if (EscortCruisers.EscortRig(target.Id) != null || TryRock(target.Id, out _))
                 {
-                    end = _root.transform.InverseTransformPoint(ShotEnd(target)); // #4739: the others see it end on the hull too
+                    end = _root.transform.InverseTransformPoint(ShotEnd(target)); // #4739, #4921: the others see it end on the hull too
                 }
 
                 CollectScatterTargets(def, target, WeaponRangeFor(weaponKey), shipPos);

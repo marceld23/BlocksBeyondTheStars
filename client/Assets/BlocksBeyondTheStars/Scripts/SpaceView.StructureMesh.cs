@@ -116,6 +116,10 @@ namespace BlocksBeyondTheStars.Client
             public HullSilhouette LodData;
             public GameObject Lod;
             public Mesh LodMesh;
+            public bool SkinStale;     // #4922: a field rock changed since its skin was made
+
+            // #4921: a body that fits into one chunk is one mesh — the cell at that chunk's corner (null = the plain grid).
+            public Vector3i? Corner;
 
             public bool IsStation => Kind == "station";
         }
@@ -183,7 +187,8 @@ namespace BlocksBeyondTheStars.Client
             vs.MeshDirty = false;
             vs.Lights = null;
             vs.Details = StructureHullDetails.Begin(vs, Game.Content);
-            var occupied = StructureChunkMath.Occupied(vs.Cells.Keys);
+            vs.Corner = vs.Kind == "asteroid" ? RockViewRules.OneChunkCorner(vs.Cells.Keys) : null;
+            var occupied = vs.Corner != null ? new HashSet<ChunkCoord> { default } : StructureChunkMath.Occupied(vs.Cells.Keys);
             vs.Occupied = occupied;
             _chunkGone.Clear();
             foreach (var kv in vs.ChunkObjects)
@@ -232,6 +237,13 @@ namespace BlocksBeyondTheStars.Client
         {
             if (vs.Root == null || vs.Far || vs.MeshDirty)
             {
+                return;
+            }
+
+            if (vs.Corner != null)
+            {
+                vs.Lights = null;
+                QueueChunk(vs, default); // #4921: a rock of one mesh
                 return;
             }
 
@@ -325,11 +337,13 @@ namespace BlocksBeyondTheStars.Client
 
             var cells = vs.Cells;
             var shapes = vs.Shapes;
-            BlockId WorldBlock(int x, int y, int z) => cells.TryGetValue(new Vector3i(x, y, z), out var b) ? b : BlockId.Air;
+            var corner = vs.Corner ?? default; // #4921: of a rock in one mesh, else the grid's own origin
+            BlockId WorldBlock(int x, int y, int z)
+                => cells.TryGetValue(new Vector3i(x + corner.X, y + corner.Y, z + corner.Z), out var b) ? b : BlockId.Air;
             // The hull's shapes: a full cube next to a slab/ramp keeps the face the shaped cell leaves open (#420 M12).
             System.Func<int, int, int, int> worldShape = shapes == null ? null
-                : (x, y, z) => shapes.TryGetValue(new Vector3i(x, y, z), out var s) ? s : 0;
-            vs.Lights ??= ShipMeshBuilder.LightSources(content, vs.Cells, vs.Mods); // the whole hull's lamps (#776)
+                : (x, y, z) => shapes.TryGetValue(new Vector3i(x + corner.X, y + corner.Y, z + corner.Z), out var s) ? s : 0;
+            vs.Lights ??= LightsOf(vs, corner); // the whole hull's lamps (#776)
             if (vs.Derelict && vs.Paint == null)
             {
                 vs.Paint = DerelictGrime();
@@ -347,11 +361,24 @@ namespace BlocksBeyondTheStars.Client
             var origin = WorldConstants.ChunkOrigin(coord);
             var go = new GameObject($"VoxChunk {coord.X},{coord.Y},{coord.Z}");
             go.transform.SetParent(vs.Chunks, false);
-            go.transform.localPosition = new Vector3(origin.X, origin.Y, origin.Z) - vs.Centre;
+            go.transform.localPosition = new Vector3(origin.X + corner.X, origin.Y + corner.Y, origin.Z + corner.Z) - vs.Centre;
             go.AddComponent<MeshCollider>().sharedMesh = collider; // S2/S3: hull/ore collision — added FIRST, see LandedShipView
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials = StructChunkMaterials();
             vs.ChunkObjects[coord] = new StructChunk { Go = go, Render = mesh, Collider = collider };
+        }
+
+        /// <summary>A structure's lamps in the coordinates its chunks are meshed in.</summary>
+        private List<(Vector3i Pos, int Rgb)> LightsOf(VoxStruct vs, Vector3i corner)
+        {
+            var lights = ShipMeshBuilder.LightSources(Game.Content, vs.Cells, vs.Mods);
+            for (int i = 0; i < lights.Count && vs.Corner != null; i++)
+            {
+                var (pos, rgb) = lights[i];
+                lights[i] = (new Vector3i(pos.X - corner.X, pos.Y - corner.Y, pos.Z - corner.Z), rgb);
+            }
+
+            return lights;
         }
 
         /// <summary>The chunk's cells as chunk data (dye, glow and shape applied), or null when it holds none.</summary>
@@ -359,6 +386,11 @@ namespace BlocksBeyondTheStars.Client
         {
             int cs = WorldConstants.ChunkSize;
             var origin = WorldConstants.ChunkOrigin(coord);
+            if (vs.Corner is { } corner)
+            {
+                origin = new Vector3i(origin.X + corner.X, origin.Y + corner.Y, origin.Z + corner.Z); // #4921
+            }
+
             ChunkData chunk = null;
             for (int lx = 0; lx < cs; lx++)
             {
