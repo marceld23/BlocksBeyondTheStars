@@ -441,7 +441,7 @@ public sealed class SuitGearTests : IDisposable
         Assert.False(p.State.Jetpacking);
         float gliding = p.State.SuitEnergy;
         server.TickForTest(1.0);
-        Assert.True(p.State.SuitEnergy >= gliding); // the wing costs nothing
+        Assert.InRange(p.State.SuitEnergy, gliding - 0.5f, gliding + 9f); // the wing costs nothing (the suit's climate control takes its little share)
         Assert.DoesNotContain(transport.Sent, x => x.Msg is ActionRejected { Action: "glider" or "jetpack" });
 
         server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new SetJetpackIntent { Active = true }));

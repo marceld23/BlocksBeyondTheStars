@@ -97,13 +97,8 @@ namespace BlocksBeyondTheStars.Client
             // #2502: "{key:Jump}×2" — the pad line used to append the keyboard's "Space×2".
             // #3924: while swimming the line names the keys that swim up and dive instead — nothing else says that Crouch
             // dives. #4028: a double jump flies out of the water and from its surface again — not from under it.
-            // #4028: on foot above the atmosphere line (or in a station's zero-g) the same slot names the keys that rise and
-            // sink — the line said "jump" up there, and nothing on screen told how to get back down. #4919: so does the rocket
-            // hang glider while it flies, whose one key does three things.
             bool swimming = Game.Swimming;
-            string swim = swimming ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_swim"))
-                : Game.OnFootInSpace ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_zero_g"))
-                : _playerRig != null && _playerRig.RocketGliderInAir ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_rocket_glider")) : null;
+            string swim = MovementHint(loc, swimming);
             string fly = WaterTakeoff.ShowsFlyHint(Game.CanFly, swimming, Game.SwimmingAtSurface)
                 ? ExpandKeyTokens(loc, loc.Get("ui.hud.hint_fly"))
                 : null;
@@ -146,6 +141,17 @@ namespace BlocksBeyondTheStars.Client
             }
 
             return hint;
+        }
+
+        /// <summary>The keys of a movement that is not walking, or null. Swimming: up and down. #4028: on foot above the atmosphere
+        /// line (or in a station's zero-g) the keys that rise and sink — the line said "jump" up there, and nothing on screen told
+        /// how to get back down. #4919: the rocket hang glider in the air, whose one key does three things.</summary>
+        private string MovementHint(BlocksBeyondTheStars.Shared.Localization.Localizer loc, bool swimming)
+        {
+            string hint = swimming ? loc.Get("ui.hud.hint_swim")
+                : Game.OnFootInSpace ? loc.Get("ui.hud.hint_zero_g")
+                : _playerRig != null && _playerRig.RocketGliderInAir ? loc.Get("ui.hud.hint_rocket_glider") : null;
+            return hint == null ? null : ExpandKeyTokens(loc, hint);
         }
 
         /// <summary>The hint of the moment in the short line: behind it on a pad, in its last slot elsewhere (#4566).</summary>

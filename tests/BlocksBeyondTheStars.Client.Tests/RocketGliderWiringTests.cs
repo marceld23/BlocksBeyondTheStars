@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.IO;
+using BlocksBeyondTheStars.Networking.Messages;
 using Xunit;
 
 namespace BlocksBeyondTheStars.Client.Tests;
@@ -27,6 +28,14 @@ public sealed class RocketGliderWiringTests
 
         Assert.Contains("Game.WearsThrust()", Script("PlayerController.Gear.cs"));
         Assert.Contains("Game.WearsWing()", Script("PlayerController.Movement.cs") + Script("PlayerController.RocketFlight.cs"));
+    }
+
+    [Fact]
+    public void Worn_ItIsARocketAndAWing()
+    {
+        var state = new PlayerClientState();
+        state.OnInventory(new InventoryUpdate { Equipment = new[] { new NetItemStack { Slot = 4, Item = "rocket_glider", Count = 1 } } }, false, TestContent.Shared, (_, _) => true);
+        Assert.True(state.WearsThrust(TestContent.Shared) && state.WearsWing(TestContent.Shared));
     }
 
     [Fact]
