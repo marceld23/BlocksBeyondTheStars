@@ -241,6 +241,12 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="BlocksBeyondTheStars.Shared.State.SuitEquipment.IsLamp"/>.</summary>
         public bool WearsLamp() => _player.WearsLamp(Content);
 
+        /// <summary>#4917: true while worn gear has a rocket (the jetpack).</summary>
+        public bool WearsThrust() => _player.WearsThrust(Content);
+
+        /// <summary>#4917: true while worn gear has a wing (the glider).</summary>
+        public bool WearsWing() => _player.WearsWing(Content);
+
         /// <summary>Maximum suit oxygen with the tank currently worn — the HUD bar's full mark (#1270). The
         /// bar used to divide by a flat 100, so a Tank III's 300 sat pinned at "full" until two thirds were gone.</summary>
         public float SuitOxygenMax => _player.SuitOxygenMax;

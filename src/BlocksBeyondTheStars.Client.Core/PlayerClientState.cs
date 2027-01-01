@@ -476,6 +476,16 @@ namespace BlocksBeyondTheStars.Client
             return false;
         }
 
+        /// <summary>#4917: true while a worn piece has a rocket (<see cref="SuitEquipment.WearsThrust"/>); without content only
+        /// the jetpack counts.</summary>
+        public bool WearsThrust(GameContent? content)
+            => content == null ? Wears("jetpack") : SuitEquipment.WearsThrust(WornKeys(), content.GetItem);
+
+        /// <summary>#4917: true while a worn piece has a wing (<see cref="SuitEquipment.WearsWing"/>); without content only the
+        /// glider counts.</summary>
+        public bool WearsWing(GameContent? content)
+            => content == null ? Wears("glider") : SuitEquipment.WearsWing(WornKeys(), content.GetItem);
+
         /// <summary>The item keys of the worn gear — what the lab changed on a piece rides in its key (#2206).</summary>
         public IEnumerable<string> WornKeys()
         {

@@ -1098,14 +1098,14 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // #3290–#3292, #3337: a piece of the guardian, robber, flower or Ressaw set draws itself (PlayerAvatar.GearSets.cs) instead of
-            // the classic plates of its slot.
+            // the classic plates of its slot; a style this client does not know gets the plain ones, never the titanium (#4917).
             if (GearLook.Has(mask, GearLook.Helmet) && !BuildHeadSet(GearLook.HeadStyle(mask)))
             {
                 // An open armor shell OUTSIDE the suit helmet, so the face (and a custom pixel face) stays
                 // visible. Head-LOCAL units: the head is a 0.46-scaled unit cube, so wrapping it needs scales
                 // > 1 — the old single 0.54-cube was smaller than the head itself and sat buried invisibly
                 // inside it (same trap as the face features, see the Build note).
-                bool titan = GearLook.Has(mask, GearLook.TitanHelmet);
+                bool titan = GearLook.IsTitan(mask, GearLook.TitanHelmet);
                 var m = titan ? _gearTitan : _gearPlate;
                 _gear.Add(AddCube("GearHelmetTop", _head, new Vector3(0f, 0.68f, 0f), new Vector3(1.34f, 0.16f, 1.34f), m));
                 _gear.Add(AddCube("GearHelmetBack", _head, new Vector3(0f, 0.08f, -0.66f), new Vector3(1.34f, 1.36f, 0.14f), m));
@@ -1121,7 +1121,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (GearLook.Has(mask, GearLook.Chest) && !BuildChestSet(GearLook.ChestStyle(mask)))
             {
-                bool titan = GearLook.Has(mask, GearLook.TitanChest);
+                bool titan = GearLook.IsTitan(mask, GearLook.TitanChest);
                 var m = titan ? _gearTitan : _gearPlate;
                 _gear.Add(AddCube("GearChest", transform, AvatarArmourFit.ChestPlate, m));
                 if (titan)
@@ -1137,7 +1137,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (GearLook.Has(mask, GearLook.Legs) && !BuildLegsSet(GearLook.LegsStyle(mask)))
             {
-                bool titan = GearLook.Has(mask, GearLook.TitanLegs);
+                bool titan = GearLook.IsTitan(mask, GearLook.TitanLegs);
                 var m = titan ? _gearTitan : _gearPlate;
                 _gear.Add(AddCube("GearLegL", _legL, AvatarArmourFit.LegPlate, m));
                 _gear.Add(AddCube("GearLegR", _legR, AvatarArmourFit.LegPlate, m));
@@ -1151,8 +1151,8 @@ namespace BlocksBeyondTheStars.Client
                 AddArmourShins(m); // #3861
             }
 
-            // The back: the glider, the jetpack or the tank — one slot (the glider and the jetpack share it, so a mask never
-            // carries both; should one ever, the glider wins, matching the glide the server mirrors).
+            // The back: the glider, the jetpack or the tank — one slot (the glider and the jetpack share it; both bits together
+            // are the rocket hang glider, GearLook.RocketGlider, which is drawn as the glider).
             bool glider = GearLook.Has(mask, GearLook.Glider);
             bool pack = !glider && GearLook.Has(mask, GearLook.Jetpack);
             bool tank = !glider && !pack && GearLook.Has(mask, GearLook.Tank);

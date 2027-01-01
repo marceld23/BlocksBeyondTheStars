@@ -44,7 +44,7 @@ namespace BlocksBeyondTheStars.Client
             public Vector3 Local;
             public bool Hidden;            // stealth field active, or the player is up in space — no avatar
             public bool LampOn;            // #3234: the suit lamp is lit — its beam lights this world (RemotePlayers.Lamps)
-            public int Gear = -1;          // cached so gear is only rebuilt on change (a GearLook mask)
+            public int Gear = -1;          // the worn part (GearLook.Worn), cached so gear is only rebuilt on change
             public bool Gliding;           // #2296: the glider's wings are open
             public bool Roped;             // #2319: the energy rope is out
             public Vector3 RopeAnchor;     // where it holds (scene position)
@@ -523,15 +523,20 @@ namespace BlocksBeyondTheStars.Client
                 r.Avatar.SetVisible(!m.Stealthed || HeldWhereItFell(r)); // the fall is seen to its end; the hold's end hides it then
             }
 
-            // The worn gear on the remote avatar: the presence carries the shared GearLook mask, passed straight through.
-            if (m.Gear != r.Gear)
+            // The worn gear on the remote avatar: the presence carries the shared GearLook mask. Only its worn part dresses the
+            // figure (#4917), so a lamp switch, a carried block or a bed does not build the gear anew; the states are read from
+            // the whole mask.
+            int worn = BlocksBeyondTheStars.Shared.State.GearLook.Worn(m.Gear);
+            if (worn != r.Gear)
             {
-                r.Gear = m.Gear;
-                r.Avatar.SetGear(m.Gear);
+                r.Gear = worn;
+                r.Avatar.SetGear(worn);
             }
 
-            // #3234: the suit lamp — the helmet lamp glows and the beam joins the shaders' remote lamps.
-            bool lampOn = BlocksBeyondTheStars.Shared.State.GearLook.Has(m.Gear, BlocksBeyondTheStars.Shared.State.GearLook.LampLit);
+            // #3234: the suit lamp — the helmet lamp glows and the beam joins the shaders' remote lamps. Only with both lamp bits
+            // (#4917): lit without a lamp means light stones (GearLook.LightStonesLit), which have no beam.
+            bool lampOn = BlocksBeyondTheStars.Shared.State.GearLook.Has(m.Gear,
+                BlocksBeyondTheStars.Shared.State.GearLook.Lamp | BlocksBeyondTheStars.Shared.State.GearLook.LampLit);
             if (lampOn != r.LampOn)
             {
                 r.LampOn = lampOn;

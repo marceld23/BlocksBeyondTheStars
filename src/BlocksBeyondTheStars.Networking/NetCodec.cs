@@ -47,7 +47,7 @@ public static partial class NetCodec
     // and allocation-clamped. Security options only affect reading — the encode path is unchanged.
     /// <summary>#1533 (protocol v4): MessagePack bodies at or above this many bytes are LZ4 block arrays.
     /// Entity lists are ~85 % repeated key strings and static descriptors (a 30-creature list shrinks to
-    /// ~13 %); a presence (~150 B) would only grow, so it stays plain. Both peers must run v4: a reader
+    /// ~13 %); a small presence (~250 B) would only grow, so it stays plain. Both peers must run v4: a reader
     /// without compression hands the LZ4 ext block to the plain formatter and fails.</summary>
     public const int CompressionMinLengthBytes = 256;
 

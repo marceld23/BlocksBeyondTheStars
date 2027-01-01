@@ -184,6 +184,28 @@ public static class SuitEquipment
     /// one question, so the key, the beam and the night sight never disagree about which pieces are lamps.</summary>
     public static bool IsLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
 
+    /// <summary>#4917: whether a worn piece has a rocket (<see cref="ItemDefinition.Thrust"/>). Takes the keys of the worn
+    /// slots and looks at nothing else, so it may be asked every frame.</summary>
+    public static bool WearsThrust(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+        => WearsOne(wornKeys, lookup, static def => def.Thrust);
+
+    /// <summary>#4917: whether a worn piece has a wing (<see cref="ItemDefinition.Wing"/>); see <see cref="WearsThrust"/>.</summary>
+    public static bool WearsWing(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+        => WearsOne(wornKeys, lookup, static def => def.Wing);
+
+    private static bool WearsOne(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup, Func<ItemDefinition, bool> has)
+    {
+        foreach (string? key in wornKeys)
+        {
+            if (!string.IsNullOrEmpty(key) && lookup(key!) is { } def && has(def))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>A rank for "the best piece for a slot" — what the one-time migration and a full backpack pick by.</summary>
     public static float Rank(ItemDefinition def)
         => def.OxygenBonus * 10f + def.SuitEnergyBonus * 10f + def.ThermalInsulation * 100f + def.CorrosionResistance * 100f

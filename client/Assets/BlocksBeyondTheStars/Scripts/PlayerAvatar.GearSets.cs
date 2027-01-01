@@ -196,10 +196,9 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#4679: whether the closed Guardian helmet hides the whole face. Eyes, mouth, beard or drawn face and the
-        /// suit's visor band are not drawn then: a police officer's full beard would hang out under the helmet. Not while no
-        /// mask was ever set (-1 reads as every bit).</summary>
+        /// suit's visor band are not drawn then: a police officer's full beard would hang out under the helmet.</summary>
         private bool FaceCovered
-            => _gearMask >= 0 && GearLook.Has(_gearMask, GearLook.Helmet) && GearLook.HeadStyle(_gearMask) == GearLook.StyleGuardian;
+            => WearsPiece(GearLook.Helmet) && GearLook.HeadStyle(_gearMask) == GearLook.StyleGuardian;
 
         /// <summary>#3290: the dark chest plate with shoulder pads and one thin blue (#4502) light band across the front.</summary>
         private void BuildGuardianChest()
