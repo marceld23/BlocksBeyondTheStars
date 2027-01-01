@@ -458,7 +458,13 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3339: true while a lamp the lamp key switches is worn (<see cref="SuitEquipment.IsLamp"/>); without
         /// content only the suit lamp counts.</summary>
-        public bool WearsLamp(GameContent? content)
+        public bool WearsLamp(GameContent? content) => WearsLamp(content, beamOnly: false);
+
+        /// <summary>#4928: true while a worn lamp throws a beam (<see cref="SuitEquipment.IsBeamLamp"/>): every lamp but the
+        /// light stones.</summary>
+        public bool WearsBeamLamp(GameContent? content) => WearsLamp(content, beamOnly: true);
+
+        private bool WearsLamp(GameContent? content, bool beamOnly)
         {
             if (content == null)
             {
@@ -467,13 +473,35 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var s in Equipment)
             {
-                if (s != null && s.Count > 0 && SuitEquipment.IsLamp(content.GetItem(s.Item)))
+                if (s != null && s.Count > 0 && content.GetItem(s.Item) is { } def
+                    && (beamOnly ? SuitEquipment.IsBeamLamp(def) : SuitEquipment.IsLamp(def)))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private object? _aquarisAskedOf; // the equipment the answer below was worked out for
+        private bool _wearsAquarisSuit;
+
+        /// <summary>#4930: true while the full Aquaris armour is worn (<see cref="SuitEquipment.AquarisSuitComplete"/>, the
+        /// question the server asks). Worked out once per change of the worn gear, because a swimmer asks every frame.</summary>
+        public bool WearsAquarisSuit(GameContent? content)
+        {
+            if (content == null)
+            {
+                return false;
+            }
+
+            if (!ReferenceEquals(_aquarisAskedOf, Equipment))
+            {
+                _aquarisAskedOf = Equipment;
+                _wearsAquarisSuit = SuitEquipment.AquarisSuitComplete(content.Items.Values, Wears);
+            }
+
+            return _wearsAquarisSuit;
         }
 
         /// <summary>#4917: true while a worn piece has a rocket (<see cref="SuitEquipment.WearsThrust"/>); without content only

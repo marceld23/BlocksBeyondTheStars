@@ -394,7 +394,7 @@ namespace BlocksBeyondTheStars.Client
                         dense ? DenseGasRiseSpeed : SwimUpSpeed, dense ? DenseGasSinkSpeed : SwimSinkSpeed, feetDepth);
                     _verticalVelocity = Mathf.MoveTowards(_verticalVelocity, target,
                         SwimRules.VerticalAccel(atSurface, dive, SwimAccel) * Time.deltaTime);
-                    move *= dense ? DenseGasSpeedMul : SwimSpeedMul;
+                    move *= dense ? DenseGasSpeedMul : SwimShare(); // #4930
                 }
             }
             else if (onLadder)

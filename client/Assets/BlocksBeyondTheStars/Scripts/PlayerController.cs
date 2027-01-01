@@ -890,6 +890,7 @@ namespace BlocksBeyondTheStars.Client
             HandleInteract();
             UpdatePlacementGhost();
             HandleDrillAudio();
+            HandleHoldFire(); // #4929: the fire control held with a weapon that goes on firing (PlayerController.AquarisGear.cs)
             HandleBeamWeapon(); // #3898: the fire control held with a beam weapon (PlayerController.BeamWeapon.cs)
             HandleBowWeapon(); // #4183: … and held to draw a bow, let go to shoot (PlayerController.Bow.cs)
             UpdateGearPeriodically();
