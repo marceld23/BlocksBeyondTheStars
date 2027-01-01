@@ -110,18 +110,13 @@ namespace BlocksBeyondTheStars.Client
 
         private void AddTileSwatch(Transform card, int index, float x, float y)
         {
-            var sw = UiKit.AddImage(card, x, y, TileSwatch, TileSwatch, UiKit.SolidSprite, Color.white);
-            var btn = sw.gameObject.AddComponent<Button>();
-            btn.transition = Selectable.Transition.None;
-            btn.targetGraphic = sw;
-            btn.onClick.AddListener(() =>
+            _tileSwatches.Add(UiKit.AddSwatchButton(card, x, y, TileSwatch, TileSwatch, Color.white, () =>
             {
                 if (index < _tileColors.Count)
                 {
                     SetPrimary(_tileColors[index]);
                 }
-            });
-            _tileSwatches.Add(sw);
+            }, tint: false));
         }
 
         /// <summary>"More" (mock: Weiteres): the original, removing your own, and the desktop-only and world-only extras. The

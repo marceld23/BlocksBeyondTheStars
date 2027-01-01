@@ -66,7 +66,7 @@ public sealed partial class GameServer
 
     /// <summary>The keys a world may override: every block, and the families of non-block textures the client
     /// loads by key (creature hides, avatar fabrics, micro fauna, prop and tool tiles, the materials of held models —
-    /// #2836, <c>held_*</c> — and the two loose ones). The server cannot list the client's resources, so families are
+    /// #2836, <c>held_*</c> —, the Guardian machines' plates and the loose asteroid rock). The server cannot list the client's resources, so families are
     /// matched by prefix — an unknown key inside a family is simply never asked for by any client.</summary>
     private bool IsPublishableTextureKey(string key)
     {
@@ -92,7 +92,8 @@ public sealed partial class GameServer
             || key.StartsWith("prop_", System.StringComparison.Ordinal)
             || key.StartsWith("tool_", System.StringComparison.Ordinal)
             || key.StartsWith(BlocksBeyondTheStars.Shared.Definitions.HeldMaterials.TexturePrefix, System.StringComparison.Ordinal)
-            || key is "enemy_robot" or "asteroid_rock";
+            || EnemyTextureKeys.IsKey(key) // #4902: the plates of the Guardian's machines
+            || key == "asteroid_rock";
     }
 
     private void HandlePublishWorldTexture(PlayerSession session, PublishWorldTextureIntent intent)

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
+using BlocksBeyondTheStars.Shared.World;
 
 namespace BlocksBeyondTheStars.Client
 {
@@ -113,7 +114,7 @@ namespace BlocksBeyondTheStars.Client
         public const float VolumeJitter = 0.10f;
 
         /// <summary>The server's safe fall speed at 1 g (m/s), when the caller does not know the world's.</summary>
-        public const float DefaultSafeFallSpeed = 14f;
+        public const float DefaultSafeFallSpeed = FallRules.SafeSpeed;
 
         /// <summary>A fall slower than this share of the safe fall speed makes no landing sound at all.</summary>
         public const float SilentLandingRatio = 0.2f;

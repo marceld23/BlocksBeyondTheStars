@@ -204,10 +204,7 @@ namespace BlocksBeyondTheStars.Client
             for (int i = 0; i < Dyes.Length; i++)
             {
                 int index = i;
-                var swatch = UiKit.AddImage(card, x + ((i % 2) * (swatchW + RowGap)), 148f + ((i / 2) * 48f), swatchW, 40f, UiKit.SolidSprite, Dyes[i]);
-                var button = swatch.gameObject.AddComponent<Button>();
-                button.targetGraphic = swatch;
-                button.onClick.AddListener(() =>
+                UiKit.AddSwatchButton(card, x + ((i % 2) * (swatchW + RowGap)), 148f + ((i / 2) * 48f), swatchW, 40f, Dyes[i], () =>
                 {
                     _dyeIndex = index;
                     ApplyMaterial();

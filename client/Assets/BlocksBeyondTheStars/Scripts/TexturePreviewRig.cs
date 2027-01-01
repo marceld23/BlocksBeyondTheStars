@@ -114,11 +114,13 @@ namespace BlocksBeyondTheStars.Client
 
             _filter.sharedMesh = _mesh;
             ShowLook(entry, content); // the block wall instead, where it applies
+            ShowEnemy(entry); // … or a Guardian machine (#4902)
         }
 
         public void Destroy()
         {
             DestroyLook();
+            ClearEnemy();
 
             if (_mesh != null)
             {

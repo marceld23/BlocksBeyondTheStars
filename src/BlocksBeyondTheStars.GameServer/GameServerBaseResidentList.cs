@@ -35,7 +35,8 @@ public sealed partial class GameServer
             return new BaseResidentList { BodyId = bodyId, CellX = cell.X, CellY = cell.Y, CellZ = cell.Z };
         }
 
-        var plan = _meta.BaseResidents.TryGetValue(BaseBoardKey(b), out var saved) ? saved : new List<BaseResidentRecord>();
+        bool off = BaseResidentsOff(b); // #4901: the plan waits, nobody lives here
+        var plan = !off && _meta.BaseResidents.TryGetValue(BaseBoardKey(b), out var saved) ? saved : new List<BaseResidentRecord>();
         bool onWorld = b.Planet == _world.LocationId;
         var live = new Dictionary<int, ServerNpc>();
         if (onWorld)
@@ -89,6 +90,8 @@ public sealed partial class GameServer
             Beds = beds,
             Cap = BaseResidentRoom(b), // #2996: the residents a player's bases on one body hold together
             People = people.ToArray(),
+            CanSwitch = true,
+            SwitchedOff = off,
         };
     }
 

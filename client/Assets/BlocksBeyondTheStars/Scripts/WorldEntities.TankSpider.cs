@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Textures;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -35,7 +36,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         private const float SpiderHipHeight = 0.55f;
-        private static Material _tankMat, _tankGlowMat;
+        private static Material _tankGlowMat;
         private static MaterialPropertyBlock _tankGlowBlock;
         private static readonly int TankGlowColorId = Shader.PropertyToID("_Color");
         private static readonly Color TankGlowIdle = new Color(1f, 0.55f, 0.15f); // dull amber
@@ -48,7 +49,7 @@ namespace BlocksBeyondTheStars.Client
         /// dummies, like the drone's, so nothing else ever poses them.</summary>
         private static Entry BuildTankSpider(string id, Transform parent)
         {
-            EnsureMaterials();
+            var skin = SkinOf(EnemyCatalog.TankSpider);
             EnsureTankMaterials();
             int h = Hash(id);
             var en = new Entry
@@ -64,15 +65,15 @@ namespace BlocksBeyondTheStars.Client
             en.Root = root;
 
             en.Body = Pivot(root.transform, new Vector3(0f, SpiderHipHeight, 0f));
-            Cube(en.Body, "Thorax", new Vector3(0f, 0.04f, 0.04f), new Vector3(0.5f, 0.28f, 0.52f), _hideMat);
-            Cube(en.Body, "Belly", new Vector3(0f, -0.12f, 0.04f), new Vector3(0.42f, 0.08f, 0.44f), _hideDarkMat);
+            Cube(en.Body, "Thorax", new Vector3(0f, 0.04f, 0.04f), new Vector3(0.5f, 0.28f, 0.52f), skin.Plates);
+            Cube(en.Body, "Belly", new Vector3(0f, -0.12f, 0.04f), new Vector3(0.42f, 0.08f, 0.44f), skin.Joints);
             en.Head = Pivot(en.Body, new Vector3(0f, 0.06f, 0.36f));
-            Cube(en.Head, "Head", new Vector3(0f, 0f, 0.04f), new Vector3(0.32f, 0.2f, 0.2f), _hideDarkMat);
+            Cube(en.Head, "Head", new Vector3(0f, 0f, 0.04f), new Vector3(0.32f, 0.2f, 0.2f), skin.Joints);
             AddSpiderEyes(en.Head);
-            Part(en.Head, "FangL", new Vector3(-0.07f, -0.13f, 0.12f), new Vector3(0.04f, 0.14f, 0.04f), _clawMat, PrimitiveType.Cube, new Vector3(-25f, 0f, 8f));
-            Part(en.Head, "FangR", new Vector3(0.07f, -0.13f, 0.12f), new Vector3(0.04f, 0.14f, 0.04f), _clawMat, PrimitiveType.Cube, new Vector3(-25f, 0f, -8f));
-            AddTank(en);
-            AddSpiderLegs(en);
+            Part(en.Head, "FangL", new Vector3(-0.07f, -0.13f, 0.12f), new Vector3(0.04f, 0.14f, 0.04f), skin.Trim, PrimitiveType.Cube, new Vector3(-25f, 0f, 8f));
+            Part(en.Head, "FangR", new Vector3(0.07f, -0.13f, 0.12f), new Vector3(0.04f, 0.14f, 0.04f), skin.Trim, PrimitiveType.Cube, new Vector3(-25f, 0f, -8f));
+            AddTank(en, skin);
+            AddSpiderLegs(en, skin);
 
             // Dummy limb pivots so the shared code paths never null-ref (the spider's legs are its own).
             en.ArmL = Pivot(root.transform, Vector3.zero);
@@ -93,25 +94,25 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The tank where the abdomen would be: a brass sphere on a pivot behind the thorax, a glowing band around
         /// its middle and one along its back, a valve on top with a light, and two hoses down into the thorax.</summary>
-        private static void AddTank(Entry en)
+        private static void AddTank(Entry en, GuardianSkin skin)
         {
             var sp = en.Spider;
             sp.Tank = Pivot(en.Body, new Vector3(0f, 0.16f, -0.5f));
-            Part(sp.Tank, "Tank", Vector3.zero, new Vector3(0.6f, 0.52f, 0.66f), _tankMat, PrimitiveType.Sphere, Vector3.zero);
+            Part(sp.Tank, "Tank", Vector3.zero, new Vector3(0.6f, 0.52f, 0.66f), EnemyTextures.MaterialFor(EnemyCatalog.TankSpider, EnemyTextureKeys.Tank), PrimitiveType.Sphere, Vector3.zero);
             var band = Part(sp.Tank, "BandRound", Vector3.zero, new Vector3(0.63f, 0.06f, 0.69f), _tankGlowMat, PrimitiveType.Sphere, Vector3.zero);
             var spine = Part(sp.Tank, "BandSpine", Vector3.zero, new Vector3(0.06f, 0.55f, 0.69f), _tankGlowMat, PrimitiveType.Sphere, Vector3.zero);
-            Cube(sp.Tank, "ValveStem", new Vector3(0f, 0.3f, 0.04f), new Vector3(0.08f, 0.1f, 0.08f), _clawMat);
+            Cube(sp.Tank, "ValveStem", new Vector3(0f, 0.3f, 0.04f), new Vector3(0.08f, 0.1f, 0.08f), skin.Trim);
             sp.Valve = Pivot(sp.Tank, new Vector3(0f, 0.37f, 0.04f));
             var cap = Part(sp.Valve, "ValveLight", Vector3.zero, new Vector3(0.1f, 0.05f, 0.1f), _tankGlowMat, PrimitiveType.Cube, Vector3.zero);
-            Cube(en.Body, "HoseL", new Vector3(-0.12f, 0.14f, -0.22f), new Vector3(0.05f, 0.05f, 0.2f), _hideDarkMat);
-            Cube(en.Body, "HoseR", new Vector3(0.12f, 0.14f, -0.22f), new Vector3(0.05f, 0.05f, 0.2f), _hideDarkMat);
+            Cube(en.Body, "HoseL", new Vector3(-0.12f, 0.14f, -0.22f), new Vector3(0.05f, 0.05f, 0.2f), skin.Joints);
+            Cube(en.Body, "HoseR", new Vector3(0.12f, 0.14f, -0.22f), new Vector3(0.05f, 0.05f, 0.2f), skin.Joints);
             sp.Glow = new[] { band, spine, cap };
         }
 
         /// <summary>Eight two-part legs in four rows on the thorax flanks (row 0 at the front, the arachnid rig's
         /// convention): the femur rises outward to the knee, the shin drops to the ground; the front rows splay forward,
         /// the back rows backward.</summary>
-        private static void AddSpiderLegs(Entry en)
+        private static void AddSpiderLegs(Entry en, GuardianSkin skin)
         {
             var sp = en.Spider;
             for (int row = 0; row < 4; row++)
@@ -122,8 +123,8 @@ namespace BlocksBeyondTheStars.Client
                 {
                     float s = side == 0 ? -1f : 1f;
                     var hip = Pivot(en.Body, new Vector3(s * 0.24f, -0.02f, z));
-                    Part(hip, "Femur", new Vector3(s * 0.16f, 0.1f, 0f), new Vector3(0.38f, 0.06f, 0.06f), _hideMat, PrimitiveType.Cube, new Vector3(0f, 0f, s * 32f));
-                    Part(hip, "Shin", new Vector3(s * 0.41f, -0.16f, 0f), new Vector3(0.05f, 0.74f, 0.05f), _clawMat, PrimitiveType.Cube, new Vector3(0f, 0f, s * 13.5f));
+                    Part(hip, "Femur", new Vector3(s * 0.16f, 0.1f, 0f), new Vector3(0.38f, 0.06f, 0.06f), skin.Plates, PrimitiveType.Cube, new Vector3(0f, 0f, s * 32f));
+                    Part(hip, "Shin", new Vector3(s * 0.41f, -0.16f, 0f), new Vector3(0.05f, 0.74f, 0.05f), skin.Trim, PrimitiveType.Cube, new Vector3(0f, 0f, s * 13.5f));
                     int i = (row * 2) + side;
                     sp.Legs[i] = hip;
                     sp.LegYaw[i] = -s * splay;
@@ -153,17 +154,15 @@ namespace BlocksBeyondTheStars.Client
             return r;
         }
 
-        /// <summary>The tank's brass and the glow of its bands — shared by every tank spider.</summary>
+        /// <summary>The glow of the tank's bands — shared by every tank spider (its brass is a surface of <see cref="EnemyTextures"/>).</summary>
         private static void EnsureTankMaterials()
         {
-            if (_tankMat != null)
+            if (_tankGlowMat != null)
             {
                 return;
             }
 
-            var lit = Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
-            var unlit = Shader.Find("Unlit/Color") ?? lit;
-            _tankMat = WithFill(new Material(lit) { color = ShaderColor.Srgb(new Color(0.74f, 0.56f, 0.3f)) });
+            var unlit = Shader.Find("Unlit/Color") ?? Shader.Find("BlocksBeyondTheStars/LitColor");
             _tankGlowMat = new Material(unlit) { color = ShaderColor.Srgb(TankGlowIdle) }; // bloom picks it up
             _tankGlowBlock = new MaterialPropertyBlock();
         }

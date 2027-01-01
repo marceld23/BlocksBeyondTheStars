@@ -152,6 +152,11 @@ public sealed partial class GameServer
             SetBaseFocus(session, intent.BodyId, new Vector3i(intent.CellX, intent.CellY, intent.CellZ), intent.Focus); // #3036
         }
 
+        if (intent.Action == YieldIntent.ActionResidents && intent.Kind != YieldIntent.KindStation)
+        {
+            SetBaseResidents(session, intent.BodyId, new Vector3i(intent.CellX, intent.CellY, intent.CellZ), intent.ResidentsOn); // #4901
+        }
+
         bool collect = intent.Action == YieldIntent.ActionCollect;
         var status = intent.Kind == YieldIntent.KindStation
             ? StationYieldAction(session, intent.StationId ?? string.Empty, collect)

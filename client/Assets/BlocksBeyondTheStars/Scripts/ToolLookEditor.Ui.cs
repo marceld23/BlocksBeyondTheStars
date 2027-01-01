@@ -109,12 +109,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 int index = i;
                 float sx = ColumnX + (((i - 1) % 5) * SwatchPitch), sy = y + (((i - 1) / 5) * SwatchPitch);
-                var frame = UiKit.AddImage(card, sx, sy, SwatchPx, SwatchPx, UiKit.SolidSprite, new Color(0f, 0f, 0f, 0.55f));
-                var swatch = UiKit.AddImage(frame.transform, 5f, 5f, SwatchPx - 10f, SwatchPx - 10f, UiKit.SolidSprite, PaletteColor(i));
-                swatch.raycastTarget = false;
-                var button = frame.gameObject.AddComponent<Button>();
-                button.targetGraphic = frame;
-                button.onClick.AddListener(() => SetColor(index));
+                var frame = UiKit.AddSwatchButton(card, sx, sy, SwatchPx, SwatchPx, new Color(0f, 0f, 0f, 0.55f), () => SetColor(index));
+                UiKit.AddImage(frame.transform, 5f, 5f, SwatchPx - 10f, SwatchPx - 10f, UiKit.SolidSprite, PaletteColor(i));
                 _swatchFrames.Add(frame);
             }
 
@@ -127,6 +123,8 @@ namespace BlocksBeyondTheStars.Client
             y += RowH + RowGap;
             TierButton(card, ColumnX, y, HalfW, RowH, L("ui.shape.custom.clear_layer"), () => Do(_model.ClearLayer));
             TierButton(card, ColumnX + HalfW + RowGap, y, HalfW, RowH, L("ui.shape.custom.clear_all"), () => Do(_model.ClearAll));
+            y += RowH + RowGap;
+            TierButton(card, ColumnX, y, ColumnW, RowH, L("ui.toollook.template"), UseTemplate); // #4900
             y += RowH + 16f;
             _budgetLabel = UiKit.AddText(card, ColumnX, y, ColumnW, 24f, string.Empty, 16, UiKit.CyanDim, TextAnchor.MiddleLeft);
         }

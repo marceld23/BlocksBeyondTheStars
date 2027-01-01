@@ -22,6 +22,11 @@ namespace BlocksBeyondTheStars.Client
         {
             var people = list.People ?? Array.Empty<NetBaseResident>();
             int cap = list.Cap;
+            if (list.SwitchedOff)
+            {
+                return localize("ui.base.res_off"); // #4901: the owner switched them off; the plan waits
+            }
+
             var sb = new StringBuilder();
             sb.Append(localize("ui.base.res_title").Replace("{n}", Num(people.Length)).Replace("{max}", Num(cap)));
             if (people.Length == 0)
@@ -42,6 +47,10 @@ namespace BlocksBeyondTheStars.Client
 
             return sb.ToString();
         }
+
+        /// <summary>#4901: the key of the switch's label — what a press does — or empty where the server knows no switch.</summary>
+        public static string SwitchKey(BaseResidentList list)
+            => !list.CanSwitch ? string.Empty : list.SwitchedOff ? "ui.base.res_switch_on" : "ui.base.res_switch_off";
 
         /// <summary>One resident: "• Mila (founder) — Craftsman · working · 12 m to the northeast · has a bed".</summary>
         public static string Line(NetBaseResident p, Func<string, string> localize)

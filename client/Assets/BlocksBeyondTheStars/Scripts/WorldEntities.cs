@@ -58,7 +58,7 @@ namespace BlocksBeyondTheStars.Client
         private readonly List<string> _staleScratch = new();
         private bool _subscribed;
         private WeaponFx _weapons; // shared VFX layer (laser beams), resolved lazily
-        private static Material _hideMat, _hideDarkMat, _eyeMat, _clawMat;
+        private static Material _eyeMat;
 
         /// <summary>Range at which a hovering scan-drone opens fire on the player (blocks). Ground robots have
         /// no ranged attack — they only claw in melee.</summary>
@@ -601,7 +601,7 @@ namespace BlocksBeyondTheStars.Client
                 Cube(en.Head, "HornR", new Vector3(0.16f, 0.3f, -0.04f), new Vector3(0.08f, 0.22f, 0.08f), skin.Trim);
             }
 
-            var eyes = AddRobotEyes(en.Head, key);
+            var eyes = AddRobotEyes(en.Head, key, skin);
 
             // Clawed arms from shoulder pivots on the body, digitigrade legs from hip pivots on the root (they carry the body).
             en.ArmL = BuildRobotArm(en.Body, -0.4f, skin);
@@ -648,13 +648,13 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The robot's row of three red sensor eyes — or, on the hunter (#3032), one wide visor under a crest, on the
         /// jetpack robot (#4374) two visor slits. Returns the pivot they sit on (a robot that is down has them off).</summary>
-        private static Transform AddRobotEyes(Transform head, string key)
+        private static Transform AddRobotEyes(Transform head, string key, GuardianSkin skin)
         {
             var eyes = Pivot(head, Vector3.zero);
             if (key == EnemyCatalog.Hunter || key == EnemyCatalog.Legionary) // #4449: the legionary keeps the hunter's visor
             {
                 Cube(eyes, "Visor", new Vector3(0f, 0.14f, 0.2f), new Vector3(0.34f, 0.07f, 0.03f), _eyeMat);
-                Cube(head, "Crest", new Vector3(0f, 0.3f, -0.02f), new Vector3(0.06f, 0.1f, 0.34f), _hideDarkMat);
+                Cube(head, "Crest", new Vector3(0f, 0.3f, -0.02f), new Vector3(0.06f, 0.1f, 0.34f), skin.Joints);
                 return eyes;
             }
 
@@ -673,19 +673,19 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3032: the hunter's armour — shoulder plates, a glowing reactor on the back, blades along the forearms (not
         /// for the legionary, #4449, which carries the Guardian spear instead).</summary>
-        private static void AddHunterArmour(Entry en, bool blades = true)
+        private static void AddHunterArmour(Entry en, GuardianSkin skin, bool blades = true)
         {
-            Cube(en.Body, "ShoulderL", new Vector3(-0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), _hideDarkMat);
-            Cube(en.Body, "ShoulderR", new Vector3(0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), _hideDarkMat);
-            Cube(en.Body, "Reactor", new Vector3(0f, 0.4f, -0.27f), new Vector3(0.3f, 0.3f, 0.12f), _hideDarkMat);
+            Cube(en.Body, "ShoulderL", new Vector3(-0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), skin.Joints);
+            Cube(en.Body, "ShoulderR", new Vector3(0.42f, 0.66f, 0f), new Vector3(0.3f, 0.14f, 0.36f), skin.Joints);
+            Cube(en.Body, "Reactor", new Vector3(0f, 0.4f, -0.27f), new Vector3(0.3f, 0.3f, 0.12f), skin.Joints);
             Cube(en.Body, "ReactorCore", new Vector3(0f, 0.4f, -0.34f), new Vector3(0.14f, 0.14f, 0.04f), _eyeMat);
             if (!blades)
             {
                 return;
             }
 
-            Cube(en.ArmL, "BladeL", new Vector3(-0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), _clawMat);
-            Cube(en.ArmR, "BladeR", new Vector3(0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), _clawMat);
+            Cube(en.ArmL, "BladeL", new Vector3(-0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), skin.Trim);
+            Cube(en.ArmR, "BladeR", new Vector3(0.1f, -0.42f, 0.08f), new Vector3(0.04f, 0.42f, 0.1f), skin.Trim);
         }
 
         /// <summary>Builds the flying scan-drone (P4): a small dark hovering pod with a single glowing RED
@@ -714,24 +714,24 @@ namespace BlocksBeyondTheStars.Client
             root.transform.localScale = Vector3.one * size * (commander ? 1.4f : 1f); // #4449: the commander about 1.4 times
             en.Root = root;
 
-            var skin = commander ? SkinOf(EnemyCatalog.ScanDroneCommander) : null; // #4449: its darker plates
+            var skin = SkinOf(commander ? EnemyCatalog.ScanDroneCommander : EnemyCatalog.ScanDrone); // #4449: the commander's are darker
             en.Body = Pivot(root.transform, new Vector3(0f, 0.5f, 0f));
-            Cube(en.Body, "Pod", new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.34f, 0.5f), skin != null ? skin.Plates : _hideMat);
-            Cube(en.Body, "Underside", new Vector3(0f, -0.18f, 0f), new Vector3(0.3f, 0.12f, 0.3f), skin != null ? skin.Joints : _hideDarkMat);
-            if (skin != null)
+            Cube(en.Body, "Pod", new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.34f, 0.5f), skin.Plates);
+            Cube(en.Body, "Underside", new Vector3(0f, -0.18f, 0f), new Vector3(0.3f, 0.12f, 0.3f), skin.Joints);
+            if (commander)
             {
                 AddCommanderEyeAndWings(en.Body, skin); // #4449: one huge round eye, long wings instead of the side fins
             }
             else
             {
                 Cube(en.Body, "Eye", new Vector3(0f, -0.02f, 0.26f), new Vector3(0.24f, 0.1f, 0.06f), _eyeMat); // red scanner (wider since #1840)
-                Cube(en.Body, "FinL", new Vector3(-0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
-                Cube(en.Body, "FinR", new Vector3(0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), _clawMat);
+                Cube(en.Body, "FinL", new Vector3(-0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), skin.Trim);
+                Cube(en.Body, "FinR", new Vector3(0.34f, 0.04f, 0f), new Vector3(0.2f, 0.05f, 0.16f), skin.Trim);
                 Cube(en.Body, "FinCapL", new Vector3(-0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
                 Cube(en.Body, "FinCapR", new Vector3(0.45f, 0.04f, 0f), new Vector3(0.04f, 0.06f, 0.17f), _eyeMat);
             }
 
-            Cube(en.Body, "FinB", new Vector3(0f, 0.04f, -0.34f), new Vector3(0.16f, 0.05f, 0.2f), _clawMat);
+            Cube(en.Body, "FinB", new Vector3(0f, 0.04f, -0.34f), new Vector3(0.16f, 0.05f, 0.2f), skin.Trim);
 
             // #1840: self-lit red accents so the grey pod never disappears against grey asteroid rock. All on
             // the body pivot, so they bob and yaw with it. The strip pokes 0.01 out of the pod on every side
@@ -757,7 +757,7 @@ namespace BlocksBeyondTheStars.Client
         private const float EntityFill = 0.3f;
 
         /// <summary>Applies the shared ambient floor + fill to a LitColor material (no-op on the Unlit fallback).</summary>
-        private static Material WithFill(Material m)
+        internal static Material WithFill(Material m)
         {
             if (m.HasProperty("_Floor"))
             {
@@ -792,37 +792,16 @@ namespace BlocksBeyondTheStars.Client
             go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
-        /// <summary>Shared materials for the Guardian robot (story retheme): grey circuit-plated armour (lit +
-        /// tinted, casts shadows via LitColor's URP pass), darker joints, mid-grey metal trim (the limbs,
-        /// antennae + feet that used to be bone/horn), and unlit glowing RED sensor "eyes" — the three red
-        /// lights the settlers fear. The <c>enemy_robot</c> tile (#1338) carries the plating look AND its
-        /// brightness: unlike <c>CreatureBuilder</c>, this loader does not lift tiles toward white, so the
-        /// tile is authored at its final greys and the plating tint stays near 1. Before #1337 the plating
-        /// was a flat 0.13 tint — on screen an 8–18 % black silhouette that vanished against dark ground
-        /// and the night sky. Without the tile (a stripped build) the same greys are used flat.</summary>
+        /// <summary>The unlit glowing RED sensor "eyes" of every Guardian machine — the red lights the settlers fear. Their plates
+        /// (grey circuit-plated armour, darker joints, plain metal trim; the <c>enemy_robot</c> tile of #1338 carries look AND
+        /// brightness) are <see cref="EnemyTextures"/>: each machine's can have a texture of its own (#4902).</summary>
         private static void EnsureMaterials()
         {
-            if (_hideMat != null)
+            if (_eyeMat == null)
             {
-                return;
+                var unlit = Shader.Find("Unlit/Color") ?? Shader.Find("BlocksBeyondTheStars/LitColor");
+                _eyeMat = new Material(unlit) { color = ShaderColor.Srgb(new Color(1f, 0.18f, 0.14f)) }; // bloom picks it up
             }
-
-            var lit = Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
-            var unlit = Shader.Find("Unlit/Color") ?? lit;
-            var plateTex = ModelKit.LoadTex("enemy_robot"); // circuit-plating tile (flat dark grey if absent)
-            bool tiled = plateTex != null;
-            var plating = tiled ? new Color(0.95f, 0.95f, 0.97f) : new Color(0.40f, 0.41f, 0.44f); // dark-grey plates (tile shows through)
-            var joints = tiled ? new Color(0.55f, 0.55f, 0.58f) : new Color(0.22f, 0.22f, 0.25f);  // near-black joints keep the two-tone
-            _hideMat = WithFill(new Material(lit) { color = ShaderColor.Srgb(plating) });
-            _hideDarkMat = WithFill(new Material(lit) { color = ShaderColor.Srgb(joints) });
-            if (tiled)
-            {
-                _hideMat.mainTexture = plateTex;
-                _hideDarkMat.mainTexture = plateTex;
-            }
-
-            _clawMat = WithFill(new Material(lit) { color = ShaderColor.Srgb(new Color(0.52f, 0.54f, 0.58f)) }); // plain metal trim / antennae / feet
-            _eyeMat = new Material(unlit) { color = ShaderColor.Srgb(new Color(1f, 0.18f, 0.14f)) };             // glowing red sensors (bloom picks it up)
         }
 
         private static int Hash(string id)

@@ -150,6 +150,13 @@ forges, crops, hydro trays, saplings, sentry posts.
   (`BedSideSpot`) or near the core (`ResidentHomeNear`), the evening seat — kept while it stands inside the base, else
   the nearest free one within 10 of the resting spot — the work spot (`ResidentWorkSpot`) and the post markers
   (`RefreshBaseMarkers`).
+- **The switch (#4901, `GameServerBaseResidentSwitch.cs`).** One per base, kept with the core's store
+  (`BaseYieldStore.ResidentsOff`, false in every older save). Off: the scan ends after the index, the base's residents and its
+  post markers go at once, and the saved plan stays untouched but counts nobody — `BaseResidentCount` is 0, so the yield has no
+  helpers, the room of the owner's other bases on the world grows (#2996), and the readouts say so. On: the next scan reads the
+  same plan, so the same people are back in their beds and jobs without a move-in call. The owner switches at the core screen:
+  `YieldIntent.ActionResidents` + `ResidentsOn`, answered by a `BaseResidentList` (`CanSwitch`, `SwitchedOff`) and the
+  `YieldStatus`. Tests: `BaseResidentSwitchTests`.
 
 ## 4. Posts at home (`GameServerBasePosts.cs`)
 

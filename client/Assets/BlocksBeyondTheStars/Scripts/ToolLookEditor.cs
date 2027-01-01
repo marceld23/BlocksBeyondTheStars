@@ -32,6 +32,7 @@ namespace BlocksBeyondTheStars.Client
     {
         private readonly ToolLookCanvasModel _model = new ToolLookCanvasModel();
         private readonly List<ItemDefinition> _tools = new List<ItemDefinition>();
+        private const string EmptyTipKey = "ui.toollook.empty_tip";
         private GameContent _content;
         private ItemDefinition _tool;
         private int _color = 3;
@@ -104,7 +105,7 @@ namespace BlocksBeyondTheStars.Client
             var firstFocus = BuildUi();
             BuildStage();
             Open(_tools.Count > 0 ? _tools[0] : null);
-            FinishFrame(firstFocus, _tools.Count > 0 ? "ui.form.tip_remove" : "ui.toollook.no_tools");
+            FinishFrame(firstFocus, _tools.Count == 0 ? "ui.toollook.no_tools" : _model.IsEmpty ? EmptyTipKey : "ui.form.tip_remove");
         }
 
         /// <summary>Opens a tool's look on the canvas (its stored look, else an empty canvas) with a fresh history.</summary>
@@ -127,6 +128,10 @@ namespace BlocksBeyondTheStars.Client
         {
             Open(tool);
             Frame?.ClearStatus();
+            if (_tool != null && _model.IsEmpty)
+            {
+                SetStatus(L(EmptyTipKey), EditorStatusSeverity.Info); // the preview shows the standard tool, the canvas nothing (#4900)
+            }
         });
 
         // ---------------------------------------------------------------- commands
@@ -166,6 +171,30 @@ namespace BlocksBeyondTheStars.Client
             EditorPlaytest.Saved(EditorPlaytest.ToolLook);
             SetStatus(L("ui.toollook.saved"), EditorStatusSeverity.Success);
             return true;
+        }
+
+        /// <summary>#4900: the standard tool on the canvas, as ONE undoable step — recolour it instead of drawing a tool from
+        /// nothing. Nothing is stored before Save.</summary>
+        private void UseTemplate()
+        {
+            if (_tool == null)
+            {
+                SetStatus(L("ui.toollook.no_tools"), EditorStatusSeverity.Warning);
+                return;
+            }
+
+            var (kind, tint, _) = HeldItem.For(_content, _tool.Key);
+            var made = ToolLookTemplate.From(HeldItemShapes.Parts(kind.ToString(), new HeldItemShapes.Rgb(tint.r, tint.g, tint.b), _tool.HeldModel));
+            if (made.Look.Length == 0 || !_model.ReplaceRaw(made.Look))
+            {
+                SetStatus(L("ui.shape.custom.import_failed"), EditorStatusSeverity.Warning);
+                return;
+            }
+
+            _model.SetLayer(ToolLookTemplate.FullestLayer(made.Look));
+            RefreshAll();
+            Changed();
+            SetStatus(L(made.Shortened ? "ui.toollook.template_short" : "ui.toollook.template_done"), EditorStatusSeverity.Info);
         }
 
         /// <summary>"Back to the standard look" removes the stored look for good — so it asks first (#3690).</summary>

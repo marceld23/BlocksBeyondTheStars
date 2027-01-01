@@ -30,6 +30,8 @@ namespace BlocksBeyondTheStars.Client
         private ScrollRect _infoScroll;
         private LayoutElement _infoRow;
         private Text _info;
+        private Button _residentsSwitch; // #4901: switches the base's residents off and on again
+        private bool _residentsOff;
         private NetworkClient _residentsSource; // the client whose BaseResidentsReceived this listens to
         private string _residentsBody = string.Empty;
         private Vector3Int _residentsCell;
@@ -142,7 +144,31 @@ namespace BlocksBeyondTheStars.Client
                 return; // the answer for another of the player's bases on this body (#2996)
             }
 
+            ShowResidents(list);
+        }
+
+        /// <summary>The list and under it the switch. #4901: the switch names what a press does; an older server sends none, then it stays away.</summary>
+        private void ShowResidents(BaseResidentList list)
+        {
             SetInfo(BaseResidentText.Format(list, L));
+            string key = BaseResidentText.SwitchKey(list);
+            _residentsOff = list.SwitchedOff;
+            _residentsSwitch.gameObject.SetActive(key.Length > 0);
+            if (key.Length > 0)
+            {
+                var label = _residentsSwitch.GetComponentInChildren<Text>(true);
+                label.text = L(key);
+                UiKit.FitButtonLabel(label);
+            }
+        }
+
+        /// <summary>Asks the server to switch the residents; its answer is the new list.</summary>
+        private void SwitchResidents()
+        {
+            if (Shown && _residentsBody.Length > 0)
+            {
+                _residentsSource?.SendBaseResidents(_residentsBody, _residentsCell.x, _residentsCell.y, _residentsCell.z, on: _residentsOff);
+            }
         }
 
         /// <summary>Shows <paramref name="text"/> in the panel under the card; null or empty hides the panel.</summary>
@@ -251,8 +277,9 @@ namespace BlocksBeyondTheStars.Client
             // #2717: the resident list, a wider panel right under the card (two header lines, then one line per person).
             // #2775: a base holds up to 32 people now, more than the panel shows at once — the text sits in a scroll list
             // (mouse wheel, and a scrollbar that appears only when the list is longer than the panel).
-            const float infoW = 760f, infoH = 300f;
-            var infoPanel = UiKit.AddDialogPanel(root, (1920f - infoW) * 0.5f, y + h + 12f, infoW, infoH);
+            // #4901: the switch for the residents stands under the list.
+            const float infoW = 760f, infoH = 300f, switchH = 44f;
+            var infoPanel = UiKit.AddDialogPanel(root, (1920f - infoW) * 0.5f, y + h + 12f, infoW, infoH + switchH + 8f);
             _infoPanel = infoPanel.gameObject;
             var list = UiKit.ScrollList(infoPanel, 12f, 12f, infoW - 24f, infoH - 24f, 0f);
             _infoScroll = list.parent.GetComponent<ScrollRect>();
@@ -262,6 +289,8 @@ namespace BlocksBeyondTheStars.Client
             _info = UiKit.AddText(row.transform, 8f, 4f, InfoTextW, 40f, string.Empty, 18, UiKit.TextCol, TextAnchor.UpperLeft);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
             _info.verticalOverflow = VerticalWrapMode.Overflow;
+            _residentsSwitch = UiKit.AddTierButton(infoPanel, 12f, infoH - 4f, infoW - 24f, switchH, L("ui.base.res_switch_off"), SwitchResidents,
+                ButtonTier.Secondary);
             _infoPanel.SetActive(false);
 
             BuildYieldStrip(root, y); // #2999: above the card

@@ -81,4 +81,23 @@ public sealed class BaseResidentTextTests
         string text = BaseResidentText.Format(new BaseResidentList { Cap = 5 }, Localizer("en"));
         Assert.Equal("Who lives here — 0/5\nNobody lives here yet — a bed or a few machines inside your base bring the first settler.", text);
     }
+
+    /// <summary>#4901: switched off, the screen says so instead of "nobody lives here yet", and the button names what it does.</summary>
+    [Fact]
+    public void SwitchedOff_SaysSo_AndTheButtonNamesWhatItDoes()
+    {
+        var list = new BaseResidentList { Cap = 5, CanSwitch = true, SwitchedOff = true };
+        foreach (string language in new[] { "en", "de" })
+        {
+            var localize = Localizer(language);
+            string text = BaseResidentText.Format(list, localize);
+            Assert.Equal(localize("ui.base.res_off"), text);
+            Assert.DoesNotContain("[", text + localize(BaseResidentText.SwitchKey(list)), StringComparison.Ordinal);
+        }
+
+        Assert.Equal("ui.base.res_switch_on", BaseResidentText.SwitchKey(list));
+        list.SwitchedOff = false;
+        Assert.Equal("ui.base.res_switch_off", BaseResidentText.SwitchKey(list));
+        Assert.Equal(string.Empty, BaseResidentText.SwitchKey(new BaseResidentList())); // an older server
+    }
 }

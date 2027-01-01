@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.Textures;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -60,7 +61,6 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color TrainingShotColor = new Color(1f, 0.86f, 0.82f);
 
         private static readonly Dictionary<string, GuardianSkin> _guardianSkins = new Dictionary<string, GuardianSkin>();
-        private static Texture2D _palePlateTex;
 
         /// <summary>Which robot a machine of the walking kinds is: a variant by its wire key (the core's guard shares the elite
         /// kind with the hunter), else the hunter or the plain robot by its kind.</summary>
@@ -71,68 +71,27 @@ namespace BlocksBeyondTheStars.Client
 
         // ---------------- The look ----------------
 
-        /// <summary>The plates of a variant (made once, shared by every robot of its kind). The plain robot, the laser robot and
-        /// the hunter keep the grey plating.</summary>
+        /// <summary>The plates of a machine (made once, shared by every machine in the same plates): the surfaces of its look in
+        /// <see cref="EnemyTextures"/>, each with a texture key of its own (#4902). A look without stripes has none.</summary>
         private static GuardianSkin SkinOf(string key)
         {
             EnsureMaterials();
-            if (_guardianSkins.TryGetValue(key, out var skin) && skin.Plates != null)
+            string look = EnemyTextureKeys.LookOf(key);
+            if (_guardianSkins.TryGetValue(look, out var skin) && skin.Plates != null)
             {
                 return skin;
             }
 
-            var red = new Color(0.80f, 0.10f, 0.08f);
-            skin = key switch
+            bool striped = look == EnemyCatalog.GuardianJetpack || look == EnemyCatalog.TrainingGuardian;
+            skin = new GuardianSkin
             {
-                EnemyCatalog.GuardianJetpack => NewSkin(new Color(0.14f, 0.62f, 0.62f), new Color(0.05f, 0.28f, 0.30f), new Color(0.56f, 0.90f, 0.86f), red), // #4447: a lighter turquoise
-                EnemyCatalog.CoreGuard or EnemyCatalog.ArchiveGuard => NewSkin(new Color(0.22f, 0.22f, 0.26f), new Color(0.12f, 0.12f, 0.15f), new Color(0.95f, 0.72f, 0.20f), red),
-                EnemyCatalog.TrainingGuardian => NewSkin(new Color(1f, 1f, 1f), new Color(0.62f, 0.64f, 0.68f), new Color(0.80f, 0.82f, 0.86f), red),
-                EnemyCatalog.ScanDroneCommander => NewSkin(new Color(0.30f, 0.31f, 0.34f), new Color(0.15f, 0.15f, 0.17f), new Color(0.40f, 0.41f, 0.45f), red), // #4449: darker than a scan drone
-                _ => new GuardianSkin { Plates = _hideMat, Joints = _hideDarkMat, Trim = _clawMat },
+                Plates = EnemyTextures.MaterialFor(look, EnemyTextureKeys.Plates),
+                Joints = EnemyTextures.MaterialFor(look, EnemyTextureKeys.Joints),
+                Trim = EnemyTextures.MaterialFor(look, EnemyTextureKeys.Trim),
+                Stripe = striped ? EnemyTextures.MaterialFor(look, EnemyTextureKeys.Stripe) : null,
             };
-            _guardianSkins[key] = skin;
+            _guardianSkins[look] = skin;
             return skin;
-        }
-
-        private static GuardianSkin NewSkin(Color plates, Color joints, Color trim, Color stripe)
-        {
-            var lit = Shader.Find("BlocksBeyondTheStars/LitColor") ?? Shader.Find("Unlit/Color");
-            Material Plain(Color c) => WithFill(new Material(lit) { color = ShaderColor.Srgb(c) });
-            var skin = new GuardianSkin { Plates = Plain(plates), Joints = Plain(joints), Trim = Plain(trim), Stripe = Plain(stripe) };
-            if (PalePlating() is { } tile)
-            {
-                skin.Plates.mainTexture = tile;
-                skin.Joints.mainTexture = tile;
-            }
-
-            return skin;
-        }
-
-        /// <summary>The robots' circuit plating lifted to a bright mean (<see cref="CoatBake.Normalize"/>, like the animals'
-        /// hides), so a coloured or white plate keeps its colour — the tile itself is authored dark grey. Null without the
-        /// tile: the plates are then flat.</summary>
-        private static Texture2D PalePlating()
-        {
-            if (_palePlateTex != null)
-            {
-                return _palePlateTex;
-            }
-
-            byte[] raw = GameTextures.TileBytes("enemy_robot");
-            if (raw == null || raw.Length != CoatBake.TileBytes)
-            {
-                return null;
-            }
-
-            _palePlateTex = new Texture2D(64, 64, TextureFormat.RGBA32, false)
-            {
-                name = "GuardianPalePlating",
-                wrapMode = TextureWrapMode.Repeat,
-                filterMode = FilterMode.Point,
-            };
-            _palePlateTex.LoadRawTextureData(CoatBake.Normalize(raw));
-            _palePlateTex.Apply();
-            return _palePlateTex;
         }
 
         /// <summary>Gives a built robot body its variant's extras and its weapon, and poses it (the Codex portrait is this pose).
@@ -141,13 +100,13 @@ namespace BlocksBeyondTheStars.Client
         {
             if (key == EnemyCatalog.Legionary)
             {
-                DressLegionary(en, eyes); // #4449: the hunter with golden horns and the Guardian spear (WorldEntities.Commanders.cs)
+                DressLegionary(en, skin, eyes); // #4449: the hunter with golden horns and the Guardian spear (WorldEntities.Commanders.cs)
                 return;
             }
 
             if (key == EnemyCatalog.Hunter)
             {
-                AddHunterArmour(en);
+                AddHunterArmour(en, skin);
                 return;
             }
 

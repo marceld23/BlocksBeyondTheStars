@@ -4783,25 +4783,12 @@ public sealed partial class GameServer
     // block and one-shot it. A block of a given hardness then always takes the same number of hits (B52).
     private readonly Dictionary<Vector3i, (ushort Block, float Progress)> _miningProgress = new();
 
-    private const float FallSafeImpactSpeed = 14f;  // at 1 g; below this a landing is harmless (scaled by √g, see SafeFallSpeed)
     private const float FallDamagePerSpeed = 4.5f;  // health lost per unit of impact speed over the safe cap
 
-    /// <summary>The impact speed this world's gravity lets a player land at unharmed — 14 · √g, the same rule the client
-    /// uses before it reports a fall at all (<c>PlayerController.RecomputeGravity</c>: a heavier world accelerates you
-    /// faster, so the speed for the same few blocks of drop grows with √g). With the old flat 14 the smallest reported
-    /// fall on a heavy world already cost ~14 health, and a light world's threshold sat higher than intended (#2276).
-    /// The factor gets the client's own guard and clamp, so both sides always agree.</summary>
-    private float SafeFallSpeed()
-    {
-        float g = _gravityFactor;
-        if (g <= 0.05f || float.IsNaN(g))
-        {
-            g = 1f; // a missing/zero value — the client falls back to the baseline too
-        }
-
-        g = System.Math.Clamp(g, 0.2f, 2.5f);
-        return FallSafeImpactSpeed * (float)System.Math.Sqrt(g);
-    }
+    /// <summary>The impact speed this world's gravity lets a player land at unharmed — <see cref="FallRules"/>, the same rule
+    /// the client uses before it reports a fall at all (<c>PlayerController.RecomputeGravity</c>), so both sides always agree
+    /// (#2276: with a flat 14 the smallest reported fall on a heavy world already cost ~14 health).</summary>
+    private float SafeFallSpeed() => FallRules.SafeSpeed * FallRules.SafeSpeedShare(_gravityFactor);
 
     /// <summary>Applies fall damage from a hard landing the client reported (it owns on-foot movement),
     /// scaled by how far over a safe impact speed it was and reduced by armor. A lethal fall respawns the

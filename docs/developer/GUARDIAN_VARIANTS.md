@@ -157,6 +157,9 @@ The rooms and their kits are data (`tools/gen_station_training_room.py`), for wo
 `WorldEntities.Guardians.cs` dresses the one robot body the game has. `GuardianSkin` says per kind: plating, colour of the
 eyes and stripes, and which parts it wears — antenna, visor slits, jetpack, crown, gold trim, the target on the back. All of it
 is built from simple meshes and the existing textures; the pale plating is the robot's own texture, brightened at run time.
+The plates of every machine — colours included — live in `EnemyTextures.cs` since #4902, one shared material and one texture key
+per machine and surface, so players can paint them ([CREATOR_SUITE.md](CREATOR_SUITE.md) §2). A new variant adds its key to
+`EnemyTextureKeys.Looks` (or to `LookOf`, when it wears another's plates) and its colours to `EnemyTextures.PaintOf`.
 
 - The **sword** and the **laser** are the items a player can own (`guardian_sword`, `guardian_laser`), from the same gear
   builder, so a robot carries what its wreck could have held. Since #4502 the player's Guardian gear glows blue in the

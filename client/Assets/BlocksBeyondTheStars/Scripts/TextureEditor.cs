@@ -159,6 +159,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 _model.Load(new[] { PropTextures.FlatTile(propColor) }, 0, mode); // a door or machine part, a held material (#2836): its colour as a tile
             }
+            else if (EnemyTextures.StartTile(entry.Key) is { } plate)
+            {
+                _model.Load(new[] { plate }, 0, mode); // a Guardian machine's surface as it looks now (#4902)
+            }
             else
             {
                 _model.Load(null, 0, mode);
@@ -273,6 +277,11 @@ namespace BlocksBeyondTheStars.Client
             if ((PropTextures.BaseColor(_entry.Key) ?? HeldTextures.BaseColor(_entry.Key)) is { } propColor)
             {
                 return new TextureFrames(new[] { PropTextures.FlatTile(propColor) }, 0, TextureLayer.Official);
+            }
+
+            if (EnemyTextures.StartTile(_entry.Key) is { } plate)
+            {
+                return new TextureFrames(new[] { plate }, 0, TextureLayer.Official);
             }
 
             return _entry.Block != null && _atlas != null

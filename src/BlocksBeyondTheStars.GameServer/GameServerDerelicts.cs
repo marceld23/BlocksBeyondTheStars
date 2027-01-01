@@ -78,9 +78,9 @@ public sealed partial class GameServer
 
     /// <summary>#4135 (player report 2026-12-02, "why is there gravity in broken wrecks?"): the gravity aboard a generated
     /// derelict — its systems are dead (no air, #2675), so only a faint pull is left. Not weightless: the decks stay
-    /// walkable inside the gravity volume (<see cref="TryGetBoardedPlayerStation"/>). 0.2 is the lower rail both the
-    /// client's movement (<c>PlayerController.RecomputeGravity</c>) and <see cref="SafeFallSpeed"/> clamp to, so the two
-    /// sides agree without a protocol change. Before, the interior rolled a planet's gravity (0.8–1.6 g) like any body.
+    /// walkable inside the gravity volume (<see cref="TryGetBoardedPlayerStation"/>). 0.2 is the lower rail the
+    /// client's movement (<c>PlayerController.RecomputeGravity</c>) clamps to, so the two sides agree without a protocol
+    /// change; a landing is measured by its speed here, as at 1 g (<see cref="FallRules.FaintPull"/>, #4903). Before, the interior rolled a planet's gravity (0.8–1.6 g) like any body.
     /// The Long Quiet keeps its roll: its life support still runs.</summary>
     internal const float DerelictGravity = 0.2f;
 

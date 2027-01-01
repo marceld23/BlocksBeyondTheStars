@@ -171,6 +171,12 @@ public sealed partial class GameServer
     private void UpdateBaseResidents(ServerBase b)
     {
         var idx = RefreshBaseIndex(b);
+        if (BaseResidentsOff(b))
+        {
+            SendResidentsAway(b); // #4901: the owner switched them off
+            return;
+        }
+
         if (!_baseResidents.TryGetValue(b.Id, out var list))
         {
             _baseResidents[b.Id] = list = new List<BaseResident>();
@@ -319,9 +325,10 @@ public sealed partial class GameServer
     private bool BaseEarnsFirstSettler(ServerBase b, BaseIndex idx)
         => idx.BedHeads.Count > 0 || BaseMachinesInside(b, idx) >= BaseSettlerMachineCount;
 
-    /// <summary>How many residents a base's saved plan holds (the founding settler included) — any world.</summary>
+    /// <summary>How many residents a base's saved plan holds (the founding settler included) — any world; nobody while the owner
+    /// has them switched off (#4901).</summary>
     private int BaseResidentCount(ServerBase b)
-        => _meta.BaseResidents.TryGetValue(BaseBoardKey(b), out var plan) ? plan.Count : 0;
+        => !BaseResidentsOff(b) && _meta.BaseResidents.TryGetValue(BaseBoardKey(b), out var plan) ? plan.Count : 0;
 
     /// <summary>
     /// #2679: a bed was placed. When it stands in or near a base of the player's (owned or allied, within the base's reach)
@@ -356,7 +363,8 @@ public sealed partial class GameServer
         UpdateBaseResidents(b);
         var idx = RefreshBaseIndex(b);
         int residents = BaseResidentCount(b);
-        string key = !idx.BedHeads.Contains(cell) ? residents > 0 ? "srv.base.bed_outside" : "srv.base.bed_outside_no_settler"
+        string key = BaseResidentsOff(b) ? "srv.base.bed_residents_off" // #4901
+            : !idx.BedHeads.Contains(cell) ? residents > 0 ? "srv.base.bed_outside" : "srv.base.bed_outside_no_settler"
             : !wasFounded ? "srv.base.bed_founds"
             : 1 + idx.BedHeads.Count > BaseResidentRoom(b) ? "srv.base.bed_full"
             : "srv.base.bed_counts";

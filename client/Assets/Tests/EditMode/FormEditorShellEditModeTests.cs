@@ -7,7 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using BlocksBeyondTheStars.Client;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.State;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -153,7 +155,33 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
             Assert.AreSame(shell.SaveButton, primaries[0], "and it is Save");
         }
 
+        /// <summary>#4899: a button whose every graphic lets the pointer through is dead for mouse and finger — the colours and the
+        /// dyes were, from the editors' first version on.</summary>
+        internal static void AssertThePointerReachesEveryButton(Canvas canvas)
+        {
+            foreach (var button in canvas.GetComponentsInChildren<Button>(true))
+            {
+                Assert.IsTrue(button.GetComponentsInChildren<Graphic>(true).Any(g => g.raycastTarget),
+                    $"no click ever reaches the button {button.name} ({button.GetComponentInChildren<Text>(true)?.text}) on {button.transform.parent?.name}");
+            }
+        }
+
         // ---------------------------------------------------------------- form editor
+
+        [Test]
+        public void FormEditor_ThePointerReachesEveryButton_AndADyeColoursTheForm()
+        {
+            var editor = StartEditor<FormEditor>();
+            var canvas = ShellOf(editor).Canvas;
+            AssertThePointerReachesEveryButton(canvas);
+
+            var dyes = (Color[])typeof(FormEditor).GetField("Dyes", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            var fields = canvas.GetComponentsInChildren<Button>(true)
+                .Where(b => b.targetGraphic is Image i && i.sprite == UiKit.SolidSprite && i.color == dyes[2]).ToList();
+            Assert.AreEqual(1, fields.Count, "the third dye");
+            fields[0].onClick.Invoke();
+            Assert.AreEqual(2, Get(editor, "_dyeIndex"));
+        }
 
         [Test]
         public void FormEditor_Header_HasNewButNoLoadOrSubmit_AndSaveIsTheOnlyPrimaryAction()
@@ -278,6 +306,40 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
 
             AssertHeaderSaveIsTheOnlyPrimary(editor);
             Assert.IsNull(ShellOf(editor).NewButton);
+        }
+
+        [Test]
+        public void ToolLookEditor_ThePointerReachesEveryButton_AndAColourIsPicked()
+        {
+            var editor = StartToolLooks();
+            AssertThePointerReachesEveryButton(ShellOf(editor).Canvas);
+
+            var frames = (List<Image>)Get(editor, "_swatchFrames");
+            Assert.AreEqual(ToolLook.Palette.Count - 1, frames.Count);
+            frames[7].GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(8, Get(editor, "_color"));
+            Assert.AreEqual(Color.white, frames[7].color, "the chosen colour is framed");
+        }
+
+        [Test]
+        public void ToolLookEditor_TheStandardTool_LandsOnTheCanvas_AsOneUndoStep()
+        {
+            string dataDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data"));
+            Assume.That(Directory.Exists(dataDir), "repo data directory not found at " + dataDir);
+            var content = ContentLoader.LoadFromDirectory(dataDir);
+            var editor = StartToolLooks();
+            editor.GetType().GetField("_content", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(editor, content);
+            Call(editor, "Open", content.GetItem("basic_drill"));
+            var model = (ToolLookCanvasModel)Get(editor, "_model");
+            Assert.IsTrue(model.IsEmpty);
+
+            ButtonLabelled(ShellOf(editor).Canvas, "ui.toollook.template").onClick.Invoke(); // #4900
+            Assert.IsFalse(model.IsEmpty);
+            Assert.IsNotEmpty(model.Encode(), "a look the server takes");
+            Assert.IsTrue(editor.IsDirty, "nothing is stored before Save");
+
+            ShellOf(editor).Undo();
+            Assert.IsTrue(model.IsEmpty);
         }
 
         [Test]

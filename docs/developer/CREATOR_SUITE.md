@@ -110,6 +110,15 @@ are dressed with other tiles, so only its front carries the code and only the fr
 place when a layer gets a texture under it. No tile is shipped for these keys — the part keeps its colour and
 the editor starts from it. Parts whose colour is animated every frame stay per-object and untextured.
 
+**The Guardian's machines (#4902).** `EnemyTextureKeys` (Shared) names one key per machine and surface,
+`enemy_<look>_{plates,joints,trim[,stripe|tank]}`; machines in the same plates share a look (`LookOf`: laser robot → robot,
+legionary → hunter, Archive Guardian → core guard). `EnemyTextures` (client) holds the shared material of each: without a
+texture the circuit plating `enemy_robot` under the look's tint (lifted by `CoatBake.Normalize` for the coloured variants) or a
+flat colour, with one exactly that tile. `WorldEntities` and the Codex portraits take their materials from there, so a change
+shows at once. No tile is shipped; `EnemyTextures.StartTile` gives the editor the surface as it is drawn now
+(`TileTint.Multiply` multiplies as light, like the renderer). The preview builds `WorldEntities.BuildPortraitModel` and puts the
+painted tile on the edited surface (`TexturePreviewRig.Enemy.cs`). The server lets a world publish exactly these keys.
+
 ## 3. World textures (#1958 server, #1959 client)
 
 Per-save registry `world_texture(key PK, frames, fps, data, owner, owner_name, created_unix)` in all three
@@ -211,6 +220,11 @@ the world sends them in the join's poll, before the next tick lifts the hold. Cl
 `LayerCanvasEditor`, §5) over `ToolLookCanvasModel` (tested); looks ride `GameMenu`'s paced appearance
 queue after the join; `RemotePlayers` validates arriving looks again.
 
+**The standard tool as a start (#4900).** `ToolLookTemplate.From(HeldItemShapes.Parts(…))` turns the parts of a tool's own model
+into cells: it stays where the hand holds it, moves in along an axis where it sticks out, and is made shorter along an axis
+where it is longer than the grid. Big parts first, small ones over them; every colour becomes the nearest of the fifteen; the
+smallest parts go until the result needs at most 32 boxes. `ToolLookEditor.UseTemplate` puts it on the canvas as one undo step.
+
 ## 7. Reports and submissions (#1964–#1966)
 
 Every F1 and client crash report carries `reportJson.texturePack` (replaced keys, capped — never pixels;
@@ -232,12 +246,17 @@ All three editors use `PadCanvasFocus` / `PadCanvasLogic` (#1954): Start toggles
 cell cursor with repeat, A/X/Y act, the d-pad's up/down is a gated layer/frame step, RB undoes.
 `PadCanvasFocus.OwnsCancel` keeps the B that leaves canvas mode from also closing the editor.
 
+**A colour field is a button (#4899).** `UiKit.AddImage` makes pictures the pointer looks through (`raycastTarget = false`). A
+`Button` on one works with the pad only: the colours of My Tools, the dyes of the Form Editor and the texture's own colours were
+dead for mouse and finger that way. Use `UiKit.AddSwatchButton`; `ButtonHitGuardTests` reads the scripts for the mistake, and the
+EditMode tests of the three editors check every button.
+
 ## 9. Testing
 
 Unity-free models carry the rules: `PixelCanvasModelTests`, `FormCanvasModelTests`, `ToolLookCanvasModelTests`,
 `LayerCanvasModelsTests` (both models behind the `ILayerCanvas` surface the editor base drives),
 `WorldTextureInboxTests`, `TextureSubmissionTests`, `PadCanvasLogicTests`, `AtlasSlotAllocatorTests`,
-`HeldItemShapesTests`, `TileFiltersTests`, `PixelCanvasSoftToolsTests`, `LookPreviewCellsTests`,
+`HeldItemShapesTests`, `ToolLookTemplateTests`, `EnemyTextureTests`, `ButtonHitGuardTests`, `TileFiltersTests`, `PixelCanvasSoftToolsTests`, `LookPreviewCellsTests`,
 `ShapeColourSlotsTests`, `ShapeChamferTests` (Client.Tests); `TextureTilesTests`, `WorldTextureTests`, `MultiCellFormTests`,
 `ToolLookTests`, `ReportHostTextureSubmissionTests`, `NetCodecTests` (Tests). PR CI never compiles
 `client/Assets` — a **local Unity build** is part of every change there.

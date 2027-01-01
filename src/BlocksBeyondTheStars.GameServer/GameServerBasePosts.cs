@@ -201,6 +201,7 @@ public sealed partial class GameServer
         var centre = new Vector3f(cell.X + 0.5f, cell.Y + 0.5f, cell.Z + 0.5f);
         return !BaseCellInside(b, cell, new Vector3i(cell.X, cell.Y + 1, cell.Z)) ? "@srv.base.post_outside"
             : _baseMarkers.Any(m => m.BaseId == b.Id && WrapDistSq(m.Pos, centre) < 0.01) ? "@srv.base.post_staffed"
+            : BaseResidentsOff(b) ? "@srv.base.post_residents_off" // #4901
             : ResidentNpcs(b).Count == 0 ? "@srv.base.post_no_resident"
             : "@srv.base.post_no_free_resident";
     }

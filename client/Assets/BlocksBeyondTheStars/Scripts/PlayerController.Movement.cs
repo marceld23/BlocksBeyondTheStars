@@ -220,9 +220,9 @@ namespace BlocksBeyondTheStars.Client
             // (a fixed 26 accel can't beat a >26 pull) and doesn't rocket away under light gravity.
             _effJetpackAccel = _effGravity + (JetpackAccel - Gravity);
 
-            // Fall damage: scale the safe-impact speed by √f so the number of blocks you can fall unharmed stays
-            // about the same regardless of how fast this world accelerates you downward.
-            _effSafeFallSpeed = SafeFallSpeed * Mathf.Sqrt(f);
+            // Fall damage: the server's own rule — about the same number of blocks unharmed on every body, and in a wreck's
+            // faint pull the landing speed itself (#4903).
+            _effSafeFallSpeed = SafeFallSpeed * FallRules.SafeSpeedShare(f);
         }
 
         /// <summary>#2202: what a jump preparation (or its leaden catch) does to the jump impulse. Jump HEIGHT grows with

@@ -4675,7 +4675,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   again. The first time you board a derelict VEGA reminds you, and a warning line says so each time you come aboard.
   The **gravity is nearly gone** as well: with its systems dead, only a **faint pull (0.2 g)** is left aboard every
   derelict station and every wreck. You still walk the decks, but a jump carries you several blocks up, and the time
-  display shows the 0.2 g. (The Long Quiet, whose life support still runs, keeps its normal gravity.)
+  display shows the 0.2 g. Jumping and gliding down a few decks does not hurt there: you can drop about 24 blocks unharmed,
+  a fall down a whole giant ship still hurts. (The Long Quiet, whose life support still runs, keeps its normal gravity.)
   If you **fall out through a hole**, you are on
   a real **spacewalk** right outside that hole (VEGA tells you): your ship waits beside the derelict (or where you left
   it floating, if you came over on a spacewalk), and your suit
@@ -5048,7 +5049,7 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   applies here too (*off* silences it; *missions only* still lets the guard's warning through).
 - **Your base attracts life.** Trader ships prefer worlds with a founded base. Once your base holds **a bed or
   three machines** (workbench, forge, …) **anywhere inside it**, a **settler moves in** — they know you from day one
-  and count toward your people, and they stay for good. **Without beds only that one settler lives there** — **every
+  and count toward your people, and they stay for good (unless you switch your residents off, see below). **Without beds only that one settler lives there** — **every
   bed** you place inside your base brings **one more resident**, up to **32** people — as many as a city (the first
   settler's news says so too). "Inside" is the same for beds and machines, on every floor: the core zone, a
   sealed room, inside your walls, or any **closed room** (walls, a roof and a door) at the base — a bed out in the
@@ -5072,6 +5073,11 @@ bad happens either way, nothing can be lost, and there is never a time limit.
   the base** — name and job, what they are doing right now (working, resting, asleep …), **where they are** from the
   core (*"12 m to the northeast"*, or *"not here right now"*) and whether they **have a bed**. While there is room it
   also reminds you that every bed brings one more resident, except a player's own bed. A long list scrolls (mouse wheel or the scrollbar).
+- **No residents, please.** The button **Switch residents off** under that list sends everybody who lives at the base away at
+  once, and nobody moves in any more, whatever beds you place. **Switch residents on** brings the same people back to their
+  beds and jobs, and they remember you. The switch is free, each of your bases has its own, and only you can press it.
+  While it is off nobody helps to fill the base's store, and no resident staffs your trading post, your workshops or your
+  mission board. Visitors are something else: the world rules *Visitors at the base* and *Friendly visitors* decide about them.
 - **E to talk.** Look at someone (or stand next to them with nothing else around) and the prompt shows
   *"Talk to … (E)"*. **Everyone talks about their job** — the trader, the quartermaster, the guard, the gardener, the
   craftsman, the woodcutter of a *Lumberjack* base and every profession; a resident without a post talks about the
@@ -7366,8 +7372,8 @@ outer hull.
 
 - **Texture Editor.** Every texture of the game on a 64×64 pixel canvas: block tiles, the picture tiles of
   furniture (bed, campfire — with the areas each face uses drawn in), plants, torches, creature hides, avatar
-  fabrics, the leaves and frames of **doors**, the parts of **factory machines** and, in **icon mode**, the item
-  icons. A block texture with several frames **plays in the world** — a campfire can really flicker.
+  fabrics, the leaves and frames of **doors**, the parts of **factory machines**, the **Guardian's machines** on the ground
+  and, in **icon mode**, the item icons. A block texture with several frames **plays in the world** — a campfire can really flicker.
   - **The tool bar** (the middle card, under the canvas): **Brush (B)**, **Fill (G)**, **Pick (I)**, **Eraser (E)**,
     **Line (L)** and **Box (R)**; below them one row with the **brush size**, **Symmetry ↔ / ↕** (paint mirrored as you
     draw) and **Flip ↔ / ↕** (mirror the whole picture), and one row to **shift** the picture in four directions and
@@ -7392,6 +7398,13 @@ outer hull.
     3** steps through three example colours. **As in the world / Pixels only** switches between that view and the bare
     pixels; the choice holds for every editor until you close the game. The **Tiled 3×3** view still shows how a tile
     repeats, and the 3-D preview the real shape of furniture.
+  - **The Guardian's machines** stand in a group of their own, *Enemies – the Guardian's machines*: the robot, the jetpack
+    robot, the hunter, the guard of the core, the training robot, both scan drones and the tank spider, each with its
+    **plates**, **joints**, **edges and claws**, some with **stripes**, the spider with its **tank**. You start from the look
+    the machine has now, and the preview shows your picture on the machine itself. Machines that wear the same plates change
+    together: the laser robot with the robot, the legionary with the hunter, the Archive Guardian with the guard of the core.
+    *All machines – base pattern* is the pattern under the plates of all of them. The red eyes stay red, so you always
+    recognise a Guardian machine. The giant Guardian is built of blocks and takes the textures of those blocks.
   - **Save** ("for this block in your worlds") puts the texture into *your*
     texture pack (a folder next to your settings; PNG files you can also edit in any paint program — *Open
     folder* / *Reload folder*); **Remove mine** brings the shipped one back (after asking); **hold "Before"** to compare;
@@ -7424,7 +7437,9 @@ outer hull.
   what each slot does. The turntable shows the form with its material's real texture, lit like the world, and with the
   soft edges the world gives it; **As in the world / Pixels only** switches to the plain view.
 - **My Tools.** Give your drill, pistol, blade, scanner or gadget (binoculars, camera, medkit …) **a look of your own**: a small coloured voxel model
-  from fifteen colours, each of which can glow. The look belongs to **you**, not to the tool — everyone sees
+  from fifteen colours, each of which can glow. Click a colour and paint. **Start from the standard tool** puts the tool you
+  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear) is a bit shorter
+  there. One undo takes it back. The look belongs to **you**, not to the tool — everyone sees
   it in your hand from the next time you enter a world, it changes nothing about what the tool does, and a
   tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking).
 
