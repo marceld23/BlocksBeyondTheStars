@@ -645,7 +645,7 @@ public sealed class AquarisTests : IDisposable
             StartSystem = CivilizationRules.StartOnly,
             Underwater = true,
         };
-        civ.Guarantee = null;
+        civ.Guarantee = null!;
         civ.Sites = civ.Sites.Where(s => s.Pool == CivilizationRules.PoolGiant).ToList();
         var templates = content.CivilizationTemplates.Where(t => t.Civilization == civ.Key && (t.CivPool == CivilizationRules.PoolGiant || t.CivPool == CivilizationRules.PoolProp)).ToList();
         var warnings = new List<string>();

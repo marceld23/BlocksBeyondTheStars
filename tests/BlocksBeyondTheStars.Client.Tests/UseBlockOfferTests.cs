@@ -11,7 +11,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// <summary>#4924: a white eye offers the Use key only to somebody who carries red fluid; every other usable block always.</summary>
 public sealed class UseBlockOfferTests
 {
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     private static NetItemStack[] Pack(string item, int count)
         => new[] { new NetItemStack { Item = "stone", Count = 4 }, new NetItemStack { Item = item, Count = count } };

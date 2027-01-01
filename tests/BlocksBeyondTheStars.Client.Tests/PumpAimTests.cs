@@ -15,7 +15,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 public sealed class PumpAimTests
 {
     private const float Reach = 8f; // PlayerController.Reach
-    private static readonly GameContent Content = ContentLoader.LoadFromDirectory(ClientTestPaths.DataDir());
+    private static readonly GameContent Content = TestContent.Shared;
 
     /// <summary>A little world with water everywhere that nothing else stands.</summary>
     private readonly struct Sea : IAimCells
