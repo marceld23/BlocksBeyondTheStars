@@ -146,6 +146,10 @@ namespace BlocksBeyondTheStars.Client
             beam.To = to;
             beam.Hit = m.Hit;
             beam.LastTick = Time.time;
+            if (Remotes != null && Remotes.TryGetAvatar(id, out var shooter) && shooter != null)
+            {
+                shooter.RifleShot(); // #4920: a rifle stays at the shoulder while its beam is on
+            }
         }
 
         private void EndBeam(string playerId)

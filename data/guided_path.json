@@ -74,8 +74,8 @@
     },
     {
       "id": "explore", "opens": "section:ch4",
-      "blueprints": ["climbing_claws", "energy_rope_gun", "spring_boots", "oxygen_tank_3", "oxygen_extractor", "suit_liner_2", "suit_liner_3",
-        "distru_suit", "jetpack", "glider", "suit_battery", "stealth_suit", "thermal_binoculars", "speeder", "monorail"]
+      "blueprints": ["climbing_claws", "energy_rope_gun", "spring_boots", "grav_boots", "oxygen_tank_3", "oxygen_extractor", "suit_liner_2", "suit_liner_3",
+        "distru_suit", "jetpack", "glider", "rocket_glider", "suit_battery", "stealth_suit", "thermal_binoculars", "speeder", "monorail"]
     },
     {
       "id": "shipyard", "opens": "quest:ship",
@@ -85,7 +85,8 @@
     {
       "id": "weapons", "opens": "section:ch6",
       "blueprints": ["titan_boots", "titan_helmet", "titan_legs", "titan_chest", "shock_gloves", "energy_gloves", "vibro_knife", "plasma_sword",
-        "energy_bow", "plasma_blaster", "atom_blaster", "guardian_gear", "guardian_sword", "guardian_spear"]
+        "rifle_frame", "energy_bow", "plasma_blaster", "atom_blaster", "guardian_gear", "guardian_sword", "guardian_spear",
+        "guardian_rifle"]
     },
     {
       "id": "ship_weapons", "opens": "section:ch6",

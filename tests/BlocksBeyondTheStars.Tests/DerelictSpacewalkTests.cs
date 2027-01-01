@@ -185,6 +185,15 @@ public sealed class DerelictSpacewalkTests : IDisposable
             spots.Add(new Vector3f(top.X + 2.9f, top.Y - 1f, top.Z + 0.5f));
             spots.Add(new Vector3f(low.X - 1.9f, low.Y + 1f, low.Z + 0.5f));
             spots.Add(new Vector3f(low.X + 0.5f, low.Y - 1.9f, low.Z + 0.5f));
+
+            // #4918: in the wreck's 0.2 g a plain jump off the roof peaks six blocks up, the highest one of the game twelve —
+            // and a step over the edge up there is still the jump that comes back down beside it.
+            foreach (float up in new[] { 3f, 6.1f, 12f })
+            {
+                spots.Add(new Vector3f(top.X + 0.5f, top.Y + 1f + up, top.Z + 0.5f));
+                spots.Add(new Vector3f(top.X + 2.9f, top.Y + 1f + up, top.Z + 0.5f));
+            }
+
             Assert.True(decks.Count > 20, "the layout has decks to walk");
 
             foreach (var spot in spots)
@@ -196,6 +205,49 @@ public sealed class DerelictSpacewalkTests : IDisposable
 
             server.TickForTest(0.5); // and a whole tick from the last spot: still aboard
             Assert.True(server.InStation("Justus") && !server.InSpace("Justus"));
+            server.Stop();
+        }
+    }
+
+    /// <summary>#4918: the room over the roof is a jump's, no more: beside the hull at that height, and higher than any jump
+    /// goes, a boarder is out. And the wreck's gravity holds a jumper on the roof all the way up.</summary>
+    [Fact]
+    public void OverTheRoof_OnlyAJumpIsAboard_AndGravityHoldsIt()
+    {
+        var server = NewServer("eva_roof", out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Justus");
+            string id = BoardGuaranteed(server, p);
+            var (_, max) = Box(server, id);
+            var top = server.DerelictCellToWorldForTest(id, max);
+
+            p.State.Position = new Vector3f(top.X + 0.5f, top.Y + 13f, top.Z + 0.5f); // a twelve-block jump's peak
+            server.TickForTest(0.5);
+            server.TickForTest(0.5);
+            Assert.True(server.InStation("Justus") && !server.InSpace("Justus"));
+            Assert.False(p.State.AboveAtmosphere, "a jump off the roof stays inside the wreck's gravity");
+
+            p.State.Position = new Vector3f(top.X + 4.5f, top.Y + 7f, top.Z + 0.5f);
+            server.RunVoidRescueForTest();
+            Assert.True(server.DerelictSpacewalkQueuedForTest("Justus"), "beside the hull is outside, whatever the height");
+            server.Stop();
+        }
+    }
+
+    [Fact]
+    public void HigherThanAnyJump_IsOut()
+    {
+        var server = NewServer("eva_high", out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Justus");
+            string id = BoardGuaranteed(server, p);
+            var (_, max) = Box(server, id);
+            var top = server.DerelictCellToWorldForTest(id, max);
+            p.State.Position = new Vector3f(top.X + 0.5f, top.Y + 1f + 14f, top.Z + 0.5f);
+            server.RunVoidRescueForTest();
+            Assert.True(server.DerelictSpacewalkQueuedForTest("Justus"));
             server.Stop();
         }
     }

@@ -330,6 +330,7 @@ public sealed partial class GameServer
         foreach (string itemKey in session.State.ToolLooks.Keys.ToList())
         {
             BroadcastToolLook(session, itemKey); // #1963
+            Send(session, ToolLookOf(session, itemKey)); // #4912: so the client can take back a look the player gave up
         }
     }
 

@@ -61,7 +61,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The root position with the placed swim offset taken out — what the speed measurement reads.</summary>
         private Vector3 MotionPosition() => transform.position - (YawFrame() * _swimOffsetPlaced);
 
-        /// <summary>Eases the body's tilt toward its swim's (<see cref="SwimRules.BodyTilt"/>), or upright out of the water.
+        /// <summary>Eases the body's tilt toward its swim's (<see cref="SwimRules.BodyTilt"/>), toward its glide's under the rocket hang
+        /// glider (<see cref="RocketWingPose.Tilt"/>, #4919), or upright.
         /// <paramref name="step"/> is this frame's level motion, <paramref name="vy"/> the smoothed vertical speed and
         /// <paramref name="lowPass"/> the speed filter's weight — the forward speed goes through the same filter.</summary>
         private void EaseSwimTilt(float dt, Vector3 step, float vy, float lowPass)
@@ -69,7 +70,8 @@ namespace BlocksBeyondTheStars.Client
             float forward = Vector3.Dot(step, YawFrame() * Vector3.forward) / dt;
             _fwdSmooth += (Mathf.Clamp(forward, -14f, 14f) - _fwdSmooth) * lowPass;
             bool swims = _swimming && !_crouched && !_climbing && !_lying && !_seated;
-            float target = swims ? SwimRules.BodyTilt(_fwdSmooth, vy) : 0f;
+            float target = swims ? SwimRules.BodyTilt(_fwdSmooth, vy)
+                : UnderRocketWing ? RocketWingPose.Tilt(_fwdSmooth) : 0f; // #4919: a wall stops the glide, and the body stands up in front of it
             _swimTilt = Mathf.MoveTowards(_swimTilt, target, dt * SwimTiltRate);
         }
 

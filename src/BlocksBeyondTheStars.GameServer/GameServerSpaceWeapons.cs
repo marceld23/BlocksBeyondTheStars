@@ -43,7 +43,7 @@ public sealed partial class GameServer
         if (weapon.FlightSpeed > 0f)
         {
             float dist = (float)System.Math.Sqrt(target.Position.DistanceSquared(shipPos));
-            instance.Missiles.Add(new MissileInFlight(playerId, target.Id, weapon.Damage, weapon.Stun, _uptime + (dist / weapon.FlightSpeed)));
+            instance.Missiles.Add(new MissileInFlight(playerId, target.Id, ShotDamage(weapon, target), weapon.Stun, _uptime + (dist / weapon.FlightSpeed)));
             return;
         }
 
@@ -53,7 +53,7 @@ public sealed partial class GameServer
             CollectScatterTargets(instance, weapon, target, shipPos);
         }
 
-        HitSpaceTarget(instance, session, target, weapon.Damage, weapon.Stun);
+        HitSpaceTarget(instance, session, target, ShotDamage(weapon, target), weapon.Stun);
         foreach (var other in _scatterScratch)
         {
             HitSpaceTarget(instance, session, other, weapon.Damage, weapon.Stun);

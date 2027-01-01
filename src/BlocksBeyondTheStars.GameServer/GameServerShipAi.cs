@@ -206,7 +206,7 @@ public sealed partial class GameServer
         }
 
         var chip = new VegaChip(key, arg, 0, 0, source, tutorialActive, _story?.Id ?? string.Empty);
-        return OnPathStory(session) ? WithStoryStep(session, chip) : StoryChipWithNeeds(session, chip);
+        return StoryChipWithNeeds(session, OnPathStory(session) ? WithStoryStep(session, chip) : chip);
     }
 
     /// <summary>The pinned story's chip, or null when it has no objective now (the order then goes on).</summary>

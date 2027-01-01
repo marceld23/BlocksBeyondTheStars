@@ -70,17 +70,9 @@ namespace BlocksBeyondTheStars.Client
         /// <c>StationBlockFor</c>); "research" and "shipbuild" are the two non-crafting gates.</summary>
         private static string StationBlockKey(string station) => station switch
         {
-            "workshop" => "workbench",
-            "refinery" => "forge",
-            "detoxifier" => "detoxifier",
-            "transmuter" => "matter_forge",
-            "decontaminator" => "decontaminator", // #2067
-            "algaetank" => "algae_tank",
-            "campfire" => "campfire",
-            "factory" => "factory_terminal",
             "research" => "data_cache", // the cockpit's terminal block (#1009)
             "shipbuild" => "workbench", // the workshop module's bench aboard
-            _ => null,
+            _ => CraftStationText.BlockKey(station),
         };
 
         /// <summary>The block that provides a station where the player is now: aboard, the block built into the ship that

@@ -72,6 +72,7 @@ public sealed partial class GameServer
         {
             var part = DesignHeader(s, kindOverride, withDoors: p == 0);
             FillDesignCells(part, s, cells, start, cuts[p], anyMods);
+            SetRockDesignPosition(part, s);
             part.Serial = serial;
             part.PartIndex = p;
             part.PartCount = cuts.Count;

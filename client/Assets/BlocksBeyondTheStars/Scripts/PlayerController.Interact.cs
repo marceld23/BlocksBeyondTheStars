@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Floating;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.State;
@@ -220,7 +221,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (drill && !_heldPick) // #3763: the wooden pickaxe is a drill by its tool kind, but nothing in it whirrs
             {
-                ClientAudio.Instance?.DrillTick();
+                ClientAudio.Instance?.DrillTick(FloatCues.Digging(HeldFloatShape)); // #4928: a cone of stones hums instead
             }
 
             // #2155: chips, sparks, dust or the mining beam come off the STRUCK FACE in the block's own colour and the
@@ -376,6 +377,7 @@ namespace BlocksBeyondTheStars.Client
             // (no energy, cooling down) used to show the full effect anyway.
             var device = Muzzle(Camera.transform);
             FxGadgets.Intent(FxLook.ForItem(Game.Content, key), device);
+            WorkStones(FloatStones.RemoteWorkSeconds); // #4928
         }
 
         /// <summary>R at the cockpit or the ship console while the repair panel is up: asks the server for the

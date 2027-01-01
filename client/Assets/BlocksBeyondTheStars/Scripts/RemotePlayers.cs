@@ -34,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
             public RemoteEntityInterpolator Interp; // buffered snapshot interpolation of the reported pose (B Tier1b)
             public bool Jetpacking;        // show a thrust flame under the avatar while firing
             public ParticleSystem Thrust;  // the persistent flame emitter (#1511), created on first use; dies with Go
+            public ParticleSystem ThrustTwin; // #4919: the right rocket pod's
             public bool Seated;            // sit pose (#806) — avatar lowered onto the chair seat
             public bool Lying;             // #4573: in a bed — the reported position is its middle, the yaw points to its head
             public bool Climbing;          // #2193: on a wall or a ladder — climb pose, turned to face the wall
@@ -44,6 +45,7 @@ namespace BlocksBeyondTheStars.Client
             public Vector3 Local;
             public bool Hidden;            // stealth field active, or the player is up in space — no avatar
             public bool LampOn;            // #3234: the suit lamp is lit — its beam lights this world (RemotePlayers.Lamps)
+            public bool StonesLit;         // #4929: their light stones shine (RemotePlayers.Lamps)
             public int Gear = -1;          // the worn part (GearLook.Worn), cached so gear is only rebuilt on change
             public bool Gliding;           // #2296: the glider's wings are open
             public bool Roped;             // #2319: the energy rope is out
@@ -288,15 +290,7 @@ namespace BlocksBeyondTheStars.Client
                     }
                 }
 
-                // Thrust flame under a jetpacking avatar: one persistent looping emitter per remote (#1511),
-                // switched on/off instead of a fresh particle burst per frame.
-                bool thrust = r.Jetpacking && !r.Hidden && !r.TimedOut;
-                if (thrust && r.Thrust == null && Weapons != null && r.Go != null)
-                {
-                    r.Thrust = Weapons.CreateThrustFlame(r.Go.transform, new Vector3(0f, -0.1f, 0f), new Color(1f, 0.65f, 0.25f));
-                }
-
-                WeaponFx.SetThrust(r.Thrust, thrust);
+                UpdateThrust(r); // the jetpack's flame, or the two at the rocket pods (#4919)
 
                 // #2322: the rope of a roped player — hand to anchor, humming like the player's own.
                 if (r.Roped && !r.Hidden && !r.TimedOut && r.Go != null)
@@ -535,6 +529,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #3234: the suit lamp — the helmet lamp glows and the beam joins the shaders' remote lamps. Only with both lamp bits
             // (#4917): lit without a lamp means light stones (GearLook.LightStonesLit), which have no beam.
+            r.StonesLit = BlocksBeyondTheStars.Shared.State.GearLook.LightStonesLit(m.Gear);
             bool lampOn = BlocksBeyondTheStars.Shared.State.GearLook.Has(m.Gear,
                 BlocksBeyondTheStars.Shared.State.GearLook.Lamp | BlocksBeyondTheStars.Shared.State.GearLook.LampLit);
             if (lampOn != r.LampOn)

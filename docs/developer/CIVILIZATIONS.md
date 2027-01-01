@@ -158,19 +158,29 @@ beside the eye; the spot in front of the footprint only when no such floor exist
 Scripts: `tools/landmarks/civ_grosstechniker.py`, `tools/landmarks/civ_labyrinth_statues.py` (helpers in
 `tools/landmarks/civ.py`; previews with `tools/landmarks/preview.py`). Lore: [LORE_STRUCTURE.md](LORE_STRUCTURE.md).
 
-## 8. Adding a civilization
+## 8. The living Grand Technician: its figure
 
-A standing site is re-derived on every load from its record AND the civilization file (materials, ruin look, props): change
-those only with a new `minTerrainGeneration`, or the re-derived chests and VEGA's prop positions of existing sites may move
-(the stamped blocks stay). The galaxy guarantee is pinned per world (`WorldMetadata.CivilizationGuarantees`), so a
-changed or broken file never retypes a guaranteed body back.
+The ruins show sleeping ones: an eye block and a few stones. One that is awake is an NPC with the look key `aquaris`
+(`TechnicianBody.LookKey`); the server decides when and what it says, the client only draws it. Code: `Client.Core/Aquaris/`
+(shape, motion and timetable, without Unity, tested by `AquarisTechnicianTests` and `AquarisStoneTests`) and the Unity side
+`NpcView.Technician.cs`, `TechnicianFigure.cs`, `AquarisWakeScene.cs`, `GlyphStones.cs`.
 
-
-1. Write `data/civilizations/<key>.json` (§1) with a new `minTerrainGeneration` if any world already exists at the current
-   one; raise `WorldDescription.CurrentTerrainGeneration` with it.
-2. Build its templates into `data/civilizations/<key>/` (hand-built with the tools, or a generator entry).
-3. New blocks shift the block ids: raise `WorldMetadata.CurrentSaveVersion` (see DEVELOPER.md).
-4. Texts in en + de (names, Codex, VEGA, rumours, site names), then the community languages.
+- **Shape** (`TechnicianBody`): an eye of 0.60 m with its middle at 1.40 m, a ring of 10 stones, a halo of 12 and two wings of 5,
+  after the mural; 1.68 m wide, 0.58–2.18 m above the ground. Five rigid groups, so five draws. No two stones come closer than
+  1 cm however it moves.
+- **Motion** (`TechnicianMotion`): a bob of 3 cm, the halo turns 10° a second, it blinks, its eye and then its body follow a player
+  within 7 m. While it speaks the signs shine and the halo beats; a glad gesture sends the halo once around. With Reduced effects
+  only the gaze is left, with Reduce flashes the light only swells.
+- **Stone** (`GlyphStoneTile`, `GlyphStones`): the shipped `glyph_stone` tile, its carved signs found in the picture, painted red and
+  given alpha 0; on a white `LitColor` material `_Glow` then lights the signs alone. No shader and no keyword of its own, and a
+  texture pack's tile works too. Cut edges on a desktop from Medium up, plain boxes elsewhere.
+- **Waking** (`AquarisWakeScene`, timetable `TechnicianWake`): nine seconds on
+  the sound `aquaris_wake`: a hum, then eleven notes from 1.20 s on, one every 0.56 s, and with each note three stones rise out of
+  the ground while the white eye turns pink; it closes, and with the chord at 7.36 s it opens, warm red. One calm second with Reduced
+  effects. It starts on the server's `SoundFx` `aquaris_wake` (§9); the clip itself plays on the ordinary sound path, so it is heard
+  once. The figure's place comes a moment later with the NPC list: the eye flies there and the stones gather there (at the eye until
+  it is known). The figure and its name stay hidden until the scene ends, however it ends, and it takes over in exactly the last
+  pose. Bubbles under water from Low up, a faint red light from Medium up. Whoever comes later or is over 90 m away sees no scene.
 
 ## 9. The one who wakes (#4924)
 
@@ -228,3 +238,17 @@ everybody on foot within 24 blocks.
 
 **Admin** (cheats on): `/technician where | here | move | speak | reset | refill`. `refill` puts the red fluid of the giant
 dwelling's tank back from the template.
+
+## 10. Adding a civilization
+
+A standing site is re-derived on every load from its record AND the civilization file (materials, ruin look, props): change
+those only with a new `minTerrainGeneration`, or the re-derived chests and VEGA's prop positions of existing sites may move
+(the stamped blocks stay). The galaxy guarantee is pinned per world (`WorldMetadata.CivilizationGuarantees`), so a
+changed or broken file never retypes a guaranteed body back.
+
+
+1. Write `data/civilizations/<key>.json` (§1) with a new `minTerrainGeneration` if any world already exists at the current
+   one; raise `WorldDescription.CurrentTerrainGeneration` with it.
+2. Build its templates into `data/civilizations/<key>/` (hand-built with the tools, or a generator entry).
+3. New blocks shift the block ids: raise `WorldMetadata.CurrentSaveVersion` (see DEVELOPER.md).
+4. Texts in en + de (names, Codex, VEGA, rumours, site names), then the community languages.

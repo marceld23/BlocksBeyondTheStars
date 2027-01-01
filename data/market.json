@@ -73,7 +73,7 @@
              "mushroom_stem", "fruit_round", "fruit_long", "fruit_grape", "fruit_banana", "pumpkin", "blue_blossom",
              "leaf_tea", "bone", "honey"],
     "weapons": ["wood_club", "wood_spear", "machete", "vibro_knife", "plasma_sword", "gauss_pistol", "laser_pistol",
-                "plasma_blaster", "energy_bow", "shock_gloves", "energy_gloves", "flare_gun"],
+                "plasma_blaster", "scrap_rifle", "gauss_rifle", "laser_rifle", "plasma_rifle", "energy_bow", "shock_gloves", "energy_gloves", "flare_gun"],
     "armour": ["helmet", "armor_chest", "armor_legs", "boots", "titan_helmet", "titan_chest", "titan_legs",
                "titan_boots", "obsidian_helmet", "obsidian_chest", "obsidian_legs", "obsidian_boots"],
     "medical": ["medpack", "field_medkit", "stretcher", "bed"],

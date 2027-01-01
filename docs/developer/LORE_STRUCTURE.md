@@ -263,7 +263,8 @@ cleanly restored; the machines are alive; one player is the unique chosen one.
 **The machines.** The Grand Technicians were the Vanished People's androids, with feelings and with memories.
 The red fluid gave them their energy, and their eye glowed red with it while they lived; the white eyes of today are eyes
 that went out. The owner's picture of a living Grand Technician: its stones floating round a red eye, lasers, repairing.
-The small one that wakes (#4924) is the peaceful half of that picture: the floating stones, the red eye and the repairing.
+The small one that wakes (#4924) is the peaceful half of that picture: the floating stones, the red eye and the repairing. It
+has no lasers and is no opponent ([CIVILIZATIONS.md](CIVILIZATIONS.md): its figure and its waking scene §8, its rules §9).
 
 **The back-story** (the owner's text, 2026-11-14, translated faithfully): the Vanished People themselves switched the
 Grand Technicians off. The red fluid held infinite energy — but it no longer passed that energy on to the androids. The

@@ -61,6 +61,7 @@ public sealed partial class GameServer
         StashFloatingSalvage(instance); // #1475: uncollected ore outlives the flight
         PersistSpaceSalvageLedger();    // #2354: a half-carved wreck keeps its state across the teardown
         _spaceInstances.Remove(instance.Id);
+        EndFlightInField(instance);     // #4922: what was mined in the asteroid field
         FlushFloatingSalvage(instance.Id); // #2748: …and a server restart
     }
 

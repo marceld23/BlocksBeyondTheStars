@@ -54,14 +54,14 @@ namespace BlocksBeyondTheStars.Client
                 Mathf.RoundToInt(S.DarkVisibility * 100f) + "%", L("ui.settings.dark_visibility_hint"));
         }
 
-        /// <summary>Applies the settings after the preset may have moved; the tool in hand is built again where the new preset
-        /// shows another model of it.</summary>
+        /// <summary>Applies the settings after the preset may have moved; the item in hand is built again where the new preset
+        /// shows another hand round it.</summary>
         private void ApplyPreset()
         {
-            bool detailed = HeldItemMerge.DetailedDrills;
+            bool dressed = HeldHandLook.On;
             S.Apply();
             ApplyLiveWorld();
-            var game = HeldItemMerge.DetailedDrills != detailed ? FindAnyObjectByType<GameBootstrap>() : null;
+            var game = HeldHandLook.On != dressed ? FindAnyObjectByType<GameBootstrap>() : null;
             if (game != null)
             {
                 game.HeldItemDirty = true;

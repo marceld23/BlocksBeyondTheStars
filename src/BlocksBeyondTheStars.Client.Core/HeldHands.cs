@@ -204,6 +204,24 @@ namespace BlocksBeyondTheStars.Client
             return ClearOf(hand, parts);
         }
 
+        /// <summary>
+        /// The hand for <paramref name="grip"/> under a tool that wears a player's own look (#4912): it holds the tool where the
+        /// <paramref name="standard"/> model has its handle, so a painted tool sits in the hand like the tool it is — measured on
+        /// the painting, a broad stripe near the palm or a look without a grip moved the fist away from it. Only the faces that
+        /// would flicker against the <paramref name="painted"/> parts give way.
+        /// </summary>
+        public static List<Box> ForLook(string? grip, IReadOnlyList<HeldItemShapes.Part> standard, IReadOnlyList<HeldItemShapes.Part>? painted)
+        {
+            Vector3 min = new Vector3(float.MaxValue), max = new Vector3(float.MinValue);
+            foreach (var p in standard)
+            {
+                min = Vector3.Min(min, p.Position - (p.Size * 0.5f));
+                max = Vector3.Max(max, p.Position + (p.Size * 0.5f));
+            }
+
+            return ClearOf(For(grip, standard, min, max), painted);
+        }
+
         /// <summary>How close a hand face may come to a face of the item that faces the same way before the two count as
         /// one plane (#2798).</summary>
         public const float SharedPlaneTolerance = 0.001f;

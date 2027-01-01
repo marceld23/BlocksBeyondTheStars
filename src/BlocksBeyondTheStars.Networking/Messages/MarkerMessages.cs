@@ -56,6 +56,17 @@ public sealed class NetMarker
     /// lacks reads as the neutral "needs a newer version" note.</summary>
     public string PackId { get; set; } = string.Empty;
 
+    /// <summary>#4909: for a <see cref="Story"/> marker, whether the objective line is about it now
+    /// (<see cref="GoalLineOn"/>) or about something else (<see cref="GoalLineBeside"/>). The compass follows the line, the
+    /// planet map keeps every marker. Additive: 0 from an older server, or while no line was sent yet.</summary>
+    public int GoalLine { get; set; }
+
+    /// <summary><see cref="GoalLine"/>: the target of the objective line.</summary>
+    public const int GoalLineOn = 1;
+
+    /// <summary><see cref="GoalLine"/>: the target of a story step that runs beside the objective line.</summary>
+    public const int GoalLineBeside = 2;
+
     /// <summary>#2714: the village of a villager's wish this player holds — the place it is handed over. <see cref="Label"/>
     /// is the village's name; one marker per village (id <c>wish:&lt;place key&gt;</c>), the player's own only, shown while
     /// a wish from there is open and the player is on its body. Built from the held wish, never one of the player's own

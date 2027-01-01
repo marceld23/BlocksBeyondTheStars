@@ -38,7 +38,8 @@ reported look), so no facing field is sent. Gloves and claws ride the presence g
 ## The movement chain
 
 `Move()` decides in this order: spectator → **running pull-up** → water → ladder → **wall** → creative flight → ground
-→ zero-g float → gravity and jetpack (or the glider, #2296: gliding at a wall while pushing towards it grabs the wall).
+→ zero-g float → gravity and jetpack (or the glider, #2296: gliding at a wall while pushing towards it grabs the wall;
+or the rocket hang glider's own step, #4919, see [CRAFTING_TECH_SHIP_UI.md](CRAFTING_TECH_SHIP_UI.md)).
 `UpdateWallClimb` runs after water, ladder and flight are known, because all of
 them win, and before the vertical branches, which a climb replaces.
 
@@ -52,7 +53,7 @@ them win, and before the vertical branches, which a climb replaces.
   than 20 %, and every let-go (crouch, a lost wall) starts a 0.4 s cooldown.
 - **Air pull-up:** before the grab, `ClimbProbe.TryPullUpFromJump` pulls a jump over a ledge it falls short of. The
   ledge must rise more than `JumpPullUpMinRise`: a step (0.6), and the jump's remaining rise v²/2g plus a hair — so a
-  ledge the jump clears by itself (a one-block step, spring boots, a light world) is landed on, and a two-block wall
+  ledge the jump clears by itself (a one-block step, spring or grav boots, a light world) is landed on, and a two-block wall
   is pulled over on the way up, a few frames after take-off (#2385). It needs no held Jump: running and hopping at a
   low wall is enough. At the top of a jump the hands can just reach a three-block edge, as before — at most frame
   rates (the stepped jump peaks a little above v²/2g); otherwise the held-Jump grab takes over there.

@@ -174,6 +174,8 @@ public sealed class VegaObjectiveRefreshTests : IDisposable
 
         EnsureFragmentOnWorld(server);
         Assert.Equal(Shared.Story.StoryLeads.FragmentOnKey, server.ObjectiveKeyForTest("Reader")); // #2475: chapter 1's lead
+        string here = server.ObjectiveArgForTest("Reader")!;
+        Assert.NotEmpty(here);
 
         foreach (var frag in server.NetFragmentSnapshots.ToList())
         {
@@ -181,13 +183,12 @@ public sealed class VegaObjectiveRefreshTests : IDisposable
         }
 
         Assert.Equal(0, server.NetFragmentCount);
-        // #4839: a concrete next goal may stand before the story's "explore"; the story's own row is what this is about.
-        string after = server.ObjectiveOrderForTest(p).Select(o => o.Key).First(k => k.StartsWith(Shared.Story.StoryLeads.ObjPrefix, StringComparison.Ordinal));
-        Assert.NotEqual(Shared.Story.StoryLeads.FragmentOnKey, after); // no fragment left here: a stand-in or "explore"
-        Assert.NotEqual(Shared.Story.StoryLeads.FragmentHereKey, after);
-        p.ClientFeatures.Remove(ClientFeatures.Goals1); // without the goals the story's row is the chip
-        Assert.Equal(after, server.ObjectiveKeyForTest("Reader"));
-        Assert.Equal(string.Empty, server.ObjectiveArgForTest("Reader"));       // …and no body name to show
+        // #4907: no fragment is left here, so the line names the nearest world that has one (it used to fall back to "explore").
+        Assert.Equal(Shared.Story.StoryLeads.FragmentOnKey, server.ObjectiveKeyForTest("Reader"));
+        string next = server.ObjectiveArgForTest("Reader")!;
+        Assert.NotEmpty(next);
+        Assert.NotEqual(here, next);
+        Assert.Contains(server.LeadsForTest(p), l => l.ChipArg == next && l.WaypointId.Length > 0);
         server.Stop();
     }
 

@@ -60,10 +60,13 @@ public static class RobotGear
     public static bool IsPiece(string? piece) => piece is WeaponPiece or JetpackPiece;
 
     /// <summary>The robot's damage per shot with <paramref name="weapon"/>: <see cref="WeaponDamageShare"/> of the weapon's
-    /// damage, never below <paramref name="baseDamage"/> (its own shot without a weapon). <paramref name="itemKey"/> is the
-    /// key of the very item the robot carries (see <see cref="WeaponValues"/>).</summary>
+    /// damage, never below <paramref name="baseDamage"/> (its own shot without a weapon). The robot shoots once a second
+    /// whatever it carries, so a weapon that rests longer between two shots (#4920: a rifle) counts for that second only.
+    /// <paramref name="itemKey"/> is the key of the very item the robot carries (see <see cref="WeaponValues"/>).</summary>
     public static float ShotDamage(ItemDefinition? weapon, float baseDamage, string? itemKey = null)
-        => WeaponValues(weapon, itemKey) is { } tool ? Math.Max(baseDamage, WeaponDamageShare * tool.Damage) : baseDamage;
+        => WeaponValues(weapon, itemKey) is { } tool
+            ? Math.Max(baseDamage, WeaponDamageShare * tool.Damage / Math.Max(1f, weapon!.Tool!.CooldownSeconds))
+            : baseDamage;
 
     /// <summary>The robot's reach with <paramref name="weapon"/>: the weapon's range clamped to <see cref="MinReach"/> ..
     /// <see cref="MaxReach"/>; <paramref name="baseReach"/> without one. <paramref name="itemKey"/> as in

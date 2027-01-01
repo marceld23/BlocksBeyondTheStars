@@ -226,6 +226,7 @@ namespace BlocksBeyondTheStars.Client
             pc.Camera = cam;
             pc.Ears = ears.transform; // #3240
             pc.Avatar = avatar;
+            LightStones.AttachOwn(pc); // #4929
             pc.MouseSensitivity = shell.Settings.MouseSensitivity;
             pc.InvertY = shell.Settings.InvertY;
             pc.CameraMotion = shell.Settings.CameraMotion;

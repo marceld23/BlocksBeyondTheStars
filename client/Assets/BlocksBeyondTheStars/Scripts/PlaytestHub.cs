@@ -634,6 +634,7 @@ namespace BlocksBeyondTheStars.Client
                 case "Stations": o.Stations = value; break;
                 case "Wormholes": o.Wormholes = value; break;
                 case "DebrisFields": o.DebrisFields = value; break;
+                case "AsteroidFields": o.AsteroidFields = value; break;
                 case "Derelicts": o.Derelicts = value; break;
                 case "GiantWrecks": o.GiantWrecks = value; break;
                 case "SpsTowers": o.SpsTowers = value; break;

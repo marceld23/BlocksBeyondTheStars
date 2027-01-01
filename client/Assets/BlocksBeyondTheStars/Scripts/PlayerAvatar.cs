@@ -79,18 +79,10 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color TitanTint = new Color(0.58f, 0.70f, 0.86f);   // #2294: blue-silver titanium
         private static readonly Color GliderTint = new Color(1.0f, 0.55f, 0.15f);   // #2296: the wing's bright orange
 
-        // #2295: the spring boots' coils — squashed on a landing, stretched on a jump, easing back.
-        private const float SpringSquash = 0.45f, SpringReach = 1.4f;
-        private const float SpringAttack = 0.06f, SpringRelease = 0.25f;
-        private Transform _springL, _springR;
-        private float _springAge = SpringAttack + SpringRelease; // settled
-        private float _springPeak = 1f;
+        private readonly AvatarBoots _jumpBoots = new AvatarBoots(); // #2295 the spring boots' coils, #4918 the grav boots' sole
 
-        // #2296: the glider's wings — they unfold while gliding and fold back after.
-        private const float WingUnfoldSeconds = 0.3f;
-        private Transform _wingRoot, _wingL, _wingR;
+        // #2296: the wing is open (the wing itself: PlayerAvatar.Wing.cs).
         private bool _gliding;
-        private float _wingOpen; // 0 folded … 1 spread
 
         // #2297: the suit battery's window pulses between these.
         private static readonly Color BatteryDim = new Color(0.12f, 0.55f, 0.70f);
@@ -576,7 +568,7 @@ namespace BlocksBeyondTheStars.Client
             // #2777: a player carries what they hold — the upper arm a little forward, the forearm out in front, a smaller
             // walk swing — instead of dangling it by the leg; the item is kept pointing ahead (below). NPCs keep their
             // tools at their side, and every pose with its own arms (asleep, climbing, seated, gliding) drops the carry.
-            float carryTarget = _held != null && !_fightGloves && _suit && !_lying && !_climbing && !_seated && !_gliding ? 1f : 0f;
+            float carryTarget = _held != null && _float.Stones == null && !_fightGloves && _suit && !_lying && !_climbing && !_seated && !_gliding ? 1f : 0f;
             _carry = Mathf.MoveTowards(_carry, carryTarget, dt * CarryBlendRate);
             if (_carry > 0f)
             {
@@ -604,6 +596,7 @@ namespace BlocksBeyondTheStars.Client
             // Tool/weapon chop overrides the right arm: raise, then drive down (with an elbow snap); a drill with a bit holds
             // steady ahead instead (PlayerAvatar.Flourish.cs).
             PoseSwing(dt, ref armR, ref elbowR, ref level);
+            _float.PoseArm(dt, _headPose.LookWanted, ref armR, ref elbowR); // #4928: an empty hand points while the stones are used
 
             // #2278: a glove blow overrides the arms — one straight jab (alternating) or both arms pushing forward.
             if (_punchTimer > 0f)
@@ -678,6 +671,7 @@ namespace BlocksBeyondTheStars.Client
             // The feel pass: body states (down, sitting, swimming), emotes, eased legs, the face (PlayerAvatar.Feel.cs).
             PoseFeel(dt, t, moving, airborne, ref armL, ref armR, ref elbowL, ref elbowR, ref legL, ref legR, ref kneeL, ref kneeR,
                 ref rollL, ref rollR, ref yawL, ref yawR, ref headYaw, ref nod);
+            nod = UnderRocketWing ? RocketWingPose.HeadLift(_swimTilt) : nod; // #4919: it looks ahead while it lies
 
             // #2322: on the rope the right arm points at the anchor, straight — the rope leaves the hand.
             if (_roped)
@@ -700,7 +694,7 @@ namespace BlocksBeyondTheStars.Client
             if (_held != null && !_fightGloves && !PoseCarriedBlock()) // the gloves are turned onto the hands once (BuildAvatarGlove); #3766
             {
                 // #2777: undo the arm's pitch on the held item, so a carried tool points ahead, not at the sky — a blade
-                _held.transform.localRotation = Quaternion.Euler((-(armR + elbowR) - _carryTip) * level, 0f, 0f); // or a pick tipped up (#3763)
+                _held.transform.localRotation = Quaternion.Euler((-(armR + elbowR) - _hold.Tip) * level, 0f, 0f); // or a pick tipped up (#3763)
             }
 
             // #3883: the hips dip, sway and turn with the stride and the upper body counters them; standing, the weight rests
@@ -716,6 +710,9 @@ namespace BlocksBeyondTheStars.Client
             if (_elbowL != null) _elbowL.localRotation = Quaternion.Euler(elbowL, 0f, elbowRollL);
             if (_elbowR != null) _elbowR.localRotation = Quaternion.Euler(elbowR, 0f, elbowRollR);
             PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)
+            PlaceWingArms(); // #4919: … and under the open sail on its bar (PlayerAvatar.Wing.cs)
+            PlaceRifle(dt); // #4920: a rifle has both arms (PlayerAvatar.Rifle.cs)
+            PlaceFloat(dt); // #4928: stones hang beside the figure (PlayerAvatar.Float.cs)
             PlaceShoulderCaps(); // #4775
             // #3412: the mirror of #3401 — a POSITIVE X swings the hanging shin back (−z), which is how a knee bends. The
             // older -knee folded every shin forward: seated shins pointed up, the squat knelt on its knees, the walk's back
@@ -834,12 +831,23 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Plays a tool/weapon swing of the right arm (mining, attacking, placing). Re-calling
-        /// while a swing is in progress is ignored, so holding to drill produces a continuous chop.</summary>
+        /// while a swing is in progress is ignored, so holding to drill produces a continuous chop. A rifle is shot instead.</summary>
         public void Swing()
         {
+            if (RifleShot())
+            {
+                return; // #4920: a rifle kicks, it is never swung
+            }
+
             if (_swingTimer <= 0f)
             {
                 FinishSwap(); // #2778: the swing is made with the new item — a holster / draw in progress just completes
+                if (_float.Stones != null)
+                {
+                    _float.Stones.Swing(); // #4928: stones are never swung, and the arm does not chop
+                    return;
+                }
+
                 _swingTimer = SwingDuration;
                 _heldSpin?.Drive(SwingDuration + 0.1f); // #3095: a drill's bit runs while it mines (each swing keeps it going)
             }
@@ -983,6 +991,7 @@ namespace BlocksBeyondTheStars.Client
             _fightGloves = kind == HeldItem.Kind.Gloves && _handL != null;
             ApplyClimbPadsVisible(); // #2278: the climbing gloves' pads hide under the fight gloves (no z-fighting)
             OnHeldRebuilding(kind, itemKey); // #3095: the old item's flourish ends with it
+            _float.Take(null);
 
             if (kind == HeldItem.Kind.None || kind == HeldItem.Kind.Hand)
             {
@@ -995,6 +1004,16 @@ namespace BlocksBeyondTheStars.Client
                 _held = HeldItem.BuildAvatarGlove(_handR, itemKey, look, left: false);
                 _heldL = HeldItem.BuildAvatarGlove(_handL, itemKey, look, left: true);
                 ApplyHeldVisible();
+                return;
+            }
+
+            if (kind == HeldItem.Kind.Float)
+            {
+                // #4928: on the figure, not in its hand; it is still the held item, so it hides, shimmers and goes like one.
+                _held = FloatStones.Build(transform, itemKey, figure: true);
+                _float.Take(_held);
+                ApplyHeldVisible();
+                ShimmerHeld();
                 return;
             }
 
@@ -1062,7 +1081,7 @@ namespace BlocksBeyondTheStars.Client
         /// Layers the worn gear over the body from its <see cref="GearLook"/> mask — the one mask both sides use: the local
         /// player builds it from the worn slots, everybody else gets it as the presence's <c>Gear</c>, so a piece looks the
         /// same on you and on others. Helmet shell, chest plate, leg plates (the titanium set in its own blue-silver with a
-        /// crest, shoulder pads and knee guards, #2294), the jetpack, the folded glider (#2296) or the tank on the back,
+        /// crest, shoulder pads and knee guards, #2294), the jetpack, the folded glider (#2296, #4919) or the tank on the back,
         /// boots (the spring boots with their coils, #2295), climbing gloves/claws, the suit battery on the belt (#2297) and
         /// the helmet lamp. Rebuilds the gear cubes only when the mask changes (the materials are made once per figure).
         /// </summary>
@@ -1087,8 +1106,8 @@ namespace BlocksBeyondTheStars.Client
             _gear.Clear();
             _climbPads.Clear();
             _renderers.RemoveAll(r => r == null); // the cubes of the gear before last (Destroy lands at the frame's end)
-            _springL = _springR = null;
-            _wingRoot = _wingL = _wingR = null;
+            _jumpBoots.SetSprings(null, null);
+            _wing.Clear();
             _hasBattery = false;
             _gearLamp = null; // #3231
             RestoreGearSetFace(); // #3291: the mouth the robber mask hid comes back (the mask may be on again below)
@@ -1152,13 +1171,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             // The back: the glider, the jetpack or the tank — one slot (the glider and the jetpack share it; both bits together
-            // are the rocket hang glider, GearLook.RocketGlider, which is drawn as the glider).
+            // are the rocket hang glider, GearLook.RocketGlider, so it is asked for with the glider: PlayerAvatar.Wing.cs).
             bool glider = GearLook.Has(mask, GearLook.Glider);
             bool pack = !glider && GearLook.Has(mask, GearLook.Jetpack);
             bool tank = !glider && !pack && GearLook.Has(mask, GearLook.Tank);
             if (glider)
             {
-                BuildGlider();
+                _wing.Build(this, rocket: GearLook.Has(mask, GearLook.RocketGlider));
             }
             else if (pack)
             {
@@ -1249,36 +1268,6 @@ namespace BlocksBeyondTheStars.Client
             return root;
         }
 
-        /// <summary>
-        /// #2296: the glider — folded, a slim pack on the back with the orange wing bundled on it; while gliding two wings
-        /// (flat panels in the glider fabric, a dark spar along the front edge and three ribs) unfold sideways from the
-        /// shoulder blades. The wings hang from pivots under one root that LateUpdate shows, spreads and folds.
-        /// </summary>
-        private void BuildGlider()
-        {
-            _gear.Add(AddCube("GearGliderPack", transform, new Vector3(0f, 1.40f, -0.23f), new Vector3(0.34f, 0.48f, 0.12f), _gearPackMat));
-            _gear.Add(AddCube("GearGliderBundle", transform, new Vector3(0f, 1.42f, -0.31f), new Vector3(0.30f, 0.40f, 0.06f), _gearWing));
-
-            _wingRoot = NewPivot("GearGliderWings", transform, new Vector3(0f, 1.56f, -0.31f));
-            _gear.Add(_wingRoot.gameObject);
-            _wingL = BuildWing("L", -1f);
-            _wingR = BuildWing("R", 1f);
-            ApplyWings(); // start in the current fold state (a rebuild mid-glide stays open)
-        }
-
-        private Transform BuildWing(string side, float dir)
-        {
-            var pivot = NewPivot("GearGliderWing" + side, _wingRoot, new Vector3(dir * 0.10f, 0f, 0f));
-            AddCube("GearGliderSail" + side, pivot, new Vector3(dir * 0.66f, 0f, -0.02f), new Vector3(1.2f, 0.025f, 0.58f), _gearWing);
-            AddCube("GearGliderSpar" + side, pivot, new Vector3(dir * 0.66f, 0.012f, 0.27f), new Vector3(1.2f, 0.035f, 0.035f), _gearRib);
-            for (int i = 0; i < 3; i++)
-            {
-                AddCube("GearGliderRib" + side, pivot, new Vector3(dir * (0.30f + (i * 0.36f)), 0.014f, -0.02f), new Vector3(0.025f, 0.03f, 0.56f), _gearRib);
-            }
-
-            return pivot;
-        }
-
         /// <summary>The gear materials, made once per figure — a change of gear rebuilds the cubes, never the materials.</summary>
         private void EnsureGearMaterials()
         {
@@ -1305,20 +1294,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#2295: the spring boots' coils squash (a landing) — to ~45 % height, easing back over ~0.25 s.</summary>
-        public void SpringCompress() => StartSpring(SpringSquash);
+        public void SpringCompress() => _jumpBoots.Compress();
 
         /// <summary>#2295: the spring boots' coils stretch (a jump) — to ~140 % height, easing back over ~0.25 s.</summary>
-        public void SpringStretch() => StartSpring(SpringReach);
-
-        private void StartSpring(float peak)
-        {
-            _springPeak = peak;
-            _springAge = 0f;
-        }
-
-        /// <summary>#2296: opens (or folds) the glider's wings — over ~0.3 s, with a little flutter while open, and the
-        /// figure hangs under them. Only a figure wearing the glider shows wings; the flag is kept either way.</summary>
-        public void SetGliding(bool gliding) => _gliding = gliding;
+        public void SpringStretch() => _jumpBoots.Stretch();
 
         /// <summary>#2322: the energy rope is out (or not) — the right arm points at <paramref name="anchorWorld"/> while it is,
         /// so the rope leaves the hand. Driven from the presence for remotes, from the controller for the own figure.</summary>
@@ -1408,7 +1387,7 @@ namespace BlocksBeyondTheStars.Client
         /// unscaled clock so a slowed world never stretches them. Cheap: a figure without any of them returns at once.</summary>
         private void LateUpdate()
         {
-            if (_springL == null && _wingRoot == null && !_hasBattery && !_shimmer)
+            if (!_jumpBoots.Springs && !_wing.Worn && !_hasBattery && !_shimmer)
             {
                 return;
             }
@@ -1416,21 +1395,10 @@ namespace BlocksBeyondTheStars.Client
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             float now = Time.unscaledTime;
 
-            if (_springL != null && _springR != null && _springAge < SpringAttack + SpringRelease)
+            _jumpBoots.Tick(dt);
+            if (_wing.Worn)
             {
-                _springAge = Mathf.Min(SpringAttack + SpringRelease, _springAge + dt);
-                float k = _springAge < SpringAttack
-                    ? Mathf.Lerp(1f, _springPeak, Mathf.SmoothStep(0f, 1f, _springAge / SpringAttack))
-                    : Mathf.Lerp(_springPeak, 1f, Mathf.SmoothStep(0f, 1f, (_springAge - SpringAttack) / SpringRelease));
-                var s = new Vector3(1f, k, 1f);
-                _springL.localScale = s;
-                _springR.localScale = s;
-            }
-
-            if (_wingRoot != null)
-            {
-                _wingOpen = Mathf.MoveTowards(_wingOpen, _gliding ? 1f : 0f, dt / WingUnfoldSeconds);
-                ApplyWings();
+                _wing.Step(this, dt);
             }
 
             if (_hasBattery && _batteryGlow != null)
@@ -1445,37 +1413,6 @@ namespace BlocksBeyondTheStars.Client
                 c.a *= 0.75f + (0.25f * Mathf.Sin(now * 3.1f)) + (0.1f * Mathf.Sin(now * 7.3f));
                 _shimmerMat.color = ShaderColor.Srgb(c);
             }
-        }
-
-        /// <summary>Poses the glider's wings for the current fold state: folded they hang down along the back, squeezed to
-        /// a sliver (and the root is switched off once fully folded); open they spread sideways with the tips a little up,
-        /// rolling gently while the glide lasts.</summary>
-        private void ApplyWings()
-        {
-            if (_wingRoot == null || _wingL == null || _wingR == null)
-            {
-                return;
-            }
-
-            bool show = _wingOpen > 0.001f;
-            if (_wingRoot.gameObject.activeSelf != show)
-            {
-                _wingRoot.gameObject.SetActive(show);
-            }
-
-            if (!show)
-            {
-                return;
-            }
-
-            float u = Mathf.SmoothStep(0f, 1f, _wingOpen);
-            float spread = Mathf.Lerp(90f, -8f, u); // left wing about the forward axis: 90° hangs down, −8° tips up
-            float flutter = _gliding ? Mathf.Sin((Time.unscaledTime * 6.5f) + _phase) * 3f * u : 0f;
-            _wingL.localRotation = Quaternion.Euler(0f, 0f, spread + flutter);
-            _wingR.localRotation = Quaternion.Euler(0f, 0f, -spread + flutter);
-            var scale = new Vector3(Mathf.Lerp(0.2f, 1f, u), 1f, Mathf.Lerp(0.5f, 1f, u));
-            _wingL.localScale = scale;
-            _wingR.localScale = scale;
         }
 
         /// <summary>Re-applies the per-part colours (e.g. after the player changed them in settings).</summary>

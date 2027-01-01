@@ -486,6 +486,14 @@ namespace BlocksBeyondTheStars.Client
             set => SetFeature(ClientFeatures.Path1, value);
         }
 
+        /// <summary>#4907 to #4910: whether this client announces <c>goals2</c> — it has the later texts of the objective line.
+        /// Set by the Unity client before the join.</summary>
+        public bool ShowsGoalSteps
+        {
+            get => HasFeature(ClientFeatures.Goals2);
+            set => SetFeature(ClientFeatures.Goals2, value);
+        }
+
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;
 
         private void SetFeature(string word, bool on)
@@ -606,12 +614,13 @@ namespace BlocksBeyondTheStars.Client
             string worldTextures = "", int machineCatchUpMinutes = -1, string returnToShip = "",
             string tutorialPolicy = "", string storyDensity = "", string friendlyVisitors = "",
             string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "",
-            string incidents = "", string signs = "", string nightSkip = "")
+            string incidents = "", string signs = "", string nightSkip = "", string asteroidFields = "")
             => Send(new SetWorldRulesIntent
             {
                 Posters = posters, // #4144: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Signs = signs, // #4249: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Incidents = incidents, // #4152: "Off" | "Rare" | "Normal", empty = unchanged
+                AsteroidFields = asteroidFields, // #4922: a word of Frequency, empty = unchanged
                 NightSkip = nightSkip, // #4848: "Off" | "One" | "Two" | "Three" | "All", empty = unchanged
                 Festivals = festivals, // #3001: "On" | "Off", empty = unchanged
                 FestivalPick = festivalPick, // #3001: a festival key | "calendar", empty = unchanged

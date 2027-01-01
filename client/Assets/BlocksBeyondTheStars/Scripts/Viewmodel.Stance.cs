@@ -25,9 +25,7 @@ namespace BlocksBeyondTheStars.Client
         /// so close to that colour it reads as the same sleeve, with the painted trim between it and the glove.</summary>
         private const float CuffLift = 1.35f;
 
-        private HeldStance _stance;
-        private Vector3 _stanceTurn;  // added to RestEuler
-        private Vector3 _stanceShift; // added to RestPos
+        private readonly RifleHands _hands = new RifleHands(); // the stance, with its turn and shift, and a rifle's second hand
 
         /// <summary>Gives the parts of a first-person hand that wear no painting — the cuff, a plain suit's whole hand — the
         /// colour the player chose. Their colour is stored in linear and the engine turns a material's colour linear once more, so
@@ -65,12 +63,11 @@ namespace BlocksBeyondTheStars.Client
         private void SetKind(HeldItem.Kind kind, string itemStance)
         {
             _kind = kind;
-            _stance = HeldStances.For(kind.ToString(), itemStance);
-            var turn = HeldStances.RestTurn(_stance);
-            var shift = HeldStances.RestShift(_stance);
-            _stanceTurn = new Vector3(turn.X, turn.Y, turn.Z);
-            _stanceShift = new Vector3(shift.X, shift.Y + (kind == HeldItem.Kind.Drill ? DrillLift : 0f), shift.Z);
+            _hands.Take(kind, itemStance, lift: kind == HeldItem.Kind.Drill ? DrillLift : 0f);
         }
+
+        /// <summary>#4920: the left hand is needed for something else, so it lets go of a rifle.</summary>
+        public void SetLeftHandBusy(bool busy) => _hands.Busy = busy;
 
         /// <summary>#4113 (Marcel's acceptance: "the hand on the sword does not look like on the drill"): the hand is built
         /// along the item, so the stance's turn tipped a sword's forearm steeply down with the blade. Where
@@ -78,9 +75,9 @@ namespace BlocksBeyondTheStars.Client
         /// sits like under every level item and only the sword stands up in the fist. Swings turn the hand with the item.</summary>
         private void KeepHandPose(GameObject mesh)
         {
-            if (HeldStances.HandKeepsRestPose(_stance))
+            if (HeldStances.HandKeepsRestPose(_hands.Stance))
             {
-                HeldItem.TurnHand(mesh, Quaternion.Inverse(Quaternion.Euler(RestEuler + _stanceTurn)) * Quaternion.Euler(RestEuler));
+                HeldItem.TurnHand(mesh, Quaternion.Inverse(Quaternion.Euler(RestEuler + _hands.Turn)) * Quaternion.Euler(RestEuler));
             }
         }
 
@@ -89,7 +86,7 @@ namespace BlocksBeyondTheStars.Client
         /// <paramref name="t"/> is the swing's progress 0..1, <paramref name="jab"/> its 0→1→0 bell.</summary>
         private void PoseJabOrChop(float t, float jab, bool aroundForearm, ref Vector3 posOff, ref Vector3 rot)
         {
-            if (HeldStances.Chops(_stance))
+            if (HeldStances.Chops(_hands.Stance))
             {
                 // The head comes down and forward with the strike; round the forearm the item travels on a longer radius.
                 float pitch = HeldStances.ChopPitch(t) * (aroundForearm ? 0.8f : 1f);

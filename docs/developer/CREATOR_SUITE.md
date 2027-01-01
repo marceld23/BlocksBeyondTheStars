@@ -203,7 +203,8 @@ holders lease them (`HeldMiniatureLease`) so the LRU (64) only drops meshes nobo
 frees all at teardown.
 
 A **tool look** (`Shared/State/ToolLook.cs`) is an 8×8×16 voxel model from a **fixed** palette of fifteen
-colours with a glow mask (`"t1:GGGG:"` + 1024 hex digits), merged per colour into ≤ 32 `HeldModelPart`s. It
+colours with a glow mask (`"t1:GGGG:"` + 1024 hex digits), merged per colour into ≤ 256 `HeldModelPart`s
+(`ToolLook.MaxParts`, #4912; an official model keeps its 32, `HeldModelPart.MaxParts`). It
 follows the body-paint pattern: bound to the **player** and a base item key (never the item instance — some
 twenty server rules compare exact item keys), `SetToolLookIntent` / `PlayerToolLook` (tags 260/261), shared
 appearance throttle, ≤ 16 per player, persisted in the player snapshot, synced both ways on entering a
@@ -220,10 +221,22 @@ the world sends them in the join's poll, before the next tick lifts the hold. Cl
 `LayerCanvasEditor`, §5) over `ToolLookCanvasModel` (tested); looks ride `GameMenu`'s paced appearance
 queue after the join; `RemotePlayers` validates arriving looks again.
 
+**In the hand (#4912).** `HeldItem.Build` draws a look with every box it has (`HeldItemShapes.LookParts`), also the preview of a
+look over the budget. `HeldOwnLook` on the built model keeps the standard model's parts: the first-person hand grips the tool
+where the standard one has its handle (`HeldHands.ForLook`), and a painted drill finds its turning bit there
+(`HeldDrillBit.SpinParts(painted, standard)`) — when the painting has a clean cut between the bit and the housing; one colour
+that runs through both stands still. A look of more than 32 boxes has plain edges on Low, Potato, in the browser and on phones
+(`HeldMeshBudget.PlainEdges`), and a mesh that would need more than 65 535 vertices takes plain edges everywhere. The look is in
+the hand on a spacewalk too. A game from before the 256 boxes drops a larger look and shows the standard tool.
+
+**Giving a look up (#4912).** *Back to the standard look* removes it from the player's settings. On entering a world the server
+sends the player the looks it holds for them (`SyncAppearance`), and `ToolLookSync` answers each one the settings no longer have
+with an empty one, which the other players get. A server from before this tells nothing, so there the old look stays.
+
 **The standard tool as a start (#4900).** `ToolLookTemplate.From(HeldItemShapes.Parts(…))` turns the parts of a tool's own model
 into cells: it stays where the hand holds it, moves in along an axis where it sticks out, and is made shorter along an axis
 where it is longer than the grid. Big parts first, small ones over them; every colour becomes the nearest of the fifteen; the
-smallest parts go until the result needs at most 32 boxes. `ToolLookEditor.UseTemplate` puts it on the canvas as one undo step.
+smallest parts go until the result needs at most 256 boxes. `ToolLookEditor.UseTemplate` puts it on the canvas as one undo step.
 
 ## 7. Reports and submissions (#1964–#1966)
 

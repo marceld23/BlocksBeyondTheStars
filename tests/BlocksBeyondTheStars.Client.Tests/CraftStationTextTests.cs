@@ -46,6 +46,7 @@ public sealed class CraftStationTextTests
         Assert.StartsWith(code == "en" ? "Aboard, this needs your ship's Refinery module" : "An Bord brauchst du dafür das Raffinerie-Modul", reason, StringComparison.Ordinal);
         Assert.Contains(l("ui.tab.ship"), reason, StringComparison.Ordinal); // where it is built: the Ship tab, by its own name
         Assert.Contains(block, reason, StringComparison.Ordinal);            // the block in the ship is only decoration
+        Assert.Contains(code == "en" ? "on a world" : "auf einer Welt", reason, StringComparison.Ordinal); // #4908: and where it does work
         Assert.DoesNotContain("{", reason, StringComparison.Ordinal);
 
         string hint = CraftStationText.Hint("refinery", block, aboard: true, l);
@@ -137,6 +138,22 @@ public sealed class CraftStationTextTests
         if (module != null)
         {
             Assert.True(VegaLineBudgetTests.Core("en").ContainsKey("module." + module + ".name"));
+        }
+    }
+
+    /// <summary>#4908: the menu and the pinned card name a station by the same block, and every one of them has a name.</summary>
+    [Theory]
+    [InlineData("workshop", "workbench")]
+    [InlineData("refinery", "forge")]
+    [InlineData("transmuter", "matter_forge")]
+    [InlineData("algaetank", "algae_tank")]
+    [InlineData("hand", null)]
+    public void BlockKey_NamesTheBlockOfAStation(string station, string? block)
+    {
+        Assert.Equal(block, CraftStationText.BlockKey(station));
+        if (block != null)
+        {
+            Assert.True(VegaLineBudgetTests.Core("en").ContainsKey("block." + block + ".name"));
         }
     }
 

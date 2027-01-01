@@ -215,7 +215,7 @@ public sealed partial class GameServer : IGuardianTrainHost
         _repo.SaveMetadata(_meta);
     }
 
-    bool IGuardianTrainHost.WearsJetpack(PlayerSession session) => EquipmentSystem.Wears(session.State, "jetpack");
+    bool IGuardianTrainHost.WearsJetpack(PlayerSession session) => _equipmentSystem.WearsThrust(session.State);
 
     void IGuardianTrainHost.RefillSuit(PlayerSession session)
     {

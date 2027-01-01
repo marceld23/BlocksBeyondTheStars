@@ -346,7 +346,8 @@ public sealed partial class GameServer
             return true;
         }
 
-        string? step = NearestSettlementCentre(s, world) is { } settlement ? StepWithWay("settlement_help", settlement)
+        string? step = StorySettlementFor(s, world) is { Spot: { } settlement } goal
+                ? StoryObjectiveText(s, NextGoalRules.SettlementKey, goal.Place.Name) + " (" + WayTo(s, at, settlement, circ) + ")"
             : ReferenceEquals(world, _worlds.Active) && OwnShipBoardWithin(s.State, -1f) ? Localize(s.Locale, ShipJobKey)
             : MonumentStillCounts(s, world) && UnreadMonument(s, world) is { } monument ? StepWithWay("monument", monument.Center)
             : null;

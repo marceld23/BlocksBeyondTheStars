@@ -39,6 +39,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The keyboard's crouch key switches crouching on and off instead of being held.</summary>
         public bool CrouchToggle;
 
+        /// <summary>Grav boots bounce after a deep fall (#4918). Off: they land and stand; jump and protection stay.</summary>
+        public bool GravBootsBounce = true;
+
         /// <summary>The story text's size on top of the UI scale (<see cref="CaptionScales"/>).</summary>
         public float CaptionScale = 1f;
 
@@ -99,6 +102,7 @@ namespace BlocksBeyondTheStars.Client
             UiKit.ReducedMotion = ReducedEffects; // UI transitions snap instantly for reduced-effects users
             InputMap.SprintToggle = SprintToggle;
             InputMap.CrouchToggle = CrouchToggle;
+            PlayerGravBoots.BounceOn = GravBootsBounce;
             UiKit.CaptionScale = Mathf.Clamp(CaptionScale, 1f, 1.5f);
             UiKit.CaptionBackdrop = CaptionBackdrop;
             UiPalette.Mode = ColourVision;

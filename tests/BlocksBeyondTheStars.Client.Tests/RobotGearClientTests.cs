@@ -46,6 +46,7 @@ public sealed class RobotGearClientTests
     [InlineData("jetpack", RobotGear.JetpackPiece)]
     [InlineData("stone", "")]
     [InlineData("glider", "")]
+    [InlineData("rocket_glider", "")] // #4919: a robot takes the plain jetpack only
     [InlineData("", "")]
     public void TheHeldItem_IsAPieceOfGear_OnlyWhenItIsAWeaponOrTheJetpack(string held, string piece)
     {

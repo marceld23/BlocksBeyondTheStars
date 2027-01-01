@@ -561,8 +561,18 @@ namespace BlocksBeyondTheStars.Client
             Play2D(readable ? SampleKit.Muffle(clip) : clip, vol);
         }
 
-        /// <summary>Called by the player controller each frame it is actively drilling; keeps the drill loop alive.</summary>
-        public void DrillTick() => _drillRefresh = Time.time;
+        /// <summary>Called by the player controller each frame it is actively drilling; keeps the drill loop alive.
+        /// <paramref name="loop"/>: a tool's own sound instead of the drill's (#4928).</summary>
+        public void DrillTick(string loop = null)
+        {
+            _drillRefresh = Time.time;
+            var clip = Clip(loop ?? "drill_loop");
+            if (_drill != null && clip != null && _drill.clip != clip)
+            {
+                _drill.clip = clip;
+                _drill.Play();
+            }
+        }
 
         /// <summary>Called each frame the jetpack is firing; keeps the thrust loop alive (fades out otherwise).</summary>
         public void JetTick() => _jetRefresh = Time.time;

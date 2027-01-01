@@ -27,6 +27,9 @@ public sealed partial class CombatEntity
     /// <summary>The robot landed beside its owner after a flight and holds still there (a companion's idle wander would walk it
     /// off the ledge it flew up to) until its owner walks away.</summary>
     public bool RobotPerched { get; set; }
+
+    /// <summary>#4918: how long its owner in grav boots has been above it without standing anywhere (seconds).</summary>
+    public double RobotOwnerAloft { get; set; }
 }
 
 /// <summary>
@@ -40,7 +43,8 @@ public sealed partial class CombatEntity
 /// <item><b>Weapon</b> — the robot's shot does <see cref="RobotGear.ShotDamage"/>, reaches <see cref="RobotGear.Reach"/> and
 /// its tracer takes the weapon's FX colour; the target rules stay the sentry's (never players, NPCs, traders, companions).</item>
 /// <item><b>Jetpack</b> — when its owner is more than <see cref="RobotFlyRise"/> blocks above it, the robot flies straight to a
-/// free spot beside them (never into blocks or a parked hull) and lands once they stand again. No fuel.</item>
+/// free spot beside them (never into blocks or a parked hull) and lands once they stand again. No fuel. An owner in grav
+/// boots (#4918) goes up and down all the time: for them it waits until they stand up there, or stay up for a second.</item>
 /// </list>
 /// There is deliberately no armour.
 /// </summary>
@@ -48,6 +52,9 @@ public sealed partial class GameServer
 {
     /// <summary>The robot takes off when its owner is more than this many blocks above it.</summary>
     internal const float RobotFlyRise = 2.5f;
+
+    /// <summary>#4918: for an owner in grav boots who stands nowhere up there it waits this long (seconds).</summary>
+    internal const double RobotBootsPatience = 1.0;
 
     /// <summary>Its flying speed (blocks per second).</summary>
     internal const float RobotFlySpeed = 6f;
@@ -225,14 +232,15 @@ public sealed partial class GameServer
     /// <summary>One movement step of a robot with a jetpack: it takes off when its owner is more than
     /// <see cref="RobotFlyRise"/> above it, flies to a free spot beside them and lands once they stand on the ground again
     /// and it is there. True when it flew this step (the walk is skipped); false for every other companion.</summary>
-    private bool RobotJetpackStep(CombatEntity c, CreatureSpecies sp, Vector3f ownerPos, double moveDt)
+    private bool RobotJetpackStep(CombatEntity c, CreatureSpecies sp, PlayerState owner, double moveDt)
     {
+        var ownerPos = owner.Position;
         if (!c.RobotJetpack || !IsRobotEntity(c))
         {
             return false;
         }
 
-        if (!c.RobotFlying && ownerPos.Y - c.Position.Y <= RobotFlyRise)
+        if (!c.RobotFlying && (ownerPos.Y - c.Position.Y <= RobotFlyRise || OwnerOnlyJumps(c, owner, moveDt)))
         {
             return RobotHoldsPerch(c, ownerPos); // the owner is not above it: it walks — or stays on the ledge it flew up to
         }
@@ -269,6 +277,19 @@ public sealed partial class GameServer
         return true;
     }
 
+    /// <summary>#4918: an owner in grav boots above the robot who is only jumping or bouncing so far — it would take off and land
+    /// with every jump. Counts while they are up; standing anywhere up there ends the wait at once.</summary>
+    private bool OwnerOnlyJumps(CombatEntity c, PlayerState owner, double moveDt)
+    {
+        if (!_equipmentSystem.WearsGravBoots(owner) || HasFooting(owner.Position))
+        {
+            return false;
+        }
+
+        c.RobotOwnerAloft += moveDt;
+        return c.RobotOwnerAloft < RobotBootsPatience;
+    }
+
     /// <summary>Ends a flight: it stands where it is when there is ground right under its feet, else gravity takes it down the
     /// last bit; it walks again. Returns false (the walk runs).</summary>
     private bool LandRobot(CombatEntity c)
@@ -292,6 +313,11 @@ public sealed partial class GameServer
     /// again for ever. Once the owner walks away it follows on foot again (false).</summary>
     private bool RobotHoldsPerch(CombatEntity c, Vector3f ownerPos)
     {
+        if (ownerPos.Y - c.Position.Y <= RobotFlyRise)
+        {
+            c.RobotOwnerAloft = 0.0;
+        }
+
         if (c.RobotPerched && !c.Vert.Airborne && WrapDistSq(c.Position, ownerPos) <= RobotPerchHold * RobotPerchHold)
         {
             return true;

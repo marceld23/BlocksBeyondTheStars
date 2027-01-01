@@ -41,8 +41,9 @@ uv run --no-project python tools/workbench/job_queue.py builds 2    # two plain 
 - One test run at a time, and never two jobs that start Unity, whatever their lane.
 - **When many builders queue for tests, `tests 2` or `tests 3` opens more places for plain test runs** (ask the owner of the machine first, for
   each number, and put it back with `tests 1` at the end). It pays because one run of the server suite uses four threads at most (`xunit.runner.json`); on 2026-12-29 a run held
-  up twelve others while using less than one core. No further place opens while less than 10 GB of memory are free. Unity, the player build
-  and the game still get the lane alone. A test with a time limit that fails beside another run is run alone once before anybody looks for a bug.
+  up twelve others while using less than one core. No further place opens while less than 10 GB of memory are free. Unity, the player build,
+  the game and a whole suite (`dotnet test` without `--filter`) still get the lane alone. A test with a time limit that fails beside another
+  run is run alone once before anybody looks for a bug.
 - **Then compiling becomes the next bottleneck, and `builds 2` opens a second place in `light`** (ask the owner first here too, and end with
   `builds 1`). Measured on 2026-12-29 with eleven workers: a build took one minute and waited five to ten for its turn, while the machine used 8
   of its 16 cores. Only `dotnet build` and the client compile check take the second place. Two jobs that work in the same checkout never run at

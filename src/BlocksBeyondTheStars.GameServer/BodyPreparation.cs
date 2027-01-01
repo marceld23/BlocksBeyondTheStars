@@ -85,11 +85,15 @@ internal sealed class BodyPreparation
     /// <summary>Somebody takes the job over or gives it up: the background thread stops after its slice.</summary>
     internal bool LeaveToOthers => _urgent || _cancelled;
 
+    /// <summary>Test seam (#4911): runs before every slice, on the thread that runs it.</summary>
+    internal Action? BeforeSliceForTest { get; set; }
+
     /// <summary>Runs one slice; false when the job is done.</summary>
     internal bool RunSlice()
     {
         lock (_gate)
         {
+            BeforeSliceForTest?.Invoke();
             return Step();
         }
     }

@@ -15,6 +15,7 @@ namespace BlocksBeyondTheStars.Client
         private void PulseMouth(Npc n, float clipSeconds)
         {
             n.SounderRig?.Pulse(0.8f); // #3355: a Sounder's mouth opens as it hums
+            n.Technician?.Speak(Mathf.Max(0.25f, clipSeconds)); // #4924: its signs shine
             if (n.Avatar != null)
             {
                 n.Avatar.Talk(Mathf.Max(0.25f, clipSeconds));

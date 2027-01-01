@@ -24,6 +24,7 @@ pointing along +Z:
 | `Gloves` | one glove per hand | `heldGrip: "gloves"` + `heldModel` (#2278) |
 | `Block` | the block's cube (#2744) — or the world's own mesh of it (#2776, below) | the block atlas |
 | `Lump` | a small irregular lump of the block (#2838, below) | `HeldItemShapes.Lump` + the block's cube faces |
+| `Float` | stones that hang before the player, in no hand (#4928, §11) | the item's `heldFloat` block: `FloatPattern`, drawn by `FloatStones` |
 | `Vehicle`, `Plant`, `Icon` | miniatures (#2534) | `HeldMiniatures`: the vehicle's own blocks (`VehicleVoxels`), the placed plant, the extruded icon |
 | `Hand` | the bare suit fist (#1033) | an empty slot, or an item without any picture |
 
@@ -103,7 +104,8 @@ older than a word does.
 its base 2 mm in front of the thread's. The thread turns so that it draws the chips back toward the hand while the bit spins.
 
 All of them stay inside the part's box, and everything that measures a model (the hand, the muzzle, the spinning bit) reads
-the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), and the wire format is unchanged. The
+the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), up to 256 of them where an official model has 32
+([CREATOR_SUITE.md](CREATOR_SUITE.md) §6), and the wire format is unchanged. The
 texture keeps tiling in metres as above. A formed part costs less than a rounded box (28 to 44 triangles against 300, a thread
 170 to 370). Far away a part shows its plain cube, a form the longer the more it leaves its box (`RoundLod`, LOOK.md §7;
 `HeldPartForms.LodShare`). On Potato every part stays a plain box (`GameLook.PlainFigures`, fixed for the run from the
@@ -295,6 +297,7 @@ held kind its stance — `HeldStances.For(kind, itemStance)`, where the item's d
 | `Upright` | `Blade` whose item says `"heldStance": "upright"`: the plasma and the Guardian sword | tipped up 60°: the tip in the upper middle of the view, leaning in; **the hand keeps the drill's pose** (below) | standing up in the fist, 75° | the diagonal slash, from the upper right through the lower middle to the upper left |
 | `Pick` | `Pick` | tipped up 55° **and turned 70° to show its side**: the head across the handle's end at a right angle | tipped up 48° | a **chop** (`ChopPitch`: wind-up, strike at 55 % of the swing, back to rest), sweeping down and to the left in the view |
 | `Bow` | `Bow` whose item says `"heldStance": "bow"`: the energy bow (#4184) | standing upright at the right of the view (tipped up 84°), its string toward the eye; the hand keeps the drill's pose | carried tipped up 70° | no swing: it is drawn and let go (§8) |
+| `Rifle` | `Gun` whose item says `"heldStance": "rifle"`: the six rifles (#4920) | turned 2° up and out, a little lower and nearer; **the left hand under the fore-end** | **in both hands**: low across the body, at the shoulder for three seconds after a shot | three quarters of a pistol's kick, never a chop (§9) |
 
 The 2026-11-29 reports ("the pickaxe looks held by its tip", "the sword points forward") showed the first numbers were
 too shy. The pick's head lies across the handle along the model's Y, so tipping the handle up alone kept the head in
@@ -378,8 +381,8 @@ Once a draw has brought a drill, a gun or a blade into the hand, it plays a shor
   (`ApplyVisible`). On the avatar the left arm reaches forward and across to the gun (`OffHandUpperArm`/`OffHandElbow`/
   `OffHandYaw`) and draws back a little with the pull.
 - **The moving parts** are the held model's own: `HeldSpin` (on the holder) turns the bit's boxes about the drill's
-  axis and a blade's boxes round its long axis. Only their rotations change — the grip, the hand and
-  `HeldItem.MuzzleOf` read positions, which stay. `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
+  axis and a blade's boxes round its long axis. A box on the axis keeps its position, which the grip, the hand and
+  `HeldItem.MuzzleOf` read; a painted bit's boxes beside the axis go round it (#4912). `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
   foremost box on the axis, roughly square across, plus the other square boxes on the axis at or ahead of its back face
   (a chuck, a collar, the mining beam's emitter ring). A box off the axis that reaches into that length makes it a pick
   — the wooden pickaxe is a drill by its tool kind and has no bit — and then nothing spins; since #3763 such an item is
@@ -425,7 +428,9 @@ also fires a continuous beam while the fire control stays down:
 
 `BeamWeaponRules` (Shared) holds everything around those numbers — what counts as a hold (`HoldSeconds` 0.22), the
 reserve (`ReserveFraction` 0.15 of the suit's maximum), the timeout, the cue ids, the content check — and the balance
-note. `guardian_laser` is the only item with a beam; `ToolMods.Apply` carries the values through a bio-lab change
+note. `guardian_laser` and `guardian_rifle` (#4920: 40 damage and 6 energy a second over 32 blocks, the same tick) are the
+only items with a beam. A shot does not stop the beam, so the rifle held through its pause comes to at most 93 damage a
+second; counted the same way with one shot a second the laser comes to 115. `ToolMods.Apply` carries the values through a bio-lab change
 (power → damage, energy → drain, range → reach).
 
 **Tap and hold.** A press is always the shot — fired on the press itself by the code that fires every weapon
@@ -540,6 +545,41 @@ Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §46): `energy_bow_draw` while the st
 when the draw ends), `energy_bow_ready` once at a full draw, `energy_bow_shot` for the arrow leaving — 2D for the own
 shot, positional for another player's; a missing clip is silence.
 
+## 9. Rifles (#4920)
+
+A rifle is a weapon whose item says `"heldStance": "rifle"` — that one word makes it one (`RifleRules.IsRifle`, Shared). Every
+handgun that fights has its rifle; tools shaped like a pistol (signal pistol, rope, terrain blaster, Resonance Blaster) have none.
+
+**The values** are data. A rifle has its pistol's tier, energy, shot style and colours, more damage and range, and a pause of its
+own after every shot, so by `GearRules.DamagePerSecond` it is worth its pistol (never more than 2 % below). `RifleRules` holds the
+limits (pause 1–2 s, range ≤ 42, damage ≤ 74: no rifle fells a 75-hull legionary in one hit), `RifleDataTests` checks them. No
+recipe takes a pistol. The server knows nothing of rifles: cooldown, reach and damage are the ones every weapon has. The robot
+companion shoots once a second whatever it carries, so `RobotGear.ShotDamage` divides by a pause longer than that.
+
+**Aim help** (`RifleAim`, Client.Core). Auto-aim's cone is 35° wide — 29 blocks to the side at 42 blocks. A rifle's target stands at
+most 7 blocks beside the aim line and the one closest to the line wins; other weapons still take the nearest.
+
+**The remembered press** (`SwingClock`, Client.Core). A press in the last 0.4 s of a rifle's pause is kept and fires when the rifle is
+ready (`PlayerController.Rifle.cs`), once. It is dropped when the item changes, a menu, a seat or a vehicle takes the input, the
+hands carry a block, or the beam is on. The shot goes through the same action as a press, so every input device has it.
+
+**The health bar** of the target in the crosshair or last hit stays visible up to the rifle's range plus 4 blocks
+(`RifleRules.BarReach`); all other bars fade where they always did.
+
+**Both hands.** `RiflePose` (Client.Core, no Unity) finds the places on the model itself: `ForeEnd` (the underside 0.28 m in front
+of the palm, 0.27 m on the figure), `Magazine` and `Butt`. They come from the item's own model, also when the player painted one.
+
+- First person: `RifleHands` hangs the plain left climbing hand on the gun's model, so bob, kick, switch and reload move it along.
+  The child is named `Hand`, which keeps it out of `HeldItem.MuzzleOf`. While reloading (§5) it goes to the magazine; the other
+  guns' free hand (`PoseOffHand`) is not used. When the player climbs, swims, sits or carries something it drops out of the view in
+  0.15 s (`Viewmodel.SetLeftHandBusy`, from `PlayerAvatar.LeftHandBusy`).
+- Third person: `RifleHold` places the gun in front of the body and bends both arms to it with `ClimbFigurePose.Reach`
+  (`PlayerAvatar.PlaceRifle`, after every other pose set its angles). `PlayerAvatar.RifleShot` brings it to the shoulder, where it
+  follows the look, and kicks; other players' shots and beam ticks do the same through `FxRemote` and `BeamWeaponView`. When the
+  left hand is needed the hold eases out and the figure has the rifle in one hand, level, like a pistol.
+
+**Sound**: the pistol's shot at pitch 0.85 (`RifleRules.SoundPitch`), for the shooter and for others.
+
 ## 10. Firing while held, several shots, a longer reach (#4928, #4929, the Aquaris gear)
 
 Three more values in an item's `tool` block. Each works for any item that carries it; no code asks for an item key.
@@ -573,8 +613,62 @@ a pump is asked with `MiningRules.IsFluidPump`, never by comparing with `fluid_p
 `ShotTargets`, `ShotHit`), how much of the weapon's pause is left (`PauseLeft(Time.time)`, 1 → 0) and whether the hand digs and
 where (`IsDigging(Time.time)`, `DigPoint`). Only the own player has one; other players are drawn from their `ActionFx`.
 
+## 11. Items that float (#4928, the `heldFloat` block)
+
+An item with a `tool` and a `heldFloat` block is held by nobody: its stones hang in the air and both hands stay empty.
+`HeldItem.For` answers `Kind.Float` from the data, before the kinds that lie in a hand. (Worn light stones have the block too, but no
+`tool`; they are `LightStones`, and in the quick bar they are held as their icon.)
+
+```json
+"heldFloat": { "pattern": "ring", "place": "front", "stones": 8, "radius": 0.30, "size": 0.045 }
+```
+
+| Part | Where | What it knows |
+|---|---|---|
+| `FloatPattern` | Client.Core `Floating/` | how the stones stand: `ring`, `triangle`, `cone`, `eye`, `pump`, `orbit`. A figure's ring and triangle are smaller, with bigger stones |
+| `FloatMotion` | Client.Core | what they do, from the frame times alone: bob, shot, glow, working. Allocates nothing |
+| `FloatPlaces` | Client.Core | where they hang: in first person, on a figure, beside a robot |
+| `FloatCues` | Client.Core | their sounds, by pattern |
+| `FloatStones` | client | puts one renderer per stone there; the component sits on the held item's holder |
+| `FloatFigure` | client | one figure's place, its wall check and its pointing arm |
+
+**First person** (`Viewmodel.Float.cs`): a `front` item is an open frame round the crosshair, 0.80 m before the eye; at least 15° stay
+free and it covers less than 2.5 % of the screen. A `side` item hangs low at the right. A shot moves the frame forward for 0.6 s.
+Before a wall the picture is moved and shrunk toward the eye alike, so it looks the same and nothing sticks in the wall. There is no
+swing. A switch uses the clock of §4: the stones fly together in 0.20 s and apart in 0.12 s; climbing sends them away too.
+
+**On a figure** (`PlayerAvatar.Float.cs`): the holder is a child of the figure, not of the hand, but it is still `_held`, so hiding,
+the cloak and removing work unchanged. The stones hang at the right beside the head; for the own figure in the Shoulder view at the
+left, where the crosshair is not. Near a wall they move in, while the figure climbs, sits, hangs on a rope or carries a block they wait
+small over the shoulder, and under a glider, in bed or knocked down they are gone. While they are used the right arm points the way
+with an empty hand. Beyond 48 m they stand still.
+
+**Shots.** Ask `TryMuzzle` first, then `FloatShot`: the muzzle is the stone that shoots *next*, and the shot spends it. A ring turns the
+next stone into the same place; a press of the triangle takes one stone per shot. A spent stone is dark until the weapon's pause is
+over. Other players' shots arrive as `ActionFx` and do the same in `FxRemote`; shots within 0.12 s of each other are one press and
+are heard once.
+
+**Work.** A drill turns with every swing (`FloatStones.Swing`), also on a spacewalk. A pump and a scanner say themselves when they are
+used (`PlayerController.WorkStones`), so a hand that digs beside them does not set them off.
+
+**Other places that draw a held item:** a robot companion has them beside it (`FloatStones.HangAt`), a thrown one flies as its icon, a
+clip's `heldItems` go through the first-person view. A new place that draws held items must decide about `Kind.Float` too.
+
+**Looks and cost.** The stones wear the ruins' stone with red signs (`GlyphStones`, no shader and no keyword of their own). Brightness is
+one of four shared materials, never a property block. Edges are cut on a desktop from Medium up; Low, Potato and the browser draw plain
+boxes. Motion is the same on every preset, because it is only transforms. With **Reduced effects** no stone ever moves; the glow alone
+shows a shot and a working tool.
+
 ## Tests
 
+- `FloatMotionTests` (§11, client suite) — for every floating tool in the data: the stones never touch or jump, one stone after the other
+  shoots, each shot of a press has its own, nothing moves with Reduced effects, no allocation per frame. `FloatViewTests` — measured: the
+  free crosshair, the covered screen at three shapes, the wall, and on a figure the crosshair in all three views from 40° up to 60°
+  down. `FloatStonesWiringTests` — every place that draws a held item, as source text.
+- `RifleDataTests` (server suite, #4920) — the word in the data, limits, worth, recipes, the robot. `RifleShotTests` — whom the aim
+  help takes, the remembered press, two presses in one pause against the real server, the wiring. `RiflePoseTests` — measured on all
+  six models: the crosshair free at rest, in the kick and while reloading, nothing near the camera, no open forearm in the picture,
+  both hands on the gun without a stretched arm, the gun out of the (armoured) body at every look, the editor template.
 - `AquarisGearClientTests` (§10, client suite) — the hold, the shots and pause of `HandAction`, whom a press may hit, and the Unity
   wiring as source text. Server suite `AquarisGearTests` — three targets for one price, who is spared, the reach across the
   world's seam, the pump, the scanner, the light stones and the armour.

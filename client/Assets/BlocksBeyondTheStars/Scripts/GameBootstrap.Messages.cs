@@ -341,7 +341,9 @@ namespace BlocksBeyondTheStars.Client
 
             string baseKey = BlocksBeyondTheStars.Shared.State.ItemKey.Parse(outputs[0].Item).Base;
             string itemName = Localizer?.Get($"item.{baseKey}.name") ?? baseKey;
-            string template = Localizer?.Get("ui.craft.crafted") ?? "Crafted {item}";
+            // #4919: the recipe takes the jetpack off the back, so nothing flies until the new piece is put on.
+            bool putOn = Content.GetItem(baseKey) is { Thrust: true, Wing: true };
+            string template = Localizer?.Get(putOn ? "ui.craft.crafted_put_on_back" : "ui.craft.crafted") ?? "Crafted {item}";
             return template.Replace("{item}", itemName);
         }
 

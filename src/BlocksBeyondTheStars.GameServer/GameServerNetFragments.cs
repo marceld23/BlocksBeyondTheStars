@@ -54,10 +54,16 @@ public sealed partial class GameServer
     /// 50 % none / 35 % one / 15 % two, except that after <see cref="NetFragmentPityAfter"/> zero-fragment
     /// bodies in a row the next body is guaranteed one. Pure so tests can simulate long journeys.</summary>
     internal static int RollNetFragmentCount(System.Random rng, ref int bodiesWithoutFragment)
+        => RollNetFragmentCount(rng, ref bodiesWithoutFragment, given: false, out _);
+
+    /// <summary>The same roll for a world that may have been given a fragment before (#4907, <see cref="StoryState.FragmentWorlds"/>):
+    /// it gets it again. <paramref name="gift"/> = the world has none of its own and gets one now.</summary>
+    private static int RollNetFragmentCount(System.Random rng, ref int bodiesWithoutFragment, bool given, out bool gift)
     {
         double r = rng.NextDouble();
         int count = r < 0.5 ? 0 : r < 0.85 ? 1 : 2;
-        if (count == 0 && bodiesWithoutFragment >= NetFragmentPityAfter)
+        gift = count == 0 && (given || bodiesWithoutFragment >= NetFragmentPityAfter);
+        if (gift)
         {
             count = 1;
         }
@@ -70,7 +76,8 @@ public sealed partial class GameServer
     /// world seed; skips Void worlds, an inactive story, and a pack with no fragments. Each spot draws a
     /// not-yet-found fragment from the active pack (weighted), so found ones never reappear; most bodies carry
     /// none, the rest one or two — a meaningful, rarer find than data cubes. A pity budget (#1109) guarantees
-    /// a fragment after <see cref="NetFragmentPityAfter"/> dry bodies in a row (persisted per save).</summary>
+    /// a fragment after <see cref="NetFragmentPityAfter"/> dry bodies in a row (persisted per save); the world it goes to keeps
+    /// it (#4907) — before, the next load took it away again.</summary>
     private void StampNetFragments()
     {
         if (!StoryActive || _story is null || _story.Fragments.Count == 0)
@@ -92,8 +99,9 @@ public sealed partial class GameServer
         }
 
         int pity = _storyState.BodiesWithoutFragment;
-        var spots = RollSurfaceFragments(_world.LocationId, _world.Circumference, _netFragments.Select(f => f.Key), ref pity);
-        if (pity != _storyState.BodiesWithoutFragment)
+        var spots = RollSurfaceFragments(_world.LocationId, _world.Circumference, _netFragments.Select(f => f.Key), ref pity, out bool gift);
+        bool given = gift && spots.Count > 0 && _storyState.FragmentWorlds.Add(_world.LocationId);
+        if (given || pity != _storyState.BodiesWithoutFragment)
         {
             _storyState.BodiesWithoutFragment = pity;
             PersistStoryState();
@@ -123,11 +131,10 @@ public sealed partial class GameServer
     /// the pity budget and what the save has not found yet. <see cref="StampNetFragments"/> places them; the landing map asks for
     /// a body that is not loaded (#4727).</summary>
     private List<(StoryFragment Fragment, int X, int Z)> RollSurfaceFragments(string locationId, int circumference,
-        IEnumerable<string> placedKeys, ref int bodiesWithoutFragment)
+        IEnumerable<string> placedKeys, ref int bodiesWithoutFragment, out bool gift)
     {
-        long fSeed = _meta.Seed ^ WorldGenerator.StableHash("netfragment:" + locationId);
-        var rng = new System.Random(unchecked((int)(fSeed ^ (fSeed >> 32))));
-        int count = RollNetFragmentCount(rng, ref bodiesWithoutFragment);
+        var rng = SurfaceFragmentRandom(locationId);
+        int count = RollNetFragmentCount(rng, ref bodiesWithoutFragment, _storyState.FragmentWorlds.Contains(locationId), out gift);
 
         var placed = new HashSet<string>(placedKeys);
         var spots = new List<(StoryFragment Fragment, int X, int Z)>();
@@ -146,6 +153,13 @@ public sealed partial class GameServer
         }
 
         return spots;
+    }
+
+    /// <summary>The roll of a body's surface fragments, from the seed and the body's id.</summary>
+    private System.Random SurfaceFragmentRandom(string locationId)
+    {
+        long fSeed = _meta.Seed ^ WorldGenerator.StableHash("netfragment:" + locationId);
+        return new System.Random(unchecked((int)(fSeed ^ (fSeed >> 32))));
     }
 
     /// <summary>Whether a body's surface gets net fragments at all: not a void world, not the finale's core world, and the kind is
@@ -357,7 +371,7 @@ public sealed partial class GameServer
         }
 
         int pity = _storyState.BodiesWithoutFragment; // a look at the map spends none of it
-        return RollSurfaceFragments(body.Id, WorldCircumferenceOf(body), Enumerable.Empty<string>(), ref pity)
+        return RollSurfaceFragments(body.Id, WorldCircumferenceOf(body), Enumerable.Empty<string>(), ref pity, out _)
             .Select(s => FragmentPoi(session, s.X + 0.5f, null, s.Z + 0.5f)).ToArray();
     }
 

@@ -115,6 +115,10 @@ public sealed class NetBody
     /// <summary>#4556: the body's landscape character (<c>LandscapeKind</c>), shown beside its type before you land. 0 = none: an older
     /// world or server, a cratered or gas body, a station. Additive contractless field.</summary>
     public int Landscape { get; set; }
+
+    /// <summary>#4922: this asteroid lies in the middle of its system's asteroid field — the map calls it an asteroid field and
+    /// every other one an asteroid. Additive contractless field: false from an older server.</summary>
+    public bool InAsteroidField { get; set; }
 }
 
 public sealed class NetStarSystem

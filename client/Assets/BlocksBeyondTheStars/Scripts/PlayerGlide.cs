@@ -16,13 +16,6 @@ namespace BlocksBeyondTheStars.Client
     /// </summary>
     internal sealed class PlayerGlide
     {
-        /// <summary>The steady sink under the open wing, m/s — the same on every world: gravity only decides how quickly a
-        /// glide that started slower than this reaches it. Far under the safe landing speed, so a glide never lands hard.</summary>
-        private const float SinkSpeed = 2.5f;
-
-        /// <summary>How hard the opening wing brakes a faster fall, m/s² (gravity is cancelled on top of it).</summary>
-        private const float Brake = 35f;
-
         private const float CruiseSpeed = 8f; // m/s forward, hands off
         private const float FastSpeed = 10f;  // with forward held
         private const float SlowSpeed = 4f;   // with back held — the brake
@@ -41,7 +34,14 @@ namespace BlocksBeyondTheStars.Client
         private bool _noAirHinted;      // "without air …" is said once per session
         private bool _pressArmed;       // Jump pressed again in the air: open the wing as soon as we fall
 
-        public PlayerGlide(PlayerController player) => _player = player;
+        public PlayerGlide(PlayerController player)
+        {
+            _player = player;
+            Rocket = new RocketFlight(player);
+        }
+
+        /// <summary>The rocket hang glider, which flies by a rule of its own (#4919).</summary>
+        public RocketFlight Rocket { get; }
 
         /// <summary>The wing is open.</summary>
         public bool Open { get; private set; }
@@ -55,6 +55,7 @@ namespace BlocksBeyondTheStars.Client
         {
             TakeoffY = feetY;
             _pressArmed = false;
+            Rocket.Held(InputMap.JumpHeld());
         }
 
         /// <summary>A second press of Jump in the air asks for the wing at once.</summary>
@@ -67,6 +68,10 @@ namespace BlocksBeyondTheStars.Client
             {
                 _rejectionsSeen = rejections;
                 _refused |= Open;
+                if (Open)
+                {
+                    Rocket.Refuse();
+                }
             }
 
             if (_refused && !jumpHeld)
@@ -139,7 +144,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The open wing's hold on the fall: a fall faster than the sink brakes toward it, a slower one falls on
         /// under gravity until it gets there — never pushed upward. Call after this frame's gravity.</summary>
         public static float Sink(float verticalVelocity, float gravity, float dt)
-            => verticalVelocity < -SinkSpeed ? Mathf.Min(-SinkSpeed, verticalVelocity + ((Brake + gravity) * dt)) : verticalVelocity;
+            => RocketGlide.Sink(verticalVelocity, gravity, dt); // #4919: one sink for both wings
 
         /// <summary>Holding Jump while falling with the glider where there is no air: say why nothing opens, once. Not
         /// before this world's environment has arrived — until then "no air" is only "not known yet".</summary>

@@ -20,6 +20,7 @@ public sealed partial class GameServer : IServerHost
     private AirMapSystem _airMapSystem = null!;
     private AquarisSystem _aquarisSystem = null!;
     private ArchiveGuardSystem _archiveGuardSystem = null!;
+    private AsteroidFieldSystem _asteroidFieldSystem = null!;
     private AtmosphereFlightSystem _atmosphereFlightSystem = null!;
     private BioLabSystem _bioLabSystem = null!;
     private BodyPrewarmSystem _bodyPrewarmSystem = null!;
@@ -70,6 +71,7 @@ public sealed partial class GameServer : IServerHost
         _airMapSystem = new AirMapSystem(this);
         _aquarisSystem = new AquarisSystem(this, _log);
         _archiveGuardSystem = new ArchiveGuardSystem(this, _log);
+        _asteroidFieldSystem = new AsteroidFieldSystem(this);
         _atmosphereFlightSystem = new AtmosphereFlightSystem(this, _content, _log);
         _bioLabSystem = new BioLabSystem(this, _content);
         _bodyPrewarmSystem = new BodyPrewarmSystem(this, _config, _log);

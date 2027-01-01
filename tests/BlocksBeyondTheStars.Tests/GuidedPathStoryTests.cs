@@ -102,7 +102,7 @@ public sealed class GuidedPathStoryTests
         w.Server.AdminRevealFinale();
         w.Settle(ada);
         Assert.Contains(Tools, w.Running(ada));
-        Assert.Equal("story.vega.m.tools.1.obj", w.Server.ObjectiveKeyForTest(ada.State.PlayerId));
+        AssertWayToThePlate(w, ada);
 
         ada.Ships[ada.ActiveShipId].Modules.Add("jump_generator");
         w.Settle(ada);
@@ -518,8 +518,16 @@ public sealed class GuidedPathStoryTests
             w.Reach("service");
             w.Settle(ada);
             Assert.Contains(Tools, w.Running(ada)); // the open lesson holds nothing back
-            Assert.Equal("story.vega.m.tools.1.obj", w.Server.ObjectiveKeyForTest(ada.State.PlayerId));
+            AssertWayToThePlate(w, ada);
         }
+    }
+
+    /// <summary>"Better Tools" is on the line: the first thing on the way to its titanium plate (#4908, guided or not).</summary>
+    private static void AssertWayToThePlate(GuidedStoryWorld w, PlayerSession p)
+    {
+        Assert.Equal(Vega, w.Server.ObjectivePackForTest(p.State.PlayerId));
+        Assert.StartsWith("vega.goal.path_", w.Server.ObjectiveKeyForTest(p.State.PlayerId), StringComparison.Ordinal);
+        Assert.StartsWith("Titanium Plate", w.Server.ObjectiveArgForTest(p.State.PlayerId), StringComparison.Ordinal);
     }
 
     // ---------------- What the client is told ----------------
@@ -575,7 +583,7 @@ public sealed class GuidedPathStoryTests
         w.Settle(ada);
         w.Reach("service");
         w.Settle(ada);
-        Assert.StartsWith("story.vega.", w.Server.ObjectiveKeyForTest(ada.State.PlayerId), StringComparison.Ordinal);
+        AssertWayToThePlate(w, ada);
 
         bool TrainingHelps() => w.Transport.PackLines(ada, Training).Exists(l => l.LineKey.EndsWith(".hint", StringComparison.Ordinal)
                                                                               || l.LineKey is SvGameServer.StepOfferSkipLine or SvGameServer.StepOfferSkipNamedLine);

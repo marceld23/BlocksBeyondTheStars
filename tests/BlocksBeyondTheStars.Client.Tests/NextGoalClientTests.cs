@@ -10,7 +10,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// that lets VEGA say it again, and the goal's own place in the head of the Tab menu.</summary>
 public sealed class NextGoalClientTests
 {
-    private static string Script(string name)
+    internal static string Script(string name)
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", "Scripts", name));
 
     private static string Loc(string key) => key == "ui.journal.hint_row" ? "Hint: {0}" : "<" + key + ">";
@@ -31,6 +31,17 @@ public sealed class NextGoalClientTests
         h.Client.ShowsNextGoal = true;
         Assert.Contains(ClientFeatures.Goals1, h.Client.Features);
         Assert.Contains("Network.ShowsNextGoal = true;", Script("GameBootstrap.cs"));
+    }
+
+    /// <summary>#4908: the later texts of the line go only to a client that says it has them.</summary>
+    [Fact]
+    public void TheGame_AnnouncesThatItKnowsTheStepsToAGoal()
+    {
+        using var h = new ClientServerHarness(TestContent.Shared);
+        Assert.False(h.Client.ShowsGoalSteps);
+        h.Client.ShowsGoalSteps = true;
+        Assert.Contains(ClientFeatures.Goals2, h.Client.Features);
+        Assert.Contains("Network.ShowsGoalSteps = true;", Script("GameBootstrap.cs"));
     }
 
     [Fact]

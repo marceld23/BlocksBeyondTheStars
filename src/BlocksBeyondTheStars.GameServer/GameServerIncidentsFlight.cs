@@ -336,7 +336,7 @@ public sealed partial class GameServer
         }
         else
         {
-            SetExitTarget(trader);
+            SetExitTarget(instance, trader);
             FaceTarget(trader);
             trader.Phase = NpcTraderPhase.Departing;
         }

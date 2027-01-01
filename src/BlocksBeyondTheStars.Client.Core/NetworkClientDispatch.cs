@@ -145,9 +145,9 @@ namespace BlocksBeyondTheStars.Client
             On<TradeRequestNotice>(map, (c, m) => c.TradeRequested?.Invoke(m));
             On<DockStatus>(map, (c, m) => c.DockStatusChanged?.Invoke(m));
             On<ShipCombatStatus>(map, (c, m) => c.ShipCombatStatusChanged?.Invoke(m));
-            On<SpaceState>(map, (c, m) => c.SpaceStateReceived?.Invoke(m));
-            On<SpaceShipDesign>(map, (c, m) => c.SpaceShipDesignReceived?.Invoke(m));
-            On<StructureBlockChanged>(map, (c, m) => c.StructureBlockChangedReceived?.Invoke(m));
+            On<SpaceState>(map, (c, m) => c.HandleSpaceState(m)); // #4922: the kept rocks filled in first
+            On<SpaceShipDesign>(map, (c, m) => c.HandleSpaceShipDesign(m)); // #4922: a rock's recipe built first
+            On<StructureBlockChanged>(map, (c, m) => c.HandleStructureBlockChanged(m)); // #4921: a crater cell by cell
             On<StructureMiningProgress>(map, (c, m) => c.StructureMiningProgressReceived?.Invoke(m));
             On<LandedShipState>(map, (c, m) => c.LandedShipReceived?.Invoke(m));
             On<SpaceEntityDestroyed>(map, (c, m) => c.SpaceEntityDestroyed?.Invoke(m));
