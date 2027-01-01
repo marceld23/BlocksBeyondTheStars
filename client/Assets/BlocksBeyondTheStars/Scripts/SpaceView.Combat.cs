@@ -419,8 +419,8 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 float align = Vector3.Dot(to / dist, fwd); // 1 = dead ahead
-                bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt) // #4739: the long boss, from bow to stern
-                    || NoseMeetsRock(e.Id, shipPos, fwd, range, out hullAt); // #4921: any block of a rock
+                bool onHull = EscortCruisers.NoseMeetsHull(e, shipPos, fwd, out float hullAt); // #4739: the long boss, from bow to stern
+                onHull = onHull || NoseMeetsRock(e.Id, shipPos, fwd, range, out hullAt); // #4921: any block of a rock
                 if (autoAim)
                 {
                     if (align < SpaceAutoAimCone && !onHull)
