@@ -32,6 +32,9 @@ internal interface IEquipmentHost : IServerHost
 
     /// <summary>#4534: a part went into a body place.</summary>
     void OnBodyPartInstalled(PlayerSession session);
+
+    /// <summary>#4919: a line VEGA says once per player.</summary>
+    void ShipAiHintOnce(PlayerSession session, string hintId);
 }
 
 /// <summary>
@@ -163,10 +166,9 @@ internal sealed class EquipmentSystem
 
     internal void HandleToggleStealth(PlayerSession session) => ToggleStealth(session.State.PlayerId);
 
-    private const string JetpackItem = "jetpack";
     private const float JetpackDrainPerSecond = 9f; // suit energy spent while thrusting
 
-    /// <summary>Sets the player's jetpack thrust state (client-driven). Rejects if they carry no jetpack
+    /// <summary>Sets the player's jetpack thrust state (client-driven). Rejects if they wear nothing with a rocket
     /// or have no suit energy; the actual upward thrust is applied client-side.</summary>
     internal void HandleSetJetpack(PlayerSession session, SetJetpackIntent intent)
     {
@@ -177,7 +179,7 @@ internal sealed class EquipmentSystem
             return;
         }
 
-        if (!Wears(p, JetpackItem))
+        if (!WearsThrust(p))
         {
             p.Jetpacking = false;
             _host.Reject(session, "jetpack", "@srv.equip.no_jetpack");
@@ -195,9 +197,10 @@ internal sealed class EquipmentSystem
         _host.RaiseGameEvent(session, GameEventKeys.MoveAirborne, GameEventKeys.AirborneJetpack); // #2482: the "On the move" course
     }
 
-    private const string GliderItem = "glider";
+    /// <summary>The item VEGA explains once, when it is put on for the first time (#4919).</summary>
+    private const string RocketGliderItem = "rocket_glider";
 
-    /// <summary>Sets the player's glide state (#2296, client-driven). Opening the wing needs a WORN glider; it costs no
+    /// <summary>Sets the player's glide state (#2296, client-driven). Opening the wing needs WORN gear with a wing; it costs no
     /// energy, and the glide itself — falling slowly forward, only where there is air — is the client's movement. The
     /// flag feeds the presence so other players see the wing.</summary>
     internal void HandleSetGliding(PlayerSession session, SetGlidingIntent intent)
@@ -209,7 +212,7 @@ internal sealed class EquipmentSystem
             return;
         }
 
-        if (!Wears(p, GliderItem))
+        if (!WearsWing(p))
         {
             p.Gliding = false;
             _host.Reject(session, "glider", "@srv.equip.no_glider");
@@ -351,6 +354,11 @@ internal sealed class EquipmentSystem
         }
 
         _host.RaiseGameEvent(session, GameEventKeys.GearEquipped, def.Key); // #2469: the tutorial's "gear only works when worn"
+        if (def.Key == RocketGliderItem)
+        {
+            _host.ShipAiHintOnce(session, RocketGliderItem); // #4919: how one key flies it
+        }
+
         if (slot == (int)EquipSlot.Disc)
         {
             _host.RaiseGameEvent(session, GameEventKeys.DiscInserted, def.Key); // #3354: a Song Disc in the obsidian chest's socket
@@ -432,12 +440,12 @@ internal sealed class EquipmentSystem
             p.Stealthed = false;
         }
 
-        if (p.Jetpacking && !Wears(p, JetpackItem))
+        if (p.Jetpacking && !WearsThrust(p))
         {
             p.Jetpacking = false;
         }
 
-        if (p.Gliding && !Wears(p, GliderItem))
+        if (p.Gliding && !WearsWing(p))
         {
             p.Gliding = false;
         }
