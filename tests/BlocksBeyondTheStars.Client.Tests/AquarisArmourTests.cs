@@ -13,7 +13,7 @@ namespace BlocksBeyondTheStars.Client.Tests;
 /// the other gear are the ones <c>PlayerAvatar.cs</c> draws. The Unity side is guarded as source text.
 /// </summary>
 [Trait("Suite", "ClientCore")]
-public sealed class AquarisArmourTests
+public sealed partial class AquarisArmourTests
 {
     private const float HeadY = 1.86f;
     private const double DeepestBreath = AquarisArmour.BreathSeconds / 2.0;
@@ -58,7 +58,9 @@ public sealed class AquarisArmourTests
     private static OrientedBox Put(AvatarBox b) => Put(b, Matrix4x4.Identity);
 
     /// <summary>Every plate of a figure in <paramref name="pose"/>, <paramref name="seconds"/> into the breathing.</summary>
-    private static List<(string Name, ArmourJoint Joint, OrientedBox Box)> Plates(Pose pose, double seconds)
+    private static List<(string Name, ArmourJoint Joint, OrientedBox Box)> Plates(Pose pose, double seconds) => PlatesAt(joint => Frame(joint, pose), seconds);
+
+    private static List<(string Name, ArmourJoint Joint, OrientedBox Box)> PlatesAt(Func<ArmourJoint, Matrix4x4> frame, double seconds)
     {
         var all = new List<(string, ArmourJoint, OrientedBox)>();
         int i = 0;
@@ -68,7 +70,7 @@ public sealed class AquarisArmourTests
             var k = AquarisArmour.Stretch(plate.Joint, seconds);
             var b = plate.Box;
             var breathed = new AvatarBox(m.X + ((b.X - m.X) * k.X), m.Y + ((b.Y - m.Y) * k.Y), m.Z + ((b.Z - m.Z) * k.Z), b.Width * k.X, b.Height * k.Y, b.Depth * k.Z);
-            all.Add(($"{plate.Joint} {i++}", plate.Joint, Put(breathed, Frame(plate.Joint, pose))));
+            all.Add(($"{plate.Joint} {i++}", plate.Joint, Put(breathed, frame(plate.Joint))));
         }
 
         return all;

@@ -500,8 +500,10 @@ components, a category sidebar and blueprint state.
     with the battery; `RocketGlideTests` flies them, together with the roof landing, the late Crouch and the storm.
   - **Figure:** `PlayerAvatar.Wing.cs` (`AvatarWing` holds the wings of both gliders) draws two pods and a rolled sail when
     folded and 16 boxes when open, hung from the back; `Client.Core/RocketWingPose.cs` holds the sizes, tilts the body from
-    12° hanging to 78° at 8 m/s (`PlayerAvatar.SwimLevel`) and puts the hands on the bar. The tilt comes from the figure's real
-    speed, so other players show it with no data of their own. The flames burn at both pods.
+    12° hanging to 78° at 8 m/s (`PlayerAvatar.SwimLevel`) and puts the hands on the bar, the elbows down and the
+    struts outside them; a right hand with an item stays behind the bar (`RocketWingPose.ItemArm`).
+    `AquarisArmourTests.RocketWing.cs` measures that no part of the open wing reaches into the figure or its stone armour. The
+    tilt comes from the figure's real speed, so other players show it with no data of their own. The flames burn at both pods.
   - **First person:** `FirstPersonWing.cs` shows the front edge, the bar and the left hand on it; the right hand keeps its
     item (`Viewmodel.Wing.cs`, `LeftHandFree`). A rifle (#4920) stays in the right hand alone while a wing is open, in both views: its
     left hand lets go first (`LeftHandBusy`, `RifleHands.LeftOnGun`) and is then the one on the bar.

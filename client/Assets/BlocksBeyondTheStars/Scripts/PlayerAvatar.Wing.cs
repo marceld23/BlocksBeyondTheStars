@@ -31,8 +31,8 @@ namespace BlocksBeyondTheStars.Client
         internal static (Material Sail, Material Frame) WingMaterials()
             => (Lit(GliderTint, _gliderTex), Lit(new Color(0.16f, 0.17f, 0.20f), null));
 
-        /// <summary>#4919: under the open sail both hands hold the bar. A hand with an item, a tool's blow or a gesture keeps its
-        /// own pose — as in first person, where the left hand alone steers then. A rifle is in the right hand only meanwhile
+        /// <summary>#4919: under the open sail both hands hold the bar. A hand with an item stays
+        /// behind the bar, and a tool's blow or a gesture keeps its own pose — as in first person, where the left hand alone steers then. A rifle is in the right hand only meanwhile
         /// (<see cref="PlaceRifle"/> comes after this and fades out; <see cref="LeftHandBusy"/>).</summary>
         private void PlaceWingArms()
         {
@@ -46,12 +46,13 @@ namespace BlocksBeyondTheStars.Client
             var left = RocketWingPose.Arm(-1f, _swimTilt);
             _armL.localRotation = Quaternion.Slerp(_armL.localRotation, Turned(left.Shoulder), k);
             _elbowL.localRotation = Quaternion.Slerp(_elbowL.localRotation, Quaternion.Euler(left.Elbow, 0f, 0f), k);
-            if ((_held != null && !_fightGloves && (_float.Stones == null || _float.Reach > 0f)) || _swingTimer > 0f) // #4928: stones leave the hand free
+            bool full = _held != null && !_fightGloves && (_float.Stones == null || _float.Reach > 0f); // #4928: stones leave the hand free
+            if (_swingTimer > 0f || (full && _float.Stones != null))
             {
                 return;
             }
 
-            var right = RocketWingPose.Arm(1f, _swimTilt);
+            var right = full ? RocketWingPose.ItemArm : RocketWingPose.Arm(1f, _swimTilt);
             _armR.localRotation = Quaternion.Slerp(_armR.localRotation, Turned(right.Shoulder), k);
             _elbowR.localRotation = Quaternion.Slerp(_elbowR.localRotation, Quaternion.Euler(right.Elbow, 0f, 0f), k);
         }
@@ -142,15 +143,16 @@ namespace BlocksBeyondTheStars.Client
                 _left = BuildSail(f, "L", -1f, 0.05f, RocketWingPose.SailSpan, RocketWingPose.SailDepth, 2);
                 _right = BuildSail(f, "R", 1f, 0.05f, RocketWingPose.SailSpan, RocketWingPose.SailDepth, 2);
 
-                // The control frame hangs from the keel, in the sail's own level frame.
+                // The control frame hangs from the sail's front edge, in the sail's own level frame.
                 _bar = f.NewPivot("GearWingFrame", _root, Vector3.zero);
                 var bar = RocketWingPose.Bar;
-                float lift = RocketWingPose.SailLift, half = RocketWingPose.BarHalfWidth;
+                float lift = RocketWingPose.SailLift;
                 f.AddCube("GearWingKeel", _bar, new Vector3(0f, lift + 0.02f, 0.02f), new Vector3(0.05f, 0.05f, 0.95f), f._gearRib);
-                f.AddCube("GearWingBar", _bar, new Vector3(0f, bar.Y, bar.Z), new Vector3(half * 2f, 0.04f, 0.04f), f._gearRib);
+                f.AddCube("GearWingBar", _bar, new Vector3(0f, bar.Y, bar.Z), new Vector3(RocketWingPose.BarHalfWidth * 2f, 0.04f, 0.04f), f._gearRib);
                 for (float side = -1f; side <= 1f; side += 2f)
                 {
-                    Vector3 top = new Vector3(0f, lift, 0.25f), foot = new Vector3(side * half, bar.Y, bar.Z);
+                    var ends = RocketWingPose.Strut(side);
+                    Vector3 top = new Vector3(ends.Top.X, ends.Top.Y, ends.Top.Z), foot = new Vector3(ends.Foot.X, ends.Foot.Y, ends.Foot.Z);
                     var strut = f.AddCube("GearWingStrut", _bar, (top + foot) * 0.5f, new Vector3(0.03f, (top - foot).magnitude, 0.03f), f._gearRib);
                     strut.transform.localRotation = Quaternion.FromToRotation(Vector3.up, top - foot);
                 }
