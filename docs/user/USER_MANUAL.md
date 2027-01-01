@@ -5745,7 +5745,8 @@ controls line at the bottom leaves out the quick-bar keys.
   longer answers; without a pocket in range the card says so.
 - **Fluid pump** (`fluid_pump`, workshop recipe + the `fluid_pump` blueprint after the titanium drill): a
   **right-click** gadget that pulls **one cell of liquid** into your pack (2 suit energy, 0.4 s): **oil**,
-  **water** or **lava**. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
+  **water** or **lava**. Under water it looks **through** the water for you: aim at another liquid in reach with nothing solid in
+  between, and the pump takes that one; with none there it takes the water around you. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
   under living worlds** — worlds with plants *and* animals; the terrain scanner's **oil echo** points you to the
   nearest one. On worlds created from 2026-10 on, about **one pocket in three seeps**: a black **tar patch** on the
   ground with a small **oil puddle** in the middle, and under it a column of soft tar straight down to the pocket —
