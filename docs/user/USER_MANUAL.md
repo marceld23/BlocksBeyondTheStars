@@ -1839,6 +1839,7 @@ round.
   you go down head first; swimming backwards you lean back a little. Hold **Run** (Left Shift, or the pad/touch run
   switch) to **sprint swim**: faster, lying nearly level (it uses stamina like running). Other players see you swim the
   same way. Only your figure tilts — you still fit through the same gaps as standing.
+- Open a menu (the inventory, the map, the chat …) while you swim and you **stay at your depth** until you close it.
 - Swimming against a low bank lifts you out onto the land; at a higher bank, press **Space** while you swim towards it.
   Water **breaks falls**. Deep, swimmable water (lakes, ponds, seas) is common on wet worlds.
   With your head under water your suit runs on its tank — on **every** world, even one with breathable air. On a world
@@ -1938,6 +1939,10 @@ on a ladder or a wall, on the rope, flying, gliding, in zero-g, seated or riding
 - Running sounds and feels faster: quicker footsteps, a slightly wider view (the **Camera motion** comfort option
   turns that off), a hard breath when the stamina gets low and an exhale after a long run.
 - The first time your stamina runs low, VEGA explains the bar once.
+- **Faster than the world loads?** On a slow computer or a slow connection you can reach land that has not arrived yet.
+  You do not fall through: you **walk on** (or drive on, in a speeder) at the height of the natural land, a little slower
+  the longer it takes, and the prompt says "Stabilising position…". When the land is there you stand on it, or on what
+  was built at that spot. Below the ground you keep your height meanwhile. None of this costs health.
 
 ### Energy rope gun
 A pistol that shoots a glowing **energy rope** which sticks to any solid block up to **24 blocks** away — and then

@@ -210,7 +210,9 @@ sit aboard their ship, with 0 the start system's wreck is built during the boot.
 many background threads, each with its own world generator and its terrain memos — about 20 MB per thread for one player
 at view distance 8, about 45 MB at view distance 16 (measured 2026-11-14 on terrain generation 40). A streaming pass still
 sends exactly the chunks it always sent; it just stops waiting on one core. On a small container with little RAM, `1`
-keeps most of the gain. A chunk takes about 1.5–2 ms to generate today, well inside the 240 chunks per second one player
+keeps most of the gain. The workers run at normal priority while the tick waits for chunks and below it while they work
+ahead, for a tenth of a second per chunk at most (#4911), so that the tick does not wait for a thread that gets no time on
+a machine whose cores are all busy. A chunk takes about 1.5–2 ms to generate today, well inside the 240 chunks per second one player
 can be sent (16 per tick at 15 Hz), so extra workers mainly help when several players explore at once. The server the
 desktop game starts for singleplayer and "host a game" picks the count from the machine (#3581): 2 up to 8 logical
 processors, 3 at 10, 4 from 12 on, and 2 whenever the machine has less than 12 GB of memory. A `BBS_CHUNK_GEN_WORKERS` set
