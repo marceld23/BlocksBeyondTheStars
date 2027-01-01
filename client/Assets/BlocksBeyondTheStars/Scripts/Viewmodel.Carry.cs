@@ -32,13 +32,13 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var to = BlockCarryPose.ViewBlockPos;
-            var rest = RestPos + _stanceShift + new Vector3(0f, _grip != null ? GripLift : 0f, 0f);
+            var rest = RestPos + _hands.Shift + new Vector3(0f, _grip != null ? GripLift : 0f, 0f);
             return (new Vector3(to.X, to.Y, to.Z) - rest) * _carryView;
         }
 
         /// <summary>This frame's turn of the held item: from its rest angles to level, tipped a little so its underside shows.</summary>
         private Vector3 CarryTurn()
-            => _carryView <= 0f ? Vector3.zero : (new Vector3(BlockCarryPose.ViewBlockPitch, 0f, 0f) - RestEuler - _stanceTurn) * _carryView;
+            => _carryView <= 0f ? Vector3.zero : (new Vector3(BlockCarryPose.ViewBlockPitch, 0f, 0f) - RestEuler - _hands.Turn) * _carryView;
 
         /// <summary>
         /// Once a frame after the holder was posed: the carried block grows, the one hand under it goes (two arms hold it

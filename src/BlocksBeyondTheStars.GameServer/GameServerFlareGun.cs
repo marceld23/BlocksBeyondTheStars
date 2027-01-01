@@ -239,7 +239,8 @@ public sealed partial class GameServer
 
     /// <summary>Whether a villager may stop to look up: awake, no guardian, at home, not talking with a player.</summary>
     private bool MayLookUp(ServerNpc npc)
-        => npc.Pose != 2 && npc.Role != "guardian" && !npc.VisitingAway && !npc.OtherSideOnly && !NpcInPlayerDialog(npc);
+        => npc.Pose != 2 && npc.Role != "guardian" && !npc.VisitingAway && !npc.OtherSideOnly && !NpcInPlayerDialog(npc)
+           && !AquarisSystem.IsTechnician(npc); // #4924: no neck to look up with
 
     /// <summary>The look-up gesture to every player on foot who can see the villager — the firework's watchers stand
     /// farther off than a greeting's, so the reach is the NPC list's own rather than <c>NpcEmoteRange</c>.</summary>

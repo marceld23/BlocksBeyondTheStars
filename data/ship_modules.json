@@ -113,7 +113,7 @@
     "key": "asteroid_breaker", "nameKey": "module.asteroid_breaker.name", "descriptionKey": "module.asteroid_breaker.desc",
     "mandatory": false, "requiredBlueprint": "asteroid_breaker",
     "buildCost": [ { "item": "titanium_plate", "count": 12 }, { "item": "cable", "count": 8 }, { "item": "energy_cell_1", "count": 2 }, { "item": "lubricant", "count": 1 } ],
-    "stats": { "weapon_class": 0, "weapon_damage": 25, "weapon_range": 40, "weapon_cooldown": 1.5, "weapon_energy": 2 },
+    "stats": { "weapon_class": 0, "weapon_damage": 25, "weapon_rock_damage": 90, "weapon_range": 40, "weapon_cooldown": 1.5, "weapon_energy": 2 },
     "fx": {"style":"drill_beam","color":"#ffb347","color2":"#fff4d6"}
   },
   {

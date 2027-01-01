@@ -45,6 +45,7 @@ namespace BlocksBeyondTheStars.Client
             public Vector3 Local;
             public bool Hidden;            // stealth field active, or the player is up in space — no avatar
             public bool LampOn;            // #3234: the suit lamp is lit — its beam lights this world (RemotePlayers.Lamps)
+            public bool StonesLit;         // #4929: their light stones shine (RemotePlayers.Lamps)
             public int Gear = -1;          // the worn part (GearLook.Worn), cached so gear is only rebuilt on change
             public bool Gliding;           // #2296: the glider's wings are open
             public bool Roped;             // #2319: the energy rope is out
@@ -528,6 +529,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #3234: the suit lamp — the helmet lamp glows and the beam joins the shaders' remote lamps. Only with both lamp bits
             // (#4917): lit without a lamp means light stones (GearLook.LightStonesLit), which have no beam.
+            r.StonesLit = BlocksBeyondTheStars.Shared.State.GearLook.LightStonesLit(m.Gear);
             bool lampOn = BlocksBeyondTheStars.Shared.State.GearLook.Has(m.Gear,
                 BlocksBeyondTheStars.Shared.State.GearLook.Lamp | BlocksBeyondTheStars.Shared.State.GearLook.LampLit);
             if (lampOn != r.LampOn)

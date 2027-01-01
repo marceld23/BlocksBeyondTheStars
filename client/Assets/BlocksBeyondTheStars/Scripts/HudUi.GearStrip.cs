@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Client
         // lives on its own plain overlay canvas: the HUD canvas may render through the visor camera, where a tap lands
         // wrong, and on a tablet the touch layer's full-screen look pad (sort 100) would swallow every tap below it.
         /// <summary>The worn ACTIVE gear, in the strip's order — the Suit tab's "Can be used actively" list reads it too.</summary>
-        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "jetpack", "glider", "rocket_glider", "stealth_suit" }; // #3339: the Ressaw lamp switches like the suit lamp
+        internal static readonly string[] ActiveGear = { "suit_lamp", "ressaw_lamp", "aquaris_light", "jetpack", "glider", "rocket_glider", "stealth_suit" }; // #3339/#4928: the Ressaw lamp and the light stones switch like the suit lamp
 
         private sealed class GearCell
         {
@@ -248,6 +248,8 @@ namespace BlocksBeyondTheStars.Client
                 case "suit_lamp":
                 case "ressaw_lamp":
                     return _playerRig != null && _playerRig.LampOn;
+                case "aquaris_light":
+                    return _playerRig != null && _playerRig.LightStonesOn; // dark while a lamp with a beam is worn
                 case "jetpack":
                     return _playerRig != null && _playerRig.JetpackActive;
                 case "glider":
@@ -267,6 +269,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 case "suit_lamp":
                 case "ressaw_lamp":
+                case "aquaris_light":
                     return touch ? string.Empty : ActionGlyph(loc, InputAction.ToggleLamp);
                 case "stealth_suit":
                     return touch ? string.Empty : ActionGlyph(loc, InputAction.ToggleStealth);
@@ -294,6 +297,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 case "suit_lamp":
                 case "ressaw_lamp":
+                case "aquaris_light":
                     if (_playerRig != null)
                     {
                         _playerRig.ToggleLamp();

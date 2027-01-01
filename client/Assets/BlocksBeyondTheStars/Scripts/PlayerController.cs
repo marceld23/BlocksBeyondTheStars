@@ -890,8 +890,10 @@ namespace BlocksBeyondTheStars.Client
             HandleInteract();
             UpdatePlacementGhost();
             HandleDrillAudio();
+            HandleHoldFire(); // #4929: the fire control held with a weapon that goes on firing (PlayerController.AquarisGear.cs)
             HandleBeamWeapon(); // #3898: the fire control held with a beam weapon (PlayerController.BeamWeapon.cs)
             HandleBowWeapon(); // #4183: … and held to draw a bow, let go to shoot (PlayerController.Bow.cs)
+            FireRememberedShot(); // #4920: a rifle's press just before it was ready (PlayerController.Rifle.cs)
             UpdateGearPeriodically();
             SendMovement();
             UpdateEnemyAim();
@@ -945,6 +947,7 @@ namespace BlocksBeyondTheStars.Client
             LateAudio(); // #3240: the ears, the bubble bed and the breath/heartbeat layer (PlayerController.Audio.cs)
             LateBeamWeapon(); // #3898: a held beam ends when the on-foot update did not run
             LateBowWeapon(); // #4183: … and a drawn bow is let down without a shot
+            LateRifle(); // #4920
             _standIn.EndFrame();
         }
 

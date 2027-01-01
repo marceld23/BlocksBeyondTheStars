@@ -218,6 +218,41 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            if (HasLoc(JournalPackPage.SkipCostKey(action)))
+            {
+                AskBeforeSkip(packId, action);
+                return;
+            }
+
+            SendJournalAction(packId, action);
+        }
+
+        /// <summary>#4909: says what skipping a mission costs before it is skipped for good. Closing the menu means "keep trying".</summary>
+        private void AskBeforeSkip(string packId, JournalAction action)
+        {
+            CloseStorySwitchDialog(); // the Journal and the Character page share one open question
+            var canvas = UiKit.CreateCanvas("Story Skip");
+            canvas.sortingOrder = 61; // above the Tab menu
+            _storySwitchDialog = canvas.gameObject;
+            UiNav.Enable(canvas.gameObject);
+            UiKit.Confirm(canvas.transform, new UiKit.ConfirmSpec
+            {
+                Title = L(JournalPackPage.SkipMissionKey),
+                Message = L(JournalPackPage.SkipCostKey(action)),
+                YesLabel = L(JournalPackPage.SkipMissionKey),
+                YesIcon = null,
+                NoLabel = L("ui.vega.choice.keep_trying"),
+                OnYes = () =>
+                {
+                    CloseStorySwitchDialog();
+                    SendJournalAction(packId, action);
+                },
+                OnNo = CloseStorySwitchDialog,
+            });
+        }
+
+        private void SendJournalAction(string packId, JournalAction action)
+        {
             Game?.Network?.SendStoryPack(packId, action.Action, action.ChapterId, action.StepId);
             if (action.Action == StoryPackActions.ShowHint && Game != null && Game.Views.Vega != null)
             {

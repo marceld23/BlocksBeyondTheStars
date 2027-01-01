@@ -421,7 +421,8 @@ public sealed class EnergyBowTests
         Assert.Contains("case BlocksBeyondTheStars.Shared.Definitions.FxStyles.EnergyArrow:", Script("FxShots.cs"));
         string remote = Script("FxRemote.cs");
         Assert.Contains("RemoteBowShot(avatar, look, from, to, m.Hit);", remote);
-        Assert.Contains("FxStyles.EnergyArrow => FxStyleResolver.EnergyArrowShotCue", remote);
+        Assert.Contains("FxStyleResolver.ShotCue(look.Style)", remote);
+        Assert.Equal(FxStyleResolver.EnergyArrowShotCue, FxStyleResolver.ShotCue(FxStyles.EnergyArrow));
 
         // The own figure holds the draw; the hunters' shot is the same gesture.
         string avatar = Script("PlayerAvatar.cs");

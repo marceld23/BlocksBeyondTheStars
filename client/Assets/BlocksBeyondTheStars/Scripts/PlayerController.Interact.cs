@@ -190,7 +190,7 @@ namespace BlocksBeyondTheStars.Client
             var face = Camera != null ? -Camera.transform.forward : Vector3.up; // the struck face's normal (#2155)
             if (!doorAimed)
             {
-                if (!AimTarget(out hitCell, out var placeCell, out var aimedShip, HeldToolFluidAim()) || aimedShip != null)
+                if (!AimTarget(out hitCell, out var placeCell, out var aimedShip, HeldToolFluidAim(), MineFurther) || aimedShip != null)
                 {
                     return;
                 }
@@ -208,6 +208,8 @@ namespace BlocksBeyondTheStars.Client
                     return;
                 }
             }
+
+            _hand.NoteDigging(Time.time, new Vector3f(hitCell.x + 0.5f + (face.x * 0.5f), hitCell.y + 0.5f + (face.y * 0.5f), hitCell.z + 0.5f + (face.z * 0.5f)));
 
             // #4673: the fist on a hard block has a slow rhythm — one swing and one puff of chips per hit, a rest in between.
             bool hardByHand = !drill && !doorAimed && FistWorksOn(hitCell);
@@ -343,7 +345,14 @@ namespace BlocksBeyondTheStars.Client
 
             // Aim point: the block under the crosshair, else a point a few metres ahead of the camera.
             // #2268: the remote control pairs with a receiver aboard a parked ship too — its march tests the ships.
-            bool aimed = key == "remote_control" ? AimTarget(out var cell, out _, out _) : AimBlock(out cell, out _, includeFluids: true);
+            // #4915: a diver's fluid pump looks through the water for the oil or the red fluid in front of them.
+            Vector3Int cell;
+            bool aimed = key switch
+            {
+                "remote_control" => AimTarget(out cell, out _, out _),
+                _ when BlocksBeyondTheStars.Shared.Content.MiningRules.IsFluidPump(key) => AimPump(out cell),
+                _ => AimBlock(out cell, out _, includeFluids: true),
+            };
             Vector3 target = aimed
                 ? new Vector3(cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f)
                 : transform.position + Camera.transform.forward * 5f;
@@ -736,7 +745,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             if (!AimTarget(out var hitCell, out var placeCell, out var aimedShip,
-                    fluidSurfaces: mine ? HeldToolFluidAim() : PlaceFluidAim()))
+                    fluidSurfaces: mine ? HeldToolFluidAim() : PlaceFluidAim(), further: mine ? MineFurther : 0f)) // #4928
             {
                 return;
             }

@@ -142,6 +142,15 @@ internal static class NextGoalRules
     internal const string CraftHandKey = Prefix + "craft_hand";
     internal const string PathGetKey = Prefix + "path_get";
     internal const string PathFitKey = Prefix + "path_fit";
+
+    /// <summary>#4908: the steps between "get the parts" and "make it here": the station itself.</summary>
+    internal const string PathMakeKey = Prefix + "path_make";
+    internal const string PathPlaceKey = Prefix + "path_place";
+
+    /// <summary>#4907/#4909/#4910: the story's settlement by its name, the fragment its people tell of, and another job once one is done.</summary>
+    internal const string SettlementKey = Prefix + "settlement";
+    internal const string SettlementFragmentKey = Prefix + "settlement_fragment";
+    internal const string SettlementAgainKey = Prefix + "settlement_again";
     internal const string HomeKey = Prefix + "home";
     internal const string VillageKey = Prefix + "board_village";
     internal const string StationKey = Prefix + "board_station";
@@ -166,8 +175,12 @@ internal static class NextGoalRules
     {
         TrainingKey, CourseKey, CourseBlueprintKey, HandInKey, HandInMenuKey, MissionMineKey, MissionGetKey, MissionOtherKey, MissionFromHoldKey,
         OfferKey, BlueprintKey, CraftKey, CraftHandKey, PathGetKey, PathFitKey, HomeKey, VillageKey, StationKey, WorldKey, SystemKey, JumpGeneratorKey, JumpBlueprintKey,
-        FreeKey, OtherSideKey, FallenWaitKey, FallenSoonKey, FallenShipKey, MarkerKey,
+        FreeKey, OtherSideKey, FallenWaitKey, FallenSoonKey, FallenShipKey, MarkerKey, PathMakeKey, PathPlaceKey,
+        SettlementKey, SettlementFragmentKey, SettlementAgainKey,
     };
+
+    /// <summary>A text of <c>goals2</c> for a client that has it, else the older one that says nearly the same.</summary>
+    internal static string Known(PlayerSession s, string key, string older) => s.SupportsGoalSteps ? key : older;
 
     /// <summary>The only goal on the other side of a rune gate.</summary>
     internal static readonly NextGoal[] OtherSideGoals = { new(NextGoalRank.OtherSide, "other_side", OtherSideKey) };
@@ -266,9 +279,14 @@ internal static class NextGoalRules
         }
     }
 
+    private const string MissionIdPrefix = "mission:";
+
+    /// <summary>A job the player holds, in progress or to hand in.</summary>
+    internal static bool IsHeldJob(NextGoal goal) => goal.Id.StartsWith(MissionIdPrefix, StringComparison.Ordinal);
+
     private static NextGoal OfMission(GoalMission m)
     {
-        string id = "mission:" + m.Id;
+        string id = MissionIdPrefix + m.Id;
         if (m.Ready)
         {
             return m.HandInAt.Length > 0

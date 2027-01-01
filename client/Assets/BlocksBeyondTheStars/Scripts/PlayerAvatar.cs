@@ -698,7 +698,7 @@ namespace BlocksBeyondTheStars.Client
             if (_held != null && !_fightGloves && !PoseCarriedBlock()) // the gloves are turned onto the hands once (BuildAvatarGlove); #3766
             {
                 // #2777: undo the arm's pitch on the held item, so a carried tool points ahead, not at the sky — a blade
-                _held.transform.localRotation = Quaternion.Euler((-(armR + elbowR) - _carryTip) * level, 0f, 0f); // or a pick tipped up (#3763)
+                _held.transform.localRotation = Quaternion.Euler((-(armR + elbowR) - _hold.Tip) * level, 0f, 0f); // or a pick tipped up (#3763)
             }
 
             // #3883: the hips dip, sway and turn with the stride and the upper body counters them; standing, the weight rests
@@ -715,6 +715,7 @@ namespace BlocksBeyondTheStars.Client
             if (_elbowR != null) _elbowR.localRotation = Quaternion.Euler(elbowR, 0f, elbowRollR);
             PlaceClimbArms(); // on a wall the hands have their place on it, and the arms follow (PlayerAvatar.Climb.cs)
             PlaceWingArms(); // #4919: … and under the open sail on its bar (PlayerAvatar.Wing.cs)
+            PlaceRifle(dt); // #4920: a rifle has both arms (PlayerAvatar.Rifle.cs)
             PlaceShoulderCaps(); // #4775
             // #3412: the mirror of #3401 — a POSITIVE X swings the hanging shin back (−z), which is how a knee bends. The
             // older -knee folded every shin forward: seated shins pointed up, the squat knelt on its knees, the walk's back
@@ -833,9 +834,14 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Plays a tool/weapon swing of the right arm (mining, attacking, placing). Re-calling
-        /// while a swing is in progress is ignored, so holding to drill produces a continuous chop.</summary>
+        /// while a swing is in progress is ignored, so holding to drill produces a continuous chop. A rifle is shot instead.</summary>
         public void Swing()
         {
+            if (RifleShot())
+            {
+                return; // #4920: a rifle kicks, it is never swung
+            }
+
             if (_swingTimer <= 0f)
             {
                 FinishSwap(); // #2778: the swing is made with the new item — a holster / draw in progress just completes

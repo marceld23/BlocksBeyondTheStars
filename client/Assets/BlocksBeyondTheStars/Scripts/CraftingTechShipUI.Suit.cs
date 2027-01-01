@@ -225,6 +225,9 @@ namespace BlocksBeyondTheStars.Client
         {
             "suit_lamp" => L("ui.suit.active_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
             "ressaw_lamp" => L("ui.suit.active_ressaw_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)), // #3339
+            "aquaris_light" => Game.WearsBeamLamp() // #4928: a lamp with a beam wins; say how the stones get their turn
+                ? L("ui.suit.active_light_stones_rest")
+                : L("ui.suit.active_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)),
             "jetpack" => L("ui.suit.active_jetpack").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "glider" => L("ui.suit.active_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "rocket_glider" => L("ui.suit.active_rocket_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)), // #4919
@@ -246,6 +249,7 @@ namespace BlocksBeyondTheStars.Client
         {
             ["suit_lamp"] = "ui.equip.effect.lamp",
             ["ressaw_lamp"] = "ui.equip.effect.lamp", // #3339: its night sight follows from the item data
+            ["aquaris_light"] = "ui.equip.effect.lamp", // #4928
             ["jetpack"] = "ui.equip.effect.jetpack",
             ["glider"] = "ui.equip.effect.glider",
             ["rocket_glider"] = "ui.equip.effect.rocket_glider",
@@ -497,6 +501,11 @@ namespace BlocksBeyondTheStars.Client
                 parts.Add(L("ui.equip.effect.night_sight")); // #3339: the Ressaw lamp
             }
 
+            if (def.AquarisSuit)
+            {
+                parts.Add(L("ui.equip.effect.aquaris_suit")); // #4930
+            }
+
             if (def.Body != null)
             {
                 parts.Add(BodyEffects(def)); // #4535
@@ -554,7 +563,15 @@ namespace BlocksBeyondTheStars.Client
         private float AddSuitStatus(float y)
         {
             UiKit.AddText(_listContent, 8, y, 752, 32, SuitStatusLine(), 18, UiKit.TextCol, TextAnchor.MiddleLeft);
-            return y + 38f;
+            if (!Game.WearsAquarisSuit())
+            {
+                return y + 38f;
+            }
+
+            // #4930: the one thing the numbers do not show, only while all four pieces are worn.
+            var water = UiKit.AddText(_listContent, 8, y + 30f, 752, 26, L("ui.suit.status_aquaris"), 16, UiKit.CyanDim, TextAnchor.MiddleLeft);
+            UiKit.FitLabel(water, 11, 16);
+            return y + 64f;
         }
 
         /// <summary>The suit status line (armour · max. oxygen · insulation) — the Suit page's top line and the Inventory

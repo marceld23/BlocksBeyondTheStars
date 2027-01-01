@@ -22,12 +22,18 @@ public sealed partial class GameServer
         => StoryMachinesActive && _story is not null && _storyState.MachineKills < _story.KillContributionCap;
 
     /// <summary>The first stand-in that can be followed from here although it is done — called when no lead is open.</summary>
-    private static ResolvedStoryLead? ReturnedStandIn(StoryLeadCache cache)
+    private static ResolvedStoryLead? ReturnedStandIn(PlayerSession s, StoryLeadCache cache)
     {
         foreach (string kind in StoryLeadTypes.Fallbacks)
         {
             if (cache.Leads.Find(l => l.Kind == kind && l.Feasible) is { } lead)
             {
+                lead.Repeated = true;
+                if (lead.Settlement is not null && lead.ObjKey == NextGoalRules.SettlementKey)
+                {
+                    lead.ObjKey = NextGoalRules.Known(s, NextGoalRules.SettlementAgainKey, lead.ObjKey); // #4910: "another job?"
+                }
+
                 return lead;
             }
         }

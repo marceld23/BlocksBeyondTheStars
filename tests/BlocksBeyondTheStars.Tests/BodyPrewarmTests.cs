@@ -337,6 +337,64 @@ public sealed class BodyPrewarmTests : IDisposable
         Assert.Equal(1, SvGameServer.SharedPadResultHitsForTest(_content)); // the pads found, not a search of its own
     }
 
+    /// <summary>#4911: a thread below normal priority gets no time on a machine whose cores are all busy; the tick that waits for
+    /// its slice would stand still for seconds.</summary>
+    [Fact]
+    public void FinishNow_RaisesTheThreadItWaitsFor()
+    {
+        var (server, _) = Start(47893071, workers: 2);
+        var pilot = server.AddLocalPlayer("Pilot");
+        string body = Bodies(server)[0];
+        var system = server.BodyPrewarmForTest;
+        system.Wish(pilot.State.PlayerId, body);
+        var job = system.Ensure(body, waiting: false)!;
+        using var begun = new ManualResetEventSlim();
+        var (first, last) = (ThreadPriority.Highest, ThreadPriority.Highest);
+        job.BeforeSliceForTest = () =>
+        {
+            if (!begun.IsSet)
+            {
+                first = Thread.CurrentThread.Priority;
+                begun.Set();
+                SpinWait.SpinUntil(() => Thread.CurrentThread.Priority == ThreadPriority.Normal, TimeSpan.FromSeconds(20));
+                last = Thread.CurrentThread.Priority;
+            }
+        };
+        system.Tick(0.05);
+        Assert.True(begun.Wait(TimeSpan.FromSeconds(30)), "the thread did not begin");
+        system.FinishNow(body);
+        Assert.True(job.Done);
+        Assert.Equal((ThreadPriority.BelowNormal, ThreadPriority.Normal), (first, last));
+    }
+
+    /// <summary>#4911: a pilot who waits for the body waits for the thread, too — below normal only while it works ahead.</summary>
+    [Fact]
+    public void TheThread_RunsBelowNormal_OnlyWhileNobodyWaits()
+    {
+        var (server, _) = Start(47893072, workers: 2);
+        var pilot = server.AddLocalPlayer("Pilot");
+        string body = Bodies(server)[0];
+        var system = server.BodyPrewarmForTest;
+        system.Wish(pilot.State.PlayerId, body);
+        var job = system.Ensure(body, waiting: false)!;
+        int priority = -1;
+        job.BeforeSliceForTest = () =>
+        {
+            Volatile.Write(ref priority, (int)Thread.CurrentThread.Priority);
+            Thread.Sleep(5); // the body is not done before the test is
+        };
+        foreach (bool waits in new[] { false, true, false })
+        {
+            job.Waiting = waits;
+            system.Tick(0.05);
+            int expected = (int)(waits ? ThreadPriority.Normal : ThreadPriority.BelowNormal);
+            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref priority) == expected, TimeSpan.FromSeconds(30)), $"waited for: {waits}");
+            Assert.False(job.Done);
+        }
+
+        job.BeforeSliceForTest = null;
+    }
+
     [Fact]
     public void Stop_EndsTheThreadsJob()
     {

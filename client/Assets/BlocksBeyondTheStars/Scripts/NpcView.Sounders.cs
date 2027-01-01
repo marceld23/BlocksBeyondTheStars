@@ -80,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>A Sounder's bubble shows the hum, never the words (VEGA translates); everyone else's line is kept.</summary>
         private string HumBubbleFor(Npc n, string text)
         {
-            if (n.Hums == null || text.Length == 0)
+            if (n.Hums == null || n.Technician != null || text.Length == 0) // #4924: the Grand Technician's own words show
             {
                 return text;
             }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
 
 namespace BlocksBeyondTheStars.Client
@@ -12,6 +13,7 @@ namespace BlocksBeyondTheStars.Client
     /// the shared policy so every caller behaves identically:
     /// - a bar shows while the entity is "in combat" (took damage in the last few seconds) or is the
     ///   current crosshair/fire target — never permanently, so herds don't become a wall of gauges;
+    /// - with a rifle in hand its target's bar shows as far as the rifle reaches (#4920);
     /// - the fill lerps toward the replicated value (snapshots arrive at 0.15–0.5 s cadence);
     /// - colour ramps green→amber→red with remaining health (companions read friendly cyan instead);
     /// - a hull drop attributable to the local player's latest shot flashes the HUD hit marker (#693).
@@ -70,6 +72,18 @@ namespace BlocksBeyondTheStars.Client
                 ? Mathf.MoveTowards(s, target, Time.deltaTime * LerpPerSecond)
                 : target;
             _shownFrac[id] = shown;
+
+            if (aimed || game.LastShotTargetId == id)
+            {
+                // #4920: a rifle reaches past the distance where the bars fade; its target's bar stays until there.
+                string held = game.ItemInSlot(game.SelectedHotbarSlot);
+                float reach = RifleRules.BarReach(string.IsNullOrEmpty(held) ? null : game.Content?.GetItem(held), held);
+                if (reach > fadeEnd)
+                {
+                    fadeStart = Mathf.Max(fadeStart, reach - RifleRules.BarBeyond);
+                    fadeEnd = reach;
+                }
+            }
 
             var col = friendly ? UiKit.Cyan : Ramp(shown);
             ScreenLabelLayer.Instance.WorldBar(cam, anchor, shown, col, 46f, fadeStart, fadeEnd, occlude ? game : null);

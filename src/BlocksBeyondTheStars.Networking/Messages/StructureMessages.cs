@@ -130,6 +130,13 @@ public sealed class SpaceShipDesign
 
     /// <summary>How many parts the design has; 0 or 1 = the whole design (see <see cref="Serial"/>).</summary>
     public int PartCount { get; set; }
+
+    /// <summary>#4922: a rock as its recipe (<c>RockRecipe</c>) instead of its blocks: the cell arrays are empty,
+    /// <see cref="Block"/> holds the numeric ids of <c>RockShape.Palette</c> and <see cref="RockGone"/> the blocks mined out
+    /// (<c>RockShape.PackGone</c>). Sent only to a client with <see cref="ClientFeatures.Rocks1"/>, whose
+    /// <c>NetworkClient</c> builds the cells before anyone sees the design. Contractless-additive.</summary>
+    public string? Rock { get; set; }
+    public string? RockGone { get; set; }
 }
 
 /// <summary>Server → client: a player's ship parked on the current world as a placed voxel OBJECT
@@ -238,6 +245,13 @@ public sealed class StructureBlockChanged
     public int Tint { get; set; }
     public int Glow { get; set; }
     public int Shape { get; set; }
+
+    /// <summary>#4921: further cells that became the same as this one — the crater one shot bit into a rock. Parallel arrays,
+    /// normally null. Sent only to a client with <see cref="ClientFeatures.Rocks1"/>; <c>NetworkClient</c> hands the cells on one
+    /// by one. Contractless-additive.</summary>
+    public int[]? MoreX { get; set; }
+    public int[]? MoreY { get; set; }
+    public int[]? MoreZ { get; set; }
 }
 
 /// <summary>Server → client: mining progress on one cell of a voxel structure (#685) — the structure-space

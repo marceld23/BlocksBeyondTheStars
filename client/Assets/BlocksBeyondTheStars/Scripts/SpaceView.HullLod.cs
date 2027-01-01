@@ -133,9 +133,15 @@ namespace BlocksBeyondTheStars.Client
             vs.LodMesh = SpaceLook.Fine
                 ? HullSkinLight.Build(vs.LodData, vs.Id, LitHullPalette(vs.LodData), LightOnHull(vs.Pos))
                 : HullLodMesh(vs.LodData, vs.Id, lit ? StarLight.OnHulls(toStar) : Vector3.zero);
+            AddSkinObject(vs, new Vector3(vs.LodData.MinX, vs.LodData.MinY, vs.LodData.MinZ) - vs.Centre);
+        }
+
+        /// <summary>The object that draws a skin's mesh (<c>VoxStruct.LodMesh</c>).</summary>
+        private void AddSkinObject(VoxStruct vs, Vector3 at)
+        {
             vs.Lod = new GameObject("HullSkin");
             vs.Lod.transform.SetParent(vs.Root.transform, false);
-            vs.Lod.transform.localPosition = new Vector3(vs.LodData.MinX, vs.LodData.MinY, vs.LodData.MinZ) - vs.Centre;
+            vs.Lod.transform.localPosition = at;
             vs.Lod.AddComponent<MeshFilter>().sharedMesh = vs.LodMesh;
             var renderer = vs.Lod.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = HullLodMaterial();
@@ -245,6 +251,9 @@ namespace BlocksBeyondTheStars.Client
         /// normal). With <paramref name="toStar"/> the shade is the star's own light — neither the hull nor its star moves — and
         /// the blocks' colours lie closer together; without it (the plain tiers) every side has its fixed shade.</summary>
         private Mesh HullLodMesh(HullSilhouette lod, string id, Vector3 toStar)
+            => SkinMesh(lod, id, toStar, toStar.sqrMagnitude > 1e-6f ? LitHullPalette(lod) : HullLodPalette(lod.Model));
+
+        private static Mesh SkinMesh(HullSilhouette lod, string id, Vector3 toStar, Color[] palette)
         {
             var geo = lod.Mesh;
             int n = geo.VertexCount;
@@ -253,7 +262,6 @@ namespace BlocksBeyondTheStars.Client
             var colors = new Color32[n];
             var size = new Vector3(lod.Model.Width, lod.Model.Height, lod.Model.Length) * lod.Step;
             bool lit = toStar.sqrMagnitude > 1e-6f;
-            var palette = lit ? LitHullPalette(lod) : HullLodPalette(lod.Model);
 
             for (int i = 0; i < n; i++)
             {

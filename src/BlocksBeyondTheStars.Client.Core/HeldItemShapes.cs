@@ -103,6 +103,11 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Rgb Metal = new Rgb(0.55f, 0.58f, 0.64f);
         private static readonly Rgb Dark = new Rgb(0.20f, 0.22f, 0.26f);
 
+        /// <summary>The most parts drawn of a player's own look (#4912): every cell of its grid, so nothing of it is ever left
+        /// out. What is stored and sent is held to <c>ToolLook.MaxParts</c> long before; only the editor's preview of a look that
+        /// is over the budget comes near this.</summary>
+        public const int LookParts = BlocksBeyondTheStars.Shared.State.ToolLook.VoxelCount;
+
         /// <summary>The kind name (<c>HeldItem.Kind</c>) of a gadget (#2837).</summary>
         public const string GadgetKind = "Gadget";
 
@@ -119,9 +124,11 @@ namespace BlocksBeyondTheStars.Client
         /// model is used. <paramref name="tint"/> is the kind's colour, which a part asks for with <c>"tint"</c>.
         /// A gadget's kind model is the compact emitter every gadget showed before #2837 gave each its own model.
         /// Every part that does not name its form gets one by <see cref="HeldPartForms.Automatic"/> —
-        /// a player's own look names <c>box</c> on every part (<c>ToolLook.ToParts</c>), so it keeps its boxes.
+        /// a player's own look names <c>box</c> on every part (<c>ToolLook.ToParts</c>), so it keeps its boxes. It also has more
+        /// of them than an official model: the caller says so with <paramref name="maxParts"/> (<see cref="LookParts"/>).
         /// </summary>
-        public static List<Part>? Parts(string kind, Rgb tint, IReadOnlyList<HeldModelPart>? model = null)
+        public static List<Part>? Parts(string kind, Rgb tint, IReadOnlyList<HeldModelPart>? model = null,
+            int maxParts = HeldModelPart.MaxParts)
         {
             if (!IsShapedKind(kind))
             {
@@ -129,7 +136,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var decided = new List<bool>();
-            var own = FromModel(model, tint, decided);
+            var own = FromModel(model, tint, decided, maxParts);
             if (own.Count > 0)
             {
                 return HeldPartForms.Automatic(kind, own, decided);
@@ -237,7 +244,7 @@ namespace BlocksBeyondTheStars.Client
         internal static List<Part>? OwnParts(string kind, Rgb tint, IReadOnlyList<HeldModelPart>? model)
         {
             var decided = new List<bool>();
-            var own = FromModel(model, tint, decided);
+            var own = FromModel(model, tint, decided, HeldModelPart.MaxParts);
             return own.Count > 0 ? HeldPartForms.Automatic(kind, own, decided) : null;
         }
 
@@ -247,10 +254,10 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="HeldModelPart.MaxParts"/> — a model from a content pack or another player is not trusted. A part that
         /// names its form (<see cref="HeldModelPart.F"/>) gets it (<see cref="HeldPartForms.TryExplicit"/>); every other part
         /// is a box here — <see cref="Parts"/> runs the automatic rule over those.</summary>
-        public static List<Part> FromModel(IReadOnlyList<HeldModelPart>? model, Rgb tint) => FromModel(model, tint, null);
+        public static List<Part> FromModel(IReadOnlyList<HeldModelPart>? model, Rgb tint) => FromModel(model, tint, null, HeldModelPart.MaxParts);
 
         // As above; per kept part, whether it named a form the client knows (into decided, when given).
-        private static List<Part> FromModel(IReadOnlyList<HeldModelPart>? model, Rgb tint, List<bool>? decided)
+        private static List<Part> FromModel(IReadOnlyList<HeldModelPart>? model, Rgb tint, List<bool>? decided, int maxParts)
         {
             var parts = new List<Part>();
             if (model == null)
@@ -260,7 +267,7 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var m in model)
             {
-                if (parts.Count >= HeldModelPart.MaxParts)
+                if (parts.Count >= maxParts)
                 {
                     break;
                 }

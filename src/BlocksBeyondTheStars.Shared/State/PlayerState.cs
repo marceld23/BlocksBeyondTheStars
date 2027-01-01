@@ -220,7 +220,9 @@ public sealed class PlayerState
     public float Exposure { get; set; }
 
     /// <summary>Which life support keeps this player breathing right now (#794): 0 none (own suit tank /
-    /// the world's own air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room). Runtime-only HUD
+    /// the world's own air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room), 4 factory hall, 5 sky city,
+    /// 6 the DISTRU suit's filter, 7 the bubble round the woken Grand Technician, 8 the same bubble once this player knows its
+    /// name (#4924). Runtime-only HUD
     /// signal (mirrored in the player-state update, computed by the oxygen tick); not persisted.</summary>
     public byte LifeSupportSource { get; set; }
 
@@ -349,6 +351,10 @@ public sealed class PlayerState
 
     /// <inheritdoc cref="TrainingIdleStep"/>
     public int TrainingIdleSeconds { get; set; }
+
+    /// <summary>#4909: the settlement the story's "help a settlement" points at, or null before one was named. Persisted
+    /// additively; an older build drops it on re-save, and the nearest one is named again.</summary>
+    public StorySettlement? StorySettlement { get; set; }
 
     /// <summary>#3904: the world (location id) of the rune gate this player crossed to the other side through; empty = no
     /// entry gate remembered (the player is on our side). Set at the crossing, cleared at the return. Persisted

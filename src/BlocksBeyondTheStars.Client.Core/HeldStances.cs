@@ -28,6 +28,11 @@ namespace BlocksBeyondTheStars.Client
         /// the player. Its item data says so (<see cref="ItemDefinition.HeldStance"/> <see cref="HeldStanceKeys.Bow"/>);
         /// it is drawn and let go (<see cref="BowPose"/>) instead of swung.</summary>
         Bow,
+
+        /// <summary>A rifle (#4920): a gun pointing ahead, held with both hands. Its item data says so
+        /// (<see cref="ItemDefinition.HeldStance"/> <see cref="HeldStanceKeys.Rifle"/>); <see cref="RiflePose"/> says where the
+        /// hands are.</summary>
+        Rifle,
     }
 
     /// <summary>
@@ -65,12 +70,13 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="HeldStanceKeys.Upright"/>: the swords stand up, the machete, the knife, the club and the spear keep
         /// the 34° of <see cref="HeldStance.Raised"/> (#4113 — the player was fine with those). Only a bow honours
         /// <see cref="HeldStanceKeys.Bow"/> (#4184): the wilderness hunter's bow names no stance and is carried level as
-        /// before.</summary>
+        /// before. Only a gun honours <see cref="HeldStanceKeys.Rifle"/> (#4920).</summary>
         public static HeldStance For(string? heldKind, string? itemStance) => heldKind switch
         {
             "Blade" => itemStance == HeldStanceKeys.Upright ? HeldStance.Upright : HeldStance.Raised,
             PickKind => HeldStance.Pick,
             HeldItemShapes.BowKind => itemStance == HeldStanceKeys.Bow ? HeldStance.Bow : HeldStance.Level,
+            "Gun" => itemStance == HeldStanceKeys.Rifle ? HeldStance.Rifle : HeldStance.Level,
             _ => HeldStance.Level,
         };
 
@@ -99,6 +105,7 @@ namespace BlocksBeyondTheStars.Client
             HeldStance.Upright => (-60f, -8f, -10f),
             HeldStance.Pick => (-55f, -70f, 0f),
             HeldStance.Bow => (-84f, 0f, 0f),
+            HeldStance.Rifle => (-2f, 2f, 0f), // #4920: nearly the pistol's, its long barrel a little further off the crosshair
             _ => (0f, 0f, 0f),
         };
 
@@ -108,6 +115,7 @@ namespace BlocksBeyondTheStars.Client
         {
             HeldStance.Raised or HeldStance.Upright => (0f, -0.05f, -0.03f),
             HeldStance.Pick => (0f, -0.06f, -0.04f),
+            HeldStance.Rifle => (-0.02f, -0.015f, -0.02f),
             _ => (0f, 0f, 0f),
         };
 

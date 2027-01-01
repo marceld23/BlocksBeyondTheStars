@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Localization;
 using TMPro;
 using UnityEngine;
@@ -24,7 +25,8 @@ namespace BlocksBeyondTheStars.Client
         private readonly GameBootstrap _game;
         private readonly TMP_Text _header, _title, _body;
         private readonly string _ok = "#" + ColorUtility.ToHtmlStringRGB(UiKit.Ok);
-        private (string Pin, bool Parts, int Knowledge, int Blueprints, Localizer Loc) _readFor;
+        private readonly System.Func<CraftingStation, bool> _stationInReach;
+        private (string Pin, bool Parts, int Knowledge, int Blueprints, int Stations, Localizer Loc) _readFor;
         private (GuidedPathState Path, NetItemStack[] Personal, NetItemStack[] Cargo, NetItemStack[] PathCargo, NetItemStack[] Worn, ICollection<string> Unlocked) _readFrom;
         private PinCard _card;
 
@@ -32,6 +34,7 @@ namespace BlocksBeyondTheStars.Client
         {
             Panel = panel;
             _game = game;
+            _stationInReach = s => !game.StationsKnown || s == CraftingStation.Hand || game.StationsAvailable.Contains(s.ToString().ToLowerInvariant());
             var root = panel.transform;
             _header = UiText.Add(root, 10, 6, BodyWidth, 18, string.Empty, 12, UiKit.CyanDim, TextAnchor.MiddleLeft, FontStyle.Bold);
             _title = UiText.Add(root, 10, 24, BodyWidth, 20, string.Empty, 14, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
@@ -74,13 +77,25 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The stations in reach as one number: the set is filled again in place, so its reference tells nothing.</summary>
+        private int StationsNow()
+        {
+            int sum = _game.StationsKnown ? 1 : 0;
+            foreach (string station in _game.StationsAvailable)
+            {
+                sum += station.GetHashCode();
+            }
+
+            return sum;
+        }
+
         /// <summary>Works the card out again when anything it is made of changed. The lists are replaced as a whole by the
         /// server's updates, so the references tell.</summary>
         private bool Read(ClientSettings settings, Localizer loc)
         {
             bool parts = settings != null && settings.VegaHints && settings.PathPartsOnHud;
             var unlocked = _game.UnlockedBlueprints;
-            var readFor = (settings?.PinnedRecipe, parts, _game.Knowledge, unlocked.Count, loc);
+            var readFor = (settings?.PinnedRecipe, parts, _game.Knowledge, unlocked.Count, StationsNow(), loc);
             var readFrom = (_game.GuidedPath, _game.Personal, _game.Cargo, _game.PathCargo, _game.Equipment, (ICollection<string>)unlocked);
             if (readFor.Equals(_readFor) && readFrom.Equals(_readFrom))
             {
@@ -90,9 +105,8 @@ namespace BlocksBeyondTheStars.Client
             _readFor = readFor;
             _readFrom = readFrom;
 
-            // Counting reads the content and the stack lists only; the answers the menu binds for the gate's other checks
-            // (the factory terminal, the stations) stay empty here.
-            var gate = new CraftGateInput(_game.Content, false, unlocked, _game.Personal, _game.Cargo, _game.Equipment, _game.Aboard, 0, 0, null, null);
+            // Counting reads the content, the stack lists and the stations in reach; the factory terminal stays empty here.
+            var gate = new CraftGateInput(_game.Content, false, unlocked, _game.Personal, _game.Cargo, _game.Equipment, _game.Aboard, 0, 0, null, _stationInReach);
             _card = PinTargets.Resolve(settings?.PinnedRecipe, _game.GuidedPath, parts, _game.Knowledge, gate, _game.PathCargo);
             return true;
         }

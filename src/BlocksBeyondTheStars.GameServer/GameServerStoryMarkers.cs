@@ -112,6 +112,7 @@ public sealed partial class GameServer
                 Story = true,
                 LabelKey = StepChipKey(viewer, step),
                 PackId = step.Pack.Id,
+                GoalLine = GoalLineOf(viewer, step),
             });
         }
 
@@ -130,10 +131,29 @@ public sealed partial class GameServer
                 LabelKey = lead.MarkerKey,
                 LabelArg = lead.MarkerArg,
                 PackId = _story?.Id ?? string.Empty,
+                GoalLine = GoalLineOf(viewer, null),
             });
         }
 
         AddNextGoalMarker(viewer, into); // #4839
+    }
+
+    /// <summary>#4909: whether the objective line the player was last sent is about a story marker
+    /// (<see cref="NetMarker.GoalLine"/>): about <paramref name="step"/>, or — without one — about the world story's lead.</summary>
+    private int GoalLineOf(PlayerSession s, CompiledStep? step)
+    {
+        if (!_vegaObjectiveSent.TryGetValue(s.ConnectionId, out var chip) || chip.Key.Length == 0)
+        {
+            return 0;
+        }
+
+        // The world story's line carries a mission's step only on the guided path.
+        bool story = chip.PackId.Length > 0 && chip.PackId == _story?.Id;
+        bool about = step is null
+            ? story
+            : (string.Equals(chip.PackId, step.Pack.Id, StringComparison.OrdinalIgnoreCase) && chip.StepId == step.Id)
+              || (story && step.Pack.IsStoryMissions && MissionChipStep(s) == step);
+        return about ? NetMarker.GoalLineOn : NetMarker.GoalLineBeside;
     }
 
     /// <summary>#2742: the id prefix of a chapter lead's marker on the wire (then the lead's identity).</summary>
@@ -156,7 +176,7 @@ public sealed partial class GameServer
     private string StoryMarkerSignature(PlayerSession s) => StepMarkerSignature(s) + NextGoalMarkerId(s);
 
     /// <summary>#2570: the story markers the player sees now as one comparable string (their progress keys, #2742: and their
-    /// chapter lead's); empty — and no allocation — without any.</summary>
+    /// chapter lead's, #4909: each with its place beside or on the objective line); empty — and no allocation — without any.</summary>
     private string StepMarkerSignature(PlayerSession s)
     {
         string loc = s.CurrentLocationId;
@@ -168,21 +188,21 @@ public sealed partial class GameServer
         bool lead = LiveLeadMarker(s, loc);
         if (s.Story.StepEscalation.Count == 0)
         {
-            return lead ? StoryLeadMarkerIdPrefix + s.Story.StoryLeads.MarkerFor : string.Empty;
+            return lead ? StoryLeadMarkerIdPrefix + s.Story.StoryLeads.MarkerFor + "#" + GoalLineOf(s, null) : string.Empty;
         }
 
         StringBuilder? sb = null;
         foreach (var kv in s.Story.StepEscalation)
         {
-            if (string.Equals(kv.Value.MarkerLocationId, loc, StringComparison.Ordinal) && LiveStoryMarkerStep(s, kv.Key, kv.Value) is not null)
+            if (string.Equals(kv.Value.MarkerLocationId, loc, StringComparison.Ordinal) && LiveStoryMarkerStep(s, kv.Key, kv.Value) is { } step)
             {
-                (sb ??= new StringBuilder()).Append(kv.Key).Append('|');
+                (sb ??= new StringBuilder()).Append(kv.Key).Append('#').Append(GoalLineOf(s, step)).Append('|');
             }
         }
 
         if (lead)
         {
-            (sb ??= new StringBuilder()).Append(StoryLeadMarkerIdPrefix).Append(s.Story.StoryLeads.MarkerFor);
+            (sb ??= new StringBuilder()).Append(StoryLeadMarkerIdPrefix).Append(s.Story.StoryLeads.MarkerFor).Append('#').Append(GoalLineOf(s, null));
         }
 
         return sb?.ToString() ?? string.Empty;

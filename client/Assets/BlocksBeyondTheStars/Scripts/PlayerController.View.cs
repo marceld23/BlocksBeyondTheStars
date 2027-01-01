@@ -190,6 +190,11 @@ namespace BlocksBeyondTheStars.Client
             _heldSlot = slot;
             _heldKey = key;
             _optic?.SetHeldItem(key); // swapping away from the binoculars can never strand a zoomed view
+            if (!sameItem)
+            {
+                _swings.Forget(); // #4920: a press for the old rifle does not fire the new item
+            }
+
             if (!sameItem || newLook)
             {
                 Game?.OnHeldItemChangedForSounders(key); // #3353: the Resonance Blaster in hand opens the melody bar — new sleeves do not

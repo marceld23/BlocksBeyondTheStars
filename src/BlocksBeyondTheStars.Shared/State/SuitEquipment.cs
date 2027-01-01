@@ -156,6 +156,11 @@ public static class SuitEquipment
     public static bool DistruSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
         => FullSuit(items, worn, static item => item.DistruSuit);
 
+    /// <summary>#4930: whether the worn gear is the full Aquaris armour — a flagged piece in each of the head, chest, legs and
+    /// feet slots. Three pieces are ordinary armour; what the whole set does in water is in <see cref="AquarisSuitRules"/>.</summary>
+    public static bool AquarisSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+        => FullSuit(items, worn, static item => item.AquarisSuit);
+
     /// <summary>Whether a piece that belongs to the set is worn in each of the head, chest, legs and feet slots.</summary>
     private static bool FullSuit(IEnumerable<ItemDefinition> items, Func<string, bool> worn, Func<ItemDefinition, bool> ofTheSet)
     {
@@ -179,10 +184,15 @@ public static class SuitEquipment
     /// <summary>#3339: the plain suit lamp — the lamp VEGA names when it is dark and the player has none.</summary>
     public const string SuitLampKey = "suit_lamp";
 
-    /// <summary>#3339: whether a piece is a lamp the lamp key switches — the plain suit lamp, or a lamp that keeps the night
-    /// sight running while it shines (<see cref="ItemDefinition.NightSight"/>, the Ressaw lamp). Server and client ask this
-    /// one question, so the key, the beam and the night sight never disagree about which pieces are lamps.</summary>
-    public static bool IsLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
+    /// <summary>#3339: whether a piece is a lamp the lamp key switches — the plain suit lamp, a lamp that keeps the night
+    /// sight running while it shines (<see cref="ItemDefinition.NightSight"/>, the Ressaw lamp), or the floating light stones
+    /// (<see cref="ItemDefinition.LightStones"/>, #4928). Server and client ask this one question, so they never disagree about
+    /// which pieces the key switches. Which of them throws a beam: <see cref="IsBeamLamp"/>.</summary>
+    public static bool IsLamp(ItemDefinition? def) => def != null && (IsBeamLamp(def) || def.LightStones);
+
+    /// <summary>#4928: whether a lamp shines as a beam from the helmet. The light stones light all around instead. Worn together
+    /// with a beam lamp they stay dark: the beam wins.</summary>
+    public static bool IsBeamLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
 
     /// <summary>#4917: whether a worn piece has a rocket (<see cref="ItemDefinition.Thrust"/>). Takes the keys of the worn
     /// slots and looks at nothing else, so it may be asked every frame.</summary>

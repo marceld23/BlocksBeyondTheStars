@@ -15,21 +15,33 @@ public sealed class LookModelsWiringTests
         => File.ReadAllText(Path.Combine(ClientTestPaths.RepoRoot(), "client", "Assets", "BlocksBeyondTheStars", folder, file));
 
     [Fact]
-    public void AHeldModel_IsOneMeshPerMaterial_AndADrillIsShortOnSlowDevices()
+    public void AHeldModel_IsOneMeshPerMaterial_AndADrillIsWholeOnEveryDevice()
     {
         string item = Read("Scripts", "HeldItem.cs");
-        Assert.Contains("shaped = HeldItemMerge.ForTier(kind, look != null && look.Count > 0, shaped);", item);
-        Assert.Contains("HeldItemMerge.Build(holder.transform, kind, shaped);", item);
+        Assert.Contains("HeldItemMerge.Build(holder.transform, kind, shaped, own ? HeldOwnLook.Mark(holder, kind, rgb, official) : null);", item);
         Assert.Contains("HeldItemMerge.Release();", item);
 
         string merge = Read("Scripts", "HeldItemMerge.cs");
-        Assert.Contains("HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium", merge);
-        Assert.Contains("kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes) : null", merge); // the bit stays apart
+        Assert.DoesNotContain("DesktopClass", merge); // #4914: no preset and no platform shortens a model
+        Assert.DoesNotContain("QualityPreset", merge);
+        Assert.Contains("kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes, standard) : null", merge); // the bit stays apart
+    }
+
+    /// <summary>A change of the preset still builds the item in hand again where the suit hand round it looks different.</summary>
+    [Fact]
+    public void AChangeOfThePreset_BuildsTheHeldItemAgain_WhenTheHandChanges()
+    {
+        string graphics = Read("Scripts", "UiSettings.Graphics.cs");
+        int before = graphics.IndexOf("bool dressed = HeldHandLook.On;", StringComparison.Ordinal);
+        int apply = graphics.IndexOf("S.Apply();", before, StringComparison.Ordinal);
+        int after = graphics.IndexOf("HeldHandLook.On != dressed", StringComparison.Ordinal);
+        Assert.True(before >= 0 && apply > before && after > apply);
+        Assert.Contains("game.HeldItemDirty = true;", graphics[after..]);
     }
 
     [Fact]
     public void OnlyADrill_RestsHigherInTheHand()
-        => Assert.Contains("shift.Y + (kind == HeldItem.Kind.Drill ? DrillLift : 0f)", Read("Scripts", "Viewmodel.Stance.cs"));
+        => Assert.Contains("_hands.Take(kind, itemStance, lift: kind == HeldItem.Kind.Drill ? DrillLift : 0f);", Read("Scripts", "Viewmodel.Stance.cs"));
 
     /// <summary>An animal's base light, and the coat's share of the shade: measured against the plain light of the same sky in
     /// the body's and in the fur's shader alike, never less than it.</summary>

@@ -532,7 +532,7 @@ namespace BlocksBeyondTheStars.Client
                     string kind = nb?.Kind ?? string.Empty;
                     if (kind == "Wreck" || kind == "AsteroidField")
                     {
-                        label = $"{b.Name} · {L("ui.map.kind_" + kind.ToLowerInvariant())}";
+                        label = $"{b.Name} · {L("ui.map.kind_" + BodyKindWord.Of(nb).ToLowerInvariant())}";
                     }
 
                     Label(_chart, p + new Vector2(0f, -size * 0.5f - 12f), label);

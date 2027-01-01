@@ -32,6 +32,19 @@ public sealed class StoryMarkerTextTests
         Assert.False(StoryMarkerText.IsStory(null));
     }
 
+    /// <summary>#4909: the compass shows the target of the objective line, the map all of them. An older server does not say
+    /// which one that is, and then every story marker counts, as before.</summary>
+    [Fact]
+    public void TheCompass_ShowsTheGoalsMarker_NotTheOneOfAMissionBesideIt()
+    {
+        Assert.True(StoryMarkerText.FollowsGoal(new NetMarker { Story = true, GoalLine = NetMarker.GoalLineOn }));
+        Assert.True(StoryMarkerText.FollowsGoal(new NetMarker { Story = true })); // an older server
+        Assert.False(StoryMarkerText.FollowsGoal(new NetMarker { Story = true, GoalLine = NetMarker.GoalLineBeside }));
+        Assert.False(StoryMarkerText.FollowsGoal(new NetMarker { Ping = true }));
+        Assert.False(StoryMarkerText.FollowsGoal(null));
+        Assert.Contains("StoryMarkerText.FollowsGoal(", NextGoalClientTests.Script("HudUi.Compass.cs"));
+    }
+
     [Fact]
     public void TheLabel_IsTheStepsObjective_ResolvedWithItsStory()
     {

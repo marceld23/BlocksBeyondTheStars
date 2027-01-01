@@ -102,7 +102,7 @@ public sealed partial class GameServer
 
         if (QuestObjective(s) is { } quest)
         {
-            yield return PackChip(quest, tutorialActive);
+            yield return PackChipWithNeeds(s, PackChip(quest, tutorialActive)); // #4908
         }
 
         if (kept)
@@ -149,6 +149,11 @@ public sealed partial class GameServer
             state.HoldTold = true;
             state.Hold = DumpInventory(ship.Cargo);
         }
+
+        state.StationsTold = true; // #4908
+        state.Stations = GatedStations
+            .Where(x => StationBlockFor(x) is { } block && CounterOf(s.State, AchievementCounters.Craft(block)) > 0)
+            .Select(static x => x.ToString().ToLowerInvariant()).ToArray();
     }
 
     /// <summary>A theme opens with a project that is behind the player, or with a section they reached — also when a reopened order

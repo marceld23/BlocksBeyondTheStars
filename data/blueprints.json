@@ -365,6 +365,11 @@
     "category": "Weapon", "prerequisites": [ "guardian_sword" ], "knowledgeCost": 80,
     "unlockCost": [ { "item": "data_fragment", "count": 3 }, { "item": "guardian_plate", "count": 4 }, { "item": "titanium_plate", "count": 2 } ]
   },
+  {
+    "key": "guardian_rifle", "nameKey": "blueprint.guardian_rifle.name", "descriptionKey": "blueprint.guardian_rifle.desc",
+    "category": "Weapon", "prerequisites": [ "guardian_sword", "rifle_frame" ], "knowledgeCost": 120,
+    "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "guardian_plate", "count": 4 }, { "item": "titanium_plate", "count": 4 } ]
+  },
   // #4504: the Guardian speeder. Never researched or bought: only the plan found in an old SPS garage teaches it
   // ("teachesBlueprint" on guardian_speeder_plan), so it stays hidden until the player knows it (Creative's unlock-all
   // still grants it).
@@ -373,6 +378,50 @@
     "category": "Tools", "prerequisites": [], "knowledgeCost": 120,
     "unlockCost": [ { "item": "data_fragment", "count": 5 }, { "item": "guardian_plate", "count": 8 } ],
     "hiddenUntil": "blueprint:guardian_speeder"
+  },
+  // #4928/#4929/#4930: the Aquaris gear. Never researched: the light stones are a present, the others are bought from the
+  // technician himself. Each stays hidden until the player knows it (Creative's unlock-all still grants it).
+  {
+    "key": "aquaris_light", "nameKey": "blueprint.aquaris_light.name", "descriptionKey": "blueprint.aquaris_light.desc",
+    "category": "Suit", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 1 } ],
+    "hiddenUntil": "blueprint:aquaris_light"
+  },
+  {
+    "key": "aquaris_ring", "nameKey": "blueprint.aquaris_ring.name", "descriptionKey": "blueprint.aquaris_ring.desc",
+    "category": "Weapon", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 } ],
+    "hiddenUntil": "blueprint:aquaris_ring"
+  },
+  {
+    "key": "aquaris_triangle", "nameKey": "blueprint.aquaris_triangle.name", "descriptionKey": "blueprint.aquaris_triangle.desc",
+    "category": "Weapon", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 } ],
+    "hiddenUntil": "blueprint:aquaris_triangle"
+  },
+  {
+    "key": "aquaris_drill", "nameKey": "blueprint.aquaris_drill.name", "descriptionKey": "blueprint.aquaris_drill.desc",
+    "category": "Tools", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 3 } ],
+    "hiddenUntil": "blueprint:aquaris_drill"
+  },
+  {
+    "key": "aquaris_pump", "nameKey": "blueprint.aquaris_pump.name", "descriptionKey": "blueprint.aquaris_pump.desc",
+    "category": "Tools", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 2 } ],
+    "hiddenUntil": "blueprint:aquaris_pump"
+  },
+  {
+    "key": "aquaris_scanner", "nameKey": "blueprint.aquaris_scanner.name", "descriptionKey": "blueprint.aquaris_scanner.desc",
+    "category": "Tools", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 2 } ],
+    "hiddenUntil": "blueprint:aquaris_scanner"
+  },
+  {
+    "key": "aquaris_armor", "nameKey": "blueprint.aquaris_armor.name", "descriptionKey": "blueprint.aquaris_armor.desc",
+    "category": "Suit", "prerequisites": [], "knowledgeCost": 10,
+    "unlockCost": [ { "item": "data_fragment", "count": 4 } ],
+    "hiddenUntil": "blueprint:aquaris_armor"
   },
   {
     "key": "guardian_drill", "nameKey": "blueprint.guardian_drill.name", "descriptionKey": "blueprint.guardian_drill.desc",
@@ -518,6 +567,12 @@
     "key": "atom_blaster", "nameKey": "blueprint.atom_blaster.name", "descriptionKey": "blueprint.atom_blaster.desc",
     "category": "Weapon", "prerequisites": [ "laser_pistol" ], "knowledgeCost": 100,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "titanium_plate", "count": 6 }, { "item": "cable", "count": 6 } ]
+  },
+  // #4920: opens the rifle frame and, with it, the gauss rifle. The other rifles come with their pistol's blueprint.
+  {
+    "key": "rifle_frame", "nameKey": "blueprint.rifle_frame.name", "descriptionKey": "blueprint.rifle_frame.desc",
+    "category": "Weapon", "prerequisites": [ "gauss_pistol" ], "knowledgeCost": 30,
+    "unlockCost": [ { "item": "data_fragment", "count": 2 }, { "item": "titanium_plate", "count": 3 }, { "item": "cable", "count": 2 } ]
   },
   {
     "key": "shock_gloves", "nameKey": "blueprint.shock_gloves.name", "descriptionKey": "blueprint.shock_gloves.desc",

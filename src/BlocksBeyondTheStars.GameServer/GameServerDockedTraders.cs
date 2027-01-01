@@ -64,7 +64,7 @@ public sealed partial class GameServer
 
     /// <summary>The merchant leaves: the station's record goes (the pass aboard takes the pilot away), everybody aboard is
     /// told, and the ship heads for the system's edge.</summary>
-    private void CastOffTrader(NpcTrader t)
+    private void CastOffTrader(SpaceInstance instance, NpcTrader t)
     {
         if (_visitingTraders.TryGetValue(t.DestStationId, out var vt) && vt.TraderId == t.Id)
         {
@@ -72,7 +72,7 @@ public sealed partial class GameServer
             AnnounceAboardStation(t.DestStationId, "trader_left", t.Name);
         }
 
-        SetExitTarget(t);
+        SetExitTarget(instance, t);
         FaceTarget(t);
         t.Phase = NpcTraderPhase.Departing;
     }

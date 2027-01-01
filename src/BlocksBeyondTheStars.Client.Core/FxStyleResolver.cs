@@ -190,6 +190,18 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The sound of an energy arrow leaving the bow (#4185) — the player's own shot and another player's.</summary>
         public const string EnergyArrowShotCue = "energy_bow_shot";
 
+        /// <summary>The sound of a gun's or a bow's shot in <paramref name="style"/>, null for everything that is not shot. A rifle
+        /// (#4920) plays its pistol's, a little deeper.</summary>
+        public static string? ShotCue(string style) => style switch
+        {
+            FxStyles.Slug => "weapon_scrap",
+            FxStyles.Rail => "weapon_gauss",
+            FxStyles.Laser => "weapon_laser",
+            FxStyles.Plasma => "weapon_plasma",
+            FxStyles.EnergyArrow => EnergyArrowShotCue,
+            _ => null,
+        };
+
         /// <summary>Styles that fly a visible projectile from muzzle to impact (use <see cref="ResolvedFx.Speed"/>).</summary>
         public static bool IsTravelling(string style)
             => style is FxStyles.Slug or FxStyles.Plasma or FxStyles.EnergyArrow or FxStyles.PlasmaBolt or FxStyles.TwinPulse;

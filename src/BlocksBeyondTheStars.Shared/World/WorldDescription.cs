@@ -150,6 +150,9 @@ public sealed class WorldDescription
     public int MoonsPerPlanetMin { get; set; }
     public int MoonsPerPlanetMax { get; set; } = 3;
 
+    /// <summary>How many rocks the asteroid field of a star system has (#4922, <c>AsteroidFieldRules.RocksFor</c>); Off = no
+    /// fields. Every rolled system has one, so an older world gains its fields too: no body moves, and only the rocks somebody
+    /// mined are saved. An admin can change it in the running world.</summary>
     public Frequency AsteroidFields { get; set; } = Frequency.Normal;
     public Frequency SpaceStations { get; set; } = Frequency.Rare;
     public Frequency Wrecks { get; set; } = Frequency.Normal;

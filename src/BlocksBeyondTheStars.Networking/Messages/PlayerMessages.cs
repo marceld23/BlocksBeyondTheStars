@@ -182,7 +182,8 @@ public sealed class PlayerStateUpdate
     public bool Uneasy { get; set; }
 
     /// <summary>Which life support keeps this player breathing (#794): 0 none (own tank / the world's own
-    /// air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room). Lets the HUD name the source —
+    /// air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room), 4 factory hall, 5 sky city, 6 the DISTRU suit's filter,
+    /// 7 the bubble round the woken Grand Technician, 8 the same once the player knows its name (#4924). Lets the HUD name the source —
     /// the client cannot mirror the sealed-room fill locally. New field on an existing contractless
     /// MessagePack message: an older client simply ignores it, an older server leaves it 0.</summary>
     public byte LifeSupportSource { get; set; }

@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 using BlocksBeyondTheStars.Shared.Primitives;
@@ -114,9 +115,9 @@ public sealed partial class GameServer
         // #2376: a gadget that acts at the aim point acts only within the player's reach. The client aims the 8 m block
         // ray from the camera (or, aimed at nothing, a point 5 m ahead), so a target farther off can only come from a
         // modified client — which used to pump oil out of a far pocket or blast another player's ground. Same bound and
-        // slack as mining (WithinReach). The rope gun and the remote control check their own ranges.
+        // slack as mining (WithinReach). #4928: the pump stones draw from farther away. The rope gun and the remote control check their own ranges.
         if (ActsAtTarget(intent.GadgetKey)
-            && !WithinReach(p, target.ToBlock()))
+            && !WithinReach(p, target.ToBlock(), MiningRules.PumpReach(item.Tool)))
         {
             Reject(session, "gadget", "@out_of_reach");
             return;
@@ -139,7 +140,8 @@ public sealed partial class GameServer
                 UseTerrainBlaster(session, target);
                 cooldown = BlasterCooldown;
                 break;
-            case "fluid_pump":
+            case MiningRules.FluidPump:
+            case MiningRules.PumpStones: // #4928
                 if (!UseFluidPump(session, target))
                 {
                     return; // a miss (no liquid, or a protected cell) costs neither energy nor cooldown
@@ -264,7 +266,8 @@ public sealed partial class GameServer
     /// their own ranges.</summary>
     private static bool ActsAtTarget(string gadgetKey) => gadgetKey switch
     {
-        "stasis_projector" or "terrain_blaster" or "fluid_pump" or "creature_translator" => true,
+        "stasis_projector" or "terrain_blaster" or "creature_translator" => true,
+        _ when MiningRules.IsFluidPump(gadgetKey) => true,
         BlocksBeyondTheStars.Shared.Bio.BioItems.Sampler => true,
         RailRules.LinkerItemKey or RailRules.CabItemKey => true,
         "wagon_seats" or "wagon_sleeper" or "wagon_bar" => true,
