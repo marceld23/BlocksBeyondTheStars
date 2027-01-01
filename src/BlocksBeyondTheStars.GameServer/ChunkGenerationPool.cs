@@ -23,6 +23,9 @@ namespace BlocksBeyondTheStars.GameServer;
 /// <item><see cref="Prefetch"/> queues chunks a stamper will write behind both (#3985: a rail section), kept until a worker
 /// takes them; the stamper adopts each with <see cref="TryAdopt"/> and writes only once all are resident.</item>
 /// </list>
+/// #4911: a worker makes a chunk the tick waits for at NORMAL priority and everything else below it. Below normal throughout,
+/// a small machine whose other threads keep all cores busy (the client draws and meshes beside this server) gave the workers
+/// no time, and the tick stood still for seconds waiting for them.
 /// Every worker owns its own <see cref="WorldGenerator"/> (a sibling of the server's): no mutable generator state is
 /// shared between threads, and the generator's static caches are lock-guarded. The repository is never touched off
 /// the tick thread — persisted edits are applied when a chunk is adopted (<see cref="ServerWorld.AdoptGenerated"/>).
@@ -34,6 +37,10 @@ internal sealed class ChunkGenerationPool : IDisposable
 
     /// <summary>How long the tick waits for a worker's share of a batch before generating it itself.</summary>
     private const int WorkerStallMs = 10_000;
+
+    /// <summary>#4911: after this long a wait the tick raises every busy worker, not only those that make its own chunks: the
+    /// generators share a few caches, and a worker held below normal may be filling the one the awaited worker needs.</summary>
+    private const int RaiseAllAfterMs = 250;
 
     /// <summary>Upper bound of speculative jobs queued at once, per worker.</summary>
     private const int SpeculativePerWorker = 6;
@@ -64,6 +71,8 @@ internal sealed class ChunkGenerationPool : IDisposable
         public ChunkData? Chunk;
         public Exception? Error;
         public long ReadyAtPass;
+        public int Awaited;    // 1 once the tick waits for this chunk (#4911); the worker reads it without the lock
+        public Thread? Worker; // the worker that makes it now
     }
 
     /// <summary>All a worker thread may reach: the two queues and the generator template — never the pool (#3799).
@@ -79,6 +88,9 @@ internal sealed class ChunkGenerationPool : IDisposable
         public readonly LinkedList<Job> Speculative = new();
         public readonly LinkedList<Job> Background = new();
         public readonly WorldGenerator Template;
+
+        /// <summary>Test seam (#4911): runs on the worker right before it makes a chunk.</summary>
+        public Action<ChunkCoord>? BeforeJobForTest;
 
         /// <summary>The streaming pass the pool is in (guarded by <see cref="Lock"/>); stamps a finished job.</summary>
         public long Pass;
@@ -120,10 +132,13 @@ internal sealed class ChunkGenerationPool : IDisposable
                 job = list.First!.Value;
                 list.RemoveFirst();
                 job.Claimed = true;
+                job.Worker = Thread.CurrentThread;
             }
 
             try
             {
+                StepAside(job);
+                BeforeJobForTest?.Invoke(job.Coord);
                 if (!generator.SharesGlobalSettingsWith(Template))
                 {
                     generator = Template.CreateSibling(); // a setter ran on the server's generator after start
@@ -137,14 +152,44 @@ internal sealed class ChunkGenerationPool : IDisposable
                 job.Error = e;
             }
 
+            Thread.CurrentThread.Priority = ThreadPriority.Normal; // #4911: never hold the lock the tick needs from below
             lock (Lock)
             {
+                job.Worker = null;
                 job.Done = true;
                 job.ReadyAtPass = Pass;
                 Monitor.PulseAll(Lock);
             }
 
             return true;
+        }
+
+        /// <summary>#4911: work ahead runs below the tick thread and a client on the same machine; a chunk the tick waits for
+        /// does not. The order matters: <see cref="Raise"/> marks the job before it raises the thread, so a wait that begins
+        /// between the two lines here is seen by the second.</summary>
+        private static void StepAside(Job job)
+        {
+            if (Volatile.Read(ref job.Awaited) != 0)
+            {
+                return;
+            }
+
+            Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+            if (Interlocked.CompareExchange(ref job.Awaited, 0, 0) != 0)
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.Normal;
+            }
+        }
+
+        /// <summary>#4911: the tick waits for <paramref name="job"/> from now on; the worker that makes it comes up to normal
+        /// priority. Call with <see cref="Lock"/> held.</summary>
+        public static void Raise(Job job)
+        {
+            Interlocked.Exchange(ref job.Awaited, 1);
+            if (job.Worker is { } worker)
+            {
+                worker.Priority = ThreadPriority.Normal;
+            }
         }
 
         public void Stop()
@@ -197,6 +242,12 @@ internal sealed class ChunkGenerationPool : IDisposable
     /// <summary>The worker threads (tests, #3799).</summary>
     internal Thread[] ThreadsForTest => _threads.ToArray();
 
+    /// <summary>Runs on a worker right before it makes a chunk (tests, #4911).</summary>
+    internal Action<ChunkCoord>? BeforeJobForTest
+    {
+        set => _crew.BeforeJobForTest = value;
+    }
+
     private ChunkGenerationPool(WorldGenerator template, int workers)
     {
         _crew = new Crew(template);
@@ -225,8 +276,7 @@ internal sealed class ChunkGenerationPool : IDisposable
                 var thread = new Thread(pool._crew.Run) // the crew, not the pool: see Crew
                 {
                     IsBackground = true,
-                    Name = $"chunk-gen-{i}",
-                    Priority = ThreadPriority.BelowNormal, // the tick thread (and a client on the same machine) come first
+                    Name = $"chunk-gen-{i}", // its priority follows the job it makes (Crew.StepAside)
                 };
                 thread.Start();
                 pool._threads.Add(thread);
@@ -298,11 +348,13 @@ internal sealed class ChunkGenerationPool : IDisposable
                         _priority.AddFirst(job);
                     }
 
+                    Crew.Raise(job); // #4911: begun as work ahead, needed now
                     (waiting ??= new List<Job>()).Add(job);
                     continue;
                 }
 
                 var fresh = NewJob(world, coord, Lane.Priority);
+                Crew.Raise(fresh);
                 _jobs[(world, coord)] = fresh;
                 _priority.AddLast(fresh);
                 (waiting ??= new List<Job>()).Add(fresh);
@@ -353,25 +405,7 @@ internal sealed class ChunkGenerationPool : IDisposable
                 continue;
             }
 
-            bool timedOut = false;
-            lock (_lock)
-            {
-                var started = System.Diagnostics.Stopwatch.StartNew();
-                while (!job.Done && !_crew.Stopped)
-                {
-                    if (started.ElapsedMilliseconds > WorkerStallMs)
-                    {
-                        timedOut = true; // a worker that never answers must not hang the tick — generate it here
-                        break;
-                    }
-
-                    Monitor.Wait(_lock, 250);
-                }
-
-                _jobs.Remove((job.World, job.Coord));
-            }
-
-            if (timedOut)
+            if (!AwaitWorker(job))
             {
                 job.World.GetOrLoadChunk(job.Coord);
                 GeneratedInline++;
@@ -379,6 +413,41 @@ internal sealed class ChunkGenerationPool : IDisposable
             }
 
             Adopt(job);
+        }
+    }
+
+    /// <summary>Waits until a worker has finished <paramref name="job"/>; false when none answered in time — a worker that never
+    /// answers must not hang the tick, which then makes the chunk itself.</summary>
+    private bool AwaitWorker(Job job)
+    {
+        lock (_lock)
+        {
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            bool answered = true;
+            while (!job.Done && !_crew.Stopped)
+            {
+                if (started.ElapsedMilliseconds > WorkerStallMs)
+                {
+                    answered = false;
+                    break;
+                }
+
+                if (started.ElapsedMilliseconds > RaiseAllAfterMs)
+                {
+                    foreach (var other in _jobs.Values)
+                    {
+                        if (other.Worker != null)
+                        {
+                            Crew.Raise(other);
+                        }
+                    }
+                }
+
+                Monitor.Wait(_lock, RaiseAllAfterMs);
+            }
+
+            _jobs.Remove((job.World, job.Coord));
+            return answered;
         }
     }
 
