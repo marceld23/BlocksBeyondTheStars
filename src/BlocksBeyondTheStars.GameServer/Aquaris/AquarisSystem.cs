@@ -245,6 +245,20 @@ internal sealed partial class AquarisSystem
             watch.Figures.Clear();
             _host.Npcs.RemoveAll(IsTechnician);
             _host.BroadcastNpcs();
+            SendMarks();
+        }
+    }
+
+    /// <summary>The map marks of the active world, to everybody there who may have one of it (<see cref="AppendPoi"/>) — or to all
+    /// of them.</summary>
+    private void SendMarks(bool toAll = false)
+    {
+        foreach (var s in _host.JoinedInActiveWorld())
+        {
+            if (toAll || s.State.Milestones.Contains(MetMilestone) || _host.ToldTheWay(s))
+            {
+                _host.SendPlanetPois(s);
+            }
         }
     }
 
@@ -352,13 +366,7 @@ internal sealed partial class AquarisSystem
         _host.Npcs.RemoveAll(IsTechnician);
         watch.Figures.Clear();
         EnsureFigure(watch, record);
-        foreach (var s in _host.JoinedInActiveWorld())
-        {
-            if (s.State.Milestones.Contains(MetMilestone))
-            {
-                _host.SendPlanetPois(s);
-            }
-        }
+        SendMarks();
     }
 
     /// <summary>The player knows it now: it goes on their map.</summary>
