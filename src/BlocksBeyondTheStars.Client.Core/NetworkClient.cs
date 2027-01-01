@@ -486,6 +486,14 @@ namespace BlocksBeyondTheStars.Client
             set => SetFeature(ClientFeatures.Path1, value);
         }
 
+        /// <summary>#4907 to #4910: whether this client announces <c>goals2</c> — it has the later texts of the objective line.
+        /// Set by the Unity client before the join.</summary>
+        public bool ShowsGoalSteps
+        {
+            get => HasFeature(ClientFeatures.Goals2);
+            set => SetFeature(ClientFeatures.Goals2, value);
+        }
+
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;
 
         private void SetFeature(string word, bool on)

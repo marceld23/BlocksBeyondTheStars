@@ -95,7 +95,7 @@ components, a category sidebar and blueprint state.
 - **Aboard, the module comes first (#2585).** Aboard a ship the server counts only a fitted **module** for a station
   (`StationAvailable`; a station block built into a ship is decoration, #2248). So aboard (`AboardShipNow`) the reason
   line, the gate-row hint and the recipe page's "Station:" line name the module and the **Ship** tab
-  (`ui.craft.need_module_aboard`, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
+  (`ui.craft.need_module_aboard` — since #4908 it also says that the block works on a world —, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
   station no module provides (the algae tank; the campfire until #4343, see the stove below) reads "only on a world" (`ui.craft.need_world_only` /
   `hint_world_only`), "no station in reach" names the workshop module instead of a workbench
   (`ui.craft.hint_hand_only_aboard`), and **Craft one →** is not offered aboard for either kind — that offer is how a

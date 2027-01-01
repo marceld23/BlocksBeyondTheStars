@@ -28,6 +28,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Whether a marker is VEGA's story help marker (an older server never sets the flag).</summary>
         public static bool IsStory(NetMarker? marker) => marker is { Story: true };
 
+        /// <summary>#4909: whether the compass shows a marker: the target of the objective line. A marker of a story step that
+        /// runs beside the line stays on the planet map only. An older server does not say; then every story marker counts.</summary>
+        public static bool FollowsGoal(NetMarker? marker) => IsStory(marker) && marker!.GoalLine != NetMarker.GoalLineBeside;
+
         /// <summary>The story marker's label: the step's objective text — <paramref name="storyText"/> resolves a story key of
         /// a pack (key, pack id), the way the objective chip does — with its <c>{0}</c> filled from
         /// <see cref="NetMarker.LabelArg"/> (#2742: a chapter lead names its body), else the localized "Goal".</summary>

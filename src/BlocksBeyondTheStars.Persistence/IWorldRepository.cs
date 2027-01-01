@@ -281,6 +281,9 @@ public sealed class StoredStoryState
     /// <summary>Pity budget (#1109): bodies stamped in a row without a surface fragment. Absent → 0.</summary>
     public int BodiesWithoutFragment { get; set; }
 
+    /// <summary>#4907: the worlds that were given a fragment and keep it. Absent in older blobs → empty.</summary>
+    public List<string> FragmentWorlds { get; set; } = new();
+
     /// <summary>The posts of the core's guard that were beaten (#4375). Absent in older blobs → empty.</summary>
     public List<string> CoreGuardsDefeated { get; set; } = new();
 

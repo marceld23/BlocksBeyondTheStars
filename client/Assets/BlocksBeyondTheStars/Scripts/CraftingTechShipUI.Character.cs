@@ -796,7 +796,7 @@ namespace BlocksBeyondTheStars.Client
             s.Save();
         }
 
-        private GameObject _storySwitchDialog; // #2506: the "change the main story?" confirm, one at a time
+        private GameObject _storySwitchDialog; // #2506: the "change the main story?" confirm (#4909: or the Journal's skip question), one at a time
 
         /// <summary>#2506: the "Main story" row's −/+ — switching a story on goes straight to the server; leaving a running
         /// story asks first (<see cref="ShowStorySwitchDialog"/>). The server checks the admin role and keeps every story's

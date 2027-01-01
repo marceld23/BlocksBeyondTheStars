@@ -193,6 +193,7 @@ public sealed partial class GameServer
         _storyState.FoundFragmentKeys = new HashSet<string>(stored.FoundFragmentKeys ?? new List<string>(), StringComparer.Ordinal);
         _storyState.MilestoneKeys = new HashSet<string>(stored.MilestoneKeys ?? new List<string>(), StringComparer.Ordinal);
         _storyState.BodiesWithoutFragment = stored.BodiesWithoutFragment;
+        _storyState.FragmentWorlds = new HashSet<string>(stored.FragmentWorlds ?? new List<string>(), StringComparer.Ordinal); // #4907
         _storyState.CoreGuardsDefeated = new HashSet<string>(stored.CoreGuardsDefeated ?? new List<string>(), StringComparer.Ordinal); // #4375
     }
 
@@ -224,6 +225,7 @@ public sealed partial class GameServer
             FoundFragmentKeys = _storyState.FoundFragmentKeys.ToList(),
             MilestoneKeys = _storyState.MilestoneKeys.ToList(),
             BodiesWithoutFragment = _storyState.BodiesWithoutFragment,
+            FragmentWorlds = _storyState.FragmentWorlds.ToList(),
             CoreGuardsDefeated = _storyState.CoreGuardsDefeated.ToList(),
             Begun = _storyState.Begun,
             HalfKill = _storyState.HalfKill,
@@ -306,6 +308,7 @@ public sealed partial class GameServer
             return;
         }
 
+        var crew = StoryCrewChapters();
         foreach (var beat in StoryEngine.AdvanceBeats(_story, _storyState, StoryScale, passGate ? null : StoryWaitsBefore)) // #2475: the one scale wrapper
         {
             RevealBeatToAll(beat);
@@ -315,6 +318,10 @@ public sealed partial class GameServer
 
         PersistStoryState();
         BroadcastStoryState();
+        if (!passGate)
+        {
+            TellCrewMovedOn(crew); // #4909
+        }
     }
 
     private string BeatMilestoneKey(StoryBeat beat) => StoryPackKeys.Beat(_storyState.StoryId, beat.Index);
@@ -842,6 +849,7 @@ public sealed partial class GameServer
         _storyState.FoundFragmentKeys.Clear();
         _storyState.MilestoneKeys.Clear(); // a new pack starts its once-per-save firsts fresh
         _storyState.BodiesWithoutFragment = 0;
+        _storyState.FragmentWorlds.Clear();
         _storyState.CoreGuardsDefeated.Clear(); // #4375: a new run of the story finds the core guarded again
         ResetFinaleRuntime();
     }

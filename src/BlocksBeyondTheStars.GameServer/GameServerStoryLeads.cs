@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Geometry;
+using BlocksBeyondTheStars.Shared.State;
 using BlocksBeyondTheStars.Shared.Story;
 using BlocksBeyondTheStars.Shared.World;
 
@@ -49,6 +50,15 @@ internal sealed class ResolvedStoryLead
 
     public string ChipArg { get; set; } = string.Empty;
 
+    /// <summary>#4907/#4909: the text of this very goal, where the pack's general one says less; empty = the general one.</summary>
+    public string GoalKey { get; set; } = string.Empty;
+
+    /// <summary>#4909: the settlement it points at (also the fragment's lead on a world without one, #4907), or null.</summary>
+    public StorySettlement? Settlement { get; set; }
+
+    /// <summary>#4910: done before, and named again because nothing else of the chapter is open.</summary>
+    public bool Repeated { get; set; }
+
     /// <summary>The body or station it points at, or empty.</summary>
     public string TargetBodyId { get; set; } = string.Empty;
 
@@ -60,7 +70,8 @@ internal sealed class ResolvedStoryLead
 
     /// <summary>What the marker was raised for — a change raises it again.</summary>
     public string Identity => ChapterId + ":" + Number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + TargetBodyId
-        + (GroundTarget is { } g ? ":" + ((int)g.X).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + ((int)g.Z).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+        + (GroundTarget is { } g ? ":" + ((int)g.X).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + ((int)g.Z).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+        + (Repeated ? ":again" : string.Empty);
 }
 
 /// <summary>What a player's lead resolution depends on (#2475) — compared in O(1) at every chip read; the leads are resolved
@@ -110,6 +121,9 @@ internal sealed class StoryLeadCache
 
     /// <summary>Bumped by events the signature cannot see (a module fitted, a ship switched, a lead followed).</summary>
     public int Epoch { get; set; }
+
+    /// <summary>#4907: the world whose fragment the goal named last — the goal stays with it while it may still have one.</summary>
+    public string FragmentWorldId { get; set; } = string.Empty;
 
     /// <summary>The lead the last marker went up for (<see cref="ResolvedStoryLead.Identity"/>).</summary>
     public string MarkedFor { get; set; } = string.Empty;
@@ -300,6 +314,7 @@ public sealed partial class GameServer
             return;
         }
 
+        NoteStoryDeed(actor, _uptime); // #4909
         var cache = LeadsFor(actor);
         if (key is GameEventKeys.ModuleBuilt or GameEventKeys.ShipCommissioned)
         {
@@ -529,7 +544,7 @@ public sealed partial class GameServer
 
         if (cache.Current is null && !won)
         {
-            cache.Current = ReturnedStandIn(cache); // #4723: before a bare "explore"
+            cache.Current = ReturnedStandIn(s, cache); // #4723: before a bare "explore"
         }
 
         cache.UntoldJumpLead = NextUntoldJumpLead(s, cache);
@@ -562,14 +577,7 @@ public sealed partial class GameServer
         switch (kind)
         {
             case StoryLeadTypes.Fragment:
-                lead.Feasible = world is not null && world.NetFragments.Exists(FragmentUnread);
-                if (world is not null && lead.Feasible)
-                {
-                    lead.TargetBodyId = world.LocationId;
-                    lead.ChipArg = GalaxyBodyName(world.LocationId);
-                    hasPlace = lead.ChipArg.Length > 0;
-                }
-
+                hasPlace = ResolveFragment(s, lead, world); // #4907
                 break;
             case StoryLeadTypes.UniqueSite:
                 ResolveUniqueSite(s, lead, world);
@@ -583,12 +591,7 @@ public sealed partial class GameServer
 
                 break;
             case StoryLeadTypes.SettlementHelp:
-                if (world is not null && NearestSettlementCentre(s, world) is { } settlement)
-                {
-                    lead.Feasible = true;
-                    lead.GroundTarget = settlement;
-                }
-
+                ResolveSettlementHelp(s, lead, world); // #4909
                 break;
             case StoryLeadTypes.Machines:
                 lead.Feasible = StoryMachinesActive; // only where the rules field machines (N14)
@@ -636,7 +639,7 @@ public sealed partial class GameServer
                 break;
         }
 
-        lead.ObjKey = StoryLeads.ObjKey(data, hasPlace, needsJump);
+        lead.ObjKey = lead.GoalKey.Length > 0 && string.IsNullOrEmpty(data.ObjKey) ? lead.GoalKey : StoryLeads.ObjKey(data, hasPlace, needsJump);
         return lead;
     }
 
@@ -779,30 +782,6 @@ public sealed partial class GameServer
         return best;
     }
 
-    /// <summary>The centre of the nearest settlement with a mission board on the player's world, or null when it has none.</summary>
-    private static Vector3f? NearestSettlementCentre(PlayerSession s, LoadedWorld world)
-    {
-        Vector3f? best = null;
-        double bestSq = double.MaxValue;
-        foreach (var settlement in world.Settlements)
-        {
-            if (!HasMissionBoard(settlement))
-            {
-                continue; // #4723: the lead asks for a job from its board
-            }
-
-            var centre = new Vector3f((settlement.Min.X + settlement.Max.X) * 0.5f, settlement.GroundY + 1, (settlement.Min.Z + settlement.Max.Z) * 0.5f);
-            double d = WorldConstants.WrapDistanceSquared(centre, s.State.Position, world.World.Circumference);
-            if (d < bestSq)
-            {
-                bestSq = d;
-                best = centre;
-            }
-        }
-
-        return best;
-    }
-
     // ---------------------------------------------------------------------------------------------
     // The 1 Hz pass: evidence and markers.
     // ---------------------------------------------------------------------------------------------
@@ -817,6 +796,7 @@ public sealed partial class GameServer
             return;
         }
 
+        NoteStorySettlementEntered(s); // #4909
         var cache = LeadsFor(s);
         ResolvedStoryLead? due = null;
         foreach (var lead in cache.Leads)
@@ -865,7 +845,13 @@ public sealed partial class GameServer
             lead = step.IsLeadBridge && MissionLeadFor(s, step) is { Feasible: true } bridged ? bridged : null;
             identity = "mission:" + step.Id + (lead is null ? string.Empty : ":" + lead.Identity);
         }
+        else if (lead is { Repeated: true } && GoalOnTheLine(s) is { } job)
+        {
+            (lead, identity) = (null, "job:" + job.Id); // #4910: a job the player holds is on the line, and its own marker with it
+        }
 
+        KeepStorySettlement(s, lead); // #4909
+        TellFragmentWorld(s, lead); // #4907
         if (identity == cache.MarkedFor)
         {
             return;
