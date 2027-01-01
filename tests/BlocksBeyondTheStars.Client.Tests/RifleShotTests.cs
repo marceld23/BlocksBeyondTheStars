@@ -193,7 +193,7 @@ public sealed class RifleShotTests
         Assert.Contains("if (_swings.Due(Time.time) && WeaponSwingReady())", rifle);
         Assert.Contains("AttackNearestEnemy();", rifle);
         Assert.Contains("|| BinocularsRaised || _trainExitHoldsFire || _beamTrigger.Beaming || OverThere", rifle);
-        Assert.Contains("if (_beamFrame != Time.frameCount)", rifle); // a menu or a seat took the input
+        Assert.Contains("if (_beam.Frame != Time.frameCount)", rifle); // a menu or a seat took the input
         Assert.Contains("_swings.Forget(); // #4920", Script("PlayerController.View.cs"));
 
         // The remembered shot comes after the controls were read, so a press of this very frame counts first.
