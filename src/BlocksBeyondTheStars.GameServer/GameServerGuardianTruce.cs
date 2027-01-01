@@ -69,17 +69,17 @@ public sealed partial class GameServer : IGuardianTruceHost
     /// <summary>The flight's contacts as this receiver sees them: under the truce the patrols are not hostile — no hostile
     /// frame, radar mark, auto-target, fire bolts or combat music on that client — while the pilot beside them in an
     /// ordinary ship still sees them hostile. The wire shape is unchanged. <paramref name="entities"/> is
-    /// <c>instance.Entities</c> mapped one to one, in order.</summary>
-    private NetCombatEntity[] WithGuardianTruce(PlayerSession receiver, SpaceInstance instance, NetCombatEntity[] entities)
+    /// <paramref name="sent"/> mapped one to one, in order.</summary>
+    private NetCombatEntity[] WithGuardianTruce(PlayerSession receiver, List<CombatEntity> sent, NetCombatEntity[] entities)
     {
         if (!_guardianTruceSystem.Holds(receiver))
         {
             return entities;
         }
 
-        for (int i = 0; i < entities.Length && i < instance.Entities.Count; i++)
+        for (int i = 0; i < entities.Length && i < sent.Count; i++)
         {
-            if (instance.Entities[i].GuardianPatrol && entities[i].Id == instance.Entities[i].Id)
+            if (sent[i].GuardianPatrol && entities[i].Id == sent[i].Id)
             {
                 entities[i].Hostile = false;
             }

@@ -426,7 +426,7 @@ namespace BlocksBeyondTheStars.Client
             float s = Mathf.Max(1f, e.Scale);
             switch (e.Kind)
             {
-                case "Asteroid": return 4f * s;
+                case "Asteroid": return _view.RockRadius(e.Id, 4f * s); // #4921: a big rock by its blocks
                 case "Wreck": return 7f * s;
                 case "SpaceStation": return _view.GiantWreckRadius(e, 12f * s); // #3615: a giant wreck frames its hull
                 case "Wormhole": return 22f;

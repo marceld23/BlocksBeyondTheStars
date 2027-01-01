@@ -2975,7 +2975,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   | **Ion Pulse** | barely hurts, but the enemy **loses its shield and neither flies nor fires for 3.5 s** | 55 | Ship Cannon I + Crystal Conduit |
   | **Missile Launcher** | a **homing** missile at your **locked** target (**T**), wherever the nose points — 70 damage, 3 s reload, it needs a moment to arrive | 90 | Laser Cannon II + Radar Array |
   | **Point-Defence Turret** | fires **by itself** at the nearest enemy; it takes no slot in the systems bar | 40 | Shield Generator + Ship Cannon I |
-  | **Asteroid Breaker** | mining only | 40 | — |
+  | **Asteroid Breaker** | mining only — 90 damage per shot on a rock, one shot every 1.5 s | 40 | — |
 
   **Ship classes** — the ship pane shows each hull's boost, roll and weapon bonus:
 
@@ -3086,9 +3086,31 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
 - In worlds created with belts (the default for new worlds), a system's landable asteroids orbit
   together in **1–2 shared belts** — the flight chart (M) draws them as one translucent band with an
   "Asteroid belt" label instead of separate orbit rings.
-- Belts are the place to mine with the ship laser: **every asteroid body has a cluster of mineable
-  rocks floating around it**, and launching from an asteroid you landed on puts you inside a dense
-  local rock field (nine rocks instead of the usual three near planets).
+- Every asteroid body has a few small rocks floating around it. Launch from an asteroid you landed on, and nine of
+  them are close by (near a planet it is three).
+
+### Asteroid fields and mining in space
+- **Every star system you can discover has one asteroid field** (the home system of the Sun and the systems of the
+  story have none): about 90 rocks from small to house-sized, in a flat cloud around one of its asteroids — or beside
+  a planet, where a system has no asteroid. On the star map and the flight chart (**M**) only that asteroid is called
+  *Asteroid field*; every other one is just an *Asteroid*.
+- **Point the nose at the spot you want.** The laser bites a crater right where it hits. It reaches to the *surface*
+  of a rock, so you can keep your distance from a big one.
+- **Big rocks are worth it.** A rock takes longer the bigger its surface is: with the starter laser about 13 seconds
+  for a middle-sized one (11 blocks across) and about 25 seconds for the biggest in the field (15 blocks across). It
+  pays its ore in up to four parts while you shoot. The **Asteroid Breaker** needs less than half the time.
+- **What is inside?** Mostly plain stone. The ore runs through it in veins and sits in the core. Most rocks hold iron,
+  the metallic ones also **titanium** (in the core), a few hold carbon, crystal or ice. A whole field holds
+  60 titanium ore.
+- **On a spacewalk** you can mine the same rocks block by block. Laser and drill share one rock: what one has taken,
+  the other no longer finds.
+- **Ore from space counts** for missions and achievements like ore from the ground.
+- **A rock you mined stays mined** — for everyone in the system, and after a restart too. Two hours later it is whole
+  again, but never right in front of a ship.
+- Traders and patrols fly above the field. Around a space station of yours that stands in the field no rocks float.
+- The world option **Asteroid fields** says how many rocks a field has (off · very rare 30 · rare 60 · normal 90 ·
+  frequent 120): *Hand-designed structures…* when you create a world, the Character tab → world rules for the world
+  admin (it counts from the next flight on), or `--asteroid-fields` for a server.
 
 ### Peaceful NPC trader ships
 - Space and busy systems feel alive with **civilian trader traffic**: merchant ships **warp in** at the system
