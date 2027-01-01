@@ -59,6 +59,7 @@ namespace BlocksBeyondTheStars.Client
             // On foot.
             new Entry(InputAction.RotateShape, u => u.OnFoot && u.Player != null && u.Player.HeldRotatable),
             new Entry(InputAction.RequestTrade, u => u.OnFoot && u.Interactions != null && u.Interactions.CanRequestTrade), // #2725: docked too
+            new Entry(InputAction.RequestDock, u => u.OnFoot && u.Interactions != null && u.Interactions.CanGoOverOnFoot, "ui.visit.go_over"), // #4897
             new Entry(InputAction.RequestDock, u => u.OnFoot && u.Interactions != null && u.Interactions.CanRequestDock),
             new Entry(InputAction.Disembark, u => u.OnFoot && u.Interactions != null && u.Game.Visiting, "ui.visit.back"), // #2725: a guest's U goes home
             new Entry(InputAction.Disembark, u => u.OnFoot && u.Interactions != null && u.Interactions.CanDisembark),

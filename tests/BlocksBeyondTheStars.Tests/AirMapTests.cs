@@ -169,6 +169,28 @@ public sealed class AirMapTests : IDisposable
     }
 
     [Fact]
+    public void TheMissionBoard_ComesWithItsTown_AndNotBefore()
+    {
+        var board = new Vector3f(_town.X + 4, 64f, _town.Z - 7); // #4894
+        _server.AddSettlementMarkerForTest(TownName, "mission_board", board);
+        Fly(_ada, _town.X, _town.Z, 100f);
+        Assert.Empty(_server.MissionBoardsForTest(_ada)); // a question mark names no board
+
+        _transport.Sent.Clear();
+        Walk(_ada, _town.X + TownHalf + 10, _town.Z);
+
+        var mark = Assert.Single(_server.MissionBoardsForTest(_ada));
+        Assert.Equal(("mission_board", TownName, true), (mark.Type, mark.Name, mark.HasY));
+        Assert.Equal((board.X, board.Y, board.Z), (mark.X, mark.Y, mark.Z));
+        Assert.Single(_transport.To<PlanetPoiList>(_ada)[^1].Boards);
+        Assert.DoesNotContain(_server.PlanetPoisForTest(_ada.State.PlayerId), p => p.Type == "mission_board"); // an older client would draw it as a station
+        Assert.Empty(_server.MissionBoardsForTest(_bea));
+
+        _server.SetSettlementRuinedForTest(TownName, true);
+        Assert.Empty(_server.MissionBoardsForTest(_ada)); // nobody hands out jobs in a ruin
+    }
+
+    [Fact]
     public void APlaceWithoutAMarkOfItsOwn_IsNamedByItsKind_OnceOneHasBeenThere()
     {
         var tower = Column(_ada, -1400, 300);

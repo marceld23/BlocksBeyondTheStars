@@ -241,6 +241,9 @@ namespace BlocksBeyondTheStars.Client
         /// then no visit prompt shows (docking itself still works).</summary>
         public bool VisitsSupported => _space.VisitsSupported;
 
+        /// <summary>#4897: who is in docking range while we walk in our own floating ship, or null.</summary>
+        public ShipNeighbour ShipNeighbour => _space.Neighbour;
+
         /// <summary>#2725: the player whose ship interior we walk in as a guest (<c>WorldReset.ShipOwnerId</c>); empty in our
         /// own interior and on every other world. Set on every world reset.</summary>
         public string VisitingHost => _space.VisitingHost;
@@ -375,6 +378,7 @@ namespace BlocksBeyondTheStars.Client
                 LastMessage = m.Completed ? (Localizer?.Get("ui.trade.complete") ?? "Trade complete.") : ServerMessageText(m.Reason);
             };
             Network.DockRequested += m => { _space.OnDockRequested(m); LastMessage = (Localizer?.Get("ui.dock.requests_toast") ?? "{0} requests docking.").Replace("{0}", m.Requester); };
+            Network.ShipNeighbourReceived += m => _space.OnNeighbour(m); // #4897
             Network.DockStatusChanged += m =>
             {
                 _space.OnDockStatus(m);

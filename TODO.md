@@ -27,6 +27,18 @@ envelope at the WebSocket edge; deterministic seed world-gen; SQLite default per
 
 ---
 
+### 🧭 Clear next steps: mission boards, what a task needs, docking from inside (#4894, #4895, #4896, #4897) — ✅ 2027-01-01 (server + Networking + Client.Core + client + data + tools + tests + docs; texts in 14 languages; one additive message (405) and one additive field; no save, protocol or terrain generation bump)
+
+Three reports from one evening of two players: "I cannot accept the mission", "the story says build a titanium drill, but how?", "K does nothing".
+
+- ✅ **The mission boards are marked (#4894).** In and near a settlement the player knows, the compass leads to its nearest mission board, and the planet map shows the boards within 200 m. VEGA's
+  words about the titanium plates name the board now, in all 14 languages.
+- ✅ **The objective line names what comes first (#4895):** the blueprint to research, then the first material that is missing, then the task ([STORY_IMPLEMENTATION.md](docs/developer/STORY_IMPLEMENTATION.md), "What a step needs first").
+- ✅ **Docking from inside the own floating ship (#4897).** The server names the pilot beside the ship (`ShipNeighbour`), **K** docks and then goes over, the line at the bottom says which, and whoever asks hears that the
+  request went out ([MULTIWORLD_AND_SYSTEM_FLIGHT.md](docs/developer/MULTIWORLD_AND_SYSTEM_FLIGHT.md)). A bump report no longer lists players of another ship as standing nearby.
+- ✅ **Felix is in the credits (#4896),** in the game and in the README, for the report behind #4892.
+- ⬜ Nobody has looked at it in the running game yet.
+
 ### 🛸 The ships in the wrecks look like those that fly (#4890, #4891, #4892) — ✅ 2026-12-31 (PR #4893; server + WorldGeneration + Client.Core + client + data + tools + tests + docs; no new texts; additive marks in the save; no save, protocol or terrain generation bump)
 
 A player asked why the giant carrier wreck still holds "old ships". How it works: [GIANT_SHIPS.md](docs/developer/GIANT_SHIPS.md) §4.2, [LOOK.md](docs/developer/LOOK.md) §28.

@@ -17,7 +17,7 @@ namespace BlocksBeyondTheStars.Client
         /// marker separates from the terrain texture (#592). The icons are pure WHITE ink, so the tint
         /// renders exactly the marker colour (the old cyan-ink set multiplied red tints into grey).
         /// <paramref name="pinned"/>: its size on the map's border while the place is outside; 0 = not shown there.</summary>
-        private PlanetMapView.Mark Marker(float wx, float wz, float size, Color color, string glyph, string icon = null, float pinned = 0f)
+        private PlanetMapView.Mark Marker(float wx, float wz, float size, Color color, string glyph, string icon = null, float pinned = 0f, float upTo = 0f)
         {
             size *= MarkerScale;
 
@@ -40,6 +40,7 @@ namespace BlocksBeyondTheStars.Client
                 X = wx,
                 Z = wz,
                 PinnedScale = pinned * MarkerScale / size,
+                UpTo = upTo,
                 Graphic = MarkerFace(go.transform, size, color, glyph, icon),
             };
             _view.Add(mark);
@@ -78,7 +79,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Draws a small text label centred just below a marker's world position (beacon names).</summary>
-        private void MarkerLabel(float wx, float wz, string text, Color color)
+        private void MarkerLabel(float wx, float wz, string text, Color color, float upTo = 0f)
         {
             var go = new GameObject("MarkerLabel", typeof(RectTransform));
             go.transform.SetParent(_view.Marks, false);
@@ -95,7 +96,7 @@ namespace BlocksBeyondTheStars.Client
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            _view.Add(new PlanetMapView.Mark { Rt = rt, X = wx, Z = wz, Label = t });
+            _view.Add(new PlanetMapView.Mark { Rt = rt, X = wx, Z = wz, Label = t, UpTo = upTo });
         }
 
         /// <summary>Draws a landing-pad glyph (item 38). In view → at its true spot; out of view → pinned to the

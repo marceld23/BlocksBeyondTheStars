@@ -293,6 +293,7 @@ namespace BlocksBeyondTheStars.Client
             On<ObjectiveList>(map, (c, m) => c.ObjectiveListReceived?.Invoke(m));
             On<StoryPackStates>(map, (c, m) => c.StoryPackStatesReceived?.Invoke(m));
             On<GuidedPathState>(map, (c, m) => c.GuidedPathStateReceived?.Invoke(m));
+            On<ShipNeighbour>(map, (c, m) => c.ShipNeighbourReceived?.Invoke(m)); // #4897
             On<RelayNetworkState>(map, (c, m) => c.RelayNetworkReceived?.Invoke(m));
             On<NpcDialogState>(map, (c, m) => c.NpcDialogReceived?.Invoke(m));
             On<BanditDemand>(map, (c, m) => c.BanditDemandReceived?.Invoke(m));

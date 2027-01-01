@@ -449,6 +449,7 @@ public sealed class NetCodecTests
         [402] = typeof(WorldLoadProgress),       // … how far its world is
         [403] = typeof(EntryCoverClosedIntent),  // #4790: the clouds are closed, the world may change
         [404] = typeof(GuidedPathState),         // #4869: the guided path
+        [405] = typeof(ShipNeighbour),           // #4897: who is in docking range of the own floating ship
     };
 
     // ---- Extended tags (#1951) ----

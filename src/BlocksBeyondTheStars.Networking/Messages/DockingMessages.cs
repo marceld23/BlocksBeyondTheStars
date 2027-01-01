@@ -52,3 +52,31 @@ public sealed class DockStatus
     /// leaves it false, and the client then offers no visit.</summary>
     public bool CanVisit { get; set; }
 }
+
+/// <summary>
+/// Server → client (#4897, tag 405): who is in docking range while the player walks inside their own floating ship, where no
+/// flight view shows it. The docked partner, else the nearest pilot; empty when there is none or the player is somewhere
+/// else. Sent when it changes. The client offers the docking key and the way over with it; the server checks both again.
+/// </summary>
+public sealed class ShipNeighbour
+{
+    public string PlayerId { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>One of <see cref="NeighbourShips"/>.</summary>
+    public string Ship { get; set; } = string.Empty;
+}
+
+/// <summary>What the ship of a <see cref="ShipNeighbour"/> is doing.</summary>
+public static class NeighbourShips
+{
+    /// <summary>The pilot sits at the helm: nobody can come aboard, only ask.</summary>
+    public const string Flying = "flying";
+
+    /// <summary>It floats parked: a docked friend can go over.</summary>
+    public const string Parked = "parked";
+
+    /// <summary>One seat and an open cockpit (#4784): it has no room for a guest.</summary>
+    public const string OneSeat = "one_seat";
+}

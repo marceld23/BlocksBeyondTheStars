@@ -19,7 +19,7 @@ namespace BlocksBeyondTheStars.Tests;
 /// The docking visit (#2723): a docked guest walks over into the host's ship while both float in space — the guest's own
 /// ship stays parked where it floated, the guest looks only, and is sent home before the host's ship can move.
 /// </summary>
-public sealed class ShipVisitTests : IDisposable
+public sealed partial class ShipVisitTests : IDisposable
 {
     private readonly string _root;
     private readonly GameContent _content;

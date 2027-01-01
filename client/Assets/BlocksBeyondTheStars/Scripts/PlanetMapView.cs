@@ -61,6 +61,9 @@ namespace BlocksBeyondTheStars.Client
             /// <summary>Dims a mark on the border; null = it keeps its colour.</summary>
             public CanvasGroup Fade;
 
+            /// <summary>#4894: hidden once the map shows more blocks across than this; 0 = always there.</summary>
+            public float UpTo;
+
             /// <summary>Set for a name: names that would cover a later one are left out.</summary>
             public Text Label;
         }
@@ -331,7 +334,7 @@ namespace BlocksBeyondTheStars.Client
 
             bool inside = _view.ToView(mark.X, mark.Z, out float u, out float v);
             bool pinned = !inside && mark.PinnedScale > 0f && MapEdge.Pin(ref u, ref v);
-            bool shown = inside || pinned;
+            bool shown = (inside || pinned) && (mark.UpTo <= 0f || _view.BlocksAcross <= mark.UpTo);
             if (mark.Rt.gameObject.activeSelf != shown)
             {
                 mark.Rt.gameObject.SetActive(shown);

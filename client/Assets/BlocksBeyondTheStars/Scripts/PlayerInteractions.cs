@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System.Collections.Generic;
+using BlocksBeyondTheStars.Client.Core;
 using BlocksBeyondTheStars.Networking.Messages;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,7 +18,8 @@ namespace BlocksBeyondTheStars.Client
     /// existing intent; the server validates range, ownership and the atomic swap.
     /// #2724: in the flight view and on a spacewalk <b>K</b> docks with the nearest other pilot and <b>U</b> undocks
     /// (T is the target key there). #2725: as a guest in a docked friend's ship <b>U</b> goes back to the own ship, the
-    /// host's <b>U</b> sends the guest home (it undocks), and <b>T</b> trades while docked.
+    /// host's <b>U</b> sends the guest home (it undocks), and <b>T</b> trades while docked. #4897: inside the own floating ship
+    /// <b>K</b> docks with the ship beside it, and goes over once docked.
     /// </summary>
     public sealed partial class PlayerInteractions : MonoBehaviour
     {
@@ -38,6 +40,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 return;
             }
+
+            WatchVisit(); // #4897: PlayerInteractions.Neighbour.cs
 
             // Our windows are modal: while one is up, free the cursor and pause on-foot control.
             // Level-triggered on the server-driven state (a dock/trade request can arrive or resolve
@@ -118,6 +122,7 @@ namespace BlocksBeyondTheStars.Client
             string target = NearbyPlayer();
             if (string.IsNullOrEmpty(target))
             {
+                UseNeighbourKey(); // #4897: nobody beside us, but maybe a ship beside ours (PlayerInteractions.Neighbour.cs)
                 return;
             }
 
@@ -166,7 +171,8 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>True while a dock request could be sent right now: a player in reach, and we are neither docked nor
         /// aboard a station. Gates the context-actions entry (#1042/#1043).</summary>
         public bool CanRequestDock =>
-            Game != null && string.IsNullOrEmpty(Game.StationName) && !Game.Docked && !string.IsNullOrEmpty(NearbyPlayer());
+            Game != null && string.IsNullOrEmpty(Game.StationName) && !Game.Docked
+            && (!string.IsNullOrEmpty(NearbyPlayer()) || NeighbourPrompt == ShipNeighbourPrompt.Dock);
 
         /// <summary>True while <see cref="InputAction.Disembark"/> would do something on foot (docked, visiting a friend's
         /// ship, or aboard a station).</summary>
@@ -316,7 +322,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         // The hint's last inputs and text — rebuilt only when one of them changes (it runs every frame).
-        private enum HintKind { None, Station, Guest, Host, Docked, Near, FlightDocked, FlightDock }
+        private enum HintKind { None, Station, Guest, Host, Docked, Near, FlightDocked, FlightDock, GoOver, AskOver }
         private HintKind _hintKind;
         private string _hintName;
         private bool _hintKeys, _hintTrade;
@@ -373,11 +379,21 @@ namespace BlocksBeyondTheStars.Client
                         : HintKind.Docked;
                     name = Game.Dock.Partner;
                     tradeToo = !string.IsNullOrEmpty(near);
+                    if (kind == HintKind.Docked && string.IsNullOrEmpty(near) && CanGoOverOnFoot) // #4897: how to get over there
+                    {
+                        kind = NeighbourPrompt == ShipNeighbourPrompt.GoOver ? HintKind.GoOver : HintKind.AskOver;
+                        name = Game.ShipNeighbour.Name;
+                    }
                 }
                 else if (!string.IsNullOrEmpty(near))
                 {
                     kind = HintKind.Near;
                     name = near;
+                }
+                else if (NeighbourPrompt == ShipNeighbourPrompt.Dock)
+                {
+                    kind = HintKind.FlightDock; // #4897: the same line as at the helm
+                    name = Game.ShipNeighbour.Name;
                 }
             }
 
@@ -408,6 +424,7 @@ namespace BlocksBeyondTheStars.Client
                 HintKind.Host => Expand(keys ? "ui.visit.host_hint" : "ui.visit.host_hint_actions").Replace("{name}", name),
                 HintKind.Docked or HintKind.FlightDocked =>
                     $"{loc.Get("ui.dock.docked")} {name} · {Expand(keys ? "ui.dock.undock_hint" : "ui.dock.undock_hint_actions")}",
+                HintKind.GoOver or HintKind.AskOver => GoOverHint(loc, kind == HintKind.AskOver, keys, name),
                 HintKind.FlightDock => $"{Expand(keys ? "ui.dock.dock_hint" : "ui.dock.dock_hint_actions")} {name}",
                 _ => $"{Expand(keys ? "ui.interact.trade_dock" : "ui.interact.trade_dock_actions")} {name}",
             };

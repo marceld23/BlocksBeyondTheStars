@@ -294,7 +294,7 @@ Last updated: 2026-12-30.
 | **E** | Use a nearby ship/station tile (cockpit, workshop, **cargo — opens the cargo hold page**, medbay, …); **at a vendor: trade or talk** (a small question — **E** again trades, *Talk* opens the conversation); **board your hover speeder**; **beam** from a teleporter pad you're standing on; **open the crate screen** of a storage crate you're aiming at — its contents above, your backpack below, click to move (see §5 → Storage crates); **open or close a wooden or hinged door** — the one you're looking at, else the nearest (sliding and energy doors open by themselves; see §5 → Crafting → Doors); **talk to the person you're looking at**; **aim at a mission board** to open its jobs (Tab → Missions). **What you aim at comes first**: a person, a board, a crate, a bed or a chair under the crosshair wins over a door, a ship station or somebody merely standing nearby — and the prompt at the bottom of the screen always names exactly what **E** will do |
 | **X** | Pack up (stow) a nearby deployed hover speeder or boat back into its item; at your own landed ship's **cockpit / console**: **recall** every speeder / boat you left out on this world straight into your inventory (parked beside the ship, with a marker, only when no slot is free; see §5 → Hover speeder) |
 | **T** | Send a trade request to a nearby player — also while your ships are docked (a visiting friend stands right beside you) |
-| **K** | Send a dock request to a nearby player (at the helm and on a spacewalk too — see §3) |
+| **K** | Send a dock request to a nearby player (at the helm, on a spacewalk and inside your own floating ship too — see §3). Docked, inside your own ship: **go over** to your friend's ship |
 | **U** | Undock from a player / leave a boarded space station. As a **guest** in a docked friend's ship: **back to my ship** (the hint reads "Visiting Lena's ship · U: back to my ship"). As the **host** while a friend visits: **send the guest home** (it undocks; the hint reads "Tom is visiting · U: send home") |
 | **O** | Aboard your own (or any player-built) station: toggle **zero-g construction mode** for yourself — the suit floats over the decks (Jump rises, Crouch sinks) so you can extend the hull without walking; press again to walk. Not saved; off whenever you board |
 | **V** | Toggle first / third-person camera — where the third-person camera sits is a setting (*Third-person view*, see below) |
@@ -1332,6 +1332,7 @@ round.
     all of it, also for the next time you play.
   - A **question mark** is a building you have only seen from the air: *"Unknown place – go there on foot"*. Once you have been there it
     has its name.
+  - The **mission boards** of the settlements you know are marked with a board, up to 200 m around you (#4894).
   - **Towns, factories, vaults and train stations you have not been to are not on the map**, not on the compass, not in the thermal
     view and not on the boards of a station — also those you once saw there without a visit. Go there once and they are back. Two
     exceptions: a **guide tower** whose light burns shows everybody the towns of its world, and the places of the Sounders are
@@ -1359,7 +1360,8 @@ round.
   while you fly, and nothing else is a rocket (#4667). When your ship stands farther off than the planet map shows, a
   smaller rocket on the map's border shows the way. On a spacewalk the middle of the radar is you, an arrowhead. Beacons and saved markers show as smaller blips, a landed trader ship as golden **scales**, and a
   goal VEGA marked for you (see *Help when stuck* under the basic training) as a **violet flag** with its own caption
-  ("Goal 85 m"). Turn
+  ("Goal 85 m"). In and near a settlement you know, a small **board** leads to its nearest **mission board** ("Mission Board
+  33 m"; the caption gives way to a waypoint of yours) (#4894). Turn
   until the arrow points to the top of the dial and walk; VEGA reminds you of this once you are a long way from
   the hull.
 - **VEGA panel** — the ship AI speaks through a typewriter speech panel. Your current goal stays on the **objective
@@ -3288,11 +3290,12 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
 - **Player docking**: press **K** near another player to request docking; **U** to undock. Docking is
   modal and gated by server rules + a `docking_module`. **K** and **U** work at the helm and on a spacewalk
   too: **K** asks the nearest other pilot within 64 m (never an NPC trader), and while docked the flight view
-  reads "Docked with Lena · U: undock". **Trading (T)** works while docked as well.
+  reads "Docked with Lena · U: undock". Also while you walk about **inside your own floating ship** (#4897): the line at the
+  bottom names the pilot beside you. A short message tells you that your request went out; then your friend has to accept it. **Trading (T)** works while docked as well.
 - **Visiting a friend's ship**: docked in space, you can **go over** into your friend's ship while it floats
   parked — your friend walks inside it or is out on a spacewalk — within 64 m: **E** at the helm ("E: go over
-  to Lena's ship"), or **E** on a spacewalk ("E: board Lena's ship"). While your friend sits at the helm the
-  line reads "Lena is flying", and **E** asks them to step inside (they get a message). Aboard you are a
+  to Lena's ship"), **E** on a spacewalk ("E: board Lena's ship"), or **K** inside your own ship (#4897). While your friend sits at the helm the
+  line reads "Lena is flying", and the same key asks them to step inside (they get a message). Aboard you are a
   **guest**: the hint reads "Visiting Lena's ship · U: back to my ship"; the host's cockpit, console, cargo
   hold and medbay are just furniture for you (no prompts — they belong to your friend's ship), your own repair
   panel waits until you are back, and the Map tab's top button reads **Back to my ship** instead of taking the
@@ -4739,7 +4742,7 @@ worlds created with a game version that has generation 43 have them; an older wo
 ### Missions & bounties
 - **Mission boards** stand in settlements and aboard space stations — and wherever you build one: **in your base**
   (a resident runs it as your quartermaster) and **in your own ship** (it works by itself; see §5 → Ship, modules,
-  building). **Aim at a board and press E** to open its jobs (Tab → Missions); vendors and board givers hand out
+  building). The compass and the planet map show the boards around you (#4894). **Aim at a board and press E** to open its jobs (Tab → Missions); vendors and board givers hand out
   gather/delivery jobs. Accepted missions are tracked in the **Tab → Missions** tab; report back to the
   giver for the reward. A short message names the mission and says what happened — **accepted**, **complete**
   (only when you really hand it in) or **posted** (your own mission) — in your language. Crystal Net jobs name
@@ -5256,6 +5259,9 @@ called **stories**:
   shows what you can really do in this world. When the things for a mission lie in your ship's hold, it tells you to take them
   along: a mission board takes only what you carry. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
   visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
+- **It names what comes first (#4895).** When a task asks you to make or build something you cannot make yet, the line says so:
+  "Research the blueprint: Titanium Drill", then the first material that is missing with *have / need*, and the task itself as soon as
+  everything is there. It does this for VEGA's story, the side stories and VEGA's projects, with and without the guided path.
 - **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
   the Journal writes it behind the course (*now — needs: Workshop and titanium*).
 - **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a

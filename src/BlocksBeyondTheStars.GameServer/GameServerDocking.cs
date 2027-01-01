@@ -114,6 +114,10 @@ public sealed partial class GameServer
         // RequestRequired (the target confirms manually) until a friends system exists.
         _pendingDock[fromId] = toId;
         Send(toSession, new DockRequestNotice { Requester = fromId });
+        if (fromSession != null) // #4897: a key that shows nothing reads as a key that does not work (as with trading, #981)
+        {
+            Send(fromSession, new ServerMessage { Text = "@srv.dock.request_sent:" + toSession.State.Name });
+        }
     }
 
     /// <summary>

@@ -288,7 +288,7 @@ internal static class NextGoalRules
             m.Need > 1 ? m.Have : 0, m.Need > 1 ? m.Need : 0);
     }
 
-    private static string Pack(string first, string second) => first + LineText.ArgSeparator + second;
+    internal static string Pack(string first, string second) => first + LineText.ArgSeparator + second;
 
     /// <summary>The goal to show: the one on the line as long as it is still possible and nothing more important has waited out
     /// its hold (<see cref="HoldSeconds"/>), else the first of the list. The waiting training does not wait.</summary>
