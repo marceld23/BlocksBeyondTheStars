@@ -340,10 +340,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Ray-marches one structure's voxel grid from the suit's eye (a design-space DDA mirroring the
         /// on-foot AimBlock). Returns the hit cell, the empty cell before it, and the hit distance. #2607: the ray also
         /// stops on <paramref name="doors"/> (the cells the structure's built doors fill — air in the grid), so a door hung
-        /// in space can be aimed at and picked up again with the mining button.</summary>
+        /// in space can be aimed at and picked up again with the mining button. <paramref name="reach"/> = how far the ray runs.</summary>
         private bool RayMarchCells(Transform t, Dictionary<Vector3i, BlockId> cells, Vector3 centre,
             Vector3 rootOrigin, Vector3 rootDir, out Vector3Int hitCell, out Vector3Int placeCell, out float dist,
-            HashSet<Vector3i> doors = null)
+            HashSet<Vector3i> doors = null, float reach = EvaReach)
         {
             hitCell = default; placeCell = default; dist = 0f;
             Vector3 o = ToDesign(t, centre, rootOrigin);
@@ -360,7 +360,7 @@ namespace BlocksBeyondTheStars.Client
             float tMaxZ = float.IsInfinity(invz) ? float.PositiveInfinity : (dir.z > 0 ? (z + 1 - o.z) : (o.z - z)) * invz;
 
             float tt = 0f;
-            for (int i = 0; i < 80 && tt <= EvaReach; i++)
+            for (int i = 0; i < 80 && tt <= reach; i++)
             {
                 var cell = new Vector3i(x, y, z);
                 if (cells.ContainsKey(cell) || (doors != null && doors.Contains(cell)))
@@ -381,7 +381,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Aims at the nearest voxel structure (ship or asteroid) the suit is looking at.</summary>
-        private bool AimVoxel(out string structId, out Vector3Int hitCell, out Vector3Int placeCell)
+        private bool AimVoxel(out string structId, out Vector3Int hitCell, out Vector3Int placeCell, float reach = EvaReach)
         {
             structId = null; hitCell = default; placeCell = default;
             if (_root == null)
@@ -395,7 +395,7 @@ namespace BlocksBeyondTheStars.Client
             Vector3Int bestHit = default, bestPlace = default;
 
             if (_shipCells != null && _ship != null && _shipCells.Count > 0
-                && RayMarchCells(_ship.transform, _shipCells, _shipCentre, _evaPos, rootDir, out var sh, out var sp, out var sd, _shipDoorCells)
+                && RayMarchCells(_ship.transform, _shipCells, _shipCentre, _evaPos, rootDir, out var sh, out var sp, out var sd, _shipDoorCells, reach)
                 && sd < bestT)
             {
                 bestT = sd; bestId = _shipStructureId; bestHit = sh; bestPlace = sp;
@@ -409,7 +409,7 @@ namespace BlocksBeyondTheStars.Client
                     continue;
                 }
 
-                if (RayMarchCells(vs.Root.transform, vs.Cells, vs.Centre, _evaPos, rootDir, out var hc, out var pc, out var d, vs.DoorCells)
+                if (RayMarchCells(vs.Root.transform, vs.Cells, vs.Centre, _evaPos, rootDir, out var hc, out var pc, out var d, vs.DoorCells, reach)
                     && d < bestT)
                 {
                     bestT = d; bestId = kv.Key; bestHit = hc; bestPlace = pc;
@@ -457,10 +457,16 @@ namespace BlocksBeyondTheStars.Client
         private void UpdateEvaBuild()
         {
             _evaHasAim = AimVoxel(out _evaAimStructId, out _evaAimHit, out _evaAimPlace);
-            UpdateAimHighlight();
+
+            // #4928: a drill with a longer reach takes a cell the suit's arm does not reach. Mining only: building, the door's
+            // preview and boarding keep the near aim.
+            string mineId = _evaAimStructId;
+            var mineCell = _evaAimHit;
+            bool mines = _evaHasAim || (EvaMineReach() > EvaReach && AimVoxel(out mineId, out mineCell, out _, EvaMineReach()));
+            UpdateAimHighlight(mines, mineId, mineCell);
             UpdateEvaDoorGhost();
 
-            if (Game.MenuOpen || !_evaHasAim || string.IsNullOrEmpty(_evaAimStructId))
+            if (Game.MenuOpen || !mines || string.IsNullOrEmpty(mineId))
             {
                 return;
             }
@@ -472,10 +478,10 @@ namespace BlocksBeyondTheStars.Client
                 if (Time.time >= _nextEvaMine)
                 {
                     _nextEvaMine = Time.time + EvaMinePace * Game.DigPaceFactor; // #4542
-                    Game.Network?.SendStructureEdit(_evaAimStructId, _evaAimHit.x, _evaAimHit.y, _evaAimHit.z, mine: true);
+                    Game.Network?.SendStructureEdit(mineId, mineCell.x, mineCell.y, mineCell.z, mine: true);
                 }
             }
-            else if (InputMap.SecondaryDown())
+            else if (_evaHasAim && InputMap.SecondaryDown())
             {
                 string item = Game.ItemInSlot(Game.SelectedHotbarSlot) ?? string.Empty;
                 var def = string.IsNullOrEmpty(item) ? null : Game.Content?.GetItem(item);
@@ -484,6 +490,16 @@ namespace BlocksBeyondTheStars.Client
                     Game.Network?.SendStructureEdit(_evaAimStructId, _evaAimPlace.x, _evaAimPlace.y, _evaAimPlace.z, mine: false, item);
                 }
             }
+        }
+
+        /// <summary>#4928: how far the suit mines with the tool in hand: as far as on foot for a drill with a longer reach of its
+        /// own, else the arm's <see cref="EvaReach"/>.</summary>
+        private float EvaMineReach()
+        {
+            string held = Game.ItemInSlot(Game.SelectedHotbarSlot);
+            var tool = string.IsNullOrEmpty(held) ? null : BlocksBeyondTheStars.Shared.Bio.ToolMods.Effective(Game.Content?.GetItem(held), held);
+            float reach = BlocksBeyondTheStars.Shared.Content.MiningRules.MineReach(tool);
+            return reach > BlocksBeyondTheStars.Shared.Content.MiningRules.NormalReach ? reach : EvaReach;
         }
 
         /// <summary>#2119: while a door block is held on a spacewalk and the suit aims at the own ship, the door it will
@@ -554,16 +570,16 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Shows a small glowing marker on the cell the suit is aiming at (build/mine feedback).</summary>
-        private void UpdateAimHighlight()
+        private void UpdateAimHighlight(bool aims, string structId, Vector3Int aimed)
         {
             Transform t = null;
             Vector3 centre = Vector3.zero;
-            if (_evaHasAim)
+            if (aims)
             {
-                t = StructTransform(_evaAimStructId, out _, out centre);
+                t = StructTransform(structId, out _, out centre);
             }
 
-            if (!_evaHasAim || _root == null || t == null || GameBootstrap.HudHidden)
+            if (!aims || _root == null || t == null || GameBootstrap.HudHidden)
             {
                 if (_aimHighlight != null) { _aimHighlight.SetActive(false); }
                 return;
@@ -579,7 +595,7 @@ namespace BlocksBeyondTheStars.Client
             // multi-hit ore visibly works toward breaking. A report older than a second is stale (the aim moved
             // on, or the cell broke) and falls back to the idle cyan.
             float frac = 0f;
-            if (_evaMineProgressStructId == _evaAimStructId && _evaMineProgressCell == _evaAimHit
+            if (_evaMineProgressStructId == structId && _evaMineProgressCell == aimed
                 && Time.time - _evaMineProgressAt < 1f)
             {
                 frac = _evaMineProgressFraction;
@@ -591,7 +607,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _aimHighlight.SetActive(true);
-            var cellCentre = new Vector3(_evaAimHit.x + 0.5f, _evaAimHit.y + 0.5f, _evaAimHit.z + 0.5f);
+            var cellCentre = new Vector3(aimed.x + 0.5f, aimed.y + 0.5f, aimed.z + 0.5f);
             _aimHighlight.transform.localPosition = FromDesign(t, centre, cellCentre);
         }
 

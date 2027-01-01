@@ -384,7 +384,7 @@ namespace BlocksBeyondTheStars.Client
             if (_submerged > 0.001f)
             {
                 bool glowing = LiquidLook.GlowsStill(_murkLook); // #3335/#3644: Ressaw, the red fluid
-                float waterFar = UnderwaterView.FarFor(_murkLook, PlanetWaterView(), airDensity); // #3699
+                float waterFar = UnderwaterView.FarFor(_murkLook, PlanetWaterView(), airDensity, SuitSight()); // #3699, #4930
                 UnderwaterReach = waterFar;
                 fogStart = Mathf.Lerp(fogStart, 0.5f, _submerged);
                 far = Mathf.Lerp(far, waterFar, _submerged);
@@ -402,6 +402,12 @@ namespace BlocksBeyondTheStars.Client
             // caps off the seabed; a world without a sea (or before the info arrived) publishes a very low value.
             Shader.SetGlobalFloat(SeaLevelId, Game?.FarView != null ? Game.FarView.SeaSurfaceY : -1e9f);
         }
+
+        /// <summary>#4930: how much further the worn suit sees in the camera's water: the full Aquaris armour, else 1.</summary>
+        private float SuitSight()
+            => Game.WearsAquarisSuit() && Game.IsPlainWaterAt(Camera.transform.position, whenDry: true)
+                ? BlocksBeyondTheStars.Shared.State.AquarisSuitRules.ViewFactor
+                : 1f;
 
         /// <summary>#4089: the sky veil — the murk the atmosphere dome lays over the open sky while the camera is under water.
         /// The haze covers only geometry, so wherever no chunk was streamed (the floor of a deep trench, the surface above a

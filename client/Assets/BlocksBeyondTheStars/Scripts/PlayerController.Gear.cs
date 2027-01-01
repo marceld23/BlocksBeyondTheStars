@@ -131,13 +131,14 @@ namespace BlocksBeyondTheStars.Client
         private void UpdateLamp()
         {
             bool on = LampOn && Camera != null && !(Game is { Airborne: true }); // #3339: the Ressaw lamp shines too; a pilot over a planet has the ship's light
-            _lampLit = on && !(Game != null && Game.CinematicCameraActive);
+            bool beam = on && LampHasBeam; // #4928: the light stones have none, they shine all around (LightStonesOn)
+            _lampLit = beam && !(Game != null && Game.CinematicCameraActive);
             if (!_lampLit)
             {
                 Headlamp.ClearLocal();
             }
 
-            Avatar?.SetLampLit(on); // #3231: the lamp on the own avatar's helmet glows (third person)
+            Avatar?.SetLampLit(beam); // #3231: the lamp on the own avatar's helmet glows (third person)
 
             if (on != _lampReported)
             {
