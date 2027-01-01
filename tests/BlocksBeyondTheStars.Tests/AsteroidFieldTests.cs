@@ -335,6 +335,117 @@ public sealed class AsteroidFieldTests : IDisposable
         Assert.Equal(Rock("Ada", second)!.HullMax, Rock("Ada", second)!.Hull);
     }
 
+    /// <summary>Review finding AST-1: a rock that was shot to nothing and grew back with nobody there paid nothing any more.</summary>
+    [Theory]
+    [InlineData(AsteroidRocks.Stony, 2)]
+    [InlineData(AsteroidRocks.Metallic, 5)]
+    public void ARockShotToNothing_PaysInFullAgain_AfterItGrewBackWithNobodyThere(string family, int radius)
+    {
+        Open();
+        var ada = Launch("Ada");
+        string id = Find("Ada", family, radius, out var recipe).Id;
+        int iron = RockShape.Build(recipe).Count(b => b.Value == "iron_ore");
+        for (int round = 1; round <= 3; round++)
+        {
+            Assert.Equal(Rock("Ada", id)!.HullMax, Rock("Ada", id)!.Hull);
+            Shoot("Ada", id, 30);
+            Assert.Null(Rock("Ada", id));
+            Assert.Equal(round * iron, Brought(ada, "iron_ore"));
+            Assert.Equal(round * recipe.Titanium, Brought(ada, AsteroidRocks.TitaniumOre));
+            _server.LeaveSpace("Ada");
+            _server.SetWallClockForTest(Noon.AddMinutes(121 * round));
+            _server.EnterSpace("Ada");
+        }
+    }
+
+    /// <summary>Lets the server check for rocks that are due: every five seconds, and a tick checks with the time before it.</summary>
+    private void LookAtTheField()
+    {
+        _server.TickForTest(6);
+        _server.TickForTest(6);
+    }
+
+    /// <summary>The same with a flight that goes on: a new flight does not bring the rock back early, and then all get it, paid once.</summary>
+    [Fact]
+    public void WhileAPilotIsNearAMinedRock_ANewFlightDoesNotHaveItEither()
+    {
+        Open();
+        var ada = Launch("Ada");
+        var rock = Find("Ada", AsteroidRocks.Stony, 4, out var recipe);
+        var place = rock.Position;
+        Shoot("Ada", rock.Id, 30);
+        _server.SetWallClockForTest(Noon.AddMinutes(121));
+        _server.ShipMove("Ada", place.X + 20f, place.Y, place.Z);
+        string other = HomeSystem.Bodies.First(b => b.Id != _server.ActiveLocationId && b.Kind is CelestialKind.Planet or CelestialKind.Moon && !string.IsNullOrEmpty(b.PlanetType)).Id;
+        var bea = Launch("Bea", other);
+        Assert.Null(Rock("Bea", rock.Id));
+
+        _server.ShipMove("Ada", 0f, 400f, 0f);
+        _server.ShipMove("Bea", 0f, 400f, 0f);
+        LookAtTheField();
+        Assert.NotNull(Rock("Ada", rock.Id));
+        int before = Brought(ada, "iron_ore") + bea.State.Inventory.CountOf("iron_ore");
+        Shoot("Bea", rock.Id, 30);
+        Assert.Null(Rock("Ada", rock.Id));
+        Assert.Equal(before + RockShape.Build(recipe).Count(b => b.Value == "iron_ore"), Brought(ada, "iron_ore") + bea.State.Inventory.CountOf("iron_ore"));
+    }
+
+    /// <summary>Review finding AST-5: a rock grew back only where nobody had ever left the flight.</summary>
+    [Fact]
+    public void ARock_GrowsBack_WhereAPilotHasLeftTheFlight_ButNotIntoAParkedShip()
+    {
+        Open();
+        var ada = Launch("Ada");
+        Launch("Bea");
+        Assert.Equal(_server.SpaceInstanceIdForTest("Ada"), _server.SpaceInstanceIdForTest("Bea"));
+        var rock = Find("Ada", AsteroidRocks.Stony, 2, out _);
+        var place = rock.Position;
+        Shoot("Ada", rock.Id, 5);
+        Assert.Null(Rock("Bea", rock.Id));
+        _server.ShipMove("Bea", 0f, 400f, 0f);
+        _server.ShipMove("Ada", place.X + 12f, place.Y, place.Z);
+        _server.EnterShipInterior("Ada"); // the ship floats there without its pilot
+        Assert.NotNull(_server.OtherSpacePlayers("Bea").SingleOrDefault(p => p.PlayerId == "Ada" && p.Parked));
+        _server.SetWallClockForTest(Noon.AddMinutes(121));
+        LookAtTheField();
+        Assert.Null(Rock("Bea", rock.Id));
+
+        _server.ExitShipToFlight("Ada");
+        _server.LeaveSpace("Ada");
+        LookAtTheField();
+        Assert.NotNull(Rock("Bea", rock.Id));
+    }
+
+    /// <summary>Review finding AST-4: the rest of a rock beside a new station went away on the server and stayed on the screen.</summary>
+    [Fact]
+    public void TheRestOfARockBesideANewStation_StaysUntilTheFlightIsOver()
+    {
+        Open();
+        var ada = Launch("Ada");
+        var bea = Launch("Bea");
+        var rock = Find("Ada", AsteroidRocks.Stony, 4, out _);
+        string id = rock.Id;
+        var place = rock.Position;
+        Shoot("Ada", id, 1);
+        float hull = Rock("Bea", id)!.Hull;
+        Assert.InRange(hull, 1f, rock.HullMax - 1f);
+        _server.ShipMove("Ada", place.X + 8f, place.Y, place.Z);
+        BuildStation(ada);
+        _server.LeaveSpace("Ada");
+        _server.ShipMove("Bea", 0f, 400f, 0f);
+        _server.SetWallClockForTest(Noon.AddMinutes(121));
+        _transport.Sent.Clear();
+        LookAtTheField();
+        Assert.Equal(hull, Rock("Bea", id)!.Hull);
+        Assert.DoesNotContain(_transport.To<SpaceState>(bea), s => s.RocksGone is { } gone && gone.Contains(id));
+        Shoot("Bea", id, 1);
+        Assert.True(Rock("Bea", id) is not { } left || left.Hull < hull, "it can still be mined");
+
+        _server.LeaveSpace("Bea");
+        _server.EnterSpace("Bea");
+        Assert.Null(Rock("Bea", id));
+    }
+
     [Fact]
     public void ASaveFromBeforeTheFields_LoadsAndGainsThem()
     {
@@ -354,19 +465,7 @@ public sealed class AsteroidFieldTests : IDisposable
         var rock = Rocks("Ada").First(r => r.BodyRadius < 4f);
         var at = rock.Position;
         _server.ShipMove("Ada", at.X + 8f, at.Y, at.Z);
-        ada.State.InEva = true;
-        ada.State.InstantBuild = true;
-        _server.DeployStationCoreForTest("Ada");
-        string station = _server.OwnedStationIdForTest("Ada")!;
-        Assert.NotNull(station);
-        for (int i = 1; i <= 11; i++)
-        {
-            _server.HandleStructureEditForTest("Ada", new StructureEditIntent { StructureId = station, X = i, Y = 0, Z = 0, Mine = false, ItemKey = "iron_wall" });
-        }
-
-        _server.HandleStructureEditForTest("Ada", new StructureEditIntent { StructureId = station, X = 0, Y = 1, Z = 0, Mine = false, ItemKey = "door_slide" });
-        Assert.True(_server.StationIsBoardableForTest(station));
-        ada.State.InEva = false;
+        BuildStation(ada);
         var before = Rocks("Ada").ToDictionary(r => r.Id, r => r.Position);
         _server.LeaveSpace("Ada");
         _server.EnterSpace("Ada");
@@ -384,6 +483,25 @@ public sealed class AsteroidFieldTests : IDisposable
             Assert.InRange(now.Count, before.Count - 5, before.Count - 1);
             Assert.All(now, r => Assert.True(before[r.Id].DistanceSquared(r.Position) < 0.01f));
         }
+    }
+
+    /// <summary>Builds a station that counts at the place where the pilot is.</summary>
+    private void BuildStation(PlayerSession pilot)
+    {
+        string name = pilot.State.PlayerId;
+        pilot.State.InEva = true;
+        pilot.State.InstantBuild = true;
+        _server.DeployStationCoreForTest(name);
+        string station = _server.OwnedStationIdForTest(name)!;
+        Assert.NotNull(station);
+        for (int i = 1; i <= 11; i++)
+        {
+            _server.HandleStructureEditForTest(name, new StructureEditIntent { StructureId = station, X = i, Y = 0, Z = 0, Mine = false, ItemKey = "iron_wall" });
+        }
+
+        _server.HandleStructureEditForTest(name, new StructureEditIntent { StructureId = station, X = 0, Y = 1, Z = 0, Mine = false, ItemKey = "door_slide" });
+        Assert.True(_server.StationIsBoardableForTest(station));
+        pilot.State.InEva = false;
     }
 
     [Fact]

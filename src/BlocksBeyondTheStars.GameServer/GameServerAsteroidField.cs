@@ -28,6 +28,21 @@ public sealed partial class GameServer : IAsteroidFieldHost
 
     IEnumerable<SpaceInstance> IAsteroidFieldHost.Flights => _spaceInstances.Values;
 
+    List<Vector3f> IAsteroidFieldHost.ShipsIn(SpaceInstance flight)
+    {
+        var ships = new List<Vector3f>();
+        foreach (var p in OtherPlayersInSpace(string.Empty, flight))
+        {
+            ships.Add(new Vector3f(p.X, p.Y, p.Z));
+            if (p.HasShipPose)
+            {
+                ships.Add(new Vector3f(p.ShipX, p.ShipY, p.ShipZ)); // on a spacewalk: the suit and the ship
+            }
+        }
+
+        return ships;
+    }
+
     /// <summary>Only the systems a world rolled have a field: not the Guardian's, no story's and no fixed one (Sol keeps the
     /// bodies it was drawn with).</summary>
     AsteroidFieldSite? IAsteroidFieldHost.SiteIn(string systemId)
