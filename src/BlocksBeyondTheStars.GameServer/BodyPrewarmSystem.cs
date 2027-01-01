@@ -27,10 +27,11 @@ internal interface IBodyPrewarmHost : IServerHost
 /// <summary>
 /// Calculates bodies ahead of time (#4789): a pilot who heads for one, looks at its pad list or waits for its world gets the slow
 /// part done in small pieces.
-/// <para>With background threads (<see cref="ServerConfig.ChunkGenWorkers"/> above 0) one thread below the tick's priority works on
-/// one body at a time. Without them — the browser runs the server in the picture's thread — the tick itself runs slices for a few
-/// milliseconds (<see cref="PrepareBudgets"/>), and a slice that cannot be cut short waits until somebody waits for the body.
-/// Same slices, same results. Nothing here touches the save.</para>
+/// <para>With background threads (<see cref="ServerConfig.ChunkGenWorkers"/> above 0) one thread works on one body at a time: below
+/// the tick's priority while it works ahead, at normal priority while a pilot or the tick waits for it (#4911). Without them — the browser
+/// runs the server in the picture's thread — the tick itself runs slices for a few milliseconds (<see cref="PrepareBudgets"/>), and
+/// a slice that cannot be cut short waits until somebody waits for the body. Same slices, same results. Nothing here touches the
+/// save.</para>
 /// </summary>
 internal sealed class BodyPrewarmSystem : IDisposable
 {
@@ -52,14 +53,17 @@ internal sealed class BodyPrewarmSystem : IDisposable
     /// <summary>The one background thread and the job it works on.</summary>
     private sealed class Worker
     {
-        internal Worker(BodyPreparation job)
+        private bool _awaited;
+
+        internal Worker(BodyPreparation job, bool awaited)
         {
             Job = job;
+            _awaited = awaited;
             Thread = new Thread(Run)
             {
                 IsBackground = true,
                 Name = "world-prepare",
-                Priority = ThreadPriority.BelowNormal, // the tick (and a client on the same machine) come first
+                Priority = awaited ? ThreadPriority.Normal : ThreadPriority.BelowNormal, // ahead: the tick (and a client on the same machine) come first
             };
         }
 
@@ -69,6 +73,16 @@ internal sealed class BodyPrewarmSystem : IDisposable
 
         /// <summary>Another body comes first: the thread ends after its slice.</summary>
         internal volatile bool Stop;
+
+        /// <summary>#4911: whether somebody waits for this thread now — for its job, or for its end so that another job can begin.</summary>
+        internal void Await(bool awaited)
+        {
+            if (_awaited != awaited)
+            {
+                _awaited = awaited;
+                AwaitedThread.Set(Thread, awaited);
+            }
+        }
 
         private void Run()
         {
@@ -158,6 +172,11 @@ internal sealed class BodyPrewarmSystem : IDisposable
     {
         if (_jobs.TryGetValue(bodyId, out var job))
         {
+            if (_worker is { } worker && ReferenceEquals(worker.Job, job))
+            {
+                worker.Await(true); // #4911: Finish waits for its running slice; the thread ends after that one
+            }
+
             job.Finish();
             Complete(job);
         }
@@ -171,7 +190,7 @@ internal sealed class BodyPrewarmSystem : IDisposable
         {
             StopWorker();
         }
-        else if (!RunOnThread(job))
+        else if (!RunOnThread(job, waited))
         {
             RunInTick(job, waited);
             CompleteFinishedJobs();
@@ -192,7 +211,11 @@ internal sealed class BodyPrewarmSystem : IDisposable
 
         _jobs.Clear();
         StopWorker();
-        _worker?.Thread.Join(TimeSpan.FromSeconds(2));
+        if (_worker is { } worker)
+        {
+            AwaitedThread.Join(worker.Thread, TimeSpan.FromSeconds(2));
+        }
+
         _worker = null;
     }
 
@@ -312,7 +335,7 @@ internal sealed class BodyPrewarmSystem : IDisposable
     }
 
     /// <summary>Gives a job to the background thread; one that works on another body ends first. False: there are no threads.</summary>
-    private bool RunOnThread(BodyPreparation job)
+    private bool RunOnThread(BodyPreparation job, bool waited)
     {
         if (_noThreads)
         {
@@ -322,12 +345,13 @@ internal sealed class BodyPrewarmSystem : IDisposable
         if (_worker is { Thread: { IsAlive: true } } busy)
         {
             busy.Stop |= !ReferenceEquals(busy.Job, job);
+            busy.Await(waited);
             return true;
         }
 
         try
         {
-            var worker = new Worker(job);
+            var worker = new Worker(job, waited);
             worker.Thread.Start();
             _worker = worker;
             return true;
