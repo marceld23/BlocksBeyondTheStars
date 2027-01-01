@@ -448,6 +448,18 @@ components, a category sidebar and blueprint state.
   before the cloak's glass, and `SetGear` runs those parts again when a closed piece comes on or goes off — so every order
   of clothes, dye, painting and cloak ends in the same look. The first-person hand asks `SuitSleeve` for the same
   colours. A new closed set is one more style in `ClosedSuit` and its two colours. Tests: `ClosedSuitTests`.
+  **Aquaris stone armour (#4930):** style 13 (`GearLook.StyleAquaris`) in all four slots: 51 plates of glyph stone that hover
+  about 3 cm off the suit (helmet 7, chest piece 28, legs 10, boots 6), no closed suit. `Client.Core/Aquaris/AquarisArmour.cs`
+  holds every plate in the frame of its joint; the plates of one joint are one shared mesh on one shared material, so a whole
+  armour is twelve draws and no figure makes a mesh or a material of its own (`AquarisPlates.cs`). They breathe 6 mm outward in
+  four seconds by their transform alone; with Reduced effects they stand still. `AquarisArmourTests` measures the gap to the
+  suit, and that no plate reaches into another one, a pack, the open glider, the lamp or the battery while the figure stands,
+  walks, runs (with `HumanGait`'s own stride) or sits. A new gear box on the trunk or the head belongs into that test.
+  **Light stones (#4929):** worn stones with `lightStones` in `data/items.json` shine on the lamp key instead of a beam
+  (`GearLook.LightStonesLit`; a worn lamp wins). `LightStones.cs` sits on the figure, own or remote: one entry in the effect
+  lights (`FxLights`, warm white, 14 m, on every graphics level; like all of them it shines through walls) and the stones, which
+  circle the figure at 1 m, one round in twelve seconds. In first person the same stones hang still at the lower left of the
+  view. Numbers and places: `Client.Core/Aquaris/LightStoneOrbit.cs`, tests: `LightStoneTests`.
   **Clearance (#3752):** no face of a plate may lie in the plane of a face of the body box it covers — two such faces
   flicker against each other and the skin's colour flashes through the plate. The body boxes under the plates (pelvis,
   abdomen, chest, shoulders, upper leg) and the two plate boxes every set draws (`ChestPlate`: back 2 cm behind the body's

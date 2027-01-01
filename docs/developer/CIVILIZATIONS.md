@@ -150,7 +150,30 @@ beside the eye; the spot in front of the footprint only when no such floor exist
 Scripts: `tools/landmarks/civ_grosstechniker.py`, `tools/landmarks/civ_labyrinth_statues.py` (helpers in
 `tools/landmarks/civ.py`; previews with `tools/landmarks/preview.py`). Lore: [LORE_STRUCTURE.md](LORE_STRUCTURE.md).
 
-## 8. Adding a civilization
+## 8. The living Grand Technician
+
+The ruins show sleeping ones: an eye block and a few stones. One that is awake is an NPC with the look key `aquaris`
+(`TechnicianBody.LookKey`); the server decides when and what it says, the client only draws it. Code: `Client.Core/Aquaris/`
+(shape, motion and timetable, without Unity, tested by `AquarisTechnicianTests` and `AquarisStoneTests`) and the Unity side
+`NpcView.Technician.cs`, `TechnicianFigure.cs`, `AquarisWakeScene.cs`, `GlyphStones.cs`.
+
+- **Shape** (`TechnicianBody`): an eye of 0.60 m with its middle at 1.40 m, a ring of 10 stones, a halo of 12 and two wings of 5,
+  after the mural; 1.68 m wide, 0.58–2.18 m above the ground. Five rigid groups, so five draws. No two stones come closer than
+  1 cm however it moves.
+- **Motion** (`TechnicianMotion`): a bob of 3 cm, the halo turns 10° a second, it blinks, its eye and then its body follow a player
+  within 7 m. While it speaks the signs shine and the halo beats; a glad gesture sends the halo once around. With Reduced effects
+  only the gaze is left, with Reduce flashes the light only swells.
+- **Stone** (`GlyphStoneTile`, `GlyphStones`): the shipped `glyph_stone` tile, its carved signs found in the picture, painted red and
+  given alpha 0; on a white `LitColor` material `_Glow` then lights the signs alone. No shader and no keyword of its own, and a
+  texture pack's tile works too. Cut edges on a desktop from Medium up, plain boxes elsewhere.
+- **Waking** (`AquarisWakeScene.Play(game, eye, feet, yawDegrees)`, timetable `TechnicianWake`): nine seconds on
+  the sound `aquaris_wake`: a hum, then eleven notes from 1.20 s on, one every 0.56 s, and with each note three stones rise out of
+  the ground while the white eye turns pink; it closes, and with the chord at 7.36 s it opens, warm red. One calm second with Reduced
+  effects. Call it once, in the same tick in which the server takes the eye block away and lists the NPC; the figure stays hidden
+  until the last stone is in place and takes over in exactly that pose. Bubbles under water from Low up, a faint red light from
+  Medium up. Whoever comes later sees the figure awake.
+
+## 9. Adding a civilization
 
 A standing site is re-derived on every load from its record AND the civilization file (materials, ruin look, props): change
 those only with a new `minTerrainGeneration`, or the re-derived chests and VEGA's prop positions of existing sites may move
