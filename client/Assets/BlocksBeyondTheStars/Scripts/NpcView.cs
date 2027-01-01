@@ -32,6 +32,7 @@ namespace BlocksBeyondTheStars.Client
             public IReadOnlyList<string> Hums;
             public float SounderHead;
             public bool LivesOverThere;    // #4024: an Echo — the only person who still turns to a player over there
+            public TechnicianFigure Technician; // #4924: the living Grand Technician's body (null for everyone else)
             public bool Mute;              // #4407: an alien visitor — no villager babble, murmur or reaction (its own clips)
             public Vector3 Target;        // canonical world space (the newest snapshot)
             public Vector3 SettledWorld;   // interpolated world position (mapped to scene for display)
@@ -266,6 +267,7 @@ namespace BlocksBeyondTheStars.Client
                 UpdateZzz(n);
                 UpdateLook(n);
                 TickSounder(n); // #3355: a Sounder's rig looks at a player nearby
+                TickTechnician(n); // #4924
 
                 // Ambient work gestures: a periodic tool/arm swing so settlement NPCs look busy (miners chip
                 // away often, settlers/builders place now and then, vendors gesture occasionally). Nobody swings a
@@ -554,6 +556,7 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
+            TechnicianGesture(n, gesture); // #4924
             switch (gesture)
             {
                 case NpcGestures.Wave:
@@ -895,6 +898,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             _npcs.Clear();
+            AquarisWakeScene.Stop(); // #4924
             DialogOver();
             PixelSkinTextures.Shared.Clear(); // #2682: the old world's pioneers went with their figures
 
@@ -1065,6 +1069,7 @@ namespace BlocksBeyondTheStars.Client
                     };
                     n.Acting = avatar == null ? null : new NpcActing(nd.Id, seed, avatar, nd.IsRobot || guardian || nd.Role == "guard", child || tumbli);
                     AttachSounder(n, nd); // #3355: a Sounder or an Echo wears the Sounder rig and hums
+                    AttachTechnician(n, nd); // #4924: one eye and many stones
                     _npcs[nd.Id] = n;
                     PreloadVoice(n.Voice);
                 }
