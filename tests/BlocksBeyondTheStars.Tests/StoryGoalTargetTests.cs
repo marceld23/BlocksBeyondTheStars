@@ -38,10 +38,11 @@ public sealed class StoryGoalTargetTests
         c.Rules.StoryDensity = StoryDensity.Sparse; // a few points do not turn the chapter under a test
     }
 
-    /// <summary>A world whose start planet has no net fragment, by its own roll.</summary>
-    private static GuidedStoryWorld WithoutAFragment(GameContent? content = null, Func<GuidedStoryWorld, bool>? also = null)
+    /// <summary>A world whose start planet has no net fragment, by its own roll. Every seed costs a server start, so a rare case
+    /// names the seed it was found at (<paramref name="firstSeed"/>); the search goes on from there when the worlds change.</summary>
+    private static GuidedStoryWorld WithoutAFragment(GameContent? content = null, Func<GuidedStoryWorld, bool>? also = null, int firstSeed = 1)
     {
-        for (int seed = 1; seed <= 200; seed++)
+        for (int seed = firstSeed; seed < firstSeed + 200; seed++)
         {
             var w = new GuidedStoryWorld(c =>
             {
@@ -193,7 +194,7 @@ public sealed class StoryGoalTargetTests
             var p = Arrive(x, 1, Ann);
             given = x.Server.FragmentWorldsForTest.FirstOrDefault(b => b != p.CurrentLocationId);
             return given is not null;
-        });
+        }, firstSeed: 28);
         List<(string Key, Vector3f Pos)>? first = null;
         for (int load = 0; load < 5; load++)
         {
