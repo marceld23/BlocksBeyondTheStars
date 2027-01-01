@@ -19,6 +19,8 @@ A rock of the flight space is a `CombatEntity` (kind `Asteroid`) and a `SpaceStr
 - **Where a shot lands:** `RockAim` (Shared) — the first block on the nose line; a nose that points past the rock (aim help)
   aims at its middle. The server measures the range to that surface and bites the crater there; the client ends its beam
   there. `RockAim.Crater` takes the nearest blocks to the hit, so the crater grows.
+- **In reach?** The flight view asks that for every rock in every frame. `RockAim.Distance` answers from the rock's box for all
+  that are out of range and looks at blocks only for the few at its edge.
 - **One message per hit:** `StructureBlockChanged.MoreX/Y/Z` carries the further blocks. `NetworkClient` turns it back into
   one event per block.
 - **Mined is mined:** ore that a rock pays counts for missions, achievements and story steps (`CreditSpaceMining`), and so
@@ -60,6 +62,10 @@ field's; the three near a planet's launch stay.
 **Other ships:** traders and patrols are lifted over the field (60 units, a smooth ramp of 90 before its edge) and come down
 only to dock or land. A hostile that hunts comes in, but is pushed out of the rocks.
 
+**Autopilot:** `RockCourse` (Client.Core) takes the next rock within 60 units that the straight course meets and goes round it like
+round the star (`StarApproach.Course`); sent into a rock it stops beside it. One rock at a time, asked again every frame.
+`RockCourseTests` flies it through real fields. Wreckage and hulls are not avoided.
+
 **Star map:** `NetBody.InAsteroidField` marks the one asteroid; `BodyKindWord` calls it "Asteroid field" and every other
 landable rock "Asteroid".
 
@@ -71,8 +77,11 @@ CLI `--asteroid-fields`, a slider on the "Hand-designed structures" page, and a 
 
 `WorldMetadata.AsteroidFieldRocks`: only rocks somebody has mined, as `RockWear` — the recipe, one bit per block that is gone
 (Base64, `"*"` = all), the time of the last hit (UTC), and ores shot loose but not paid yet. A rock is whole again two hours
-of real time after it was last mined, checked every 5 s of play; not while a pilot is within 70 units. It is written with
-every save and when a flight ends.
+of real time after it was last mined, checked every 5 s of play; not while a ship or a suit is within 70 units (a parked ship
+counts, a pilot who has left the flight does not). What is left of a rock beside a new station stays until the flight is over.
+While a flight is under way in the system only this check (`Regrow`) brings a rock back, in all its flights at once; when the
+system's last flight ends, its `RockBody`s are forgotten, so the next flight meets rocks that pay again. The list is written
+with every save and when a flight ends.
 
 - An **older save** has no such list and reads the option's default: it gains its fields.
 - An **older server** on a newer save ignores the list and drops it at its next save: the fields are gone there, and back on
@@ -124,4 +133,4 @@ Frame times were not measured.
 
 ## 6. Tests
 
-`AsteroidFieldRulesTests`, `AsteroidFieldTests`, `SpaceRockMiningTests` (server), `RockClientTests` (client).
+`AsteroidFieldRulesTests`, `AsteroidFieldTests`, `SpaceRockMiningTests` (server), `RockClientTests`, `RockCourseTests` (client).
