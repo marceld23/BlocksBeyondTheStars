@@ -2228,8 +2228,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   liner, jetpack, armour and modules are put on for you; a new pilot starts with the suit lamp already worn.
 - **Active gear in the HUD:** right of the quick-bar a small **gear strip** shows each worn piece you use
   yourself — the **lamp** (on/off, **L**), the **jetpack** (lights up while thrusting, shows the suit energy;
-  hold Jump in the air), the **stealth suit** (on/off, **B**) and the **glider** (lights up while gliding; hold
-  Jump while falling). On touch, tap the lamp or the stealth icon to switch it. The strip takes none of the nine
+  hold Jump in the air), the **stealth suit** (on/off, **B**), the **glider** (lights up while gliding; hold
+  Jump while falling) and the **grav boots** (they show how strong the pull is here, for example *0.4 g*). On touch, tap the
+  lamp or the stealth icon to switch it; a tap on the grav boots tells you how high you jump here. The strip takes none of the nine
   quick-bar slots — the tool in your hand stays where it is — and it is hidden while you wear none of them.
 - **The suit gear at a glance:**
   - **Titanium helmet / chest plate / leg plates / boots** (tier 2, workshop; blueprints after the helmet, the chest
@@ -2269,6 +2270,18 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     vendor pays you for your goods stays the same.
   - **Spring boots** (feet; blueprint after the boots): jump about 60 % higher and land 50 % softer — the coils
     under the boots stretch when you jump and squash when you land.
+  - **Grav boots** (feet; workshop; blueprint after the spring boots, 80 knowledge; made from your spring boots, four magnets,
+    three titanium plates and an energy cell): they push you off the ground.
+    - **Hold Jump** for the full jump, tap it for a small one. They always push equally hard, so you fly highest where the pull is
+      weak: 2 to 3 blocks on a heavy world, 3 on one like Earth, 6 at half the pull, 8 and more on an asteroid.
+    - **After a deep fall** (four blocks or more) **you bounce**, again and again and lower each time, until you stand. Hold Jump
+      for a higher bounce. Hold **Ctrl / C** (pad **(B)**, touch **DOWN**) as you land and you stay on the ground.
+    - A fall costs you almost nothing: 95 % of the damage is gone.
+    - They do not bounce in water, on ladders, walls and ropes, on a train, on a giant's back or while a menu is open. With the jetpack,
+      the jump comes first and the thrust starts when it runs out. In the glider the wing wins.
+    - Your **robot with a jetpack** waits while you hop, and flies up once you stand up there or stay up for a second.
+    - No bouncing for you? *Settings → Accessibility →* **Grav boots: bounce** off. The high jump and the soft landing stay.
+  - **Jumping on flat ground never hurts**, in any boots and on any world. Jumping down over an edge is a fall like any other.
   - **Glider** (back, instead of the jetpack; blueprint after the jetpack): while falling, hold Jump — the
     wings unfold (once you drop more than about a block and a half below where you left the ground, or at once
     if you press Jump again in the air, so an ordinary hop with Jump held stays a hop) and you glide forward slowly, steering where you look (forward goes a little faster, back
