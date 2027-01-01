@@ -85,6 +85,27 @@ public static class RockAim
         return false;
     }
 
+    /// <summary>How far a weapon at <paramref name="from"/> has to reach to hit the rock; <paramref name="otherwise"/> for a rock without
+    /// blocks. Beyond <paramref name="range"/> the answer is only a lower bound that is beyond it too, and costs no block: the
+    /// flight view asks for every rock of a field in every frame.</summary>
+    /// <param name="cells">The rock's blocks.</param>
+    /// <param name="centre">The middle of their box.</param>
+    /// <param name="halfDiagonal">Half the diagonal of that box.</param>
+    /// <param name="from">The ship in the rock's grid.</param>
+    /// <param name="range">The range the caller compares with.</param>
+    /// <param name="otherwise">The answer for a rock without blocks.</param>
+    public static float Distance(IReadOnlyDictionary<Vector3i, BlockId> cells, Vector3f centre, float halfDiagonal, Vector3f from, float range,
+        float otherwise)
+    {
+        float atLeast = (float)Math.Sqrt(centre.DistanceSquared(from)) - halfDiagonal;
+        if (atLeast > range)
+        {
+            return atLeast;
+        }
+
+        return TryHit(cells, centre, from, Vector3f.Zero, out _, out var point) ? (float)Math.Sqrt(point.DistanceSquared(from)) : otherwise;
+    }
+
     /// <summary>The blocks a shot at <paramref name="hit"/> takes out of a rock: the <paramref name="count"/> nearest to it, so a
     /// crater grows there. Of blocks equally near the outer ones go first; the order is the same everywhere.</summary>
     public static List<Vector3i> Crater(IReadOnlyDictionary<Vector3i, BlockId> cells, Vector3i hit, int count)

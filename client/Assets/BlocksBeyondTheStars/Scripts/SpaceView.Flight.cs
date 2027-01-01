@@ -372,7 +372,7 @@ namespace BlocksBeyondTheStars.Client
             if (_autopilot && TryAutopilotTarget(out var apTarget, out float apArriveSq))
             {
                 Vector3 at = _ship.transform.localPosition;
-                apTarget = _star != null ? _star.Reachable(at, apTarget) : apTarget;
+                apTarget = BesideRocks(at, _star != null ? _star.Reachable(at, apTarget) : apTarget);
                 // Manual input takes the helm back instantly.
                 if (Mathf.Abs(InputMap.MoveY()) > 0.25f || Mathf.Abs(InputMap.MoveX()) > 0.25f)
                 {
@@ -385,8 +385,8 @@ namespace BlocksBeyondTheStars.Client
                 }
                 else
                 {
-                    // Steer the nose onto the target, or round the star that hangs before it, and cruise at full throttle.
-                    Vector3 to = ((_star != null ? _star.Course(at, apTarget) : apTarget) - at).normalized;
+                    // Steer the nose onto the target, or round the star or the next rock before it, and cruise at full throttle.
+                    Vector3 to = (RoundRocks(at, _star != null ? _star.Course(at, apTarget) : apTarget) - at).normalized;
                     float wantYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                     float wantPitch = -Mathf.Asin(Mathf.Clamp(to.y, -1f, 1f)) * Mathf.Rad2Deg;
                     _yaw = Mathf.MoveTowardsAngle(_yaw, wantYaw, 60f * Time.deltaTime);

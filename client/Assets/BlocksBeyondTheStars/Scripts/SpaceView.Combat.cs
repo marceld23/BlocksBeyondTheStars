@@ -413,7 +413,7 @@ namespace BlocksBeyondTheStars.Client
 
                 Vector3 to = new Vector3(e.X, e.Y, e.Z) - shipPos;
                 float dist = to.magnitude;
-                if (dist < 0.001f || (dist > range && WeaponDistance(e.Id, shipPos, dist) > range)) // #4921: to a rock's surface
+                if (dist < 0.001f || (dist > range && WeaponDistance(e.Id, shipPos, dist, range) > range)) // #4921: to a rock's surface
                 {
                     continue;
                 }
