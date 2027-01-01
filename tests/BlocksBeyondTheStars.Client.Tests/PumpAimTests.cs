@@ -49,6 +49,7 @@ public sealed class PumpAimTests
     [Theory]
     [InlineData("oil")]
     [InlineData("lava")]
+    [InlineData("gt_fluid")]
     public void ADiver_PumpsTheOtherFluid_ThroughTheWater(string fluid)
         => Assert.Equal((fluid, 4), Pumps(new() { [(4, 0, 0)] = fluid, [(5, 0, 0)] = fluid }));
 

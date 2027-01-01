@@ -145,6 +145,7 @@ public sealed partial class GameServer
             TickStep.Dt("TickLodges", TickLodges), // #2640/#2641: lodges found by passing players, the store crates (1 Hz)
             TickStep.Dt("TickLandmarks", TickLandmarks), // #3495/#3496: a landmark found by a passing player, its dens (1 Hz)
             TickStep.Dt("TickSpsTowerLife", TickSpsTowerLife), // #3895–#3897: a lit tower's lamps run blue, VEGA at a tower, the sleeper's place (1 Hz; nothing in a save without towers)
+            TickStep.Dt("TickAquaris", TickAquaris), // #4924: the woken Grand Technician in its place, VEGA at a white eye (1 Hz; nothing in a world without their ruins)
             TickStep.Dt("TickWanderers", TickWanderers), // #2646: named travellers met in the open land (1 Hz)
             TickStep.Dt("TickNpcRoutine", TickNpcRoutine), // #1867/#1868: work by day, sit in the evening, sleep at night; jobs
             TickStep.Dt("TickNpcPaths", TickNpcPaths), // #1866: at most one NPC path search per tick

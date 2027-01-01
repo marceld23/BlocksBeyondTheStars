@@ -891,6 +891,8 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `sample:taken` | `plant` \| `animal` \| `mineral` | a sample went into the sample case (a harvest, the sampler, a defeat, a companion's gift), raised right before the `first_sample` hint | `GameServerBio.cs` (`GiveSample`) |
 | `biolab:used` | `analyse` \| `mix` \| `change` \| `wash` \| `seedling` | a bio-lab action worked (the single result exit, success only) | `BioLabSystem.cs` (`LabResult`) |
 | `npc:talked` | the NPC's role | the player talked to someone — a greeting or a conversation (not to a sleeper) | `GameServerNpcDialogs.cs` (`HandleTalkToNpc`) |
+| `aquaris:woken` | body id | the small Grand Technician woke on a world: the one who woke it and everybody on foot within 24 blocks (#4924) | `Aquaris/AquarisSystem.cs` |
+| `aquaris:speaks` | body id | it was given its Language Memory: the giver and everybody on foot within 24 blocks (#4924) | `Aquaris/AquarisSystem.cs` |
 | `npc:answered` | the NPC's role | an answer picked in a conversation | `GameServerNpcDialogs.cs` (`HandleNpcDialogChoice`) |
 | `npc:people` | — | the "People you know" list requested (the client asks while it shows the list) | `GameServerNpcSocial.cs` (`HandleRequestKnownNpcs`) |
 | `move:climbed` | — (whole metres) | rising on a wall in the climbing pose (a report over 4 blocks from the last one never counts) — measured only while a step listens | `GameServer.cs` (`HandleMove`) → `TutorialSystem.cs` (`TutorialMovementEvents`) |

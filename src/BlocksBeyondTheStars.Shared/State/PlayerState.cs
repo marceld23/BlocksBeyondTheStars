@@ -220,7 +220,9 @@ public sealed class PlayerState
     public float Exposure { get; set; }
 
     /// <summary>Which life support keeps this player breathing right now (#794): 0 none (own suit tank /
-    /// the world's own air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room). Runtime-only HUD
+    /// the world's own air), 1 ship cabin, 2 station, 3 base (zone cube or sealed room), 4 factory hall, 5 sky city,
+    /// 6 the DISTRU suit's filter, 7 the bubble round the woken Grand Technician, 8 the same bubble once this player knows its
+    /// name (#4924). Runtime-only HUD
     /// signal (mirrored in the player-state update, computed by the oxygen tick); not persisted.</summary>
     public byte LifeSupportSource { get; set; }
 

@@ -449,6 +449,11 @@ public sealed partial class GameServer
                 return PlacementVerdict.Refuse("@srv.base.surface_only");
             }
 
+            if (_aquarisSystem.LivesNear(r.Pos))
+            {
+                return PlacementVerdict.Refuse("@srv.base.somebody_lives_here"); // #4924: the woken Grand Technician's place
+            }
+
             int limit = Math.Max(1, Rules.BasesPerWorld);
             if (CountPlayerBasesOn(session.State.PlayerId, _world.LocationId) >= limit)
             {

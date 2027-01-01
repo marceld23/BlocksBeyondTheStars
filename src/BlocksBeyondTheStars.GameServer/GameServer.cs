@@ -1938,13 +1938,14 @@ public sealed partial class GameServer
             // world (Toxica-Maxima's plants are the shelters its corrosive air and acid storms leave you).
             bool factoryAir = !p.InEva && InFactoryAir(p.Position);
             bool cityAir = !p.InEva && InSkyCityAir(p.Position); // #2112: a sky city's breathable pocket
+            bool aquarisAir = !p.InEva && _aquarisSystem.BreathesNear(p); // #4924: round the woken Grand Technician
             // Oxygen switched off by the mode (Sandbox, #2712) holds everywhere — on a spacewalk too: it used to sit inside
             // the EVA guard, so a Sandbox spacewalk drained the tank and suffocated the player.
-            bool lifeSupport = (!p.InEva && (p.AboardShip || insideShip || atBase || stationAir || factoryAir || cityAir))
+            bool lifeSupport = (!p.InEva && (p.AboardShip || insideShip || atBase || stationAir || factoryAir || cityAir || aquarisAir))
                 || !Rules.OxygenEnabledFor(p.ModeOverride);
             // Which source keeps this player breathing — sent to the client so the HUD can name it
             // (0 none, 1 ship cabin/aboard, 2 station, 3 base zone or sealed room, 4 factory hall, 5 sky city; 6, the DISTRU
-            // suit's filter, is set below — GameServerDistruSuit.cs). Base ranks
+            // suit's filter, is set below — GameServerDistruSuit.cs; 7 and 8 the woken Grand Technician's bubble, #4924). Base ranks
             // after the ship and the station so the label only claims the base when nothing closer already covers you.
             // A spacewalk names none: the suit keeps the bond to the ship (AboardShip), not its cabin air.
             p.LifeSupportSource = (byte)(!lifeSupport || p.InEva ? 0
@@ -1952,10 +1953,11 @@ public sealed partial class GameServer
                 : stationAir ? 2
                 : atBase ? 3
                 : factoryAir ? 4
-                : cityAir ? 5 : 0);
+                : cityAir ? 5
+                : aquarisAir ? AquarisSystem.AirSourceFor(p) : 0);
             // #2542/#2654: walking out of base air into a room that leaks names the opening.
             TrackBaseAirPresence(session, playerCell, atBase,
-                otherLifeSupport: p.AboardShip || insideShip || stationAir || factoryAir || cityAir);
+                otherLifeSupport: p.AboardShip || insideShip || stationAir || factoryAir || cityAir || aquarisAir);
             // Submerged underwater the suit runs on its own air, even on a breathable world — diving spends
             // the oxygen tank just like a toxic/airless atmosphere does (the extractor can't pull from water).
             // Life support overrides this (ship cabin, station, base zone): an underwater base is a dome.

@@ -26,8 +26,9 @@ public sealed partial class GameServer
     /// <summary>Hostiles — machines, bandits, aggressive or provoked animals, giants — treat this player as not there: the
     /// player's own <see cref="PlayerState.IgnoredByHostiles"/> (god mode, cloak, a stealth preparation, the per-player
     /// Creative override) or a Sandbox world (#2712), which the player state alone cannot know. Food begging keeps reading
-    /// the player's own flag: a begging herd is no hostile, and a Sandbox world keeps its tame-by-feeding herds.</summary>
-    private bool HostilesIgnore(PlayerState p) => p.IgnoredByHostiles || !PlayerTakesDamage(p);
+    /// the player's own flag: a begging herd is no hostile, and a Sandbox world keeps its tame-by-feeding herds.
+    /// #4924: nor is a guest of the woken Grand Technician hunted beside it.</summary>
+    private bool HostilesIgnore(PlayerState p) => p.IgnoredByHostiles || !PlayerTakesDamage(p) || _aquarisSystem.Shelters(p);
 
     /// <summary>Takes <paramref name="amount"/> health from the player — through armour and a preparation's shield first
     /// when <paramref name="mitigated"/> — unless nothing may hurt them (<see cref="PlayerTakesDamage"/>; their armour

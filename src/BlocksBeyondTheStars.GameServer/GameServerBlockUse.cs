@@ -37,6 +37,7 @@ public sealed partial class GameServer
         // #3902 / #3896 the Service's console: a cruiser's bridge first, else the guide towers' hook (GameServerEscortCruiserBridge.cs)
         map[Shared.Definitions.GiantShipRules.ConsoleMarker] = UseSpsConsole;
         map[Shared.Definitions.SpsTowerRules.TankBlock] = UseCapsuleTank; // #3897 a guard post's sealed tank: a hacking chip opens it (GameServerSleeper.cs)
+        map[AquarisSystem.EyeBlock] = _aquarisSystem.UseEye; // #4924 red fluid on a small white eye wakes a Grand Technician (Aquaris/)
         foreach (string display in Shared.Definitions.HoloComputer.Keys)
         {
             map[display] = UseHoloComputer; // #4583 the next display (GameServerTwinSwap.cs)

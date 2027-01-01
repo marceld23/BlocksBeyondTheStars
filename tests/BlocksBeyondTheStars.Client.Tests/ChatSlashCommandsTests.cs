@@ -74,6 +74,7 @@ public sealed class ChatSlashCommandsTests
     [InlineData("/landmark list", "landmark", "list")]
     [InlineData("/giantwreck hauler_a", "giantwreck", "hauler_a")]
     [InlineData("/spstower tower_b post", "spstower", "tower_b post")]
+    [InlineData("/technician refill", "technician", "refill")]
     [InlineData("/system vega", "reveal_system", "vega")]
     [InlineData("/sounders chapter 3", "sounders", "chapter 3")]
     [InlineData("/otherside on", "otherside", "on")]
@@ -290,7 +291,7 @@ public sealed class ChatSlashCommandsTests
     {
         var r = ChatSlashCommands.Parse(line);
         Assert.Equal(ChatCommandKind.PrintLines, r.Kind);
-        Assert.Equal(30, r.LineKeys.Count);
+        Assert.Equal(31, r.LineKeys.Count);
         Assert.Equal("ui.admin.help_cheats", r.LineKeys[0]);
         Assert.Equal("ui.admin.help_moderation", r.LineKeys[^1]);
         Assert.Contains("ui.admin.help_incident", r.LineKeys);
@@ -355,7 +356,7 @@ public sealed class ChatSlashCommandsTests
     [Fact]
     public void TheTable_HoldsEveryWordOnce_AndTheFiveAliases()
     {
-        Assert.Equal(64, ChatSlashCommands.Words.Count);
+        Assert.Equal(65, ChatSlashCommands.Words.Count);
         Assert.Equal(ChatSlashCommands.Words.Count, ChatSlashCommands.Words.Distinct(StringComparer.Ordinal).Count());
         Assert.All(ChatSlashCommands.Words, w => Assert.Matches("^/[a-z_]+$", w));
 

@@ -470,6 +470,10 @@ public sealed class WorldMetadata
     /// server means that load was cut off, and what it wrote is removed again. Null or empty = none. Additive: an older build drops
     /// it.</summary>
     public System.Collections.Generic.List<UnfinishedBodyRecord>? UnfinishedBodies { get; set; }
+
+    /// <summary>#4924: the Grand Technicians somebody woke in this save (at most one today). Additive: an older build drops it —
+    /// nobody is awake there any more, and another eye can be woken later.</summary>
+    public System.Collections.Generic.List<AquarisRecord> AquarisAwake { get; set; } = new();
 }
 
 /// <summary>#2716: a base resident who left (<see cref="WorldMetadata.RetiredBaseResidents"/>): where they lived and who they
