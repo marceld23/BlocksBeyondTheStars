@@ -460,6 +460,28 @@ namespace BlocksBeyondTheStars.Client
         /// content only the suit lamp counts.</summary>
         public bool WearsLamp(GameContent? content) => WearsLamp(content, beamOnly: false);
 
+        /// <summary>#4928: what shines on the player with the lamp key <paramref name="on"/> (<see cref="SuitEquipment.ShineOf"/>,
+        /// the server's rule).</summary>
+        public LampShine LampShine(GameContent? content, bool on)
+            => SuitEquipment.ShineOf(on, WearsLightStones(content), WearsBeamLamp(content));
+
+        /// <summary>#4928: true while light stones are worn.</summary>
+        public bool WearsLightStones(GameContent? content)
+        {
+            if (content != null)
+            {
+                foreach (var s in Equipment)
+                {
+                    if (s != null && s.Count > 0 && content.GetItem(s.Item) is { LightStones: true })
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>#4928: true while a worn lamp throws a beam (<see cref="SuitEquipment.IsBeamLamp"/>): every lamp but the
         /// light stones.</summary>
         public bool WearsBeamLamp(GameContent? content) => WearsLamp(content, beamOnly: true);

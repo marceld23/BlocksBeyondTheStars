@@ -6,6 +6,7 @@ using BlocksBeyondTheStars.Client.Aquaris;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
+using BlocksBeyondTheStars.Shared.State;
 
 namespace BlocksBeyondTheStars.Client.Tests;
 
@@ -37,21 +38,26 @@ public sealed class LightStoneTests
         => items.Select((item, i) => new NetItemStack { Slot = i, Item = item, Count = 1 }).ToArray();
 
     [Fact]
-    public void TheLampKeyLightsTheStones_OnlyWithoutALampThatHasABeam()
+    public void TheLampKeyLightsTheStones_BesideAnyOtherLamp()
     {
         var content = Content(Shape);
-        (bool Lamp, bool Beam) With(params string[] items)
+        LampShine With(bool on, params string[] items)
         {
             var player = new PlayerClientState();
             player.OnInventory(new InventoryUpdate { Equipment = Worn(items) }, false, content, (_, _) => true);
-            return (player.WearsLamp(content), player.WearsBeamLamp(content));
+            return player.LampShine(content, on);
         }
 
-        Assert.Equal((true, false), With("helmet", "test_stones"));
-        Assert.Equal((true, true), With("test_stones", "suit_lamp"));
-        Assert.Equal((true, true), With("ressaw_lamp", "test_stones"));
-        Assert.Equal((false, false), With("helmet"));
-        Assert.Contains("LightStonesOn => _lampOn && WearsLamp() && !Game.WearsBeamLamp()", Script("PlayerController.AquarisGear.cs"));
+        Assert.Equal(LampShine.Stones, With(true, "helmet", "test_stones"));
+        Assert.Equal(LampShine.Stones, With(true, "test_stones", "suit_lamp")); // what every new player wears
+        Assert.Equal(LampShine.Stones, With(true, "ressaw_lamp", "test_stones"));
+        Assert.Equal(LampShine.Dark, With(false, "test_stones", "suit_lamp"));
+        Assert.Equal(LampShine.Beam, With(true, "suit_lamp"));
+        Assert.Equal(LampShine.Dark, With(true, "helmet"));
+        Assert.Contains("LightStonesOn => Shine == LampShine.Stones;", Script("PlayerController.AquarisGear.cs"));
+        Assert.Contains("|| Shine == LampShine.Beam;", Script("PlayerController.AquarisGear.cs")); // no beam beside them
+        Assert.Contains("GearLook.WithShine(GearLook.Mask(HasItem), Shine)", Script("PlayerController.Gear.cs")); // the own figure
+        Assert.Contains("_playerRig.LampBeamOn; // #4928", Script("HudUi.GearStrip.cs"));
     }
 
     [Fact]
