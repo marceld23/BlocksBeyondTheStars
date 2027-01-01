@@ -98,7 +98,7 @@ public sealed class GravBootWiringTests
             "if (held)", "_verticalVelocity = 0f;",
             "else if (grounded)",
             "HangBehindPanel(inWater);",
-            "if (!inWater && !held)", "_standIn.Limit(ref move);");
+            "if (StandInMayCarry && !inWater && !held)", "_standIn.Limit(ref move);");
         Assert.DoesNotContain("_grav.Bounce(", body); // no bounce with a menu open
         Assert.Contains("_grav.Air(carried: Gliding || RocketGliderCarries || _reentryBrake, leftTheJump: Gliding || RocketGliderCarries);", Script("PlayerController.Movement.cs"));
     }

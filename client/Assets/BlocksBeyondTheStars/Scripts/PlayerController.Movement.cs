@@ -120,7 +120,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             var move = MoveBehindPanel();
-            if (!inWater && !held)
+            if (StandInMayCarry && !inWater && !held)
             {
                 _standIn.Limit(ref move);
                 _verticalVelocity = move.y;
@@ -563,7 +563,7 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (!inWater && !onLadder && !roped && !climbing && !_flying)
+            if (StandInMayCarry && !inWater && !onLadder && !roped && !climbing && !_flying)
             {
                 _standIn.Limit(ref move); // #4911: last, so nothing above carries the feet through ground that is not here yet
                 _verticalVelocity = move.y;
