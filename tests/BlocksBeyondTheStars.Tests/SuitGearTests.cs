@@ -261,6 +261,7 @@ public sealed class SuitGearTests : IDisposable
             ("titan_helmet", EquipSlot.Head, "helmet"), ("titan_chest", EquipSlot.Chest, "armor_chest"),
             ("titan_legs", EquipSlot.Legs, "armor_legs"), ("spring_boots", EquipSlot.Feet, "boots"),
             ("glider", EquipSlot.Back, "jetpack"), ("suit_battery", EquipSlot.Module1, "jetpack"),
+            ("rocket_glider", EquipSlot.Back, "glider"), // #4919
         };
         foreach (var (key, slot, prerequisite) in expected)
         {
@@ -412,6 +413,63 @@ public sealed class SuitGearTests : IDisposable
         int expected = GearLook.Helmet | GearLook.TitanHelmet | GearLook.Boots | GearLook.SpringBoots | GearLook.Glider
                        | GearLook.SuitBattery | GearLook.Lamp; // the starter lamp is worn too
         Assert.Equal(expected, seen.Gear);
+    }
+
+    // ---------------- The rocket hang glider (#4919) ----------------
+
+    [Fact]
+    public void TheRocketHangGlider_IsARocketAndAWing_AndTakingItOffEndsBoth()
+    {
+        var transport = new RecordingTransport();
+        var server = Started("rocket_glider", transport);
+        var p = server.AddLocalPlayer("Flyer");
+        p.State.AboardShip = false;
+        p.State.Position = new Vector3f(0.5f, 90f, 0.5f);
+        p.State.Inventory.Add("rocket_glider", 1, 1);
+        server.EquipItemForTest("Flyer", SlotOf(p.State.Inventory, "rocket_glider"));
+        Assert.Equal("rocket_glider", p.State.Equipment.Slots[(int)EquipSlot.Back]!.Item);
+
+        // The client reports the rocket, lets go, and the wing opens.
+        server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new SetJetpackIntent { Active = true }));
+        Assert.True(p.State.Jetpacking);
+        float before = p.State.SuitEnergy;
+        server.TickForTest(1.0);
+        Assert.Equal(before - 9f, p.State.SuitEnergy, 1); // as hungry as the jetpack
+        server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new SetJetpackIntent { Active = false }));
+        server.SetGlidingForTest("Flyer", true);
+        Assert.True(p.State.Gliding);
+        Assert.False(p.State.Jetpacking);
+        float gliding = p.State.SuitEnergy;
+        server.TickForTest(1.0);
+        Assert.True(p.State.SuitEnergy >= gliding); // the wing costs nothing
+        Assert.DoesNotContain(transport.Sent, x => x.Msg is ActionRejected { Action: "glider" or "jetpack" });
+
+        server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new SetJetpackIntent { Active = true }));
+        server.UnequipItemForTest("Flyer", (int)EquipSlot.Back);
+        Assert.False(p.State.Gliding || p.State.Jetpacking);
+        server.HandlePayloadForTest(p.ConnectionId, NetCodec.Encode(new SetJetpackIntent { Active = true }));
+        server.SetGlidingForTest("Flyer", true);
+        Assert.False(p.State.Gliding || p.State.Jetpacking); // in the backpack it does nothing
+    }
+
+    [Fact]
+    public void VegaExplainsTheRocketHangGlider_OnceWhenItIsPutOn()
+    {
+        var transport = new RecordingTransport();
+        var server = Started("rocket_hint", transport);
+        var p = server.AddLocalPlayer("Flyer");
+        server.SkipTutorialForTest(p);
+        int Lines() => transport.Sent.Count(x => x.Msg is ShipAiLine { LineKey: "vega.hint.rocket_glider" });
+
+        p.State.Inventory.Add("glider", 1, 1);
+        server.EquipItemForTest("Flyer", SlotOf(p.State.Inventory, "glider"));
+        Assert.Equal(0, Lines());
+        p.State.Inventory.Add("rocket_glider", 1, 1);
+        server.EquipItemForTest("Flyer", SlotOf(p.State.Inventory, "rocket_glider"));
+        Assert.Equal(1, Lines());
+        server.UnequipItemForTest("Flyer", (int)EquipSlot.Back);
+        server.EquipItemForTest("Flyer", SlotOf(p.State.Inventory, "rocket_glider"));
+        Assert.Equal(1, Lines());
     }
 
     // ---------------- The cloak on the own state (#2291) ----------------

@@ -129,6 +129,7 @@
   { "key": "spring_boots",    "nameKey": "item.spring_boots.name",    "category": "component", "equipSlot": "feet",  "maxStack": 1,    "descriptionKey": "item.spring_boots.desc", "armorResistance": 0.12, "thermalInsulation": 0.1, "fallProtection": 0.5, "jumpBoost": 0.6 },
   { "key": "titan_boots",     "nameKey": "item.titan_boots.name",     "category": "component", "equipSlot": "feet",  "maxStack": 1,    "descriptionKey": "item.titan_boots.desc", "armorResistance": 0.14, "thermalInsulation": 0.12, "fallProtection": 0.4 },
   { "key": "glider",          "nameKey": "item.glider.name",          "category": "component", "equipSlot": "back",  "maxStack": 1,    "descriptionKey": "item.glider.desc", "wing": true },
+  { "key": "rocket_glider",   "nameKey": "item.rocket_glider.name",   "category": "component", "equipSlot": "back",  "maxStack": 1,    "descriptionKey": "item.rocket_glider.desc", "thrust": true, "wing": true },
   { "key": "suit_battery",    "nameKey": "item.suit_battery.name",    "category": "component", "equipSlot": "module", "maxStack": 1,    "descriptionKey": "item.suit_battery.desc", "suitEnergyBonus": 50 },
   // #3290 the guardian set: robot metal from the Guardian's machines, three armour pieces (a side-grade to titanium: less
   // insulation, a little corrosion guard), a sword with a blue hologram blade and a precise single-cell laser drill.

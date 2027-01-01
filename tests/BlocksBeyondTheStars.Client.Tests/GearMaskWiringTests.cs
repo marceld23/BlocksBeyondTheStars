@@ -72,13 +72,16 @@ public sealed class GearMaskWiringTests
     public void TheWornRocketAndWing_AreAskedFromTheWornSlots()
     {
         var content = ContentLoader.LoadFromDirectory(Path.Combine(ClientTestPaths.RepoRoot(), "data"));
-        foreach (var (item, thrust, wing) in new[] { ("jetpack", true, false), ("glider", false, true), ("helmet", false, false) })
+        foreach (var (item, thrust, wing) in new[] { ("jetpack", true, false), ("glider", false, true), ("rocket_glider", true, true), ("helmet", false, false) })
         {
             var state = new PlayerClientState();
             Assert.False(state.WearsThrust(content) || state.WearsWing(content));
             state.OnInventory(new InventoryUpdate { Equipment = new[] { new NetItemStack { Slot = 4, Item = item, Count = 1 } } }, false, content, (_, _) => true);
             Assert.Equal((thrust, wing), (state.WearsThrust(content), state.WearsWing(content)));
-            Assert.Equal((thrust, wing), (state.WearsThrust(null), state.WearsWing(null))); // before the content is there
+            if (item != "rocket_glider") // before the content is there only the two old pieces are known by name
+            {
+                Assert.Equal((thrust, wing), (state.WearsThrust(null), state.WearsWing(null)));
+            }
         }
     }
 }

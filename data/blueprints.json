@@ -390,6 +390,11 @@
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "carbon_composite", "count": 4 }, { "item": "polymer", "count": 3 } ]
   },
   {
+    "key": "rocket_glider", "nameKey": "blueprint.rocket_glider.name", "descriptionKey": "blueprint.rocket_glider.desc",
+    "category": "Suit", "prerequisites": [ "glider" ], "knowledgeCost": 180,
+    "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "light_alloy", "count": 4 } ]
+  },
+  {
     "key": "suit_battery", "nameKey": "blueprint.suit_battery.name", "descriptionKey": "blueprint.suit_battery.desc",
     "category": "Suit", "prerequisites": [ "jetpack" ], "knowledgeCost": 160,
     "unlockCost": [ { "item": "data_fragment", "count": 4 }, { "item": "energy_cell_1", "count": 4 }, { "item": "cable", "count": 6 } ]
