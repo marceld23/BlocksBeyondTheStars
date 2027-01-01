@@ -32,12 +32,16 @@ family-adventure; no jump-scare design, no horror imagery. The buried G.D.S. rui
 blocky decoration — an empty diving helmet, a broken robot guardian head and, rarest, a cartoon *creature* skull (never a
 human one) — with no corpses, no blood and no story of anyone hurt (the G.D.S. logs: everyone got out).
 Their glowing liquid, Ressaw, hurts slowly like the toxic water and is shrugged off with the diving suit.
-The lost civilizations' ruins (terrain generation 43, #3644, #3645) are ruins without horror: nobody lives there and
-nothing of a person is left — the Grand Technicians' "remains" on the sea floor are **machine parts** (a switched-off
-white eye and a few carved stones), never bodies or bones, and their mural shows them flying about happily. Their
-glowing **red fluid is harmless** decoration (it never hurts, cannot be taken). The Labyrinth Builders leave only walls
+The lost civilizations' ruins (terrain generation 43, #3644, #3645) are ruins without horror: nothing of a
+person is left — the Grand Technicians' "remains" on the sea floor are **machine parts** (a white eye that looks asleep
+and a few carved stones), never bodies or bones, and their mural shows them flying about happily. Their
+glowing **red fluid is harmless** (it never hurts; since #4924 a pump picks it up like any other fluid, and it is shown as a
+steady glow that never drips or splashes). One **small Grand Technician can wake** there (#4924): a friendly machine with
+floating stones and a blinking red eye that hums, gives air and talks. It is **woken, never "revived"**; no text speaks of death,
+blood or an injured being, it has no weapon, nobody can attack it, and the waking scene has no fright in it. The ratings below
+stay as they are. The Labyrinth Builders leave only walls
 and statues; a labyrinth on an airless or toxic world asks the player to watch the suit tank, but nobody is trapped (walls
-can be mined, climbed or jetpacked over). No den, no creature and no enemy belongs to either people.
+can be mined, climbed or jetpacked over). No den and no enemy belongs to either people.
 
 **Language** — no profanity in shipped content (EN/DE + machine locales); chat is user content, see below.
 
