@@ -513,7 +513,11 @@ public sealed partial class GameServer
     /// so the line always says what was compiled and how long it took.</summary>
     private void FinishFormatterWarmUp(FormatterWarmUp warmUp)
     {
-        warmUp.Thread?.Join();
+        if (warmUp.Thread is { } thread)
+        {
+            AwaitedThread.Join(thread);
+        }
+
         string how = warmUp.Thread is null ? "inline" : "in parallel with the world build";
         _log.Info($"NetCodec warm-up: {warmUp.Count} message formatters compiled ({warmUp.ElapsedMs:F0} ms, {how}).");
     }
@@ -3256,6 +3260,7 @@ public sealed partial class GameServer
             SendEncoded(session.ConnectionId, payload, DeliveryMode.ReliableOrderedBulk); // #1534: the world-stream channel
         }
         session.Streaming.SentChunks.Add(coord);
+        session.Streaming.Ground.Sent(coord, _uptime);
         if (!session.Flight.Airborne) // #4791: what is only flown over is not walked — MarkWalkedAround at the touchdown
         {
             MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
@@ -4762,6 +4767,7 @@ public sealed partial class GameServer
 
             var before = session.State.Position;
             session.State.Position = reported;
+            session.Streaming.Ground.Reported(reported);
             session.State.Yaw = move.Yaw;
             session.State.Pitch = move.Pitch;
             session.State.Climbing = move.Climbing; // #2193: pose only — the climb itself is on-foot movement, the client's
