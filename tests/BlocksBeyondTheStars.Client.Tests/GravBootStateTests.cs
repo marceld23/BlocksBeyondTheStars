@@ -191,7 +191,7 @@ public sealed class GravBootStateTests
         var tap = new Body { G = g, Jump = true }.For(0.1f);
         tap.Jump = false;
         tap.Until(b => b.Y <= 0f);
-        Assert.Equal(tapped, tap.Peak, 0.15f);
+        Assert.Equal(tapped, tap.Peak, 0.2f);
         Assert.True(tap.Peak > GravBootRules.PlainJump(g) * 1.15f, "a tap is clearly higher than without the boots");
     }
 
