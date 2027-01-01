@@ -452,10 +452,10 @@ namespace BlocksBeyondTheStars.Client
             _pullingUp = false;
             _climbSliding = false;
             _climbStrain = 0f;
-            if (Avatar != null && _ladderBack != Vector3.zero)
+            if (Avatar != null && (_avatarTurned || _ladderBack != Vector3.zero))
             {
-                // Nobody places the figure sideways while it sits or rides, so it would stay beside the seat.
-                Avatar.transform.localPosition = new Vector3(0f, Avatar.transform.localPosition.y, 0f);
+                // Nobody places the figure while it sits or rides, so a ladder's or a tilted swimmer's or glider's shift would stay.
+                PlaceFigure(Vector3.zero);
             }
 
             _ladderBack = Vector3.zero;
@@ -536,12 +536,9 @@ namespace BlocksBeyondTheStars.Client
             // same two signals the presence hands everyone else; the root drops with the eased blend so the feet stay down.
             Avatar.SetCrouched(_crouched && !_climbPose);
             Avatar.SetLookPitch(_pitch);
-            float baseY = _avatarBaseY ??= Avatar.transform.localPosition.y;
-
             // #3860/#3924: a swimmer tilts with its swim — the figure turns about its chest (SwimTilt + SwimTiltOffset).
             var swim = (onWall ? Vector3.zero : Avatar.SwimTiltOffset) + transform.InverseTransformDirection(_ladderBack);
-            Avatar.transform.localPosition = new Vector3(swim.x, baseY - (PlayerAvatar.CrouchDrop * Avatar.CrouchBlend) + swim.y, swim.z);
-            Avatar.PlacedSwimOffset(swim);
+            PlaceFigure(swim);
             if (onWall)
             {
                 Avatar.transform.localRotation = Quaternion.Euler(0f, Mathf.DeltaAngle(transform.eulerAngles.y, _wall.FacingYaw), 0f);
@@ -556,6 +553,14 @@ namespace BlocksBeyondTheStars.Client
             {
                 ResetAvatarTurn();
             }
+        }
+
+        /// <summary>Puts the own figure under the player root, moved by the tilt and the ladder, lower in a squat.</summary>
+        private void PlaceFigure(Vector3 shift)
+        {
+            float baseY = _avatarBaseY ??= Avatar.transform.localPosition.y;
+            Avatar.transform.localPosition = new Vector3(shift.x, baseY - (PlayerAvatar.CrouchDrop * Avatar.CrouchBlend) + shift.y, shift.z);
+            Avatar.PlacedSwimOffset(shift);
         }
 
         private float? _avatarBaseY;         // #2435: the avatar's resting height under the player root (null = not read yet)

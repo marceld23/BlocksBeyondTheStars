@@ -529,12 +529,27 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4917: true while a worn piece has a rocket (<see cref="SuitEquipment.WearsThrust"/>); without content only
         /// the jetpack counts.</summary>
         public bool WearsThrust(GameContent? content)
-            => content == null ? Wears("jetpack") : SuitEquipment.WearsThrust(WornKeys(), content.GetItem);
+            => content == null ? Wears("jetpack") : WornGearOf(content).Thrust;
 
         /// <summary>#4917: true while a worn piece has a wing (<see cref="SuitEquipment.WearsWing"/>); without content only the
         /// glider counts.</summary>
         public bool WearsWing(GameContent? content)
-            => content == null ? Wears("glider") : SuitEquipment.WearsWing(WornKeys(), content.GetItem);
+            => content == null ? Wears("glider") : WornGearOf(content).Wing;
+
+        private (object? Gear, GameContent? Content) _wornAskedOf; // what the answer below was worked out for
+        private (bool Thrust, bool Wing) _wornGear;
+
+        /// <summary>Both answers, worked out once per change of the worn gear: every player in the air asks in every frame.</summary>
+        private (bool Thrust, bool Wing) WornGearOf(GameContent content)
+        {
+            if (!ReferenceEquals(_wornAskedOf.Gear, Equipment) || !ReferenceEquals(_wornAskedOf.Content, content))
+            {
+                _wornAskedOf = (Equipment, content);
+                _wornGear = (SuitEquipment.WearsThrust(WornKeys(), content.GetItem), SuitEquipment.WearsWing(WornKeys(), content.GetItem));
+            }
+
+            return _wornGear;
+        }
 
         /// <summary>The item keys of the worn gear — what the lab changed on a piece rides in its key (#2206).</summary>
         public IEnumerable<string> WornKeys()

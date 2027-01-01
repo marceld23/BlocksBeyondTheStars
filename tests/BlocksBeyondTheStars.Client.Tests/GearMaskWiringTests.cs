@@ -78,6 +78,13 @@ public sealed class GearMaskWiringTests
             state.OnInventory(new InventoryUpdate { Equipment = new[] { new NetItemStack { Slot = 4, Item = item, Count = 1 } } }, false, content, (_, _) => true);
             Assert.Equal((thrust, wing), (state.WearsThrust(content), state.WearsWing(content)));
             Assert.Equal((thrust, wing), (state.WearsThrust(null), state.WearsWing(null))); // before the content is there
+
+            // The answer is kept until the worn gear changes: every player in the air asks in every frame.
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(state.WearsThrust(content) == thrust && state.WearsWing(content) == wing);
+            Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+            state.OnInventory(new InventoryUpdate { Equipment = Array.Empty<NetItemStack>() }, false, content, (_, _) => true);
+            Assert.False(state.WearsThrust(content) || state.WearsWing(content), item + " is off again");
         }
     }
 }
