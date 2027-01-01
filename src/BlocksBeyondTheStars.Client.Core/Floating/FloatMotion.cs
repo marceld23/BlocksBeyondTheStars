@@ -102,7 +102,9 @@ namespace BlocksBeyondTheStars.Client.Floating
             Next = (Next + 1) % _sinceFired.Length;
             if (Pattern.Kind == HeldFloatProperties.Ring)
             {
-                _owed += 360f / _sinceFired.Length;
+                // A ring that is not drawn does not turn: it owes one step at most, or it would whirl when it is seen again.
+                float step = 360f / _sinceFired.Length;
+                _owed += _owed < step ? step : 0f;
             }
 
             return press;
