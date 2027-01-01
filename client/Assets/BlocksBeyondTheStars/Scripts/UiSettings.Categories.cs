@@ -264,6 +264,9 @@ namespace BlocksBeyondTheStars.Client
             // #4676: the ship's cockpit (or a Guardian AI's eyes) round the first-person view in space.
             Toggle(ref y, L("ui.settings.flight_cockpit"), S.FlightCockpit, () => { S.FlightCockpit = !S.FlightCockpit; Rebuild(); },
                 L("ui.settings.flight_cockpit_hint"));
+            // #4918: the grav boots throw the player up again after a deep fall — not for everybody's stomach.
+            Toggle(ref y, L("ui.settings.grav_bounce"), S.GravBootsBounce, () => { S.GravBootsBounce = !S.GravBootsBounce; S.Apply(); Rebuild(); },
+                L("ui.settings.grav_bounce_info"));
 
             Kicker(ref y, L("ui.settings.group.flashes"));
             // #2152: photosensitivity — big full-screen flashes become a soft wash.

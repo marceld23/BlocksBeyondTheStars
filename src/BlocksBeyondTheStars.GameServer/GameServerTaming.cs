@@ -827,7 +827,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (RobotJetpackStep(c, sp, owner.State.Position, moveDt))
+        if (RobotJetpackStep(c, sp, owner.State, moveDt))
         {
             return; // #3399: a robot with a jetpack flies up to an owner above it (GameServerRobotGear.cs)
         }

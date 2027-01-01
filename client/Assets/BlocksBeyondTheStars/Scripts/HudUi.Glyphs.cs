@@ -137,7 +137,8 @@ namespace BlocksBeyondTheStars.Client
                         "Move" => L("ui.key.move_keys"),
                         "Look" => L("ui.key.look_mouse"),
                         "Jump" => L("ui.key.jump_keys"),
-                        "Crouch" => L("ui.key.crouch_keys"),
+                        // #4919: in the browser only C — Ctrl with W, forward and down, asks to close the page.
+                        "Crouch" => Application.platform == RuntimePlatform.WebGLPlayer ? "C" : L("ui.key.crouch_keys"),
                         "Mine" or "Scan" => L("ui.key.mouse_left"),
                         "Place" => L("ui.key.mouse_right"),
                         "Hotbar" => L("ui.key.hotbar_keys"),

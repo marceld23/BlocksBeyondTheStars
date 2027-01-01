@@ -275,7 +275,7 @@ Last updated: 2026-12-30.
 |---|---|
 | **W / A / S / D** | Move |
 | **Mouse** | Look |
-| **Space** | Jump — **hold in the air to fire the jetpack** (if you **wear** one — the back slot on the Inventory's **Suit** tab); with a **glider** on your back instead, **hold it while falling to glide** (needs air — not on airless worlds or in space); **in water: swim up / surface** (at the surface you simply float, head above the water; under water — in a flooded tunnel or cave under its ceiling too — you sink slowly while you hold nothing); **jump at a wall while pushing towards it and hold Space to hold on and climb** — on the wall you hold on as long as you hold Space; let go and you slide down (see §5 → Climbing walls) |
+| **Space** | Jump — **hold in the air to fire the jetpack** (if you **wear** one — the back slot on the Inventory's **Suit** tab); with a **glider** on your back instead, **hold it while falling to glide** (needs air — not on airless worlds or in space); with the **rocket hang glider**, **hold it to fly up and let it go to glide** (see §5 → Suit gear); **in water: swim up / surface** (at the surface you simply float, head above the water; under water — in a flooded tunnel or cave under its ceiling too — you sink slowly while you hold nothing); **jump at a wall while pushing towards it and hold Space to hold on and climb** — on the wall you hold on as long as you hold Space; let go and you slide down (see §5 → Climbing walls) |
 | **Left Shift** (hold) | **Run** — about half again as fast while you walk forward on foot, for roughly 8 s from a full **stamina** (the small bar under the crosshair, shown only while it is not full); you walk on when it is empty. **In water it is a sprint swim** — faster, lying nearly level in the water. Not while crouched, climbing, flying, gliding or riding — rebindable (see §5 → Running and stamina) |
 | **Space ×2** | **Creative/Sandbox worlds only:** toggle free flight — then Space rises, Ctrl/C sinks, and you keep colliding with the world (so you can still land and build). Touching down turns it off. **It works from the water's surface too** (floating with your head out — not under water): you lift off out of the water; flying down into water ends the flight |
 | **Ctrl / C** (hold) | Crouch/sneak — walk slower, stop at ledges instead of walking off (corners included — on a parked ship's decks and roof and in a monorail wagon too); climb **down** ladders; **drop off a wall you are climbing**; **dive down in water**; descend in zero-g. **Sneaking is quiet:** a sleeping animal does not wake when you sneak up to it (see *Creatures*), and the sandworms do not hear your steps. Other players see you **squat** (and their heads follow where they look) — your own avatar squats in the third-person view too |
@@ -349,7 +349,7 @@ buttons — retuning is tracked in issue #195):
 | **D-pad ◄ ►** | Cycle hotbar slot |
 | **D-pad ▲** | Open the chat (the on-screen keyboard, with the chat window above it) |
 | **D-pad ▼** | Turn the building block you are holding |
-| **(A)** | Jump (hold in air = jetpack, or glide while falling with a glider; in water = swim up, float at the surface; jump at a wall, push the stick towards it and hold (A) to hold on and climb — let go of (A) to slide down, **(B)** drops you off, see §5 → Climbing walls) |
+| **(A)** | Jump (hold in air = jetpack, or glide while falling with a glider; with the rocket hang glider hold = up, let go = glide; in water = swim up, float at the surface; jump at a wall, push the stick towards it and hold (A) to hold on and climb — let go of (A) to slide down, **(B)** drops you off, see §5 → Climbing walls) |
 | **(X)** | Use / board / interact — and **loot**: with nothing else to use in reach it empties the salvage capsule or the cache beside you (a storage crate you open by aiming at it) |
 | **(Y)** | Toggle first / third-person camera (only that — it no longer jumps as well) |
 | **R3** (click the right stick) | **Hotbar slot actions** on the selected slot (see §5) — stick navigates the menu, **(A)** picks, **(B)** closes |
@@ -832,7 +832,7 @@ separate unlock; admins can still disable it through server world rules.
   button. **A thing can be in several
   categories** — the jetpack is under *Travel & Transport* and *Suit & Survival*, the crystal lift under *Crystal Net*
   and *Travel & Transport* — so *Travel & Transport* lists every way to get around (boat, speeder, monorail, jetpack,
-  glider, teleporters, lift, ships …) and *Crystal Net* everything its blueprints let you build. The **Blueprints** tab
+  glider, rocket hang glider, teleporters, lift, ships …) and *Crystal Net* everything its blueprints let you build. The **Blueprints** tab
   uses the same categories, the **Ship** tab lists the modules **by kind** under *Modules* (cargo, production,
   scanners, combat, travel …). Every **search box** also finds things by their category: "Crystal" lists the whole
   Crystal Net, "Transport" every vehicle. A search in the Crafting, Blueprints or Ship tab also looks in the other two:
@@ -1434,7 +1434,8 @@ round.
   only waits while **every** player has such a screen open, and for up to 10 minutes.
 - **Suit energy** (max 100, **150 with a worn suit battery**): powers the stealth-suit cloak (**B**), the
   **jetpack** (hold Space in the air to thrust up) — and the suit's **climate control** (below); consumers
-  stop when it hits 0. Recharges aboard the ship and refills fully at a heal-tank. The **glider** needs none.
+  stop when it hits 0. Recharges aboard the ship and refills fully at a heal-tank. The **glider** needs none; the
+  **rocket hang glider** uses it like a jetpack while it climbs and none while it glides.
   - **Energy cells recharge it on the road:** hold one and press **right-click** (gamepad: the place control), pick
     **Use** in its hotbar action ring, or press **Use** in the backpack. An **Energy Cell I** gives **50** suit energy, a
     **Power Cell** fills the suit up. The cell is used up; a full suit refuses it and you keep it. When the suit runs low
@@ -2245,7 +2246,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   Inventory's **Suit** tab shows the worn slots around an outline figure (2026-10), and your **real figure** in what
   you wear stands in the right column (2026-12): **head** (helmet or titanium helmet),
   **chest** (chest armour, titanium chest plate *or* the stealth suit), **legs**, **feet** (boots, **spring
-  boots** or a set's own boots), **back** (the jetpack *or* the **glider**), **tank** (one oxygen tank), **liner** (one suit liner)
+  boots** or a set's own boots), **back** (the jetpack, the **glider** *or* the **rocket hang glider**), **tank** (one oxygen tank), **liner** (one suit liner)
   and **four modules** (lamp, extractor, a radio, the radar scanner, the climbing gloves or claws, the suit
   battery). **Click a slot** — empty or not — and a list shows every piece that fits it, with what it does and
   where it lies: in your **backpack** or, while you are aboard, in the ship's **cargo hold** (you can wear
@@ -2258,8 +2259,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   liner, jetpack, armour and modules are put on for you; a new pilot starts with the suit lamp already worn.
 - **Active gear in the HUD:** right of the quick-bar a small **gear strip** shows each worn piece you use
   yourself — the **lamp** (on/off, **L**), the **jetpack** (lights up while thrusting, shows the suit energy;
-  hold Jump in the air), the **stealth suit** (on/off, **B**) and the **glider** (lights up while gliding; hold
-  Jump while falling). On touch, tap the lamp or the stealth icon to switch it. The strip takes none of the nine
+  hold Jump in the air), the **stealth suit** (on/off, **B**), the **glider** (lights up while gliding; hold
+  Jump while falling), the **rocket hang glider** (lights up while it climbs and while it glides, shows the suit
+  energy) and the **grav boots** (they show how strong the pull is here, for example *0.4 g*). On touch, tap the
+  lamp or the stealth icon to switch it; a tap on the grav boots tells you how high you jump here. The strip takes none of the nine
   quick-bar slots — the tool in your hand stays where it is — and it is hidden while you wear none of them.
 - **The suit gear at a glance:**
   - **Titanium helmet / chest plate / leg plates / boots** (tier 2, workshop; blueprints after the helmet, the chest
@@ -2299,12 +2302,41 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     vendor pays you for your goods stays the same.
   - **Spring boots** (feet; blueprint after the boots): jump about 60 % higher and land 50 % softer — the coils
     under the boots stretch when you jump and squash when you land.
+  - **Grav boots** (feet; workshop; blueprint after the spring boots, 80 knowledge; made from your spring boots, four magnets,
+    three titanium plates and an energy cell): they push you off the ground.
+    - **Hold Jump** for the full jump, tap it for a small one. They always push equally hard, so you fly highest where the pull is
+      weak: 2 to 3 blocks on a heavy world, 3 on one like Earth, 6 at half the pull, 8 and more on an asteroid.
+    - **After a deep fall** (four blocks or more) **you bounce**, again and again and lower each time, until you stand. Hold Jump
+      for a higher bounce. Hold **Ctrl / C** (pad **(B)**, touch **DOWN**) as you land and you stay on the ground.
+    - A fall costs you almost nothing: 95 % of the damage is gone.
+    - They do not bounce in water, on ladders, walls and ropes, on a train, on a giant's back or while a menu is open. With the jetpack,
+      the jump comes first and the thrust starts when it runs out. In the glider the wing wins.
+    - Your **robot with a jetpack** waits while you hop, and flies up once you stand up there or stay up for a second.
+    - No bouncing for you? *Settings → Accessibility →* **Grav boots: bounce** off. The high jump and the soft landing stay.
+  - **Jumping on flat ground never hurts**, in any boots and on any world. Jumping down over an edge is a fall like any other.
   - **Glider** (back, instead of the jetpack; blueprint after the jetpack): while falling, hold Jump — the
     wings unfold (once you drop more than about a block and a half below where you left the ground, or at once
     if you press Jump again in the air, so an ordinary hop with Jump held stays a hop) and you glide forward slowly, steering where you look (forward goes a little faster, back
     brakes, left/right drift sideways; strong wind carries you along), using **no** suit energy. Let go of Jump
     and the wings fold. It needs air: on airless worlds, above the atmosphere, in space and under water it stays
     folded. Landing from a glide does no fall damage, and opening a menu mid-glide keeps you gliding.
+  - **Rocket hang glider** (an idea of Felix; back, instead of the jetpack or the glider; blueprint after the glider, built
+    from a **jetpack** and a **glider**): fly up by rocket, then glide far under a wide wing.
+    - **Up:** hold **Jump** (Space, pad **(A)**, touch **JUMP**) in the air. It climbs like the jetpack and uses the same
+      suit energy.
+    - **Gliding:** let go of Jump high up and the wing opens by itself. Do nothing more and you hang upright and sink gently
+      straight down — so you land where you let go. **Forward** lies you down and glides, faster than a walk;
+      left and right drift, back brakes; strong wind carries you along.
+    - **Down fast:** hold **Crouch** (Ctrl, in the browser **C**; pad and touch: the crouch button). The wing folds and you
+      drop, never so fast that the landing hurts. Let go and it opens again, if there is still room below.
+    - **Energy empty?** The wing opens by itself, even while you still hold Jump. Let go of Jump once before the rocket can
+      start again.
+    - An ordinary hop or a small step down keeps the wing folded: it opens only with more than five blocks of free air below
+      you. In the air of a planet no fall with it hurts you.
+    - The wing needs **air**. On airless worlds, above the atmosphere and in space it is only a jetpack, and a fall hurts as
+      always. A menu opened in flight lets you sink gently under the wing.
+    - With a full suit at normal gravity it goes about 70 blocks up and about 350 blocks far; with the suit battery
+      about 110 up and about 540 far.
   - **Suit battery** (module; blueprint after the jetpack): suit energy 150 instead of 100.
   - **Radar scanner** (module): while worn, the round compass also shows **creatures** within ~64 m (hostile
     red, the others green) and **other players** (cyan), with a soft blip when a hostile comes into range. The
@@ -2872,7 +2904,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     your choice to walk away or to fend off what attacks you, what robbers want (pay, or chase them away), and — where
     hostile ships fly — chasing one away in space.
   - **On the move** (offered the first time you climb after the training, or once climbing gloves or the glider are
-    researched): climbing a wall 3 m, the rope gun (or what it will do), the jetpack or the glider if you have one, a boat
+    researched): climbing a wall 3 m, the rope gun (or what it will do), the jetpack or a glider if you have one, a boat
     (no blueprint) or a speeder, a train where one runs (or how you build one), beam blocks and lifts.
   - **Together** (only on a world for more than one player; offered when another player is close by — an invisible
     admin never counts): chatting (with a worn radio — bigger radios reach the system or the galaxy), trading face to
@@ -7073,7 +7105,7 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   station is watched by four Guardian robots and an Archive Guardian, who come back two minutes after you beat them. A long, dark **Guardian train** — a head and ten wagons, wide enough to walk three abreast — stands at one of the
   stations. **Inside the train:** step in and its guards wake up, one in every wagon and two Archive Guardians among
   them. Leave and come back later and they are all back at their posts. Beat the last one and the train **departs**.
-  **The chase:** you can only catch the running train with a **jetpack** (without one, VEGA tells you so). Walk up to
+  **The chase:** you can only catch the running train with a **jetpack** or the **rocket hang glider** (without one, VEGA tells you so). Walk up to
   it and press **E** (or fly into it) and you fly along beside its head — your jetpack is topped up the whole time, and
   you cannot fall behind. Four **laser cannons** on the roof shoot at you; the head is shielded until every cannon is
   down (the boss bar shows the shield). Then hit the head! At the end of the line the screen goes black for a moment

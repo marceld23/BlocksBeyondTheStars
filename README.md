@@ -321,7 +321,7 @@ Community contributions we're grateful for:
 - **Lorenzo** — the F1 report from a cave that put torches and lanterns on the walls ([#2683](https://github.com/marceld23/BlocksBeyondTheStars/issues/2683))
 - **Jonah** — F1 reports from a two-player LAN afternoon: jellyfish that jumped back and forth over a frozen sea, and a field medkit that did nothing without saying why ([#2955](https://github.com/marceld23/BlocksBeyondTheStars/issues/2955), [#2957](https://github.com/marceld23/BlocksBeyondTheStars/issues/2957))
 - **Milan** — the game's backstory, written together with Justus; and the F1 report from the respawn-choice screen, where the mouse still turned the camera and every click on the buttons also reached the world ([#3369](https://github.com/marceld23/BlocksBeyondTheStars/issues/3369), [#3370](https://github.com/marceld23/BlocksBeyondTheStars/issues/3370))
-- **Felix** — the F1 report of a rescued ship that could not be repaired any more ([#4892](https://github.com/marceld23/BlocksBeyondTheStars/issues/4892))
+- **Felix** — the F1 report of a rescued ship that could not be repaired any more ([#4892](https://github.com/marceld23/BlocksBeyondTheStars/issues/4892)), and the idea of the rocket hang glider ([#4919](https://github.com/marceld23/BlocksBeyondTheStars/issues/4919))
 - **Moritz** — the F1 report that made jumping and gliding down slowly harmless in the wrecks ([#4903](https://github.com/marceld23/BlocksBeyondTheStars/issues/4903))
 
 Want to see your name here? Pick something from **[Contribute](#-contribute)** — we add every merged
