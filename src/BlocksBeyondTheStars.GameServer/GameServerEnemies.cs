@@ -1410,7 +1410,10 @@ public sealed partial class GameServer
             return; // #4481: the shock cuffs knock a robber down, or arrest one who lies — no damage
         }
 
-        LandHit(session, target, list, isCreature, SwingDamage(p, tool, isWeapon), isWeapon ? tool : null, aimDir);
+        float damage = SwingDamage(p, tool, isWeapon);
+        var extras = VolleyExtras(session, tool, aimAt, target.Id, aimDir); // #4929: before the blow, a kill changes the lists
+        LandHit(session, target, list, isCreature, damage, isWeapon ? tool : null, aimDir);
+        LandVolley(session, tool, aimAt, extras, damage, aimDir);
     }
 
     /// <summary>Validates the client's claimed aim against the claimed target (#693). Anti-cheat guardrail,

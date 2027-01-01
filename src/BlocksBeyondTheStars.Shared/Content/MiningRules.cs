@@ -43,8 +43,27 @@ public static class MiningRules
            && (block.RequiredTool == ToolKind.None || tool.Kind == block.RequiredTool)
            && tool.Tier < block.MinToolTier;
 
+    /// <summary>How far (blocks) a player reaches to mine, build or use something.</summary>
+    public const float NormalReach = 8f;
+
+    /// <summary>#4928: how far the held tool mines: a drill's own reach (<see cref="ToolProperties.MineReach"/>) where that is
+    /// longer than the normal one. For mining only: building, doors and crates keep <see cref="NormalReach"/>. The client's aim
+    /// ray and the server's reach check ask this one question.</summary>
+    public static float MineReach(ToolProperties? tool) => tool is { Kind: ToolKind.Drill } ? OwnReach(tool) : NormalReach;
+
+    /// <summary>#4928: from how far a pump draws its liquid, by the same field. The hand that holds it digs no farther.</summary>
+    public static float PumpReach(ToolProperties? tool) => OwnReach(tool);
+
+    private static float OwnReach(ToolProperties? tool) => Math.Max(NormalReach, tool?.MineReach ?? 0f);
+
     /// <summary>The gadget that draws a liquid into the pack, one cell at a time.</summary>
     public const string FluidPump = "fluid_pump";
+
+    /// <summary>#4928: the Aquaris pump stones: the fluid pump with a longer reach.</summary>
+    public const string PumpStones = "aquaris_pump";
+
+    /// <summary>Whether an item pumps liquids. Everything that treats the fluid pump specially asks this.</summary>
+    public static bool IsFluidPump(string? itemKey) => itemKey is FluidPump or PumpStones;
 
     /// <summary>Whether the fluid pump draws <paramref name="block"/>: any liquid that gives something. For the still ones (oil,
     /// Ressaw) it is the only way; water and lava also give way to a tier-3 drill, but the pump comes first.</summary>

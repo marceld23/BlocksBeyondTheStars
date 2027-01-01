@@ -313,8 +313,9 @@ public sealed class RessawHazardTests : IDisposable
         Assert.Equal(EquipSlots.Module, _content.GetItem("ressaw_lamp")!.EquipSlot);
         Assert.All(_content.Items.Values.Where(i => i.NightSight), i => Assert.Equal(EquipSlots.Module, i.EquipSlot));
 
-        // Every lamp shows the helmet lamp to the others (the beam starts there) — GearLook keeps its own key list.
-        foreach (var lamp in _content.Items.Values.Where(i => SuitEquipment.IsLamp(i)))
+        // Every lamp with a beam shows the helmet lamp to the others (the beam starts there) — GearLook keeps its own key list.
+        // #4928: the light stones are a lamp for the key, but have no beam and no helmet lamp.
+        foreach (var lamp in _content.Items.Values.Where(i => SuitEquipment.IsBeamLamp(i)))
         {
             Assert.True(GearLook.Has(GearLook.Mask(k => k == lamp.Key), GearLook.Lamp), $"{lamp.Key} must set the Lamp bit");
         }
