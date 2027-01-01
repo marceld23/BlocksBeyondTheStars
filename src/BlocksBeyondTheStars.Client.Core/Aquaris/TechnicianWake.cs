@@ -39,6 +39,9 @@ namespace BlocksBeyondTheStars.Client.Aquaris
     /// </summary>
     public static class TechnicianWake
     {
+        /// <summary>The server's sound that starts the scene, at the middle of the eye stone.</summary>
+        public const string Sound = "aquaris_wake";
+
         /// <summary>The length of the scene.</summary>
         public const float Seconds = 9f;
 
@@ -91,7 +94,7 @@ namespace BlocksBeyondTheStars.Client.Aquaris
         public static float EyeLight(float t, bool calm) => TechnicianMotion.EyeGlow * Warmth(t, calm);
 
         /// <summary>The eye at <paramref name="t"/>: it starts in the eye stone at <paramref name="block"/> (from the feet) as big as that
-        /// block and goes up to its place. <paramref name="lid"/> is its height against its width (it closes and opens).</summary>
+        /// block and goes to its place, longer when that is further off. <paramref name="lid"/> is its height against its width (it closes and opens).</summary>
         public static WakePose Eye(float t, Vector3 block, bool calm, out float lid)
         {
             lid = 1f;
@@ -101,7 +104,8 @@ namespace BlocksBeyondTheStars.Client.Aquaris
                 return new WakePose(home, Quaternion.Identity, 1f, EyeLight(t, true));
             }
 
-            float up = Smooth((t - 1.0f) / 2.4f);
+            float far = Math.Max(0f, Vector3.Distance(block, home) - 3f);
+            float up = Smooth((t - 1.0f) / (2.4f + Math.Min(3f, 0.4f * far)));
             float size = EyeBlock + ((1f - EyeBlock) * Smooth(t / 1.6f));
             lid = 1f - (EyeClosed * (Smooth((t - ChordAt + 0.6f) / 0.5f) - Smooth((t - ChordAt) / 0.45f)));
             return new WakePose(Vector3.Lerp(block, home, up), Quaternion.Identity, size, EyeLight(t, false));

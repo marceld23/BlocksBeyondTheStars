@@ -469,6 +469,7 @@ namespace BlocksBeyondTheStars.Client
                 JoinRejectedReason = string.IsNullOrEmpty(m.Reason) ? "Join rejected." : m.Reason;
             };
             Network.SoundFxReceived += m => ClientAudio.Instance?.Fx(m, ScenePos(m.X, m.Y, m.Z)); // #2052
+            Network.SoundFxReceived += m => AquarisWakeScene.OnSound(this, m); // #4924: the picture to one of them
             Network.WorldResetReceived += OnWorldReset;
         }
 
