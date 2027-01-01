@@ -184,7 +184,7 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>"Can be used actively" (#2288): the worn gear that does something on a key — the lamp, the jetpack, the
-        /// glider, the stealth suit — with how to use it, in the HUD gear strip's order (<see cref="HudUi.ActiveGear"/>).</summary>
+        /// glider, the stealth suit, the grav boots — with how to use it, in the HUD gear strip's order (<see cref="HudUi.ActiveGear"/>).</summary>
         private float AddActiveGearSection(float y)
         {
             UiKit.AddText(_listContent, 8, y, 752, 26, L("ui.suit.active_title"), 18, UiKit.Cyan, TextAnchor.UpperLeft, FontStyle.Bold);
@@ -227,6 +227,7 @@ namespace BlocksBeyondTheStars.Client
             "ressaw_lamp" => L("ui.suit.active_ressaw_lamp").Replace("{key}", ActionKeyText(InputAction.ToggleLamp)), // #3339
             "jetpack" => L("ui.suit.active_jetpack").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
             "glider" => L("ui.suit.active_glider").Replace("{key}", HudUi.JumpGlyph(Game.Localizer)),
+            PlayerGravBoots.ItemKey => HudUi.GravBootsLine(Game.Localizer, Game, FindAnyObjectByType<PlayerController>()), // #4918
             _ => L("ui.suit.active_stealth").Replace("{key}", ActionKeyText(InputAction.ToggleStealth)),
         };
 
@@ -248,6 +249,7 @@ namespace BlocksBeyondTheStars.Client
             ["jetpack"] = "ui.equip.effect.jetpack",
             ["glider"] = "ui.equip.effect.glider",
             ["stealth_suit"] = "ui.equip.effect.stealth",
+            [PlayerGravBoots.ItemKey] = "ui.equip.effect.grav_boots", // #4918
             ["comm_radio"] = "ui.equip.effect.radio_planet",
             ["system_radio"] = "ui.equip.effect.radio_system",
             ["galaxy_radio"] = "ui.equip.effect.radio_galaxy",

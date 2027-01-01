@@ -12,7 +12,7 @@ namespace BlocksBeyondTheStars.Client
     /// <summary>
     /// The worn active gear and the HUD gear strip (#2290): the suit lamp (<see cref="UpdateLamp"/>, <see cref="PublishLamp"/>), the
     /// stealth toggle, the periodic check of the worn gear (<see cref="UpdateGearPeriodically"/>), the jetpack's thrust and
-    /// flames (<see cref="UpdateJetpack"/>) and the spring boots' jump (<see cref="SpringJump"/>).
+    /// flames (<see cref="UpdateJetpack"/>) and the boots that jump higher (<see cref="PlayerGravBoots"/>).
     /// </summary>
     public sealed partial class PlayerController
     {
@@ -76,7 +76,6 @@ namespace BlocksBeyondTheStars.Client
         private int _gearLook = -1; // the GearLook mask the avatar was last dressed in
         private float _gearTimer;
         private float _gearWeight; // #2206: the slow-down of worn gear the bio lab made heavier (0 = none)
-        private float _jumpBoost;  // #2295: how much higher the worn gear jumps (0..1, the spring boots' 0.6)
 
         /// <summary>Mirrors the player's WORN gear (#2110) onto the third-person avatar — the same <see cref="GearLook"/>
         /// mask the server sends everybody else — refreshed a couple of times a second so it tracks a change of clothes
@@ -91,13 +90,13 @@ namespace BlocksBeyondTheStars.Client
 
             _gearTimer = 0.5f;
 
-            // #2192: the worn climbing gear — one formula with the item data (best piece counts). #2295: the spring boots'
-            // jump the same way.
+            // #2192: the worn climbing gear — one formula with the item data (best piece counts). #2295/#4918: the spring and
+            // grav boots' jump the same way.
             if (Game.Content != null)
             {
                 _climbGearGrip = SuitEquipment.ClimbGrip(Game.Content.Items.Values, HasItem);
                 _climbGearIce = SuitEquipment.ClimbIce(Game.Content.Items.Values, HasItem);
-                _jumpBoost = SuitEquipment.JumpBoost(Game.Content.Items.Values, HasItem);
+                _grav.Dress(Game.Content, Game);
             }
 
             // #2202/#2206: a grip preparation and what the lab changed on the worn gear join the same formula, under
@@ -215,26 +214,17 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        // ---- The spring boots (#2295) ------------------------------------------------------------------------------
+        // ---- The spring boots (#2295) and the grav boots (#4918) ------------------------------------------------------
 
-        /// <summary>The spring boots' share of the jump impulse: jump HEIGHT grows with the square of the impulse, so
-        /// "60 % higher" is the root of 1.6. 1 without them.</summary>
-        private float SpringJumpImpulse() => Mathf.Sqrt(1f + _jumpBoost);
+        private PlayerGravBoots _grav; // created in Awake
 
-        private float _springJumpAt = -10f;
+        /// <summary>The worn boots that jump, for the gear strip and the Suit tab.</summary>
+        internal PlayerGravBoots GravBoots => _grav;
 
-        /// <summary>A jump on the spring boots: their twang and the coils stretching on the avatar. Debounced, so a jump
-        /// blocked by a low ceiling (the body stays grounded and re-jumps every frame) does not rattle.</summary>
-        private void SpringJump()
-        {
-            if (Time.time - _springJumpAt < 0.25f)
-            {
-                return;
-            }
+        /// <summary>The pull here as a multiple of 1 g, as the movement uses it.</summary>
+        internal float Pull => _gFactor;
 
-            _springJumpAt = Time.time;
-            ClientAudio.Instance?.Cue("spring_jump", 0.7f);
-            Avatar?.SpringStretch();
-        }
+        /// <summary>The speed a jump without gear and preparations starts with here.</summary>
+        internal float PlainJumpSpeed => _effJumpSpeed;
     }
 }

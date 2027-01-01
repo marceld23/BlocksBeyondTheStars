@@ -148,6 +148,12 @@ namespace BlocksBeyondTheStars.Client
                 return true; // #3862: the guardian and the obsidian boots (PlayerAvatar.ArmourCover.cs)
             }
 
+            if (style == GearLook.StyleGrav && _kneeL != null && _kneeR != null)
+            {
+                BuildGravBoots(); // #4918
+                return true;
+            }
+
             if (style == GearLook.StyleDistru && _kneeL != null && _kneeR != null)
             {
                 BuildDistruBoots(); // #4446

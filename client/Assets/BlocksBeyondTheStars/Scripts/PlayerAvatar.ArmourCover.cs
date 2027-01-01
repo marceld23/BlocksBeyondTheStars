@@ -99,8 +99,27 @@ namespace BlocksBeyondTheStars.Client
 
             if (GearLook.Has(mask, GearLook.SpringBoots))
             {
-                _springL = BuildSpringBoot("L", _kneeL);
-                _springR = BuildSpringBoot("R", _kneeR);
+                _jumpBoots.SetSprings(BuildSpringBoot("L", _kneeL), BuildSpringBoot("R", _kneeR));
+            }
+        }
+
+        /// <summary>#4918: the grav boots — dark boots with a high cuff on a thick turquoise sole that is lit from every side, so
+        /// it reads as a light in the dark too (on every preset; the glow around it is the bloom of Medium and High). The same
+        /// place as the classic boots: the sole stands where theirs does.</summary>
+        private void BuildGravBoots()
+        {
+            EnsureGearSetMaterials();
+            if (_jumpBoots.Sole == null)
+            {
+                _jumpBoots.Sole = SelfLit(PlayerGravBoots.Glow);
+            }
+
+            foreach (var knee in new[] { _kneeL, _kneeR })
+            {
+                _gear.Add(AddCube("GravBootSole", knee, new Vector3(0f, -0.48f, 0.05f), new Vector3(0.32f, 0.06f, 0.40f), _jumpBoots.Sole));
+                _gear.Add(AddCube("GravBoot", knee, new Vector3(0f, -0.40f, 0.05f), new Vector3(0.29f, 0.11f, 0.37f), _setDark));
+                _gear.Add(AddCube("GravBootCuff", knee, new Vector3(0f, -0.30f, 0.02f), new Vector3(0.28f, 0.12f, 0.29f), _setDark));
+                _gear.Add(AddCube("GravBootBand", knee, new Vector3(0f, -0.335f, 0.02f), new Vector3(0.29f, 0.02f, 0.30f), _jumpBoots.Sole));
             }
         }
 

@@ -87,22 +87,17 @@ namespace BlocksBeyondTheStars.Client
             return true;
         }
 
-        /// <summary>The jump impulse (gravity, bio lab and spring boots included) — the one place a jump starts.</summary>
+        /// <summary>The jump impulse (gravity, bio lab, spring and grav boots included) — the one place a jump starts.</summary>
         private void BeginJump(bool cue)
         {
-            bool springs = _jumpBoost > 0f; // #2295: the spring boots jump higher and have their own sound
-            if (cue && !springs)
+            if (cue && !_grav.JumpsHigher) // #2295/#4918: the spring and grav boots have their own sound
             {
                 ClientAudio.Instance?.Cue("jump", 0.6f);
                 EffortBreath(); // #3767: now and then a short breath of effort, in the figure's voice
             }
 
-            _verticalVelocity = _effJumpSpeed * BioJumpImpulse() * SpringJumpImpulse();
-            if (springs)
-            {
-                SpringJump();
-            }
-
+            _verticalVelocity = _grav.JumpSpeed;
+            _grav.Jumped();
             _jumpAssist.Jumped();
         }
 
@@ -172,6 +167,7 @@ namespace BlocksBeyondTheStars.Client
         {
             _walk.Reset();
             _jumpAssist.Clear();
+            _grav.Reset();
             _stepSmooth.Reset();
             _thirdPersonY = float.NaN;
         }
