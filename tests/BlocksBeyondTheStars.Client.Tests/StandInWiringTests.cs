@@ -31,6 +31,8 @@ public sealed class StandInWiringTests
         int limit = body.IndexOf("_standIn.Limit(ref move);", System.StringComparison.Ordinal);
         int moved = body.IndexOf("_controller.Move(move", System.StringComparison.Ordinal);
         Assert.True(begin > 0 && limit > begin && moved > limit);
+        int guard = body.LastIndexOf("if (", limit, System.StringComparison.Ordinal); // a rider on a train and a body in zero-g have other rules
+        Assert.StartsWith("if (StandInMayCarry && !inWater && ", body.Substring(guard), System.StringComparison.Ordinal);
         Assert.Contains("UpdateFloorWait(_controller.isGrounded);", body); // the spawn hover ends on real ground only
     }
 

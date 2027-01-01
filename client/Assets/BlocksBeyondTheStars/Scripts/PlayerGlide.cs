@@ -117,12 +117,10 @@ namespace BlocksBeyondTheStars.Client
             }
             else
             {
+                // Blocked (a wall, a ledge): carry on from what we really did. Slowed over missing ground is not blocked (#4911).
                 var actual = _player.Body.velocity;
-                actual.y = 0f;
-                if (actual.sqrMagnitude < _velocity.sqrMagnitude)
-                {
-                    _velocity = actual; // blocked (a wall, a ledge): carry on from what we really did
-                }
+                var kept = GlideMomentum.Kept(new System.Numerics.Vector2(_velocity.x, _velocity.z), new System.Numerics.Vector2(actual.x, actual.z), _player.StandIn.Share);
+                _velocity = new Vector3(kept.X, 0f, kept.Y);
             }
 
             // The view's flattened forward is the body's: the camera only pitches under it (first and third person).

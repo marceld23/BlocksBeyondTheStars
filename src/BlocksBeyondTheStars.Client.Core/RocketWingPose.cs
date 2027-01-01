@@ -27,13 +27,18 @@ namespace BlocksBeyondTheStars.Client
         public const float SailLift = 0.90f;
 
         /// <summary>Half the control bar's length, and where the hands hold it (from the middle).</summary>
-        public const float BarHalfWidth = 0.42f, GripX = 0.27f;
+        public const float BarHalfWidth = 0.62f, GripX = 0.27f;
 
         /// <summary>Where the wing is fixed to the back.</summary>
         public static Vector3 Root => new Vector3(0f, 1.50f, -0.30f);
 
         /// <summary>The control bar's middle in the sail's level frame, from <see cref="Root"/>.</summary>
         public static Vector3 Bar => new Vector3(0f, -0.66f, 0.57f);
+
+        /// <summary>The strut on <paramref name="side"/> (+1 right, −1 left), from the sail's front edge down to that end of the bar, in the
+        /// sail's level frame. Outside the elbows: nearer to the middle it would go through the helmet or the arms.</summary>
+        public static (Vector3 Top, Vector3 Foot) Strut(float side)
+            => (new Vector3(side * 0.60f, SailLift + 0.075f, 0.22f), Bar + new Vector3(side * BarHalfWidth, 0f, 0f));
 
         // First person: metres in the camera's frame at a field of view of 60 degrees (the viewmodel's reference).
 
@@ -64,9 +69,12 @@ namespace BlocksBeyondTheStars.Client
             return Root + new Vector3(level.X, (level.Y * cos) + (level.Z * sin), (level.Z * cos) - (level.Y * sin));
         }
 
-        /// <summary>The arm on <paramref name="side"/> (+1 right, −1 left) with its hand on the bar.</summary>
+        /// <summary>The right arm with an item in its hand: behind the bar, however far the body lies.</summary>
+        public static ClimbFigurePose.Arm ItemArm => new ClimbFigurePose.Arm(Quaternion.CreateFromAxisAngle(Vector3.UnitX, (float)(Math.PI / 18.0)), -50f);
+
+        /// <summary>The arm on <paramref name="side"/> (+1 right, −1 left) with its hand on the bar and its elbow down and outside.</summary>
         public static ClimbFigurePose.Arm Arm(float side, float tilt)
-            => ClimbFigurePose.Reach(GripFromShoulder(side, tilt), new Vector3(side, -0.35f, -0.45f));
+            => ClimbFigurePose.Reach(GripFromShoulder(side, tilt), new Vector3(side * 0.7f, -1f, 0f));
 
         /// <summary>The grip on the bar, from that arm's shoulder.</summary>
         public static Vector3 GripFromShoulder(float side, float tilt)

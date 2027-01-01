@@ -253,7 +253,8 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
     or without a map of the land, the height is kept. The closed top of the chunk below a missing one is no ground.
   - `Begin` opens the movement frame (it answers what `isGrounded` is for, and puts the body onto a chunk that has arrived),
     `Limit` closes it, last before `CharacterController.Move`: it slows the walk and ends a fall exactly on the floor at any
-    frame rate. Water, ladders, walls, the rope's winch, flight, trains, zero-g and a deck or lift under the feet switch it off.
+    frame rate. What it let through is `Share`: a glide takes it out of the body's real speed (`GlideMomentum`) before it looks
+    for a wall, or it would nearly stop low over missing ground. Water, ladders, walls, the rope's winch, flight, trains, zero-g and a deck or lift under the feet switch it off.
   - **`PlayerStandIn.LandingIsReal`** is false for a touch-down on the stand-in floor and for the first one on real ground after
     it. Everything a landing does to the player (fall damage, a bounce) asks it. While `Missing`, the
     rescue from solid blocks does not fire and no place is remembered as safe ground.

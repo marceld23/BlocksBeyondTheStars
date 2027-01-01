@@ -105,6 +105,10 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
+        /// <summary>The share of the asked speed the last <see cref="Limit"/> let through: 1 on real ground, <see cref="SpeedScale"/> over
+        /// missing ground. Whoever reads a wall out of the speed the body really had must take this out first.</summary>
+        public float Share { get; private set; } = 1f;
+
         /// <summary>A teleport, another world, or a way of moving with rules of its own: nothing carries over.</summary>
         public void Reset()
         {
@@ -164,6 +168,7 @@ namespace BlocksBeyondTheStars.Client
         public void Limit(IStandInWorld world, float x, float y, float z, ref float moveX, ref float moveZ, ref float verticalSpeed, float dt)
         {
             Standing = false;
+            Share = 1f;
             if (_carried || dt <= 0f)
             {
                 return;
@@ -171,8 +176,9 @@ namespace BlocksBeyondTheStars.Client
 
             if (Missing)
             {
-                moveX *= SpeedScale;
-                moveZ *= SpeedScale;
+                Share = SpeedScale;
+                moveX *= Share;
+                moveZ *= Share;
             }
 
             if (moveX != 0f && WallByData(world, x + (moveX * dt), y, z) && !WallByData(world, x, y, z))

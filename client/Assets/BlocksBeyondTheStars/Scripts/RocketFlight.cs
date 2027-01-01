@@ -34,6 +34,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The rocket burns, the wing is open, or the fall is braked (now or a frame ago — whoever asks first).</summary>
         public bool InAir => _flownFrame >= Time.frameCount - 1 && _rule.Now != RocketGlide.Flight.None;
 
+        /// <summary>The flight is the rocket's and the wing's own in this frame (<see cref="RocketGlide.Carries"/>).</summary>
+        public bool Carries => FlownNow && _rule.Carries;
+
         /// <summary>The level speed it gave the body in this frame, zero when it did not fly.</summary>
         public Vector3 Level => FlownNow ? new Vector3(_rule.Velocity.X, 0f, _rule.Velocity.Y) : Vector3.zero;
 
@@ -64,10 +67,7 @@ namespace BlocksBeyondTheStars.Client
             frame.Facing = Flat(body.forward);
             frame.Walk = new System.Numerics.Vector2(move.x, move.z);
 
-            // Over ground that has not arrived the body is slowed from outside (#4911). That is no wall: a glide would lose its
-            // speed for good.
-            frame.Actual = _player.StandIn.Missing ? _rule.Velocity
-                : new System.Numerics.Vector2(_player.Body.velocity.x, _player.Body.velocity.z);
+            frame.Actual = GlideMomentum.Unslowed(new System.Numerics.Vector2(_player.Body.velocity.x, _player.Body.velocity.z), _player.StandIn.Share);
             frame.Wind = Wind();
             var flight = _rule.Step(frame, _clearBelow);
             verticalSpeed = _rule.VerticalSpeed;
