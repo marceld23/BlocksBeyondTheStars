@@ -131,7 +131,7 @@ namespace BlocksBeyondTheStars.Client
                 _facts.SpawnBed = key is "heal_tank" or "bed" or "crew_bunk";
                 _facts.Seat = _seatCell is null
                     && FurnitureShapes.IsSeat(ShapeCode.ShapeOf(Game.World.GetShape(aimHit.x, aimHit.y, aimHit.z)));
-                _facts.UsableBlock = key != null && Game.Content?.GetBlock(key)?.Usable == true; // #3345: a rune stone sings
+                _facts.UsableBlock = key != null && UseBlockOffer.Offers(Game.Content?.GetBlock(key), Game.Personal); // #3345: a rune stone sings; #4924
                 GatherAimedCityMachineFacts(key, aimHit); // #4194–#4198 (PlayerController.CityMachines.cs)
                 GatherAimedTuningConsoleFact(key, aimHit); // #4215 (PlayerController.CityBuildings.cs)
                 GatherAimedVehicleWorkshopFact(key, aimHit); // #4260 (PlayerController.VehicleWorkshop.cs)
