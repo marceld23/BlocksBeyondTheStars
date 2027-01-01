@@ -51,8 +51,8 @@ def load(path: Path) -> np.ndarray:
     return np.frombuffer(data, np.float32).astype(np.float64)
 
 
-def save(name: str, x: np.ndarray) -> None:
-    x = x / np.max(np.abs(x)) * 0.8
+def save(name: str, x: np.ndarray, peak: float = 0.8) -> None:
+    x = x / np.max(np.abs(x)) * peak
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-c:a", "libmp3lame",
                     "-b:a", "128k", "-id3v2_version", "0", str(AUDIO / f"{name}.mp3")], input=x.astype(np.float32).tobytes(), check=True)
 
