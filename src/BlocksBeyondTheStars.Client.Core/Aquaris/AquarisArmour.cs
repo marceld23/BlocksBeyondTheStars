@@ -128,7 +128,7 @@ namespace BlocksBeyondTheStars.Client.Aquaris
             Add(ArmourJoint.Head, 0f, 0.255f, 0.317f, 0.34f, 0.08f, Thickness);
 
             // The chest: six plates between the arms and under the chin, four on the belly above the battery, and on the back two at the
-            // shoulder blades and two at the waist — around every pack, and below the glider's wings.
+            // shoulder blades and two on the belt — around every pack, and below the glider's wings.
             foreach (float y in new[] { 1.50f, 1.405f, 1.31f })
             {
                 Pair(ArmourJoint.Chest, 0.118f, y, 0.22f, 0.20f, 0.08f, Thickness);
@@ -136,8 +136,8 @@ namespace BlocksBeyondTheStars.Client.Aquaris
 
             Pair(ArmourJoint.Chest, 0.105f, 1.215f, 0.22f, 0.18f, 0.07f, Thickness);
             Pair(ArmourJoint.Chest, 0.095f, 1.145f, 0.20f, 0.16f, 0.05f, Thickness);
-            Pair(ArmourJoint.Chest, 0.24f, 1.455f, -0.22f, 0.06f, 0.11f, Thickness);
-            Pair(ArmourJoint.Chest, 0.11f, 1.105f, -0.20f, 0.17f, 0.05f, Thickness);
+            Pair(ArmourJoint.Chest, 0.25f, 1.47f, -0.22f, 0.05f, 0.09f, Thickness); // between the rocket pods and the arms
+            Pair(ArmourJoint.Chest, 0.11f, 0.995f, -0.19f, 0.17f, 0.05f, Thickness); // the belt, under the rocket glider's nozzles
             Pair(ArmourJoint.Chest, 0.395f, 1.69f, 0f, 0.13f, Thickness, 0.18f); // beside the helmet, which reaches down between the shoulders
         }
 
@@ -145,11 +145,11 @@ namespace BlocksBeyondTheStars.Client.Aquaris
         {
             void Add(ArmourJoint joint, float x, float y, float z, float w, float h, float d) => plates.Add(new ArmourPlate(joint, x, y, z, w, h, d));
 
-            // The plates before and behind the arm sit outward, beside the chest.
+            // The plates before and behind the arm sit outward, beside the chest, and low enough to swing under the shoulder block.
             var arm = side < 0 ? ArmourJoint.ArmLeft : ArmourJoint.ArmRight;
             Add(arm, side * 0.13f, -0.19f, 0f, Thickness, 0.24f, 0.13f);
-            Add(arm, side * 0.045f, -0.19f, 0.13f, 0.09f, 0.22f, Thickness);
-            Add(arm, side * 0.045f, -0.19f, -0.13f, 0.09f, 0.22f, Thickness);
+            Add(arm, side * 0.045f, -0.21f, 0.13f, 0.09f, 0.18f, Thickness);
+            Add(arm, side * 0.045f, -0.21f, -0.13f, 0.09f, 0.18f, Thickness);
 
             var forearm = side < 0 ? ArmourJoint.ForearmLeft : ArmourJoint.ForearmRight; // above the cuff of a climbing glove
             Add(forearm, side * 0.125f, -0.27f, 0f, Thickness, 0.16f, 0.12f);
