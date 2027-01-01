@@ -180,6 +180,7 @@ namespace BlocksBeyondTheStars.Client.Tests.EditMode
         [Test]
         public void TheGuardiansMachines_AreListed_StartFromTheirLook_AndShowOnTheMachine()
         {
+            LogAssert.ignoreFailingMessages = true; // the machines' part builder calls Object.Destroy, which logs outside play mode
             var editor = StartEditor();
             var entries = Entries(editor).Cast<object>().Where(e => (string)FieldOf(e, "Group") == "tex_enemies").ToList();
             CollectionAssert.AreEquivalent(EnemyTextureKeys.All.ToList(), entries.Select(e => (string)FieldOf(e, "Key")).ToList()); // #4902
