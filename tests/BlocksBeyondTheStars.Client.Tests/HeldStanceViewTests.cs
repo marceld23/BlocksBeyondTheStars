@@ -288,7 +288,7 @@ public sealed class HeldStanceViewTests
         Assert.Contains("? new Vector3(40f * jab, Mathf.Lerp(28f, -28f, t), -38f * jab)", view);
         Assert.Contains("KeepHandPose(mesh);", view);
         string stance = Script("Viewmodel.Stance.cs");
-        Assert.Contains("HeldItem.TurnHand(mesh, Quaternion.Inverse(Quaternion.Euler(RestEuler + _stanceTurn)) * Quaternion.Euler(RestEuler));", stance);
+        Assert.Contains("HeldItem.TurnHand(mesh, Quaternion.Inverse(Quaternion.Euler(RestEuler + _hands.Turn)) * Quaternion.Euler(RestEuler));", stance);
         string held = Script("HeldItem.cs");
         Assert.Contains("hand.transform.localPosition = centre - (tag.HandTurn * centre);", held);
         Assert.Contains("pivot = centre + (tag.HandTurn * (pivot - centre));", held);

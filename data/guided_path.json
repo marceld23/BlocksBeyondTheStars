@@ -85,7 +85,8 @@
     {
       "id": "weapons", "opens": "section:ch6",
       "blueprints": ["titan_boots", "titan_helmet", "titan_legs", "titan_chest", "shock_gloves", "energy_gloves", "vibro_knife", "plasma_sword",
-        "energy_bow", "plasma_blaster", "atom_blaster", "guardian_gear", "guardian_sword", "guardian_spear"]
+        "rifle_frame", "energy_bow", "plasma_blaster", "atom_blaster", "guardian_gear", "guardian_sword", "guardian_spear",
+        "guardian_rifle"]
     },
     {
       "id": "ship_weapons", "opens": "section:ch6",

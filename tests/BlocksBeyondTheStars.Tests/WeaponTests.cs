@@ -348,6 +348,8 @@ public sealed class WeaponTests : IDisposable
     [InlineData("laser_pistol", true)]
     [InlineData("plasma_blaster", true)]
     [InlineData("atom_blaster", true)] // #4446
+    [InlineData("scrap_rifle", true)] // #4920
+    [InlineData("guardian_rifle", true)]
     [InlineData("plasma_sword", false)]
     [InlineData("vibro_knife", false)]
     [InlineData("machete", false)]

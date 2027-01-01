@@ -937,6 +937,7 @@ separate unlock; admins can still disable it through server world rules.
   - Blades sweep a slash ribbon.
   - The shock gloves send a cyan ring of pushed air out between your palms; the energy gloves crackle with gold
     sparks at the punching fist.
+  - Every rifle shoots like its pistol, with a slightly deeper sound.
   - Shots leave the barrel of the gun you hold.
 - **Hits and defeats.**
   - A creature or robot you hit flashes white.
@@ -2009,7 +2010,7 @@ players.
   from titanium plates, guardian plates, energy cells and a diamond): a long spear with a steel collar and a **blue hologram
   blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
-  guardian plates and two energy cells): the one weapon with two ways to fire.
+  guardian plates and two energy cells): a weapon with two ways to fire.
   - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single blue
     laser shot — the strongest pistol shot there is, and it costs a little suit energy like every laser shot.
   - **Hold** it, and after a moment the laser fires a continuous **beam** that follows where you look and burns
@@ -2023,8 +2024,33 @@ players.
   - Other players see and hear your beam. It never hurts a pet, a Quali or a friend the world's rules protect.
 - **Atom blaster** (tier 3 weapon; the *Atom Blaster* blueprint after the laser pistol, 100 knowledge; the **workshop**
   rebuilds your laser pistol with 3 titanium plates, 2 energy cells and 2 uranium): the DISTRU-Corporation's yellow
-  blaster. It shoots a **green laser** — 45 damage over 32 blocks, harder than the laser pistol (35) and less than the
+  blaster. It shoots a **green laser** — 48 damage over 32 blocks, harder than the laser pistol (35) and less than the
   Guardian laser's shot (60) — costs 1 suit energy a shot like the laser pistol and sets plants alight like every laser.
+- **Rifles** (an idea of Justus): every fighting pistol has a big sister. A rifle **hits harder and farther**, but it needs a
+  **pause after every shot**. Over time it does about as much damage as its pistol. So take the rifle for far targets and a pistol
+  or a blade for close ones.
+
+  | Rifle | Damage | Range (blocks) | Pause | Suit energy per shot | Blueprint |
+  |---|---|---|---|---|---|
+  | Scrap Rifle | 16 | 24 | 1.3 s | none | none needed |
+  | Gauss Rifle | 33 | 34 | 1.3 s | none | *Rifle Frame* (30 knowledge, after the gauss pistol) |
+  | Laser Rifle | 50 | 40 | 1.2 s | 1 | *Laser Pistol* |
+  | Atom Rifle | 66 | 40 | 1.2 s | 1 | *Atom Blaster* |
+  | Plasma Rifle | 70 | 38 | 1.2 s | 2 | *Plasma Blaster* |
+  | Guardian Rifle | 72 | 42 | 1.2 s | 2 | *Guardian Rifle* (120 knowledge, after the Guardian sword and the rifle frame) |
+
+  - **Building one:** all rifles are made at the **workshop**. The scrap rifle needs 6 scrap metal, 2 logs and 2 copper wires.
+    Every other rifle needs a **Rifle Frame**, which you build first (1 light alloy, 1 titanium plate, 2 polymers). You keep
+    your pistol: no rifle uses one up.
+  - **You can press a little early.** Press fire in the last moment of the pause and the rifle shoots by itself when it is ready.
+    All weapons share the same pause: switching to another weapon does not make it shorter.
+  - **Auto-aim** with a rifle takes the target closest to your crosshair, and only if it stands near your aim line. You see the
+    **health bar** of the target you shoot at, even far away.
+  - **The Guardian rifle has a beam too:** hold the fire control and it burns whatever you look at, up to 32 blocks away. It is
+    weaker than the Guardian laser's beam but reaches farther and needs less energy. It stops at the same reserve.
+  - **You hold a rifle with both hands.** When you climb, swim or sit, one hand lets go. Other players see you lift the rifle to
+    your shoulder when you shoot.
+  - A rifle sets plants alight when its pistol does. Your robot can carry one too; it is then about as strong as with the pistol.
 - **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
   composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
   light**. It is the one weapon you **draw**:
@@ -2033,7 +2059,7 @@ players.
     happens on the press itself.
   - **The longer you draw, the harder and farther the arrow flies.** A full draw takes just under a second (you hear a
     soft tone and the arrow trembles): **60 damage over 36 blocks** — as hard as the Guardian laser's shot and farther
-    than any other weapon. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
+    than any pistol. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
     (half a draw: 39 damage, 23 blocks). While you draw, the crosshair marks a target only once your draw reaches it.
   - You can **hold a full draw** as long as you like and wait for the right moment. Switching to another item, opening
     a menu or sitting down lets the string go slack without a shot.
@@ -2317,7 +2343,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Sandbox: crafting is free.** In the same mode every recipe can simply be crafted — no materials, no blueprint,
   no workbench in reach, a full stack per order — and the craft panel says so instead of "Materials missing". The
   only refusal left is a full inventory.
-- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol and
+- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol, rifle and
   blaster, the machete, vibro knife and plasma sword, the wooden pickaxe, club and spear and the advanced scanner all
   have their own model. The shock and energy gloves sit on both hands. Every blade — the plasma sword too — is swung;
   only the guns kick back when they fire.
@@ -6550,11 +6576,12 @@ controls line at the bottom leaves out the quick-bar keys.
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
     lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner. When your robot
     does not answer, a short message says why: it is knocked out, you are too far away, or it is not listening right now.
-  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
+  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, rifle, sword, knife, club,
     spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your
     backpack. **No armour** — the robot doesn't wear any.
-    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before), it reaches
+    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before; a weapon with a long pause, like a
+      rifle, counts for one second of it), it reaches
       as far as the weapon (4 to 20 blocks — with a sword, a knife or gloves it only hits what stands close) and its shots
       glow in the weapon's colour. You see the weapon in its hand. (The robot does not draw the **energy bow**: every shot
       of its counts as a full draw.)
@@ -7439,7 +7466,7 @@ outer hull.
   soft edges the world gives it; **As in the world / Pixels only** switches to the plain view.
 - **My Tools.** Give your drill, pistol, blade, scanner or gadget (binoculars, camera, medkit …) **a look of your own**: a small coloured voxel model
   from fifteen colours, each of which can glow. Click a colour and paint. **Start from the standard tool** puts the tool you
-  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear) is a bit shorter
+  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear, a rifle) is a bit shorter
   there. One undo takes it back. The look belongs to **you**, not to the tool — everyone sees
   it in your hand from the next time you enter a world, it changes nothing about what the tool does, and a
   tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking) —

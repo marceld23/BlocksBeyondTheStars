@@ -41,7 +41,7 @@ public sealed class LookModelsWiringTests
 
     [Fact]
     public void OnlyADrill_RestsHigherInTheHand()
-        => Assert.Contains("shift.Y + (kind == HeldItem.Kind.Drill ? DrillLift : 0f)", Read("Scripts", "Viewmodel.Stance.cs"));
+        => Assert.Contains("_hands.Take(kind, itemStance, lift: kind == HeldItem.Kind.Drill ? DrillLift : 0f);", Read("Scripts", "Viewmodel.Stance.cs"));
 
     /// <summary>An animal's base light, and the coat's share of the shade: measured against the plain light of the same sky in
     /// the body's and in the fur's shader alike, never less than it.</summary>

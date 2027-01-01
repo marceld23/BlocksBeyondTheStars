@@ -66,6 +66,9 @@ public sealed class HeldStancesTests
     [InlineData("Blade", null, HeldStance.Raised)]
     [InlineData("Pick", HeldStanceKeys.Upright, HeldStance.Pick)]   // only a blade stands up
     [InlineData("Gun", HeldStanceKeys.Upright, HeldStance.Level)]
+    [InlineData("Gun", HeldStanceKeys.Rifle, HeldStance.Rifle)]    // #4920
+    [InlineData("Blade", HeldStanceKeys.Rifle, HeldStance.Raised)] // only a gun is a rifle
+    [InlineData("Gadget", HeldStanceKeys.Rifle, HeldStance.Level)]
     [InlineData("Blade", "sideways", HeldStance.Raised)]           // an unknown value is the kind's stance
     public void AnItemsData_StandsABladeUp(string kind, string? itemStance, HeldStance stance)
         => Assert.Equal(stance, HeldStances.For(kind, itemStance));
@@ -152,9 +155,9 @@ public sealed class HeldStancesTests
         Assert.False(HeldStances.HoldsStillWhileUsed(HeldStances.For("Blade"), spinningBit: false));
         Assert.False(HeldStances.HoldsStillWhileUsed(HeldStances.For("Block"), spinningBit: false));
 
-        Assert.Contains("HeldStances.HoldsStillWhileUsed(_stance, _spin != null && _spin.HasBit)", Script("Viewmodel.cs"));
+        Assert.Contains("HeldStances.HoldsStillWhileUsed(_hands.Stance, _spin != null && _spin.HasBit)", Script("Viewmodel.cs"));
         string flourish = Script("PlayerAvatar.Flourish.cs");
-        Assert.Contains("HeldStances.HoldsStillWhileUsed(_heldStance, _heldSpin != null && _heldSpin.HasBit)", flourish);
+        Assert.Contains("HeldStances.HoldsStillWhileUsed(_hold.Stance, _heldSpin != null && _heldSpin.HasBit)", flourish);
         Assert.Contains("PoseSwing(dt, ref armR, ref elbowR, ref level);", Script("PlayerAvatar.cs"));
         Assert.Contains("public bool HasBit => _bit != null && _bit.Length > 0;", Script("HeldSpin.cs"));
     }
@@ -166,17 +169,18 @@ public sealed class HeldStancesTests
         Assert.Matches(@"enum Kind \{[^}]*\bPick\b", Script("HeldItem.cs"));
 
         string view = Script("Viewmodel.cs");
-        Assert.Contains("var rot = RestEuler + _stanceTurn;", view);
-        Assert.Contains("var posOff = RestPos + _stanceShift + CarryShift() + bob;", view);
+        Assert.Contains("var rot = RestEuler + _hands.Turn;", view);
+        Assert.Contains("var posOff = RestPos + _hands.Shift + CarryShift() + bob;", view);
         Assert.Contains("PoseJabOrChop(t, jab, aroundForearm, ref posOff, ref rot);", view);
         Assert.Contains("SetKind(kind, HeldItem.StanceOf(itemKey));", view);
         string stance = Script("Viewmodel.Stance.cs");
-        Assert.Contains("HeldStances.For(kind.ToString(), itemStance)", stance);
+        Assert.Contains("_hands.Take(kind, itemStance,", stance);
+        Assert.Contains("HeldStances.For(kind.ToString(), itemStance)", Script("RifleHands.cs"));
         Assert.Contains("HeldStances.ChopPitch(t)", stance);
 
-        Assert.Contains("- _carryTip) * level", Script("PlayerAvatar.cs")); // the third-person hand tips a blade and a pick up
-        string flourish = Script("PlayerAvatar.Flourish.cs");
-        Assert.Contains("_heldStance = HeldStances.For(kind.ToString(), HeldItem.StanceOf(itemKey));", flourish);
+        Assert.Contains("- _hold.Tip) * level", Script("PlayerAvatar.cs")); // the third-person hand tips a blade and a pick up
+        Assert.Contains("_hold.Take(kind, itemKey);", Script("PlayerAvatar.Flourish.cs"));
+        Assert.Contains("Stance = HeldStances.For(kind.ToString(), HeldItem.StanceOf(itemKey));", Script("RifleHold.cs"));
         Assert.Contains("OnHeldRebuilding(kind, itemKey);", Script("PlayerAvatar.cs"));
 
         // #4113: the item's stance comes from its data, through a resolver the bootstrap wires and clears.
@@ -187,7 +191,7 @@ public sealed class HeldStancesTests
         Assert.Contains("HeldItem.StanceResolver = key => Content?.GetItem(key)?.HeldStance;", boot);
         Assert.Contains("HeldItem.ClearItemResolvers();", boot);
         Assert.Contains("StanceResolver = null;", held);
-        Assert.Contains("_carryTip = HeldStances.CarryTip(_heldStance);", flourish);
+        Assert.Contains("Tip = HeldStances.CarryTip(Stance);", Script("RifleHold.cs"));
 
         Assert.Contains("if (drill && !_heldPick)", Script("PlayerController.Interact.cs")); // no drill loop from a pick
         Assert.Contains("_heldPick = kind == HeldItem.Kind.Pick;", Script("PlayerController.View.cs"));

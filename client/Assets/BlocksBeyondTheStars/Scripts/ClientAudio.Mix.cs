@@ -88,6 +88,9 @@ namespace BlocksBeyondTheStars.Client
             src.Play();
         }
 
+        /// <summary>#4920: <see cref="Cue"/> with a pitch: one of the player's own tools, heard at the ear.</summary>
+        public void CuePitched(string id, float vol, float pitch) => PlayOwn(Take(id), vol, pitch);
+
         /// <summary>The single path of every 3D one-shot: budget → vacuum or roof occlusion → underwater muffle → the cue's
         /// distance profile.</summary>
         private void PlayAt(AudioClip clip, Vector3 pos, float pitch, float vol, string label, AudioCategory category)

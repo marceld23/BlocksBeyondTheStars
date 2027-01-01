@@ -251,6 +251,7 @@ namespace BlocksBeyondTheStars.Client
                 mesh.transform.localScale = Vector3.one * ItemScale;
                 HeldItem.AttachHand(mesh, kind, itemKey, Game != null ? Game.Content : null); // #2777: held by the suit hand
                 KeepHandPose(mesh); // #4113: under a sword the hand keeps the drill's pose (Viewmodel.Stance.cs)
+                _hands.Attach(mesh, itemKey, RestEuler); // #4920: the left hand under a rifle
                 ShowSuitColour(mesh);
             }
 
@@ -603,8 +604,8 @@ namespace BlocksBeyondTheStars.Client
                 Mathf.Sin(_bobPhase * 2f) * 0.012f * moving - 0.004f * moving,
                 0f);
 
-            var rot = RestEuler + _stanceTurn; // #3763: a blade and a pick rest tipped up (Viewmodel.Stance.cs)
-            var posOff = RestPos + _stanceShift + CarryShift() + bob; // #3766: a carried block rises to the top of the view
+            var rot = RestEuler + _hands.Turn; // #3763: a blade and a pick rest tipped up (Viewmodel.Stance.cs)
+            var posOff = RestPos + _hands.Shift + CarryShift() + bob; // #3766: a carried block rises to the top of the view
             rot += CarryTurn(); // #3828: … level, held up with both hands (Viewmodel.Carry.cs)
             var rotL = MirroredEuler(RestEuler);
             var posL = Mirrored(RestPos) + new Vector3(-bob.x, bob.y, 0f); // one shared bob, mirrored across
@@ -649,7 +650,7 @@ namespace BlocksBeyondTheStars.Client
                 else if (_kind == HeldItem.Kind.Gun)
                 {
                     // A sharp recoil kick: snap back + up fast, then settle.
-                    float kick = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI * 0.5f) * (1f - t);
+                    float kick = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI * 0.5f) * (1f - t) * _hands.Kick;
                     posOff += new Vector3(0f, 0.045f * kick, -0.11f * kick);
                     rot += new Vector3(-24f * kick, 0f, 0f);
                 }
@@ -662,7 +663,7 @@ namespace BlocksBeyondTheStars.Client
                     posOff += new Vector3(-0.04f, -0.02f, 0.16f) * jab;
                     rot += new Vector3(9f * jab, -7f * jab, -5f * jab);
                 }
-                else if (HeldStances.HoldsStillWhileUsed(_stance, _spin != null && _spin.HasBit))
+                else if (HeldStances.HoldsStillWhileUsed(_hands.Stance, _spin != null && _spin.HasBit))
                 {
                     // Justus 2026-11-23: a drill with a bit no longer bobs up and down while it mines — only its bit turns.
                 }
@@ -676,6 +677,7 @@ namespace BlocksBeyondTheStars.Client
 
             // #3095: the item's flourish (a drill's test spin, a gun's rack, a blade's twirl) — never while it is used.
             PoseFlourish(dt, speed, ref posOff, ref rot);
+            _hands.Pose(dt, RestEuler, _flourish.Active ? _flourish.Pose : default); // #4920: a rifle's left hand
             PoseWeight(dt, vy, ref posOff, ref rot, ref posL); // look sway + landing dip (Viewmodel.Feel.cs)
             PoseBow(dt, ref posOff, ref rot); // #4184: a bow comes up to the aim while it is drawn (Viewmodel.Bow.cs)
 
