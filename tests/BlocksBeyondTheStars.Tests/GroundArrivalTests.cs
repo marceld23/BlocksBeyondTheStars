@@ -193,6 +193,28 @@ public sealed class GroundArrivalTests : IDisposable
         }
     }
 
+    /// <summary>A stand-in floor lets a body down at 6 blocks/s. Faster than 8 it is no floor but the fall the rescue is for.</summary>
+    [Theory]
+    [InlineData(6f, true)]
+    [InlineData(9f, false)]
+    public void WhoSinksSlowly_IsLeftAlone_AndWhoFalls_IsFreedOnTheNextLook(float blocksPerSecond, bool held)
+    {
+        var server = Started("fall_" + (int)blocksPerSecond, out var repo);
+        using (repo)
+        {
+            var p = Join(server, "Ada");
+            var buried = new Vector3f(p.State.Position.X, p.State.Position.Y - 12f, p.State.Position.Z);
+            p.Streaming.SentChunks.ExceptWith(Around(server, buried));
+            Report(server, p, new Vector3f(buried.X, buried.Y + blocksPerSecond, buried.Z));
+            server.AdvanceUptimeForTest(1.0);
+            Report(server, p, buried);
+            Assert.True(server.IsEntombedForTest(buried));
+            server.RunVoidRescueForTest();
+            Assert.Equal(held, p.State.Position.Equals(buried));
+            Assert.Equal(held, server.IsEntombedForTest(p.State.Position));
+        }
+    }
+
     /// <summary>After a respawn, a beam or a join the server's own place is not one the client walked to: no waiting.</summary>
     [Fact]
     public void PutIntoRockByTheServer_ThePlayerIsDugOutAtOnce_ThoughNothingWasSentYet()

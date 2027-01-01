@@ -263,7 +263,7 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
     `GroundArrival` (one per session) holds it back at a place the client itself reported while a chunk round the body was not
     sent or went out less than 10 s ago ("sent" is not "has its collision"), and for a body that still walks through the rock
     after that — for 30 s at most. A body that stands still is freed after 30 s whatever the chunks say; one the server put
-    there (a respawn, a beam) at once.
+    there (a respawn, a beam) and one that falls (`IsFalling`, more than 8 blocks/s) at once.
 - **The per-frame `Update` methods** (#4297) of `PlayerController`, `SpaceView` (`UpdateCruise` at the helm),
   `CreatureView` and `AppShell` read top to bottom as a list of named private steps in the same file — same order,
   same early returns, no new components. A step that may end the frame returns `bool` (true = the frame ends) or a
