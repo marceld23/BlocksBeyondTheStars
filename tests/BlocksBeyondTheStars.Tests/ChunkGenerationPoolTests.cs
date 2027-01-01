@@ -181,6 +181,7 @@ public sealed class ChunkGenerationPoolTests : IDisposable
         using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "priority"));
         var world = PoolWorld(repo);
         using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 2)!;
+        pool.PatienceMsForTest = 600_000;
         var seen = new System.Collections.Concurrent.ConcurrentDictionary<ChunkCoord, ThreadPriority>();
         pool.BeforeJobForTest = coord => seen[coord] = Thread.CurrentThread.Priority;
 
@@ -208,6 +209,7 @@ public sealed class ChunkGenerationPoolTests : IDisposable
         using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "raised"));
         var world = PoolWorld(repo);
         using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 1)!;
+        pool.PatienceMsForTest = 600_000;
         var coord = new ChunkCoord(12, 4, 5);
         using var begun = new ManualResetEventSlim();
         ThreadPriority first = ThreadPriority.Lowest, last = ThreadPriority.Lowest;
@@ -227,6 +229,31 @@ public sealed class ChunkGenerationPoolTests : IDisposable
         Assert.Equal(ThreadPriority.Normal, last);
         Assert.True(world.IsChunkLoaded(coord));
         Assert.Equal(1, pool.AdoptedFromWorkers);
+    }
+
+    /// <summary>#4911: work ahead that gets no time comes up by itself — it may hold a cache of the generator that the tick needs
+    /// outside the pool, and Windows leaves a starved thread alone for four seconds. Two in a row: the watch goes on.</summary>
+    [Fact]
+    public void WorkAheadThatTakesTooLong_ComesUp_WithoutTheTickAsking()
+    {
+        using var repo = new MemoryWorldRepository(new SaveGamePaths(_root, "starved"));
+        var world = PoolWorld(repo);
+        using var pool = ChunkGenerationPool.TryStart(PoolGenerator(), workers: 1)!;
+        var last = new System.Collections.Concurrent.ConcurrentQueue<ThreadPriority>();
+        pool.BeforeJobForTest = _ =>
+        {
+            SpinWait.SpinUntil(() => Thread.CurrentThread.Priority == ThreadPriority.Normal, TimeSpan.FromSeconds(8));
+            last.Enqueue(Thread.CurrentThread.Priority);
+        };
+
+        var ahead = new[] { new ChunkCoord(20, 4, 5), new ChunkCoord(22, 4, 5) };
+        pool.Prefetch(world, ahead);
+        foreach (var coord in ahead)
+        {
+            Assert.True(SpinWait.SpinUntil(() => pool.TryAdopt(world, coord), TimeSpan.FromSeconds(60)), $"{coord} never came");
+        }
+
+        Assert.Equal(new[] { ThreadPriority.Normal, ThreadPriority.Normal }, last);
     }
 
     private static WorldGenerator PoolGenerator()
