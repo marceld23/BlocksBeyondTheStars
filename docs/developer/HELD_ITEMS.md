@@ -4,7 +4,7 @@
 (gloves), #2534 (miniatures), #2744 (block faces), #2776–#2778 (the block's own look, a hand on every item, the
 holster and draw), #2798–#2800 (no shared planes, the scanners' handle, gun or blade by range), #2836–#2838
 (materials on every part, a model for every gadget, ores held as a lump), #3898 (held-beam weapons, §7) and
-#4181–#4185 (draw weapons: the energy bow, §8) and #4928/#4929 (tool values for the Aquaris gear, §9) — §7 to §9 are the
+#4181–#4185 (draw weapons: the energy bow, §8) and #4928/#4929 (tool values for the Aquaris gear, §10) — §7 to §10 are the
 parts of this document the server decides.
 
 The selected quick-bar item is shown in three places: the first-person view (`Viewmodel`, on the camera), the local
@@ -540,7 +540,7 @@ Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §46): `energy_bow_draw` while the st
 when the draw ends), `energy_bow_ready` once at a full draw, `energy_bow_shot` for the arrow leaving — 2D for the own
 shot, positional for another player's; a missing clip is silence.
 
-## 9. Firing while held, several shots, a longer reach (#4928, #4929, the Aquaris gear)
+## 10. Firing while held, several shots, a longer reach (#4928, #4929, the Aquaris gear)
 
 Three more values in an item's `tool` block. Each works for any item that carries it; no code asks for an item key.
 
@@ -575,7 +575,7 @@ where (`IsDigging(Time.time)`, `DigPoint`). Only the own player has one; other p
 
 ## Tests
 
-- `AquarisGearClientTests` (§9, client suite) — the hold, the shots and pause of `HandAction`, whom a press may hit, and the Unity
+- `AquarisGearClientTests` (§10, client suite) — the hold, the shots and pause of `HandAction`, whom a press may hit, and the Unity
   wiring as source text. Server suite `AquarisGearTests` — three targets for one price, who is spared, the reach across the
   world's seam, the pump, the scanner, the light stones and the armour.
 - `HeldBlockLookTests` — which look a key gets (dye, glow, forms, designs, player forms, props, the cache key).
