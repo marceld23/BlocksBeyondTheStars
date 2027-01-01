@@ -214,6 +214,7 @@ namespace BlocksBeyondTheStars.Client
             if (impulse.y > 0f)
             {
                 _verticalVelocity = Mathf.Max(_verticalVelocity, impulse.y);
+                _grav.Knocked(); // #4918: no longer the way of the own jump
             }
         }
 
@@ -227,6 +228,7 @@ namespace BlocksBeyondTheStars.Client
             _train = gameObject.AddComponent<PlayerTrainRider>();
             _train.Player = this;
             _glide = new PlayerGlide(this);
+            _grav = new PlayerGravBoots(this);
             _standIn = new PlayerStandIn(this);
         }
 

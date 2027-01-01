@@ -79,12 +79,7 @@ namespace BlocksBeyondTheStars.Client
         private static readonly Color TitanTint = new Color(0.58f, 0.70f, 0.86f);   // #2294: blue-silver titanium
         private static readonly Color GliderTint = new Color(1.0f, 0.55f, 0.15f);   // #2296: the wing's bright orange
 
-        // #2295: the spring boots' coils — squashed on a landing, stretched on a jump, easing back.
-        private const float SpringSquash = 0.45f, SpringReach = 1.4f;
-        private const float SpringAttack = 0.06f, SpringRelease = 0.25f;
-        private Transform _springL, _springR;
-        private float _springAge = SpringAttack + SpringRelease; // settled
-        private float _springPeak = 1f;
+        private readonly AvatarBoots _jumpBoots = new AvatarBoots(); // #2295 the spring boots' coils, #4918 the grav boots' sole
 
         // #2296: the wing is open (the wing itself: PlayerAvatar.Wing.cs).
         private bool _gliding;
@@ -1092,7 +1087,7 @@ namespace BlocksBeyondTheStars.Client
             _gear.Clear();
             _climbPads.Clear();
             _renderers.RemoveAll(r => r == null); // the cubes of the gear before last (Destroy lands at the frame's end)
-            _springL = _springR = null;
+            _jumpBoots.SetSprings(null, null);
             _wing.Clear();
             _hasBattery = false;
             _gearLamp = null; // #3231
@@ -1280,16 +1275,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>#2295: the spring boots' coils squash (a landing) — to ~45 % height, easing back over ~0.25 s.</summary>
-        public void SpringCompress() => StartSpring(SpringSquash);
+        public void SpringCompress() => _jumpBoots.Compress();
 
         /// <summary>#2295: the spring boots' coils stretch (a jump) — to ~140 % height, easing back over ~0.25 s.</summary>
-        public void SpringStretch() => StartSpring(SpringReach);
-
-        private void StartSpring(float peak)
-        {
-            _springPeak = peak;
-            _springAge = 0f;
-        }
+        public void SpringStretch() => _jumpBoots.Stretch();
 
         /// <summary>#2322: the energy rope is out (or not) — the right arm points at <paramref name="anchorWorld"/> while it is,
         /// so the rope leaves the hand. Driven from the presence for remotes, from the controller for the own figure.</summary>
@@ -1379,7 +1368,7 @@ namespace BlocksBeyondTheStars.Client
         /// unscaled clock so a slowed world never stretches them. Cheap: a figure without any of them returns at once.</summary>
         private void LateUpdate()
         {
-            if (_springL == null && !_wing.Worn && !_hasBattery && !_shimmer)
+            if (!_jumpBoots.Springs && !_wing.Worn && !_hasBattery && !_shimmer)
             {
                 return;
             }
@@ -1387,17 +1376,7 @@ namespace BlocksBeyondTheStars.Client
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             float now = Time.unscaledTime;
 
-            if (_springL != null && _springR != null && _springAge < SpringAttack + SpringRelease)
-            {
-                _springAge = Mathf.Min(SpringAttack + SpringRelease, _springAge + dt);
-                float k = _springAge < SpringAttack
-                    ? Mathf.Lerp(1f, _springPeak, Mathf.SmoothStep(0f, 1f, _springAge / SpringAttack))
-                    : Mathf.Lerp(_springPeak, 1f, Mathf.SmoothStep(0f, 1f, (_springAge - SpringAttack) / SpringRelease));
-                var s = new Vector3(1f, k, 1f);
-                _springL.localScale = s;
-                _springR.localScale = s;
-            }
-
+            _jumpBoots.Tick(dt);
             if (_wing.Worn)
             {
                 _wing.Step(this, dt);

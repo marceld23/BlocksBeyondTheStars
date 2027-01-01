@@ -261,6 +261,7 @@ public sealed class SuitGearTests : IDisposable
             ("titan_helmet", EquipSlot.Head, "helmet"), ("titan_chest", EquipSlot.Chest, "armor_chest"),
             ("titan_legs", EquipSlot.Legs, "armor_legs"), ("spring_boots", EquipSlot.Feet, "boots"),
             ("glider", EquipSlot.Back, "jetpack"), ("suit_battery", EquipSlot.Module1, "jetpack"),
+            ("grav_boots", EquipSlot.Feet, "spring_boots"), // #4918
             ("rocket_glider", EquipSlot.Back, "glider"), // #4919
         };
         foreach (var (key, slot, prerequisite) in expected)
@@ -287,6 +288,8 @@ public sealed class SuitGearTests : IDisposable
         }
 
         Assert.Contains(_content.GetRecipe("spring_boots")!.Inputs, i => i.Item == "boots" && i.Count == 1); // an upgrade
+        Assert.Contains(_content.GetRecipe("grav_boots")!.Inputs, i => i.Item == "spring_boots" && i.Count == 1);
+        Assert.True(SuitEquipment.Rank(_content.GetItem("grav_boots")!) > SuitEquipment.Rank(_content.GetItem("spring_boots")!));
     }
 
     [Fact]

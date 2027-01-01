@@ -32,7 +32,7 @@ public sealed partial class GameServer
 {
     /// <summary>Blocks beyond a generated derelict's hull box at which a boarder who left the hull steps out into the
     /// spacewalk. Measured from the hull's own cell box — not the gravity margin — so the switch follows a fall at once,
-    /// while nothing aboard (a deck, the roof, a jump) ever reaches it.</summary>
+    /// while nothing aboard (a deck, the roof, a jump — <see cref="JumpsOnRoof"/>) ever reaches it.</summary>
     private const int DerelictSpacewalkMargin = 2;
 
     /// <summary>How far out from the hull box the suit may start: a fall the 1 Hz check caught late still starts just
@@ -77,12 +77,18 @@ public sealed partial class GameServer
         {
             if (FindSessionByPlayerId(playerId) is { } session
                 && TryGetBoardedPlayerStation(playerId, out var station) && IsGeneratedDerelictId(station.Id)
-                && BeyondStationBox(station, session.State.Position, DerelictSpacewalkMargin))
+                && LeftDerelictHull(station, session.State.Position))
             {
                 StartDerelictSpacewalk(session, station);
             }
         }
     }
+
+    /// <summary>Whether a boarder is out of a generated derelict: <see cref="DerelictSpacewalkMargin"/> blocks clear of its box,
+    /// and not in the middle of a jump on its highest deck (#4918: every jump there ended in a spacewalk, because the 1 Hz
+    /// check often met the three seconds above the margin).</summary>
+    private static bool LeftDerelictHull(BoardableStation station, Vector3f pos)
+        => BeyondStationBox(station, pos, DerelictSpacewalkMargin) && !JumpsOnRoof(station, pos);
 
     /// <summary>The boarder left the derelict's hull: the flight opens on an EVA at the matching spot next to the hull,
     /// the ship waiting beside the derelict, the suit tank draining, VEGA's warning. Falls back to the pull-back rescue

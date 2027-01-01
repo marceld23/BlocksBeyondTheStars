@@ -390,7 +390,9 @@ components, a category sidebar and blueprint state.
   from the worn slots (`GearLook.Mask(Game.Wears)`, rebuilt only when it changes), `RemotePlayers` passes the worn part of
   the presence's `Gear` (`GearLook.Worn`, #4917; the states lamp lit, carrying and lying are read from the whole mask). Titanium pieces use the `avatar_armor_titan` texture in blue-silver plus a helmet crest,
   shoulder pads and knee guards; the spring boots stand on a silver coil (`SpringStretch` on every jump, `SpringCompress`
-  on a landing — remotes derive both from their interpolated height); the glider is a folded pack whose wings
+  on a landing — remotes derive both from their interpolated height; the coils' state is `AvatarBoots`); the grav boots (#4918,
+  `BuildGravBoots`, boots style 6) are dark boots on a thick turquoise sole that lights itself, so it is bright on every preset;
+  the glow round it is the bloom of Medium and High; the glider is a folded pack whose wings
   (`avatar_glider`, orange) unfold over 0.3 s on `SetGliding(true)` (local `PlayerController.Gliding`, remote
   `PlayerPresence.Gliding`) and replaces the jetpack on the back; the rocket hang glider (#4919, below) is its own shape; the suit battery is a pulsing cyan cell on the belt.
   #3290–#3292: three bits per slot above the old ones (`GearLook.HeadStyle`/`ChestStyle`/`LegsStyle`, bits 16–24; 0 =
@@ -470,7 +472,7 @@ components, a category sidebar and blueprint state.
   (`PlayerAvatar.ArmourFit.cs`).
   The own stealth cloak (`Game.Stealthed`) turns the third-person figure into shimmering glass (`SetStealthShimmer`) —
   other players never see a cloaked player at all. Movement: the spring boots scale the ground jump's impulse by
-  √(1 + `SuitEquipment.JumpBoost`); holding Jump while falling with the glider where there is air (an atmosphere, below
+  √(1 + `SuitEquipment.JumpBoost`), the grav boots have rules of their own ([GAME_FEEL.md](GAME_FEEL.md) §1.1); holding Jump while falling with the glider where there is air (an atmosphere, below
   its line, no spacewalk/zero-g) brakes the fall to a 2.5 m/s sink and sails forward at ~8 m/s along the view (W 10,
   S 4, A/D sideways, gales drift it), reported by edge with `SendSetGliding`; a menu keeps an open wing, every place that
   cuts the jetpack folds it, a server refusal ("glider") folds it until Jump is let go. The HUD energy bar's full mark is
