@@ -95,7 +95,7 @@ What each tier gets:
 | The pilot in an open cockpit, the whole figure (§27) | up to 90 blocks away | up to 90 | up to 40 | up to 40 | up to 40 |
 | The smallest creatures (§7) | modelled forms with drawn wings and walking legs, small lamps with soft light | as High | bodies of boxes, the six lights as sprites | as Low | as Low |
 | Rounded and formed avatar and tool parts | yes | yes | yes | plain boxes | as its preset |
-| Drills in the hand and in other hands | every part | every part | three boxes | three boxes | three boxes |
+| Drills in the hand and in other hands | every part | every part | every part | every part, as plain boxes | every part, as its preset |
 | First-person sleeve, cuff and glove (`hand=off`); light in the heal tank and the quiet selection frame beside a station (`cabin=off`) | yes | yes | plain boxes, capsule, full frame | as Low | as Low |
 | The lamps of a parked ship's cabin as lamps (`cabinlamps=off`), the light line at the foot of its walls (`cabinstrips=off`) (§15) | yes, mirrored in the picture of the room | yes, mirrored as calculated spots | no, the baked light | as Low | as Low |
 | Device forms | soft edges | soft edges | hard edges | hard edges | hard edges |
@@ -1093,9 +1093,9 @@ steel, painted plates, glass, wood and rubber each shine in their own way, and e
   under the light so a tool never sinks to a black shape; a glowing part shines by itself on top (`_Glow`).
 - **One mesh per material** (`Scripts/HeldItemMerge.cs`): the parts of a held model that share a material and move
   together are drawn as one mesh; a drill's bit stays separate, because it turns. The merged meshes are shared between
-  players and kept for the next quick-bar switch. On Low, Potato, in the browser and on phones a drill of more than six
-  parts is drawn as three boxes in its own colours (`HeldItemMerge.ForTier`); a player's own tool look is never
-  shortened.
+  players and kept for the next quick-bar switch. Every device draws every part of a drill (#4914): merged, the whole
+  model is a handful of draw calls and under ten thousand vertices, and the short drill of three boxes that Low, Potato,
+  the browser and phones showed before saved next to nothing.
 - **The hand that holds it** (`Scripts/Viewmodel.Stance.cs`): the first-person arm wears the suit's colour, and a drill
   sits a little higher in the hand (`DrillLift`). A suit is painted 64 dots wide, and on the sleeve in front of the eye one dot
   is a fifth of a hand: from Medium up on a desktop `HandCloth` (`Client.Core`) weaves the painting into cloth for the held hand
@@ -1103,7 +1103,7 @@ steel, painted plates, glass, wood and rubber each shine in their own way, and e
   faint twill lies over it (about 0.5 MB a suit; `hand=off` keeps the painting).
 
 **Tiers.** High, Medium and Low (desktop and browser): bevelled avatar parts, tool parts in their forms; the
-far stage (§7) turns parts plain with distance. Shine and full drills: desktop class on Medium and High. Potato: plain
+far stage (§7) turns parts plain with distance. Full drills: everywhere. Shine: desktop class on Medium and High. Potato: plain
 boxes for the avatar and every tool part — no rounding and none of the forms (`GameLook.PlainFigures`). This is fixed for
 the run from the preset at start-up, so a figure never mixes round and plain parts; a change to or from Potato shows at the
 next start.

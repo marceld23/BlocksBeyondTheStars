@@ -132,10 +132,16 @@ namespace BlocksBeyondTheStars.Client
                         break;
                     }
 
+                    bool rifle = RifleRules.IsRifle(Game.Content?.GetItem(m.ItemKey ?? string.Empty));
+                    if (rifle && hasAvatar)
+                    {
+                        avatar.RifleShot(); // #4920: their rifle comes up and kicks
+                    }
+
                     // #3058: only from/to arrive — a voxel walk finds the block face the shot ended on (High only).
                     bool terrain = FxDecals.TerrainHit(m.Hit, from, ref to, out var hitNormal);
                     FxShots.Fire(look, from, to, m.Hit, hitNormal, local: false, terrain: terrain);
-                    PlayShotCue(look, from);
+                    PlayShotCue(look, from, rifle ? RifleRules.SoundPitch : 1f);
                     break;
                 }
 
@@ -195,20 +201,12 @@ namespace BlocksBeyondTheStars.Client
             });
         }
 
-        private static void PlayShotCue(FxLook look, Vector3 at)
+        private static void PlayShotCue(FxLook look, Vector3 at, float pitch = 1f)
         {
-            string cue = look.Style switch
-            {
-                "slug" => "weapon_scrap",
-                "rail" => "weapon_gauss",
-                "laser" => "weapon_laser",
-                "plasma" => "weapon_plasma",
-                FxStyles.EnergyArrow => FxStyleResolver.EnergyArrowShotCue, // #4185
-                _ => null,
-            };
+            string cue = FxStyleResolver.ShotCue(look.Style);
             if (cue != null)
             {
-                ClientAudio.Instance?.At(cue, at, Random.Range(0.95f, 1.05f), 0.8f);
+                ClientAudio.Instance?.At(cue, at, pitch * Random.Range(0.95f, 1.05f), 0.8f);
             }
         }
 

@@ -118,6 +118,6 @@ namespace BlocksBeyondTheStars.Client
         /// (carried level) follows the hand for the whole shot, as it always did. A player's bow is carried tipped up
         /// (<see cref="HeldStances.CarryTip"/>) and eases from that into the hand's own turn as the arm comes up — the
         /// stave upright at the aim, no jump at either end.</summary>
-        private float BowLevel => _heldStance == HeldStance.Bow ? 1f - _bowRaise : (_bowTimer > 0f ? 0f : 1f);
+        private float BowLevel => _hold.Stance == HeldStance.Bow ? 1f - _bowRaise : (_bowTimer > 0f ? 0f : 1f);
     }
 }

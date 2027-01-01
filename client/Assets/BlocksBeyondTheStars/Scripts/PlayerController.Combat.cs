@@ -249,7 +249,8 @@ namespace BlocksBeyondTheStars.Client
             return id != null;
         }
 
-        /// <summary>Nearest attackable entity inside the camera-forward cone (auto-aim / melee sweep).
+        /// <summary>Nearest attackable entity inside the camera-forward cone (auto-aim / melee sweep); with a rifle in the hands
+        /// the one closest to the aim line (<see cref="RifleAim"/>, #4920).
         /// Point-blank targets (&lt; 1.5 blocks) ignore the cone — something chewing on your boots is hittable
         /// even while you look past it. A target behind a wall is skipped (#2533): the server refuses a hit without a
         /// clear line of fire, so the sweep picking it used to swing at the wall while a target in the open stood
@@ -259,21 +260,16 @@ namespace BlocksBeyondTheStars.Client
         {
             string bestId = null;
             Vector3 bestPos = default; // out params can't be captured by the local function below
-            float bestSq = reach * reach;
             Vector3 eye = Camera != null ? Camera.transform.position : transform.position;
             Vector3 fwd = Camera != null ? Camera.transform.forward : transform.forward;
             Vector3 sightFrom = transform.position + Vector3.up * 1.5f; // the server's eye (ValidateAim), not the chase camera
+            var aim = new RifleAim(new System.Numerics.Vector3(fwd.x, fwd.y, fwd.z), reach, cone, HoldingRifle); // the nearest, or #4920 the one closest to the aim line
 
             void Consider(string cid, Vector3 p, Vector3 sightTo)
             {
                 var to = p + Vector3.up * 0.9f - eye;
-                float d = to.sqrMagnitude;
-                if (d >= bestSq || d < 0.0001f)
-                {
-                    return;
-                }
-
-                if (d > 2.25f && Vector3.Dot(to.normalized, fwd) < cone)
+                var at = new System.Numerics.Vector3(to.x, to.y, to.z);
+                if (!aim.Better(at))
                 {
                     return;
                 }
@@ -283,7 +279,7 @@ namespace BlocksBeyondTheStars.Client
                     return; // behind a wall — the server would refuse the hit
                 }
 
-                bestSq = d;
+                aim.Take(at);
                 bestId = cid;
                 bestPos = p;
             }
@@ -487,8 +483,7 @@ namespace BlocksBeyondTheStars.Client
                 && Game.Content?.GetItem(held)?.Tool?.Kind == BlocksBeyondTheStars.Shared.Definitions.ToolKind.Weapon;
         }
 
-        private float _nextWeaponSwing; // Time.time when the held weapon may swing again (client-side cooldown)
-        private float _nextFistSwing;   // Time.time when the bare hand may punch again — its own timer, like the server's (#2280)
+        private readonly SwingClock _swings = new SwingClock(); // when the weapon and the bare hand may strike again (client-side cooldown)
         private const float DefaultMeleeCooldown = 1.5f; // mirrors the server default for energy-free melee (B44)
 
         /// <summary>Whether the held weapon's swing cooldown has elapsed; if so, arms the next swing. Mirrors the
@@ -505,24 +500,12 @@ namespace BlocksBeyondTheStars.Client
             var tool = HeldTool();
             if (MeleeRules.IsPunch(tool))
             {
-                if (Time.time < _nextFistSwing)
-                {
-                    return false;
-                }
-
-                _nextFistSwing = Time.time + MeleeRules.FistCooldownSeconds * Game.SwingCooldownFactor;
-                return true;
-            }
-
-            if (Time.time < _nextWeaponSwing)
-            {
-                return false;
+                return _swings.Punch(Time.time, MeleeRules.FistCooldownSeconds * Game.SwingCooldownFactor);
             }
 
             float cd = tool.CooldownSeconds > 0f ? tool.CooldownSeconds
                 : tool.EnergyPerUse <= 0f ? DefaultMeleeCooldown : 0f;
-            _nextWeaponSwing = Time.time + cd * Game.SwingCooldownFactor;
-            return true;
+            return _swings.Use(Time.time, cd * Game.SwingCooldownFactor, remembers: HoldingRifle);
         }
 
         /// <summary>Plays the firing/swing sound for the currently held weapon (if any).</summary>
@@ -536,6 +519,12 @@ namespace BlocksBeyondTheStars.Client
 
             // #2152: by the item's data-driven look, so a new gun with a known style sounds right without code.
             var look = FxLook.ForItem(Game.Content, Game.ItemInSlot(Game.SelectedHotbarSlot));
+            if (HoldingRifle && FxStyleResolver.ShotCue(look.Style) is { } shot)
+            {
+                audio.CuePitched(shot, 1f, RifleRules.SoundPitch); // #4920: its pistol's sound, a little deeper
+                return;
+            }
+
             switch (look.Style)
             {
                 case "slug": audio.Cue("weapon_scrap"); break;

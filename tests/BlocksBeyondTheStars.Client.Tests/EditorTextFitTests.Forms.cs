@@ -29,7 +29,7 @@ public sealed partial class EditorTextFitTests
             "ui.form.deleted", "ui.form.load_failed", "ui.form.footprint_limit", "ui.form.problem_empty", "ui.form.problem_solid",
             "ui.form.problem_empty_cell", "ui.form.problem_detailed", "ui.shape.custom.exported", "ui.shape.custom.imported",
             "ui.shape.custom.import_failed", "ui.shape.custom.saved", "ui.shape.custom.multi_in_menu", "ui.toollook.saved", "ui.toollook.limit",
-            "ui.toollook.standard_again", "ui.toollook.problem_empty", "ui.toollook.problem_parts", "ui.tex.code_copied", "ui.toollook.pasted",
+            "ui.toollook.standard_again", "ui.toollook.problem_empty", "ui.toollook.problem_parts", "ui.toollook.not_saved", "ui.tex.code_copied", "ui.toollook.pasted",
             "ui.toollook.no_tools", "ui.toollook.template_done", "ui.toollook.template_short", "ui.toollook.empty_tip") with { Sample = "Mein Tisch" },
         Wrap("Form / tool-look / shape hint (shell status bar, 680 wide, 2 lines)", 680f, 2, 16, "ui.form.hint", "ui.form.hint_pad",
             "ui.form.hint_pad_panel", "ui.toollook.hint", "ui.toollook.hint_pad", "ui.shape.custom.hint"),

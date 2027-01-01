@@ -52,6 +52,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>Turns the head to <paramref name="yaw"/> degrees relative to the body; NaN frees it.</summary>
         public void LookAt(float yaw) => _yawWanted = yaw;
 
+        /// <summary>The look as it was told, without the limits of the neck.</summary>
+        public float LookWanted => _pitchWanted;
+
         public void LookPitch(float pitch) => _pitchWanted = float.IsNaN(pitch) ? 0f : pitch;
 
         public void TiltTo(float degrees) => _tiltWanted = float.IsNaN(degrees) ? 0f : Mathf.Clamp(degrees, -HeadLimits.Tilt, HeadLimits.Tilt);

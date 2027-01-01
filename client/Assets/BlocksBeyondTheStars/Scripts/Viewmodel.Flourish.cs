@@ -120,7 +120,10 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            PoseOffHand(pose, pos, rot);
+            if (!_hands.Rifle) // #4920: a rifle has its left hand already (RifleHands)
+            {
+                PoseOffHand(pose, pos, rot);
+            }
         }
 
         /// <summary>

@@ -31,52 +31,18 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>From this many merged meshes on, those that nobody holds go (<see cref="DropIdle"/>).</summary>
         private const int KeepIdle = 64;
 
-        /// <summary>A drill made of more parts than this shows the short model on the low tiers (<see cref="ForTier"/>).</summary>
-        private const int ShortDrillOver = 6;
-
         private static readonly Dictionary<ulong, Shared> Cache = new Dictionary<ulong, Shared>();
         private static readonly List<Vector3> Verts = new List<Vector3>(), Norms = new List<Vector3>(), Read = new List<Vector3>();
         private static readonly List<Vector2> Uvs = new List<Vector2>(), ReadUvs = new List<Vector2>();
         private static readonly List<int> Tris = new List<int>(), ReadTris = new List<int>();
 
-        /// <summary>True where a drill shows all its parts (<see cref="ForTier"/>): a desktop from Medium up.</summary>
-        public static bool DetailedDrills => HighDetails.DesktopClass && FxKit.Preset >= QualityPreset.Medium;
-
-        /// <summary>The parts a held model shows on this device: as given on a desktop from Medium up. On Low, Potato, in the
-        /// browser and on a phone or tablet a drill of many parts is the kind's three boxes in its own colours and materials
-        /// (housing, bit, grip). A player's own look (<paramref name="ownLook"/>) is never shortened.</summary>
-        public static List<HeldItemShapes.Part> ForTier(HeldItem.Kind kind, bool ownLook, List<HeldItemShapes.Part> shapes)
-        {
-            if (DetailedDrills || ownLook || kind != HeldItem.Kind.Drill || shapes.Count <= ShortDrillOver)
-            {
-                return shapes;
-            }
-
-            var bit = HeldDrillBit.SpinParts(shapes);
-            int body = -1, tip = -1, grip = -1;
-            for (int i = 0; i < shapes.Count; i++)
-            {
-                if (bit.Contains(i))
-                {
-                    tip = tip < 0 || Volume(shapes[i]) > Volume(shapes[tip]) ? i : tip;
-                    continue;
-                }
-
-                body = body < 0 || Volume(shapes[i]) > Volume(shapes[body]) ? i : body;
-                grip = grip < 0 || shapes[i].Position.Y < shapes[grip].Position.Y ? i : grip;
-            }
-
-            var plain = tip >= 0 && body >= 0 ? HeldItemShapes.Parts(kind.ToString(), shapes[tip].Color) : null;
-            return plain == null || plain.Count != 3 // the kind's housing, bit and grip, in this order
-                ? shapes
-                : new List<HeldItemShapes.Part> { Dressed(plain[0], shapes[body]), Dressed(plain[1], shapes[tip]), Dressed(plain[2], shapes[grip]) };
-        }
-
         /// <summary>Builds the parts <paramref name="shapes"/> of a held model of <paramref name="kind"/> under
-        /// <paramref name="holder"/>.</summary>
-        public static void Build(Transform holder, HeldItem.Kind kind, IReadOnlyList<HeldItemShapes.Part> shapes)
+        /// <paramref name="holder"/>; <paramref name="standard"/> is the model a player's own look stands for.</summary>
+        public static void Build(Transform holder, HeldItem.Kind kind, IReadOnlyList<HeldItemShapes.Part> shapes,
+            IReadOnlyList<HeldItemShapes.Part> standard = null)
         {
-            var bit = kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes) : null;
+            var bit = kind == HeldItem.Kind.Drill ? HeldDrillBit.SpinParts(shapes, standard) : null;
+            bool plain = HeldMeshBudget.PlainEdges(shapes.Count, HeldHandLook.On);
             var groups = new List<List<int>>();
             var groupOf = new Dictionary<(Material Of, bool Turns), List<int>>();
             var alone = new bool[shapes.Count];
@@ -114,7 +80,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (group.Count > 1)
                 {
-                    Hang(nodes[group[0]], shapes, group);
+                    Hang(nodes[group[0]], shapes, group, plain);
                 }
             }
         }
@@ -161,12 +127,6 @@ namespace BlocksBeyondTheStars.Client
             }
         }
 
-        private static float Volume(HeldItemShapes.Part p) => p.Size.X * p.Size.Y * p.Size.Z;
-
-        /// <summary><paramref name="box"/> in the colour and material of <paramref name="of"/>.</summary>
-        private static HeldItemShapes.Part Dressed(HeldItemShapes.Part box, HeldItemShapes.Part of)
-            => new HeldItemShapes.Part(box.Position, box.Size, of.Color, of.Glow, of.Material, box.Form, box.Axis, box.Tip, box.Across, box.Lean);
-
         private static Material MaterialOf(HeldItemShapes.Part p)
             => HeldTextures.MaterialFor(new Color(p.Color.R, p.Color.G, p.Color.B), p.Glow, p.Material);
 
@@ -182,14 +142,14 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>Hangs the merged mesh of <paramref name="group"/> under its first part. The mesh is in the holder's space:
         /// the node undoes the part's own place and scale.</summary>
-        private static void Hang(Transform host, IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static void Hang(Transform host, IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
             var at = shapes[group[0]];
             var go = new GameObject("Merged");
             go.transform.SetParent(host, false);
             go.transform.localScale = new Vector3(1f / at.Size.X, 1f / at.Size.Y, 1f / at.Size.Z);
             go.transform.localPosition = new Vector3(-at.Position.X / at.Size.X, -at.Position.Y / at.Size.Y, -at.Position.Z / at.Size.Z);
-            var shared = MeshOf(shapes, group);
+            var shared = MeshOf(shapes, group, plain);
             var filter = go.AddComponent<MeshFilter>();
             RoundLod.Assign(filter, shared.Round, shared.Sharp, shared.Share);
             go.AddComponent<MeshRenderer>().sharedMaterial = MaterialOf(at);
@@ -197,9 +157,9 @@ namespace BlocksBeyondTheStars.Client
             shared.ShownBy.Add(filter);
         }
 
-        private static Shared MeshOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static Shared MeshOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
-            ulong key = KeyOf(shapes, group);
+            ulong key = KeyOf(shapes, group, plain);
             if (Cache.TryGetValue(key, out var shared) && shared.Round != null)
             {
                 return shared;
@@ -221,6 +181,12 @@ namespace BlocksBeyondTheStars.Client
                 {
                     share = Mathf.Max(share, own * Mathf.Min(part.Size.X, Mathf.Min(part.Size.Y, part.Size.Z)));
                 }
+            }
+
+            if (plain || !HeldMeshBudget.Fits(Array.ConvertAll(round, mesh => mesh.vertexCount)))
+            {
+                round = sharp; // #4912: a look of hundreds of boxes
+                share = 0f;
             }
 
             shared = new Shared { Key = key, Round = Combine(shapes, group, round), Share = share };
@@ -277,9 +243,10 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The shape of a merged mesh as a number: every part's place, size and form and how forms are drawn now.</summary>
-        private static ulong KeyOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group)
+        private static ulong KeyOf(IReadOnlyList<HeldItemShapes.Part> shapes, List<int> group, bool plain)
         {
             ulong key = 14695981039346656037UL; // FNV-1a, 64 bits
+            Mix(ref key, plain ? 1f : 0f);
             Mix(ref key, GameLook.ToolFormsMode);
             Mix(ref key, GameLook.ToolRoundShare);
             Mix(ref key, GameLook.ToolChamferShare);

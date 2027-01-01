@@ -388,7 +388,9 @@ public sealed class BioRulesTests
         {
             var changed = ToolMods.Effective(item, strongest.ApplyTo(item.Key))!;
             bool ranged = item.Tool!.Range > 6f;
-            foreach (var better in tools.Where(o => o.Tool!.Kind == item.Tool.Kind && o.Tool.Tier > item.Tool.Tier && (o.Tool.Range > 6f) == ranged))
+            bool rifle = RifleRules.IsRifle(item); // #4920: a rifle's harder shot is paid for with its pause, so it is measured against rifles
+            foreach (var better in tools.Where(o => o.Tool!.Kind == item.Tool.Kind && o.Tool.Tier > item.Tool.Tier && (o.Tool.Range > 6f) == ranged
+                && RifleRules.IsRifle(o) == rifle))
             {
                 if (item.Tool.Kind == ToolKind.Drill)
                 {

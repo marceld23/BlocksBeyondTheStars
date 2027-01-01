@@ -89,7 +89,7 @@ public sealed class BlockCarryWiringTests
 
         Assert.Contains("Avatar?.SetCarryingBlock(on);", Script("PlayerController.Carry.cs"));
         Assert.Contains("_viewmodel?.SetCarrying(on);", Script("PlayerController.Carry.cs"));
-        Assert.Contains("RestPos + _stanceShift + CarryShift() + bob", Script("Viewmodel.cs"));
+        Assert.Contains("RestPos + _hands.Shift + CarryShift() + bob", Script("Viewmodel.cs"));
         Assert.Contains("GearLook.CarryingOverhead));", Script("RemotePlayers.cs")); // the presence's bit
     }
 

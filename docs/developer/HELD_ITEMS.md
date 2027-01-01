@@ -102,7 +102,8 @@ older than a word does.
 its base 2 mm in front of the thread's. The thread turns so that it draws the chips back toward the hand while the bit spins.
 
 All of them stay inside the part's box, and everything that measures a model (the hand, the muzzle, the spinning bit) reads
-the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), and the wire format is unchanged. The
+the box. A player's own tool look keeps its boxes (`ToolLook.ToParts` writes `box`), up to 256 of them where an official model has 32
+([CREATOR_SUITE.md](CREATOR_SUITE.md) §6), and the wire format is unchanged. The
 texture keeps tiling in metres as above. A formed part costs less than a rounded box (28 to 44 triangles against 300, a thread
 170 to 370). Far away a part shows its plain cube, a form the longer the more it leaves its box (`RoundLod`, LOOK.md §7;
 `HeldPartForms.LodShare`). On Potato every part stays a plain box (`GameLook.PlainFigures`, fixed for the run from the
@@ -294,6 +295,7 @@ held kind its stance — `HeldStances.For(kind, itemStance)`, where the item's d
 | `Upright` | `Blade` whose item says `"heldStance": "upright"`: the plasma and the Guardian sword | tipped up 60°: the tip in the upper middle of the view, leaning in; **the hand keeps the drill's pose** (below) | standing up in the fist, 75° | the diagonal slash, from the upper right through the lower middle to the upper left |
 | `Pick` | `Pick` | tipped up 55° **and turned 70° to show its side**: the head across the handle's end at a right angle | tipped up 48° | a **chop** (`ChopPitch`: wind-up, strike at 55 % of the swing, back to rest), sweeping down and to the left in the view |
 | `Bow` | `Bow` whose item says `"heldStance": "bow"`: the energy bow (#4184) | standing upright at the right of the view (tipped up 84°), its string toward the eye; the hand keeps the drill's pose | carried tipped up 70° | no swing: it is drawn and let go (§8) |
+| `Rifle` | `Gun` whose item says `"heldStance": "rifle"`: the six rifles (#4920) | turned 2° up and out, a little lower and nearer; **the left hand under the fore-end** | **in both hands**: low across the body, at the shoulder for three seconds after a shot | three quarters of a pistol's kick, never a chop (§9) |
 
 The 2026-11-29 reports ("the pickaxe looks held by its tip", "the sword points forward") showed the first numbers were
 too shy. The pick's head lies across the handle along the model's Y, so tipping the handle up alone kept the head in
@@ -377,8 +379,8 @@ Once a draw has brought a drill, a gun or a blade into the hand, it plays a shor
   (`ApplyVisible`). On the avatar the left arm reaches forward and across to the gun (`OffHandUpperArm`/`OffHandElbow`/
   `OffHandYaw`) and draws back a little with the pull.
 - **The moving parts** are the held model's own: `HeldSpin` (on the holder) turns the bit's boxes about the drill's
-  axis and a blade's boxes round its long axis. Only their rotations change — the grip, the hand and
-  `HeldItem.MuzzleOf` read positions, which stay. `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
+  axis and a blade's boxes round its long axis. A box on the axis keeps its position, which the grip, the hand and
+  `HeldItem.MuzzleOf` read; a painted bit's boxes beside the axis go round it (#4912). `HeldDrillBit.SpinParts` finds the bit from the boxes alone: the
   foremost box on the axis, roughly square across, plus the other square boxes on the axis at or ahead of its back face
   (a chuck, a collar, the mining beam's emitter ring). A box off the axis that reaches into that length makes it a pick
   — the wooden pickaxe is a drill by its tool kind and has no bit — and then nothing spins; since #3763 such an item is
@@ -424,7 +426,9 @@ also fires a continuous beam while the fire control stays down:
 
 `BeamWeaponRules` (Shared) holds everything around those numbers — what counts as a hold (`HoldSeconds` 0.22), the
 reserve (`ReserveFraction` 0.15 of the suit's maximum), the timeout, the cue ids, the content check — and the balance
-note. `guardian_laser` is the only item with a beam; `ToolMods.Apply` carries the values through a bio-lab change
+note. `guardian_laser` and `guardian_rifle` (#4920: 40 damage and 6 energy a second over 32 blocks, the same tick) are the
+only items with a beam. A shot does not stop the beam, so the rifle held through its pause comes to at most 93 damage a
+second; counted the same way with one shot a second the laser comes to 115. `ToolMods.Apply` carries the values through a bio-lab change
 (power → damage, energy → drain, range → reach).
 
 **Tap and hold.** A press is always the shot — fired on the press itself by the code that fires every weapon
@@ -539,8 +543,47 @@ Sounds ([SOUND_DESIGN.md](SOUND_DESIGN.md) §46): `energy_bow_draw` while the st
 when the draw ends), `energy_bow_ready` once at a full draw, `energy_bow_shot` for the arrow leaving — 2D for the own
 shot, positional for another player's; a missing clip is silence.
 
+## 9. Rifles (#4920)
+
+A rifle is a weapon whose item says `"heldStance": "rifle"` — that one word makes it one (`RifleRules.IsRifle`, Shared). Every
+handgun that fights has its rifle; tools shaped like a pistol (signal pistol, rope, terrain blaster, Resonance Blaster) have none.
+
+**The values** are data. A rifle has its pistol's tier, energy, shot style and colours, more damage and range, and a pause of its
+own after every shot, so by `GearRules.DamagePerSecond` it is worth its pistol (never more than 2 % below). `RifleRules` holds the
+limits (pause 1–2 s, range ≤ 42, damage ≤ 74: no rifle fells a 75-hull legionary in one hit), `RifleDataTests` checks them. No
+recipe takes a pistol. The server knows nothing of rifles: cooldown, reach and damage are the ones every weapon has. The robot
+companion shoots once a second whatever it carries, so `RobotGear.ShotDamage` divides by a pause longer than that.
+
+**Aim help** (`RifleAim`, Client.Core). Auto-aim's cone is 35° wide — 29 blocks to the side at 42 blocks. A rifle's target stands at
+most 7 blocks beside the aim line and the one closest to the line wins; other weapons still take the nearest.
+
+**The remembered press** (`SwingClock`, Client.Core). A press in the last 0.4 s of a rifle's pause is kept and fires when the rifle is
+ready (`PlayerController.Rifle.cs`), once. It is dropped when the item changes, a menu, a seat or a vehicle takes the input, the
+hands carry a block, or the beam is on. The shot goes through the same action as a press, so every input device has it.
+
+**The health bar** of the target in the crosshair or last hit stays visible up to the rifle's range plus 4 blocks
+(`RifleRules.BarReach`); all other bars fade where they always did.
+
+**Both hands.** `RiflePose` (Client.Core, no Unity) finds the places on the model itself: `ForeEnd` (the underside 0.28 m in front
+of the palm, 0.27 m on the figure), `Magazine` and `Butt`. They come from the item's own model, also when the player painted one.
+
+- First person: `RifleHands` hangs the plain left climbing hand on the gun's model, so bob, kick, switch and reload move it along.
+  The child is named `Hand`, which keeps it out of `HeldItem.MuzzleOf`. While reloading (§5) it goes to the magazine; the other
+  guns' free hand (`PoseOffHand`) is not used. When the player climbs, swims, sits or carries something it drops out of the view in
+  0.15 s (`Viewmodel.SetLeftHandBusy`, from `PlayerAvatar.LeftHandBusy`).
+- Third person: `RifleHold` places the gun in front of the body and bends both arms to it with `ClimbFigurePose.Reach`
+  (`PlayerAvatar.PlaceRifle`, after every other pose set its angles). `PlayerAvatar.RifleShot` brings it to the shoulder, where it
+  follows the look, and kicks; other players' shots and beam ticks do the same through `FxRemote` and `BeamWeaponView`. When the
+  left hand is needed the hold eases out and the figure has the rifle in one hand, level, like a pistol.
+
+**Sound**: the pistol's shot at pitch 0.85 (`RifleRules.SoundPitch`), for the shooter and for others.
+
 ## Tests
 
+- `RifleDataTests` (server suite, #4920) — the word in the data, limits, worth, recipes, the robot. `RifleShotTests` — whom the aim
+  help takes, the remembered press, two presses in one pause against the real server, the wiring. `RiflePoseTests` — measured on all
+  six models: the crosshair free at rest, in the kick and while reloading, nothing near the camera, no open forearm in the picture,
+  both hands on the gun without a stretched arm, the gun out of the (armoured) body at every look, the editor template.
 - `HeldBlockLookTests` — which look a key gets (dye, glow, forms, designs, player forms, props, the cache key).
 - `HeldHandsTests` — grip choice and data values, the fist on every data tool model, the palm/pinch/stem contact, the
   forearm, the swing pivot, the bare fist of #1033 unchanged; no hand face in the plane of an item face (#2798), the
