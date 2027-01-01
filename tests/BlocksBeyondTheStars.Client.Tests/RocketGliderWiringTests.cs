@@ -27,7 +27,7 @@ public sealed class RocketGliderWiringTests
         }
 
         Assert.Contains("Game.WearsThrust()", Script("PlayerController.Gear.cs"));
-        Assert.Contains("Game.WearsWing()", Script("PlayerController.Movement.cs") + Script("PlayerController.RocketFlight.cs"));
+        Assert.Contains("Game.WearsWing()", Script("PlayerController.Movement.cs"));
     }
 
     [Fact]

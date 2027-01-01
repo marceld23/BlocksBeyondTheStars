@@ -49,7 +49,7 @@ runs for everybody, because the first rule is everybody's. The numbers of the bo
 - **Bounce**: from 4 blocks of depth, or after a bounce; 40 % of the way fallen, at most 9 / g and at most 10 blocks; below 1 block the
   boots stand. The way fallen is checked against the landing speed, so a braked fall bounces only as its speed says. Only in the
   landing frame, only where `MayBounceHere` (no water, train, giant or stand-in floor). Jump held: the larger of jump and bounce.
-  Crouch/down held, or the setting off: none. An open wing, a jetpack, the re-entry brake (`Air(carried: true, …)`) and everything
+  Crouch/down held, or the setting off: none. An open wing, a jetpack, a flight of the rocket hang glider (#4919), the re-entry brake (`Air(carried: true, …)`) and everything
   that holds the body (`Step(held: true)`) end a chain.
 - **Fall protection**: several pieces together stop at 75 % as before; one piece that alone gives more (the boots' 95 %) sets the
   limit itself (`SuitEquipment.FallProtection`).

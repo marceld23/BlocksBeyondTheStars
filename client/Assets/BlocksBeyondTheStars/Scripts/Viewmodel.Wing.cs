@@ -12,8 +12,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The player's own hands are in the picture: on foot, in first person, outside any film or capture run.</summary>
         internal bool HandsShown => _visible && !_eva && !_hiddenForSpace && !_hiddenForCapture;
 
-        /// <summary>The left hand holds nothing of its own (a fight glove, a wall, a carried block).</summary>
-        internal bool LeftHandFree => _climbBlend <= 0f && _carryView <= 0f && _kind != HeldItem.Kind.Gloves;
+        /// <summary>The left hand holds nothing of its own (a fight glove, a wall, a carried block). A rifle's left hand lets go as the
+        /// wing opens (<see cref="PlayerAvatar.LeftHandBusy"/>); only then is it on the bar, so there are never two.</summary>
+        internal bool LeftHandFree => _climbBlend <= 0f && _carryView <= 0f && _kind != HeldItem.Kind.Gloves && !_hands.LeftOnGun;
 
         /// <summary>A left suit hand for the wing's bar, its fist at the end of a forearm that runs out of the picture.</summary>
         internal Transform BuildBarHand()

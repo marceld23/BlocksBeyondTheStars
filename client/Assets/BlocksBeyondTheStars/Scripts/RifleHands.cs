@@ -27,6 +27,9 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>The left hand is needed elsewhere: it is off the gun.</summary>
         public bool Busy { get; set; }
 
+        /// <summary>The left hand still holds the rifle: it has not let go yet, or it is back.</summary>
+        public bool LeftOnGun => _hand != null && _away < 1f;
+
         /// <summary>A rifle is in the hands.</summary>
         public bool Rifle => Stance == HeldStance.Rifle;
 

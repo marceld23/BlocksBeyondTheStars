@@ -20,12 +20,16 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>It carries or brakes the body right now: the controls line names its keys.</summary>
         internal bool RocketGliderInAir => _glide.Rocket.InAir;
 
+        /// <summary>It carried the body in this fall: the grav boots do not bounce at the end of it (#4918).</summary>
+        private bool RocketGliderCarries => _glide.Rocket.Carries;
+
         /// <summary>
         /// The airborne step, after this frame's gravity. False when no rocket hang glider is worn (the jetpack and the glider
         /// have their own steps) or the body flies freely; else <paramref name="jetpacking"/> and <paramref name="gliding"/> say
-        /// what burns or carries, and the speeds are set. <paramref name="thrown"/>: a boots' jump still throws the body up.
+        /// what burns or carries, and the speeds are set. The grav boots' jump comes first: the rocket waits until the rise is down
+        /// to its own (#4918).
         /// </summary>
-        private bool FlyRocketGlider(float h, float v, bool panel, bool thrown, ref Vector3 move, ref bool jetpacking, ref bool gliding)
+        private bool FlyRocketGlider(float h, float v, bool panel, ref Vector3 move, ref bool jetpacking, ref bool gliding)
         {
             if (_flying || !FliesRocketGlider)
             {
@@ -38,7 +42,7 @@ namespace BlocksBeyondTheStars.Client
                 Crouch = !panel && InputMap.DescendHeld(),
                 Side = h,
                 Forward = v,
-                Thrown = thrown,
+                Thrown = !_grav.JetpackMayFire(_verticalVelocity, JetpackMaxRise),
                 Gravity = _effGravity,
                 RocketAccel = _effJetpackAccel,
                 MaxRise = JetpackMaxRise,
@@ -63,7 +67,7 @@ namespace BlocksBeyondTheStars.Client
         {
             bool jetpacking = false, gliding = false;
             var move = Vector3.zero;
-            if (FlyRocketGlider(0f, 0f, panel: true, thrown: false, ref move, ref jetpacking, ref gliding))
+            if (FlyRocketGlider(0f, 0f, panel: true, ref move, ref jetpacking, ref gliding))
             {
                 SwitchFlight(jetpacking, gliding);
                 return;

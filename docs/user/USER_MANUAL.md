@@ -2333,6 +2333,9 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
       start again.
     - An ordinary hop or a small step down keeps the wing folded: it opens only with more than five blocks of free air below
       you. In the air of a planet no fall with it hurts you.
+    - **With grav boots** on your feet: the boots jump first, then the rocket takes over while you hold Jump. After a flight you
+      land standing. A short fall, too low for the wing, still bounces.
+    - **With a rifle:** while the wing is open your left hand holds the bar, and the right one the rifle. You can shoot.
     - The wing needs **air**. On airless worlds, above the atmosphere and in space it is only a jetpack, and a fall hurts as
       always. A menu opened in flight lets you sink gently under the wing.
     - With a full suit at normal gravity it goes about 70 blocks up and about 350 blocks far; with the suit battery

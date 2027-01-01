@@ -65,6 +65,7 @@ namespace BlocksBeyondTheStars.Client
         private float _free;      // how long Jump has been free
         private bool _spent;      // the energy ran out with Jump held: no rocket until Jump was let go
         private bool _refused;    // the server sees no wing: folded until the next ground
+        private bool _flown;      // rocket or wing carried the body since the last ground
         private bool _easing;     // the wing was folded in flight: its speed still turns into the walk's
         private Vector2 _velocity;
 
@@ -115,7 +116,7 @@ namespace BlocksBeyondTheStars.Client
             public float FeetY, TakeoffY;
 
             /// <summary>The way the body faces (length 1), the speed it would walk at, the speed it really had in the frame
-            /// before (a wall eats a glide), and the wind (length 1 in a full gale, zero under a roof).</summary>
+            /// before (a wall eats a glide; <see cref="GlideMomentum.Unslowed"/>), and the wind (length 1 in a full gale, zero under a roof).</summary>
             public Vector2 Facing, Walk, Actual, Wind;
         }
 
@@ -127,6 +128,11 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The level speed after the last frame.</summary>
         public Vector2 Velocity => _velocity;
+
+        /// <summary>The flight is the rocket's and the wing's own: one of them carries the body, or it drops with the wing folded
+        /// after one of them did. The grav boots end such a flight standing (#4918). A short fall off an edge, too low for the wing,
+        /// is theirs, and so is a free fall without air.</summary>
+        public bool Carries => Now is Flight.Rocket or Flight.Wing || (Now == Flight.Drop && _flown);
 
         /// <summary>The wing would have opened, but there is no air to carry it.</summary>
         public bool MissesAir { get; private set; }
@@ -142,6 +148,7 @@ namespace BlocksBeyondTheStars.Client
             _burned = 0f;
             _free = 0f;
             _refused = false;
+            _flown = false;
             _spent &= jumpHeld;
         }
 
@@ -181,6 +188,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             Now = rocket ? Flight.Rocket : wing ? Flight.Wing : realFall && f.Air ? Flight.Drop : Flight.None;
+            _flown |= rocket || wing;
             return Now;
         }
 
@@ -200,9 +208,9 @@ namespace BlocksBeyondTheStars.Client
         private void Steer(in Frame f, bool wing)
         {
             bool was = Now == Flight.Wing;
-            if ((was || _easing) && f.Actual.LengthSquared() < _velocity.LengthSquared())
+            if (was || _easing)
             {
-                _velocity = f.Actual; // a wall took the rest
+                _velocity = GlideMomentum.Kept(_velocity, f.Actual, 1f);
             }
 
             if (!wing)

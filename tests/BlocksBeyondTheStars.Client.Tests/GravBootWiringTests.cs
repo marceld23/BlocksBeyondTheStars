@@ -63,9 +63,10 @@ public sealed class GravBootWiringTests
             "_jumpAssist.Jumped();",
             "BeginJump(cue: tapped",
             "_verticalVelocity = _grav.Cut(_verticalVelocity - (_effGravity * Time.deltaTime), InputMap.JumpHeld());",
+            "if (FlyRocketGlider(h, v, panel: false,", // #4919: after the cut, so its fall cap has the last word
             "CanJetpack() && _grav.JetpackMayFire(_verticalVelocity, JetpackMaxRise)",
             "ApplyReentryBrake();",
-            "_grav.Air(carried: jetpacking || gliding || _reentryBrake, leftTheJump: jetpacking || gliding);",
+            "_grav.Air(carried: carried || _reentryBrake, leftTheJump: carried);",
             "_verticalVelocity = _grav.UnderCeiling(_verticalVelocity, _controller.Move(move * Time.deltaTime));");
         string where = Script("PlayerController.Movement.cs");
         Assert.Contains("private bool MayBounceHere() => !FeetInWater() && _train.Frame == null && _ridePart == null && _standIn.LandingIsReal;", where);
@@ -99,7 +100,7 @@ public sealed class GravBootWiringTests
             "HangBehindPanel(inWater);",
             "if (!inWater && !held)", "_standIn.Limit(ref move);");
         Assert.DoesNotContain("_grav.Bounce(", body); // no bounce with a menu open
-        Assert.Contains("_grav.Air(carried: Gliding || _reentryBrake, leftTheJump: Gliding);", Script("PlayerController.Movement.cs"));
+        Assert.Contains("_grav.Air(carried: Gliding || RocketGliderCarries || _reentryBrake, leftTheJump: Gliding || RocketGliderCarries);", Script("PlayerController.Movement.cs"));
     }
 
     [Fact]

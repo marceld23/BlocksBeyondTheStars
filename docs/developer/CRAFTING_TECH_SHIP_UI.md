@@ -490,6 +490,9 @@ components, a category sidebar and blueprint state.
     2.5 m/s. In a real fall with air the body never falls faster than min(10, 0.9 × the world's safe landing speed), wing or
     not. An empty tank with Jump held latches the rocket off until Jump is let go (an ion storm would otherwise switch
     between rocket and wing every few frames). Without air only the rocket works.
+  - **With the grav boots** (#4918): their jump comes first, the rocket waits until the rise is down to its own 6.5 m/s (`Thrown`).
+    A flight the rocket or the wing carried ends standing, also when the wing was folded on the way (`RocketGlide.Carries`, read by
+    `_grav.Air`). A short fall off an edge, too low for the wing, bounces as always, at the capped speed. `RocketGliderWithBootsTests`.
   - **World side:** `RocketFlight.cs` (air, wind, the ray, the wall loss, the first-person wing) behind the partial
     `PlayerController.RocketFlight.cs`. Anything that carries the body — ground, water, ladder, wall, rope, seat, train, free
     flight — calls `Rocket.Held` through `PlayerGlide.Held`.
@@ -500,4 +503,5 @@ components, a category sidebar and blueprint state.
     12° hanging to 78° at 8 m/s (`PlayerAvatar.SwimLevel`) and puts the hands on the bar. The tilt comes from the figure's real
     speed, so other players show it with no data of their own. The flames burn at both pods.
   - **First person:** `FirstPersonWing.cs` shows the front edge, the bar and the left hand on it; the right hand keeps its
-    item (`Viewmodel.Wing.cs`; `LeftHandFree` is where a two-handed item says no).
+    item (`Viewmodel.Wing.cs`, `LeftHandFree`). A rifle (#4920) stays in the right hand alone while a wing is open, in both views: its
+    left hand lets go first (`LeftHandBusy`, `RifleHands.LeftOnGun`) and is then the one on the bar.

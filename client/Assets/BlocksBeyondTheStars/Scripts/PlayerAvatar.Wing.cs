@@ -32,7 +32,8 @@ namespace BlocksBeyondTheStars.Client
             => (Lit(GliderTint, _gliderTex), Lit(new Color(0.16f, 0.17f, 0.20f), null));
 
         /// <summary>#4919: under the open sail both hands hold the bar. A hand with an item, a tool's blow or a gesture keeps its
-        /// own pose — as in first person, where the left hand alone steers then.</summary>
+        /// own pose — as in first person, where the left hand alone steers then. A rifle is in the right hand only meanwhile
+        /// (<see cref="PlaceRifle"/> comes after this and fades out; <see cref="LeftHandBusy"/>).</summary>
         private void PlaceWingArms()
         {
             if (!UnderRocketWing || _roped || _cheerTimer > 0f || _punchTimer > 0f || _bowRaise > 0f || _waveTimer > 0f

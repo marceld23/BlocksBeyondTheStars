@@ -119,7 +119,7 @@ namespace BlocksBeyondTheStars.Client
                 HangBehindPanel(inWater);
             }
 
-            var move = new Vector3(0f, _verticalVelocity, 0f);
+            var move = MoveBehindPanel();
             if (!inWater && !held)
             {
                 _standIn.Limit(ref move);
@@ -154,17 +154,8 @@ namespace BlocksBeyondTheStars.Client
             {
                 _verticalVelocity -= _effGravity * Time.deltaTime;
                 ApplyReentryBrake();
-                if (Gliding && Game != null && Game.WearsWing())
-                {
-                    _verticalVelocity = PlayerGlide.Sink(_verticalVelocity, _effGravity, Time.deltaTime); // #2296: a wing open when the menu came up keeps carrying us (see the menu branch)
-                    UpdateGlide(true);
-                }
-                else
-                {
-                    UpdateGlide(false); // the glider was taken off in the Suit tab mid-glide: the wing is gone
-                }
-
-                _grav.Air(carried: Gliding || _reentryBrake, leftTheJump: Gliding); // #4918: the way down goes on behind the panel
+                FallBehindPanel(); // #2296, #4919: a wing carries on behind a menu (PlayerController.RocketFlight.cs)
+                _grav.Air(carried: Gliding || RocketGliderCarries || _reentryBrake, leftTheJump: Gliding || RocketGliderCarries); // #4918: the way down goes on behind the panel
             }
         }
 
@@ -490,7 +481,11 @@ namespace BlocksBeyondTheStars.Client
 
                 // Jetpack: hold Jump in the air to thrust upward (needs the item + suit energy). The server
                 // drains energy on the reported state and forces it off when empty (SuitEnergy then hits 0).
-                if (InputMap.JumpHeld() && CanJetpack() && _grav.JetpackMayFire(_verticalVelocity, JetpackMaxRise))
+                if (FlyRocketGlider(h, v, panel: false, ref move, ref jetpacking, ref gliding))
+                {
+                    // #4919: rocket and wing on one back have a rule of their own (PlayerController.RocketFlight.cs).
+                }
+                else if (InputMap.JumpHeld() && CanJetpack() && _grav.JetpackMayFire(_verticalVelocity, JetpackMaxRise))
                 {
                     jetpacking = true;
                     _verticalVelocity += _effJetpackAccel * Time.deltaTime;
@@ -526,11 +521,11 @@ namespace BlocksBeyondTheStars.Client
                 }
 
                 ApplyReentryBrake(); // #2276: back below the line — the suit brakes the fall until the first landing
-                _grav.Air(carried: jetpacking || gliding || _reentryBrake, leftTheJump: jetpacking || gliding);
+                bool carried = jetpacking || gliding || RocketGliderCarries;
+                _grav.Air(carried: carried || _reentryBrake, leftTheJump: carried);
             }
 
-            UpdateJetpack(jetpacking);
-            UpdateGlide(gliding);
+            SwitchFlight(jetpacking, gliding);
 
             move.y = _verticalVelocity;
             if (_knock.sqrMagnitude > 0.01f)
