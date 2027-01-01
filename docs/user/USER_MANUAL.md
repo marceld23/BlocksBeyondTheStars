@@ -3608,7 +3608,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 
 ### Landing pads at your base (#3069)
 - Craft a **Landing Pad** at a workshop (`stone` ×6 + `iron_plate` ×3 + `cable` ×1 — available from the start) and place
-  it **within 64 blocks of one of your base cores**. The pad block marks the middle of a **17 × 17 landing square** — the
+  it **close to one of your base cores**: 64 blocks away or less in each direction, and no more than **32 blocks higher
+  or lower** than the core. Farther out the pad is refused — go closer to your base core. The pad block marks the middle of a **17 × 17 landing square** — the
   size of a public pad, so every ship fits. Up to **4 pads per base**.
 - The square must be **clear 16 blocks up** (blocks or water in it are refused; grass and flowers are fine), and it may
   not touch a public pad, another landing pad or someone else's base. While you hold the pad, a **preview** on the
