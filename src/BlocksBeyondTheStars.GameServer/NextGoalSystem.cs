@@ -35,8 +35,12 @@ internal sealed class NextGoalState
     /// <summary>#4910: the last look was only for a job the player holds (<see cref="NextGoalSystem.HeldJobFor"/>).</summary>
     public bool JobsOnly { get; set; }
 
-    /// <summary>The body whose space waypoint went out in this flight.</summary>
+    /// <summary>The body whose space waypoint went out at <see cref="WaypointAt"/>.</summary>
     public string WaypointFor { get; set; } = string.Empty;
+
+    /// <summary>Where the flight was when <see cref="WaypointFor"/> went out, empty on the ground. A jump in flight changes it,
+    /// and the client has dropped its target by then.</summary>
+    public string WaypointAt { get; set; } = string.Empty;
 }
 
 /// <summary>

@@ -746,7 +746,7 @@ namespace BlocksBeyondTheStars.Client
 
             if (snapId != null)
             {
-                Game.SpaceWaypointId = snapId;
+                Game.OwnSpaceWaypoint(snapId);
                 Game.SpaceWaypointPos = null;
             }
             else

@@ -71,6 +71,10 @@ namespace BlocksBeyondTheStars.Client
         /// <summary>#4869: the player's guided path (tag 404); null until a current server sent it.</summary>
         public GuidedPathState? GuidedPath { get; private set; }
 
+        /// <summary>#4907: the space waypoint that was last taken from one of VEGA's lines, null once the player picks a target
+        /// themselves. While it still is the waypoint, a target VEGA names out loud may replace it.</summary>
+        public string? VegaWaypointId { get; set; }
+
         /// <summary>#2471: bumped whenever the stories or the objective list arrive — the open Journal redraws on a change.</summary>
         public int JournalVersion { get; private set; }
 

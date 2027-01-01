@@ -34,6 +34,13 @@ namespace BlocksBeyondTheStars.Client
         public string SpaceWaypointId;
         public Vector3? SpaceWaypointPos;
 
+        /// <summary>#4907: the player picked the target themselves: no line of VEGA's replaces it.</summary>
+        public void OwnSpaceWaypoint(string id)
+        {
+            SpaceWaypointId = id;
+            _story.VegaWaypointId = null;
+        }
+
         // Space flight & combat (M25).
         public ShipCombatStatus ShipCombat => _space.ShipCombat;
         public SpaceState Space => _space.Space;       // current space instance (null when not flying)

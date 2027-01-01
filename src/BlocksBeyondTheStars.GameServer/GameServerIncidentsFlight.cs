@@ -382,6 +382,7 @@ public sealed partial class GameServer
             pool.Remove(wanted);
             SendInventory(pilot);
             IncidentReward(inc, pilot, inc.Def.Knowledge, inc.Def.Reward);
+            inc.SpaceWaypointId = string.Empty; // the trader is about to jump away: the thanks point nowhere
             IncidentSay(pilot, inc, thanksLine, new[] { trader.Name });
             ReleaseIncidentTrader(inc, jumpNow: true);
             CompleteIncident(inc);

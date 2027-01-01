@@ -116,7 +116,7 @@ public sealed class IncidentFlightTraderTests
 
         Assert.Equal(knowledge + def.Knowledge, s.State.KnowledgePoints);
         Assert.Equal(1, s.State.StepProgress["incident:lost_cargo"]);
-        Assert.Single(w.Transport.Lines(s, SvGameServer.LostCargoThanksLine));
+        Assert.Empty(Assert.Single(w.Transport.Lines(s, SvGameServer.LostCargoThanksLine)).SpaceWaypointId); // it jumps away
         Assert.Empty(w.Server.OpenIncidentsForTest);
         Assert.DoesNotContain(trader, Flight(w, s).Traders);
         Assert.Contains(w.Transport.To<SpaceWarpFx>(s), fx => !fx.Arriving);
