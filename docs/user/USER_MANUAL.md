@@ -937,6 +937,7 @@ separate unlock; admins can still disable it through server world rules.
   - Blades sweep a slash ribbon.
   - The shock gloves send a cyan ring of pushed air out between your palms; the energy gloves crackle with gold
     sparks at the punching fist.
+  - Every rifle shoots like its pistol, with a slightly deeper sound.
   - Shots leave the barrel of the gun you hold.
 - **Hits and defeats.**
   - A creature or robot you hit flashes white.
@@ -1194,6 +1195,7 @@ frame rate and never changes a world's own colours or how the game plays.
   boxes. Players and NPCs have narrow bevelled edges, held tools rounded ones; barrels and handles are flattened, drill bits are cones.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
+  A drill shows all its parts on every preset and in the browser.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
 - **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low or goes
   between Medium and High; how
@@ -2013,7 +2015,7 @@ players.
   from titanium plates, guardian plates, energy cells and a diamond): a long spear with a steel collar and a **blue hologram
   blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
-  guardian plates and two energy cells): the one weapon with two ways to fire.
+  guardian plates and two energy cells): a weapon with two ways to fire.
   - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single blue
     laser shot — the strongest pistol shot there is, and it costs a little suit energy like every laser shot.
   - **Hold** it, and after a moment the laser fires a continuous **beam** that follows where you look and burns
@@ -2027,8 +2029,33 @@ players.
   - Other players see and hear your beam. It never hurts a pet, a Quali or a friend the world's rules protect.
 - **Atom blaster** (tier 3 weapon; the *Atom Blaster* blueprint after the laser pistol, 100 knowledge; the **workshop**
   rebuilds your laser pistol with 3 titanium plates, 2 energy cells and 2 uranium): the DISTRU-Corporation's yellow
-  blaster. It shoots a **green laser** — 45 damage over 32 blocks, harder than the laser pistol (35) and less than the
+  blaster. It shoots a **green laser** — 48 damage over 32 blocks, harder than the laser pistol (35) and less than the
   Guardian laser's shot (60) — costs 1 suit energy a shot like the laser pistol and sets plants alight like every laser.
+- **Rifles** (an idea of Justus): every fighting pistol has a big sister. A rifle **hits harder and farther**, but it needs a
+  **pause after every shot**. Over time it does about as much damage as its pistol. So take the rifle for far targets and a pistol
+  or a blade for close ones.
+
+  | Rifle | Damage | Range (blocks) | Pause | Suit energy per shot | Blueprint |
+  |---|---|---|---|---|---|
+  | Scrap Rifle | 16 | 24 | 1.3 s | none | none needed |
+  | Gauss Rifle | 33 | 34 | 1.3 s | none | *Rifle Frame* (30 knowledge, after the gauss pistol) |
+  | Laser Rifle | 50 | 40 | 1.2 s | 1 | *Laser Pistol* |
+  | Atom Rifle | 66 | 40 | 1.2 s | 1 | *Atom Blaster* |
+  | Plasma Rifle | 70 | 38 | 1.2 s | 2 | *Plasma Blaster* |
+  | Guardian Rifle | 72 | 42 | 1.2 s | 2 | *Guardian Rifle* (120 knowledge, after the Guardian sword and the rifle frame) |
+
+  - **Building one:** all rifles are made at the **workshop**. The scrap rifle needs 6 scrap metal, 2 logs and 2 copper wires.
+    Every other rifle needs a **Rifle Frame**, which you build first (1 light alloy, 1 titanium plate, 2 polymers). You keep
+    your pistol: no rifle uses one up.
+  - **You can press a little early.** Press fire in the last moment of the pause and the rifle shoots by itself when it is ready.
+    All weapons share the same pause: switching to another weapon does not make it shorter.
+  - **Auto-aim** with a rifle takes the target closest to your crosshair, and only if it stands near your aim line. You see the
+    **health bar** of the target you shoot at, even far away.
+  - **The Guardian rifle has a beam too:** hold the fire control and it burns whatever you look at, up to 32 blocks away. It is
+    weaker than the Guardian laser's beam but reaches farther and needs less energy. It stops at the same reserve.
+  - **You hold a rifle with both hands.** When you climb, swim or sit, one hand lets go. Other players see you lift the rifle to
+    your shoulder when you shoot.
+  - A rifle sets plants alight when its pistol does. Your robot can carry one too; it is then about as strong as with the pistol.
 - **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
   composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
   light**. It is the one weapon you **draw**:
@@ -2037,7 +2064,7 @@ players.
     happens on the press itself.
   - **The longer you draw, the harder and farther the arrow flies.** A full draw takes just under a second (you hear a
     soft tone and the arrow trembles): **60 damage over 36 blocks** — as hard as the Guardian laser's shot and farther
-    than any other weapon. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
+    than any pistol. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
     (half a draw: 39 damage, 23 blocks). While you draw, the crosshair marks a target only once your draw reaches it.
   - You can **hold a full draw** as long as you like and wait for the right moment. Switching to another item, opening
     a menu or sitting down lets the string go slack without a shot.
@@ -2321,7 +2348,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Sandbox: crafting is free.** In the same mode every recipe can simply be crafted — no materials, no blueprint,
   no workbench in reach, a full stack per order — and the craft panel says so instead of "Materials missing". The
   only refusal left is a full inventory.
-- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol and
+- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol, rifle and
   blaster, the machete, vibro knife and plasma sword, the wooden pickaxe, club and spear and the advanced scanner all
   have their own model. The shock and energy gloves sit on both hands. Every blade — the plasma sword too — is swung;
   only the guns kick back when they fire.
@@ -4387,11 +4414,11 @@ with a game version that has generation 35 get them — an older world never cha
 
 ### Lost civilizations (worlds created since generation 43)
 Long before you, other peoples lived in this galaxy. They are gone — nobody is home any more — but their buildings are
-still there. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
+still there, and somewhere down there somebody is only asleep. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
 worlds created with a game version that has generation 43 have them; an older world never changes.
 
 - **The Vanished People and the Grand Technicians.** A people that vanished long ago built with **dark, sand-coloured
-  stone** and covered it with little pictures like an old script — nobody can read it any more. Scientists call their
+  stone** and covered it with little pictures like an old script — hardly anyone can read it today. Scientists call their
   machines the **Grand Technicians**: bodies of floating stone pieces around one big eye. All of it lies **deep under
   water on one ocean world** of your galaxy (a new galaxy always has one, unless you set ocean worlds to *Off* in the
   world options). Down there you find the
@@ -4402,8 +4429,17 @@ worlds created with a game version that has generation 43 have them; an older wo
     dwelling there is an **air pocket**: swim into the tunnels under the great eye and up the red glass tube, and you come
     up in a bubble of air above the red fluid — catch your breath there before you dive on.
   - **The red fluid** glows softly in tanks and basins. VEGA thinks it once gave the machines their energy. It is
-    **completely harmless** — you can swim through it, it never hurts you, and it cannot be mined or pumped. It is just
-    beautiful.
+    **completely harmless** — you can swim through it and it never hurts you. A **fluid pump** takes it: one cell gives
+    one **Red Fluid**, and you can put it down again. It **never refills**, no trader buys it and no machine runs on it —
+    but somebody down there needs it.
+  - **Waking a small Grand Technician.** The small white eyes on the sea floor look as if they were asleep. Pump up
+    **6 Red Fluid**, swim to a **small** white eye and press the **Use** key (the prompt appears once you carry red fluid).
+    The eye opens, its stones float up — and somebody is awake. It works once in every game you start, for everybody who plays there. The
+    giant eye goes on sleeping, and it does not work on other worlds or inside a base.
+  - **The one who wakes** hovers in its place, hums and is always friendly. Talk to it with the Use key. **For 8 blocks around it
+    you can breathe**, even under water (the O2 bar says *bubble of air*), and hostile creatures leave you alone there. Nobody can
+    hurt it. Once you have met it, it is on your **planet map**. You cannot set a base core within 16 blocks of it, and if it gets walled in, it
+    moves to a free spot nearby.
 - **The Labyrinth Builders.** On up to **three poisonous or airless worlds** of your galaxy (planets or moons, each in
   another system) stands a **labyrinth**: walls of near-black stone about **twenty blocks high**, narrow alleys and wide
   avenues, halls, dead ends and several ways in. In the middle is a square with a **great statue** and a chest; smaller
@@ -5750,7 +5786,8 @@ controls line at the bottom leaves out the quick-bar keys.
   longer answers; without a pocket in range the card says so.
 - **Fluid pump** (`fluid_pump`, workshop recipe + the `fluid_pump` blueprint after the titanium drill): a
   **right-click** gadget that pulls **one cell of liquid** into your pack (2 suit energy, 0.4 s): **oil**,
-  **water** or **lava**. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
+  **water**, **lava** or the **red fluid** of the sunken ruins. Under water it looks **through** the water for you: aim at another liquid in reach with nothing solid in
+  between, and the pump takes that one; with none there it takes the water around you. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
   under living worlds** — worlds with plants *and* animals; the terrain scanner's **oil echo** points you to the
   nearest one. On worlds created from 2026-10 on, about **one pocket in three seeps**: a black **tar patch** on the
   ground with a small **oil puddle** in the middle, and under it a column of soft tar straight down to the pocket —
@@ -6554,11 +6591,12 @@ controls line at the bottom leaves out the quick-bar keys.
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
     lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner. When your robot
     does not answer, a short message says why: it is knocked out, you are too far away, or it is not listening right now.
-  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
+  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, rifle, sword, knife, club,
     spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your
     backpack. **No armour** — the robot doesn't wear any.
-    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before), it reaches
+    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before; a weapon with a long pause, like a
+      rifle, counts for one second of it), it reaches
       as far as the weapon (4 to 20 blocks — with a sword, a knife or gloves it only hits what stands close) and its shots
       glow in the weapon's colour. You see the weapon in its hand. (The robot does not draw the **energy bow**: every shot
       of its counts as a full draw.)
@@ -7443,10 +7481,13 @@ outer hull.
   soft edges the world gives it; **As in the world / Pixels only** switches to the plain view.
 - **My Tools.** Give your drill, pistol, blade, scanner or gadget (binoculars, camera, medkit …) **a look of your own**: a small coloured voxel model
   from fifteen colours, each of which can glow. Click a colour and paint. **Start from the standard tool** puts the tool you
-  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear) is a bit shorter
+  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear, a rifle) is a bit shorter
   there. One undo takes it back. The look belongs to **you**, not to the tool — everyone sees
   it in your hand from the next time you enter a world, it changes nothing about what the tool does, and a
-  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking).
+  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking) —
+  for the other players too, from the next time you enter a world. A look can have up to 256 parts; the line under the
+  colours counts them. With more than that **Save** keeps nothing and says so: use larger areas of one colour. You hold the
+  tool at its grip whatever you paint, a drill you recoloured still turns its tip, and on a spacewalk you see your look too.
 
 All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints or adds, **(X)** erases,
 **(Y)** picks a colour, the **d-pad up / down** walks layers or frames, **RB** undoes, **Start** switches
@@ -7982,6 +8023,11 @@ confirmation is the brief HUD toast.
 | `/setweather clear\|clouds\|rain\|storm\|fog\|blizzard\|heatwave\|…` | Set the weather of the world you stand in (every weather key works; `cloudy` is accepted for `clouds`). It arrives at once and holds **everywhere on the planet for five minutes** at full strength, whatever the biome or the height; then the world's own weather takes over again. What falls still follows the world: `rain` is snow on a frozen world and a sandstorm on a dry desert |
 | `/giant colossus\|sandworm\|leviathan\|sky` | Summon this world's colossus, sandworm, leviathan or sky giant near you (a sandworm needs a sand sea, a leviathan a deep sea) — for testing |
 | `/sol` · `/system key` | Make **Sol** (our solar system) — or another hand-made star system by its key — join the galaxy at once, at its pinned spot past the rim; the star map shows it to everyone |
+| `/technician where` | Say where the small Grand Technician of this world is awake (see *Lost civilizations*) |
+| `/technician here` · `/technician move` | On foot, on any world: wake one right beside you, without an eye and without red fluid · bring the one that is awake to you |
+| `/technician speak` | Let it speak as if it had its Language Memory |
+| `/technician reset` | Let it sleep again: it is gone, somebody can wake one anew (the eye that was used does not come back), and you yourself have never met it |
+| `/technician refill` | Fill the red fluid in the giant dwelling's tank up again |
 | `/giant guardian` | Lay a **guardian giant that can wake** about 30 blocks in front of you (its feet toward you) on fairly flat, dry ground — a new one each time, for testing the boss fight; `/tp giant` takes you to the giants of this world |
 | `/spstower list` · `/spstower key [post\|nopost]` | List the guide-tower ruins of the game · lay that ruin in front of you, with or without its guard post (worlds of generation 47 and later); `/tp tower [n]` takes you to the towers of this world |
 | `/cruiser` · `/cruiser echo` | Call the escort cruiser (the space boss) into your current flight — it arrives about twelve seconds later · the story's cruiser that carries ECHO |

@@ -343,7 +343,14 @@ namespace BlocksBeyondTheStars.Client
 
             // Aim point: the block under the crosshair, else a point a few metres ahead of the camera.
             // #2268: the remote control pairs with a receiver aboard a parked ship too — its march tests the ships.
-            bool aimed = key == "remote_control" ? AimTarget(out var cell, out _, out _) : AimBlock(out cell, out _, includeFluids: true);
+            // #4915: a diver's fluid pump looks through the water for the oil or the red fluid in front of them.
+            Vector3Int cell;
+            bool aimed = key switch
+            {
+                "remote_control" => AimTarget(out cell, out _, out _),
+                BlocksBeyondTheStars.Shared.Content.MiningRules.FluidPump => AimPump(out cell),
+                _ => AimBlock(out cell, out _, includeFluids: true),
+            };
             Vector3 target = aimed
                 ? new Vector3(cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f)
                 : transform.position + Camera.transform.forward * 5f;

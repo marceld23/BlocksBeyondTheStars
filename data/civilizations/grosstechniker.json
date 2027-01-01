@@ -33,6 +33,7 @@
   "vega": [
     { "trigger": "first", "key": "vega.civ.grosstechniker.first" },
     { "trigger": "block", "value": "gt_fluid", "key": "vega.civ.grosstechniker.fluid" },
+    { "trigger": "block", "value": "gt_fluid*", "key": "vega.civ.grosstechniker.pump" },
     { "trigger": "block", "value": "gt_mural_*", "key": "vega.civ.grosstechniker.mural" },
     { "trigger": "air", "key": "vega.civ.grosstechniker.air" }
   ],

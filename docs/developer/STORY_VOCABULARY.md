@@ -96,7 +96,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-145 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+147 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -108,6 +108,8 @@ amount.
 | `air:landed` | The player landed the ship from a flight over a planet. Arg: `free` (open ground), `pad` (a landing pad) or `base` (the pad of a base). |
 | `air:liftoff` | The player took off with the parked ship and flies it by hand over the planet. Arg: the body id. |
 | `ally:joined` | The player and another became allies or crewmates (raised for both who are online). Arg: `alliance` or `crew`. |
+| `aquaris:speaks` | The woken Grand Technician got its Language Memory and speaks — raised for the player who gave it and for every player within 24 blocks. Arg: the body's id. A player who comes later reads `world:aquaris_speaks`. |
+| `aquaris:woken` | A Grand Technician woke in the sunken ruins — raised for the player who woke it and for every player within 24 blocks. Arg: the body's id. A player who comes later reads `world:aquaris_awake`. |
 | `arrest:any` | A robber on foot was arrested with the shock cuffs (he lay knocked down and was cuffed) — raised for the player who cuffed him, after the `defeat:any` it also counts as. Arg: `wanted` for the wanted robber of a police mission (#4482), else `bandit`. |
 | `asteroid:destroyed` | The player's ship weapon broke an asteroid (a big one splits into smaller ones — that counts too). |
 | `base:built` | A block was placed inside a base zone the player owns or shares with an ally (the core itself not). Arg: the block key. |
@@ -299,7 +301,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-115 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+117 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -307,6 +309,8 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:access_code` | The player carries an access (SPS) code — what claims a factory. |
 | `world:airless` | The player's body has no breathable air (or is a player-built station deck). |
 | `world:all_blueprints` | This world hands every blueprint out (Creative mode or the head-start option) — nothing to research. |
+| `world:aquaris_awake` | Somebody in this save woke a Grand Technician in the sunken ruins (the same for every player). |
+| `world:aquaris_speaks` | The woken Grand Technician got its Language Memory and speaks (the same for every player). |
 | `world:arcade_ready` | The player owns a DataQube game, or a data cube waits on their world. |
 | `world:asteroid_mining` | Asteroids may be broken (the Asteroid destruction rule is not Off). |
 | `world:bandit_hail` | A robber is holding the player up right now (a demand waits for an answer). |

@@ -143,7 +143,7 @@ beside the eye; the spot in front of the footprint only when no such floor exist
 
 | Civilization | Where | Sites |
 |---|---|---|
-| `grosstechniker` — the Vanished People; their machines are the Grand Technicians | one `ocean`/`rainbow_sea` body per galaxy (an ocean guaranteed), all under water (the sea worlds see 30 m under water, #3699); no landmark, no giant wreck there | the giant dwelling (eye, tank with red fluid and an air pocket, tipped glyph cubes, the mural, #3701: eight remains in the bowl around the eye 4–10 m from the tank), 2–3 sunken cities, 4–6 small sites, remains as props |
+| `grosstechniker` — the Vanished People; their machines are the Grand Technicians | one `ocean`/`rainbow_sea` body per galaxy (an ocean guaranteed), all under water (the sea worlds see 30 m under water, #3699); no landmark, no giant wreck there | the giant dwelling (eye, tank with red fluid and an air pocket, tipped glyph cubes, the mural, #3701: eight remains in the bowl around the eye 4–10 m from the tank), 2–3 sunken cities, 4–6 small sites, remains as props; one small Grand Technician can wake there (§9) |
 | `labyrinth_builders` | 1–3 toxic or airless bodies per galaxy (weights 20/30/50 %), each in another system; no landmark, no giant wreck there | one `maze_ruin` (S/M/L ≈ 80/120/180 blocks, walls ~20 high, passages 2–3 to 8–10 wide, lowest wall rows kept), square-headed statues as props |
 | `gds`, `sounders`, `sps` | legacy tags — placement unchanged | — |
 
@@ -186,3 +186,42 @@ changed or broken file never retypes a guaranteed body back.
 2. Build its templates into `data/civilizations/<key>/` (hand-built with the tools, or a generator entry).
 3. New blocks shift the block ids: raise `WorldMetadata.CurrentSaveVersion` (see DEVELOPER.md).
 4. Texts in en + de (names, Codex, VEGA, rumours, site names), then the community languages.
+
+## 9. The one who wakes (#4924)
+
+`GameServer/Aquaris/AquarisSystem.cs` (subsystem behind `IAquarisHost`, ADR 0019; facade `GameServerAquaris.cs`, commands in
+`AquarisSystem.Admin.cs`, the spot search in `AquarisSpots.cs`). Code and data say *aquaris*; no text a player can read does
+before the naming talk ([LORE_STRUCTURE.md](LORE_STRUCTURE.md) §C).
+
+**Waking.** One is awake per save, for everybody. `gt_eye` is a `usable` block. The Use key on a **single** eye (no other eye cell touches it) on the people's home
+world takes **6 `gt_fluid`** from the player's own pack. The checks, in this order, each with one friendly line and nothing
+taken: one is already awake in this save (a ping, or its world), not the home world of the people (names it), part
+of a big eye, inside a base zone, too little fluid. Creative worlds follow the same rule. An eye somebody put down on the home
+world counts. The client offers the key only while the pack holds red fluid (`UseBlockOffer`).
+
+**What changes.** Only the eye's cell: full still water when one of its six neighbours is water, air otherwise. The water
+around it is **not** woken, so the air pocket of the giant dwelling stays dry when an eye between it and the sea opens. The figure
+takes the eye's own 2×2×2 space or the nearest free one within 4 blocks that the eye reaches through open cells; when the eye is
+walled in, the nearest free one at all.
+
+**What clients see**, in this order, everyone on the world: `SoundFx` with the id `aquaris_wake` and the middle of the eye's
+cell, then the `BlockChanged` of that cell, then the figure in the next `NpcList` (look `aquaris`, role `settler`, an empty name
+and a name key: `civ.grosstechniker.beings` until it speaks, `npc.aquaris.name` afterwards).
+
+**The record** is `WorldMetadata.AquarisAwake` (additive, save version unchanged): body, feet, when, by whom, speaks, who gave
+the memory. The figure itself is never saved: once a second the system looks at the worlds players are on and puts a missing one
+back from the record. Worlds without the people's ruins cost one list lookup.
+
+**Living with it.** It never walks (leash 0), nothing targets or hurts it, and it is left out of greetings, startle lines,
+waves and "welcome back" lines. When somebody walls it in, it moves to a free spot within 12 blocks. **8 blocks around it there is air** for everyone: life-support source 7, or 8 for a player who knows its
+name (`aquaris:named`). Inside that range hostile creatures leave players alone. No base core can be set within 16 blocks. It
+is on a player's map once that player has been within 12 blocks (`aquaris:met`).
+
+**Talking.** Its dialogs are found by `character: aquaris` in `data/dialogs.json`; conditions `world:aquaris_awake`,
+`world:aquaris_speaks`, `milestone:aquaris:met`, `milestone:aquaris:named`; consequences `aquaris:give_memory` (checks
+distance, item and state again, takes one `language_memory`, sets *speaks*) and `aquaris:named`. Dialog keys start with
+`aquaris_` so the admin reset can clear who heard them. Events: `aquaris:woken` and `aquaris:speaks`, for the one who did it and
+everybody on foot within 24 blocks.
+
+**Admin** (cheats on): `/technician where | here | move | speak | reset | refill`. `refill` puts the red fluid of the giant
+dwelling's tank back from the template.

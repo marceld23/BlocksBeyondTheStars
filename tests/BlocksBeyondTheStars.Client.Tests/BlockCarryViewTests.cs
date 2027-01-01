@@ -137,7 +137,7 @@ public sealed class BlockCarryViewTests
     public void TheView_UsesThePose_AndBuildsTheArmsOnlyWhileTheBlockIsUp()
     {
         string view = Script("Viewmodel.cs");
-        Assert.Contains("var posOff = RestPos + _stanceShift + CarryShift() + bob;", view);
+        Assert.Contains("var posOff = RestPos + _hands.Shift + CarryShift() + bob;", view);
         Assert.Contains("rot += CarryTurn();", view);
         Assert.Contains("PoseCarry(shown: true);", view);
         Assert.Equal(2, view.Split("PoseCarry(shown: false);").Length - 1); // hidden hands, and the climb's hands

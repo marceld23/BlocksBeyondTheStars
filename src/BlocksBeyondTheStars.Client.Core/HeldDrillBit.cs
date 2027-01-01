@@ -16,7 +16,12 @@ namespace BlocksBeyondTheStars.Client
     /// the bit is then that box plus every other square box on the axis whose centre lies at or ahead of the foremost box's
     /// back face (a chuck, a collar, the beam's emitter ring). Nothing spins when an off-axis box reaches into the bit's
     /// length — a pickaxe's head, which is a drill by its tool kind but has no bit — or when the foremost box is off the axis.
-    /// A box on the axis turns in place about its own z, which is the drill's axis, so nothing has to be re-parented.
+    /// Everything turns about the drill's axis, so nothing has to be re-parented.
+    /// </para>
+    /// <para>
+    /// A painted bit (a player's own look, #4912) falls apart into boxes beside the axis, one per colour. There the standard
+    /// model says where the bit is: every painted box that lies in that stretch turns, as long as the painting has a clean cut
+    /// between the bit and the rest.
     /// </para>
     /// </summary>
     public static class HeldDrillBit
@@ -92,6 +97,51 @@ namespace BlocksBeyondTheStars.Client
                     bit.Clear();
                     return bit;
                 }
+            }
+
+            return bit;
+        }
+
+        /// <summary>How far a painted box may reach over the standard bit's back end and side and still belong to it: half a cell
+        /// of the look's grid, by which the painting of a part may be off.</summary>
+        private const float LookSlack = (BlocksBeyondTheStars.Shared.State.ToolLook.Voxel * 0.5f) + 0.001f;
+
+        /// <summary>
+        /// The bit of a drill that wears a player's own look (#4912): the painting's own bit when it has one by the rule above,
+        /// else the painted boxes that lie where the <paramref name="standard"/> model has its bit. Empty when a painted box
+        /// runs from the housing into the bit or stands out beside it — the bit could not turn without tearing the drill.
+        /// </summary>
+        public static List<int> SpinParts(IReadOnlyList<HeldItemShapes.Part> painted, IReadOnlyList<HeldItemShapes.Part>? standard)
+        {
+            var bit = SpinParts(painted);
+            if (bit.Count > 0 || standard == null)
+            {
+                return bit;
+            }
+
+            float from = float.MaxValue, reach = 0f;
+            foreach (int i in SpinParts(standard))
+            {
+                from = Math.Min(from, standard[i].Position.Z - (standard[i].Size.Z * 0.5f));
+                reach = Math.Max(reach, Math.Max(standard[i].Size.X, standard[i].Size.Y) * 0.5f);
+            }
+
+            for (int i = 0; i < painted.Count; i++)
+            {
+                var p = painted[i];
+                if (Front(p) <= from + LookSlack)
+                {
+                    continue; // the housing, the grip
+                }
+
+                float side = Math.Max(Math.Abs(p.Position.X) + (p.Size.X * 0.5f), Math.Abs(p.Position.Y) + (p.Size.Y * 0.5f));
+                if (p.Position.Z - (p.Size.Z * 0.5f) < from - LookSlack || side > reach + LookSlack)
+                {
+                    bit.Clear();
+                    return bit;
+                }
+
+                bit.Add(i);
             }
 
             return bit;

@@ -161,6 +161,8 @@ public sealed partial class GameServer
 
         // #3893: "/spstower [list|<key> [post|nopost]]" — stand a guide tower ruin in front of the admin for a play test (GameServerSpsTowersAdmin.cs)
         ["spstower"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s.AdminSpsTower(session, cmd.StringArg)),
+        // #4924: "/technician [where|here|move|speak|reset|refill]" — the woken Grand Technician for a play test (Aquaris/AquarisSystem.Admin.cs)
+        ["technician"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s._aquarisSystem.Admin(session, cmd.StringArg)),
 
         // #3970: "/sol" (or "/system <id>") — a fixed star system of data/systems joins the galaxy now, for a play test (GameServerFixedSystems.Admin.cs)
         ["reveal_system"] = new(AdminCommandGate.Cheats, static (s, session, cmd) => s.AdminRevealSystem(session, cmd.StringArg)),

@@ -48,6 +48,10 @@ public sealed class MarketDataTests
     [InlineData("gauss_pistol", 160)]
     [InlineData("laser_pistol", 600)]
     [InlineData("plasma_blaster", 2550)]
+    [InlineData("scrap_rifle", 110)] // #4920
+    [InlineData("gauss_rifle", 720)]
+    [InlineData("laser_rifle", 1150)]
+    [InlineData("plasma_rifle", 2550)]
     public void PinnedValues(string item, double credits)
         => Assert.Equal(credits, Values.Of(item));
 

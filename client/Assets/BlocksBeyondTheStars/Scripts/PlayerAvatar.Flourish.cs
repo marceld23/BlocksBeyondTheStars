@@ -27,13 +27,10 @@ namespace BlocksBeyondTheStars.Client
         private readonly HeldFlourish _flourish = new HeldFlourish();
         private HeldFlourishKind _flourishKind;
         private HeldSpin _heldSpin;
-        private float _carryTip; // degrees the carried item tips up from level in the hand (#3763, HeldStances.CarryTip)
-        private HeldStance _heldStance;
 
         // Justus 2026-11-23: a drill with a bit mines with the arm held steady ahead, the item level — no chop. The blend eases
         // in and out, and a held mouse button re-swings before it falls, so the arm stays put while the drill runs.
         private const float DrillUpperArm = -78f, DrillElbow = -12f, DrillBlendRate = 14f;
-        private float _drillHold;
 
         /// <summary>A new held model is about to be built (<see cref="BuildHeld"/>): the old one's flourish and moving parts
         /// go with it. <paramref name="itemKey"/> is the new item, whose data may name its stance (#4113: a sword).</summary>
@@ -41,9 +38,7 @@ namespace BlocksBeyondTheStars.Client
         {
             _flourish.Cancel();
             _heldSpin = null;
-            _drillHold = 0f;
-            _heldStance = HeldStances.For(kind.ToString(), HeldItem.StanceOf(itemKey));
-            _carryTip = HeldStances.CarryTip(_heldStance); // #3763: a blade and a pick are carried tipped up, #4113 a sword upright
+            _hold.Take(kind, itemKey); // #3763: a blade and a pick are carried tipped up, #4113 a sword upright, #4920 a rifle in both hands
             _flourishKind = kind == HeldItem.Kind.Gloves || _fightGloves ? HeldFlourishKind.None : HeldFlourishes.ForKind(kind.ToString());
         }
 
@@ -51,8 +46,8 @@ namespace BlocksBeyondTheStars.Client
         /// or, for a drill whose bit spins (<see cref="HeldStances.HoldsStillWhileUsed"/>), the arm held steady ahead.</summary>
         private void PoseSwing(float dt, ref float armR, ref float elbowR, ref float level)
         {
-            bool still = HeldStances.HoldsStillWhileUsed(_heldStance, _heldSpin != null && _heldSpin.HasBit);
-            _drillHold = Mathf.MoveTowards(_drillHold, still && _swingTimer > 0f ? 1f : 0f, DrillBlendRate * dt);
+            bool still = HeldStances.HoldsStillWhileUsed(_hold.Stance, _heldSpin != null && _heldSpin.HasBit);
+            _hold.Drill = Mathf.MoveTowards(_hold.Drill, still && _swingTimer > 0f ? 1f : 0f, DrillBlendRate * dt);
             if (_swingTimer > 0f)
             {
                 _swingTimer -= dt;
@@ -64,12 +59,14 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
-            if (_drillHold > 0f)
+            if (_hold.Drill > 0f)
             {
-                armR = Mathf.Lerp(armR, DrillUpperArm, _drillHold);
-                elbowR = Mathf.Lerp(elbowR, DrillElbow, _drillHold);
-                level = Mathf.Max(level, _drillHold);
+                armR = Mathf.Lerp(armR, DrillUpperArm, _hold.Drill);
+                elbowR = Mathf.Lerp(elbowR, DrillElbow, _hold.Drill);
+                level = Mathf.Max(level, _hold.Drill);
             }
+
+            armR -= _hold.KickLift; // a rifle in one hand still kicks; in both, PlaceRifle has the arms
         }
 
         /// <summary>Starts the held item's flourish (if it has one) — after a draw, or an idle blade's twirl. Not on a hidden

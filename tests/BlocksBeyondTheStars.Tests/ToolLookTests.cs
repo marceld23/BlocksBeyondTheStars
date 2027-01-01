@@ -117,6 +117,54 @@ public sealed class ToolLookTests : IDisposable
         Assert.Empty(ToolLook.ToParts("garbage"));
     }
 
+    /// <summary>A look of exactly <paramref name="boxes"/> boxes: single cells that touch only at their edges.</summary>
+    internal static byte[] Cells(int boxes)
+    {
+        var v = new byte[ToolLook.VoxelCount];
+        int placed = 0;
+        for (int i = 0; i < v.Length && placed < boxes; i++)
+        {
+            int x = i % ToolLook.SizeX, z = (i / ToolLook.SizeX) % ToolLook.SizeZ, y = i / (ToolLook.SizeX * ToolLook.SizeZ);
+            if (((x + y + z) & 1) == 0)
+            {
+                v[i] = (byte)(1 + (placed % 15));
+                placed++;
+            }
+        }
+
+        return v;
+    }
+
+    /// <summary>#4912: a look has up to 256 boxes; an official model stays at 32.</summary>
+    [Theory]
+    [InlineData(32, true)]
+    [InlineData(33, true)]
+    [InlineData(256, true)]
+    [InlineData(257, false)]
+    public void ALook_HasUpTo256Boxes(int boxes, bool valid)
+    {
+        string look = ToolLook.Compose(Cells(boxes), 0);
+
+        Assert.Equal(valid, look.Length > 0);
+        Assert.Equal(valid, ToolLook.IsValid(look));
+        Assert.Equal(valid ? boxes : 0, ToolLook.ToParts(look).Count);
+        Assert.Equal(32, BlocksBeyondTheStars.Shared.Definitions.HeldModelPart.MaxParts);
+    }
+
+    [Fact]
+    public void ALookOf256Boxes_IsStoredWhole()
+    {
+        string look = ToolLook.Compose(Cells(256), 0);
+        var server = NewServer(out var repo, "toollook_big");
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Smith");
+            server.SetToolLookForTest(p, "titanium_drill", look);
+            Assert.Equal(look, p.State.ToolLooks["titanium_drill"]);
+            Assert.Equal(look, repo.LoadPlayer(p.State.PlayerId)!.ToolLooks["titanium_drill"]);
+        }
+    }
+
     [Fact]
     public void ALook_RoundTrips()
     {

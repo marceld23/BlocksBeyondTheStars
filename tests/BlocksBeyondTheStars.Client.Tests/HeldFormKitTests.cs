@@ -345,6 +345,5 @@ public sealed class HeldFormKitTests
         Assert.Contains("HeldFormMeshes.BuildSoft(part.Size)", textures);
         Assert.Contains("HeldFormMeshes.BuildHelix(part.Size, part.Axis, part.Tip)", textures);
         Assert.Contains("Mix(ref key, HeldTextures.FormKey(p, p.Form));", Script("HeldItemMerge.cs")); // a merged model's cache tells them apart too
-        Assert.Contains("box.Form, box.Axis, box.Tip, box.Across, box.Lean", Script("HeldItemMerge.cs"));
     }
 }

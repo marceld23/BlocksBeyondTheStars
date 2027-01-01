@@ -13,6 +13,9 @@ public sealed class PlayerSessionStreaming
     /// <summary>Chunks already streamed to this client, to avoid resending.</summary>
     public HashSet<ChunkCoord> SentChunks { get; } = new();
 
+    /// <summary>#4911: which of them the client may not have yet — holds the rescue from solid rock back meanwhile.</summary>
+    internal GroundArrival Ground { get; } = new();
+
     /// <summary>#1507: the streaming pass found nothing left to send for this view — recorded with the centre
     /// chunk, the stream radius and the sent-set size it was true for, so the next ticks can skip the whole
     /// (2R+3)² column enumeration (up to ~1200 coords + hundreds of terrain lookups per player per tick) until

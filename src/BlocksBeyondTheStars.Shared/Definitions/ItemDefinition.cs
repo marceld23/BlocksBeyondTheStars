@@ -369,8 +369,12 @@ public static class HeldStanceKeys
     /// other hand draws the string. A weapon with this stance is held as a bow, not as a gun.</summary>
     public const string Bow = "bow";
 
+    /// <summary>A rifle (#4920): a gun held with both hands. The word is also what makes a weapon a rifle
+    /// (<see cref="RifleRules.IsRifle"/>).</summary>
+    public const string Rifle = "rifle";
+
     /// <summary>True for a value the client knows (null — "the kind's stance" — included).</summary>
-    public static bool IsKnown(string? stance) => stance is null or Upright or Bow;
+    public static bool IsKnown(string? stance) => stance is null or Upright or Bow or Rifle;
 }
 
 /// <summary>The values <see cref="ItemDefinition.HeldGrip"/> may take (#2278, #2777).</summary>

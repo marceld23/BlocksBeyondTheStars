@@ -10,19 +10,19 @@ namespace BlocksBeyondTheStars.Client
     /// #3095: the moving parts of a held model (<see cref="HeldItem.Build"/>), on the holder itself — the first-person
     /// <see cref="Viewmodel"/> and every <see cref="PlayerAvatar"/> hand use the same one.
     /// <list type="bullet">
-    /// <item><b>A drill's bit</b> (<see cref="HeldDrillBit.SpinParts"/>): the boxes on the drill's axis at its front turn about
+    /// <item><b>A drill's bit</b> (<see cref="HeldDrillBit"/>): the boxes on the drill's axis at its front turn about
     /// that axis — driven by every mining swing and the drill's equip flourish, spinning up quickly and coasting down
     /// (<see cref="HeldDrillBit.NextSpeed"/>). A pickaxe, a drill by its tool kind, has no bit and gets nothing.</item>
     /// <item><b>A blade's twirl</b>: every part of the model turns round the item's long axis (<see cref="SetTwirl"/>, set by
     /// the flourish each frame); the hand under it stays.</item>
     /// </list>
-    /// Only the parts' own rotations change — their positions on the axis, and so the hand's grip and the muzzle
-    /// (<see cref="HeldItem.MuzzleOf"/>), are untouched. The component sleeps (disabled) whenever the bit stands still, so a
+    /// A part on the axis keeps its place, and with it the hand's grip and the muzzle (<see cref="HeldItem.MuzzleOf"/>). The component sleeps (disabled) whenever the bit stands still, so a
     /// drill that is only carried costs nothing per frame.
     /// </summary>
     public sealed class HeldSpin : MonoBehaviour
     {
         private Transform[] _bit;
+        private Vector3[] _bitPos; // a painted bit (#4912) has boxes beside the axis: they go round it
         private Transform[] _twirl;
         private Vector3[] _twirlPos;
         private Quaternion[] _twirlRot;
@@ -55,7 +55,7 @@ namespace BlocksBeyondTheStars.Client
             Transform[] bit = null;
             if (kind == HeldItem.Kind.Drill)
             {
-                var indices = HeldDrillBit.SpinParts(shapes);
+                var indices = HeldDrillBit.SpinParts(shapes, HeldOwnLook.StandardOf(held.transform));
                 if (indices.Count == 0)
                 {
                     return null;
@@ -70,6 +70,7 @@ namespace BlocksBeyondTheStars.Client
 
             var spin = held.AddComponent<HeldSpin>();
             spin._bit = bit;
+            spin._bitPos = bit == null ? null : System.Array.ConvertAll(bit, part => part.localPosition);
             if (kind == HeldItem.Kind.Blade)
             {
                 spin.KeepTwirlRest(parts);
@@ -165,6 +166,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (_bit[i] != null)
                 {
+                    _bit[i].localPosition = rot * _bitPos[i];
                     _bit[i].localRotation = rot;
                 }
             }
