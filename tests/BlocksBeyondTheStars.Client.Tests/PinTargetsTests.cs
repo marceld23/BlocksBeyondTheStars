@@ -6,6 +6,7 @@ using System.Linq;
 using BlocksBeyondTheStars.Client;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Content;
+using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Localization;
 using Xunit;
 
@@ -137,6 +138,49 @@ public sealed class PinTargetsTests
         Assert.DoesNotContain(known.Lines, l => l.Need == 0 || l.LabelKey == "ui.scan.knowledge");
         Assert.Null(Card(Path(("research:heal_tank", 1)), Holding(new[] { "heal_tank" }))); // known already
     }
+
+    /// <summary>#4908: the station a part is made at is a part itself while the player never had one: "Forge 0/1" stands first.
+    /// With one in the bag, or made before, only the way to it is missing.</summary>
+    [Fact]
+    public void AStationThatIsMissing_StandsFirst_AndOneThatIsFarAwayIsNamedAtTheEnd()
+    {
+        (string, int) ore = ("titanium_ore", 2);
+        var path = Path(("craft:titanium_plate", 1));
+        path.StationsTold = true;
+
+        var without = Card(path, Near(_ => false, ore))!;
+        Assert.Equal(new PinLine("block.forge.name", 0, 1), without.Lines[0]);
+        Assert.False(without.Ready);
+
+        string far = En.Get("ui.craft.hint_need_block").Replace("{block}", En.Get("block.forge.name"));
+        var carried = Card(path, Near(_ => false, ore, ("forge", 1)))!;
+        Assert.DoesNotContain(carried.Lines, l => l.LabelKey == "block.forge.name");
+        Assert.False(carried.Ready);
+        Assert.Equal(far, carried.Body(En, "#0"));
+
+        path.Stations = new[] { "refinery" }; // made once: it stands somewhere
+        Assert.Equal(far, Card(path, Near(_ => false, ore))!.Body(En, "#0"));
+
+        Assert.True(Card(path, Near(_ => true, ore))!.Ready); // beside it
+        path.StationsTold = false; // an older server does not say what was made: never "0/1" for a forge that may stand there
+        path.Stations = System.Array.Empty<string>();
+        Assert.Equal(far, Card(path, Near(_ => false, ore))!.Body(En, "#0"));
+        Assert.True(Card(path, Holding(NoBlueprints, ore))!.Ready); // a host that does not know what is in reach
+    }
+
+    [Fact]
+    public void TheOwnPin_ListsItsIngredientsOnly_AndTheHudSaysWhatIsInReach()
+    {
+        var own = Card(null, Near(_ => false, ("titanium_ore", 2)), pin: "titanium_plate")!;
+        Assert.DoesNotContain(own.Lines, l => l.LabelKey == "block.forge.name");
+        string script = NextGoalClientTests.Script("HudPinnedRecipe.cs");
+        Assert.Contains("_game.Aboard, 0, 0, null, _stationInReach)", script);
+        Assert.Contains("unlocked.Count, StationsNow(), loc)", script);
+    }
+
+    private static CraftGateInput Near(System.Func<CraftingStation, bool> inReach, params (string Item, int Count)[] items)
+        => new(Content, false, new HashSet<string>(), items.Select(i => new NetItemStack { Item = i.Item, Count = i.Count }).ToArray(),
+            null, null, false, 0, 0, null!, inReach);
 
     /// <summary>The message counts runs of a recipe, the planner pieces: three runs of two wires are six wires and three ore.</summary>
     [Fact]

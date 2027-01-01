@@ -12,9 +12,17 @@ namespace BlocksBeyondTheStars.GameServer;
 
 /// <summary>
 /// #4895: "Build a titanium drill" helps nobody whose workshop does not offer the drill yet. While a story step asks to build
-/// something behind a blueprint, the objective line names what is missing: the blueprint, then the first missing material, and
-/// only then the step's own text. The words are those of the next goal (<see cref="NextGoalRules"/>). Only the line changes:
-/// the Journal, the markers and the guided path (whose card lists the parts) keep the step's text.
+/// something, the objective line names the next thing the player can do about it and keeps what it is for in the sentence
+/// (#4908, for everybody, guided or not):
+/// <list type="number">
+/// <item>the blueprint;</item>
+/// <item>the station, when it is neither in the ship nor at hand: its material, then the station itself, then a place for it on a
+/// world;</item>
+/// <item>the first missing material;</item>
+/// <item>the way to the station, or "make it here". At the hand, the workshop and the shipyard the step's own text says that.</item>
+/// </list>
+/// The words are those of the next goal (<see cref="NextGoalRules"/>). Only the line changes: the Journal and the markers keep
+/// the step's text. What the player has already asks for nothing.
 /// </summary>
 public sealed partial class GameServer
 {
@@ -52,40 +60,124 @@ public sealed partial class GameServer
     }
 
     private bool TellsStepNeeds(PlayerSession s)
-        => s.SupportsGoals && !OnPathStory(s) && Rules.CraftingCostsMaterialsFor(s.State.ModeOverride);
+        => s.SupportsGoals && Rules.CraftingCostsMaterialsFor(s.State.ModeOverride);
+
+    /// <summary>What the player has to do before a target: the text of the objective line.</summary>
+    private readonly record struct StepNeed(string Key, string Arg, int Have = 0, int Count = 0);
+
+    /// <summary>How many stations may stand in the way of each other before the line gives up (a forge needs a workbench).</summary>
+    private const int MaxStationsAhead = 3;
 
     /// <summary>The chip with the first need of the first target the player may already make, else of the first target. The same
-    /// chip when nothing is missing, or when one of the targets needs no blueprint: it can be got in other ways too.</summary>
+    /// chip when one of the targets can be made right now.</summary>
     private VegaChip WithNeed(PlayerSession s, IReadOnlyList<string> targets, VegaChip chip)
     {
-        if (targets.Count == 0 || !TellsStepNeeds(s) || targets.Any(t => _content.PathPlanner.BlueprintOf(t) is null))
+        if (targets.Count == 0 || !TellsStepNeeds(s))
         {
             return chip;
         }
 
-        var known = targets.Where(t => s.State.UnlockedBlueprints.Contains(_content.PathPlanner.BlueprintOf(t)!)).ToList();
-        if (known.Count == 0)
+        // What only a factory or a market has is no work of the player's own.
+        var own = targets.Where(t => RecipeOfTarget(t)?.Station is not (CraftingStation.Factory or CraftingStation.Market)).ToList();
+        var open = own.Where(t => _content.PathPlanner.BlueprintOf(t) is not { } plan || s.State.UnlockedBlueprints.Contains(plan)).ToList();
+        var needs = (open.Count > 0 ? open.OrderBy(t => MaterialNeed(s, t, string.Empty) is null ? 0 : 1) : own.Take(1)) // what they hold the parts for
+            .Select(t => NeedOf(s, t, TargetName(s, t), 0)).ToList();
+        return needs.Count > 0 && needs.TrueForAll(static n => n is not null) && needs[0] is { } first
+            ? chip with { Key = first.Key, Arg = first.Arg, Progress = first.Have, Target = first.Count }
+            : chip;
+    }
+
+    /// <summary>The next thing to do for a target (see the list at the top), or null when its own text says it best: it can be
+    /// made now, the story still hides its blueprint, or the client has no text for it.</summary>
+    private StepNeed? NeedOf(PlayerSession s, string target, string goal, int stationsAhead)
+    {
+        if (_content.PathPlanner.BlueprintOf(target) is { } plan && !s.State.UnlockedBlueprints.Contains(plan))
         {
-            return FirstMissingBlueprint(s, _content.PathPlanner.BlueprintOf(targets[0])) is { } plan
-                ? chip with { Key = NextGoalRules.BlueprintKey, Arg = plan.Name, Progress = 0, Target = 0 }
-                : chip; // the story still hides it
+            return FirstMissingBlueprint(s, plan) is { } research ? new StepNeed(NextGoalRules.BlueprintKey, research.Name) : null;
         }
 
+        if (!s.SupportsPath)
+        {
+            return null; // it knows no text for a material
+        }
+
+        if (RecipeOfTarget(target) is { } recipe && StationBlockFor(recipe.Station) is { } block
+            && !(StationModuleFor(recipe.Station) is { } module && ShipOf(s).HasModule(module)))
+        {
+            return AtABlock(s, recipe, block, goal, stationsAhead);
+        }
+
+        var missing = MaterialNeed(s, target, goal);
+        return missing is null && RecipeOfTarget(target) is { Station: not (CraftingStation.Hand or CraftingStation.Workshop) } aboard
+               && CraftPlaceOf(s, aboard) is { } place
+            ? new StepNeed(NextGoalRules.CraftKey, NextGoalRules.Pack(goal, place.Name))
+            : missing;
+    }
+
+    /// <summary>#4908: the next thing to do for a recipe whose station the ship does not have, so it is a block on a world.</summary>
+    private StepNeed? AtABlock(PlayerSession s, RecipeDefinition recipe, string block, string goal, int stationsAhead)
+    {
+        string target = PathTargets.Craft(recipe.Key);
+        string station = LocalizedName(s.Locale, _content.GetBlock(block)?.NameKey, block);
+        var missing = MaterialNeed(s, target, goal);
+        bool near = StationAvailable(s.State, ShipOf(s), recipe.Station);
+        bool carried = CarriedOf(s, block) > 0;
+        if (!near && carried && s.SupportsGoalSteps) // an older client is told of the material first: its text for this says "you have everything"
+        {
+            return s.State.Inventory.CountOf(block) > 0
+                ? new StepNeed(NextGoalRules.PathPlaceKey, NextGoalRules.Pack(goal, station))
+                : new StepNeed(NextGoalRules.MissionFromHoldKey, NextGoalRules.Pack(goal, station));
+        }
+
+        if (!near && !carried && _content.GetItem(block) is { } item && !HasOrMade(s, item))
+        {
+            return StationNeed(s, block, station, goal, stationsAhead);
+        }
+
+        if (missing is not null)
+        {
+            return missing;
+        }
+
+        var atHand = near ? new MaterialPool(_content, s.State, ShipOf(s)) : MaterialPool.WithoutHold(_content, s.State);
+        if (recipe.Inputs.Find(need => atHand.Count(need) < need.Count) is { } inHold)
+        {
+            return new StepNeed(NextGoalRules.MissionFromHoldKey, NextGoalRules.Pack(goal, ItemDisplayName(s, inHold.Item)));
+        }
+
+        return near
+            ? recipe.Station == CraftingStation.Workshop ? null : new StepNeed(NextGoalRules.CraftKey, NextGoalRules.Pack(goal, station))
+            : new StepNeed(NextGoalRules.Known(s, NextGoalRules.PathPlaceKey, NextGoalRules.CraftKey), NextGoalRules.Pack(goal, station));
+    }
+
+    /// <summary>#4908: what a station the player never had needs first, or the station itself once it can be made.</summary>
+    private StepNeed? StationNeed(PlayerSession s, string block, string station, string goal, int stationsAhead)
+    {
+        if (stationsAhead >= MaxStationsAhead || _content.PathPlanner.RecipeFor(block) is not { } recipe
+            || (!string.IsNullOrEmpty(recipe.RequiredBlueprint) && !s.State.UnlockedBlueprints.Contains(recipe.RequiredBlueprint)
+                && FirstMissingBlueprint(s, recipe.RequiredBlueprint) is null)) // the story still hides it
+        {
+            return null;
+        }
+
+        return NeedOf(s, PathTargets.Craft(recipe.Key), goal, stationsAhead + 1)
+               ?? new StepNeed(NextGoalRules.Known(s, NextGoalRules.PathMakeKey, NextGoalRules.PathGetKey), NextGoalRules.Pack(goal, station));
+    }
+
+    /// <summary>The first material a target still needs, wherever the player keeps what they have; null when everything is there.</summary>
+    private StepNeed? MaterialNeed(PlayerSession s, string target, string goal)
+    {
         var owned = OwnedBy(s);
-        var missing = known.Select(t => CostOf(t).Find(need => owned(need) < need.Count)).OfType<ItemAmount>().ToList();
-        if (missing.Count < known.Count || !s.SupportsPath) // one of them can be made now; an older client has no such text
-        {
-            return chip;
-        }
+        return CostOf(target).Find(need => owned(need) < need.Count) is { } first
+            ? new StepNeed(NextGoalRules.PathGetKey, NextGoalRules.Pack(goal, ItemDisplayName(s, first.Item)),
+                first.Count > 1 ? owned(first) : 0, first.Count > 1 ? first.Count : 0)
+            : null;
+    }
 
-        var first = missing[0];
-        return chip with
-        {
-            Key = NextGoalRules.PathGetKey,
-            Arg = NextGoalRules.Pack(TargetName(s, known[0]), ItemDisplayName(s, first.Item)),
-            Progress = first.Count > 1 ? owned(first) : 0,
-            Target = first.Count > 1 ? first.Count : 0,
-        };
+    private RecipeDefinition? RecipeOfTarget(string target)
+    {
+        var (kind, key) = PathTargets.Parse(target);
+        return kind == PathTargetKind.Craft ? _content.GetRecipe(key) : null;
     }
 
     /// <summary>What making a target once uses up.</summary>
