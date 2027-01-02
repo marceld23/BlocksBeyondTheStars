@@ -131,6 +131,7 @@ public sealed class OreSources
         ["ancient_brick"] = SourceKinds.Ruins,
         ["ressaw"] = SourceKinds.Ruins,
         ["ressaw_crystal"] = SourceKinds.Ruins,
+        ["gt_fluid"] = SourceKinds.Ruins,
         ["alien_slime"] = SourceKinds.Wrecks,
     };
 

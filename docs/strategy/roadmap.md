@@ -198,7 +198,8 @@ MessagePack→JSON lesson from WebGL will recur) and running the singleplayer se
 - Monetization in any form; paid platform features.
 - New big mechanics (weather systems, new vehicle classes, story arcs) while Horizon 1 is open. One exception, decided by the
   maintainer on 2026-12-29: flying over planets and landing anywhere
-  ([ADR 0025](../developer/adr/0025-flying-over-planets-in-the-real-world.md)).
+  ([ADR 0025](../developer/adr/0025-flying-over-planets-in-the-real-world.md)). Three more, decided by the maintainer on
+  2027-01-01: the rocket hang glider, a real asteroid field in every system, and the Aquaris.
 - Public/open registration or unmoderated world listings — the Baumhaus rule stands.
 - PlayStation/Switch — one console dream at a time.
 

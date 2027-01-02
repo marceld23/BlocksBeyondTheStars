@@ -82,7 +82,7 @@ procedural cue is the fallback.
 |---|---|---|
 | footstep per surface (rock/sand/metal-deck/grass/snow) | 5 | EL |
 | jump, land, swim stroke, jetpack thrust | 4 | proc/EL |
-| spring-boot jump ✓ (`spring_jump`), glider open ✓ (`glider_open`) + wind loop while gliding ✓ (`glider_wind`, seamless, `GlideTick`) (#2295/#2296) | 3 | EL ✓ |
+| spring-boot jump ✓ (`spring_jump`), glider open ✓ (`glider_open`) + wind loop while gliding ✓ (`glider_wind`, seamless, `GlideTick`) (#2295/#2296); the rocket hang glider uses the jetpack's and the glider's (#4919) | 3 | EL ✓ |
 | hover speeder: engine loop ✓ + startup / shutdown / impact ✓ (`vehicle_*`) | 4 | EL ✓ |
 | boat (#1215): outboard putter loop ✓ (`boat_engine_loop`, seamless) + launch / board / dismount splash ✓ (`boat_splash`) | 2 | EL ✓ |
 
@@ -1247,6 +1247,28 @@ clipping, silent ends, most of the energy above 100 Hz so that small speakers pl
 | `stomach_growl` | foley | 1.05 s | "a human stomach growling from hunger, one short low gurgling rumble, close, soft, dry, no voice, no music" (1.4 s) |
 | `stomach_growl_2` | foley | 0.86 s | "an empty human stomach rumbling, a short bubbly growl that rises a little at the end, close, soft, dry, no voice, no music" (1.2 s) |
 | `stomach_growl_3` | foley | 1.32 s | "a hungry human belly grumbling, a slow low growl with small gurgles, close, soft, dry, no voice, no music" (1.6 s) |
+
+## 53. The grav boots and the Aquaris things (#4918, #4924, #4928, 2027-01-01) — *ElevenLabs takes, put together by a script*
+
+Eleven clips. `tools/audio/aquaris_batch.py` records every prompt, makes the takes (`--generate`, two rolls per prompt, influence 0.5;
+`eleven_text_to_sound_v3`, the loop `eleven_text_to_sound_v2`) and puts the clips together. The generator was good at a short noise and
+bad at a course: no roll of the waking grew or rose, no roll of the humming had three notes, and its thumps lay below 150 Hz, which a
+small speaker does not play. So the script takes its hum, its stones and its thumps, moves them in pitch and places them in time, and
+adds a few soft tones. The Aquaris tones are notes of G major pentatonic, the key of the generated hum, so those clips fit one another. Levelled
+by `tools/audio/level_clips.py --apply --only <ids>`. Chosen and checked by measurement and spectrogram. **Not listened to by anybody
+yet.**
+
+| clip | class | length | what it is |
+|---|---|---|---|
+| `grav_jump` | foley | 0.55 s | the jump with grav boots: a soft round thump with a springy tone that rises from 150 to 330 Hz |
+| `grav_bounce` | foley | 0.4 s | the small bounce after a landing: the same, softer, falling from 220 to 120 Hz |
+| `aquaris_gather` | foley | 0.6 s | the stones of a floating item fly together: a few light clicks |
+| `aquaris_click` | foley | 0.3 s | one click of two stones: the pattern closes, the ring turns on |
+| `aquaris_ring_shot` | oneshot | 0.45 s | the Stone Ring fires one stone: a knock and a warm falling tone |
+| `aquaris_triangle_shot` | oneshot | 0.9 s | the Stone Triangle: three knocks 0.05 s apart, deeper, with a falling chord |
+| `aquaris_cone_hum` | machine (loop) | 4.0 s | the drill's turning stones: an even grinding hum |
+| `aquaris_wake` | oneshot | 9.0 s | the waking: 1.2 s of a growing hum, then eleven stones, one every 0.56 s, each a note higher (1.20, 1.76 … 6.80 s), the warm chord at 7.36 s, silent at 9.0 s |
+| `aquaris_tones`, `_2`, `_3` | voice | 2.0 / 1.8 / 2.2 s | what the stone being says before it has words: a greeting that rises, a question, a contented hum. They rotate (`ClipTakes`) when `aquaris_tones` is played; a caller that means one of them plays it by its full name |
 
 ## Totals & rollout
 

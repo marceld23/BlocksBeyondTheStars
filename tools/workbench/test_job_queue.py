@@ -27,14 +27,17 @@ class Lanes(unittest.TestCase):
         self.assertEqual("light", job_queue.lane_of("light", ["dotnet", "test"]))
 
     def test_only_a_plain_test_run_may_share_the_heavy_lane(self):
-        self.assertTrue(job_queue.is_plain_test(["dotnet", "test", "tests/x", "--no-build"]))
+        self.assertTrue(job_queue.is_plain_test(["dotnet", "test", "tests/x", "--no-build", "--filter", "FullyQualifiedName~A|FullyQualifiedName~B"]))
+        self.assertFalse(job_queue.is_plain_test(["dotnet", "test", "tests/x", "--no-build"]), "a whole suite runs alone")
         self.assertFalse(job_queue.is_plain_test(["Unity.exe", "-batchmode", "-runTests"]))
         self.assertFalse(job_queue.is_plain_test(["artifacts/BlocksBeyondTheStars.exe", "-perfProbe"]))
         with tempfile.TemporaryDirectory() as folder:
             script = pathlib.Path(folder) / "run.ps1"
-            script.write_text("dotnet test tests/x --no-build\n", encoding="utf-8")
+            script.write_text("dotnet test tests/x --no-build --filter A\n", encoding="utf-8")
             self.assertTrue(job_queue.is_plain_test(["pwsh", "-File", str(script)]))
-            script.write_text("dotnet test tests/x --no-build\n./scripts/build-client.ps1\n", encoding="utf-8")
+            script.write_text("dotnet test tests/x --no-build --filter A\ndotnet test tests/y --no-build\n", encoding="utf-8")
+            self.assertFalse(job_queue.is_plain_test(["pwsh", "-File", str(script)]))
+            script.write_text("dotnet test tests/x --no-build --filter A\n./scripts/build-client.ps1\n", encoding="utf-8")
             self.assertFalse(job_queue.is_plain_test(["pwsh", "-File", str(script)]))
 
     def test_a_script_counts_by_what_it_starts(self):

@@ -133,6 +133,7 @@ public sealed class WeaponSwingSlackTests : IDisposable
     [InlineData("plasma_sword")]  // 0.8 s
     [InlineData("scrap_pistol")]  // 0.8 s, ranged
     [InlineData("vibro_knife")]   // 1.0 s
+    [InlineData("laser_rifle")]   // 1.2 s, ranged (#4920)
     [InlineData("machete")]       // 1.5 s
     public void EverySwingTheClientShowed_Lands_WhenThePlayerClicksFast(string weapon)
     {

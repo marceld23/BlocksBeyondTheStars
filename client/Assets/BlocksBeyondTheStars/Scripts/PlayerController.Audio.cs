@@ -106,13 +106,20 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>The landing's sound by the fall speed (#3239), from <see cref="Move"/>'s landing frame: nothing for a
         /// stair or a slope, a footstep for a hop, "land" for a drop, "land_heavy" near the safe fall speed. Feet that came
-        /// down in water already splashed on the way in.</summary>
-        private void LandingAudio(float prevVy)
+        /// down in water already splashed on the way in. <paramref name="soft"/>: the grav boots take the landing and have
+        /// their own sound (#4918).</summary>
+        private void LandingAudio(float prevVy, bool soft)
         {
             float air = _airSeconds;
             _airSeconds = 0f;
             if (FeetInWater())
             {
+                return;
+            }
+
+            if (soft)
+            {
+                Cadence.Landed();
                 return;
             }
 

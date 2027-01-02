@@ -155,7 +155,9 @@ namespace BlocksBeyondTheStars.Client
             string look = _model.Encode();
             if (look.Length == 0)
             {
-                SetStatus(L(_model.IsEmpty ? "ui.toollook.problem_empty" : "ui.toollook.problem_parts"), EditorStatusSeverity.Warning);
+                // #4912: say that nothing was stored — the canvas still shows the new look, and the game keeps the old one.
+                SetStatus(_model.IsEmpty ? L("ui.toollook.problem_empty")
+                    : string.Format(L("ui.toollook.not_saved"), _model.PartsUsed(), ToolLook.MaxParts), EditorStatusSeverity.Warning);
                 return false;
             }
 

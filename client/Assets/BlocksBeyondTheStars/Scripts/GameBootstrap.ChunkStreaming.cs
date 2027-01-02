@@ -42,6 +42,7 @@ namespace BlocksBeyondTheStars.Client
             public ulong ColliderHash;    // #1529: hash of the collider geometry the chunk carries (or holds pending)
             public Mesh PendingCollider;  // #1529: built but not cooked — the chunk was beyond collider range
             public int PendingColliderGen;
+            public readonly ColliderHandover<Mesh> Bake = new ColliderHandover<Mesh>(); // #4911: the bake on its way, across rebuilds
             public bool DistanceVisible = true; // #1823: inside the renderer cull distance (RepositionChunks)
             public bool? AtEdge; // a giant tree at that distance decides otherwise (GiantTreeEdgeView); null = the distance alone
             public bool ShadowsOnly;            // #1823: hidden by the visibility walk but still casting
@@ -200,7 +201,7 @@ namespace BlocksBeyondTheStars.Client
         // Performance (P2): assigning MeshCollider.sharedMesh cooks the collision mesh synchronously on the
         // main thread — the single heaviest per-chunk op. Instead we run Physics.BakeMesh on a worker thread
         // and assign the (now-cached) cook back on the main thread in DrainBakedColliders. _colliderGen +
-        // WorldEpoch guard against a newer rebuild (or a world change) superseding an in-flight bake.
+        // WorldEpoch and ColliderHandover guard against a newer rebuild (or a world change) superseding an in-flight bake.
         private readonly Dictionary<ChunkCoord, int> _colliderGen = new Dictionary<ChunkCoord, int>();
         private readonly System.Collections.Concurrent.ConcurrentQueue<(ChunkCoord Coord, Mesh Collider, int Gen, int Epoch)> _bakedColliders
             = new System.Collections.Concurrent.ConcurrentQueue<(ChunkCoord Coord, Mesh Collider, int Gen, int Epoch)>();
@@ -228,6 +229,19 @@ namespace BlocksBeyondTheStars.Client
             return _colliderGen.TryGetValue(coord, out int wanted)
                 && _colliderAppliedGen.TryGetValue(coord, out int applied) && applied == wanted;
         }
+
+        /// <summary>#4911: whether the chunk at a scene position ever had its collision (or has nothing to collide with) — the
+        /// question a walking body asks. Unlike <see cref="ChunkColliderReadyAt"/> a chunk that is being rebuilt stays known:
+        /// its old collision carries on until the new one is there.</summary>
+        public bool GroundKnownAt(Vector3 scenePos) => _colliderAppliedGen.ContainsKey(ChunkAtScene(scenePos));
+
+        /// <summary>#4911: whether <paramref name="collider"/>, hit at <paramref name="at"/>, is a chunk's own — the land, and not a
+        /// ship's deck, a lift or a creature.</summary>
+        public bool IsChunkCollider(Collider collider, Vector3 at)
+            => OwnsCollider(at + (Vector3.up * 0.01f), collider) || OwnsCollider(at - (Vector3.up * 0.01f), collider);
+
+        private bool OwnsCollider(Vector3 at, Collider collider)
+            => _chunkObjects.TryGetValue(ChunkAtScene(at), out var view) && view != null && ReferenceEquals(view.Collider, collider);
 
         private ChunkCoord ChunkAtScene(Vector3 scenePos)
             => WorldConstants.WorldToChunk(new Vector3i(
@@ -1085,8 +1099,11 @@ namespace BlocksBeyondTheStars.Client
             // #1529: a rebuild whose collider geometry hashes identically to what the chunk already carries (or
             // holds pending) needs no new collision Mesh and no cook — tint/glow/paint edits and neighbour
             // re-dirties are the common case.
-            bool colliderUnchanged = exists && data.ColliderHash != 0 && view.ColliderHash == data.ColliderHash
-                && ((view.Collider != null && view.Collider.sharedMesh != null) || view.PendingCollider != null);
+            // #4911: nor does one whose collider is being baked right now — the running bake goes on.
+            var rebuild = !exists ? ColliderRebuild.Build : view.Bake.Rebuilt(
+                data.ColliderHash != 0 && view.ColliderHash == data.ColliderHash,
+                waits: view.PendingCollider != null, carries: view.Collider != null && view.Collider.sharedMesh != null);
+            bool colliderUnchanged = rebuild != ColliderRebuild.Build;
             var (mesh, collider) = data.ToMeshes(buildCollider: !colliderUnchanged, worldChunk: true);
 
             // #1515: an all-air (or all-fluid-free, geometry-less) chunk gets NO GameObject. A large share of the
@@ -1159,7 +1176,7 @@ namespace BlocksBeyondTheStars.Client
                     // (ColliderBakePendingAt read "not pending" for a chunk whose MeshCollider had no mesh).
                     view.PendingColliderGen = bakeGen;
                 }
-                else
+                else if (rebuild == ColliderRebuild.Carried)
                 {
                     _colliderAppliedGen[coord] = bakeGen;
                 }
@@ -1167,6 +1184,7 @@ namespace BlocksBeyondTheStars.Client
             else if (collider == null)
             {
                 view.ColliderHash = data.ColliderHash;
+                view.Bake.Superseded();
                 if (view.PendingCollider != null)
                 {
                     Destroy(view.PendingCollider);
@@ -1198,6 +1216,7 @@ namespace BlocksBeyondTheStars.Client
                     // un-cooked mesh and cook it when the chunk comes into range. At VD 8 that was ~44 % of all cooks.
                     view.PendingCollider = collider;
                     view.PendingColliderGen = bakeGen;
+                    view.Bake.Superseded();
                 }
                 else
                 {
@@ -1216,6 +1235,8 @@ namespace BlocksBeyondTheStars.Client
                 Destroy(collider);
                 return;
             }
+
+            view.Bake.Started(collider);
 
             // WebGL: no worker threads to bake on, so the mesh is cooked synchronously by assigning it directly —
             // MeshCollider.sharedMesh cooks on the spot. #1819: cooked by DrainSyncCooks within the frame's cook
@@ -1247,37 +1268,47 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>Assigns collision meshes whose off-thread <see cref="Physics.BakeMesh"/> has finished.
-        /// Skips and frees any whose chunk was re-meshed since the bake started, whose world changed, or whose
+        /// Skips and frees any that a rebuild with other geometry superseded, whose world changed, or whose
         /// chunk GameObject is gone — so a stale cook never lands on the wrong chunk.</summary>
         private void DrainBakedColliders()
         {
             while (_bakedColliders.TryDequeue(out var baked))
             {
-                bool assigned = false;
-                if (baked.Epoch == WorldEpoch
-                    && _colliderGen.TryGetValue(baked.Coord, out var gen) && gen == baked.Gen
-                    && _chunkObjects.TryGetValue(baked.Coord, out var view) && view?.Go != null)
-                {
-                    var mc = view.Collider;
-                    if (mc != null)
-                    {
-                        var old = mc.sharedMesh; // collider meshes are always freshly cooked (never reused) —
-                        mc.sharedMesh = baked.Collider; // cook cached by BakeMesh → cheap assign, no main-thread stall
-                        if (old != null && old != baked.Collider)
-                        {
-                            Destroy(old); // …so the outgoing one is orphaned unless we free it (leak on every remesh)
-                        }
-
-                        _colliderAppliedGen[baked.Coord] = baked.Gen; // #1488: the collider now carries this bake
-                        assigned = true;
-                    }
-                }
-
+                // The cook is cached by BakeMesh → a cheap assign, no main-thread stall.
+                bool assigned = baked.Epoch == WorldEpoch && HandOverCollider(baked.Coord, baked.Collider, baked.Gen);
                 if (!assigned && baked.Collider != null)
                 {
                     Destroy(baked.Collider); // superseded / world changed / chunk gone → free the throwaway mesh
                 }
             }
+        }
+
+        /// <summary>#4911: gives a chunk its finished collision; false when it is not wanted (<see cref="ColliderHandover{T}"/>) —
+        /// the caller frees the mesh. A bake that went on through rebuilds of the same geometry counts for the newest of
+        /// them.</summary>
+        private bool HandOverCollider(ChunkCoord coord, Mesh baked, int bakeGen)
+        {
+            if (!_colliderGen.TryGetValue(coord, out int wanted)
+                || !_chunkObjects.TryGetValue(coord, out var view) || view?.Go == null || view.Collider == null)
+            {
+                return false;
+            }
+
+            var old = view.Collider.sharedMesh; // collider meshes are always freshly cooked (never reused) …
+            var use = view.Bake.Finished(baked, waits: view.PendingCollider != null, carries: old != null);
+            if (use == ColliderBakeUse.Drop)
+            {
+                return false;
+            }
+
+            view.Collider.sharedMesh = baked;
+            if (old != null && old != baked)
+            {
+                Destroy(old); // … so the outgoing one is orphaned unless we free it (leak on every remesh)
+            }
+
+            _colliderAppliedGen[coord] = use == ColliderBakeUse.Take ? wanted : bakeGen; // #1488: what the collider carries now
+            return true;
         }
 
         /// <summary>Squared distance from the player to a chunk's centre, using the same seam-aware scene

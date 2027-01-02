@@ -64,7 +64,7 @@ public sealed partial class GameServer
         return new NpcDialogState
         {
             NpcId = npc.Id,
-            Name = npc.Name,
+            Name = DialogNameOf(session, npc),
             Text = text,
             Choices = replies.Select(c => Localize(session.Locale, c.TextKey)).ToArray(),
             ChoiceMelodies = replies.Any(c => !string.IsNullOrWhiteSpace(c.Melody))

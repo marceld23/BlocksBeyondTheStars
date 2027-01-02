@@ -144,6 +144,13 @@ public sealed class WorldMetadata
     public System.Collections.Generic.Dictionary<string, int> SpaceSalvage { get; set; } = new();
 
     /// <summary>
+    /// #4922: the rocks of the asteroid fields that have been mined and have not grown back yet — rock id
+    /// (<c>AsteroidFieldRules.RockId</c>) → what is gone of it and since when. A rock that is not in here is whole. Additive:
+    /// an older build ignores the field and drops it on its next save, which only makes the rocks whole again.
+    /// </summary>
+    public System.Collections.Generic.Dictionary<string, RockWear> AsteroidFieldRocks { get; set; } = new();
+
+    /// <summary>
     /// #3521: the ship design each space wreck is built from on a world of terrain generation 38 or later — wreck body id →
     /// ship key. The wreck is built from that ship's layout; the design is drawn once from the layout-wreck pool (shipped
     /// ships plus user ships that allow wrecks) and pinned here, so a new ship in the pool never turns an existing wreck into
@@ -470,6 +477,10 @@ public sealed class WorldMetadata
     /// server means that load was cut off, and what it wrote is removed again. Null or empty = none. Additive: an older build drops
     /// it.</summary>
     public System.Collections.Generic.List<UnfinishedBodyRecord>? UnfinishedBodies { get; set; }
+
+    /// <summary>#4924: the Grand Technicians somebody woke in this save (at most one today). Additive: an older build drops it —
+    /// nobody is awake there any more, and another eye can be woken later.</summary>
+    public System.Collections.Generic.List<AquarisRecord> AquarisAwake { get; set; } = new();
 }
 
 /// <summary>#2716: a base resident who left (<see cref="WorldMetadata.RetiredBaseResidents"/>): where they lived and who they

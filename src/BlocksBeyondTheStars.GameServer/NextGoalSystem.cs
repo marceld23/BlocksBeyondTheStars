@@ -3,6 +3,7 @@
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BlocksBeyondTheStars.GameServer;
 
@@ -31,8 +32,15 @@ internal sealed class NextGoalState
     /// <summary>Where the player was at the last look: another place is looked at again at once.</summary>
     public string Place { get; set; } = string.Empty;
 
-    /// <summary>The body whose space waypoint went out in this flight.</summary>
+    /// <summary>#4910: the last look was only for a job the player holds (<see cref="NextGoalSystem.HeldJobFor"/>).</summary>
+    public bool JobsOnly { get; set; }
+
+    /// <summary>The body whose space waypoint went out at <see cref="WaypointAt"/>.</summary>
     public string WaypointFor { get; set; } = string.Empty;
+
+    /// <summary>Where the flight was when <see cref="WaypointFor"/> went out, empty on the ground. A jump in flight changes it,
+    /// and the client has dropped its target by then.</summary>
+    public string WaypointAt { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -52,25 +60,37 @@ internal sealed class NextGoalSystem
     }
 
     /// <summary>The player's goal. Never without one.</summary>
-    internal NextGoal GoalFor(PlayerSession session)
+    internal NextGoal GoalFor(PlayerSession session) => Look(session, jobsOnly: false)!.Value;
+
+    /// <summary>#4910: the job the player has taken on and can do something for now, or null without one.</summary>
+    internal NextGoal? HeldJobFor(PlayerSession session) => Look(session, jobsOnly: true);
+
+    private NextGoal? Look(PlayerSession session, bool jobsOnly)
     {
         var state = session.Story.NextGoal;
         string place = (session.OtherSide ? "other:" : _host.InSpace(session.State.PlayerId) ? "space:" : string.Empty)
                        + (session.CurrentLocationId ?? string.Empty);
         double now = _host.Uptime;
-        if (state.Goal is { } known && now < state.LookAt && string.Equals(place, state.Place, StringComparison.Ordinal))
+        if (jobsOnly == state.JobsOnly && (jobsOnly || state.Goal is not null) && now < state.LookAt
+            && string.Equals(place, state.Place, StringComparison.Ordinal))
         {
-            return known;
+            return state.Goal;
         }
 
         IReadOnlyList<NextGoal> goals = session.OtherSide ? NextGoalRules.OtherSideGoals : NextGoalRules.Candidates(_host.NextGoalFactsOf(session));
-        var goal = NextGoalRules.Choose(state.Goal, now - state.Since, goals);
-        if (state.Goal is not { } old || !string.Equals(old.Id, goal.Id, StringComparison.Ordinal))
+        if (jobsOnly)
+        {
+            goals = goals.Where(NextGoalRules.IsHeldJob).ToList();
+        }
+
+        NextGoal? goal = goals.Count > 0 ? NextGoalRules.Choose(state.Goal, now - state.Since, goals) : null;
+        if (!string.Equals(state.Goal?.Id, goal?.Id, StringComparison.Ordinal))
         {
             state.Since = now;
         }
 
         state.Goal = goal;
+        state.JobsOnly = jobsOnly;
         state.LookAt = now + LookEverySeconds;
         state.Place = place;
         return goal;

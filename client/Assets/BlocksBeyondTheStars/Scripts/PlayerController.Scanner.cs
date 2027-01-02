@@ -163,6 +163,7 @@ namespace BlocksBeyondTheStars.Client
                     : new Bounds(at, Vector3.one * 1.02f);
                 var device = Camera != null ? Muzzle(Camera.transform) : transform.position + Vector3.up;
                 FxGadgets.HandScan(look, device, bounds, look.Is("scan_pro"));
+                WorkStones(FloatStones.RemoteWorkSeconds); // #4928: a scanner's eye opens
                 SendFx(BlocksBeyondTheStars.Shared.Definitions.FxActionKinds.Scan, heldKey, device, bounds.center, true);
                 return;
             }

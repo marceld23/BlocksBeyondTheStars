@@ -275,7 +275,7 @@ Last updated: 2026-12-30.
 |---|---|
 | **W / A / S / D** | Move |
 | **Mouse** | Look |
-| **Space** | Jump — **hold in the air to fire the jetpack** (if you **wear** one — the back slot on the Inventory's **Suit** tab); with a **glider** on your back instead, **hold it while falling to glide** (needs air — not on airless worlds or in space); **in water: swim up / surface** (at the surface you simply float, head above the water; under water — in a flooded tunnel or cave under its ceiling too — you sink slowly while you hold nothing); **jump at a wall while pushing towards it and hold Space to hold on and climb** — on the wall you hold on as long as you hold Space; let go and you slide down (see §5 → Climbing walls) |
+| **Space** | Jump — **hold in the air to fire the jetpack** (if you **wear** one — the back slot on the Inventory's **Suit** tab); with a **glider** on your back instead, **hold it while falling to glide** (needs air — not on airless worlds or in space); with the **rocket hang glider**, **hold it to fly up and let it go to glide** (see §5 → Suit gear); **in water: swim up / surface** (at the surface you simply float, head above the water; under water — in a flooded tunnel or cave under its ceiling too — you sink slowly while you hold nothing); **jump at a wall while pushing towards it and hold Space to hold on and climb** — on the wall you hold on as long as you hold Space; let go and you slide down (see §5 → Climbing walls) |
 | **Left Shift** (hold) | **Run** — about half again as fast while you walk forward on foot, for roughly 8 s from a full **stamina** (the small bar under the crosshair, shown only while it is not full); you walk on when it is empty. **In water it is a sprint swim** — faster, lying nearly level in the water. Not while crouched, climbing, flying, gliding or riding — rebindable (see §5 → Running and stamina) |
 | **Space ×2** | **Creative/Sandbox worlds only:** toggle free flight — then Space rises, Ctrl/C sinks, and you keep colliding with the world (so you can still land and build). Touching down turns it off. **It works from the water's surface too** (floating with your head out — not under water): you lift off out of the water; flying down into water ends the flight |
 | **Ctrl / C** (hold) | Crouch/sneak — walk slower, stop at ledges instead of walking off (corners included — on a parked ship's decks and roof and in a monorail wagon too); climb **down** ladders; **drop off a wall you are climbing**; **dive down in water**; descend in zero-g. **Sneaking is quiet:** a sleeping animal does not wake when you sneak up to it (see *Creatures*), and the sandworms do not hear your steps. Other players see you **squat** (and their heads follow where they look) — your own avatar squats in the third-person view too |
@@ -286,7 +286,7 @@ Last updated: 2026-12-30.
 | **Middle mouse** | **Hotbar slot actions** on the selected slot: swap it against any backpack item, and for a building material also colour it (dye / glow / own pattern) or re-form it — see §5 → Hotbar slot actions (rebindable) |
 | **F** | Attack with the held tool/weapon — hits what's **under your crosshair** (the reticle turns red over a target; with **auto-aim** on, the nearest enemy in front of you is acquired automatically) |
 | **R** | At your own **cockpit / ship console** — inside the parked ship, or at the helm after **F** stepped you into the floating ship — while the repair panel is up: repair the ship (see §5 → Repairing your own ship; pressed elsewhere while the panel is up, a hint says where to go); otherwise repair the targeted wreck breach with the selected hotbar block (see §5 → Wrecks); with a **shaped block, furniture, ladder, stairs or a block with a front** (machines, counters, devices) selected: rotate its placement orientation (**Shift+R** cycles backwards — see §5 → Craftable block shapes) |
-| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). It is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
+| **L** | Toggle the suit headlamp (requires a **worn** `suit_lamp` or **Ressaw lamp** — a module slot on the Suit tab; without one a hint says so; the Ressaw lamp also gives night sight while it is on). **Light stones**, which you can learn to make late in the game, go on with the same key: they have no beam and light up everything around you. While you wear them they shine instead of your lamp's beam (the Ressaw lamp's night sight goes on); take them off and the beam is back. The suit lamp is a calm white LED on the right of your helmet: a bright spot where you look with a wide, soft halo around it — near rock is bright without glaring, the light still reaches a wall across a big cave (up to about 40 m), and wet stone, ore, ice, metal and water glint in it. The spot your beam lights also sends a little of that light back, so the rock beside the beam is dimly lit instead of black — more from a wall a few steps away than from one right in front of your visor. While it lights something near you, your eyes get used to the lit spot, so the dark around the beam looks a little darker (never black); in a big cave whose walls are far away your eyes stay used to the dark, and "Visibility in the dark" works as without the lamp, and specks of dust in front of your visor sparkle in the light. **Under water** the lamp shows as a cone in the water: on every setting the specks floating in the water light up in its beam, and on **High** the water itself glows along the beam, tinted like the water around you (blue-green in the sea, red in red fluid) and fading out after about ten metres. Other players see your beam and the glowing lamp on your helmet, and you see theirs |
 | **B** | Switch the **stealth suit's** cloak on / off (requires the stealth suit **worn** in the chest slot; drains suit energy) — rebindable |
 | **G** | Loot the nearest container (**E** does it too when there is nothing else to use beside you; a storage crate opens instead) — take everything out of the nearest storage crate; at an **empty** crate a short message says *The crate is empty.* |
 | **Q** | **Feed** — with food in your hand and a **begging herd** nearby, throw the animals one piece (see §5 → Creatures); never wastes food. With a **block** in your hand and nothing to feed: **lift the block over your head** (and put it back) — the attack control then throws it (see *Throwing a block*) — rebindable (Settings → Controls → *Feed an animal / lift a block*) |
@@ -310,7 +310,9 @@ Last updated: 2026-12-30.
 | **Caps Lock** (hold) | Push-to-talk voice (if the server enabled voice; needs a **worn** radio; key is configurable — see §7 → Voice chat) |
 | **Esc** | Close the current screen; if no game screen is open, open the pause menu (Resume · Settings · **Back to my ship** while on foot · Quit) |
 
-Interaction reach is ~6 m (extended by reach equipment).
+Interaction reach is ~6 m (extended by reach equipment). A few rare tools mine or pump from farther away; their description
+says so. Building, doors and crates keep the normal reach, and such a
+tool does not dig through a door that stands farther away.
 
 **The third-person view.** *Settings → Accessibility → Third-person view* chooses where the camera sits when you see
 your own figure (**V**): **High** (the default) looks down at you from above and behind and moves around you as you look
@@ -348,7 +350,7 @@ buttons — retuning is tracked in issue #195):
 | **D-pad ◄ ►** | Cycle hotbar slot |
 | **D-pad ▲** | Open the chat (the on-screen keyboard, with the chat window above it) |
 | **D-pad ▼** | Turn the building block you are holding |
-| **(A)** | Jump (hold in air = jetpack, or glide while falling with a glider; in water = swim up, float at the surface; jump at a wall, push the stick towards it and hold (A) to hold on and climb — let go of (A) to slide down, **(B)** drops you off, see §5 → Climbing walls) |
+| **(A)** | Jump (hold in air = jetpack, or glide while falling with a glider; with the rocket hang glider hold = up, let go = glide; in water = swim up, float at the surface; jump at a wall, push the stick towards it and hold (A) to hold on and climb — let go of (A) to slide down, **(B)** drops you off, see §5 → Climbing walls) |
 | **(X)** | Use / board / interact — and **loot**: with nothing else to use in reach it empties the salvage capsule or the cache beside you (a storage crate you open by aiming at it) |
 | **(Y)** | Toggle first / third-person camera (only that — it no longer jumps as well) |
 | **R3** (click the right stick) | **Hotbar slot actions** on the selected slot (see §5) — stick navigates the menu, **(A)** picks, **(B)** closes |
@@ -559,7 +561,7 @@ While flying:
 | **R** | **Nearest enemy** (pad **R3**, touch: in the **ACT** list) — press again for the next nearest |
 | **Right mouse button** | **Target ahead** (pad: **L3 → Target ahead**, touch: **ACT → Target ahead**): lock what is under the crosshair — also asteroids, salvage and planets, which the cycle otherwise skips. Pointing at empty space lets the lock go |
 | **F** | **Step inside your ship** while it floats: walk its cabin, build, sleep. The **helm** (**E** at the cockpit; the menu is on **Tab** as always) takes you back to the flight, and walking out through the **hatch** starts a spacewalk — either way the ship is exactly where you left it, pointing the same way, and a landing afterwards comes down on the world as usual. Other pilots keep seeing your ship meanwhile — engines off, its nameplate says *parked*. On the spacewalk, float up to your ship (a few metres from its hull) and press **E** to climb back in — that works next to a station too: a station only takes **E** when you look at it, or when your ship is out of reach (the prompt at the bottom always says which one **E** boards). Docked with a friend, their parked ship is the third choice: out of reach of your own hull, "E: board Lena's ship" takes you over as a guest (a station whose hull is nearer still wins). **K** and **U** dock and undock on a spacewalk as at the helm. Docking a station from a spacewalk and leaving it again puts you back beside your ship, where it floated |
-| **P** | **Autopilot** (needs an `ai_core_mk2`+ module): flies to your nav waypoint if one is set, else the nearest station / landable body; any manual input takes the helm back |
+| **P** | **Autopilot** (needs an `ai_core_mk2`+ module): flies to your nav waypoint if one is set, else the nearest station / landable body. It flies round the star and round asteroids on its way, but not round wreckage; any manual input takes the helm back |
 | **M** | **System chart**: a top-down map of the current system — every planet shows its current weather as a small glyph (☁ ☂ ⚡ ❄ …). Click a body/station to target it or empty space for a free **nav waypoint** — it shows on the radar with a distance readout, and the autopilot flies to it. The ship holds position while the chart is open. Space distances (radar, chart) read in **km**; only on a spacewalk is the way back to your ship given in metres. The chart's **Hyperspace** tab (LB/RB on a pad) shows the whole galaxy as stars in their real colours: the ringed star is where you are, named stars are systems you have visited, a **?** is one you have never entered, lines are relay jump lanes. Click a star to read about it and — with a jump generator aboard or a lane — **hyperjump to it straight from the chart**. **Zoom:** the mouse wheel zooms in where the pointer is, dragging moves the map, and the **− / + / Centre / All** buttons in the chart's corner do the same with a pad or by touch; names that would cover each other wait until you zoom in. **Naming in flight:** the panel of a targeted planet or moon you have landed on, and of a star system you know, has **"Your own name — only you see it"** and the colour mark, just like **Tab → Map** |
 | **Tab → Map** | Hyperspace **jump to another system** (needs a `jump_generator` module) — flying is within one system |
 
@@ -831,7 +833,7 @@ separate unlock; admins can still disable it through server world rules.
   button. **A thing can be in several
   categories** — the jetpack is under *Travel & Transport* and *Suit & Survival*, the crystal lift under *Crystal Net*
   and *Travel & Transport* — so *Travel & Transport* lists every way to get around (boat, speeder, monorail, jetpack,
-  glider, teleporters, lift, ships …) and *Crystal Net* everything its blueprints let you build. The **Blueprints** tab
+  glider, rocket hang glider, teleporters, lift, ships …) and *Crystal Net* everything its blueprints let you build. The **Blueprints** tab
   uses the same categories, the **Ship** tab lists the modules **by kind** under *Modules* (cargo, production,
   scanners, combat, travel …). Every **search box** also finds things by their category: "Crystal" lists the whole
   Crystal Net, "Transport" every vehicle. A search in the Crafting, Blueprints or Ship tab also looks in the other two:
@@ -937,6 +939,7 @@ separate unlock; admins can still disable it through server world rules.
   - Blades sweep a slash ribbon.
   - The shock gloves send a cyan ring of pushed air out between your palms; the energy gloves crackle with gold
     sparks at the punching fist.
+  - Every rifle shoots like its pistol, with a slightly deeper sound.
   - Shots leave the barrel of the gun you hold.
 - **Hits and defeats.**
   - A creature or robot you hit flashes white.
@@ -1194,6 +1197,7 @@ frame rate and never changes a world's own colours or how the game plays.
   boxes. Players and NPCs have narrow bevelled edges, held tools rounded ones; barrels and handles are flattened, drill bits are cones.
 - **On Potato:** as on Low, but conifers and palms are plain leaf blocks, plants keep their painted pictures, and
   players, NPCs and tools are plain boxes. A change to or from Potato shows on figures and tools at the next start.
+  A drill shows all its parts on every preset and in the browser.
 - **In the browser** (Low or Potato) you get what that preset gets; the plants keep their painted pictures there.
 - **Changing the preset while you play** rebuilds the blocks around you when the change crosses Low or goes
   between Medium and High; how
@@ -1431,7 +1435,8 @@ round.
   only waits while **every** player has such a screen open, and for up to 10 minutes.
 - **Suit energy** (max 100, **150 with a worn suit battery**): powers the stealth-suit cloak (**B**), the
   **jetpack** (hold Space in the air to thrust up) — and the suit's **climate control** (below); consumers
-  stop when it hits 0. Recharges aboard the ship and refills fully at a heal-tank. The **glider** needs none.
+  stop when it hits 0. Recharges aboard the ship and refills fully at a heal-tank. The **glider** needs none; the
+  **rocket hang glider** uses it like a jetpack while it climbs and none while it glides.
   - **Energy cells recharge it on the road:** hold one and press **right-click** (gamepad: the place control), pick
     **Use** in its hotbar action ring, or press **Use** in the backpack. An **Energy Cell I** gives **50** suit energy, a
     **Power Cell** fills the suit up. The cell is used up; a full suit refuses it and you keep it. When the suit runs low
@@ -1839,6 +1844,7 @@ round.
   you go down head first; swimming backwards you lean back a little. Hold **Run** (Left Shift, or the pad/touch run
   switch) to **sprint swim**: faster, lying nearly level (it uses stamina like running). Other players see you swim the
   same way. Only your figure tilts — you still fit through the same gaps as standing.
+- Open a menu (the inventory, the map, the chat …) while you swim and you **stay at your depth** until you close it.
 - Swimming against a low bank lifts you out onto the land; at a higher bank, press **Space** while you swim towards it.
   Water **breaks falls**. Deep, swimmable water (lakes, ponds, seas) is common on wet worlds.
   With your head under water your suit runs on its tank — on **every** world, even one with breathable air. On a world
@@ -1854,6 +1860,8 @@ round.
   sides of it. Pick a water plant inside a bed or in open water and its water stays: the hole closes at once. In water one
   block deep the plant grows back there, if its root still has ground (a lily floats on water, so it needs water at least two
   blocks deep); under deeper water only the finger coral does. On dry land a picked plant leaves air like any other.
+- Some late suits help you dive: you swim faster, use less air and see farther. They only do so in water and with **all four
+  pieces** on; the **Suit** tab tells you when the set is complete.
 - **You can fight in the water.** Water dims the view rather than ending it: a few blocks of it are
   see-through, so you can hit something swimming beside you or just under the surface, while a whole lake
   still hides what is on the far side of it — nothing notices you across open water, and you cannot snipe
@@ -1938,6 +1946,10 @@ on a ladder or a wall, on the rope, flying, gliding, in zero-g, seated or riding
 - Running sounds and feels faster: quicker footsteps, a slightly wider view (the **Camera motion** comfort option
   turns that off), a hard breath when the stamina gets low and an exhale after a long run.
 - The first time your stamina runs low, VEGA explains the bar once.
+- **Faster than the world loads?** On a slow computer or a slow connection you can reach land that has not arrived yet.
+  You do not fall through: you **walk on** (or drive on, in a speeder) at the height of the natural land, a little slower
+  the longer it takes, and the prompt says "Stabilising position…". When the land is there you stand on it, or on what
+  was built at that spot. Below the ground you keep your height meanwhile. None of this costs health.
 
 ### Energy rope gun
 A pistol that shoots a glowing **energy rope** which sticks to any solid block up to **24 blocks** away — and then
@@ -2008,7 +2020,7 @@ players.
   from titanium plates, guardian plates, energy cells and a diamond): a long spear with a steel collar and a **blue hologram
   blade** — it hits as hard as the Guardian sword and reaches a little further. A **legionary** drops one now and then.
 - **Guardian laser** (tier 3 weapon; no blueprint — the workshop rebuilds it from a **Rusted Guardian plasma**, four
-  guardian plates and two energy cells): the one weapon with two ways to fire.
+  guardian plates and two energy cells): a weapon with two ways to fire.
   - **Tap** the fire control (**F**, the left click, the pad's fire button or the touch attack button) for a single blue
     laser shot — the strongest pistol shot there is, and it costs a little suit energy like every laser shot.
   - **Hold** it, and after a moment the laser fires a continuous **beam** that follows where you look and burns
@@ -2022,8 +2034,41 @@ players.
   - Other players see and hear your beam. It never hurts a pet, a Quali or a friend the world's rules protect.
 - **Atom blaster** (tier 3 weapon; the *Atom Blaster* blueprint after the laser pistol, 100 knowledge; the **workshop**
   rebuilds your laser pistol with 3 titanium plates, 2 energy cells and 2 uranium): the DISTRU-Corporation's yellow
-  blaster. It shoots a **green laser** — 45 damage over 32 blocks, harder than the laser pistol (35) and less than the
+  blaster. It shoots a **green laser** — 48 damage over 32 blocks, harder than the laser pistol (35) and less than the
   Guardian laser's shot (60) — costs 1 suit energy a shot like the laser pistol and sets plants alight like every laser.
+- **Rifles** (an idea of Justus): every fighting pistol has a big sister. A rifle **hits harder and farther**, but it needs a
+  **pause after every shot**. Over time it does about as much damage as its pistol. So take the rifle for far targets and a pistol
+  or a blade for close ones.
+
+  | Rifle | Damage | Range (blocks) | Pause | Suit energy per shot | Blueprint |
+  |---|---|---|---|---|---|
+  | Scrap Rifle | 16 | 24 | 1.3 s | none | none needed |
+  | Gauss Rifle | 33 | 34 | 1.3 s | none | *Rifle Frame* (30 knowledge, after the gauss pistol) |
+  | Laser Rifle | 50 | 40 | 1.2 s | 1 | *Laser Pistol* |
+  | Atom Rifle | 66 | 40 | 1.2 s | 1 | *Atom Blaster* |
+  | Plasma Rifle | 70 | 38 | 1.2 s | 2 | *Plasma Blaster* |
+  | Guardian Rifle | 72 | 42 | 1.2 s | 2 | *Guardian Rifle* (120 knowledge, after the Guardian sword and the rifle frame) |
+
+  - **Building one:** all rifles are made at the **workshop**. The scrap rifle needs 6 scrap metal, 2 logs and 2 copper wires.
+    Every other rifle needs a **Rifle Frame**, which you build first (1 light alloy, 1 titanium plate, 2 polymers). You keep
+    your pistol: no rifle uses one up.
+  - **You can press a little early.** Press fire in the last moment of the pause and the rifle shoots by itself when it is ready.
+    All weapons share the same pause: switching to another weapon does not make it shorter.
+  - **Auto-aim** with a rifle takes the target closest to your crosshair, and only if it stands near your aim line. You see the
+    **health bar** of the target you shoot at, even far away.
+  - **The Guardian rifle has a beam too:** hold the fire control and it burns whatever you look at, up to 32 blocks away. It is
+    weaker than the Guardian laser's beam but reaches farther and needs less energy. It stops at the same reserve.
+  - **You hold a rifle with both hands.** When you climb, swim or sit, one hand lets go. Other players see you lift the rifle to
+    your shoulder when you shoot.
+  - A rifle sets plants alight when its pistol does. Your robot can carry one too; it is then about as strong as with the pistol.
+- **Things that float** (late in the game you can learn to make them): weapons and tools made of stones with red signs. You do not
+  hold them, they **float around you** and your hands stay empty.
+  - **A weapon** floats as an open ring or triangle round your crosshair. One stone after the other shoots. A stone that has just
+    shot is **dark**; when it glows again, it is ready.
+  - **A tool** floats low on your right. The drill's stones spin while you mine, the scanner's eye opens when it looks at something,
+    and the pump's stones run while it pumps.
+  - When you switch, the stones fly together and click. When you climb, they fly away, because you need both hands.
+  - Other players see the stones beside your head. With **Reduced effects** the stones hang still and only glow.
 - **Energy bow** (tier 3 weapon; blueprint after the laser pistol, 110 knowledge; made at the **workshop** from 4 carbon
   composite, 3 cables, 2 energy cells and 2 crystals): a bow with a **string of pure energy** that shoots **arrows of
   light**. It is the one weapon you **draw**:
@@ -2032,7 +2077,7 @@ players.
     happens on the press itself.
   - **The longer you draw, the harder and farther the arrow flies.** A full draw takes just under a second (you hear a
     soft tone and the arrow trembles): **60 damage over 36 blocks** — as hard as the Guardian laser's shot and farther
-    than any other weapon. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
+    than any pistol. A quick tap is a weak arrow: 18 damage over about 11 blocks. In between it rises evenly
     (half a draw: 39 damage, 23 blocks). While you draw, the crosshair marks a target only once your draw reaches it.
   - You can **hold a full draw** as long as you like and wait for the right moment. Switching to another item, opening
     a menu or sitting down lets the string go slack without a shot.
@@ -2210,7 +2255,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   Inventory's **Suit** tab shows the worn slots around an outline figure (2026-10), and your **real figure** in what
   you wear stands in the right column (2026-12): **head** (helmet or titanium helmet),
   **chest** (chest armour, titanium chest plate *or* the stealth suit), **legs**, **feet** (boots, **spring
-  boots** or a set's own boots), **back** (the jetpack *or* the **glider**), **tank** (one oxygen tank), **liner** (one suit liner)
+  boots** or a set's own boots), **back** (the jetpack, the **glider** *or* the **rocket hang glider**), **tank** (one oxygen tank), **liner** (one suit liner)
   and **four modules** (lamp, extractor, a radio, the radar scanner, the climbing gloves or claws, the suit
   battery). **Click a slot** — empty or not — and a list shows every piece that fits it, with what it does and
   where it lies: in your **backpack** or, while you are aboard, in the ship's **cargo hold** (you can wear
@@ -2223,8 +2268,10 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   liner, jetpack, armour and modules are put on for you; a new pilot starts with the suit lamp already worn.
 - **Active gear in the HUD:** right of the quick-bar a small **gear strip** shows each worn piece you use
   yourself — the **lamp** (on/off, **L**), the **jetpack** (lights up while thrusting, shows the suit energy;
-  hold Jump in the air), the **stealth suit** (on/off, **B**) and the **glider** (lights up while gliding; hold
-  Jump while falling). On touch, tap the lamp or the stealth icon to switch it. The strip takes none of the nine
+  hold Jump in the air), the **stealth suit** (on/off, **B**), the **glider** (lights up while gliding; hold
+  Jump while falling), the **rocket hang glider** (lights up while it climbs and while it glides, shows the suit
+  energy) and the **grav boots** (they show how strong the pull is here, for example *0.4 g*). On touch, tap the
+  lamp or the stealth icon to switch it; a tap on the grav boots tells you how high you jump here. The strip takes none of the nine
   quick-bar slots — the tool in your hand stays where it is — and it is hidden while you wear none of them.
 - **The suit gear at a glance:**
   - **Titanium helmet / chest plate / leg plates / boots** (tier 2, workshop; blueprints after the helmet, the chest
@@ -2264,12 +2311,44 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     vendor pays you for your goods stays the same.
   - **Spring boots** (feet; blueprint after the boots): jump about 60 % higher and land 50 % softer — the coils
     under the boots stretch when you jump and squash when you land.
+  - **Grav boots** (feet; workshop; blueprint after the spring boots, 80 knowledge; made from your spring boots, four magnets,
+    three titanium plates and an energy cell): they push you off the ground.
+    - **Hold Jump** for the full jump, tap it for a small one. They always push equally hard, so you fly highest where the pull is
+      weak: 2 to 3 blocks on a heavy world, 3 on one like Earth, 6 at half the pull, 8 and more on an asteroid.
+    - **After a deep fall** (four blocks or more) **you bounce**, again and again and lower each time, until you stand. Hold Jump
+      for a higher bounce. Hold **Ctrl / C** (pad **(B)**, touch **DOWN**) as you land and you stay on the ground.
+    - A fall costs you almost nothing: 95 % of the damage is gone.
+    - They do not bounce in water, on ladders, walls and ropes, on a train, on a giant's back or while a menu is open. With the jetpack,
+      the jump comes first and the thrust starts when it runs out. In the glider the wing wins.
+    - Your **robot with a jetpack** waits while you hop, and flies up once you stand up there or stay up for a second.
+    - No bouncing for you? *Settings → Accessibility →* **Grav boots: bounce** off. The high jump and the soft landing stay.
+  - **Jumping on flat ground never hurts**, in any boots and on any world. Jumping down over an edge is a fall like any other.
   - **Glider** (back, instead of the jetpack; blueprint after the jetpack): while falling, hold Jump — the
     wings unfold (once you drop more than about a block and a half below where you left the ground, or at once
     if you press Jump again in the air, so an ordinary hop with Jump held stays a hop) and you glide forward slowly, steering where you look (forward goes a little faster, back
     brakes, left/right drift sideways; strong wind carries you along), using **no** suit energy. Let go of Jump
     and the wings fold. It needs air: on airless worlds, above the atmosphere, in space and under water it stays
     folded. Landing from a glide does no fall damage, and opening a menu mid-glide keeps you gliding.
+  - **Rocket hang glider** (an idea of Felix; back, instead of the jetpack or the glider; blueprint after the glider, built
+    from a **jetpack** and a **glider**): fly up by rocket, then glide far under a wide wing.
+    - **Up:** hold **Jump** (Space, pad **(A)**, touch **JUMP**) in the air. It climbs like the jetpack and uses the same
+      suit energy.
+    - **Gliding:** let go of Jump high up and the wing opens by itself. Do nothing more and you hang upright and sink gently
+      straight down — so you land where you let go. **Forward** lies you down and glides, faster than a walk;
+      left and right drift, back brakes; strong wind carries you along.
+    - **Down fast:** hold **Crouch** (Ctrl, in the browser **C**; pad and touch: the crouch button). The wing folds and you
+      drop, never so fast that the landing hurts. Let go and it opens again, if there is still room below.
+    - **Energy empty?** The wing opens by itself, even while you still hold Jump. Let go of Jump once before the rocket can
+      start again.
+    - An ordinary hop or a small step down keeps the wing folded: it opens only with more than five blocks of free air below
+      you. In the air of a planet no fall with it hurts you.
+    - **With grav boots** on your feet: the boots jump first, then the rocket takes over while you hold Jump. After a flight you
+      land standing. A short fall, too low for the wing, still bounces.
+    - **With a rifle:** while the wing is open your left hand holds the bar, and the right one the rifle. You can shoot.
+    - The wing needs **air**. On airless worlds, above the atmosphere and in space it is only a jetpack, and a fall hurts as
+      always. A menu opened in flight lets you sink gently under the wing.
+    - With a full suit at normal gravity it goes about 70 blocks up and about 350 blocks far; with the suit battery
+      about 110 up and about 540 far.
   - **Suit battery** (module; blueprint after the jetpack): suit energy 150 instead of 100.
   - **Radar scanner** (module): while worn, the round compass also shows **creatures** within ~64 m (hostile
     red, the others green) and **other players** (cyan), with a soft blip when a hostile comes into range. The
@@ -2316,7 +2395,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Sandbox: crafting is free.** In the same mode every recipe can simply be crafted — no materials, no blueprint,
   no workbench in reach, a full stack per order — and the craft panel says so instead of "Materials missing". The
   only refusal left is a full inventory.
-- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol and
+- **Every tool looks like itself in your hand:** the titanium and diamond drills, the mining beam, each pistol, rifle and
   blaster, the machete, vibro knife and plasma sword, the wooden pickaxe, club and spear and the advanced scanner all
   have their own model. The shock and energy gloves sit on both hands. Every blade — the plasma sword too — is swung;
   only the guns kick back when they fire.
@@ -2400,7 +2479,8 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
 - **Aboard a ship, stations are ship modules** (#2585). In the ship only the module counts: a station block built
   into a ship — say a forge right beside the cabin's workbench — is only decoration, and VEGA tells you once per
   block kind which module does its job. Modules are built in the **Ship** tab (research the blueprint first if it
-  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*), and the algae tank,
+  is still locked). Aboard, the crafting menu therefore names the module (*Refinery module*) and adds that you can also place
+  the block on a world and stand next to it; the algae tank,
   which no module provides, works on a world only. **Cooking aboard:** a campfire does not burn in a ship, but a
   **stove** built anywhere into the ship you are standing in cooks every campfire recipe — in your own ship, parked on
   a world, while you walk around inside it out in space, or from the pilot's seat in flight (a stove anywhere in the
@@ -2836,7 +2916,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
     your choice to walk away or to fend off what attacks you, what robbers want (pay, or chase them away), and — where
     hostile ships fly — chasing one away in space.
   - **On the move** (offered the first time you climb after the training, or once climbing gloves or the glider are
-    researched): climbing a wall 3 m, the rope gun (or what it will do), the jetpack or the glider if you have one, a boat
+    researched): climbing a wall 3 m, the rope gun (or what it will do), the jetpack or a glider if you have one, a boat
     (no blueprint) or a speeder, a train where one runs (or how you build one), beam blocks and lifts.
   - **Together** (only on a world for more than one player; offered when another player is close by — an invisible
     admin never counts): chatting (with a worn radio — bigger radios reach the system or the galaxy), trading face to
@@ -2939,7 +3019,7 @@ A firework you can shoot into the sky — to celebrate, or to show your friends 
   | **Ion Pulse** | barely hurts, but the enemy **loses its shield and neither flies nor fires for 3.5 s** | 55 | Ship Cannon I + Crystal Conduit |
   | **Missile Launcher** | a **homing** missile at your **locked** target (**T**), wherever the nose points — 70 damage, 3 s reload, it needs a moment to arrive | 90 | Laser Cannon II + Radar Array |
   | **Point-Defence Turret** | fires **by itself** at the nearest enemy; it takes no slot in the systems bar | 40 | Shield Generator + Ship Cannon I |
-  | **Asteroid Breaker** | mining only | 40 | — |
+  | **Asteroid Breaker** | mining only — 90 damage per shot on a rock, one shot every 1.5 s | 40 | — |
 
   **Ship classes** — the ship pane shows each hull's boost, roll and weapon bonus:
 
@@ -3050,9 +3130,32 @@ believe in the SPS. Hold them in the hotbar like a weapon (suit energy 0.5 per u
 - In worlds created with belts (the default for new worlds), a system's landable asteroids orbit
   together in **1–2 shared belts** — the flight chart (M) draws them as one translucent band with an
   "Asteroid belt" label instead of separate orbit rings.
-- Belts are the place to mine with the ship laser: **every asteroid body has a cluster of mineable
-  rocks floating around it**, and launching from an asteroid you landed on puts you inside a dense
-  local rock field (nine rocks instead of the usual three near planets).
+- Every asteroid body has a few small rocks floating around it. Launch from an asteroid you landed on, and nine of
+  them are close by (near a planet it is three).
+
+### Asteroid fields and mining in space
+- **Every star system you can discover has one asteroid field** (the home system of the Sun and the systems of the
+  story have none): about 90 rocks from small to house-sized, in a flat cloud around one of its asteroids — or beside
+  a planet, where a system has no asteroid. On the star map and the flight chart (**M**) only that asteroid is called
+  *Asteroid field*; every other one is just an *Asteroid*.
+- **Point the nose at the spot you want.** The laser bites a crater right where it hits. It reaches to the *surface*
+  of a rock, so you can keep your distance from a big one.
+- **Big rocks are worth it.** A rock takes longer the bigger its surface is: with the starter laser about 13 seconds
+  for a middle-sized one (11 blocks across) and about 25 seconds for the biggest in the field (15 blocks across). It
+  pays its ore in up to four parts while you shoot. The **Asteroid Breaker** needs less than half the time.
+- **What is inside?** Mostly plain stone. The ore runs through it in veins and sits in the core. Most rocks hold iron,
+  the metallic ones also **titanium** (in the core), a few hold carbon, crystal or ice. A whole field holds
+  60 titanium ore.
+- **On a spacewalk** you can mine the same rocks block by block. Laser and drill share one rock: what one has taken,
+  the other no longer finds.
+- **Ore from space counts** for missions and achievements like ore from the ground.
+- **A rock you mined stays mined** — for everyone in the system, and after a restart too. Two hours later it is whole
+  again, but never right in front of a ship.
+- Traders and patrols fly above the field. The **autopilot** (**P**) flies through it and goes round the rocks.
+- Around a space station of yours that stands in the field no rocks float.
+- The world option **Asteroid fields** says how many rocks a field has (off · very rare 30 · rare 60 · normal 90 ·
+  frequent 120): *Hand-designed structures…* when you create a world, the Character tab → world rules for the world
+  admin (it counts from the next flight on), or `--asteroid-fields` for a server.
 
 ### Peaceful NPC trader ships
 - Space and busy systems feel alive with **civilian trader traffic**: merchant ships **warp in** at the system
@@ -3608,7 +3711,8 @@ Settlements in worlds that already exist stay as they are. **Earth's big cities*
 
 ### Landing pads at your base (#3069)
 - Craft a **Landing Pad** at a workshop (`stone` ×6 + `iron_plate` ×3 + `cable` ×1 — available from the start) and place
-  it **within 64 blocks of one of your base cores**. The pad block marks the middle of a **17 × 17 landing square** — the
+  it **close to one of your base cores**: 64 blocks away or less in each direction, and no more than **32 blocks higher
+  or lower** than the core. Farther out the pad is refused — go closer to your base core. The pad block marks the middle of a **17 × 17 landing square** — the
   size of a public pad, so every ship fits. Up to **4 pads per base**.
 - The square must be **clear 16 blocks up** (blocks or water in it are refused; grass and flowers are fine), and it may
   not touch a public pad, another landing pad or someone else's base. While you hold the pad, a **preview** on the
@@ -4382,11 +4486,11 @@ with a game version that has generation 35 get them — an older world never cha
 
 ### Lost civilizations (worlds created since generation 43)
 Long before you, other peoples lived in this galaxy. They are gone — nobody is home any more — but their buildings are
-still there. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
+still there, and somewhere down there somebody is only asleep. Each people left its ruins **only on the worlds where it lived**, so you have to go looking for them. Only
 worlds created with a game version that has generation 43 have them; an older world never changes.
 
 - **The Vanished People and the Grand Technicians.** A people that vanished long ago built with **dark, sand-coloured
-  stone** and covered it with little pictures like an old script — nobody can read it any more. Scientists call their
+  stone** and covered it with little pictures like an old script — hardly anyone can read it today. Scientists call their
   machines the **Grand Technicians**: bodies of floating stone pieces around one big eye. All of it lies **deep under
   water on one ocean world** of your galaxy (a new galaxy always has one, unless you set ocean worlds to *Off* in the
   world options). Down there you find the
@@ -4397,8 +4501,25 @@ worlds created with a game version that has generation 43 have them; an older wo
     dwelling there is an **air pocket**: swim into the tunnels under the great eye and up the red glass tube, and you come
     up in a bubble of air above the red fluid — catch your breath there before you dive on.
   - **The red fluid** glows softly in tanks and basins. VEGA thinks it once gave the machines their energy. It is
-    **completely harmless** — you can swim through it, it never hurts you, and it cannot be mined or pumped. It is just
-    beautiful.
+    **completely harmless** — you can swim through it and it never hurts you. A **fluid pump** takes it: one cell gives
+    one **Red Fluid**, and you can put it down again. It **never refills**, no trader buys it and no machine runs on it —
+    but somebody down there needs it.
+  - **Waking a small Grand Technician.** The small white eyes on the sea floor look as if they were asleep. Pump up
+    **6 Red Fluid**, swim to a **small** white eye and press the **Use** key (the prompt appears once you carry red fluid).
+    The eye opens, its stones float up — and somebody is awake. It works once in every game you start, for everybody who plays there. The
+    giant eye goes on sleeping, and it does not work on other worlds or inside a base.
+  - **The one who wakes** hovers in its place, hums and is always friendly. Talk to it with the Use key. **For 8 blocks around it
+    you can breathe**, even under water (the O2 bar says *bubble of air*), and hostile creatures leave you alone there. Nobody can
+    hurt it. Once you have met it, it is on your **planet map**. You cannot set a base core within 16 blocks of it, and if it gets walled in, it
+    moves to a free spot nearby.
+  - **Giving it words.** At first it only hums. Answer it, and VEGA notes a free plan for you: the **Language Memory**. Build it
+    at a workshop from 1 hacking chip, 2 circuit boards, 4 crystals, 6 data fragments, 4 glyph bands and 4 red fluid, then talk to it
+    again and choose *Give the Language Memory*. One is enough for everybody in the world. Did you build a second one? Once it can
+    talk, it gives you all the parts back.
+  - **Its name.** Every player hears its name in a talk of their own, also when somebody else gave it the memory. There is a present
+    with it — a plan and 3 red fluid — and a new page in your Codex. Afterwards you can ask it things as often as you like.
+  - **Its plans.** Say *Show me your plans*: the normal trade window opens, with all its plans on every day. They cost credits
+    (1,000 to 2,050) and a little knowledge. It sells nothing else and buys nothing.
 - **The Labyrinth Builders.** On up to **three poisonous or airless worlds** of your galaxy (planets or moons, each in
   another system) stands a **labyrinth**: walls of near-black stone about **twenty blocks high**, narrow alleys and wide
   avenues, halls, dead ends and several ways in. In the middle is a square with a **great statue** and a chest; smaller
@@ -4417,6 +4538,9 @@ worlds created with a game version that has generation 43 have them; an older wo
 - **VEGA** speaks up when you find a ruin and at a few special spots inside — each only once.
 - **Rumours:** settlers on other worlds sometimes tell you about these places — a sea world with a red light in the
   deep, walls so high you get lost between them. Each rumour you hear only once, and never on the world itself.
+  As soon as you can get there with **one jump**, somebody tells you the **name** of the sea world and of its star system. That system
+  is then on your star map, and the giant's dwelling is on your planet map when you arrive (on the landing map too, once
+  somebody has been on that world). When somebody down there can talk, settlers tell of plans for sale.
 - **Admins** standing on such a world get there with `/tp civ` (`/tp` on its own lists them with their names) — for a
   sunken ruin that is its floor inside the ruin (beside the big eye at the giant ruin), so mind your air.
 - **Seeing under water:** on the sea worlds the water is clear — you see about 30 m. Where the sea was too shallow, the
@@ -4480,8 +4604,8 @@ worlds created with a game version that has generation 43 have them; an older wo
   the map shows everybody the towns of that world; a world option (*Guide towers*) sets how often they stand.
 - **The relay console** stands in the room at the tower's foot. Press *Interact* on it: each time it shows another of
   its old records.
-- **The hacking chip** talks to the old machines. Hunters carry one now and then, and the workshop builds one from
-  10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
+- **The hacking chip** talks to the old machines. Hunters carry one now and then, researchers sell one every third day, and the
+  workshop builds one from 10 titanium plates and 20 Guardian plates. Keep a chip in your backpack and press *Interact* on the console: it takes
   one chip, the tower's lamps turn **blue** from the bottom to the top, the console plays its last message, and the
   tower marks the places it still knows on your map (landmarks, wrecks, old sites, other towers). A tower stays blue for
   everybody.
@@ -5265,9 +5389,11 @@ called **stories**:
   shows what you can really do in this world. When the things for a mission lie in your ship's hold, it tells you to take them
   along: a mission board takes only what you carry. In a Sandbox, and after the end of the story, nothing is a duty: build a home,
   visit new worlds, or do what you like. If you have fallen in Hard Survival, it says how you get back.
-- **It names what comes first (#4895).** When a task asks you to make or build something you cannot make yet, the line says so:
-  "Research the blueprint: Titanium Drill", then the first material that is missing with *have / need*, and the task itself as soon as
-  everything is there. It does this for VEGA's story, the side stories and VEGA's projects, with and without the guided path.
+- **It names what comes first (#4895, #4908).** When a task asks you to make or build something you cannot make yet, the line tells you the
+  next step and what it is for: "Research the blueprint: Titanium Drill", then "For “Titanium Plate”: get Stone 0/6", then make the
+  forge, place it on a world and stand next to it, and make the plate there. A step you do not need is left out: with a refinery module
+  in your ship you need no forge, and when you buy or find the plate, the task is done. It does this for VEGA's story, the side
+  stories and VEGA's projects, with and without the guided path.
 - **A short course that waits** for another one says so: the display names the course (or the blueprint) that comes first, and
   the Journal writes it behind the course (*now — needs: Workshop and titanium*).
 - **Hiding it:** VEGA's story goal and these goals hide when you switch the **VEGA hints** off; the training, the finale, a
@@ -5306,7 +5432,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   now. In the Journal under **VEGA's projects** you can start it again — there everybody finds them, also without the guided path. The
   crystal workshop stands in the Journal with VEGA's short courses.
 - **On the screen** a small card **"You need this for"** lists what is still missing for your current task: the parts in the order in
-  which you make them, and one line with what is left to collect. When everything is there, it says what to do. A recipe you pin yourself
+  which you make them, and one line with what is left to collect. A station you have not made yet, such as the forge, stands in that list
+  too. When everything is there, it says what to do. A recipe you pin yourself
   takes its place. The Journal button **Parts on the screen: on / off** switches the card, and it goes away with VEGA's hints.
 
 ### Story: how VEGA's story starts
@@ -5361,15 +5488,24 @@ stays one page away, and you may research, build and visit whatever you like at 
   Radar Array", … Each chapter has one or two; the chip shows the first one you can follow from where you are, and
   when it has a place, a marker only you see points at it (a **violet goal flag** on this world's map and your compass,
   labelled with the lead and there until you follow it, or your flight target for a body in this star system; a fragment
-  keeps its signal on the map). Follow it and the chip moves on to the next — the Journal
+  keeps its signal on the map). The compass shows only the target of the goal you read; the flags of missions that run beside it
+  are on the planet map. Follow it and the chip moves on to the next — the Journal
   lists the chapter's leads with **✔** for done. When nothing here fits, the chip suggests a net fragment or a
-  job from a settlement with a mission board on this world — also when you have already done one in this chapter — else
-  **"Explore …"**. The settlement's marker stays up while the chip asks for a job. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
+  job from a settlement with a mission board — also when you have already done one in this chapter ("Another job in Testville? Every
+  one moves the story on") — else **"Explore …"**. If you have already taken a job, the chip and its flag show that one first. Once the 40 machines that count are stopped, it no longer asks you to fight machines. A place in another star system also counts as
   within reach when a jump lane leads there. Leads never hold the story back: the story moments still come with the world's
   progress, whatever you do. Destroying Guardian machines moves the story on a little as well, on planets and in space, but
   only the first 40 of a save count (all players together), and they never drop net fragments: those lie where VEGA's signal
   points. In **Hard Survival** machines come back faster, so there two destroyed machines count as one for the story (in
   worlds created with this version or later).
+- **The settlement keeps its name.** When the story asks you to help a settlement, the chip names it, and it stays the same one until you
+  have handed in a job there or walk into another settlement with a mission board. Flying away, scanning or a friend's find does not
+  change it. A finished job that counts says so: *"This counts for VEGA's story."*
+- **No net fragment on this world?** Then the chip names a place that has one. If there is a settlement with a mission board, its people
+  know more: the first job you finish there, of any kind, gives you the fragment. Otherwise the chip names the nearest planet or moon
+  with a fragment ("Find the net fragment on Kepler-3 c"), makes it your flight target, and VEGA tells you once.
+- **Playing together:** when a friend moves the story on to the next chapter, a short message tells you who it was, because your
+  goal changes with it.
 - **Better tools before "The Guardian".** In a world created with this version or later the story waits once: before the
   chapter *The Guardian*, until any player of the world has owned a **titanium drill** (or a better one; built, found, bought
   or as a gift). The chip then says "Build a titanium drill, or help settlements" (in a world without settlements "… or explore
@@ -5399,7 +5535,8 @@ stays one page away, and you may research, build and visit whatever you like at 
   asks you to scan an old wreck or stop a Guardian machine instead), *Eyes on Far Stars* and *The
   Jump Generator* (research them, then build them into your ship) and, after the finale, *Survey Orders* from a station
   board. While a mission runs, the chip shows its current step instead of the lead ("VEGA: Read the observatory's last
-  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not. If a
+  log"), and the Journal lists it under **Missions in this chapter** with **Skip mission** if you would rather not (for *Better
+  Tools* it first tells you what skipping costs: the story may wait for a titanium drill later). If a
   world cannot offer what a mission needs (no observatory in reach, every fragment already found …), VEGA picks another
   one. A mission never holds the story back: when the world reaches the next chapter, an unfinished mission is simply let
   go and the next chapter brings its own. The finale's chapter has none — the Guardian core is that chapter's mission.
@@ -5745,7 +5882,8 @@ controls line at the bottom leaves out the quick-bar keys.
   longer answers; without a pocket in range the card says so.
 - **Fluid pump** (`fluid_pump`, workshop recipe + the `fluid_pump` blueprint after the titanium drill): a
   **right-click** gadget that pulls **one cell of liquid** into your pack (2 suit energy, 0.4 s): **oil**,
-  **water** or **lava**. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
+  **water**, **lava** or the **red fluid** of the sunken ruins. Under water it looks **through** the water for you: aim at another liquid in reach with nothing solid in
+  between, and the pump takes that one; with none there it takes the water around you. **Oil** (new worlds since 2026-09) lies in **sealed, tar-rimmed pockets 40–120 blocks
   under living worlds** — worlds with plants *and* animals; the terrain scanner's **oil echo** points you to the
   nearest one. On worlds created from 2026-10 on, about **one pocket in three seeps**: a black **tar patch** on the
   ground with a small **oil puddle** in the middle, and under it a column of soft tar straight down to the pocket —
@@ -6026,7 +6164,8 @@ controls line at the bottom leaves out the quick-bar keys.
 - Jumping to **another star system** requires a fitted **`jump_generator`** module — or a **wormhole**, if the
   system has one (§ Mysteries).
 - A star system you have **never entered** shows as **"Unknown system"** — its name is part of what you
-  discover. A fitted **`radar_array`** module decodes the beacon signals and reveals all system names.
+  discover. A fitted **`radar_array`** module decodes the beacon signals and reveals all system names. When a settler's
+  rumour names a system to you, your star map shows that name too; its worlds stay hidden until you go there.
 - **The hidden star map** (every new world): the whole galaxy is there from the start, but your star map shows only
   what you have **charted**. At first that is your home system and at least two stars near it. Systems that are not on
   your map cannot be jumped to yet. Your map grows by itself:
@@ -6549,11 +6688,12 @@ controls line at the bottom leaves out the quick-bar keys.
     foot nearby and nobody is fighting, at most every 10–20 minutes, sometimes VEGA asks it a question and it answers. Those
     lines are muted together with VEGA's hints (Settings). Another player's robot only talks to its owner. When your robot
     does not answer, a short message says why: it is knocked out, you are too far away, or it is not listening right now.
-  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, sword, knife, club,
+  - **Gear for your robot** (#3398/#3399, an idea of Justus): hold a **weapon** (a pistol, blaster, rifle, sword, knife, club,
     spear, fight gloves or the energy bow) or a **jetpack** in your hand, look at your robot and press **E** ("Give Laser pistol to Robo").
     It carries **one weapon and one jetpack**; giving a second weapon swaps it, and the old one comes back into your
     backpack. **No armour** — the robot doesn't wear any.
-    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before), it reaches
+    - With a **weapon** it fights with it: each shot does 60 % of the weapon's damage (never less than before; a weapon with a long pause, like a
+      rifle, counts for one second of it), it reaches
       as far as the weapon (4 to 20 blocks — with a sword, a knife or gloves it only hits what stands close) and its shots
       glow in the weapon's colour. You see the weapon in its hand. (The robot does not draw the **energy bow**: every shot
       of its counts as a full draw.)
@@ -6990,7 +7130,7 @@ adds no new ability and no new key. **Bionic** parts are grown from cells, **cyb
   station is watched by four Guardian robots and an Archive Guardian, who come back two minutes after you beat them. A long, dark **Guardian train** — a head and ten wagons, wide enough to walk three abreast — stands at one of the
   stations. **Inside the train:** step in and its guards wake up, one in every wagon and two Archive Guardians among
   them. Leave and come back later and they are all back at their posts. Beat the last one and the train **departs**.
-  **The chase:** you can only catch the running train with a **jetpack** (without one, VEGA tells you so). Walk up to
+  **The chase:** you can only catch the running train with a **jetpack** or the **rocket hang glider** (without one, VEGA tells you so). Walk up to
   it and press **E** (or fly into it) and you fly along beside its head — your jetpack is topped up the whole time, and
   you cannot fall behind. Four **laser cannons** on the roof shoot at you; the head is shielded until every cannon is
   down (the boss bar shows the shield). Then hit the head! At the end of the line the screen goes black for a moment
@@ -7438,10 +7578,13 @@ outer hull.
   soft edges the world gives it; **As in the world / Pixels only** switches to the plain view.
 - **My Tools.** Give your drill, pistol, blade, scanner or gadget (binoculars, camera, medkit …) **a look of your own**: a small coloured voxel model
   from fifteen colours, each of which can glow. Click a colour and paint. **Start from the standard tool** puts the tool you
-  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear) is a bit shorter
+  know onto the canvas, so you can simply recolour it; a tool bigger than the canvas (a sword, a spear, a rifle) is a bit shorter
   there. One undo takes it back. The look belongs to **you**, not to the tool — everyone sees
   it in your hand from the next time you enter a world, it changes nothing about what the tool does, and a
-  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking).
+  tool you hand over shows the new owner's look. Up to sixteen tools; *Back to the standard look* undoes it (after asking) —
+  for the other players too, from the next time you enter a world. A look can have up to 256 parts; the line under the
+  colours counts them. With more than that **Save** keeps nothing and says so: use larger areas of one colour. You hold the
+  tool at its grip whatever you paint, a drill you recoloured still turns its tip, and on a spacewalk you see your look too.
 
 All three work with a **gamepad**: the stick moves a cell cursor, **(A)** paints or adds, **(X)** erases,
 **(Y)** picks a colour, the **d-pad up / down** walks layers or frames, **RB** undoes, **Start** switches
@@ -7977,6 +8120,11 @@ confirmation is the brief HUD toast.
 | `/setweather clear\|clouds\|rain\|storm\|fog\|blizzard\|heatwave\|…` | Set the weather of the world you stand in (every weather key works; `cloudy` is accepted for `clouds`). It arrives at once and holds **everywhere on the planet for five minutes** at full strength, whatever the biome or the height; then the world's own weather takes over again. What falls still follows the world: `rain` is snow on a frozen world and a sandstorm on a dry desert |
 | `/giant colossus\|sandworm\|leviathan\|sky` | Summon this world's colossus, sandworm, leviathan or sky giant near you (a sandworm needs a sand sea, a leviathan a deep sea) — for testing |
 | `/sol` · `/system key` | Make **Sol** (our solar system) — or another hand-made star system by its key — join the galaxy at once, at its pinned spot past the rim; the star map shows it to everyone |
+| `/technician where` | Say where the small Grand Technician of this world is awake (see *Lost civilizations*) |
+| `/technician here` · `/technician move` | On foot, on any world: wake one right beside you, without an eye and without red fluid · bring the one that is awake to you |
+| `/technician speak` | Let it speak as if it had its Language Memory |
+| `/technician reset` | Let it sleep again: it is gone, somebody can wake one anew (the eye that was used does not come back), and you yourself have never met it |
+| `/technician refill` | Fill the red fluid in the giant dwelling's tank up again |
 | `/giant guardian` | Lay a **guardian giant that can wake** about 30 blocks in front of you (its feet toward you) on fairly flat, dry ground — a new one each time, for testing the boss fight; `/tp giant` takes you to the giants of this world |
 | `/spstower list` · `/spstower key [post\|nopost]` | List the guide-tower ruins of the game · lay that ruin in front of you, with or without its guard post (worlds of generation 47 and later); `/tp tower [n]` takes you to the towers of this world |
 | `/cruiser` · `/cruiser echo` | Call the escort cruiser (the space boss) into your current flight — it arrives about twelve seconds later · the story's cruiser that carries ECHO |

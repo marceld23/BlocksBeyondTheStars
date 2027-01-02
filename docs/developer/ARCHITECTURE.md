@@ -240,7 +240,31 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
   (`SuitEquipment`) with tests, and the step order inside `Move()` (pull-up, rope before wall climb,
   the glide-refusal latch, the fall-start reset, then jetpack and glider) is behaviour. A *new* ability with state of
   its own starts as a sibling class like `PlayerVehicleDrive` instead (#4319, guarded by the client class-state
-  ratchet; see [DEVELOPER.md](DEVELOPER.md) § "Starting a new client feature as its own class").
+  ratchet; see [DEVELOPER.md](DEVELOPER.md) § "Starting a new client feature as its own class"). The glider's state
+  (the wing, the fall's start height, the refusal latch) is such a class, `PlayerGlide`, and so are the boots that jump
+  (`PlayerGravBoots`, [GAME_FEEL.md](GAME_FEEL.md) §1.1); the steps stay in `Move()`. The rocket hang glider (#4919) is
+  `RocketFlight` beside them, with its rule in Client.Core (`RocketGlide`).
+- **Walking on where the ground has not arrived** (#4911) — `StandInGround` in Client.Core is the rule, `PlayerStandIn` its
+  client side, one instance for the walk, the frame behind a menu and the speeder. There is no barrier and no full stop, by
+  decision: one must be able to walk round a whole world.
+  - *Missing* means the chunk under the feet never had its collision (`GameBootstrap.GroundKnownAt`), not "is not ready this
+    moment"; a chunk being rebuilt keeps its old collision. A chunk whose blocks are here is read by its blocks.
+  - On the surface the floor is the natural land from the seed (`FarTerrainSource.StandHeight`, wrapped at the seam); below it,
+    or without a map of the land, the height is kept. The closed top of the chunk below a missing one is no ground.
+  - `Begin` opens the movement frame (it answers what `isGrounded` is for, and puts the body onto a chunk that has arrived),
+    `Limit` closes it, last before `CharacterController.Move`: it slows the walk and ends a fall exactly on the floor at any
+    frame rate. What it let through is `Share`: a glide takes it out of the body's real speed (`GlideMomentum`) before it looks
+    for a wall, or it would nearly stop low over missing ground. Water, ladders, walls, the rope's winch, flight, trains, zero-g and a deck or lift under the feet switch it off.
+  - **`PlayerStandIn.LandingIsReal`** is false for a touch-down on the stand-in floor and for the first one on real ground after
+    it. Everything a landing does to the player (fall damage, a bounce) asks it. While `Missing`, the
+    rescue from solid blocks does not fire and no place is remembered as safe ground.
+  - Off a bridge or a roof that may go on in the missing chunk, the body is let down to the land at 6 blocks/s and put back up
+    when the chunk shows that it does.
+  - The server is not told, and its rescue from solid rock (`TickVoidRescue`) must not take a carried body for a sealed-in one.
+    `GroundArrival` (one per session) holds it back at a place the client itself reported while a chunk round the body was not
+    sent or went out less than 10 s ago ("sent" is not "has its collision"), and for a body that still walks through the rock
+    after that — for 30 s at most. A body that stands still is freed after 30 s whatever the chunks say; one the server put
+    there (a respawn, a beam) and one that falls (`IsFalling`, more than 8 blocks/s) at once.
 - **The per-frame `Update` methods** (#4297) of `PlayerController`, `SpaceView` (`UpdateCruise` at the helm),
   `CreatureView` and `AppShell` read top to bottom as a list of named private steps in the same file — same order,
   same early returns, no new components. A step that may end the frame returns `bool` (true = the frame ends) or a
@@ -275,7 +299,8 @@ the `Client.Core` assembly, see [CLIENT_TESTING.md](CLIENT_TESTING.md)):
     upload budget grows with the frame time (3 ms at 60 fps, 5 ms at 30 fps, at most 8 ms). Behind the
     loading veil (`WorldReady` false) nobody sees a frame, so more builds are in flight (up to twelve) and
     the budgets are wide (10 ms of uploads) — the veil lifts when the view around the player is meshed.
-  - *Collider cooks* (`Physics.BakeMesh`) run on the thread pool, and only for chunks within collider range.
+  - *Collider cooks* (`Physics.BakeMesh`) run on the thread pool, and only for chunks within collider range. A rebuild with the
+    same collision geometry lets the running cook go on (`ColliderHandover` in Client.Core, #4911).
   - *Far terrain*: one to three sampling threads by the machine (`FarPatchWorkers`, #4048), each with a
     generator of its own; the mesh of a sampled patch is built on the main thread within a frame budget.
   - *Planet map bakes* and the hull silhouettes of other ships run as tasks.

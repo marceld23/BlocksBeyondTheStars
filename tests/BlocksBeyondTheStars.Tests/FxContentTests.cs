@@ -45,6 +45,8 @@ public sealed class FxContentTests
         // Spot checks against the overhaul's look sheet.
         Assert.Equal(FxStyles.Rail, Content.GetItem("gauss_pistol")!.Tool!.Fx!.Style);
         Assert.Equal(0.12f, Content.GetItem("gauss_pistol")!.Tool!.Fx!.Charge, 3);
+        Assert.Equal(FxStyles.Rail, Content.GetItem("gauss_rifle")!.Tool!.Fx!.Style); // #4920: a little longer charged than the pistol
+        Assert.Equal(0.18f, Content.GetItem("gauss_rifle")!.Tool!.Fx!.Charge, 3);
         Assert.Equal(45f, Content.GetItem("scrap_pistol")!.Tool!.Fx!.Speed);
         Assert.Equal(FxStyles.HealPulse, Content.GetItem("field_medkit")!.Tool!.Fx!.Style);
         Assert.Equal(FxStyles.DrillCrystal, Content.GetItem("diamond_drill")!.Tool!.Fx!.Style);

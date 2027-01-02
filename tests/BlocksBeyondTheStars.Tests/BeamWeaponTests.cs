@@ -89,7 +89,7 @@ public sealed class BeamWeaponTests : IDisposable
     // ---------------- Data ----------------
 
     [Fact]
-    public void OnlyTheGuardianLaser_HasABeam_AndItsValuesArePinned()
+    public void OnlyTheGuardianGuns_HaveABeam_AndItsValuesArePinned()
     {
         var tool = LaserTool;
         Assert.True(BeamWeaponRules.IsBeamWeapon(tool));
@@ -98,7 +98,12 @@ public sealed class BeamWeaponTests : IDisposable
         Assert.Equal(13.75f, BeamWeaponRules.DamagePerTick(tool), 3);
         Assert.Equal(2.25f, BeamWeaponRules.EnergyPerTick(tool), 3);
 
-        var others = Content.Value.Items.Values.Where(i => i.Key != Laser && BeamWeaponRules.IsBeamWeapon(i.Tool)).Select(i => i.Key);
+        // #4920: the rifle's beam reaches farther, is gentler and takes less energy.
+        var rifle = Content.Value.GetItem("guardian_rifle")!.Tool!;
+        Assert.Equal((40f, 6f, 32f, 0.25f), (rifle.BeamDamagePerSecond, rifle.BeamEnergyPerSecond, rifle.BeamRange, rifle.BeamTick));
+        Assert.True(rifle.BeamRange < rifle.Range);
+
+        var others = Content.Value.Items.Values.Where(i => i.Key is not (Laser or "guardian_rifle") && BeamWeaponRules.IsBeamWeapon(i.Tool)).Select(i => i.Key);
         Assert.Empty(others);
     }
 

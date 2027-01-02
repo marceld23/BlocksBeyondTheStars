@@ -464,7 +464,15 @@ public sealed partial class GameServer
             // Sealed inside blocks at runtime — terrain stamped over someone, or a spawn that landed in rock.
             // Lift them straight up out of the column; only a column with no gap at all resorts to the pad,
             // because a full teleport across the map for what may be a moment of clipping would be worse.
-            if (IsEntombed(p.Position))
+            // #4911: not one who walks on over ground their client has not got yet — see GroundArrival, which has to hear of
+            // every look. One who falls is not walking on anything: a stand-in floor lets a body down at 6 blocks/s at most.
+            bool sealedIn = IsEntombed(p.Position);
+            if (s.Streaming.Ground.HoldsRescue(p.Position, sealedIn, s.Streaming.SentChunks, _world.Circumference, _uptime) && !IsFalling(s))
+            {
+                continue;
+            }
+
+            if (sealedIn)
             {
                 // #1708: never send a second rescue while OUR OWN last one is still in flight. A RespawnNotice
                 // is a hard snap on the client: it re-arms the settle freeze (_settling, _settleTimer = 0),

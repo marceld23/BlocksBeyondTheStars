@@ -592,7 +592,7 @@ namespace BlocksBeyondTheStars.Client
             var actions = new List<JournalAction>();
             if (mission.State == StoryChapterStates.Active && mission.Skippable)
             {
-                actions.Add(new JournalAction("ui.journal.skip_mission", StoryPackActions.SkipChapter, mission.Id));
+                actions.Add(new JournalAction(SkipMissionKey, StoryPackActions.SkipChapter, mission.Id));
             }
 
             if (mission.Steps.FirstOrDefault(st => st.State == StoryChapterStates.Active && !string.IsNullOrEmpty(st.HintKey)) is { } step)
@@ -602,6 +602,14 @@ namespace BlocksBeyondTheStars.Client
 
             return actions;
         }
+
+        /// <summary>The label of the button that skips a whole story mission.</summary>
+        public const string SkipMissionKey = "ui.journal.skip_mission";
+
+        /// <summary>#4909: what skipping costs, asked before a mission is skipped — the key of the question, or empty for any other
+        /// button. Only a mission whose skip has a price later on has such a text; the caller asks when the text exists.</summary>
+        public static string SkipCostKey(JournalAction action)
+            => action.LabelKey == SkipMissionKey ? "ui.journal.skip_cost." + action.ChapterId : string.Empty;
 
         internal static string Format(string template, params object[] args)
         {
@@ -685,9 +693,17 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>The space waypoint a VEGA line suggests (<see cref="ShipAiLine.SpaceWaypointId"/>, the dock lesson's station)
-        /// — taken only when the player has none of their own (neither a target nor a free point).</summary>
-        public static string? WaypointToAdopt(string? currentId, bool hasFreePoint, string? suggested)
-            => !string.IsNullOrEmpty(suggested) && string.IsNullOrEmpty(currentId) && !hasFreePoint ? suggested : null;
+        /// — taken only when the player has none of their own (neither a target nor a free point). The body the flight started at
+        /// or jumped to (<paramref name="launchBody"/>) has no id of its own in the flight: it becomes <paramref name="homeId"/>.
+        /// #4907: a line VEGA says out loud (<paramref name="spoken"/>: "I've set the wreck as your flight target") also replaces
+        /// a target that came from her (<paramref name="vegaId"/>), such as the story goal's world; a silent chip update never does.</summary>
+        public static string? WaypointToAdopt(string? currentId, bool hasFreePoint, string? suggested, string? launchBody = null,
+            string? homeId = null, string? vegaId = null, bool spoken = false)
+        {
+            bool taken = !string.IsNullOrEmpty(currentId) && !(spoken && currentId == vegaId);
+            return string.IsNullOrEmpty(suggested) || taken || hasFreePoint ? null
+                : homeId is not null && suggested == launchBody ? homeId : suggested;
+        }
     }
 
     /// <summary>The Character tab's "Tutorial &amp; courses: on / off" switch (#2471, synthesis §5.8 "Einstellungen"; named so since

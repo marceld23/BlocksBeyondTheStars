@@ -127,7 +127,7 @@ namespace BlocksBeyondTheStars.Client
             bool isDestination = Game.SpaceWaypointId == body.Id;
             var btn = UiKit.AddButton(_detail, 8, y, 330, 44, L(isDestination ? "ui.map.destination_clear" : "ui.map.destination_set"), () =>
             {
-                Game.SpaceWaypointId = isDestination ? null : body.Id;
+                Game.OwnSpaceWaypoint(isDestination ? null : body.Id);
                 Game.SpaceWaypointPos = null;
                 RebuildDetail();
             });

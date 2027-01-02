@@ -29,7 +29,7 @@ namespace BlocksBeyondTheStars.GameServer;
 public sealed partial class GameServer
 {
     private const string ShipId = "default";
-    private const float MaxReach = 8f;
+    private const float MaxReach = MiningRules.NormalReach;
     internal const int HotbarSlots = 9;
     private const int MaxPlayerNameLength = Protocol.MaxPlayerNameLength; // client-supplied names are capped to this on join (the client fields cap at the same, #1368)
 
@@ -513,7 +513,11 @@ public sealed partial class GameServer
     /// so the line always says what was compiled and how long it took.</summary>
     private void FinishFormatterWarmUp(FormatterWarmUp warmUp)
     {
-        warmUp.Thread?.Join();
+        if (warmUp.Thread is { } thread)
+        {
+            AwaitedThread.Join(thread);
+        }
+
         string how = warmUp.Thread is null ? "inline" : "in parallel with the world build";
         _log.Info($"NetCodec warm-up: {warmUp.Count} message formatters compiled ({warmUp.ElapsedMs:F0} ms, {how}).");
     }
@@ -1938,13 +1942,14 @@ public sealed partial class GameServer
             // world (Toxica-Maxima's plants are the shelters its corrosive air and acid storms leave you).
             bool factoryAir = !p.InEva && InFactoryAir(p.Position);
             bool cityAir = !p.InEva && InSkyCityAir(p.Position); // #2112: a sky city's breathable pocket
+            bool aquarisAir = !p.InEva && _aquarisSystem.BreathesNear(p); // #4924: round the woken Grand Technician
             // Oxygen switched off by the mode (Sandbox, #2712) holds everywhere — on a spacewalk too: it used to sit inside
             // the EVA guard, so a Sandbox spacewalk drained the tank and suffocated the player.
-            bool lifeSupport = (!p.InEva && (p.AboardShip || insideShip || atBase || stationAir || factoryAir || cityAir))
+            bool lifeSupport = (!p.InEva && (p.AboardShip || insideShip || atBase || stationAir || factoryAir || cityAir || aquarisAir))
                 || !Rules.OxygenEnabledFor(p.ModeOverride);
             // Which source keeps this player breathing — sent to the client so the HUD can name it
             // (0 none, 1 ship cabin/aboard, 2 station, 3 base zone or sealed room, 4 factory hall, 5 sky city; 6, the DISTRU
-            // suit's filter, is set below — GameServerDistruSuit.cs). Base ranks
+            // suit's filter, is set below — GameServerDistruSuit.cs; 7 and 8 the woken Grand Technician's bubble, #4924). Base ranks
             // after the ship and the station so the label only claims the base when nothing closer already covers you.
             // A spacewalk names none: the suit keeps the bond to the ship (AboardShip), not its cabin air.
             p.LifeSupportSource = (byte)(!lifeSupport || p.InEva ? 0
@@ -1952,10 +1957,11 @@ public sealed partial class GameServer
                 : stationAir ? 2
                 : atBase ? 3
                 : factoryAir ? 4
-                : cityAir ? 5 : 0);
+                : cityAir ? 5
+                : aquarisAir ? AquarisSystem.AirSourceFor(p) : 0);
             // #2542/#2654: walking out of base air into a room that leaks names the opening.
             TrackBaseAirPresence(session, playerCell, atBase,
-                otherLifeSupport: p.AboardShip || insideShip || stationAir || factoryAir || cityAir);
+                otherLifeSupport: p.AboardShip || insideShip || stationAir || factoryAir || cityAir || aquarisAir);
             // Submerged underwater the suit runs on its own air, even on a breathable world — diving spends
             // the oxygen tank just like a toxic/airless atmosphere does (the extractor can't pull from water).
             // Life support overrides this (ship cabin, station, base zone): an underwater base is a dome.
@@ -2011,7 +2017,7 @@ public sealed partial class GameServer
             else if (!(submerged && BreathesInRessaw(p))) // #3337: in Ressaw the full diving suit holds the tank
             {
                 // Outside without breathable air (toxic / airless) or submerged underwater: drain the tank.
-                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * BodyUpgrades.OxygenDrainFactor(p.Effects, BodyOf(p)); // #2202, #4533: the hyper lung
+                float drain = (float)(dt * Rules.OxygenDrainPerSecond) * BodyUpgrades.OxygenDrainFactor(p.Effects, BodyOf(p), SuitAirUse(p, submerged)); // #2202, #4533: the hyper lung, #4930: the Aquaris armour
                 if (!submerged && !p.InEva && !p.AboveAtmosphere && _oxygenExtractability > 0 && Wears(p, "oxygen_extractor"))
                 {
                     // The suit extracts some oxygen from a toxic atmosphere — reduces (never refills)
@@ -3256,6 +3262,7 @@ public sealed partial class GameServer
             SendEncoded(session.ConnectionId, payload, DeliveryMode.ReliableOrderedBulk); // #1534: the world-stream channel
         }
         session.Streaming.SentChunks.Add(coord);
+        session.Streaming.Ground.Sent(coord, _uptime);
         if (!session.Flight.Airborne) // #4791: what is only flown over is not walked — MarkWalkedAround at the touchdown
         {
             MarkExploredCell(session, coord); // #1113: the planet map remembers this across sessions
@@ -4762,6 +4769,7 @@ public sealed partial class GameServer
 
             var before = session.State.Position;
             session.State.Position = reported;
+            session.Streaming.Ground.Reported(reported);
             session.State.Yaw = move.Yaw;
             session.State.Pitch = move.Pitch;
             session.State.Climbing = move.Climbing; // #2193: pose only — the climb itself is on-foot movement, the client's
@@ -4887,7 +4895,8 @@ public sealed partial class GameServer
         // #3199: the reach next — pure arithmetic, while the block read below loads or generates the target chunk on the
         // tick thread. X and Z are free, so a far target used to cost a chunk per intent (a far air cell even a ghost-block
         // heal) before it was refused. Every path below asked for this same reach already: the doors, the fire and the torch.
-        if (!WithinReach(session.State, pos))
+        // #4928: a tool with a longer reach mines farther; the doors and the torch below keep the normal one.
+        if (!WithinReach(session.State, pos, MiningRules.MineReach(ActiveTool(session.State))))
         {
             Reject(session, "mine", "@out_of_reach");
             return;
@@ -4942,7 +4951,7 @@ public sealed partial class GameServer
         // Hitting a flame stamps it out (#790), and swinging a torch at something flammable sets it alight
         // (#786). Both come BEFORE the protection and mineability checks: fire is not a mineable block, and a
         // torch must be able to light plants it could never mine. Ignition runs its own protection chain.
-        if (TryStampOutFire(session, pos, current.Value) || TryTorchIgnite(session, pos, current.Value))
+        if (TryStampOutFire(pos, current.Value) || TryTorchIgnite(session, pos, current.Value))
         {
             return;
         }
@@ -6094,7 +6103,7 @@ public sealed partial class GameServer
 
     // ---------------- Helpers ----------------
 
-    private bool WithinReach(PlayerState player, Vector3i block)
+    private bool WithinReach(PlayerState player, Vector3i block, float reach = MaxReach)
     {
         // The client aims an 8 m ray FROM THE CAMERA at a block FACE, while this check used to measure the
         // BODY position to the block CENTRE off a move stream that only updates at 10 Hz (unreliable) — three
@@ -6117,7 +6126,7 @@ public sealed partial class GameServer
         dz = System.Math.Max(0.0, dz - 0.5);
 
         const double slack = 1.0; // covers the 10 Hz move-stream trailing the true position while walking
-        double max = MaxReach + slack;
+        double max = reach + slack;
         return dx * dx + dy * dy + dz * dz <= max * max;
     }
 
@@ -6336,6 +6345,7 @@ public sealed partial class GameServer
             FlushFloatingSalvage();        // #2748: floating space salvage, atomic with the cargo saved above
             FlushDerivedStations();        // #3613: the giant wrecks' coalesced changes — never lost on a clean stop
             FlushMarketLedger(force: true); // #4230: the shared market's stock and purses, atomic with the wallets above
+            NoteMinedRocks();              // #4922: the asteroid fields, atomic with the ore saved above
             _repo.SaveMetadata(_meta);
         });
     }
@@ -6736,6 +6746,7 @@ public sealed partial class GameServer
             Players = players,
             LandedBodyIds = landed.ToArray(),
             KnownSystemIds = known.ToArray(),
+            NamedSystemIds = NamedSystemIdsFor(session, systems), // #4926: a rumour told the name
             MyStationBodyIds = MyStationBodyIds(session.State.PlayerId), // bodies the player has a station orbiting
             MyBases = MyBaseList(session.State.PlayerId, session.Locale),                // bodies the player has founded a base on
             Wormholes = WormholesFor(session, hereBody?.SystemId),           // #2242: the rifts they can see, and where the known ones lead
@@ -6838,7 +6849,7 @@ public sealed partial class GameServer
         OnAchievementVisitSystem(session); // "System Hopper" / "Starfarer" (#1102)
         if (session.State.KnownSystems.Count > 1)
         {
-            RecordStoryMilestone(); // a new star system mapped → story milestone (P3)
+            RecordStoryMilestone(session); // a new star system mapped → story milestone (P3)
             RaiseGameEvent(session, GameEventKeys.VisitSystem, systemId); // #2465: never the spawn system
         }
 
@@ -6870,6 +6881,7 @@ public sealed partial class GameServer
             Circumference = WorldCircumferenceOf(b), // #2691: the client sizes every view of this body from THIS value
             VisibleDiameter = b.Fixed?.VisibleDiameter ?? 0f, // #3970: a fixed drawn size (Sol's giants), else 0 = from Circumference
             Landscape = (int)LandscapeOfBody(b), // #4556: the map names it before landing
+            InAsteroidField = IsFieldAsteroid(b), // #4922
             RingSeed = b.RingSeed, // #596: 0 = no rings; the client renders the ring system from this
             PadsTotal = total,
             PadsFree = total > 0 ? FreePadCount(b.Id, total, receiver.State.PlayerId) : 0,
@@ -6935,6 +6947,7 @@ public sealed partial class GameServer
             FriendlyVisitors = r.FriendlyVisitors ? "On" : "Off", // #2602 (empty = a server without the rule)
             Incidents = r.Incidents.ToString(), // #4152: "Off" / "Rare" / "Normal" (empty = a server without the rule)
             NightSkip = r.NightSkip.ToString(), // #4848 (empty = a server without the rule)
+            AsteroidFields = _meta.Description.AsteroidFields.ToString(), // #4922 (empty = a server without the fields)
             TutorialPolicy = r.TutorialPolicy.ToString(), // #2466
             Festivals = r.Festivals ? "On" : "Off", // #3001 (empty = a server without festivals)
             FestivalPick = r.FestivalPick ?? string.Empty,
@@ -7044,6 +7057,7 @@ public sealed partial class GameServer
 
         ApplyIncidentRuleIntent(intent.Incidents); // #4152: "Off"/"Rare"/"Normal" — live: the next due roll reads it
         ApplyNightSkipRule(intent.NightSkip); // #4848: how many must lie down to skip the night
+        ApplyAsteroidFieldRule(intent.AsteroidFields); // #4922: how many rocks a field has, from the next flight on
         ApplyFestivalRuleIntent(intent); // #3001: the festivals switch and the manual pick
 
         bool tutorialPolicyChanged = false;

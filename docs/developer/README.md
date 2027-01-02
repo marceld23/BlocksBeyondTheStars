@@ -149,6 +149,8 @@ refreshed 2026-10-23.
   the never-stuck rule — the new-world defaults and where each hook sits.
 - [WORMHOLES.md](WORMHOLES.md) — wormholes (#2242): seed-pure pair placement beyond the outer orbit, the story-system
   lock, the world option, the transit gates and pose, the scanner reading, and the rift shader and transit effect.
+- [ASTEROID_FIELDS.md](ASTEROID_FIELDS.md) — mining rocks in space (#4921: hull, loot, crater, range) and the asteroid field
+  every rolled system has (#4922: placement, recipes, what is saved, what travels, near and far view, measured costs)
 - [DEBRIS_FIELDS.md](DEBRIS_FIELDS.md) — debris fields (#2351): seed-pure placement after the generator, the field in
   flight (marker, fragments, capsules), the once-per-galaxy salvage ledger shared with the space wreck, the shield taps,
   combat debris, raiders with real hulls, and the `data/space_salvage.json` data file. The hostiles' stats (drones, UFOs,

@@ -64,6 +64,9 @@ namespace BlocksBeyondTheStars.Client
         /// a single "hyperjump here" entry).</summary>
         public bool KnowsSystem(string systemId) => _knowledge.KnowsSystem(systemId);
 
+        /// <summary>True if THIS player may read the system's name: entered, or named to them by a rumour (#4926).</summary>
+        public bool KnowsSystemName(string systemId) => _knowledge.KnowsSystemName(systemId);
+
         /// <summary>True if THIS player has a commissioned space station orbiting the given host body.</summary>
         public bool HasMyStation(string bodyId) => _knowledge.HasMyStation(bodyId);
 

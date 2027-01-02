@@ -201,7 +201,7 @@ public sealed partial class GameServer
             RaiseGameEvent(owner, GameEventKeys.StationCommissioned, s.Id); // #2465: the owner's, like the achievement
         }
 
-        RecordStoryMilestone("station:first"); // the first station of the save advances the arc (#1105)
+        RecordStoryMilestone("station:first", owner); // the first station of the save advances the arc (#1105)
         _log.Info($"Player station '{s.Name}' ({s.Id}) commissioned with {s.Cells.Count} blocks.");
     }
 

@@ -42,8 +42,10 @@ public static class ToolLook
 
     public const int VoxelCount = SizeX * SizeY * SizeZ;
 
-    /// <summary>Most boxes a look may need after merging — the cap every held model has.</summary>
-    public const int MaxParts = HeldModelPart.MaxParts;
+    /// <summary>Most boxes a look may need after merging (#4912). Eight times what an official model may have
+    /// (<see cref="HeldModelPart.MaxParts"/>): a painted tool of many colours falls apart into small boxes, and with 32 the
+    /// budget was gone after the first stripes. A game from before this number drops such a look and shows the standard tool.</summary>
+    public const int MaxParts = 256;
 
     /// <summary>Looks one player may have.</summary>
     public const int MaxLooksPerPlayer = 16;
@@ -64,7 +66,7 @@ public static class ToolLook
     public static int IndexOf(int x, int y, int z) => (((y * SizeZ) + z) * SizeX) + x;
 
     /// <summary>A payload the game can draw: the exact length, lowercase hex, a glow mask, at least one voxel,
-    /// and no more boxes than a held model may have. Empty is NOT valid here — an empty string means "no look"
+    /// and no more boxes than <see cref="MaxParts"/>. Empty is NOT valid here — an empty string means "no look"
     /// and is handled by the caller.</summary>
     public static bool IsValid(string? model)
     {

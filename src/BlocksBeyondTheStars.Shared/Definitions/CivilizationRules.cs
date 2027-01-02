@@ -128,6 +128,9 @@ public static class CivilizationRules
     /// <summary>The discovery ledger key of a civilization (one per player).</summary>
     public static string DiscoveryKey(string civilization) => RecordKind(civilization);
 
+    /// <summary>The discovery ledger key of a later Codex page (#4925): <c>civ:&lt;civilization&gt;:&lt;page&gt;</c>.</summary>
+    public static string DiscoveryKey(string civilization, string page) => RecordKind(civilization) + ":" + page;
+
     /// <summary>Whether <paramref name="value"/> is one of <paramref name="words"/> (case-insensitive).</summary>
     public static bool IsOneOf(string? value, string[] words)
     {

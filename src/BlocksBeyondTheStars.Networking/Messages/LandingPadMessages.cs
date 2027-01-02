@@ -117,8 +117,8 @@ public sealed class LandingPadList
     public NetLandingSite[] Sites { get; set; } = System.Array.Empty<NetLandingSite>();
 
     /// <summary>#4727: the signals of the body's unread net fragments, for a player whose story asks for them — on the chooser's
-    /// answer only, information only. A world that is not loaded sends its surface ones, without a height. Additive: an older
-    /// server sends none.</summary>
+    /// answer only, information only. A world that is not loaded sends its surface ones, without a height. #4926: after them the
+    /// great ruins a rumour led the player to. Additive: an older server sends none.</summary>
     public NetPoi[] Signals { get; set; } = System.Array.Empty<NetPoi>();
 }
 

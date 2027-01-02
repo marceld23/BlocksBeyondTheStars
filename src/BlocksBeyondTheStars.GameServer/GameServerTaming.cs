@@ -248,7 +248,7 @@ public sealed partial class GameServer
             _tameAttempts.Remove(p.PlayerId);
             var bonded = BondSreekmakra(session, creature, beside: creature.Position);
             OnAchievementTame(session);
-            RecordStoryMilestone("tame:first"); // (its tame:any game event is raised by BondSreekmakra)
+            RecordStoryMilestone("tame:first", session); // (its tame:any game event is raised by BondSreekmakra)
             SendPlayerState(session);
             Send(session, new TameResult
             {
@@ -295,7 +295,7 @@ public sealed partial class GameServer
         SpawnCompanionEntity(p.PlayerId, tc, creature.Position);
         _tameAttempts.Remove(p.PlayerId);
         OnAchievementTame(session);          // "Beast Friend" / "Tamer" (#1102)
-        RecordStoryMilestone("tame:first");  // the first companion of the save advances the arc (#1105)
+        RecordStoryMilestone("tame:first", session); // the first companion of the save advances the arc (#1105)
         RaiseGameEvent(session, GameEventKeys.TameAny, tc.SpeciesId); // #2465
         _repo.SavePlayer(p);
 
@@ -827,7 +827,7 @@ public sealed partial class GameServer
             return;
         }
 
-        if (RobotJetpackStep(c, sp, owner.State.Position, moveDt))
+        if (RobotJetpackStep(c, sp, owner.State, moveDt))
         {
             return; // #3399: a robot with a jetpack flies up to an owner above it (GameServerRobotGear.cs)
         }

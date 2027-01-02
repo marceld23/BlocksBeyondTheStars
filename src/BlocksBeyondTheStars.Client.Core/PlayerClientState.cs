@@ -458,7 +458,35 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#3339: true while a lamp the lamp key switches is worn (<see cref="SuitEquipment.IsLamp"/>); without
         /// content only the suit lamp counts.</summary>
-        public bool WearsLamp(GameContent? content)
+        public bool WearsLamp(GameContent? content) => WearsLamp(content, beamOnly: false);
+
+        /// <summary>#4928: what shines on the player with the lamp key <paramref name="on"/> (<see cref="SuitEquipment.ShineOf"/>,
+        /// the server's rule).</summary>
+        public LampShine LampShine(GameContent? content, bool on)
+            => SuitEquipment.ShineOf(on, WearsLightStones(content), WearsBeamLamp(content));
+
+        /// <summary>#4928: true while light stones are worn.</summary>
+        public bool WearsLightStones(GameContent? content)
+        {
+            if (content != null)
+            {
+                foreach (var s in Equipment)
+                {
+                    if (s != null && s.Count > 0 && content.GetItem(s.Item) is { LightStones: true })
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>#4928: true while a worn lamp throws a beam (<see cref="SuitEquipment.IsBeamLamp"/>): every lamp but the
+        /// light stones.</summary>
+        public bool WearsBeamLamp(GameContent? content) => WearsLamp(content, beamOnly: true);
+
+        private bool WearsLamp(GameContent? content, bool beamOnly)
         {
             if (content == null)
             {
@@ -467,13 +495,60 @@ namespace BlocksBeyondTheStars.Client
 
             foreach (var s in Equipment)
             {
-                if (s != null && s.Count > 0 && SuitEquipment.IsLamp(content.GetItem(s.Item)))
+                if (s != null && s.Count > 0 && content.GetItem(s.Item) is { } def
+                    && (beamOnly ? SuitEquipment.IsBeamLamp(def) : SuitEquipment.IsLamp(def)))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private object? _aquarisAskedOf; // the equipment the answer below was worked out for
+        private bool _wearsAquarisSuit;
+
+        /// <summary>#4930: true while the full Aquaris armour is worn (<see cref="SuitEquipment.AquarisSuitComplete"/>, the
+        /// question the server asks). Worked out once per change of the worn gear, because a swimmer asks every frame.</summary>
+        public bool WearsAquarisSuit(GameContent? content)
+        {
+            if (content == null)
+            {
+                return false;
+            }
+
+            if (!ReferenceEquals(_aquarisAskedOf, Equipment))
+            {
+                _aquarisAskedOf = Equipment;
+                _wearsAquarisSuit = SuitEquipment.AquarisSuitComplete(content.Items.Values, Wears);
+            }
+
+            return _wearsAquarisSuit;
+        }
+
+        /// <summary>#4917: true while a worn piece has a rocket (<see cref="SuitEquipment.WearsThrust"/>); without content only
+        /// the jetpack counts.</summary>
+        public bool WearsThrust(GameContent? content)
+            => content == null ? Wears("jetpack") : WornGearOf(content).Thrust;
+
+        /// <summary>#4917: true while a worn piece has a wing (<see cref="SuitEquipment.WearsWing"/>); without content only the
+        /// glider counts.</summary>
+        public bool WearsWing(GameContent? content)
+            => content == null ? Wears("glider") : WornGearOf(content).Wing;
+
+        private (object? Gear, GameContent? Content) _wornAskedOf; // what the answer below was worked out for
+        private (bool Thrust, bool Wing) _wornGear;
+
+        /// <summary>Both answers, worked out once per change of the worn gear: every player in the air asks in every frame.</summary>
+        private (bool Thrust, bool Wing) WornGearOf(GameContent content)
+        {
+            if (!ReferenceEquals(_wornAskedOf.Gear, Equipment) || !ReferenceEquals(_wornAskedOf.Content, content))
+            {
+                _wornAskedOf = (Equipment, content);
+                _wornGear = (SuitEquipment.WearsThrust(WornKeys(), content.GetItem), SuitEquipment.WearsWing(WornKeys(), content.GetItem));
+            }
+
+            return _wornGear;
         }
 
         /// <summary>The item keys of the worn gear — what the lab changed on a piece rides in its key (#2206).</summary>

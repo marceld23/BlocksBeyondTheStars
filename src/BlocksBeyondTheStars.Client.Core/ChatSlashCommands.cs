@@ -132,6 +132,7 @@ namespace BlocksBeyondTheStars.Client
             "ui.admin.help_landmark", // #3496: /landmark list, /landmark key, /tp landmark
             "ui.admin.help_giantwreck", // #3611: /giantwreck list, /giantwreck key, /tp giantwreck
             "ui.admin.help_spstower", // #3893: /spstower list, /spstower key, /tp tower
+            "ui.admin.help_technician", // #4924: /technician where, here, move, speak, reset, refill
             "ui.admin.help_sol", // #3970: /sol, /system key
             "ui.admin.help_guardian_giant", // #3676: /giant guardian, /tp giant
             "ui.admin.help_cruiser", // #3900: /cruiser, /cruiser echo

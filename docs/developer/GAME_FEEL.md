@@ -33,6 +33,33 @@ Two rules hold everywhere:
 `JumpAssist`, `WalkInertia` and `StepSmoothing` are reset by `PlayerController.SnapTo` (a teleport, a respawn).
 The jump impulse now starts in one place, `BeginJump`.
 
+### 1.1 Jump height, landings and the grav boots (#4918)
+
+`Shared/World/GravBootRules.cs` has the heights, `Client.Core/Feel/GravBootState.cs` knows what the body is doing (fall, own jump,
+bounce; where it started, how high it got), `PlayerGravBoots.cs` is the client side: the worn gear, sounds, dust, ring. The state
+runs for everybody, because the first rule is everybody's. The numbers of the boots are in `data/items.json` (`gravBoots`).
+
+- **A landing at most 1 block below the take-off of an own jump or a bounce is flat and never reported as a fall**, at any speed and
+  in any gear. Spring boots landed a little too fast for an asteroid's weak pull and cost health with every jump. A fall without a
+  jump, an edge, a giant's push, a jetpack or a wing count as before. In a wreck's 0.2 g (#4903) it changes nothing: even a
+  12-block jump lands under the 14 blocks/s that are safe there.
+- **Full jump** = the larger of 1.6 × the plain jump and the plain jump + 2 / g (at most 8 blocks). The plain jump has the bio lab's
+  preparation in it. Everything together is capped at **12 blocks** (`HighestJump`), for every gear. Letting go of Jump cuts the
+  rise to the plain jump's (`Cut`, after 1/8 s at the earliest).
+- **Bounce**: from 4 blocks of depth, or after a bounce; 40 % of the way fallen, at most 9 / g and at most 10 blocks; below 1 block the
+  boots stand. The way fallen is checked against the landing speed, so a braked fall bounces only as its speed says. Only in the
+  landing frame, only where `MayBounceHere` (no water, train, giant or stand-in floor). Jump held: the larger of jump and bounce.
+  Crouch/down held, or the setting off: none. An open wing, a jetpack, a flight of the rocket hang glider (#4919), the re-entry brake (`Air(carried: true, …)`) and everything
+  that holds the body (`Step(held: true)`) end a chain.
+- **Fall protection**: several pieces together stop at 75 % as before; one piece that alone gives more (the boots' 95 %) sets the
+  limit itself (`SuitEquipment.FallProtection`).
+- **Per preset**: the ring from Low up, the dust everywhere (`FxKit.Density` thins it). A soft landing shakes a quarter as much
+  and does not buzz the pad.
+- **Behind a menu** the way down goes on and nothing bounces. A ladder and creative flight hold the body there (`ApplyGravityOnly`).
+
+Tests: `GravBootRulesTests`, `GravBootsServerTests`, client `GravBootStateTests` (a simulated body at 6–144 fps, and the plain way
+compared bit for bit with the one before) and `GravBootWiringTests`.
+
 ## 2. The ship at the helm
 
 `Feel/FlightFeel.cs` + `SpaceView.Feel.cs`. "Arcade", not Newton:

@@ -299,6 +299,11 @@ namespace BlocksBeyondTheStars.Client
         public bool KnowsSystem(string systemId)
             => StarMap?.KnownSystemIds != null && Array.IndexOf(StarMap.KnownSystemIds, systemId) >= 0;
 
+        /// <summary>True if THIS player may read the system's name: they entered it, or a rumour named it to them (#4926). Its
+        /// bodies show only once they entered it (<see cref="KnowsSystem"/>).</summary>
+        public bool KnowsSystemName(string systemId)
+            => KnowsSystem(systemId) || (StarMap?.NamedSystemIds != null && Array.IndexOf(StarMap.NamedSystemIds, systemId) >= 0);
+
         /// <summary>True if THIS player has a commissioned space station orbiting the given host body.</summary>
         public bool HasMyStation(string bodyId)
             => StarMap?.MyStationBodyIds != null && Array.IndexOf(StarMap.MyStationBodyIds, bodyId) >= 0;

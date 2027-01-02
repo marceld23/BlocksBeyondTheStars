@@ -55,6 +55,11 @@ public sealed partial class GameServer : INextGoalHost
                 continue;
             }
 
+            if (!open && IsRepeatedLead(session, chip) && _nextGoalSystem.HeldJobFor(session) is { } job)
+            {
+                yield return GoalChip(job, tutorialActive); // #4910: what the player has taken on comes before "another job?"
+            }
+
             open = true;
             yield return chip;
         }
@@ -75,6 +80,11 @@ public sealed partial class GameServer : INextGoalHost
         }
     }
 
+    /// <summary>#4910: whether a chip is the story's goal that was done before and only comes again because nothing else is open.</summary>
+    private bool IsRepeatedLead(PlayerSession s, VegaChip chip)
+        => chip.PackId.Length > 0 && chip.PackId == _story?.Id && LeadsActive && LeadsFor(s).Current is { Repeated: true } lead
+           && (chip.Key, chip.Arg) == (lead.ObjKey, lead.ChipArg);
+
     private static VegaChip GoalChip(NextGoal goal, bool tutorialActive)
         => new(goal.Key, goal.Arg, goal.Progress, goal.Target,
             goal.Rank == NextGoalRank.Training ? ObjectiveSources.Tutorial : ObjectiveSources.Goal, tutorialActive);
@@ -86,15 +96,21 @@ public sealed partial class GameServer : INextGoalHost
             ? goal
             : null;
 
-    /// <summary>1 Hz, after the chip: a goal in space becomes the pilot's waypoint, once per flight and body (the client sets it
-    /// only while none is set). On the ground the villages the player walks into are noted.</summary>
+    /// <summary>1 Hz, after the chip: a goal in space becomes the pilot's waypoint, once per place in flight and body (the client
+    /// sets it only while none is set, and drops it at a jump). On the ground the villages the player walks into are noted.</summary>
     private void PointAtNextGoal(PlayerSession s)
     {
         NoteVillageEntered(s);
         var state = s.Story.NextGoal;
-        if (!InSpace(s.State.PlayerId))
+        bool flies = InSpace(s.State.PlayerId);
+        string at = flies ? s.CurrentLocationId ?? string.Empty : string.Empty;
+        if (at != state.WaypointAt)
         {
-            state.WaypointFor = string.Empty;
+            (state.WaypointAt, state.WaypointFor) = (at, string.Empty);
+        }
+
+        if (!flies)
+        {
             return;
         }
 
@@ -131,6 +147,7 @@ public sealed partial class GameServer : INextGoalHost
             Story = true,
             LabelKey = NextGoalRules.MarkerKey,
             LabelArg = goal.SpotName,
+            GoalLine = NetMarker.GoalLineOn, // #4909: it only shows while the goal is on the line
         });
     }
 

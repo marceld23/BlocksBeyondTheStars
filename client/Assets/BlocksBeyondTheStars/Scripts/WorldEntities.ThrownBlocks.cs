@@ -38,6 +38,7 @@ namespace BlocksBeyondTheStars.Client
             float seconds = Mathf.Clamp(fx.Strength, 0.05f, BlockThrow.MaxFlightSeconds);
             bool hit = fx.Radius > 0f;
             var (kind, tint, blockKey) = HeldItem.For(Game.Content, fx.Item);
+            kind = kind == HeldItem.Kind.Float ? HeldItem.Kind.Icon : kind; // #4928: thrown stones do not float: the item's picture flies
             var root = new GameObject("ThrownBlock");
             root.transform.SetParent(FxKit.Ensure().transform, false);
             root.transform.position = from;

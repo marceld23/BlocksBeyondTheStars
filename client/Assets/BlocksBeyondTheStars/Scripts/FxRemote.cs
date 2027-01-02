@@ -1,6 +1,7 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using BlocksBeyondTheStars.Client.Floating;
 using BlocksBeyondTheStars.Networking.Messages;
 using BlocksBeyondTheStars.Shared.Definitions;
 using UnityEngine;
@@ -122,6 +123,7 @@ namespace BlocksBeyondTheStars.Client
                 from = hand;
             }
 
+            bool samePress = hasAvatar && avatar.FloatUsed(m.Kind, byHand: string.IsNullOrEmpty(m.ItemKey)); // #4928: after the muzzle was asked
             switch (m.Kind)
             {
                 case FxActionKinds.Shot:
@@ -132,10 +134,21 @@ namespace BlocksBeyondTheStars.Client
                         break;
                     }
 
+                    var weapon = Game.Content?.GetItem(m.ItemKey ?? string.Empty);
+                    bool rifle = RifleRules.IsRifle(weapon);
+                    if (rifle && hasAvatar)
+                    {
+                        avatar.RifleShot(); // #4920: their rifle comes up and kicks
+                    }
+
                     // #3058: only from/to arrive — a voxel walk finds the block face the shot ended on (High only).
                     bool terrain = FxDecals.TerrainHit(m.Hit, from, ref to, out var hitNormal);
                     FxShots.Fire(look, from, to, m.Hit, hitNormal, local: false, terrain: terrain);
-                    PlayShotCue(look, from);
+                    if (!samePress) // #4929: three stones of one press are heard once
+                    {
+                        PlayShotCue(look, from, rifle ? RifleRules.SoundPitch : 1f, FloatCues.Shot(weapon?.HeldFloat));
+                    }
+
                     break;
                 }
 
@@ -195,20 +208,12 @@ namespace BlocksBeyondTheStars.Client
             });
         }
 
-        private static void PlayShotCue(FxLook look, Vector3 at)
+        private static void PlayShotCue(FxLook look, Vector3 at, float pitch = 1f, string own = null)
         {
-            string cue = look.Style switch
-            {
-                "slug" => "weapon_scrap",
-                "rail" => "weapon_gauss",
-                "laser" => "weapon_laser",
-                "plasma" => "weapon_plasma",
-                FxStyles.EnergyArrow => FxStyleResolver.EnergyArrowShotCue, // #4185
-                _ => null,
-            };
+            string cue = own ?? FxStyleResolver.ShotCue(look.Style);
             if (cue != null)
             {
-                ClientAudio.Instance?.At(cue, at, Random.Range(0.95f, 1.05f), 0.8f);
+                ClientAudio.Instance?.At(cue, at, pitch * Random.Range(0.95f, 1.05f), 0.8f);
             }
         }
 

@@ -1,6 +1,8 @@
 // Blocks Beyond the Stars — Copyright (c) 2026 Justus Dütscher & Marcel Dütscher (JuMaVe Games)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This file is part of Blocks Beyond the Stars. See LICENSE for the full AGPL-3.0 text.
+using System.Linq;
+using BlocksBeyondTheStars.Shared.Content;
 using BlocksBeyondTheStars.Shared.Definitions;
 using BlocksBeyondTheStars.Shared.Geometry;
 
@@ -83,8 +85,16 @@ public sealed partial class GameServer
             AsteroidTier = 0,
             Position = pos,
         };
-        var s = MakeAsteroidStructure(entity.Id, pos, family, radius);
-        entity.HullMax = entity.Hull = Math.Max(8, s.Cells.Count);
+        bool big = radius > AsteroidRocks.BigRadius;
+        int titanium = big ? AsteroidRocks.Loot(family, radius).Where(l => l.Item == AsteroidRocks.TitaniumOre).Sum(l => l.Count) : 0;
+        var recipe = new RockRecipe((uint)(radius * 7919), radius, family, titanium);
+        var s = big ? MakeRockStructure(entity.Id, pos, recipe) : MakeAsteroidStructure(entity.Id, pos, family, radius);
+        FitRock(entity, s, new RockBody(radius, s.Cells.Count) { Recipe = big ? recipe : null });
+        if (!big)
+        {
+            entity.Loot.AddRange(AsteroidRocks.Loot(family, radius));
+        }
+
         instance.Entities.Add(entity);
         instance.Structures[s.Id] = s;
         return entity.Id;

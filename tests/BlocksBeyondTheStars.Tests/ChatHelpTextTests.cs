@@ -28,6 +28,7 @@ public sealed class ChatHelpTextTests
         "ui.admin.help_landmark", // #3496
         "ui.admin.help_giantwreck", // #3610
         "ui.admin.help_spstower", // #3893
+        "ui.admin.help_technician", // #4924
         "ui.admin.help_guardian_giant", // #3676
         "ui.admin.help_cruiser", // #3900
         "ui.cmd.usage_giant", // #3676: /giant guardian

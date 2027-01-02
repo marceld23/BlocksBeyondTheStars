@@ -115,6 +115,10 @@ public sealed class NetBody
     /// <summary>#4556: the body's landscape character (<c>LandscapeKind</c>), shown beside its type before you land. 0 = none: an older
     /// world or server, a cratered or gas body, a station. Additive contractless field.</summary>
     public int Landscape { get; set; }
+
+    /// <summary>#4922: this asteroid lies in the middle of its system's asteroid field — the map calls it an asteroid field and
+    /// every other one an asteroid. Additive contractless field: false from an older server.</summary>
+    public bool InAsteroidField { get; set; }
 }
 
 public sealed class NetStarSystem
@@ -154,6 +158,10 @@ public sealed class StarMapData
     /// <summary>Star systems THIS player has entered — known systems reveal their bodies + mini map; an
     /// unknown system is a single "hyperjump here" entry on the travel screen.</summary>
     public string[] KnownSystemIds { get; set; } = System.Array.Empty<string>();
+
+    /// <summary>#4926: star systems a rumour named to THIS player. The map shows their NAME; their bodies stay hidden until
+    /// the player enters them (<see cref="KnownSystemIds"/>). Additive; an older client ignores it.</summary>
+    public string[] NamedSystemIds { get; set; } = System.Array.Empty<string>();
 
     /// <summary>Host bodies (planet/moon/asteroid) where THIS player has a commissioned space station orbiting —
     /// the travel screen badges them "you have a station here".</summary>

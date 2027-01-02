@@ -340,10 +340,10 @@ the old behaviour and are mirrored in `StoryRegistry.BuildVegaProtocol` (no-drif
 
 | Word | Feasible | Followed by | Marker |
 |---|---|---|---|
-| `fragment` | an unread net fragment on the player's current world | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below) |
+| `fragment` | an unread net fragment on the player's current world; else a settlement job or another world (see **A fragment goal always has a place** below) | a NEW fragment find (`story:fragment`) | none of its own — the fragment's shared map signal is up anyway (see **Fragment signals** below); a settlement gets a lead marker, another world the space waypoint |
 | `unique_site:observatory\|shrine\|derelict` | the site exists in this save (a surface site's world pinned it, or was never edited — a world stamped before #1129 recorded a skip and never gets it) and the player can reach it (same system, a jump generator, a jump lane from the player's system (#4723), landed there before, instant travel) | landing there / boarding the derelict (`visit:body`, `station:boarded`), or evidence: landed there before | a lead marker on the site's world, else the space waypoint for a body of the player's system (the route — `RouteToUniqueSite`, `GameServerUniqueSiteRoutes.cs` — is the one the packs' `unique_site` marker reads, #3415) |
 | `monument` | a monument on the player's world whose runes they have not read (scan ledger) | a first reading of a monument (`scan:any` = monument) | a lead marker at the monument |
-| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`) | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the nearest such settlement |
+| `settlement_help` | a settlement with a mission board on the player's world (no ruin, `HasMissionBoard`), or the chosen one on another world within reach | a board or chain job turned in that counts for the story (`mission:turned_in`) | a lead marker at the chosen settlement (see **The settlement the story points at** below) |
 | `machines` | the world's rules field machines | a machine destroyed (`defeat:any` machine / space machine) | — |
 | `heal_tank` | the player's ship is landed on their world | standing within 3.5 m of its heal tank (1 Hz check) | a lead marker at the tank |
 | `research:<bp>` | the blueprint exists | `research:any`, or evidence: already researched | — |
@@ -361,6 +361,43 @@ of `StoryMarkerSignature` (so `SyncStoryMarkers` pushes every change), shows onl
 body, is hidden while the VEGA hints are muted (un-muting brings it back), and goes when the lead is followed
 (`CompleteLead`) or the current lead changes. Until #2742 it was a 30-second private ping raised once per lead, usually gone
 before VEGA's line was read and never back; the private-ping path is removed.
+
+**What the compass shows** (#4909): `NetMarker.GoalLine` says for a story marker whether the objective line is about it
+(`GoalLineOn`) or about something else (`GoalLineBeside`, a mission that runs beside it). The compass shows only the first
+(`StoryMarkerText.FollowsGoal`), the planet map all of them. It is part of `StoryMarkerSignature`, so a new goal on the line sends the
+markers again. 0 comes from an older server: then every story marker is on the compass, as before.
+
+**The settlement the story points at** (#4909, `GameServerStorySettlement.cs`): chosen once — the nearest one with a mission board
+when the goal comes up — and kept with the player (`PlayerState.StorySettlement`: world, place key, name). Scans, blueprints,
+launches, landings, restarts and another player's finds leave it alone. Once a job from its board is handed in
+(`SettlementOfJob`: board job, bounty, police case or chain step) it is `Done`: it keeps the goal on its own world, and another world
+with a settlement names its own. Another one takes its place at once when the player walks into it while the line points at a settlement
+(`NoteStorySettlementEntered`, 1 Hz), and in another star system that has one where the player is. From another body the
+line names its world too and sets the space waypoint (`FlightTargetFor`: a body of the player's system, never the one they are at, which
+a flight knows only as "home"). The client drops its waypoint with every world it enters or leaves, so the target goes out once per
+place: after each landing, launch and docking (`SendLeadWaypoint`; the fragment's world below likewise). It is a silent chip
+update: a target VEGA names out loud (a wreck, a station, a waiting trader) replaces it, a target the player picked stays
+(`ObjectiveTracker.WaypointToAdopt`, `StoryClientState.VegaWaypointId`). The line always names the settlement (`vega.goal.settlement`); once the
+chapter's job is done its own words ask for another one (`vega.goal.settlement_again`, #4910), and then a job the player already holds
+comes first, with its marker (`NextGoalSystem.HeldJobFor`).
+
+**A fragment goal always has a place** (#4907, `GameServerStoryFragmentGoal.cs`). About half of all worlds have no surface fragment. The
+goal "find a net fragment" is, in this order:
+1. a fragment on the player's world — the text names the world, the signal marks it;
+2. a settlement with a mission board, while the pack's settlement thread (`missionThreads`, `settlement`) still has an unread fragment:
+   the first finished job of **any** kind from there hands it over, also a bounty, a police case or a chain step, which count for
+   nothing else;
+3. the nearest planet or moon of the star system that has one, as its first load will roll it. It becomes the space waypoint and VEGA
+   names it once per world (`vega.step.marked_world`). When none has, the nearest unloaded one is given a fragment.
+
+A world that was given a fragment — here or by the pity budget — is noted in `StoryState.FragmentWorlds` and gets it again at every load;
+before, the next load took it away, because the budget was spent. The note changes nothing about worlds that roll a fragment of their
+own: the roll is drawn in the same order, and the gift counts only where it says none.
+
+**The crew moved on** (#4909, `GameServerStoryCrew.cs`): one player's deed can open the next chapter for everybody and close the
+others' mission. The others get one toast in their language (`srv.story.crew_moved_on`) that says who it was; the one who did it has
+the chapter's own scene. A deed that is worth a milestone hands its player to `RecordStoryMilestone`: the arc moves before the deed's
+game event is raised.
 
 **Fragment signals** (#4723, `RevealFragmentSignals` in `GameServerNetFragments.cs`): the 1 Hz story pass marks every
 unread fragment on the player's world once their story track has started, while the story is not won — whatever the chip
@@ -448,13 +485,30 @@ no "Story:" prefix — the chip's "VEGA:" label names the story); an older clien
 keeps today's `story.obj.*` keys (`StoryObjectiveKey`, unchanged). Before a player's track starts only the finale shows
 (rank 1, in the Guardian system).
 
-**What a step needs first** (#4895, `GameServerStepNeeds.cs`). A step that asks for a thing the player cannot make yet reads as the first
-thing in the way, with the texts of the next goal: `vega.goal.blueprint` while its blueprint is missing, then `vega.goal.path_get` for the
-first material they do not own enough of (with its own have / need), then the step's own line. It works on the steps of the story missions,
-side stories and projects that ask for something behind a blueprint, and on a chapter lead to a ship module; the source and the marker
-of the row stay those of the step, and the Journal keeps the step's text. Where several things would do, one that can be made now is
-enough. Left out for a player on the guided path (their plan says it already, #4871), where crafting is free, for a blueprint the story
-still hides, in the basic training, and for a client without `goals1` (the material: `path1`).
+**What a step needs first** (#4895, #4908, `GameServerStepNeeds.cs`). A step that asks for a thing the player cannot make yet reads as the
+next thing they can do about it, and the sentence keeps what it is for ("For “Titanium Plate”: …"). The ladder, with the texts of the
+next goal:
+1. `vega.goal.blueprint` while a blueprint is missing;
+2. the station, when the ship has no module for it and the player never had the block: its materials one by one (`path_get`, with their own
+   have / need), then `path_make` for the station. A station that needs another one first (a forge a workbench) is looked at the same way, at
+   most three deep. Without any workshop (a self-built ship has none, and a workbench is made at one) the step keeps its own text;
+3. `path_place` while the station is in the bag ("place this on a world and stand next to it"), `mission_from_hold` while it lies in the ship;
+4. the materials of the thing itself (`path_get`, `mission_from_hold`);
+5. `path_place` while the station stands somewhere else, then `craft` beside it. At the hand, the workshop and the shipyard the step's own
+   line says it.
+
+A player who owns the thing already, bought or found, never sees the ladder: the step is done. It works on the steps of the story
+missions, side stories and projects, and on a chapter lead to a ship module, guided or not; the source and the marker of the row stay those
+of the step, and the Journal keeps the step's text. Where several things would do, one that can be made now is enough. Left out where
+crafting is free, for a blueprint the story still hides, and in the basic training.
+
+**Older clients.** `path_make`, `path_place` and the three settlement texts go only to a client with the feature word `goals2`
+(`NetworkClient.ShowsGoalSteps`). Without it the line uses the older text that says nearly the same: `path_get` with the station's name,
+`craft`, `story.vega.obj.settlement_help` (without the name). Without `path1` only the blueprint is named, without `goals1` nothing. The two
+toasts (`srv.story.crew_moved_on`, `srv.mission.counts_for_story`) are written by the server in the player's language, so every client shows them.
+
+**Skipping asks first** (#4909): a mission whose skip has a price later on has a text `ui.journal.skip_cost.<mission id>` (today `m_tools`, the
+gate before "The Guardian"). The Journal then asks before it sends the skip (`JournalPackPage.SkipCostKey`).
 
 **The objective line and its order** (#4839: a player always has a goal on it). `ChipCandidates` is the one order; the first
 row is the line, the Journal's `ObjectiveList` takes the next ones:
@@ -481,7 +535,7 @@ lists the server holds anyway. A goal stays at least 15 s before a more importan
 once. For a guided player (#4871, `GameServerNextGoalPath.cs`) the useful blueprint and the better gear are the ones on the path: the
 blueprint that comes next, else the next thing for the first open target (make it, get a material, build the missing station,
 fit the module); the jump goals wait until the generator is on the path or its blueprint is known. No line is spoken. A village goal has a marker (`vega.goal.marker`), a world to fly to becomes the space waypoint once per
-flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
+flight, and again after a jump in flight. A client without `goals1` keeps the order without 1, 3 and "you are free". `NextGoalTests` walks through every state of
 a world in every mode: **a new state needs a goal, or it fails**.
 Where a mission is handed in (`GameServerNextGoalHandIn.cs`) follows the gates of `HandleTurnInMission`: change both together.
 Goods that lie in the ship's hold do not count at a board away from the ship; the goal then says to take them along. A village
@@ -891,10 +945,12 @@ drifts from the code), and the authors' path is [STORY_PACK_AUTHORING.md](STORY_
 | `sample:taken` | `plant` \| `animal` \| `mineral` | a sample went into the sample case (a harvest, the sampler, a defeat, a companion's gift), raised right before the `first_sample` hint | `GameServerBio.cs` (`GiveSample`) |
 | `biolab:used` | `analyse` \| `mix` \| `change` \| `wash` \| `seedling` | a bio-lab action worked (the single result exit, success only) | `BioLabSystem.cs` (`LabResult`) |
 | `npc:talked` | the NPC's role | the player talked to someone — a greeting or a conversation (not to a sleeper) | `GameServerNpcDialogs.cs` (`HandleTalkToNpc`) |
+| `aquaris:woken` | body id | the small Grand Technician woke on a world: the one who woke it and everybody on foot within 24 blocks (#4924) | `Aquaris/AquarisSystem.cs` |
+| `aquaris:speaks` | body id | it was given its Language Memory: the giver and everybody on foot within 24 blocks (#4924) | `Aquaris/AquarisSystem.cs` |
 | `npc:answered` | the NPC's role | an answer picked in a conversation | `GameServerNpcDialogs.cs` (`HandleNpcDialogChoice`) |
 | `npc:people` | — | the "People you know" list requested (the client asks while it shows the list) | `GameServerNpcSocial.cs` (`HandleRequestKnownNpcs`) |
 | `move:climbed` | — (whole metres) | rising on a wall in the climbing pose (a report over 4 blocks from the last one never counts) — measured only while a step listens | `GameServer.cs` (`HandleMove`) → `TutorialSystem.cs` (`TutorialMovementEvents`) |
-| `move:airborne` | `jetpack` \| `glider` | the worn jetpack fired, or the worn glider's wing opened | `EquipmentSystem.cs` (`HandleSetJetpack`, `HandleSetGliding`) |
+| `move:airborne` | `jetpack` \| `glider` | the worn jetpack (or the rocket hang glider's rocket) fired, or a worn wing opened | `EquipmentSystem.cs` (`HandleSetJetpack`, `HandleSetGliding`) |
 | `vehicle:boarded` | `speeder` \| `boat` \| `train` | the player boarded their speeder or boat, or a train | `VehicleSystem.cs` (`HandleEnterSpeeder`), `GameServerRails.cs` (`HandleEnterTrain`) |
 | `chat:sent` | — | a chat line went out on the radio (never a slash command, a refused or a filtered-out line) | `GameServer.cs` (`HandleChat`) |
 | `ally:joined` | `alliance` \| `crew` | an alliance formed (both partners) or a crew joined (the newcomer and the founder) | `GameServerAlliances.cs` (`EstablishAlliance`), `CrewSystem.cs` (`RespondCrewInvite`) |
@@ -983,7 +1039,8 @@ last minute — `PlayerSession.Tutorial.HerdBeggedAt`, stamped where VEGA's `fee
 `seed_carried` (an item whose block is a plant), `hostile_near` (a machine, a hostile animal or a hostile robber within 40
 blocks on the player's own world), `bandit_hail` (a robber's demand is pending), `climbing` (the pose), `train_here` (a
 train the player may board on their world), `multiplayer` (the server hosts more than one player — a singleplayer host
-passes `--max-players 1`), `radio_worn`, `planet_wrecks` (`GameServerTutorialMore.cs`). A predicate reads the player's
+passes `--max-players 1`), `radio_worn`, `planet_wrecks` (`GameServerTutorialMore.cs`); since #4924 and #4925 the woken Grand
+Technician's `aquaris_awake`, `aquaris_speaks` and `language_memory_carried` (one is in the backpack). A predicate reads the player's
 own body/system, never the active world cursor. A new predicate is a name in `StoryWorldPredicates` plus one line in
 `GameServer.WorldPredicates`.
 
@@ -1402,7 +1459,7 @@ default) — no `Protocol.Version` bump.
 | `StoryStateMessage.RelayInsightKeys` | #2470: the relay insights this save has spoken (to a started player) — they join the VEGA log silently | empty — the log keeps what was spoken live |
 | `StoryStateMessage.NoteKeys` | #2471: the world story's non-beat narrator lines this player heard (Guardian reveal, insights, resolution line — from their once keys) — the Journal's "VEGA's notes" keep them across a rejoin | empty — the notes keep what was spoken this session |
 | `ShipAiLine.ObjectivePackId` | #2466; since #2471 also the world story's id on VEGA's own chip — the client labels the chip with the story's short name ("Training: …", "VEGA: …") instead of "Objective:" | an older client ignores it |
-| `ShipAiLine.SpaceWaypointId` | #2471: a space-flight nav target the line points at (the dock lesson's station, `nearest_station`) — the client makes it its space waypoint when it has none | ignored |
+| `ShipAiLine.SpaceWaypointId` | #2471: a space-flight nav target the line points at (the dock lesson's station, `nearest_station`) — the client makes it its space waypoint when it has none, or when the line is spoken and the one it has came from VEGA too | ignored |
 | `ShipAiLine.Choices` | #2499: the line's buttons, only to a client that announced `ClientFeatures.Choices1` (`NetworkClient.ShowsChoices`; the Unity client). Each entry is `ShipAiChoices.Encode` = `labelKey␟action␟packId[␟chapterId]` (U+001F), action `continue` (nothing sent) or a `StoryPackActions` word; the first is the primary (the continue control), the second the secondary (a deliberate click/tap/hold). A pick goes back as an ordinary `StoryPackIntent`. Used by the tutorial's first-start question and the course offers ([TUTORIAL_PACK.md](TUTORIAL_PACK.md#the-first-start-question-and-the-offer-buttons-2499)) | empty — the plain line; a `choices1`-less client never gets one |
 | `MissionResult.Outcome` / `Title` / `FreeText` | `accepted` / `completed` / `posted` and the mission's title (locale key, or display text when `FreeText`) for the toast (B24) | empty outcome — the client's toast says "Mission updated" and names the mission from its mission list |
 | `SetNpcCallsIntent.VegaHintsMuted` | the client's VEGA hints switch is off (sent at every join and from both settings screens): the server holds advisor hints (Kind 1), context tips and the bandit briefing back WITHOUT burning their once-flags (B31) | absent = hints on (today's behaviour) |

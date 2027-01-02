@@ -780,7 +780,7 @@ namespace BlocksBeyondTheStars.Client
 
             Vector3 to = new Vector3(locked.X, locked.Y, locked.Z) - shipPos;
             float dist = to.magnitude;
-            if (dist > range || dist < 0.001f || Vector3.Dot(to / dist, fwd) < SpaceTargeting.LockAssistMinDot)
+            if (_view.WeaponDistance(locked.Id, shipPos, dist, range) > range || dist < 0.001f || Vector3.Dot(to / dist, fwd) < SpaceTargeting.LockAssistMinDot) // #4921
             {
                 return false;
             }
@@ -1128,7 +1128,7 @@ namespace BlocksBeyondTheStars.Client
                 // #2327: a rock or the wreck reads "In range" / "Too far" for the selected mining laser — the breaker's 40 is
                 // the number a miner needs; nothing with another system up.
                 float range = MiningCycleRange();
-                sub = range <= 0f ? 0 : dist <= range ? 1 : 2;
+                sub = range <= 0f ? 0 : _view.WeaponDistance(_lockId, _view._ship.transform.localPosition, dist, range) <= range ? 1 : 2;
             }
             else if (_lockSource == LockSource.Pilot && _lockAnchorBody != null)
             {

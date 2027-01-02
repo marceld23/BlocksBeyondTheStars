@@ -201,6 +201,36 @@ public sealed class GadgetTests : IDisposable
     }
 
     [Fact]
+    public void FluidPump_TakesTheRedFluid_OneCellOneItem_AndItGoesBackDownAsOne()
+    {
+        // #4923: finite like oil — the cell stays empty, and placing it makes exactly that cell again, to be pumped again.
+        var server = Started(out var repo);
+        using (repo)
+        {
+            var p = server.AddLocalPlayer("Pumper");
+            p.State.AboardShip = false;
+            p.State.Inventory.Add("fluid_pump", 1, 1);
+            var red = _content.GetBlock("gt_fluid")!.NumericId;
+            var cell = new Vector3i(14, 40, 14);
+            server.World.SetBlock(new Vector3i(cell.X, cell.Y - 1, cell.Z), _content.GetBlock("stone")!.NumericId);
+            server.World.SetBlock(cell, red);
+            p.State.Position = Beside(cell);
+            for (int round = 0; round < 2; round++)
+            {
+                p.State.SuitEnergy = 100f;
+                server.UseGadgetForTest("Pumper", "fluid_pump", new Vector3f(cell.X + 0.5f, cell.Y + 0.5f, cell.Z + 0.5f));
+                Assert.Equal(1, p.State.Inventory.CountOf("gt_fluid"));
+                Assert.True(server.World.GetBlock(cell).IsAir);
+
+                server.PlaceBlock("Pumper", cell.X, cell.Y, cell.Z, "gt_fluid");
+                Assert.Equal(red, server.World.GetBlock(cell));
+                Assert.Equal(0, p.State.Inventory.CountOf("gt_fluid"));
+                server.TickForTest(30.0); // the pump is ready again
+            }
+        }
+    }
+
+    [Fact]
     public void FluidPump_HarvestsWaterToo_ButNothingElse()
     {
         var server = Started(out var repo);

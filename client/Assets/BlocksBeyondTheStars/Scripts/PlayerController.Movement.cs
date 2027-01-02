@@ -80,6 +80,7 @@ namespace BlocksBeyondTheStars.Client
             // kept dropping the player through a world that had otherwise stopped — the single most obvious way
             // the "pause" failed to look like one. The vertical velocity is left untouched, so resuming carries
             // the fall on from exactly where it stopped instead of restarting it.
+            _grav.Seen(); // #4918: a held world or a panel is no gap in the way of a jump or a fall
             if (Game != null && Game.WorldPaused)
             {
                 return;
@@ -97,17 +98,50 @@ namespace BlocksBeyondTheStars.Client
                 return;
             }
 
-            bool grounded = _controller.isGrounded;
-            UpdateFloorWait(grounded);
-            TrackReentry(grounded);
-            if (grounded)
+            ProbeFooting(out bool inWater, out bool onLadder);
+            bool held = onLadder || (_flying && !inWater && Game != null && Game.CanFly); // #4918: a ladder and creative flight hold behind a menu too
+            bool grounded = _standIn.Begin(_controller.isGrounded, active: !inWater && !held && StandInMayCarry); // #4911: behind a menu too
+            UpdateFloorWait(_controller.isGrounded);
+            TrackReentry(grounded || inWater || held);
+            _grav.Step(held: grounded || inWater || held || _awaitingFloor || (Game != null && Game.OnFootInSpace));
+            if (held)
+            {
+                _verticalVelocity = 0f; // both used to fall under full gravity until the panel closed
+                UpdateGlide(false);
+            }
+            else if (grounded)
             {
                 _verticalVelocity = -1f;
                 UpdateGlide(false); // #2296: touched down under the menu
             }
-            else if (_awaitingFloor)
+            else
+            {
+                HangBehindPanel(inWater);
+            }
+
+            var move = MoveBehindPanel();
+            if (StandInMayCarry && !inWater && !held)
+            {
+                _standIn.Limit(ref move);
+                _verticalVelocity = move.y;
+            }
+
+            _controller.Move(move * Time.deltaTime);
+        }
+
+        /// <summary>The vertical speed of a body off the ground while a panel is open: held, eased to a stop, or falling.</summary>
+        private void HangBehindPanel(bool inWater)
+        {
+            if (_awaitingFloor)
             {
                 _verticalVelocity = 0f; // no floor streamed yet — a menu open at spawn must not drop us either
+            }
+            else if (inWater)
+            {
+                // #4916: a diver who opens a panel keeps the depth — full gravity used to pull them down through the water
+                // while they read a recipe. A fall into the water is broken by it here as well.
+                _verticalVelocity = SwimRules.HoldDepth(_verticalVelocity, SwimAccel, Time.deltaTime);
+                UpdateGlide(false);
             }
             else if (Game != null && Game.OnFootInSpace)
             {
@@ -120,19 +154,14 @@ namespace BlocksBeyondTheStars.Client
             {
                 _verticalVelocity -= _effGravity * Time.deltaTime;
                 ApplyReentryBrake();
-                if (Gliding && HasItem("glider"))
-                {
-                    GlideSink(); // #2296: a wing open when the menu came up keeps carrying us (see the menu branch)
-                    UpdateGlide(true);
-                }
-                else
-                {
-                    UpdateGlide(false); // the glider was taken off in the Suit tab mid-glide: the wing is gone
-                }
+                FallBehindPanel(); // #2296, #4919: a wing carries on behind a menu (PlayerController.RocketFlight.cs)
+                _grav.Air(carried: Gliding || RocketGliderCarries || _reentryBrake, leftTheJump: Gliding || RocketGliderCarries); // #4918: the way down goes on behind the panel
             }
-
-            _controller.Move(new Vector3(0f, _verticalVelocity, 0f) * Time.deltaTime);
         }
+
+        /// <summary>#4911: a walking, falling body may stand on the stand-in floor; aboard a train and in zero-g it has other
+        /// rules (water, ladders, walls, the rope and flight are asked where they are known).</summary>
+        private bool StandInMayCarry => _train.Frame == null && Game != null && !Game.OnFootInSpace;
 
         /// <summary>#2276: arms the re-entry brake on the frame the player sinks back below a planet's atmosphere line, and
         /// clears it at the first landing — on ground, in water, on a ladder, on a wall or in flight.</summary>
@@ -227,7 +256,7 @@ namespace BlocksBeyondTheStars.Client
 
         /// <summary>#2202: what a jump preparation (or its leaden catch) does to the jump impulse. Jump HEIGHT grows with
         /// the square of the impulse, so a 40 % higher jump is the root of 1.4 on the impulse.</summary>
-        private float BioJumpImpulse() => Game != null ? Mathf.Sqrt(Mathf.Max(0f, Game.Bio.JumpFactor)) : 1f;
+        internal float BioJumpImpulse() => Game != null ? Mathf.Sqrt(Mathf.Max(0f, Game.Bio.JumpFactor)) : 1f;
 
         private void Move()
         {
@@ -268,10 +297,11 @@ namespace BlocksBeyondTheStars.Client
             Vector3 move = (transform.right * h + transform.forward * v) * (_effMoveSpeed * bioMove);
 
             float prevVy = _verticalVelocity; // captured before the grounded reset (for landing shake)
-            bool grounded = _controller.isGrounded;
             ProbeFooting(out bool inWater, out bool onLadder); // swimming, or on a ladder out of the water
+            bool grounded = _standIn.Begin(_controller.isGrounded, active: StandInMayCarry && !inWater && !onLadder // #4911
+                && !_flying && !_climbing && !_rope.Pulling && !_rope.Hanging);
             bool atSurface = inWater && SwimAtOpenSurface(); // floating with open air over the head (#3956)
-            UpdateFloorWait(grounded);
+            UpdateFloorWait(_controller.isGrounded);
 
             // Crouch/sneak: shrink the capsule + slow the walk while held on the ground.
             UpdateCrouch(grounded, inWater, onLadder || _climbing);
@@ -312,16 +342,9 @@ namespace BlocksBeyondTheStars.Client
             _moving = (inWater || grounded || onLadder || climbing) && (Mathf.Abs(h) + Mathf.Abs(v) > 0.1f);
             TrackReentry(grounded || inWater || onLadder || climbing || _flying || roped);
 
-            // #2296: a wing the server refused (no glider worn as it sees it) folds, and stays folded until Jump is let go.
-            if (Game != null && Game.GliderRejections != _gliderRejectionsSeen)
+            if (Game != null)
             {
-                _gliderRejectionsSeen = Game.GliderRejections;
-                _glideRefused |= Gliding;
-            }
-
-            if (_glideRefused && !InputMap.JumpHeld())
-            {
-                _glideRefused = false;
+                _glide.TakeRefusals(Game.GliderRejections, InputMap.JumpHeld());
             }
 
             // #2384: Jump held as the grip through a climb's end jumps only after it is let go once — or pressed afresh
@@ -335,11 +358,11 @@ namespace BlocksBeyondTheStars.Client
             bool gliding = false;
             if (grounded || inWater || onLadder || climbing || _flying || roped)
             {
-                // #2296: where a fall starts — the glider opens only on a real drop below it, or on a fresh press in the air.
-                _airTakeoffY = transform.position.y;
-                _glidePressArmed = false;
+                _glide.Held(transform.position.y); // #2296: where a fall starts
             }
 
+            _grav.Step(held: grounded || inWater || onLadder || climbing || _flying || roped || _awaitingFloor
+                || (Game != null && Game.OnFootInSpace)); // #4918: how this frame's landing came about, and where the next way starts
             TickJumpAssist(grounded, inWater || onLadder || roped || climbing);
             if (inWater)
             {
@@ -374,7 +397,7 @@ namespace BlocksBeyondTheStars.Client
                         dense ? DenseGasRiseSpeed : SwimUpSpeed, dense ? DenseGasSinkSpeed : SwimSinkSpeed, feetDepth);
                     _verticalVelocity = Mathf.MoveTowards(_verticalVelocity, target,
                         SwimRules.VerticalAccel(atSurface, dive, SwimAccel) * Time.deltaTime);
-                    move *= dense ? DenseGasSpeedMul : SwimSpeedMul;
+                    move *= dense ? DenseGasSpeedMul : SwimShare(); // #4930
                 }
             }
             else if (onLadder)
@@ -412,7 +435,14 @@ namespace BlocksBeyondTheStars.Client
             {
                 // A held key jumps on every landing (as before); a TAP from just before the landing is remembered too.
                 bool tapped = _jumpAssist.BufferedPress;
-                if ((InputMap.JumpHeld() || tapped) && !_climbJumpLatch)
+                bool wantsJump = (InputMap.JumpHeld() || tapped) && !_climbJumpLatch;
+                float bounce = !_wasGrounded && MayBounceHere() ? _grav.Bounce(-prevVy, wantsJump) : 0f; // #4918: the landing frame only
+                if (bounce > 0f)
+                {
+                    _verticalVelocity = bounce;
+                    _jumpAssist.Jumped(); // a remembered tap is spent, and the edge grace is none for a bounce
+                }
+                else if (wantsJump)
                 {
                     BeginJump(cue: tapped || InputMap.JumpDown()); // the sound belongs to a press, not to a key held through a row of hops
                 }
@@ -442,16 +472,20 @@ namespace BlocksBeyondTheStars.Client
             {
                 if (!TryCoyoteJump()) // just off an edge the press still jumps — and is then no press for the wing
                 {
-                    _verticalVelocity -= _effGravity * Time.deltaTime;
+                    _verticalVelocity = _grav.Cut(_verticalVelocity - (_effGravity * Time.deltaTime), InputMap.JumpHeld());
                     if (InputMap.JumpDown())
                     {
-                        _glidePressArmed = true; // #2296: a second press in the air asks for the wing at once
+                        _glide.PressedInAir(); // #2296: a second press in the air asks for the wing at once
                     }
                 }
 
                 // Jetpack: hold Jump in the air to thrust upward (needs the item + suit energy). The server
                 // drains energy on the reported state and forces it off when empty (SuitEnergy then hits 0).
-                if (InputMap.JumpHeld() && CanJetpack())
+                if (FlyRocketGlider(h, v, panel: false, ref move, ref jetpacking, ref gliding))
+                {
+                    // #4919: rocket and wing on one back have a rule of their own (PlayerController.RocketFlight.cs).
+                }
+                else if (InputMap.JumpHeld() && CanJetpack() && _grav.JetpackMayFire(_verticalVelocity, JetpackMaxRise))
                 {
                     jetpacking = true;
                     _verticalVelocity += _effJetpackAccel * Time.deltaTime;
@@ -470,26 +504,28 @@ namespace BlocksBeyondTheStars.Client
                         move.z += gust.z;
                     }
                 }
-                else if (InputMap.JumpHeld() && !_glideRefused && GlideArmed() && HasItem("glider"))
+                else if (InputMap.JumpHeld() && _glide.Armed(_verticalVelocity, transform.position.y) && Game != null && Game.WearsWing())
                 {
                     // #2296: the glider — hold Jump on the way down and the wing opens, where there is air. It shares the
                     // back slot with the jetpack, so the two never meet here.
-                    if (GlideAirHere())
+                    if (_glide.AirHere())
                     {
                         gliding = true;
-                        Glide(h, v, ref move);
+                        _glide.Sail(h, v, ref move);
+                        _verticalVelocity = PlayerGlide.Sink(_verticalVelocity, _effGravity, Time.deltaTime);
                     }
                     else
                     {
-                        GliderNoAirHint();
+                        _glide.NoAirHint();
                     }
                 }
 
                 ApplyReentryBrake(); // #2276: back below the line — the suit brakes the fall until the first landing
+                bool carried = jetpacking || gliding || RocketGliderCarries;
+                _grav.Air(carried: carried || _reentryBrake, leftTheJump: carried);
             }
 
-            UpdateJetpack(jetpacking);
-            UpdateGlide(gliding);
+            SwitchFlight(jetpacking, gliding);
 
             move.y = _verticalVelocity;
             if (_knock.sqrMagnitude > 0.01f)
@@ -527,6 +563,12 @@ namespace BlocksBeyondTheStars.Client
                 }
             }
 
+            if (StandInMayCarry && !inWater && !onLadder && !roped && !climbing && !_flying)
+            {
+                _standIn.Limit(ref move); // #4911: last, so nothing above carries the feet through ground that is not here yet
+                _verticalVelocity = move.y;
+            }
+
             // Cap the auto-step to the headroom above the head before moving, so a 2-block-high opening stays
             // walkable instead of wedging the capsule (see UpdateStepOffset).
             UpdateStepOffset(move);
@@ -536,7 +578,7 @@ namespace BlocksBeyondTheStars.Client
             }
 
             float yBeforeMove = transform.position.y;
-            _controller.Move(move * Time.deltaTime);
+            _verticalVelocity = _grav.UnderCeiling(_verticalVelocity, _controller.Move(move * Time.deltaTime));
             AbsorbStep(yBeforeMove, grounded, inWater || onLadder || roped || climbing);
 
             // Last line of defence: if that move left us inside geometry (or below the world), get back out.
@@ -550,17 +592,20 @@ namespace BlocksBeyondTheStars.Client
             MoveAudio(grounded, inWater, h, v, prevVy);
             if (grounded && !_wasGrounded && !inWater)
             {
-                LandingAudio(prevVy);
+                bool soft = _grav.SoftLanding; // #4918: the boots take it — their own sound, a quarter of the shake, no buzz
+                LandingAudio(prevVy, soft);
                 Weapons?.Dust(transform.position);
+                _grav.TouchDown(-prevVy, jumping: _verticalVelocity > 0f, Weapons);
                 // Impact kick. #2746: the pad does not buzz on every jump's landing — only a hard one rumbles (below).
-                FxCamera.AddTrauma(Mathf.Clamp01(-prevVy / 12f) * 0.55f, rumble: false);
-                bool realFall = !FeetInWater() && !_flying && _train.Frame == null;
-                if (realFall && -prevVy > _effSafeFallSpeed * 0.6f)
+                FxCamera.AddTrauma(Mathf.Clamp01(-prevVy / 12f) * (soft ? 0.55f / 4f : 0.55f), rumble: false);
+                bool realFall = !FeetInWater() && !_flying && _train.Frame == null && _standIn.LandingIsReal;
+                bool hurts = realFall && -prevVy > _effSafeFallSpeed && !_grav.FlatLanding; // #4918: an own jump on flat ground never does
+                if (realFall && !soft && -prevVy > _effSafeFallSpeed * 0.6f)
                 {
-                    PadRumble.Landing(hard: -prevVy > _effSafeFallSpeed);
+                    PadRumble.Landing(hard: hurts);
                 }
 
-                if (_jumpBoost > 0f && prevVy < -3f)
+                if (_grav.Springs && prevVy < -3f)
                 {
                     Avatar?.SpringCompress(); // #2295: the coils take the landing (a step down is no landing)
                 }
@@ -570,10 +615,10 @@ namespace BlocksBeyondTheStars.Client
                 // the fall via the swim branch — but landing in even ONE block of water should cushion it too,
                 // like Minecraft (Severin playtest: shallow water still hurt because the chest wasn't submerged).
                 // Flying down onto the ground is a landing, not a fall — the descent is powered, not a drop.
-                // A glide (#2296) needs no exception: it lands at its 2.5 m/s sink, far under any safe speed. The spring
-                // boots (#2295) need none either — their higher jump lands at most ~11 m/s (on the heaviest, 1.6 g worlds),
-                // under the server's safe 14 m/s, and the server takes their fall protection off any real fall.
-                if (-prevVy > _effSafeFallSpeed && realFall) // #2113: the frame's motion is never a fall
+                // A glide (#2296) needs no exception: it lands at its 2.5 m/s sink, far under any safe speed. A jump on flat
+                // ground is one for everybody (#4918): spring boots landed a little too fast for an asteroid's weak pull and
+                // cost about 1 health with every jump. Over an edge a jump and a bounce are a fall like any other.
+                if (hurts) // #2113: the frame's motion is never a fall
                 {
                     Game?.Network?.SendFallDamage(-prevVy);
                 }
@@ -581,6 +626,10 @@ namespace BlocksBeyondTheStars.Client
 
             _wasGrounded = grounded;
         }
+
+        /// <summary>#4918: whether the grav boots may bounce off what the feet came down on — ground, a roof, a lift, a deck;
+        /// not wet feet, a train, a giant's back or the stand-in floor for ground that has not arrived.</summary>
+        private bool MayBounceHere() => !FeetInWater() && _train.Frame == null && _ridePart == null && _standIn.LandingIsReal;
 
         private int _footingFrame = -1; // the frame the two answers below were probed in
         private bool _footingInWater;

@@ -250,6 +250,33 @@ public sealed class JournalViewTests
         Assert.Empty(JournalPackPage.StepActions(fly)); // an open extra counts silently — no skip
     }
 
+    /// <summary>#4909: skipping the tools mission has a price later on, so the Journal says it and asks first.</summary>
+    [Fact]
+    public void SkippingTheToolsMission_SaysWhatItCosts_AndOnlyThat()
+    {
+        var mission = new NetStoryMission
+        {
+            Id = "m_tools",
+            State = StoryChapterStates.Active,
+            Skippable = true,
+            Steps = new[] { new NetStoryMissionStep { Id = "m_tools.1", State = StoryChapterStates.Active, HintKey = "a.hint" } },
+        };
+        var actions = JournalPackPage.MissionActions(mission);
+        Assert.Equal(2, actions.Count);
+        string cost = JournalPackPage.SkipCostKey(actions[0]);
+        Assert.Equal("ui.journal.skip_cost.m_tools", cost);
+        Assert.Equal(string.Empty, JournalPackPage.SkipCostKey(actions[1])); // hearing the hint again costs nothing
+        foreach (string code in new[] { "en", "de" })
+        {
+            Assert.True(VegaLineBudgetTests.Core(code).ContainsKey(cost));
+            Assert.False(VegaLineBudgetTests.Core(code).ContainsKey("ui.journal.skip_cost.m_signal")); // no price, no question
+        }
+
+        string script = NextGoalClientTests.Script("CraftingTechShipUI.Journal.cs");
+        Assert.Contains("if (HasLoc(JournalPackPage.SkipCostKey(action)))", script);
+        Assert.Contains("OnNo = CloseStorySwitchDialog", script);
+    }
+
     [Fact]
     public void TheStorySwitches_FollowItsState()
     {
@@ -391,6 +418,22 @@ public sealed class JournalViewTests
         Assert.Null(ObjectiveTracker.WaypointToAdopt("their-own", false, "sys0-st-local"));
         Assert.Null(ObjectiveTracker.WaypointToAdopt(null, true, "sys0-st-local")); // a free point of their own
         Assert.Null(ObjectiveTracker.WaypointToAdopt(null, false, string.Empty));
+        Assert.Equal("~home", ObjectiveTracker.WaypointToAdopt(null, false, "sys1-b0", "sys1-b0", "~home")); // right below after a jump
+        Assert.Equal("sys1-b1", ObjectiveTracker.WaypointToAdopt(null, false, "sys1-b1", "sys1-b0", "~home"));
+    }
+
+    /// <summary>#4907: the story goal's world fills the waypoint after every landing and launch. VEGA's "I've set the wreck as your
+    /// flight target" must still come true, without ever taking a target the player chose.</summary>
+    [Fact]
+    public void ATargetVegaNamesOutLoud_ReplacesHerOwnSilentOne_ButNeverThePlayers()
+    {
+        Assert.Equal("wreck", ObjectiveTracker.WaypointToAdopt("sys0-b2", false, "wreck", vegaId: "sys0-b2", spoken: true));
+        Assert.Equal("wreck", ObjectiveTracker.WaypointToAdopt("~home", false, "wreck", "sys1-b0", "~home", "~home", spoken: true));
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("wreck", false, "sys0-b2", vegaId: "wreck", spoken: false)); // the chip's own update
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("their-own", false, "wreck", vegaId: "sys0-b2", spoken: true));
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("sys0-b2", false, "wreck", vegaId: null, spoken: true)); // picked by the player
+        Assert.Null(ObjectiveTracker.WaypointToAdopt(null, true, "wreck", vegaId: "sys0-b2", spoken: true)); // a free point
+        Assert.Null(ObjectiveTracker.WaypointToAdopt("sys0-b2", false, string.Empty, vegaId: "sys0-b2", spoken: true));
     }
 
     // ---------------- #2475: VEGA's chapter leads as tasks ----------------

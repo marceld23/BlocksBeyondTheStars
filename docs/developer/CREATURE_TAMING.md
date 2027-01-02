@@ -335,7 +335,9 @@ armour piece exists.
   every step swept through `CreaturePathBlocked` and `EntityBlockedByShip`. It lands (gravity takes the last bit) when its
   owner stands again and it is on the spot (or within a block of it with footing of its own), or when it is boxed in. After
   such a landing it holds still beside its owner (`RobotPerched`) until they walk more than five blocks away — the
-  companion's idle wander walked it straight off the ledge it had flown up to. No fuel. `NetCreature.GearFlags` tells
+  companion's idle wander walked it straight off the ledge it had flown up to. For an owner in **grav boots** (#4918) who stands
+  nowhere up there it waits a second (`OwnerOnlyJumps`, `RobotBootsPatience`), so it does not take off with every hop; for
+  everybody else it starts at once. No fuel. `NetCreature.GearFlags` tells
   the client it wears a jetpack (a small pack behind the reactor) and when it flies (the thrust flame, legs tucked).
 
 Tests: `RobotGearTests`, client `RobotGearClientTests`.

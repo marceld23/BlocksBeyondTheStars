@@ -96,7 +96,7 @@ Without a `type` the objective is a game event (`objective.event`, below).
 
 ## Game events (`objective.event`)
 
-145 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
+147 event keys (`GameEventKeys.All`). The key names the verb, the argument the thing: a step
 names a key (or a `prefix*` pattern) and, optionally, the arguments it accepts (`"arg": "a|b"`); the amount
 adds up towards `required`. Nothing is raised for an observer, before the join is complete, or for a non-positive
 amount.
@@ -108,6 +108,8 @@ amount.
 | `air:landed` | The player landed the ship from a flight over a planet. Arg: `free` (open ground), `pad` (a landing pad) or `base` (the pad of a base). |
 | `air:liftoff` | The player took off with the parked ship and flies it by hand over the planet. Arg: the body id. |
 | `ally:joined` | The player and another became allies or crewmates (raised for both who are online). Arg: `alliance` or `crew`. |
+| `aquaris:speaks` | The woken Grand Technician got its Language Memory and speaks — raised for the player who gave it and for every player within 24 blocks. Arg: the body's id. A player who comes later reads `world:aquaris_speaks`. |
+| `aquaris:woken` | A Grand Technician woke in the sunken ruins — raised for the player who woke it and for every player within 24 blocks. Arg: the body's id. A player who comes later reads `world:aquaris_awake`. |
 | `arrest:any` | A robber on foot was arrested with the shock cuffs (he lay knocked down and was cuffed) — raised for the player who cuffed him, after the `defeat:any` it also counts as. Arg: `wanted` for the wanted robber of a police mission (#4482), else `bandit`. |
 | `asteroid:destroyed` | The player's ship weapon broke an asteroid (a big one splits into smaller ones — that counts too). |
 | `base:built` | A block was placed inside a base zone the player owns or shares with an ally (the core itself not). Arg: the block key. |
@@ -188,7 +190,7 @@ amount.
 | `mission:board_accepted` | A job the player picked was accepted: a mission board's, a mission chain's or a stand-alone board job such as the cable run (never a story character's errand, never a pack's own bridge). Arg: the mission id. |
 | `mission:turned_in` | A mission was turned in. Arg: the mission id. |
 | `module:built` | A ship module was built. Arg: the module key. |
-| `move:airborne` | The jetpack fired, or the glider's wing opened. Arg: `jetpack` or `glider`. |
+| `move:airborne` | The jetpack fired, or the glider's wing opened; the rocket hang glider reports both the same way. Arg: `jetpack` or `glider`. |
 | `move:climbed` | The player climbed a wall (the climbing pose, rising). Amount: whole metres climbed — measured only while a step listens. |
 | `move:jump` | The player jumped or crouched on foot (at most once a second). Arg: `jump` or `crouch`. |
 | `move:walked` | The player walked on a surface. Amount: whole metres (sub-metre steps add up; jumps between reports longer than a few metres — a teleport, a respawn — never count). |
@@ -299,7 +301,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 
 ### World predicates (`world:<predicate>`)
 
-115 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
+118 predicates (`StoryWorldPredicates.All`, held equal to the server's registry by
 `StoryConditionTests`). A predicate reads the player's own body and system, never another player's.
 
 | Predicate | Holds when |
@@ -307,6 +309,8 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:access_code` | The player carries an access (SPS) code — what claims a factory. |
 | `world:airless` | The player's body has no breathable air (or is a player-built station deck). |
 | `world:all_blueprints` | This world hands every blueprint out (Creative mode or the head-start option) — nothing to research. |
+| `world:aquaris_awake` | Somebody in this save woke a Grand Technician in the sunken ruins (the same for every player). |
+| `world:aquaris_speaks` | The woken Grand Technician got its Language Memory and speaks (the same for every player). |
 | `world:arcade_ready` | The player owns a DataQube game, or a data cube waits on their world. |
 | `world:asteroid_mining` | Asteroids may be broken (the Asteroid destruction rule is not Off). |
 | `world:bandit_hail` | A robber is holding the player up right now (a demand waits for an answer). |
@@ -363,6 +367,7 @@ condition := atom | all:[c, c, …] | any:[c, c, …] | not:c
 | `world:job_active` | The player has a job from a mission board (or a settlement's job chain) in progress. |
 | `world:jump_ready` | The player's active ship has a jump generator fitted. |
 | `world:keel_laid` | The player has laid a ship keel — a self-built ship exists in their fleet, finished or not. |
+| `world:language_memory_carried` | The player carries a Language Memory in the backpack. |
 | `world:lore_unread` | An old text the player has not read yet can open for them now at one of the places a step may send them to — a wreck, a ruin, a vault, a data terminal, a settlement, a monument or a guide tower, where this world has them. |
 | `world:machine_catchup` | Running machines catch up on return (the world rule `MachineCatchUpMinutes` is not 0). |
 | `world:machine_circuit` | A machine of the player's has finished a job a signal started (the Crystal workshop's fifth job, or any such circuit since) — the "machine circuit" the automation lesson builds on. |

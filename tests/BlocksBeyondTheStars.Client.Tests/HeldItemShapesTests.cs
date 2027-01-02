@@ -26,7 +26,8 @@ public sealed class HeldItemShapesTests
 
     [Theory]
     [InlineData("Drill", "basic_drill", "titanium_drill", "diamond_drill", "mining_beam", "wood_pickaxe", "guardian_drill", "ressaw_drill")]
-    [InlineData("Gun", "some_gun", "scrap_pistol", "gauss_pistol", "laser_pistol", "plasma_blaster", "atom_blaster")]
+    [InlineData("Gun", "some_gun", "scrap_pistol", "gauss_pistol", "laser_pistol", "plasma_blaster", "atom_blaster",
+        "scrap_rifle", "gauss_rifle", "laser_rifle", "atom_rifle", "plasma_rifle", "guardian_rifle")]
     [InlineData("Blade", "some_blade", "machete", "vibro_knife", "plasma_sword", "wood_club", "wood_spear", "guardian_sword", "guardian_spear")]
     [InlineData("Scanner", "hand_scanner", "advanced_scanner")]
     public void EveryItemOfAKind_LooksDifferent(string kind, params string[] items)

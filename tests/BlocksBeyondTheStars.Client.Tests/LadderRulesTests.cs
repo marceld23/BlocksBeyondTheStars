@@ -62,6 +62,19 @@ public sealed class LadderRulesTests
         Assert.Contains("LadderPlate.InReach(Game, eye, _plates)", Script("Viewmodel.Climb.cs"));
     }
 
+    /// <summary>Nobody places the own figure while it drives, sits or lies dead: whoever boards a speeder out of a rocket glide (or a boat
+    /// out of the water) would else see it up to a metre beside the seat for the whole ride (#4919).</summary>
+    [Fact]
+    public void TheFiguresShift_EndsWithTheClimbTheSwimAndTheGlide()
+    {
+        string climb = Script("PlayerController.Climb.cs");
+        int at = climb.IndexOf("private void EndClimb()", StringComparison.Ordinal);
+        string end = climb.Substring(at, climb.IndexOf("private void StartPullUp(", at, StringComparison.Ordinal) - at);
+        Assert.Matches(@"if \(Avatar != null && \(_avatarTurned \|\| _ladderBack != Vector3\.zero\)\)\s+\{[^}]*PlaceFigure\(Vector3\.zero\);", end);
+        Assert.True(end.IndexOf("PlaceFigure", StringComparison.Ordinal) < end.IndexOf("ResetAvatarTurn", StringComparison.Ordinal));
+        Assert.Contains("Avatar.PlacedSwimOffset(shift);", climb); // or the way back reads as a step
+    }
+
     /// <summary>The mesher draws the plate this thick, and picks the first wall in the same order as the lookup.</summary>
     [Fact]
     public void TheLookup_AgreesWithTheMesher()

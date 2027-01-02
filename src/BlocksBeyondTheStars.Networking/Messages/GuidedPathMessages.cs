@@ -46,6 +46,13 @@ public sealed class GuidedPathState
     public bool HoldTold { get; set; }
 
     public NetItemStack[] Hold { get; set; } = Array.Empty<NetItemStack>();
+
+    /// <summary>#4908: <see cref="Stations"/> is filled. False from an older server.</summary>
+    public bool StationsTold { get; set; }
+
+    /// <summary>#4908: the crafting stations the player made once or has as a module in their ship, as the server's lower-case
+    /// names ("refinery"): one of them stands somewhere, so the pinned card does not ask for another.</summary>
+    public string[] Stations { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>One thing the player works on (<see cref="GuidedPathState.Orders"/>), with what has to be built for it.</summary>

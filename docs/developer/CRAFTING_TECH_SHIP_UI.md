@@ -95,7 +95,7 @@ components, a category sidebar and blueprint state.
 - **Aboard, the module comes first (#2585).** Aboard a ship the server counts only a fitted **module** for a station
   (`StationAvailable`; a station block built into a ship is decoration, #2248). So aboard (`AboardShipNow`) the reason
   line, the gate-row hint and the recipe page's "Station:" line name the module and the **Ship** tab
-  (`ui.craft.need_module_aboard`, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
+  (`ui.craft.need_module_aboard` — since #4908 it also says that the block works on a world —, `ui.craft.hint_need_module`, `ui.craft.station_module`, with the module's icon), a
   station no module provides (the algae tank; the campfire until #4343, see the stove below) reads "only on a world" (`ui.craft.need_world_only` /
   `hint_world_only`), "no station in reach" names the workshop module instead of a workbench
   (`ui.craft.hint_hand_only_aboard`), and **Craft one →** is not offered aboard for either kind — that offer is how a
@@ -362,7 +362,7 @@ components, a category sidebar and blueprint state.
 - Suit page (#2288): a **paper doll** (`BuildSuitPage`) — the armour / oxygen / insulation status line, a simple figure
   drawn from holo shapes with thin lines to its slots (head, chest, legs, feet on the left; back, tank, liner on the
   right; the four module slots of #2293 in a row under it), the passive hint, and **Can be used actively**: the worn
-  lamp, jetpack, glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
+  lamp (light stones included), jetpack, glider, rocket hang glider and stealth suit with their real controls (`HudUi.GlyphText` / `HudUi.JumpGlyph`; the ACT list on
   a tablet). The slots are `AddGridSlot` buttons, so the pad walks them by geometry. Clicking any slot opens the
   **slot picker** (#2289, `ShowSlotPicker`) and a worn piece also fills the detail pane (Take off there too).
 - Disc socket (#3354): the twelfth slot, `EquipSlot.Disc` (`equipSlot: "disc"` — the Song Discs Hearing, Calm and Light).
@@ -387,12 +387,14 @@ components, a category sidebar and blueprint state.
   may wait in the hold. `JumpToRecipe` switches the page itself (`ShowMode(Crafting)`) so a jump from another tab keeps
   its selection.
 - Worn gear on the body (#2294–#2297): `PlayerAvatar.SetGear(int)` takes the `GearLook` mask — the local player builds it
-  from the worn slots (`GearLook.Mask(Game.Wears)`, rebuilt only when it changes), `RemotePlayers` passes the presence's
-  `Gear` straight through. Titanium pieces use the `avatar_armor_titan` texture in blue-silver plus a helmet crest,
+  from the worn slots (`GearLook.Mask(Game.Wears)`, rebuilt only when it changes), `RemotePlayers` passes the worn part of
+  the presence's `Gear` (`GearLook.Worn`, #4917; the states lamp lit, carrying and lying are read from the whole mask). Titanium pieces use the `avatar_armor_titan` texture in blue-silver plus a helmet crest,
   shoulder pads and knee guards; the spring boots stand on a silver coil (`SpringStretch` on every jump, `SpringCompress`
-  on a landing — remotes derive both from their interpolated height); the glider is a folded pack whose wings
+  on a landing — remotes derive both from their interpolated height; the coils' state is `AvatarBoots`); the grav boots (#4918,
+  `BuildGravBoots`, boots style 6) are dark boots on a thick turquoise sole that lights itself, so it is bright on every preset;
+  the glow round it is the bloom of Medium and High; the glider is a folded pack whose wings
   (`avatar_glider`, orange) unfold over 0.3 s on `SetGliding(true)` (local `PlayerController.Gliding`, remote
-  `PlayerPresence.Gliding`) and replaces the jetpack on the back; the suit battery is a pulsing cyan cell on the belt.
+  `PlayerPresence.Gliding`) and replaces the jetpack on the back; the rocket hang glider (#4919, below) is its own shape; the suit battery is a pulsing cyan cell on the belt.
   #3290–#3292: three bits per slot above the old ones (`GearLook.HeadStyle`/`ChestStyle`/`LegsStyle`, bits 16–24; 0 =
   classic, 1 guardian, 2 robber, 3 flower; the generic Helmet/Chest/Legs bit stays set) pick a set's look, drawn in
   `PlayerAvatar.GearSets.cs` instead of the classic plates of that slot: guardian = dark plates with small self-lit blue
@@ -413,14 +415,36 @@ components, a category sidebar and blueprint state.
   (bit 28, above the boots' style bits; only with the obsidian chest), draws a round disc on the chest; with the light disc it shines and a small
   violet-white point light (mirrored into the FX lights like a glowing creature) makes the wearer glow softly — other
   players see it too. The presence gains no field (#3234).
-  #4446, the DISTRU protective suit: style 7 (`GearLook.StyleDistru`) in all four slots — **the last value three style
-  bits hold**; a further set needs more bits, not a value of its own. A closed yellow hood (#F2C81E, folds #C79C12) with
+  #4446, the DISTRU protective suit: style 7 (`GearLook.StyleDistru`) in all four slots — the last value three style
+  bits hold (the next ones use the fourth bit, below). A closed yellow hood (#F2C81E, folds #C79C12) with
   a black mask (#1C1C1F), a grey filter and cheek tubes (#3A3A40) and a glass eye strip (#9FE8FF); the chest plate, arm
   and waist cover in yellow, a black backpack that encloses the suit's own pack (left out under a jetpack or the glider)
   and a hose over the left shoulder; yellow leg and shin plates; black boots with a yellow rim
   (`PlayerAvatar.Distru.cs`). `PlayerAvatar` may not gain state (#4319), so its five materials are found again by name
   in the figure's own material list (`DistruMaterial`) instead of five new fields. An older client meets style 7 in the
   `default:` branch of each `Build…Set` and draws the plain piece of the slot (the generic bit stays set).
+  **The fourth style bit (#4917):** all 32 bits of the mask are taken, so a slot's titanium bit doubles as the fourth bit
+  of its style. Style bits 0 plus that bit = the titanium piece, as ever; any other value plus that bit = the value + 8.
+  Every slot so holds 9–15 as well, with no new field and no new protocol version; a client from before reads the three
+  bits and draws the set of the value minus 8 (titanium where the slot has none). `GearLook.Piece(slot, style)` writes a piece, `HeadStyle` … `BootsStyle` read
+  it, and `GearLook.IsTitan(mask, titanBit)` asks for titanium (never test the titanium bit alone). Given away: 13 in all
+  slots = the Aquaris armour (`StyleAquaris`; older clients draw obsidian), boots 6 = the grav boots (`StyleGrav`), the
+  jetpack and the glider bit together = the rocket hang glider (`RocketGlider`), `LampLit` without `Lamp` = light stones that
+  shine (`LightStonesLit`; the lamp's beam needs both bits). Still free: 9, 10, 11, 12, 14 and 15 in every slot, 2 and 3 for
+  legs and boots, 6 for head and legs. The full table stands in `GearLook.cs`; `GearLookRoomTests` fails when two items of a
+  slot share a code. A style a client does not know is drawn as the plain piece of the slot. There is no room left for
+  another back item or another state: that takes a new layout of the 32 bits and a new protocol version.
+  **Two kinds of lamp (#4928):** `SuitEquipment.IsLamp` is every worn lamp the lamp key switches, `IsBeamLamp` only those that
+  throw a beam (the suit lamp and the Ressaw lamp). Light stones (`lightStones` in the item data) are a lamp without a beam;
+  with both worn the **stones win** and the beam rests, because everybody starts with a suit lamp on. `SuitEquipment.ShineOf` is
+  the one rule (dark, beam or stones) and `GearLook.WithShine` writes it into the mask: while the stones shine the `Lamp` bit is
+  left out. The Ressaw lamp's night sight hangs on the lamp key alone, so it goes on beside the stones. The own player asks `PlayerController.LightStonesOn`, others are read from
+  the mask with `GearLook.LightStonesLit`.
+  **The Aquaris armour (#4930):** `SuitEquipment.AquarisSuitComplete` asks for all four pieces (`aquarisSuit`), and
+  `AquarisSuitRules` holds what the full set does **in water only**: swimming at 0.90 of the walking speed instead of 0.62, half
+  the air use (never below the floor of 0.45 that all air savers share), and 1.5 times the sight, at most 64 m
+  (`UnderwaterView.FarFor`). Nothing on land, in a dense gas or in a glowing liquid. The client asks
+  `GameBootstrap.WearsAquarisSuit()`, which keeps its answer until the worn gear changes.
   **Closed suits (#4747):** plates leave the joints free, but the DISTRU suit and the Ressaw diving suit are one piece.
   `Client.Core/ClosedSuit.cs` says from the mask which body part wears what: the chest piece closes shoulders, arms and
   elbows and gives the hands gloves, the leg piece closes pelvis, legs and knees; the feet are the boots' business.
@@ -428,6 +452,18 @@ components, a category sidebar and blueprint state.
   before the cloak's glass, and `SetGear` runs those parts again when a closed piece comes on or goes off — so every order
   of clothes, dye, painting and cloak ends in the same look. The first-person hand asks `SuitSleeve` for the same
   colours. A new closed set is one more style in `ClosedSuit` and its two colours. Tests: `ClosedSuitTests`.
+  **Aquaris stone armour (#4930):** style 13 (`GearLook.StyleAquaris`) in all four slots: 51 plates of glyph stone that hover
+  about 3 cm off the suit (helmet 7, chest piece 28, legs 10, boots 6), no closed suit. `Client.Core/Aquaris/AquarisArmour.cs`
+  holds every plate in the frame of its joint; the plates of one joint are one shared mesh on one shared material, so a whole
+  armour is twelve draws and no figure makes a mesh or a material of its own (`AquarisPlates.cs`). They breathe 6 mm outward in
+  four seconds by their transform alone; with Reduced effects they stand still. `AquarisArmourTests` measures the gap to the
+  suit, and that no plate reaches into another one, a pack, the open glider, the rocket pods, the lamp or the battery while the figure stands,
+  walks, runs (with `HumanGait`'s own stride) or sits. A new gear box on the trunk or the head belongs into that test.
+  **Light stones (#4929):** worn stones with `lightStones` in `data/items.json` shine on the lamp key instead of a beam
+  (`GearLook.LightStonesLit`; the stones win over a worn lamp). `LightStones.cs` sits on the figure, own or remote: one entry in the effect
+  lights (`FxLights`, warm white, 14 m, on every graphics level; like all of them it shines through walls) and the stones, which
+  circle the figure at 1 m, one round in twelve seconds. In first person the same stones hang still at the lower left of the
+  view. Numbers and places: `Client.Core/Aquaris/LightStoneOrbit.cs`, tests: `LightStoneTests`.
   **Clearance (#3752):** no face of a plate may lie in the plane of a face of the body box it covers — two such faces
   flicker against each other and the skin's colour flashes through the plate. The body boxes under the plates (pelvis,
   abdomen, chest, shoulders, upper leg) and the two plate boxes every set draws (`ChestPlate`: back 2 cm behind the body's
@@ -438,8 +474,38 @@ components, a category sidebar and blueprint state.
   (`PlayerAvatar.ArmourFit.cs`).
   The own stealth cloak (`Game.Stealthed`) turns the third-person figure into shimmering glass (`SetStealthShimmer`) —
   other players never see a cloaked player at all. Movement: the spring boots scale the ground jump's impulse by
-  √(1 + `SuitEquipment.JumpBoost`); holding Jump while falling with the glider where there is air (an atmosphere, below
+  √(1 + `SuitEquipment.JumpBoost`), the grav boots have rules of their own ([GAME_FEEL.md](GAME_FEEL.md) §1.1); holding Jump while falling with the glider where there is air (an atmosphere, below
   its line, no spacewalk/zero-g) brakes the fall to a 2.5 m/s sink and sails forward at ~8 m/s along the view (W 10,
   S 4, A/D sideways, gales drift it), reported by edge with `SendSetGliding`; a menu keeps an open wing, every place that
   cuts the jetpack folds it, a server refusal ("glider") folds it until Jump is let go. The HUD energy bar's full mark is
   `GameBootstrap.SuitEnergyMax` (150 with the battery).
+- **The rocket hang glider** (#4919, `rocket_glider`, an idea of Felix): one back item with the `thrust` **and** the `wing`
+  property. Nothing asks for the jetpack or the glider by name any more: the server asks `EquipmentSystem.WearsThrust` /
+  `WearsWing` (switching on, the Guardian train chase, taking gear off), the client `GameBootstrap.WearsThrust` /
+  `WearsWing`. No new message and no presence field: thrust and wing travel as the jetpack's and the glider's do, and
+  `PlayerController.SwitchFlight` always sends the old mode's "off" before the new one's "on".
+  - **Rule:** `Client.Core/RocketGlide.cs`, Unity-free, one `Step` per airborne frame. Jump = rocket (the jetpack's push,
+    top speed and 9 energy/s). The wing opens by itself in a **real fall** — the rocket burned 0.25 s since the last ground,
+    or the feet are 1.5 blocks under the take-off — once the fall is faster than 2.5 m/s, Jump was free for 0.35 s (or the
+    energy ran out), Crouch is free and more than 5 blocks are free below (one ray, asked only when all the rest says yes).
+    Open: 2.5 m/s sink, 10 m/s forward, 3 m/s sideways, 6 m/s² to gain or lose speed, 12 with back held, a gale drifts
+    2.5 m/s. In a real fall with air the body never falls faster than min(10, 0.9 × the world's safe landing speed), wing or
+    not. An empty tank with Jump held latches the rocket off until Jump is let go (an ion storm would otherwise switch
+    between rocket and wing every few frames). Without air only the rocket works.
+  - **With the grav boots** (#4918): their jump comes first, the rocket waits until the rise is down to its own 6.5 m/s (`Thrown`).
+    A flight the rocket or the wing carried ends standing, also when the wing was folded on the way (`RocketGlide.Carries`, read by
+    `_grav.Air`). A short fall off an edge, too low for the wing, bounces as always, at the capped speed. `RocketGliderWithBootsTests`.
+  - **World side:** `RocketFlight.cs` (air, wind, the ray, the wall loss, the first-person wing) behind the partial
+    `PlayerController.RocketFlight.cs`. Anything that carries the body — ground, water, ladder, wall, rope, seat, train, free
+    flight — calls `Rocket.Held` through `PlayerGlide.Held`.
+  - **Calculated reach** at 0.35 / 0.8 / 1 / 1.6 g: 419 / 371 / 361 / 343 blocks with 100 energy, 616 / 553 / 539 / 514
+    with the battery; `RocketGlideTests` flies them, together with the roof landing, the late Crouch and the storm.
+  - **Figure:** `PlayerAvatar.Wing.cs` (`AvatarWing` holds the wings of both gliders) draws two pods and a rolled sail when
+    folded and 16 boxes when open, hung from the back; `Client.Core/RocketWingPose.cs` holds the sizes, tilts the body from
+    12° hanging to 78° at 8 m/s (`PlayerAvatar.SwimLevel`) and puts the hands on the bar, the elbows down and the
+    struts outside them; a right hand with an item stays behind the bar (`RocketWingPose.ItemArm`).
+    `AquarisArmourTests.RocketWing.cs` measures that no part of the open wing reaches into the figure or its stone armour. The
+    tilt comes from the figure's real speed, so other players show it with no data of their own. The flames burn at both pods.
+  - **First person:** `FirstPersonWing.cs` shows the front edge, the bar and the left hand on it; the right hand keeps its
+    item (`Viewmodel.Wing.cs`, `LeftHandFree`). A rifle (#4920) stays in the right hand alone while a wing is open, in both views: its
+    left hand lets go first (`LeftHandBusy`, `RifleHands.LeftOnGun`) and is then the one on the bar.

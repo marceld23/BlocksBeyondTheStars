@@ -63,13 +63,16 @@ public sealed class StoryPackClientTests
         // #2469: tag 298 — the menu, the Codex, a map, a waypoint, VEGA's continue.
         var transport = new RecordingClientTransport();
         using var client = new NetworkClient(transport);
-        Assert.True(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiMenuOpenId));
-        Assert.False(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiMenuOpenId)); // a menu toggled back and forth
-        Assert.True(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiCodexOpenId)); // another flag is its own
+        // The times are the test's own: on a busy machine half a second passes between two calls.
+        const long gap = (long)(NetworkClient.UiTutorialEventGapSeconds * 1000);
+        Assert.True(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiMenuOpenId, 0));
+        Assert.False(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiMenuOpenId, gap - 1)); // a menu toggled back and forth
+        Assert.True(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiCodexOpenId, gap - 1)); // another flag is its own
+        Assert.True(client.SendUiTutorialEvent(BlocksBeyondTheStars.Shared.Story.GameEventKeys.UiMenuOpenId, gap));
         Assert.False(client.SendUiTutorialEvent(string.Empty));
 
         var sent = transport.Sent.OfType<UiTutorialEvent>().Select(e => e.Id).ToList();
-        Assert.Equal(new[] { "menu_open", "codex_open" }, sent);
+        Assert.Equal(new[] { "menu_open", "codex_open", "menu_open" }, sent);
     }
 
     [Fact]

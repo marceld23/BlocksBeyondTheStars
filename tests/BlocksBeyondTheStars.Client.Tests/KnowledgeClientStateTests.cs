@@ -129,6 +129,20 @@ public sealed class KnowledgeClientStateTests
     }
 
     [Fact]
+    public void ASystemARumourNamed_HasItsName_ButIsNotKnown()
+    {
+        var knowledge = new KnowledgeClientState();
+        var map = Map();
+        map.NamedSystemIds = new[] { "sys1" };
+        knowledge.OnStarMap(map);
+        Assert.True(knowledge.KnowsSystemName("sys1"));
+        Assert.False(knowledge.KnowsSystem("sys1")); // its worlds stay hidden
+
+        map.NamedSystemIds = null!; // an odd packet
+        Assert.False(knowledge.KnowsSystemName("sys1"));
+    }
+
+    [Fact]
     public void StarMap_ThePlayersOwnLookups()
     {
         var knowledge = new KnowledgeClientState();
@@ -140,6 +154,8 @@ public sealed class KnowledgeClientStateTests
         Assert.False(knowledge.HasLandedOn("sys0-p2"));
         Assert.True(knowledge.KnowsSystem("sys0"));
         Assert.False(knowledge.KnowsSystem("sys1"));
+        Assert.True(knowledge.KnowsSystemName("sys0"));
+        Assert.False(knowledge.KnowsSystemName("sys1"));
         Assert.True(knowledge.HasMyStation("sys0-p2"));
         Assert.Equal("Home", knowledge.MyBaseName("sys0-p1"));
         Assert.Equal(string.Empty, knowledge.MyBaseName("sys0-p2")); // the first base there has no name

@@ -642,6 +642,11 @@ namespace BlocksBeyondTheStars.Client
 
             // Pack picker (right column): one toggle per pack; "on" = enabled = not in DisabledPacks.
             float px = 820f, py = 96f;
+
+            // Asteroid fields (#4922): how many rocks one has. On this side, because the left column ends at the footer.
+            AddSliderRow(parent, px, py, 740f, shell.L("ui.worldopt.asteroid_fields"), freqSteps,
+                () => opt.AsteroidFields, v => opt.AsteroidFields = v, rebuilders: null);
+            py += 72f;
             UiKit.AddText(parent, px, py, 740f, 24f, shell.L("ui.worldopt.packs_title"), 16, UiKit.Cyan, TextAnchor.MiddleLeft, FontStyle.Bold);
             py += 34f;
             if (opt.KnownPacks.Count == 0)

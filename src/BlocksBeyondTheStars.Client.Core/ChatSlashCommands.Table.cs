@@ -82,6 +82,7 @@ namespace BlocksBeyondTheStars.Client
             Rest("/landmark", "landmark"), // #3486
             Rest("/giantwreck", "giantwreck"), // #3611
             Rest("/spstower", "spstower"), // #3893
+            Rest("/technician", "technician"), // #4924
             Fixed("/sol", "reveal_system", "sol"), // #3970
             Rest("/system", "reveal_system"), // #3970
             Rest("/sounders", "sounders"), // #3368

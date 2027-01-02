@@ -34,6 +34,13 @@ namespace BlocksBeyondTheStars.Client
         public string SpaceWaypointId;
         public Vector3? SpaceWaypointPos;
 
+        /// <summary>#4907: the player picked the target themselves: no line of VEGA's replaces it.</summary>
+        public void OwnSpaceWaypoint(string id)
+        {
+            SpaceWaypointId = id;
+            _story.VegaWaypointId = null;
+        }
+
         // Space flight & combat (M25).
         public ShipCombatStatus ShipCombat => _space.ShipCombat;
         public SpaceState Space => _space.Space;       // current space instance (null when not flying)
@@ -275,6 +282,12 @@ namespace BlocksBeyondTheStars.Client
                     _spaceHasEvaStart = m.HasEvaStart; // #2636: …and the suit's own spot, when it fell out of a derelict
                     _spaceEvaStartPos = new Vector3(m.EvaStartX, m.EvaStartY, m.EvaStartZ);
                     _spaceEvaStartYaw = m.EvaStartYaw;
+                    if (m.Hyperjump || m.Wormhole)
+                    {
+                        SpaceWaypointId = null; // another system, and no WorldReset: the old target means nothing here
+                        SpaceWaypointPos = null;
+                    }
+
                     if (m.Hyperjump)
                     {
                         HyperjumpStarted?.Invoke(); // warp VFX as we arrive in flight in a new system

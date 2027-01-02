@@ -486,6 +486,14 @@ namespace BlocksBeyondTheStars.Client
             set => SetFeature(ClientFeatures.Path1, value);
         }
 
+        /// <summary>#4907 to #4910: whether this client announces <c>goals2</c> — it has the later texts of the objective line.
+        /// Set by the Unity client before the join.</summary>
+        public bool ShowsGoalSteps
+        {
+            get => HasFeature(ClientFeatures.Goals2);
+            set => SetFeature(ClientFeatures.Goals2, value);
+        }
+
         private bool HasFeature(string word) => Array.IndexOf(Features ?? Array.Empty<string>(), word) >= 0;
 
         private void SetFeature(string word, bool on)
@@ -559,14 +567,16 @@ namespace BlocksBeyondTheStars.Client
         /// <c>GameEventKeys.UiEvents</c>). Cheap and safe to send always: the server raises it only for a step that waits for
         /// it, an older server drops the tag. The same flag is sent at most every <see cref="UiTutorialEventGapSeconds"/>.
         /// Returns whether it went out.</summary>
-        public bool SendUiTutorialEvent(string id)
+        public bool SendUiTutorialEvent(string id) => SendUiTutorialEvent(id, _uiTutorialClock.ElapsedMilliseconds);
+
+        /// <summary>The same with the time of the caller's own clock (milliseconds, never running back).</summary>
+        public bool SendUiTutorialEvent(string id, long now)
         {
             if (string.IsNullOrEmpty(id))
             {
                 return false;
             }
 
-            long now = _uiTutorialClock.ElapsedMilliseconds;
             if (_uiTutorialSentAt.TryGetValue(id, out long at) && now - at < (long)(UiTutorialEventGapSeconds * 1000))
             {
                 return false;
@@ -606,12 +616,13 @@ namespace BlocksBeyondTheStars.Client
             string worldTextures = "", int machineCatchUpMinutes = -1, string returnToShip = "",
             string tutorialPolicy = "", string storyDensity = "", string friendlyVisitors = "",
             string festivals = "", string festivalPick = "", int basesPerWorld = -1, int baseYieldPercent = -1, string posters = "",
-            string incidents = "", string signs = "", string nightSkip = "")
+            string incidents = "", string signs = "", string nightSkip = "", string asteroidFields = "")
             => Send(new SetWorldRulesIntent
             {
                 Posters = posters, // #4144: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Signs = signs, // #4249: "Auto" | "Off" | "Admins" | "Everyone", empty = unchanged
                 Incidents = incidents, // #4152: "Off" | "Rare" | "Normal", empty = unchanged
+                AsteroidFields = asteroidFields, // #4922: a word of Frequency, empty = unchanged
                 NightSkip = nightSkip, // #4848: "Off" | "One" | "Two" | "Three" | "All", empty = unchanged
                 Festivals = festivals, // #3001: "On" | "Off", empty = unchanged
                 FestivalPick = festivalPick, // #3001: a festival key | "calendar", empty = unchanged

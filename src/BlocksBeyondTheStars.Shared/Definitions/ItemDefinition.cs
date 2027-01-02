@@ -75,6 +75,16 @@ public sealed class ToolProperties
     /// 0 = <see cref="DrawWeaponRules.DefaultMinFactor"/>. Only read together with <see cref="DrawSeconds"/>.</summary>
     public float DrawMinFactor { get; set; }
 
+    /// <summary>#4917: the fire control may stay held and the weapon keeps shooting, one shot per
+    /// <see cref="CooldownSeconds"/> (the Aquaris ring). False = one shot per press.</summary>
+    public bool HoldToFire { get; set; }
+
+    /// <summary>#4917: how many targets one shot may hit (the Aquaris triangle: 3). 1 = an ordinary weapon.</summary>
+    public int MaxTargets { get; set; } = 1;
+
+    /// <summary>#4917: how far this tool mines, in blocks (the Aquaris drill: 12). 0 = the normal reach of every tool.</summary>
+    public float MineReach { get; set; }
+
     /// <summary>The look of this tool's action effect (#2152): the shot, the swing, the drill sparks, the scanner or
     /// gadget pulse — the <c>"fx"</c> object in <c>data/items.json</c>. Cosmetic only; null = the client's heuristics
     /// by item key and tool kind.</summary>
@@ -289,6 +299,24 @@ public sealed class ItemDefinition
     /// down there and the corrosive air does nothing (<see cref="State.SuitEquipment.DistruSuitComplete"/>).</summary>
     public bool DistruSuit { get; set; }
 
+    /// <summary>#4917, the Aquaris stone armour: a piece of the four-part armour (head, chest, legs, feet).</summary>
+    public bool AquarisSuit { get; set; }
+
+    /// <summary>#4917: worn stones that give light all round the wearer and have no beam (the Aquaris light stones). Others see
+    /// them by <see cref="State.GearLook.LightStonesLit"/>.</summary>
+    public bool LightStones { get; set; }
+
+    /// <summary>#4917: worn, this gear has a rocket that lifts the wearer while Jump is held (the jetpack). Ask the worn gear
+    /// with <see cref="State.SuitEquipment.WearsThrust"/>.</summary>
+    public bool Thrust { get; set; }
+
+    /// <summary>#4917: worn, this gear has a wing that opens in a fall (the glider). Ask the worn gear with
+    /// <see cref="State.SuitEquipment.WearsWing"/>.</summary>
+    public bool Wing { get; set; }
+
+    /// <summary>#4917: what grav boots do to a jump and a landing (<see cref="GravBootsProperties"/>). Null = no grav boots.</summary>
+    public GravBootsProperties? GravBoots { get; set; }
+
     /// <summary>#3339, the Ressaw lamp: while a worn piece with this flag is switched on (the suit lamp toggle), the server
     /// keeps the wearer's night sight running (<c>BioEffect.NightSight</c>) — the world around looks like day.</summary>
     public bool NightSight { get; set; }
@@ -324,6 +352,11 @@ public sealed class ItemDefinition
     /// too and the spear is longer — so the data says it. Null = the stance of the item's kind. Cosmetic only; the server
     /// never reads it.</summary>
     public string? HeldStance { get; set; }
+
+    /// <summary>#4917: the item is no thing in the hand but a group of stones that float beside or before the player
+    /// (<see cref="HeldFloatProperties"/>); for worn light stones, round the player. Null = the item has an ordinary look.
+    /// Cosmetic only; the server never reads it.</summary>
+    public HeldFloatProperties? HeldFloat { get; set; }
 }
 
 /// <summary>The values <see cref="ItemDefinition.HeldStance"/> may take (#4113).</summary>
@@ -336,8 +369,12 @@ public static class HeldStanceKeys
     /// other hand draws the string. A weapon with this stance is held as a bow, not as a gun.</summary>
     public const string Bow = "bow";
 
+    /// <summary>A rifle (#4920): a gun held with both hands. The word is also what makes a weapon a rifle
+    /// (<see cref="RifleRules.IsRifle"/>).</summary>
+    public const string Rifle = "rifle";
+
     /// <summary>True for a value the client knows (null — "the kind's stance" — included).</summary>
-    public static bool IsKnown(string? stance) => stance is null or Upright or Bow;
+    public static bool IsKnown(string? stance) => stance is null or Upright or Bow or Rifle;
 }
 
 /// <summary>The values <see cref="ItemDefinition.HeldGrip"/> may take (#2278, #2777).</summary>

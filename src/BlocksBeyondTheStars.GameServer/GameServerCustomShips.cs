@@ -473,7 +473,7 @@ public sealed partial class GameServer
         var pos = new Vector3i(intent.X, intent.Y, intent.Z);
         var cellCentre = new Vector3f(
             rec.Origin.X + pos.X + 0.5f, rec.Origin.Y + pos.Y + 0.5f, rec.Origin.Z + pos.Z + 0.5f);
-        if (WrapDistSq(p.Position, cellCentre) > 10f * 10f)
+        if (!InShipEditReach(p, cellCentre, intent.Mine && !s.Get(pos).IsAir))
         {
             Reject(session, "structure", "@srv.structure.far");
             return;
@@ -882,7 +882,7 @@ public sealed partial class GameServer
         SendShipCombatStatus(session);
         Send(session, new ServerMessage { Text = "@srv.ship.commissioned" });
         OnAchievementShipCommissioned(session); // "Shipwright" (#1102)
-        RecordStoryMilestone("ship:first");     // the first self-built ship of the save advances the arc (#1105)
+        RecordStoryMilestone("ship:first", session);     // the first self-built ship of the save advances the arc (#1105)
         RaiseGameEvent(session, GameEventKeys.ShipCommissioned, uc.Id); // #2465
         _log.Info($"Self-built ship '{uc.Id}' of {p.Name} commissioned ({s.Cells.Count} cells).");
     }

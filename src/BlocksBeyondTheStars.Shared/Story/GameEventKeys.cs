@@ -366,7 +366,7 @@ public static class GameEventKeys
     /// step listens.</summary>
     public const string MoveClimbed = "move:climbed";
 
-    /// <summary>The jetpack fired, or the glider's wing opened. Arg: <see cref="AirborneJetpack"/> or <see cref="AirborneGlider"/>.</summary>
+    /// <summary>The jetpack fired, or the glider's wing opened; the rocket hang glider reports both the same way. Arg: <see cref="AirborneJetpack"/> or <see cref="AirborneGlider"/>.</summary>
     public const string MoveAirborne = "move:airborne";
 
     /// <summary>The player boarded a vehicle. Arg: <see cref="VehicleSpeeder"/>, <see cref="VehicleBoat"/> or
@@ -636,6 +636,17 @@ public static class GameEventKeys
     /// <summary>#4790: the player climbed from a flight over a planet into orbit. Arg: the body id.</summary>
     public const string AirClimbed = "air:climbed";
 
+    // ---- #4924: the woken Grand Technician (GameServer/Aquaris) ----
+
+    /// <summary>#4924: a Grand Technician woke in the sunken ruins — raised for the player who woke it and for every player
+    /// within 24 blocks. Arg: the body's id. A player who comes later reads <c>world:aquaris_awake</c>.</summary>
+    public const string AquarisWoken = "aquaris:woken";
+
+    /// <summary>#4924: the woken Grand Technician got its Language Memory and speaks — raised for the player who gave it and for
+    /// every player within 24 blocks. Arg: the body's id. A player who comes later reads
+    /// <c>world:aquaris_speaks</c>.</summary>
+    public const string AquarisSpeaks = "aquaris:speaks";
+
     /// <summary>Prefix of a client teaching flag (<c>ui:menu_open</c>, synthesis §3.6). Allowed only in a player pack's
     /// step objective — never in a condition — and never persisted. Raised by the server when the client reports a UI
     /// moment (<c>UiTutorialEvent</c>, #2469; the ids are <see cref="UiEvents"/>).</summary>
@@ -741,6 +752,7 @@ public static class GameEventKeys
             SpsTowerFound, SpsTowerLit, CapsuleOpened, CruiserDefeated, CruiserBoarded, EchoFreed,
             OtherSideCrossed, OtherSideReturned, SoundShaped, CrackMended, IncidentDone, ArrestAny,
             AirEntered, AirLiftOff, AirLanded, AirClimbed,
+            AquarisWoken, AquarisSpeaks,
         };
         foreach (string circuitEvent in new[]
                  {

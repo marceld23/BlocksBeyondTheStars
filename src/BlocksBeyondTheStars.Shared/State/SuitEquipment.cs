@@ -19,22 +19,26 @@ namespace BlocksBeyondTheStars.Shared.State;
 /// </summary>
 public static class SuitEquipment
 {
-    /// <summary>Fall protection adds up (the boots today), but never makes a fall free.</summary>
+    /// <summary>Fall protection adds up (the boots today), but the sum never goes above this. Only one worn piece that is
+    /// better all by itself (the grav boots, #4918) raises the limit, and only to its own value.</summary>
     public const float MaxFallProtection = 0.75f;
 
-    /// <summary>Total fall protection (0..0.75) of the worn gear (#2110).</summary>
-    public static float FallProtection(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+    /// <summary>Total fall protection (0..0.75, with grav boots 0.95) of the worn gear (#2110). <paramref name="extra"/>: what
+    /// a changed piece and a preparation add, under the same limit.</summary>
+    public static float FallProtection(IEnumerable<ItemDefinition> items, Func<string, bool> worn, float extra = 0f)
     {
         float sum = 0f;
+        float limit = MaxFallProtection;
         foreach (var item in items)
         {
             if (item.FallProtection > 0f && worn(item.Key))
             {
                 sum += item.FallProtection;
+                limit = Math.Max(limit, item.FallProtection);
             }
         }
 
-        return Math.Min(MaxFallProtection, sum);
+        return Math.Min(limit, Math.Min(limit, sum) + extra);
     }
 
     /// <summary>Climbing gear never makes the grip endless.</summary>
@@ -156,6 +160,11 @@ public static class SuitEquipment
     public static bool DistruSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
         => FullSuit(items, worn, static item => item.DistruSuit);
 
+    /// <summary>#4930: whether the worn gear is the full Aquaris armour — a flagged piece in each of the head, chest, legs and
+    /// feet slots. Three pieces are ordinary armour; what the whole set does in water is in <see cref="AquarisSuitRules"/>.</summary>
+    public static bool AquarisSuitComplete(IEnumerable<ItemDefinition> items, Func<string, bool> worn)
+        => FullSuit(items, worn, static item => item.AquarisSuit);
+
     /// <summary>Whether a piece that belongs to the set is worn in each of the head, chest, legs and feet slots.</summary>
     private static bool FullSuit(IEnumerable<ItemDefinition> items, Func<string, bool> worn, Func<ItemDefinition, bool> ofTheSet)
     {
@@ -179,10 +188,57 @@ public static class SuitEquipment
     /// <summary>#3339: the plain suit lamp — the lamp VEGA names when it is dark and the player has none.</summary>
     public const string SuitLampKey = "suit_lamp";
 
-    /// <summary>#3339: whether a piece is a lamp the lamp key switches — the plain suit lamp, or a lamp that keeps the night
-    /// sight running while it shines (<see cref="ItemDefinition.NightSight"/>, the Ressaw lamp). Server and client ask this
-    /// one question, so the key, the beam and the night sight never disagree about which pieces are lamps.</summary>
-    public static bool IsLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
+    /// <summary>#3339: whether a piece is a lamp the lamp key switches — the plain suit lamp, a lamp that keeps the night
+    /// sight running while it shines (<see cref="ItemDefinition.NightSight"/>, the Ressaw lamp), or the floating light stones
+    /// (<see cref="ItemDefinition.LightStones"/>, #4928). Server and client ask this one question, so they never disagree about
+    /// which pieces the key switches. Which of them throws a beam: <see cref="IsBeamLamp"/>.</summary>
+    public static bool IsLamp(ItemDefinition? def) => def != null && (IsBeamLamp(def) || def.LightStones);
+
+    /// <summary>#4928: whether a lamp shines as a beam from the helmet. The light stones light all around instead.</summary>
+    public static bool IsBeamLamp(ItemDefinition? def) => def != null && (def.Key == SuitLampKey || def.NightSight);
+
+    /// <summary>#4928: what shines on a player whose lamp key is <paramref name="on"/>. Worn light stones win over every lamp with
+    /// a beam: everybody starts with a suit lamp on, so putting the stones on is a choice, and it has to show. Only the beam
+    /// rests then; a lamp's night sight goes on, the server keeps it running by the key alone. The one rule for the server's
+    /// mask, the own view, the other players and the gear strip.</summary>
+    public static LampShine ShineOf(bool on, bool stones, bool beamLamp)
+        => !on ? LampShine.Dark : stones ? LampShine.Stones : beamLamp ? LampShine.Beam : LampShine.Dark;
+
+    /// <summary>#4917: whether a worn piece has a rocket (<see cref="ItemDefinition.Thrust"/>). Takes the keys of the worn
+    /// slots and looks at nothing else, so it may be asked every frame.</summary>
+    public static bool WearsThrust(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+        => WearsOne(wornKeys, lookup, static def => def.Thrust);
+
+    /// <summary>#4917: whether a worn piece has a wing (<see cref="ItemDefinition.Wing"/>); see <see cref="WearsThrust"/>.</summary>
+    public static bool WearsWing(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+        => WearsOne(wornKeys, lookup, static def => def.Wing);
+
+    /// <summary>#4918: the numbers of the worn grav boots, or null without them; see <see cref="WearsThrust"/>.</summary>
+    public static GravBootsProperties? WornGravBoots(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup)
+    {
+        foreach (string? key in wornKeys)
+        {
+            if (!string.IsNullOrEmpty(key) && lookup(key!)?.GravBoots is { } boots)
+            {
+                return boots;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool WearsOne(IEnumerable<string?> wornKeys, Func<string, ItemDefinition?> lookup, Func<ItemDefinition, bool> has)
+    {
+        foreach (string? key in wornKeys)
+        {
+            if (!string.IsNullOrEmpty(key) && lookup(key!) is { } def && has(def))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>A rank for "the best piece for a slot" — what the one-time migration and a full backpack pick by.</summary>
     public static float Rank(ItemDefinition def)

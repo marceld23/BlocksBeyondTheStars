@@ -62,7 +62,8 @@ namespace BlocksBeyondTheStars.Client
         }
 
         /// <summary>A never-entered system's name reads "Unknown system" (#1113) — the galaxy is discovered,
-        /// not read off a chart. A fitted radar array decodes the beacon signals and shows real names.
+        /// not read off a chart. A fitted radar array decodes the beacon signals and shows real names, and a rumour
+        /// that names a system writes its name on the map (#4926).
         /// Frontier systems (#1122) carry a tag either way: the far rim is richer, and that is worth
         /// telegraphing BEFORE the player has been there — it is the reason to fly far.</summary>
         private string SystemDisplayName(NetStarSystem sys)
@@ -72,7 +73,7 @@ namespace BlocksBeyondTheStars.Client
                 return string.Empty;
             }
 
-            string name = Game.KnowsSystem(sys.Id) || sys.Id == CurrentSystemId() || HasRadarArray()
+            string name = Game.KnowsSystemName(sys.Id) || sys.Id == CurrentSystemId() || HasRadarArray()
                 ? sys.Shown() // #2952: the player's own name for it
                 : L("ui.map.system_unknown");
             if (sys.Tier >= 2)
@@ -306,7 +307,7 @@ namespace BlocksBeyondTheStars.Client
             {
                 bool here = b.Id == map.ActiveLocationId;
                 bool isStation = b.Kind == "SpaceStation";
-                string kindLabel = isStation ? StationKindLabel(b.Id, b.Purpose) : IdLabel("ui.map.kind_", b.Kind);
+                string kindLabel = isStation ? StationKindLabel(b.Id, b.Purpose) : IdLabel("ui.map.kind_", BodyKindWord.Of(b));
                 string status = here ? L("ui.map.here") : $"{kindLabel}  {IdLabel("ui.map.status_", b.Status)}";
 
                 // A space station shows whose it is: yours, another player's, or none (procedural/NPC).
@@ -507,7 +508,7 @@ namespace BlocksBeyondTheStars.Client
         {
             UiKit.AddText(_detail, 8, y, 620, 40, body.Shown(), 30, UiKit.TextCol, TextAnchor.UpperLeft, FontStyle.Bold);
             y = AddOriginalNameLine(y + 40f, body.IsRenamed() ? body.Name : null) + 8f; // #2952: the real name, small
-            UiKit.AddText(_detail, 8, y, 620, 28, $"{L("ui.map.kind")}: {(isStation ? StationKindLabel(body.Id, body.Purpose) : IdLabel("ui.map.kind_", body.Kind))}", 20, UiKit.CyanDim, TextAnchor.UpperLeft);
+            UiKit.AddText(_detail, 8, y, 620, 28, $"{L("ui.map.kind")}: {(isStation ? StationKindLabel(body.Id, body.Purpose) : IdLabel("ui.map.kind_", BodyKindWord.Of(body)))}", 20, UiKit.CyanDim, TextAnchor.UpperLeft);
             y += 32f;
             if (!string.IsNullOrEmpty(body.PlanetType))
             {

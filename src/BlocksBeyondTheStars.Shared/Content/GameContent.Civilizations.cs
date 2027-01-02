@@ -104,7 +104,9 @@ public sealed partial class GameContent
         c.Sites ??= new List<CivilizationSitePool>();
         c.Vega ??= new List<CivilizationVegaLine>();
         c.Codex ??= new CivilizationCodex();
+        c.Codex.More ??= new List<CivilizationCodexPage>();
         c.Rumours ??= new List<string>();
+        c.PlaceRumours ??= new List<CivilizationPlaceRumour>();
         if (c.IsFramework)
         {
             c.MinTerrainGeneration = Math.Max(c.MinTerrainGeneration, WorldDescription.CivilizationsGeneration);

@@ -241,6 +241,32 @@ namespace BlocksBeyondTheStars.Client
         /// <see cref="BlocksBeyondTheStars.Shared.State.SuitEquipment.IsLamp"/>.</summary>
         public bool WearsLamp() => _player.WearsLamp(Content);
 
+        /// <summary>#4928: true while a worn lamp throws a beam, so every lamp but the light stones.</summary>
+        public bool WearsBeamLamp() => _player.WearsBeamLamp(Content);
+
+        /// <summary>#4928: what shines with the lamp key <paramref name="on"/>: the worn light stones, a lamp's beam or nothing.</summary>
+        public BlocksBeyondTheStars.Shared.State.LampShine LampShine(bool on) => _player.LampShine(Content, on);
+
+        /// <summary>#4928: whether light stones are worn. They win over every other lamp.</summary>
+        public bool WearsLightStones() => _player.WearsLightStones(Content);
+
+        /// <summary>#4930: true while the full Aquaris armour is worn. What it does in water:
+        /// <see cref="BlocksBeyondTheStars.Shared.State.AquarisSuitRules"/>.</summary>
+        public bool WearsAquarisSuit() => _player.WearsAquarisSuit(Content);
+
+        /// <summary>#4930: whether the cell is in water itself, not in oil, lava, Ressaw, the red fluid or a gas sea. With
+        /// <paramref name="whenDry"/> a dry cell counts as well (a view that is just leaving the water).</summary>
+        public bool IsPlainWaterAt(Vector3 point, bool whenDry = false)
+            => World != null && Content != null && BlocksBeyondTheStars.Shared.State.AquarisSuitRules.IsWater(
+                Content.BlockById(World.GetBlock(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y), Mathf.FloorToInt(point.z))),
+                wet: whenDry || IsWaterAt(point));
+
+        /// <summary>#4917: true while worn gear has a rocket (the jetpack).</summary>
+        public bool WearsThrust() => _player.WearsThrust(Content);
+
+        /// <summary>#4917: true while worn gear has a wing (the glider).</summary>
+        public bool WearsWing() => _player.WearsWing(Content);
+
         /// <summary>Maximum suit oxygen with the tank currently worn — the HUD bar's full mark (#1270). The
         /// bar used to divide by a flat 100, so a Tank III's 300 sat pinned at "full" until two thirds were gone.</summary>
         public float SuitOxygenMax => _player.SuitOxygenMax;

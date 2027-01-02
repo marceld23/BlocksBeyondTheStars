@@ -61,4 +61,8 @@ public sealed class StoryState
     /// <summary>Pity budget (#1109): bodies stamped in a row that rolled zero surface fragments. At two the
     /// next body guarantees one, so a player can never go many worlds without a single story find.</summary>
     public int BodiesWithoutFragment { get; set; }
+
+    /// <summary>#4907: worlds without a surface fragment of their own that were given one — by the pity budget, or because the
+    /// story sent a player there. They keep it: every later load places it again.</summary>
+    public HashSet<string> FragmentWorlds { get; set; } = new(StringComparer.Ordinal);
 }
